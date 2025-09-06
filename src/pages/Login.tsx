@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, EyeOff, Shield, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
-import logoBaraoHub from "@/assets/barao-hub-logo.png";
+import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -48,8 +48,8 @@ const Login = () => {
           <div className="flex justify-center">
             <div className="relative">
               <img 
-                src={logoBaraoHub} 
-                alt="Barão Hub" 
+                src={grupoBaraoLogo} 
+                alt="Grupo Barão"
                 className="w-20 h-20 object-contain logo-glow animate-pulse-glow"
               />
               <div className="absolute -inset-4 bg-primary/20 rounded-full blur-xl -z-10" />

@@ -20,7 +20,7 @@ import {
   Factory,
   Store
 } from "lucide-react";
-import logoBaraoHub from "@/assets/barao-hub-logo.png";
+import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 
 const Dashboard = () => {
   const [selectedCompany, setSelectedCompany] = useState<"loja" | "madereira">("loja");
@@ -115,7 +115,7 @@ const Dashboard = () => {
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
         <div className="flex h-16 items-center justify-between px-6">
           <div className="flex items-center space-x-4">
-            <img src={logoBaraoHub} alt="Barão Hub" className="w-8 h-8 logo-glow" />
+            <img src={grupoBaraoLogo} alt="Grupo Barão" className="w-8 h-8 logo-glow" />
             <h1 className="text-xl font-bold text-gradient-primary">Barão Hub</h1>
           </div>
 

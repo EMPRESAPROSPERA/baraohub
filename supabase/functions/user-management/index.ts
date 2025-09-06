@@ -1,0 +1,104 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    const { action, userId, profileData } = await req.json();
+
+    switch (action) {
+      case 'approve_user': {
+        const { data, error } = await supabaseClient
+          .from('profiles')
+          .update({
+            status: 'approved',
+            approved_by: profileData.approved_by,
+            approved_at: new Date().toISOString()
+          })
+          .eq('user_id', userId);
+
+        if (error) throw error;
+
+        console.log(`User ${userId} approved by ${profileData.approved_by}`);
+        return new Response(JSON.stringify({ success: true, data }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      case 'reject_user': {
+        const { data, error } = await supabaseClient
+          .from('profiles')
+          .update({
+            status: 'rejected',
+            approved_by: profileData.approved_by,
+            approved_at: new Date().toISOString()
+          })
+          .eq('user_id', userId);
+
+        if (error) throw error;
+
+        console.log(`User ${userId} rejected by ${profileData.approved_by}`);
+        return new Response(JSON.stringify({ success: true, data }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      case 'create_user': {
+        const { email, password, ...profile } = profileData;
+
+        // Create auth user
+        const { data: authData, error: authError } = await supabaseClient.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: {
+            name: profile.name
+          }
+        });
+
+        if (authError) throw authError;
+
+        // Update profile with additional data
+        const { data, error } = await supabaseClient
+          .from('profiles')
+          .update({
+            company_id: profile.company_id,
+            role: profile.role,
+            status: profile.status || 'approved'
+          })
+          .eq('user_id', authData.user.id);
+
+        if (error) throw error;
+
+        console.log(`User created: ${email} with role ${profile.role}`);
+        return new Response(JSON.stringify({ success: true, user: authData.user, profile: data }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      default:
+        throw new Error('Invalid action');
+    }
+
+  } catch (error) {
+    console.error('Error in user-management function:', error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
