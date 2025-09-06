@@ -120,11 +120,21 @@ All colors MUST be HSL.
 @layer components {
   /* Glassmorphism Components */
   .glass-card {
-    @apply backdrop-blur-md bg-glass-bg border border-glass-border rounded-xl;
+    backdrop-filter: blur(12px);
+    background: hsl(210 11% 18% / 0.8);
+    border: 1px solid hsl(142 76% 36% / 0.2);
+    border-radius: 0.75rem;
   }
   
   .glass-button {
-    @apply backdrop-blur-md bg-glass-bg border border-glass-border hover:bg-primary/20 transition-all duration-300;
+    backdrop-filter: blur(12px);
+    background: hsl(210 11% 18% / 0.8);
+    border: 1px solid hsl(142 76% 36% / 0.2);
+    transition: all 0.3s ease;
+  }
+  
+  .glass-button:hover {
+    background: hsl(142 76% 36% / 0.2);
   }
   
   .gradient-primary {
