@@ -21,9 +21,20 @@ import {
   Store
 } from "lucide-react";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
+import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserProfile } from "@/hooks/useDashboardData";
 
 const Dashboard = () => {
+  const { data: userProfile } = useUserProfile();
   const [selectedCompany, setSelectedCompany] = useState<"loja" | "madereira">("loja");
+  
+  // Determinar company_id baseado na seleção
+  const companyId = userProfile?.company_id || null;
+  const currentCompanyCode = selectedCompany === "loja" ? "LOJA" : "MADEREIRA";
+  
+  // Hooks para dados do dashboard
+  const { data: metrics } = useDashboardMetrics(companyId);
+  const { data: notifications } = useDashboardNotifications(userProfile?.user_id || null);
+  const { data: moduleKPIs } = useModuleKPIs(companyId);
 
   const modules = [
     {
@@ -32,7 +43,11 @@ const Dashboard = () => {
       description: "Google/Meta Ads, KPIs e campanhas",
       icon: TrendingUp,
       color: "from-pink-500 to-rose-500",
-      kpis: ["ROAS: 4.2x", "CAC: R$ 125", "CTR: 3.8%"],
+      kpis: [
+        `ROAS: ${moduleKPIs?.marketing.roas?.toFixed(1)}x`,
+        `CAC: R$ ${moduleKPIs?.marketing.cac?.toFixed(0)}`,
+        `CTR: ${moduleKPIs?.marketing.ctr?.toFixed(1)}%`
+      ],
       active: true
     },
     {
@@ -41,7 +56,11 @@ const Dashboard = () => {
       description: "CRM, atendimento e pós-venda",
       icon: Users,
       color: "from-blue-500 to-cyan-500",
-      kpis: ["Leads: 247", "Conv: 32%", "NPS: 8.7"],
+      kpis: [
+        `Leads: ${moduleKPIs?.comercial.leads}`,
+        `Conv: ${moduleKPIs?.comercial.conversion?.toFixed(0)}%`,
+        `NPS: ${moduleKPIs?.comercial.nps}`
+      ],
       active: true
     },
     {
@@ -50,7 +69,11 @@ const Dashboard = () => {
       description: "Acabamento e controle de qualidade",
       icon: Factory,
       color: "from-orange-500 to-amber-500",
-      kpis: ["Em Prod: 45", "Entregues: 128", "Prazo: 95%"],
+      kpis: [
+        `Em Prod: ${moduleKPIs?.producao.inProduction}`,
+        `Entregues: ${moduleKPIs?.producao.delivered}`,
+        `Prazo: ${moduleKPIs?.producao.onTimeDelivery}%`
+      ],
       active: selectedCompany === "madereira"
     },
     {
@@ -59,7 +82,11 @@ const Dashboard = () => {
       description: "Compras e gestão de fornecedores",
       icon: Package,
       color: "from-purple-500 to-violet-500",
-      kpis: ["Ativos: 23", "Pedidos: 12", "Prazo: 98%"],
+      kpis: [
+        `Ativos: ${moduleKPIs?.fornecedores.activeSuppliers}`,
+        `Pedidos: ${moduleKPIs?.fornecedores.pendingOrders}`,
+        `Prazo: ${moduleKPIs?.fornecedores.onTimeDelivery}%`
+      ],
       active: true
     },
     {
@@ -68,7 +95,11 @@ const Dashboard = () => {
       description: "Controle e alertas de estoque",
       icon: ShoppingCart,
       color: "from-green-500 to-emerald-500",
-      kpis: ["Itens: 1.2k", "Baixo: 8", "Giro: 2.3x"],
+      kpis: [
+        `Itens: ${moduleKPIs?.estoque.totalItems?.toFixed(1)}k`,
+        `Baixo: ${moduleKPIs?.estoque.lowStock}`,
+        `Giro: ${moduleKPIs?.estoque.turnoverRate}x`
+      ],
       active: true
     },
     {
@@ -77,7 +108,11 @@ const Dashboard = () => {
       description: "Fluxo de caixa e DRE",
       icon: DollarSign,
       color: "from-green-600 to-green-500",
-      kpis: ["Receita: R$ 890k", "Meta: 103%", "P.E: R$ 320k"],
+      kpis: [
+        `Receita: R$ ${moduleKPIs?.financeiro.monthlyRevenue?.toFixed(0)}k`,
+        `Meta: ${moduleKPIs?.financeiro.targetProgress}%`,
+        `P.E: R$ ${moduleKPIs?.financeiro.breakEven}k`
+      ],
       active: true
     },
     {
@@ -86,7 +121,11 @@ const Dashboard = () => {
       description: "Gestão de pessoas e ponto",
       icon: UserCheck,
       color: "from-indigo-500 to-blue-500",
-      kpis: ["Colab: 87", "Presença: 96%", "H.E: 12h"],
+      kpis: [
+        `Colab: ${moduleKPIs?.rh.employees}`,
+        `Presença: ${moduleKPIs?.rh.attendance}%`,
+        `H.E: ${moduleKPIs?.rh.overtime}h`
+      ],
       active: true
     },
     {
@@ -95,7 +134,11 @@ const Dashboard = () => {
       description: "Entregas e roteirização",
       icon: Truck,
       color: "from-red-500 to-pink-500",
-      kpis: ["Entregas: 45", "No Prazo: 94%", "KM: 1.2k"],
+      kpis: [
+        `Entregas: ${moduleKPIs?.logistica.deliveries}`,
+        `No Prazo: ${moduleKPIs?.logistica.onTime?.toFixed(0)}%`,
+        `KM: ${moduleKPIs?.logistica.totalKm?.toFixed(1)}k`
+      ],
       active: true
     },
     {
@@ -104,7 +147,11 @@ const Dashboard = () => {
       description: "Visão 360 com insights inteligentes",
       icon: BarChart3,
       color: "from-cyan-500 to-blue-500",
-      kpis: ["Dashboards: 12", "Alerts: 3", "Insights: 8"],
+      kpis: [
+        `Dashboards: ${moduleKPIs?.relatorios.dashboards}`,
+        `Alerts: ${moduleKPIs?.relatorios.alerts}`,
+        `Insights: ${moduleKPIs?.relatorios.insights}`
+      ],
       active: true
     }
   ];
@@ -188,8 +235,13 @@ const Dashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Faturamento Hoje</p>
-                  <p className="text-2xl font-bold text-green-400">R$ 45.2k</p>
-                  <p className="text-xs text-green-400">+12% vs ontem</p>
+                  <p className="text-2xl font-bold text-green-400">
+                    R$ {((metrics?.dailyRevenue || 0) / 1000).toFixed(1)}k
+                  </p>
+                  <p className="text-xs text-green-400">
+                    {metrics?.dailyRevenueChange && metrics.dailyRevenueChange >= 0 ? '+' : ''}
+                    {metrics?.dailyRevenueChange?.toFixed(0)}% vs ontem
+                  </p>
                 </div>
                 <Target className="w-8 h-8 text-green-400" />
               </div>
@@ -201,8 +253,11 @@ const Dashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Atendimentos</p>
-                  <p className="text-2xl font-bold text-blue-400">127</p>
-                  <p className="text-xs text-blue-400">+8 vs ontem</p>
+                  <p className="text-2xl font-bold text-blue-400">{metrics?.interactions || 0}</p>
+                  <p className="text-xs text-blue-400">
+                    {metrics?.interactionsChange && metrics.interactionsChange >= 0 ? '+' : ''}
+                    {metrics?.interactionsChange?.toFixed(0)} vs ontem
+                  </p>
                 </div>
                 <Users className="w-8 h-8 text-blue-400" />
               </div>
@@ -214,8 +269,11 @@ const Dashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Pedidos</p>
-                  <p className="text-2xl font-bold text-purple-400">89</p>
-                  <p className="text-xs text-purple-400">+15% vs ontem</p>
+                  <p className="text-2xl font-bold text-purple-400">{metrics?.orders || 0}</p>
+                  <p className="text-xs text-purple-400">
+                    {metrics?.ordersChange && metrics.ordersChange >= 0 ? '+' : ''}
+                    {metrics?.ordersChange?.toFixed(0)}% vs ontem
+                  </p>
                 </div>
                 <ShoppingCart className="w-8 h-8 text-purple-400" />
               </div>
@@ -227,8 +285,12 @@ const Dashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Meta Mensal</p>
-                  <p className="text-2xl font-bold text-orange-400">103%</p>
-                  <p className="text-xs text-orange-400">Acima da meta</p>
+                  <p className="text-2xl font-bold text-orange-400">
+                    {metrics?.monthlyTargetProgress?.toFixed(0)}%
+                  </p>
+                  <p className="text-xs text-orange-400">
+                    {(metrics?.monthlyTargetProgress || 0) >= 100 ? 'Acima da meta' : 'Abaixo da meta'}
+                  </p>
                 </div>
                 <Zap className="w-8 h-8 text-orange-400" />
               </div>
@@ -286,27 +348,26 @@ const Dashboard = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-start space-x-3 p-3 rounded-lg bg-muted/50">
-                <div className="w-2 h-2 bg-red-500 rounded-full mt-2" />
-                <div>
-                  <p className="text-sm font-medium">Estoque baixo</p>
-                  <p className="text-xs text-muted-foreground">Mesa de Jantar Oak - 3 unidades restantes</p>
+              {notifications && notifications.length > 0 ? (
+                notifications.map((notification) => (
+                  <div key={notification.id} className="flex items-start space-x-3 p-3 rounded-lg bg-muted/50">
+                    <div className={`w-2 h-2 rounded-full mt-2 ${
+                      notification.type === 'error' ? 'bg-red-500' :
+                      notification.type === 'warning' ? 'bg-orange-500' :
+                      notification.type === 'success' ? 'bg-green-500' :
+                      'bg-blue-500'
+                    }`} />
+                    <div>
+                      <p className="text-sm font-medium">{notification.title}</p>
+                      <p className="text-xs text-muted-foreground">{notification.message}</p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-4">
+                  <p className="text-sm text-muted-foreground">Nenhuma notificação recente</p>
                 </div>
-              </div>
-              <div className="flex items-start space-x-3 p-3 rounded-lg bg-muted/50">
-                <div className="w-2 h-2 bg-green-500 rounded-full mt-2" />
-                <div>
-                  <p className="text-sm font-medium">Pedido finalizado</p>
-                  <p className="text-xs text-muted-foreground">Cliente Maria Silva - Entrega programada</p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-3 p-3 rounded-lg bg-muted/50">
-                <div className="w-2 h-2 bg-blue-500 rounded-full mt-2" />
-                <div>
-                  <p className="text-sm font-medium">Novo lead</p>
-                  <p className="text-xs text-muted-foreground">João Santos - Interesse em móveis planejados</p>
-                </div>
-              </div>
+              )}
             </CardContent>
           </Card>
 
