@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { 
   BarChart3, 
   Users, 
@@ -18,7 +19,21 @@ import {
   Target,
   Zap,
   Factory,
-  Store
+  Store,
+  ChevronDown,
+  ExternalLink,
+  ArrowRight,
+  MessageSquare,
+  BarChart,
+  DollarSign as MoneyIcon,
+  Phone,
+  Mail,
+  FileText,
+  Database,
+  Cog,
+  Clock,
+  CheckCircle,
+  AlertTriangle
 } from "lucide-react";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserProfile } from "@/hooks/useDashboardData";
@@ -26,6 +41,7 @@ import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserP
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
   const [selectedCompany, setSelectedCompany] = useState<"loja" | "madereira">("loja");
+  const [expandedModule, setExpandedModule] = useState<string | null>(null);
   
   // Determinar company_id baseado na seleção
   const companyId = userProfile?.company_id || null;
@@ -48,7 +64,13 @@ const Dashboard = () => {
         `CAC: R$ ${moduleKPIs?.marketing.cac?.toFixed(0)}`,
         `CTR: ${moduleKPIs?.marketing.ctr?.toFixed(1)}%`
       ],
-      active: true
+      active: true,
+      options: [
+        { name: "Google Ads", description: "Campanhas de busca e display", icon: Search, connections: ["comercial", "relatorios"] },
+        { name: "Meta Ads", description: "Facebook e Instagram", icon: MessageSquare, connections: ["comercial", "relatorios"] },
+        { name: "Analytics", description: "Acompanhamento de métricas", icon: BarChart, connections: ["relatorios", "financeiro"] },
+        { name: "Landing Pages", description: "Páginas de conversão", icon: ExternalLink, connections: ["comercial"] }
+      ]
     },
     {
       id: "comercial",
@@ -61,7 +83,13 @@ const Dashboard = () => {
         `Conv: ${moduleKPIs?.comercial.conversion?.toFixed(0)}%`,
         `NPS: ${moduleKPIs?.comercial.nps}`
       ],
-      active: true
+      active: true,
+      options: [
+        { name: "CRM", description: "Gestão de relacionamento", icon: Users, connections: ["marketing", "relatorios"] },
+        { name: "Atendimento", description: "Suporte ao cliente", icon: Phone, connections: ["rh"] },
+        { name: "Pós-venda", description: "Acompanhamento e NPS", icon: CheckCircle, connections: ["logistica"] },
+        { name: "Propostas", description: "Geração de orçamentos", icon: FileText, connections: ["financeiro", "estoque"] }
+      ]
     },
     {
       id: "producao",
@@ -74,7 +102,13 @@ const Dashboard = () => {
         `Entregues: ${moduleKPIs?.producao.delivered}`,
         `Prazo: ${moduleKPIs?.producao.onTimeDelivery}%`
       ],
-      active: selectedCompany === "madereira"
+      active: selectedCompany === "madereira",
+      options: [
+        { name: "Controle de Produção", description: "Acompanhamento de etapas", icon: Cog, connections: ["fornecedores", "logistica"] },
+        { name: "Qualidade", description: "Inspeção e testes", icon: CheckCircle, connections: ["comercial"] },
+        { name: "Cronograma", description: "Prazos e entregas", icon: Clock, connections: ["comercial", "logistica"] },
+        { name: "Recursos", description: "Mão de obra e equipamentos", icon: Users, connections: ["rh", "fornecedores"] }
+      ]
     },
     {
       id: "fornecedores",
@@ -87,7 +121,13 @@ const Dashboard = () => {
         `Pedidos: ${moduleKPIs?.fornecedores.pendingOrders}`,
         `Prazo: ${moduleKPIs?.fornecedores.onTimeDelivery}%`
       ],
-      active: true
+      active: true,
+      options: [
+        { name: "Cadastro", description: "Gestão de fornecedores", icon: Database, connections: ["estoque"] },
+        { name: "Cotações", description: "Solicitação de preços", icon: MoneyIcon, connections: ["financeiro"] },
+        { name: "Pedidos", description: "Compras e entregas", icon: Package, connections: ["estoque", "producao"] },
+        { name: "Avaliação", description: "Performance de fornecedores", icon: BarChart, connections: ["relatorios"] }
+      ]
     },
     {
       id: "estoque",
@@ -100,7 +140,13 @@ const Dashboard = () => {
         `Baixo: ${moduleKPIs?.estoque.lowStock}`,
         `Giro: ${moduleKPIs?.estoque.turnoverRate}x`
       ],
-      active: true
+      active: true,
+      options: [
+        { name: "Inventário", description: "Controle de produtos", icon: Package, connections: ["fornecedores", "comercial"] },
+        { name: "Alertas", description: "Estoque mínimo/máximo", icon: AlertTriangle, connections: ["fornecedores"] },
+        { name: "Movimentações", description: "Entradas e saídas", icon: ArrowRight, connections: ["logistica", "producao"] },
+        { name: "Relatórios", description: "Giro e análises", icon: BarChart, connections: ["relatorios", "financeiro"] }
+      ]
     },
     {
       id: "financeiro",
@@ -113,7 +159,13 @@ const Dashboard = () => {
         `Meta: ${moduleKPIs?.financeiro.targetProgress}%`,
         `P.E: R$ ${moduleKPIs?.financeiro.breakEven}k`
       ],
-      active: true
+      active: true,
+      options: [
+        { name: "Fluxo de Caixa", description: "Entradas e saídas", icon: MoneyIcon, connections: ["comercial", "fornecedores"] },
+        { name: "Contas a Pagar", description: "Fornecedores e despesas", icon: FileText, connections: ["fornecedores"] },
+        { name: "Contas a Receber", description: "Clientes e vendas", icon: CheckCircle, connections: ["comercial"] },
+        { name: "DRE", description: "Demonstração de resultados", icon: BarChart, connections: ["relatorios"] }
+      ]
     },
     {
       id: "rh",
@@ -126,7 +178,13 @@ const Dashboard = () => {
         `Presença: ${moduleKPIs?.rh.attendance}%`,
         `H.E: ${moduleKPIs?.rh.overtime}h`
       ],
-      active: true
+      active: true,
+      options: [
+        { name: "Funcionários", description: "Cadastro e gestão", icon: Users, connections: ["producao"] },
+        { name: "Ponto", description: "Controle de horários", icon: Clock, connections: ["financeiro"] },
+        { name: "Folha", description: "Salários e benefícios", icon: MoneyIcon, connections: ["financeiro"] },
+        { name: "Treinamentos", description: "Capacitação da equipe", icon: CheckCircle, connections: ["producao"] }
+      ]
     },
     {
       id: "logistica",
@@ -139,7 +197,13 @@ const Dashboard = () => {
         `No Prazo: ${moduleKPIs?.logistica.onTime?.toFixed(0)}%`,
         `KM: ${moduleKPIs?.logistica.totalKm?.toFixed(1)}k`
       ],
-      active: true
+      active: true,
+      options: [
+        { name: "Rotas", description: "Otimização de entregas", icon: Truck, connections: ["comercial"] },
+        { name: "Rastreamento", description: "Acompanhamento em tempo real", icon: Search, connections: ["comercial"] },
+        { name: "Frota", description: "Gestão de veículos", icon: Cog, connections: ["financeiro"] },
+        { name: "Custos", description: "Análise de frete", icon: MoneyIcon, connections: ["financeiro", "relatorios"] }
+      ]
     },
     {
       id: "relatorios",
@@ -152,7 +216,13 @@ const Dashboard = () => {
         `Alerts: ${moduleKPIs?.relatorios.alerts}`,
         `Insights: ${moduleKPIs?.relatorios.insights}`
       ],
-      active: true
+      active: true,
+      options: [
+        { name: "Dashboards", description: "Visão executiva", icon: BarChart3, connections: ["marketing", "financeiro"] },
+        { name: "BI Analytics", description: "Análises avançadas", icon: BarChart, connections: ["marketing", "comercial", "financeiro"] },
+        { name: "Alertas IA", description: "Notificações inteligentes", icon: Bell, connections: ["estoque", "financeiro"] },
+        { name: "Previsões", description: "Análise preditiva", icon: TrendingUp, connections: ["marketing", "estoque"] }
+      ]
     }
   ];
 
@@ -303,37 +373,86 @@ const Dashboard = () => {
           <h3 className="text-2xl font-bold mb-6">Módulos do Sistema</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {modules.map((module) => (
-              <Card 
-                key={module.id} 
-                className={`glass-card hover:scale-105 transition-all duration-300 cursor-pointer ${
-                  !module.active ? 'opacity-50' : ''
-                }`}
+              <Collapsible 
+                key={module.id}
+                open={expandedModule === module.id}
+                onOpenChange={(isOpen) => setExpandedModule(isOpen ? module.id : null)}
               >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <div className={`w-12 h-12 rounded-lg bg-gradient-to-r ${module.color} flex items-center justify-center`}>
-                      <module.icon className="w-6 h-6 text-white" />
+                <Card 
+                  className={`glass-card transition-all duration-300 ${
+                    !module.active ? 'opacity-50' : ''
+                  } ${expandedModule === module.id ? 'scale-105 shadow-lg' : 'hover:scale-105'}`}
+                >
+                  <CollapsibleTrigger asChild>
+                    <div className="cursor-pointer w-full">
+                      <CardHeader className="pb-3">
+                        <div className="flex items-center justify-between">
+                          <div className={`w-12 h-12 rounded-lg bg-gradient-to-r ${module.color} flex items-center justify-center`}>
+                            <module.icon className="w-6 h-6 text-white" />
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            {module.active ? (
+                              <Badge variant="default" className="bg-green-500">Ativo</Badge>
+                            ) : (
+                              <Badge variant="secondary">Inativo</Badge>
+                            )}
+                            <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${
+                              expandedModule === module.id ? 'rotate-180' : ''
+                            }`} />
+                          </div>
+                        </div>
+                        <CardTitle className="text-lg">{module.title}</CardTitle>
+                        <CardDescription>{module.description}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <div className="space-y-1">
+                          {module.kpis.map((kpi, index) => (
+                            <div key={index} className="text-xs text-muted-foreground flex justify-between">
+                              <span>{kpi.split(':')[0]}:</span>
+                              <span className="font-medium text-foreground">{kpi.split(':')[1]}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
                     </div>
-                    {module.active ? (
-                      <Badge variant="default" className="bg-green-500">Ativo</Badge>
-                    ) : (
-                      <Badge variant="secondary">Inativo</Badge>
-                    )}
-                  </div>
-                  <CardTitle className="text-lg">{module.title}</CardTitle>
-                  <CardDescription>{module.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="space-y-1">
-                    {module.kpis.map((kpi, index) => (
-                      <div key={index} className="text-xs text-muted-foreground flex justify-between">
-                        <span>{kpi.split(':')[0]}:</span>
-                        <span className="font-medium text-foreground">{kpi.split(':')[1]}</span>
+                  </CollapsibleTrigger>
+
+                  <CollapsibleContent className="animate-accordion-down">
+                    <CardContent className="pt-4 border-t border-border/50">
+                      <div className="space-y-4">
+                        <h4 className="font-semibold text-sm text-primary">Funcionalidades Disponíveis</h4>
+                        <div className="grid grid-cols-1 gap-3">
+                          {module.options?.map((option, index) => (
+                            <div key={index} className="flex items-start space-x-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
+                              <option.icon className="w-4 h-4 mt-0.5 text-primary" />
+                              <div className="flex-1">
+                                <p className="text-sm font-medium">{option.name}</p>
+                                <p className="text-xs text-muted-foreground">{option.description}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        
+                        {module.options && module.options.length > 0 && (
+                          <div className="pt-3 border-t border-border/30">
+                            <h5 className="font-semibold text-xs text-muted-foreground mb-2">Integra com:</h5>
+                            <div className="flex flex-wrap gap-1">
+                              {Array.from(new Set(module.options.flatMap(option => option.connections))).map((connection) => {
+                                const connectedModule = modules.find(m => m.id === connection);
+                                return connectedModule ? (
+                                  <Badge key={connection} variant="outline" className="text-xs">
+                                    {connectedModule.title}
+                                  </Badge>
+                                ) : null;
+                              })}
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+                    </CardContent>
+                  </CollapsibleContent>
+                </Card>
+              </Collapsible>
             ))}
           </div>
         </div>
