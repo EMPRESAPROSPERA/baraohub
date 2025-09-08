@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +60,7 @@ const Dashboard = () => {
       description: "Google/Meta Ads, KPIs e campanhas",
       icon: TrendingUp,
       color: "from-pink-500 to-rose-500",
+      route: "/marketing",
       kpis: [
         `ROAS: ${moduleKPIs?.marketing.roas?.toFixed(1)}x`,
         `CAC: R$ ${moduleKPIs?.marketing.cac?.toFixed(0)}`,
@@ -78,6 +80,7 @@ const Dashboard = () => {
       description: "CRM, atendimento e pós-venda",
       icon: Users,
       color: "from-blue-500 to-cyan-500",
+      route: "/comercial",
       kpis: [
         `Leads: ${moduleKPIs?.comercial.leads}`,
         `Conv: ${moduleKPIs?.comercial.conversion?.toFixed(0)}%`,
@@ -135,6 +138,7 @@ const Dashboard = () => {
       description: "Controle e alertas de estoque",
       icon: ShoppingCart,
       color: "from-green-500 to-emerald-500",
+      route: "/estoque",
       kpis: [
         `Itens: ${moduleKPIs?.estoque.totalItems?.toFixed(1)}k`,
         `Baixo: ${moduleKPIs?.estoque.lowStock}`,
@@ -154,6 +158,7 @@ const Dashboard = () => {
       description: "Fluxo de caixa e DRE",
       icon: DollarSign,
       color: "from-green-600 to-green-500",
+      route: "/financeiro",
       kpis: [
         `Receita: R$ ${moduleKPIs?.financeiro.monthlyRevenue?.toFixed(0)}k`,
         `Meta: ${moduleKPIs?.financeiro.targetProgress}%`,
@@ -432,6 +437,17 @@ const Dashboard = () => {
                             </div>
                           ))}
                         </div>
+                        
+                        {module.route && (
+                          <div className="pt-3">
+                            <Link to={module.route}>
+                              <Button className="w-full" size="sm">
+                                <ExternalLink className="w-4 h-4 mr-2" />
+                                Acessar {module.title}
+                              </Button>
+                            </Link>
+                          </div>
+                        )}
                         
                         {module.options && module.options.length > 0 && (
                           <div className="pt-3 border-t border-border/30">
