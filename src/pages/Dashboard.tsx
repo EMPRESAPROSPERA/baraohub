@@ -271,8 +271,10 @@ const Dashboard = () => {
               <Bell className="w-4 h-4" />
               <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500" />
             </Button>
-            <Button variant="ghost" size="sm">
-              <Settings className="w-4 h-4" />
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/configuracoes">
+                <Settings className="w-4 h-4" />
+              </Link>
             </Button>
           </div>
         </div>
@@ -438,16 +440,14 @@ const Dashboard = () => {
                           ))}
                         </div>
                         
-                        {module.route && (
-                          <div className="pt-3">
-                            <Link to={module.route}>
-                              <Button className="w-full" size="sm">
-                                <ExternalLink className="w-4 h-4 mr-2" />
-                                Acessar {module.title}
-                              </Button>
-                            </Link>
-                          </div>
-                        )}
+                        <div className="pt-3">
+                          <Link to={module.route || `/${module.id}`}>
+                            <Button className="w-full" size="sm">
+                              <ExternalLink className="w-4 h-4 mr-2" />
+                              Acessar {module.title}
+                            </Button>
+                          </Link>
+                        </div>
                         
                         {module.options && module.options.length > 0 && (
                           <div className="pt-3 border-t border-border/30">
