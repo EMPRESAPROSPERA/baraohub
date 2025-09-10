@@ -12,7 +12,8 @@ import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Package, Plus, Phone, Mail, Building, FileText, DollarSign } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft } from "lucide-react";
 
 interface SupplierForm {
   name: string;
@@ -33,6 +34,7 @@ interface PurchaseOrderForm {
 }
 
 const Fornecedores = () => {
+  const navigate = useNavigate();
   const { register: registerSupplier, handleSubmit: handleSubmitSupplier, reset: resetSupplier } = useForm<SupplierForm>();
   const { register: registerPurchase, handleSubmit: handleSubmitPurchase, reset: resetPurchase } = useForm<PurchaseOrderForm>();
   const { toast } = useToast();
@@ -225,11 +227,17 @@ const Fornecedores = () => {
     <div className="min-h-screen bg-background p-6">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center space-x-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-purple-500 to-violet-500 flex items-center justify-center">
-            <Package className="w-5 h-5 text-white" />
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center space-x-3">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Voltar
+            </Button>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-purple-500 to-violet-500 flex items-center justify-center">
+              <Package className="w-5 h-5 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold">Fornecedores</h1>
           </div>
-          <h1 className="text-3xl font-bold">Fornecedores</h1>
         </div>
         <p className="text-muted-foreground">
           Gerencie fornecedores, cotações e pedidos de compra

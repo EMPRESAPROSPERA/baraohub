@@ -3,9 +3,31 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft } from "lucide-react";
+
+interface CashEntryForm {
+  type: "in" | "out";
+  account: string;
+  amount: number;
+  description?: string;
+  date: string;
+}
 
 const Financeiro = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { register, handleSubmit, reset } = useForm<CashEntryForm>();
   const [cashEntries] = useState([
     {
       id: 1,
@@ -63,17 +85,122 @@ const Financeiro = () => {
     }).format(value);
   };
 
+  // Create cash entry mutation
+  const createCashEntryMutation = useMutation({
+    mutationFn: async (data: CashEntryForm) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { error } = await supabase
+        .from('cash_entries')
+        .insert([{
+          ...data,
+          company_id: profile?.company_id
+        }]);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Lançamento criado",
+        description: "O lançamento foi adicionado com sucesso.",
+      });
+      reset();
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao criar lançamento",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const onSubmit = (data: CashEntryForm) => {
+    createCashEntryMutation.mutate(data);
+  };
+
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Financeiro</h1>
-          <p className="text-muted-foreground">Controle financeiro e fluxo de caixa</p>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Voltar
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">Financeiro</h1>
+            <p className="text-muted-foreground">Controle financeiro e fluxo de caixa</p>
+          </div>
         </div>
-        <Button>
-          <Plus className="h-4 w-4 mr-2" />
-          Novo Lançamento
-        </Button>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Novo Lançamento
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Novo Lançamento Financeiro</DialogTitle>
+              <DialogDescription>
+                Registre uma nova entrada ou saída no fluxo de caixa.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="type">Tipo *</Label>
+                  <Select onValueChange={(value) => register("type").onChange({ target: { value } })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o tipo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="in">Entrada</SelectItem>
+                      <SelectItem value="out">Saída</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="date">Data *</Label>
+                  <Input 
+                    {...register("date", { required: true })} 
+                    type="date" 
+                    defaultValue={new Date().toISOString().split('T')[0]} 
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="account">Conta *</Label>
+                  <Input {...register("account", { required: true })} placeholder="Ex: Vendas, Fornecedores" />
+                </div>
+                <div>
+                  <Label htmlFor="amount">Valor *</Label>
+                  <Input 
+                    {...register("amount", { required: true, valueAsNumber: true })} 
+                    type="number" 
+                    step="0.01" 
+                    placeholder="0,00" 
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="description">Descrição</Label>
+                <Textarea {...register("description")} placeholder="Descrição do lançamento" />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="submit" disabled={createCashEntryMutation.isPending}>
+                  {createCashEntryMutation.isPending ? "Salvando..." : "Salvar Lançamento"}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* KPIs Summary */}

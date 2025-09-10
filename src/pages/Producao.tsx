@@ -12,7 +12,8 @@ import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Factory, Plus, Calendar, Clock, CheckCircle, AlertTriangle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Factory, Plus, Calendar, Clock, CheckCircle, AlertTriangle, ArrowLeft } from "lucide-react";
 
 interface ProductionOrderForm {
   product_name: string;
@@ -23,6 +24,7 @@ interface ProductionOrderForm {
 }
 
 const Producao = () => {
+  const navigate = useNavigate();
   const { register, handleSubmit, reset } = useForm<ProductionOrderForm>();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -155,11 +157,17 @@ const Producao = () => {
     <div className="min-h-screen bg-background p-6">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center space-x-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 flex items-center justify-center">
-            <Factory className="w-5 h-5 text-white" />
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center space-x-3">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Voltar
+            </Button>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 flex items-center justify-center">
+              <Factory className="w-5 h-5 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold">Produção</h1>
           </div>
-          <h1 className="text-3xl font-bold">Produção</h1>
         </div>
         <p className="text-muted-foreground">
           Gerencie ordens de produção, controle de qualidade e cronogramas

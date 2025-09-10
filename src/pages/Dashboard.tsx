@@ -477,9 +477,16 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card className="glass-card">
             <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <Bell className="w-5 h-5" />
-                <span>Notificações Recentes</span>
+              <CardTitle className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Bell className="w-5 h-5" />
+                  <span>Notificações Recentes</span>
+                </div>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/configuracoes">
+                    <Settings className="w-4 h-4" />
+                  </Link>
+                </Button>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">

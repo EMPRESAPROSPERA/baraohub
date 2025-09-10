@@ -3,9 +3,39 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Users, FileText, DollarSign, Target } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { Plus, Users, FileText, DollarSign, Target, ArrowLeft } from "lucide-react";
+
+interface LeadForm {
+  name: string;
+  email?: string;
+  phone?: string;
+  source?: string;
+  interest?: string;
+  budget_range?: string;
+  notes?: string;
+}
+
+interface QuoteForm {
+  customer_id: string;
+  items: { name: string; quantity: number; price: number }[];
+  notes?: string;
+}
 
 const Comercial = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { register: registerLead, handleSubmit: handleSubmitLead, reset: resetLead } = useForm<LeadForm>();
   const [leads] = useState([
     {
       id: 1,
@@ -69,22 +99,139 @@ const Comercial = () => {
     }
   };
 
+  // Create lead mutation
+  const createLeadMutation = useMutation({
+    mutationFn: async (data: LeadForm) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { error } = await supabase
+        .from('leads')
+        .insert([{
+          ...data,
+          company_id: profile?.company_id,
+          status: 'new'
+        }]);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Lead criado",
+        description: "O lead foi adicionado com sucesso.",
+      });
+      resetLead();
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao criar lead",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const onSubmitLead = (data: LeadForm) => {
+    createLeadMutation.mutate(data);
+  };
+
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Comercial & Vendas</h1>
-          <p className="text-muted-foreground">Gerencie leads, orçamentos e pedidos</p>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Voltar
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">Comercial & Vendas</h1>
+            <p className="text-muted-foreground">Gerencie leads, orçamentos e pedidos</p>
+          </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
-            <FileText className="h-4 w-4 mr-2" />
-            Novo Orçamento
-          </Button>
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            Novo Lead
-          </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <FileText className="h-4 w-4 mr-2" />
+                Novo Orçamento
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Novo Orçamento</DialogTitle>
+                <DialogDescription>
+                  Funcionalidade de orçamentos será implementada em breve.
+                </DialogDescription>
+              </DialogHeader>
+            </DialogContent>
+          </Dialog>
+          
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                Novo Lead
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Novo Lead</DialogTitle>
+                <DialogDescription>
+                  Cadastre um novo lead no sistema.
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleSubmitLead(onSubmitLead)} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="name">Nome *</Label>
+                    <Input {...registerLead("name", { required: true })} placeholder="Nome do lead" />
+                  </div>
+                  <div>
+                    <Label htmlFor="email">Email</Label>
+                    <Input {...registerLead("email")} type="email" placeholder="email@exemplo.com" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="phone">Telefone</Label>
+                    <Input {...registerLead("phone")} placeholder="(11) 99999-9999" />
+                  </div>
+                  <div>
+                    <Label htmlFor="source">Origem</Label>
+                    <Select onValueChange={(value) => registerLead("source").onChange({ target: { value } })}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione a origem" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="google">Google Ads</SelectItem>
+                        <SelectItem value="facebook">Facebook</SelectItem>
+                        <SelectItem value="instagram">Instagram</SelectItem>
+                        <SelectItem value="indicacao">Indicação</SelectItem>
+                        <SelectItem value="outros">Outros</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="interest">Interesse</Label>
+                  <Input {...registerLead("interest")} placeholder="Produto ou serviço de interesse" />
+                </div>
+                <div>
+                  <Label htmlFor="notes">Observações</Label>
+                  <Textarea {...registerLead("notes")} placeholder="Observações adicionais" />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button type="submit" disabled={createLeadMutation.isPending}>
+                    {createLeadMutation.isPending ? "Salvando..." : "Salvar Lead"}
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 

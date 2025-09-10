@@ -3,9 +3,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft } from "lucide-react";
 
 const Estoque = () => {
+  const navigate = useNavigate();
   const [products] = useState([
     {
       id: 1,
@@ -91,9 +93,15 @@ const Estoque = () => {
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Estoque & Produtos</h1>
-          <p className="text-muted-foreground">Gerencie produtos e movimentações de estoque</p>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Voltar
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">Estoque & Produtos</h1>
+            <p className="text-muted-foreground">Gerencie produtos e movimentações de estoque</p>
+          </div>
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
