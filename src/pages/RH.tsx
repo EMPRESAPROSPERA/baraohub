@@ -25,6 +25,27 @@ interface TimeTrackingForm {
   notes?: string;
 }
 
+interface TimeRecordWithProfile {
+  break_end_time: string | null;
+  break_start_time: string | null;
+  check_in_time: string | null;
+  check_out_time: string | null;
+  company_id: string;
+  created_at: string;
+  date: string;
+  id: string;
+  notes: string | null;
+  overtime_hours: number;
+  status: string;
+  total_hours: number | null;
+  user_id: string;
+  profiles?: {
+    user_id: string;
+    name: string;
+    email: string;
+  };
+}
+
 const RH = () => {
   const { register, handleSubmit, reset, watch } = useForm<TimeTrackingForm>();
   const { toast } = useToast();
@@ -51,20 +72,33 @@ const RH = () => {
     }
   });
 
-  // Fetch time tracking records
-  const { data: timeRecords, isLoading } = useQuery({
+  // Fetch time tracking records  
+  const { data: timeRecords, isLoading } = useQuery<TimeRecordWithProfile[]>({
     queryKey: ['time-tracking', selectedDate],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('employee_time_tracking')
-        .select(`
-          *,
-          profiles:user_id (name, email)
-        `)
+        .select('*')
         .eq('date', selectedDate)
         .order('check_in_time');
 
       if (error) throw error;
+
+      // Get user profiles for each record
+      if (data) {
+        const userIds = [...new Set(data.map(record => record.user_id))];
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, name, email')
+          .in('user_id', userIds);
+
+        // Merge profiles with time records
+        return data.map(record => ({
+          ...record,
+          profiles: profiles?.find(p => p.user_id === record.user_id)
+        }));
+      }
+      
       return data;
     }
   });
@@ -94,10 +128,19 @@ const RH = () => {
         overtimeHours = Math.max(0, totalHours - 8); // Assuming 8h is standard workday
       }
 
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
       const { error } = await supabase
         .from('employee_time_tracking')
         .insert([{
           ...data,
+          company_id: profile?.company_id,
+          user_id: user.user?.id,
           total_hours: totalHours,
           overtime_hours: overtimeHours
         }]);

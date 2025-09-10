@@ -59,6 +59,13 @@ const Producao = () => {
   // Create production order mutation
   const createProductionOrderMutation = useMutation({
     mutationFn: async (data: ProductionOrderForm) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
       const { error } = await supabase
         .from('production_orders')
         .insert([{
@@ -67,6 +74,7 @@ const Producao = () => {
           order_id: data.order_id || null,
           expected_finish_date: data.expected_finish_date,
           quality_notes: data.quality_notes,
+          company_id: profile?.company_id,
           status: 'pending'
         }]);
 

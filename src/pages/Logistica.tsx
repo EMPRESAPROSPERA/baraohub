@@ -86,10 +86,18 @@ const Logistica = () => {
   // Create delivery mutation
   const createDeliveryMutation = useMutation({
     mutationFn: async (data: DeliveryForm) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
       const { error } = await supabase
         .from('deliveries')
         .insert([{
           ...data,
+          company_id: profile?.company_id,
           status: 'scheduled'
         }]);
 
@@ -115,10 +123,18 @@ const Logistica = () => {
   // Create vehicle mutation
   const createVehicleMutation = useMutation({
     mutationFn: async (data: VehicleForm) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
       const { error } = await supabase
         .from('vehicles')
         .insert([{
           ...data,
+          company_id: profile?.company_id,
           status: 'active'
         }]);
 
