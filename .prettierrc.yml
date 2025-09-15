@@ -1,0 +1,34 @@
+# Prettier Configuration for Barão Hub
+# Enforces consistent code formatting
+
+# Basic Formatting
+tabWidth: 2
+useTabs: false
+semi: true
+singleQuote: true
+quoteProps: 'as-needed'
+
+# Line Length
+printWidth: 100
+wrappingStrategy: 'min'
+
+# Trailing Commas
+trailingComma: 'es5'
+
+# Brackets
+bracketSpacing: true
+bracketSameLine: false
+arrowParens: 'avoid'
+
+# JSX
+jsxSingleQuote: true
+jsxBracketSameLine: false
+
+# Other
+endOfLine: 'lf'
+insertPragma: false
+requirePragma: false
+proseWrap: 'preserve'
+htmlWhitespaceSensitivity: 'css'
+vueIndentScriptAndStyle: false
+embeddedLanguageFormatting: 'auto'
