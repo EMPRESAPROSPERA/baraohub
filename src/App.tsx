@@ -3,6 +3,23 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+// import { ROUTES } from "@lib/constants";
+
+// Temporary constants until path aliases are properly configured
+const ROUTES = {
+  HOME: '/',
+  DASHBOARD: '/dashboard',
+  MARKETING: '/marketing',
+  COMERCIAL: '/comercial',
+  FINANCEIRO: '/financeiro',
+  ESTOQUE: '/estoque',
+  PRODUCAO: '/producao',
+  FORNECEDORES: '/fornecedores',
+  RH: '/rh',
+  LOGISTICA: '/logistica',
+  RELATORIOS: '/relatorios',
+  CONFIGURACOES: '/configuracoes',
+} as const;
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -27,18 +44,18 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Login />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/marketing" element={<Marketing />} />
-          <Route path="/comercial" element={<Comercial />} />
-          <Route path="/financeiro" element={<Financeiro />} />
-          <Route path="/estoque" element={<Estoque />} />
-          <Route path="/producao" element={<Producao />} />
-          <Route path="/fornecedores" element={<Fornecedores />} />
-          <Route path="/rh" element={<RH />} />
-          <Route path="/logistica" element={<Logistica />} />
-          <Route path="/relatorios" element={<Relatorios />} />
-          <Route path="/configuracoes" element={<Configuracoes />} />
+          <Route path={ROUTES.HOME} element={<Login />} />
+          <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
+          <Route path={ROUTES.MARKETING} element={<Marketing />} />
+          <Route path={ROUTES.COMERCIAL} element={<Comercial />} />
+          <Route path={ROUTES.FINANCEIRO} element={<Financeiro />} />
+          <Route path={ROUTES.ESTOQUE} element={<Estoque />} />
+          <Route path={ROUTES.PRODUCAO} element={<Producao />} />
+          <Route path={ROUTES.FORNECEDORES} element={<Fornecedores />} />
+          <Route path={ROUTES.RH} element={<RH />} />
+          <Route path={ROUTES.LOGISTICA} element={<Logistica />} />
+          <Route path={ROUTES.RELATORIOS} element={<Relatorios />} />
+          <Route path={ROUTES.CONFIGURACOES} element={<Configuracoes />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

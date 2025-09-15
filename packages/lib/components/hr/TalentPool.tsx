@@ -1,0 +1,255 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Users, Search, Mail, Phone, Calendar, Star } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { CandidateForm } from "./CandidateForm";
+
+type Candidate = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  position_applied: string;
+  experience_years: number;
+  classification: string;
+  classification_score: number;
+  status: string;
+  created_at: string;
+  skills: any;
+};
+
+export const TalentPool = () => {
+  const [showForm, setShowForm] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterClass, setFilterClass] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+
+  const { data: candidates = [], refetch } = useQuery({
+    queryKey: ['candidates', searchTerm, filterClass, filterStatus],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('No user found');
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!profile) throw new Error('Profile not found');
+
+      let query = supabase
+        .from('candidates')
+        .select('*')
+        .eq('company_id', profile.company_id)
+        .order('classification_score', { ascending: false });
+
+      if (searchTerm) {
+        query = query.or(`name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,position_applied.ilike.%${searchTerm}%`);
+      }
+
+      if (filterClass !== 'all') {
+        query = query.eq('classification', filterClass);
+      }
+
+      if (filterStatus !== 'all') {
+        query = query.eq('status', filterStatus);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  const getClassificationBadge = (classification: string, score: number) => {
+    const variants = {
+      A: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+      B: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+      C: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+      D: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+    };
+
+    return (
+      <Badge className={variants[classification as keyof typeof variants] || variants.C}>
+        {classification} ({score})
+      </Badge>
+    );
+  };
+
+  const getStatusBadge = (status: string) => {
+    const variants = {
+      novo: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200",
+      em_processo: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+      contratado: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+      rejeitado: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+    };
+
+    const labels = {
+      novo: "Novo",
+      em_processo: "Em Processo",
+      contratado: "Contratado",
+      rejeitado: "Rejeitado"
+    };
+
+    return (
+      <Badge className={variants[status as keyof typeof variants] || variants.novo}>
+        {labels[status as keyof typeof labels] || status}
+      </Badge>
+    );
+  };
+
+  if (showForm) {
+    return (
+      <CandidateForm
+        onSuccess={() => {
+          setShowForm(false);
+          refetch();
+        }}
+        onCancel={() => setShowForm(false)}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Users className="h-5 w-5" />
+          <h2 className="text-lg font-semibold">Banco de Talentos</h2>
+        </div>
+        <Button onClick={() => setShowForm(true)}>
+          Cadastrar Candidato
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-2">
+              <Search className="h-4 w-4" />
+              <Input
+                placeholder="Buscar candidatos..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-64"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Select value={filterClass} onValueChange={setFilterClass}>
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas as Classes</SelectItem>
+                  <SelectItem value="A">Classe A</SelectItem>
+                  <SelectItem value="B">Classe B</SelectItem>
+                  <SelectItem value="C">Classe C</SelectItem>
+                  <SelectItem value="D">Classe D</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger className="w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos os Status</SelectItem>
+                  <SelectItem value="novo">Novo</SelectItem>
+                  <SelectItem value="em_processo">Em Processo</SelectItem>
+                  <SelectItem value="contratado">Contratado</SelectItem>
+                  <SelectItem value="rejeitado">Rejeitado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nome</TableHead>
+                <TableHead>Vaga</TableHead>
+                <TableHead>Experiência</TableHead>
+                <TableHead>Classificação</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Contato</TableHead>
+                <TableHead>Data</TableHead>
+                <TableHead>Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {candidates.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    Nenhum candidato encontrado
+                  </TableCell>
+                </TableRow>
+              ) : (
+                candidates.map((candidate: Candidate) => (
+                  <TableRow key={candidate.id}>
+                    <TableCell className="font-medium">
+                      <div>
+                        <div>{candidate.name}</div>
+                        {candidate.skills && candidate.skills.length > 0 && (
+                          <div className="flex gap-1 mt-1">
+                            {candidate.skills.slice(0, 2).map((skill, idx) => (
+                              <Badge key={idx} variant="outline" className="text-xs">
+                                {skill}
+                              </Badge>
+                            ))}
+                            {candidate.skills.length > 2 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{candidate.skills.length - 2}
+                              </Badge>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>{candidate.position_applied}</TableCell>
+                    <TableCell>{candidate.experience_years} anos</TableCell>
+                    <TableCell>
+                      {getClassificationBadge(candidate.classification, candidate.classification_score)}
+                    </TableCell>
+                    <TableCell>{getStatusBadge(candidate.status)}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1 text-sm">
+                          <Mail className="h-3 w-3" />
+                          {candidate.email}
+                        </div>
+                        {candidate.phone && (
+                          <div className="flex items-center gap-1 text-sm">
+                            <Phone className="h-3 w-3" />
+                            {candidate.phone}
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1 text-sm">
+                        <Calendar className="h-3 w-3" />
+                        {new Date(candidate.created_at).toLocaleDateString()}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="outline" size="sm">
+                        Ver Detalhes
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};

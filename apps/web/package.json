@@ -1,0 +1,23 @@
+{
+  "name": "@barao-hub/web",
+  "version": "1.0.0",
+  "description": "Web Application for Barão Hub",
+  "main": "main.tsx",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:dev": "vite build --mode development",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@barao-hub/ui": "workspace:*",
+    "@barao-hub/lib": "workspace:*",
+    "@barao-hub/db": "workspace:*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.1",
+    "@tanstack/react-query": "^5.83.0"
+  }
+}

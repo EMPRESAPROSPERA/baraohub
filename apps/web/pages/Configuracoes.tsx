@@ -1,0 +1,425 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { 
+  Settings, 
+  User, 
+  Building2, 
+  Shield, 
+  Bell, 
+  Palette, 
+  Database,
+  Save
+} from "lucide-react";
+
+interface CompanySettings {
+  name: string;
+  code: string;
+}
+
+interface UserSettings {
+  name: string;
+  email: string;
+  role: string;
+}
+
+interface NotificationSettings {
+  email_notifications: boolean;
+  push_notifications: boolean;
+  low_stock_alerts: boolean;
+  order_updates: boolean;
+}
+
+const Configuracoes = () => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("perfil");
+
+  const { register: registerUser, handleSubmit: handleSubmitUser, setValue: setUserValue } = useForm<UserSettings>();
+  const { register: registerCompany, handleSubmit: handleSubmitCompany, setValue: setCompanyValue } = useForm<CompanySettings>();
+
+  // Fetch user profile
+  const { data: userProfile } = useQuery({
+    queryKey: ['user-profile'],
+    queryFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select(`
+          *,
+          companies:company_id (name, code)
+        `)
+        .eq('user_id', user.user?.id)
+        .single();
+
+      if (profile) {
+        setUserValue('name', profile.name);
+        setUserValue('email', profile.email);
+        setUserValue('role', profile.role);
+        
+        if (profile.companies) {
+          setCompanyValue('name', profile.companies.name);
+          setCompanyValue('code', profile.companies.code);
+        }
+      }
+
+      return profile;
+    }
+  });
+
+  // Update user profile mutation
+  const updateUserMutation = useMutation({
+    mutationFn: async (data: UserSettings) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          name: data.name,
+          email: data.email
+        })
+        .eq('user_id', user.user?.id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Perfil atualizado",
+        description: "Suas informações foram salvas com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['user-profile'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao atualizar perfil",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const onSubmitUser = (data: UserSettings) => {
+    updateUserMutation.mutate(data);
+  };
+
+  const onSubmitCompany = (data: CompanySettings) => {
+    toast({
+      title: "Configurações da empresa",
+      description: "As configurações da empresa só podem ser alteradas por administradores.",
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-background p-6">
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center space-x-3 mb-2">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center">
+            <Settings className="w-5 h-5 text-white" />
+          </div>
+          <h1 className="text-3xl font-bold">Configurações</h1>
+        </div>
+        <p className="text-muted-foreground">
+          Gerencie suas configurações de perfil, empresa e sistema
+        </p>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="perfil" className="flex items-center gap-2">
+            <User className="w-4 h-4" />
+            Perfil
+          </TabsTrigger>
+          <TabsTrigger value="empresa" className="flex items-center gap-2">
+            <Building2 className="w-4 h-4" />
+            Empresa
+          </TabsTrigger>
+          <TabsTrigger value="seguranca" className="flex items-center gap-2">
+            <Shield className="w-4 h-4" />
+            Segurança
+          </TabsTrigger>
+          <TabsTrigger value="notificacoes" className="flex items-center gap-2">
+            <Bell className="w-4 h-4" />
+            Notificações
+          </TabsTrigger>
+          <TabsTrigger value="sistema" className="flex items-center gap-2">
+            <Database className="w-4 h-4" />
+            Sistema
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="perfil" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <User className="w-5 h-5" />
+                Informações Pessoais
+              </CardTitle>
+              <CardDescription>
+                Atualize suas informações de perfil
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmitUser(onSubmitUser)} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Nome Completo</Label>
+                    <Input
+                      id="name"
+                      {...registerUser("name", { required: true })}
+                      placeholder="Seu nome completo"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="email">E-mail</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      {...registerUser("email", { required: true })}
+                      placeholder="seu@email.com"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="role">Função</Label>
+                    <Input
+                      id="role"
+                      {...registerUser("role")}
+                      disabled
+                      placeholder="Sua função no sistema"
+                    />
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="flex justify-end">
+                  <Button 
+                    type="submit" 
+                    disabled={updateUserMutation.isPending}
+                    className="flex items-center gap-2"
+                  >
+                    <Save className="w-4 h-4" />
+                    {updateUserMutation.isPending ? "Salvando..." : "Salvar Alterações"}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="empresa" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Building2 className="w-5 h-5" />
+                Informações da Empresa
+              </CardTitle>
+              <CardDescription>
+                Configurações da empresa (somente leitura)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmitCompany(onSubmitCompany)} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="company_name">Nome da Empresa</Label>
+                    <Input
+                      id="company_name"
+                      {...registerCompany("name")}
+                      disabled
+                      placeholder="Nome da empresa"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="company_code">Código da Empresa</Label>
+                    <Input
+                      id="company_code"
+                      {...registerCompany("code")}
+                      disabled
+                      placeholder="Código identificador"
+                    />
+                  </div>
+                </div>
+
+                <div className="p-4 bg-muted rounded-lg">
+                  <p className="text-sm text-muted-foreground">
+                    <Shield className="w-4 h-4 inline mr-2" />
+                    As configurações da empresa só podem ser alteradas por administradores do sistema.
+                  </p>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="seguranca" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Shield className="w-5 h-5" />
+                Segurança
+              </CardTitle>
+              <CardDescription>
+                Gerencie suas configurações de segurança
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-4">
+                <div>
+                  <h4 className="text-sm font-medium">Alterar Senha</h4>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Para alterar sua senha, você será redirecionado para a tela de autenticação.
+                  </p>
+                  <Button variant="outline">
+                    Alterar Senha
+                  </Button>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <h4 className="text-sm font-medium">Sessões Ativas</h4>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Gerencie suas sessões ativas no sistema.
+                  </p>
+                  <Button variant="outline">
+                    Ver Sessões
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="notificacoes" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Bell className="w-5 h-5" />
+                Preferências de Notificação
+              </CardTitle>
+              <CardDescription>
+                Configure como deseja receber notificações
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Notificações por E-mail</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Receba notificações importantes por e-mail
+                    </p>
+                  </div>
+                  <Switch defaultChecked />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Notificações Push</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Receba notificações em tempo real no navegador
+                    </p>
+                  </div>
+                  <Switch defaultChecked />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Alertas de Estoque Baixo</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Seja notificado quando produtos estiverem com estoque baixo
+                    </p>
+                  </div>
+                  <Switch defaultChecked />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Atualizações de Pedidos</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Receba notificações sobre mudanças de status dos pedidos
+                    </p>
+                  </div>
+                  <Switch defaultChecked />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="sistema" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Database className="w-5 h-5" />
+                Configurações do Sistema
+              </CardTitle>
+              <CardDescription>
+                Configurações gerais do sistema
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Tema</Label>
+                  <Select defaultValue="system">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o tema" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="light">Claro</SelectItem>
+                      <SelectItem value="dark">Escuro</SelectItem>
+                      <SelectItem value="system">Sistema</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Idioma</Label>
+                  <Select defaultValue="pt-br">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o idioma" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pt-br">Português (Brasil)</SelectItem>
+                      <SelectItem value="en">English</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Fuso Horário</Label>
+                  <Select defaultValue="america/sao_paulo">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o fuso horário" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="america/sao_paulo">América/São Paulo</SelectItem>
+                      <SelectItem value="america/new_york">América/Nova York</SelectItem>
+                      <SelectItem value="europe/london">Europa/Londres</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+export default Configuracoes;
