@@ -217,6 +217,84 @@ export type Database = {
           },
         ]
       }
+      candidates: {
+        Row: {
+          classification: string | null
+          classification_score: number | null
+          company_id: string
+          created_at: string
+          created_by: string
+          education_level: string | null
+          email: string
+          experience_years: number | null
+          id: string
+          linkedin_profile: string | null
+          name: string
+          phone: string | null
+          position_applied: string
+          resume_url: string | null
+          skills: Json | null
+          source: string | null
+          status: string | null
+          updated_at: string
+        }
+        Insert: {
+          classification?: string | null
+          classification_score?: number | null
+          company_id: string
+          created_at?: string
+          created_by: string
+          education_level?: string | null
+          email: string
+          experience_years?: number | null
+          id?: string
+          linkedin_profile?: string | null
+          name: string
+          phone?: string | null
+          position_applied: string
+          resume_url?: string | null
+          skills?: Json | null
+          source?: string | null
+          status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          classification?: string | null
+          classification_score?: number | null
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          education_level?: string | null
+          email?: string
+          experience_years?: number | null
+          id?: string
+          linkedin_profile?: string | null
+          name?: string
+          phone?: string | null
+          position_applied?: string
+          resume_url?: string | null
+          skills?: Json | null
+          source?: string | null
+          status?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_candidates_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_candidates_created_by"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cash_entries: {
         Row: {
           account: string
@@ -544,6 +622,157 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interview_answers: {
+        Row: {
+          answer: string | null
+          created_at: string
+          id: string
+          interview_id: string
+          interviewer_notes: string | null
+          question_id: string
+          score: number | null
+        }
+        Insert: {
+          answer?: string | null
+          created_at?: string
+          id?: string
+          interview_id: string
+          interviewer_notes?: string | null
+          question_id: string
+          score?: number | null
+        }
+        Update: {
+          answer?: string | null
+          created_at?: string
+          id?: string
+          interview_id?: string
+          interviewer_notes?: string | null
+          question_id?: string
+          score?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_answers_interview"
+            columns: ["interview_id"]
+            isOneToOne: false
+            referencedRelation: "interviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_answers_question"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "interview_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interview_questions: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          interview_type: string
+          is_active: boolean | null
+          question: string
+          weight: number | null
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          interview_type: string
+          is_active?: boolean | null
+          question: string
+          weight?: number | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          interview_type?: string
+          is_active?: boolean | null
+          question?: string
+          weight?: number | null
+        }
+        Relationships: []
+      }
+      interviews: {
+        Row: {
+          approved: boolean | null
+          candidate_id: string
+          company_id: string
+          created_at: string
+          duration_minutes: number | null
+          id: string
+          interview_type: string
+          interviewer_id: string
+          location: string | null
+          meeting_link: string | null
+          notes: string | null
+          scheduled_date: string
+          score: number | null
+          status: string | null
+          updated_at: string
+        }
+        Insert: {
+          approved?: boolean | null
+          candidate_id: string
+          company_id: string
+          created_at?: string
+          duration_minutes?: number | null
+          id?: string
+          interview_type: string
+          interviewer_id: string
+          location?: string | null
+          meeting_link?: string | null
+          notes?: string | null
+          scheduled_date: string
+          score?: number | null
+          status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          approved?: boolean | null
+          candidate_id?: string
+          company_id?: string
+          created_at?: string
+          duration_minutes?: number | null
+          id?: string
+          interview_type?: string
+          interviewer_id?: string
+          location?: string | null
+          meeting_link?: string | null
+          notes?: string | null
+          scheduled_date?: string
+          score?: number | null
+          status?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_interviews_candidate"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_interviews_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_interviews_interviewer"
+            columns: ["interviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

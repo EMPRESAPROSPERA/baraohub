@@ -14,6 +14,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { UserCheck, Plus, Clock, Users, CheckCircle, AlertCircle, ArrowLeft } from "lucide-react";
+import { TalentPool } from "@/components/hr/TalentPool";
+import { InterviewManager } from "@/components/hr/InterviewManager";
+import { SelectionProcess } from "@/components/hr/SelectionProcess";
+import { HRReports } from "@/components/hr/HRReports";
 
 interface TimeTrackingForm {
   user_id: string;
@@ -250,10 +254,13 @@ const RH = () => {
       </div>
 
       <Tabs defaultValue="time-tracking" className="space-y-6">
-        <TabsList>
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="time-tracking">Controle de Ponto</TabsTrigger>
           <TabsTrigger value="new-record">Novo Registro</TabsTrigger>
           <TabsTrigger value="employees">Funcionários</TabsTrigger>
+          <TabsTrigger value="talent-pool">Banco de Talentos</TabsTrigger>
+          <TabsTrigger value="interviews">Entrevistas</TabsTrigger>
+          <TabsTrigger value="selection-process">Processo Seletivo</TabsTrigger>
           <TabsTrigger value="reports">Relatórios</TabsTrigger>
         </TabsList>
 
@@ -497,52 +504,20 @@ const RH = () => {
           </div>
         </TabsContent>
 
+        <TabsContent value="talent-pool">
+          <TalentPool />
+        </TabsContent>
+
+        <TabsContent value="interviews">
+          <InterviewManager />
+        </TabsContent>
+
+        <TabsContent value="selection-process">
+          <SelectionProcess />
+        </TabsContent>
+
         <TabsContent value="reports">
-          <Card>
-            <CardHeader>
-              <CardTitle>Relatórios de RH</CardTitle>
-              <CardDescription>
-                Análises e relatórios sobre funcionários e ponto
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="text-center">
-                      <Users className="w-8 h-8 mx-auto text-blue-500 mb-2" />
-                      <p className="text-2xl font-bold">{employees?.length || 0}</p>
-                      <p className="text-sm text-muted-foreground">Funcionários Ativos</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="text-center">
-                      <Clock className="w-8 h-8 mx-auto text-green-500 mb-2" />
-                      <p className="text-2xl font-bold">
-                        {timeRecords?.filter(r => r.status === 'present').length || 0}
-                      </p>
-                      <p className="text-sm text-muted-foreground">Presentes Hoje</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="text-center">
-                      <AlertCircle className="w-8 h-8 mx-auto text-orange-500 mb-2" />
-                      <p className="text-2xl font-bold">
-                        {timeRecords?.reduce((acc, r) => acc + (r.overtime_hours || 0), 0).toFixed(1)}h
-                      </p>
-                      <p className="text-sm text-muted-foreground">Horas Extras Hoje</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
+          <HRReports />
         </TabsContent>
       </Tabs>
     </div>
