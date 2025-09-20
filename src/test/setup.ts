@@ -3,7 +3,7 @@
  */
 
 import { vi } from 'vitest';
-import { createMockSupabaseClient } from '../packages/lib/utils/test-utils';
+import { createMockSupabaseClient } from '../../packages/lib/utils/test-utils';
 
 // Mock Supabase client globally
 vi.mock('@lib/services/supabase-client', () => ({
