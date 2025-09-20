@@ -135,18 +135,22 @@ const RH = () => {
       }
 
       const { data: user } = await supabase.auth.getUser();
+      if (!user.user) throw new Error('User not authenticated');
+      
       const { data: profile } = await supabase
         .from('profiles')
         .select('company_id')
-        .eq('user_id', user.user?.id)
+        .eq('user_id', user.user.id)
         .single();
+
+      if (!profile?.company_id) throw new Error('User profile not found');
 
       const { error } = await supabase
         .from('employee_time_tracking')
         .insert([{
           ...data,
-          company_id: profile?.company_id,
-          user_id: user.user?.id,
+          company_id: profile.company_id,
+          user_id: data.user_id, // Use the selected user_id from form
           total_hours: totalHours,
           overtime_hours: overtimeHours
         }]);
@@ -365,7 +369,7 @@ const RH = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="user_id">Funcionário *</Label>
-                    <Select onValueChange={(value) => register("user_id").onChange({ target: { value } })}>
+                    <Select {...register("user_id", { required: true })}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione um funcionário" />
                       </SelectTrigger>
@@ -390,7 +394,7 @@ const RH = () => {
 
                   <div className="space-y-2">
                     <Label htmlFor="status">Status *</Label>
-                    <Select onValueChange={(value) => register("status").onChange({ target: { value } })}>
+                    <Select {...register("status", { required: true })}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione o status" />
                       </SelectTrigger>

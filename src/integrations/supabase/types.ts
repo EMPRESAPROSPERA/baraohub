@@ -507,6 +507,59 @@ export type Database = {
           },
         ]
       }
+      dashboard_metrics: {
+        Row: {
+          company_id: string
+          created_at: string
+          daily_revenue: number | null
+          daily_revenue_change: number | null
+          id: string
+          interactions: number | null
+          interactions_change: number | null
+          metric_date: string
+          monthly_target_progress: number | null
+          orders: number | null
+          orders_change: number | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          daily_revenue?: number | null
+          daily_revenue_change?: number | null
+          id?: string
+          interactions?: number | null
+          interactions_change?: number | null
+          metric_date: string
+          monthly_target_progress?: number | null
+          orders?: number | null
+          orders_change?: number | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          daily_revenue?: number | null
+          daily_revenue_change?: number | null
+          id?: string
+          interactions?: number | null
+          interactions_change?: number | null
+          metric_date?: string
+          monthly_target_progress?: number | null
+          orders?: number | null
+          orders_change?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dashboard_metrics_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deliveries: {
         Row: {
           company_id: string

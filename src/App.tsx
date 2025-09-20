@@ -34,6 +34,7 @@ import Logistica from "./pages/Logistica";
 import Relatorios from "./pages/Relatorios";
 import Configuracoes from "./pages/Configuracoes";
 import NotFound from "./pages/NotFound";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -44,18 +45,19 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path={ROUTES.HOME} element={<Login />} />
-          <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
-          <Route path={ROUTES.MARKETING} element={<Marketing />} />
-          <Route path={ROUTES.COMERCIAL} element={<Comercial />} />
-          <Route path={ROUTES.FINANCEIRO} element={<Financeiro />} />
-          <Route path={ROUTES.ESTOQUE} element={<Estoque />} />
-          <Route path={ROUTES.PRODUCAO} element={<Producao />} />
-          <Route path={ROUTES.FORNECEDORES} element={<Fornecedores />} />
-          <Route path={ROUTES.RH} element={<RH />} />
-          <Route path={ROUTES.LOGISTICA} element={<Logistica />} />
-          <Route path={ROUTES.RELATORIOS} element={<Relatorios />} />
-          <Route path={ROUTES.CONFIGURACOES} element={<Configuracoes />} />
+          <Route path={ROUTES.HOME} element={<Index />} />
+          <Route path="/login" element={<Login />} />
+          <Route path={ROUTES.DASHBOARD} element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path={ROUTES.MARKETING} element={<ProtectedRoute><Marketing /></ProtectedRoute>} />
+          <Route path={ROUTES.COMERCIAL} element={<ProtectedRoute><Comercial /></ProtectedRoute>} />
+          <Route path={ROUTES.FINANCEIRO} element={<ProtectedRoute><Financeiro /></ProtectedRoute>} />
+          <Route path={ROUTES.ESTOQUE} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+          <Route path={ROUTES.PRODUCAO} element={<ProtectedRoute><Producao /></ProtectedRoute>} />
+          <Route path={ROUTES.FORNECEDORES} element={<ProtectedRoute><Fornecedores /></ProtectedRoute>} />
+          <Route path={ROUTES.RH} element={<ProtectedRoute><RH /></ProtectedRoute>} />
+          <Route path={ROUTES.LOGISTICA} element={<ProtectedRoute><Logistica /></ProtectedRoute>} />
+          <Route path={ROUTES.RELATORIOS} element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />
+          <Route path={ROUTES.CONFIGURACOES} element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
