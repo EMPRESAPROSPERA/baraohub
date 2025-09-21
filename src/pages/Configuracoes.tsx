@@ -15,7 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { 
   Settings, 
   User, 
-  Building2, 
+  Zap, 
   Shield, 
   Bell, 
   Palette, 
@@ -23,6 +23,8 @@ import {
   Save,
   ArrowLeft
 } from "lucide-react";
+import MetaAdsIntegration from "@/components/integrations/MetaAdsIntegration";
+import GoogleAdsIntegration from "@/components/integrations/GoogleAdsIntegration";
 
 interface CompanySettings {
   name: string;
@@ -47,6 +49,8 @@ const Configuracoes = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("perfil");
+  const [metaAdsConnected, setMetaAdsConnected] = useState(false);
+  const [googleAdsConnected, setGoogleAdsConnected] = useState(false);
 
   const { register: registerUser, handleSubmit: handleSubmitUser, setValue: setUserValue } = useForm<UserSettings>();
   const { register: registerCompany, handleSubmit: handleSubmitCompany, setValue: setCompanyValue } = useForm<CompanySettings>();
@@ -114,11 +118,22 @@ const Configuracoes = () => {
     updateUserMutation.mutate(data);
   };
 
-  const onSubmitCompany = (data: CompanySettings) => {
-    toast({
-      title: "Configurações da empresa",
-      description: "As configurações da empresa só podem ser alteradas por administradores.",
-    });
+  const handleMetaAdsConnect = (accessToken: string) => {
+    setMetaAdsConnected(true);
+    // In production, store the token securely and validate it
+  };
+
+  const handleMetaAdsDisconnect = () => {
+    setMetaAdsConnected(false);
+  };
+
+  const handleGoogleAdsConnect = (clientId: string, clientSecret: string) => {
+    setGoogleAdsConnected(true);
+    // In production, store credentials securely and validate them
+  };
+
+  const handleGoogleAdsDisconnect = () => {
+    setGoogleAdsConnected(false);
   };
 
   return (
@@ -148,9 +163,9 @@ const Configuracoes = () => {
             <User className="w-4 h-4" />
             Perfil
           </TabsTrigger>
-          <TabsTrigger value="empresa" className="flex items-center gap-2">
-            <Building2 className="w-4 h-4" />
-            Empresa
+          <TabsTrigger value="integracoes" className="flex items-center gap-2">
+            <Zap className="w-4 h-4" />
+            Integrações
           </TabsTrigger>
           <TabsTrigger value="seguranca" className="flex items-center gap-2">
             <Shield className="w-4 h-4" />
@@ -227,50 +242,27 @@ const Configuracoes = () => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="empresa" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="w-5 h-5" />
-                Informações da Empresa
-              </CardTitle>
-              <CardDescription>
-                Configurações da empresa (somente leitura)
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmitCompany(onSubmitCompany)} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="company_name">Nome da Empresa</Label>
-                    <Input
-                      id="company_name"
-                      {...registerCompany("name")}
-                      disabled
-                      placeholder="Nome da empresa"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="company_code">Código da Empresa</Label>
-                    <Input
-                      id="company_code"
-                      {...registerCompany("code")}
-                      disabled
-                      placeholder="Código identificador"
-                    />
-                  </div>
-                </div>
-
-                <div className="p-4 bg-muted rounded-lg">
-                  <p className="text-sm text-muted-foreground">
-                    <Shield className="w-4 h-4 inline mr-2" />
-                    As configurações da empresa só podem ser alteradas por administradores do sistema.
-                  </p>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+        <TabsContent value="integracoes" className="space-y-6">
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Integrações de Marketing</h3>
+              <p className="text-muted-foreground mb-6">
+                Conecte suas plataformas de anúncios para visualizar métricas em tempo real
+              </p>
+            </div>
+            
+            <MetaAdsIntegration
+              isConnected={metaAdsConnected}
+              onConnect={handleMetaAdsConnect}
+              onDisconnect={handleMetaAdsDisconnect}
+            />
+            
+            <GoogleAdsIntegration
+              isConnected={googleAdsConnected}
+              onConnect={handleGoogleAdsConnect}
+              onDisconnect={handleGoogleAdsDisconnect}
+            />
+          </div>
         </TabsContent>
 
         <TabsContent value="seguranca" className="space-y-6">

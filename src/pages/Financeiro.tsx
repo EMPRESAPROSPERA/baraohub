@@ -28,51 +28,8 @@ const Financeiro = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { register, handleSubmit, reset } = useForm<CashEntryForm>();
-  const [cashEntries] = useState([
-    {
-      id: 1,
-      date: "2024-01-15",
-      type: "in",
-      account: "Vendas",
-      amount: 12500,
-      description: "Venda pedido #123"
-    },
-    {
-      id: 2,
-      date: "2024-01-14",
-      type: "out",
-      account: "Fornecedores",
-      amount: -5200,
-      description: "Compra matéria-prima"
-    },
-    {
-      id: 3,
-      date: "2024-01-14",
-      type: "out",
-      account: "Despesas",
-      amount: -1800,
-      description: "Aluguel loja"
-    }
-  ]);
-
-  const [targets] = useState([
-    {
-      id: 1,
-      type: "Financeira",
-      description: "Faturamento Mensal",
-      target: 180000,
-      current: 145200,
-      period: "Janeiro 2024"
-    },
-    {
-      id: 2,
-      type: "Comercial",
-      description: "Novos Clientes",
-      target: 25,
-      current: 18,
-      period: "Janeiro 2024"
-    }
-  ]);
+  const [cashEntries] = useState([]);
+  const [targets] = useState([]);
 
   const calculateProgress = (current: number, target: number) => {
     return Math.min((current / target) * 100, 100);
@@ -211,9 +168,9 @@ const Financeiro = () => {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">R$ 45.8k</div>
+            <div className="text-2xl font-bold">R$ 0,00</div>
             <p className="text-xs text-muted-foreground">
-              +12% em relação ao mês anterior
+              Nenhum movimento registrado
             </p>
           </CardContent>
         </Card>
@@ -224,9 +181,9 @@ const Financeiro = () => {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">R$ 145.2k</div>
+            <div className="text-2xl font-bold">R$ 0,00</div>
             <p className="text-xs text-muted-foreground">
-              +8% em relação ao mês anterior
+              Nenhuma receita registrada
             </p>
           </CardContent>
         </Card>
@@ -237,9 +194,9 @@ const Financeiro = () => {
             <TrendingDown className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">R$ 99.4k</div>
+            <div className="text-2xl font-bold">R$ 0,00</div>
             <p className="text-xs text-muted-foreground">
-              +3% em relação ao mês anterior
+              Nenhuma despesa registrada
             </p>
           </CardContent>
         </Card>
@@ -250,9 +207,9 @@ const Financeiro = () => {
             <AlertCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">R$ 12.3k</div>
+            <div className="text-2xl font-bold">R$ 0,00</div>
             <p className="text-xs text-muted-foreground">
-              7 contas em atraso
+              Nenhuma conta vencida
             </p>
           </CardContent>
         </Card>
@@ -268,27 +225,16 @@ const Financeiro = () => {
         </TabsList>
 
         <TabsContent value="fluxo-caixa" className="space-y-4">
-          <div className="grid gap-4">
-            {cashEntries.map((entry) => (
-              <Card key={entry.id}>
-                <CardContent className="pt-6">
-                  <div className="flex justify-between items-center">
-                    <div className="flex-1">
-                      <p className="font-semibold">{entry.description}</p>
-                      <p className="text-sm text-muted-foreground">{entry.account}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className={`text-lg font-bold ${entry.type === 'in' ? 'text-green-600' : 'text-red-600'}`}>
-                        {formatCurrency(Math.abs(entry.amount))}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {new Date(entry.date).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+          <div className="text-center py-12">
+            <DollarSign className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Nenhum lançamento registrado</h3>
+            <p className="text-muted-foreground mb-6">
+              Comece registrando seu primeiro lançamento financeiro
+            </p>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Novo Lançamento
+            </Button>
           </div>
         </TabsContent>
 
@@ -349,38 +295,16 @@ const Financeiro = () => {
         </TabsContent>
 
         <TabsContent value="metas" className="space-y-4">
-          <div className="grid gap-4">
-            {targets.map((target) => (
-              <Card key={target.id}>
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <CardTitle className="text-lg">{target.description}</CardTitle>
-                      <CardDescription>{target.period}</CardDescription>
-                    </div>
-                    <Badge variant="outline">{target.type}</Badge>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Progresso</span>
-                      <span>{calculateProgress(target.current, target.target).toFixed(1)}%</span>
-                    </div>
-                    <div className="w-full bg-secondary rounded-full h-2">
-                      <div 
-                        className="bg-primary h-2 rounded-full transition-all"
-                        style={{ width: `${calculateProgress(target.current, target.target)}%` }}
-                      />
-                    </div>
-                    <div className="flex justify-between text-sm text-muted-foreground">
-                      <span>Atual: {target.type === 'Financeira' ? formatCurrency(target.current) : target.current}</span>
-                      <span>Meta: {target.type === 'Financeira' ? formatCurrency(target.target) : target.target}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+          <div className="text-center py-12">
+            <TrendingUp className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Nenhuma meta configurada</h3>
+            <p className="text-muted-foreground mb-6">
+              Configure metas financeiras para acompanhar o desempenho
+            </p>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Nova Meta
+            </Button>
           </div>
         </TabsContent>
 

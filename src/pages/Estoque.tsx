@@ -8,71 +8,8 @@ import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft } from
 
 const Estoque = () => {
   const navigate = useNavigate();
-  const [products] = useState([
-    {
-      id: 1,
-      name: "Mesa de Escritório MDF",
-      sku: "ME001",
-      category: "Móveis de Escritório",
-      stockQuantity: 15,
-      minStockQuantity: 10,
-      maxStockQuantity: 50,
-      cost: 180,
-      price: 320,
-      isActive: true
-    },
-    {
-      id: 2,
-      name: "Cadeira Ergonômica",
-      sku: "CE002",
-      category: "Móveis de Escritório",
-      stockQuantity: 5,
-      minStockQuantity: 8,
-      maxStockQuantity: 30,
-      cost: 250,
-      price: 450,
-      isActive: true
-    },
-    {
-      id: 3,
-      name: "Estante Modulada",
-      sku: "EM003",
-      category: "Móveis Planejados",
-      stockQuantity: 0,
-      minStockQuantity: 5,
-      maxStockQuantity: 20,
-      cost: 420,
-      price: 750,
-      isActive: true
-    }
-  ]);
-
-  const [movements] = useState([
-    {
-      id: 1,
-      productName: "Mesa de Escritório MDF",
-      type: "out",
-      quantity: 3,
-      reason: "Venda",
-      date: "2024-01-15"
-    },
-    {
-      id: 2,
-      productName: "Cadeira Ergonômica",
-      type: "in",
-      quantity: 10,
-      reason: "Compra",
-      date: "2024-01-14"
-    },
-    {
-      id: 3,
-      productName: "Estante Modulada",
-      type: "out",
-      quantity: 2,
-      reason: "Venda",
-      date: "2024-01-13"
-    }
-  ]);
+  const [products] = useState([]);
+  const [movements] = useState([]);
 
   const getStockStatus = (current: number, min: number) => {
     if (current === 0) return { status: "Sem Estoque", color: "destructive" };
@@ -87,8 +24,8 @@ const Estoque = () => {
     }).format(value);
   };
 
-  const criticalProducts = products.filter(p => p.stockQuantity <= p.minStockQuantity);
-  const totalValue = products.reduce((sum, p) => sum + (p.stockQuantity * p.cost), 0);
+  const criticalProducts = [];
+  const totalValue = 0;
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -178,76 +115,26 @@ const Estoque = () => {
         </TabsList>
 
         <TabsContent value="produtos" className="space-y-4">
-          <div className="grid gap-4">
-            {products.map((product) => {
-              const stockStatus = getStockStatus(product.stockQuantity, product.minStockQuantity);
-              return (
-                <Card key={product.id}>
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <CardTitle className="text-lg">{product.name}</CardTitle>
-                        <CardDescription>SKU: {product.sku} • {product.category}</CardDescription>
-                      </div>
-                      <Badge variant={stockStatus.color as any}>
-                        {stockStatus.status}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Estoque Atual</p>
-                        <p className="text-lg font-semibold">{product.stockQuantity}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Mín / Máx</p>
-                        <p className="text-lg font-semibold">{product.minStockQuantity} / {product.maxStockQuantity}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Custo</p>
-                        <p className="text-lg font-semibold">{formatCurrency(product.cost)}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Preço</p>
-                        <p className="text-lg font-semibold">{formatCurrency(product.price)}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Margem</p>
-                        <p className="text-lg font-semibold">
-                          {(((product.price - product.cost) / product.price) * 100).toFixed(1)}%
-                        </p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+          <div className="text-center py-12">
+            <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Nenhum produto cadastrado</h3>
+            <p className="text-muted-foreground mb-6">
+              Comece cadastrando seu primeiro produto no estoque
+            </p>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Cadastrar Produto
+            </Button>
           </div>
         </TabsContent>
 
         <TabsContent value="movimentacoes" className="space-y-4">
-          <div className="grid gap-4">
-            {movements.map((movement) => (
-              <Card key={movement.id}>
-                <CardContent className="pt-6">
-                  <div className="flex justify-between items-center">
-                    <div className="flex-1">
-                      <p className="font-semibold">{movement.productName}</p>
-                      <p className="text-sm text-muted-foreground">{movement.reason}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className={`text-lg font-bold ${movement.type === 'in' ? 'text-green-600' : 'text-red-600'}`}>
-                        {movement.type === 'in' ? '+' : '-'}{movement.quantity}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {new Date(movement.date).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+          <div className="text-center py-12">
+            <BarChart3 className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Nenhuma movimentação registrada</h3>
+            <p className="text-muted-foreground mb-6">
+              As movimentações de estoque aparecerão aqui conforme você registrar entradas e saídas
+            </p>
           </div>
         </TabsContent>
 
