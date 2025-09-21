@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,9 @@ import {
   Bell, 
   Palette, 
   Database,
-  Save
+  Save,
+  Crown,
+  Info
 } from "lucide-react";
 
 interface CompanySettings {
@@ -31,6 +34,11 @@ interface UserSettings {
   name: string;
   email: string;
   role: string;
+}
+
+interface UserRole {
+  role_value: string;
+  role_label: string;
 }
 
 interface NotificationSettings {
@@ -45,8 +53,10 @@ const Configuracoes = () => {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("perfil");
 
-  const { register: registerUser, handleSubmit: handleSubmitUser, setValue: setUserValue } = useForm<UserSettings>();
+  const { register: registerUser, handleSubmit: handleSubmitUser, setValue: setUserValue, control: controlUser, watch } = useForm<UserSettings>();
   const { register: registerCompany, handleSubmit: handleSubmitCompany, setValue: setCompanyValue } = useForm<CompanySettings>();
+  
+  const currentUserRole = watch('role');
 
   // Fetch user profile
   const { data: userProfile } = useQuery({
@@ -77,16 +87,41 @@ const Configuracoes = () => {
     }
   });
 
+  // Fetch available user roles
+  const { data: userRoles } = useQuery({
+    queryKey: ['user-roles'],
+    queryFn: async () => {
+      const { data } = await supabase.rpc('get_user_roles');
+      return data as UserRole[];
+    }
+  });
+
+  // Check if current user can manage roles
+  const { data: canManageRoles } = useQuery({
+    queryKey: ['can-manage-roles'],
+    queryFn: async () => {
+      const { data } = await supabase.rpc('can_manage_user_roles');
+      return data as boolean;
+    }
+  });
+
   // Update user profile mutation
   const updateUserMutation = useMutation({
     mutationFn: async (data: UserSettings) => {
       const { data: user } = await supabase.auth.getUser();
+      const updateData: any = {
+        name: data.name,
+        email: data.email
+      };
+
+      // Only include role if user can manage roles and role has changed
+      if (canManageRoles && data.role !== userProfile?.role) {
+        updateData.role = data.role;
+      }
+
       const { error } = await supabase
         .from('profiles')
-        .update({
-          name: data.name,
-          email: data.email
-        })
+        .update(updateData)
         .eq('user_id', user.user?.id);
 
       if (error) throw error;
@@ -97,6 +132,7 @@ const Configuracoes = () => {
         description: "Suas informações foram salvas com sucesso.",
       });
       queryClient.invalidateQueries({ queryKey: ['user-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['can-manage-roles'] });
     },
     onError: (error) => {
       toast({
@@ -191,13 +227,72 @@ const Configuracoes = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="role">Função</Label>
-                    <Input
-                      id="role"
-                      {...registerUser("role")}
-                      disabled
-                      placeholder="Sua função no sistema"
-                    />
+                    <Label htmlFor="role" className="flex items-center gap-2">
+                      Função
+                      {currentUserRole === 'superadmin' && (
+                        <Crown className="w-4 h-4 text-yellow-500" />
+                      )}
+                    </Label>
+                    {canManageRoles ? (
+                      <TooltipProvider>
+                        <Controller
+                          name="role"
+                          control={controlUser}
+                          render={({ field }) => (
+                            <Select value={field.value} onValueChange={field.onChange}>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione a função" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {userRoles?.map((role) => (
+                                  <Tooltip key={role.role_value}>
+                                    <TooltipTrigger asChild>
+                                      <SelectItem 
+                                        value={role.role_value}
+                                        disabled={
+                                          role.role_value === 'superadmin' && 
+                                          userProfile?.email !== 'gutorazevedo@gmail.com'
+                                        }
+                                        className={
+                                          role.role_value === 'superadmin' && 
+                                          userProfile?.email !== 'gutorazevedo@gmail.com'
+                                            ? 'opacity-50 cursor-not-allowed' 
+                                            : ''
+                                        }
+                                      >
+                                        <div className="flex items-center gap-2">
+                                          {role.role_value === 'superadmin' && (
+                                            <Crown className="w-4 h-4 text-yellow-500" />
+                                          )}
+                                          {role.role_label}
+                                          {role.role_value === 'superadmin' && 
+                                           userProfile?.email !== 'gutorazevedo@gmail.com' && (
+                                            <Info className="w-3 h-3 text-muted-foreground" />
+                                          )}
+                                        </div>
+                                      </SelectItem>
+                                    </TooltipTrigger>
+                                    {role.role_value === 'superadmin' && 
+                                     userProfile?.email !== 'gutorazevedo@gmail.com' && (
+                                      <TooltipContent>
+                                        <p>Super Admin disponível apenas para gutorazevedo@gmail.com</p>
+                                      </TooltipContent>
+                                    )}
+                                  </Tooltip>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                        />
+                      </TooltipProvider>
+                    ) : (
+                      <Input
+                        id="role"
+                        {...registerUser("role")}
+                        disabled
+                        placeholder="Sua função no sistema"
+                      />
+                    )}
                   </div>
                 </div>
 

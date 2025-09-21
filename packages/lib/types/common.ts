@@ -14,6 +14,7 @@ export interface UserScoped {
 }
 
 export type UserRole = 
+  | 'superadmin'
   | 'admin_grupo'
   | 'gerente_geral'
   | 'gerente_rh'

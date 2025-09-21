@@ -1675,7 +1675,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_manage_user_roles: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      get_current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["user_role"]
+      }
+      get_user_roles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          role_label: string
+          role_value: Database["public"]["Enums"]["user_role"]
+        }[]
+      }
     }
     Enums: {
       user_role:

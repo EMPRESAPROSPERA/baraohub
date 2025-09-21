@@ -1,5 +1,6 @@
 // Application Constants
 export const USER_ROLES = {
+  SUPERADMIN: 'superadmin',
   ADMIN_GRUPO: 'admin_grupo',
   GERENTE_GERAL: 'gerente_geral',
   GERENTE_RH: 'gerente_rh',
