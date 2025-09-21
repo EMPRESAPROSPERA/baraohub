@@ -5,11 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate } from "react-router-dom";
 import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft } from "lucide-react";
+import ProductForm from "@/components/ProductForm";
 
 const Estoque = () => {
   const navigate = useNavigate();
-  const [products] = useState([]);
+  const [products, setProducts] = useState([]);
   const [movements] = useState([]);
+  const [isProductFormOpen, setIsProductFormOpen] = useState(false);
 
   const getStockStatus = (current: number, min: number) => {
     if (current === 0) return { status: "Sem Estoque", color: "destructive" };
@@ -24,8 +26,12 @@ const Estoque = () => {
     }).format(value);
   };
 
-  const criticalProducts = [];
-  const totalValue = 0;
+  const criticalProducts = products.filter(p => p.currentStock <= p.minStock);
+  const totalValue = products.reduce((sum, p) => sum + (p.costPrice * p.currentStock), 0);
+
+  const handleProductSubmit = (newProduct: any) => {
+    setProducts(prev => [...prev, newProduct]);
+  };
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -45,7 +51,7 @@ const Estoque = () => {
             <BarChart3 className="h-4 w-4 mr-2" />
             Inventário
           </Button>
-          <Button>
+          <Button onClick={() => setIsProductFormOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Novo Produto
           </Button>
@@ -121,7 +127,7 @@ const Estoque = () => {
             <p className="text-muted-foreground mb-6">
               Comece cadastrando seu primeiro produto no estoque
             </p>
-            <Button>
+            <Button onClick={() => setIsProductFormOpen(true)}>
               <Plus className="h-4 w-4 mr-2" />
               Cadastrar Produto
             </Button>
@@ -154,6 +160,12 @@ const Estoque = () => {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <ProductForm
+        isOpen={isProductFormOpen}
+        onClose={() => setIsProductFormOpen(false)}
+        onSubmit={handleProductSubmit}
+      />
     </div>
   );
 };
