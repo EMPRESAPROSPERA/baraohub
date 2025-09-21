@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,12 @@ interface NotificationSettings {
   order_updates: boolean;
 }
 
+interface SystemSettings {
+  theme: string;
+  language: string;
+  timezone: string;
+}
+
 const Configuracoes = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -54,6 +60,13 @@ const Configuracoes = () => {
 
   const { register: registerUser, handleSubmit: handleSubmitUser, setValue: setUserValue } = useForm<UserSettings>();
   const { register: registerCompany, handleSubmit: handleSubmitCompany, setValue: setCompanyValue } = useForm<CompanySettings>();
+  const { register: registerSystem, handleSubmit: handleSubmitSystem, setValue: setSystemValue, control: systemControl } = useForm<SystemSettings>({
+    defaultValues: {
+      theme: 'system',
+      language: 'pt-br',
+      timezone: 'america/sao_paulo'
+    }
+  });
 
   // Fetch user profile
   const { data: userProfile } = useQuery({
@@ -134,6 +147,36 @@ const Configuracoes = () => {
 
   const handleGoogleAdsDisconnect = () => {
     setGoogleAdsConnected(false);
+  };
+
+  // System settings mutation
+  const updateSystemMutation = useMutation({
+    mutationFn: async (data: SystemSettings) => {
+      // Store system settings in localStorage or database
+      localStorage.setItem('systemSettings', JSON.stringify(data));
+      
+      // Simulate API call delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      return data;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Configurações salvas",
+        description: "As configurações do sistema foram atualizadas com sucesso.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao salvar configurações",
+        description: "Não foi possível salvar as configurações do sistema.",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const onSubmitSystem = (data: SystemSettings) => {
+    updateSystemMutation.mutate(data);
   };
 
   return (
@@ -372,49 +415,82 @@ const Configuracoes = () => {
                 Configurações gerais do sistema
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Tema</Label>
-                  <Select defaultValue="system">
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o tema" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="light">Claro</SelectItem>
-                      <SelectItem value="dark">Escuro</SelectItem>
-                      <SelectItem value="system">Sistema</SelectItem>
-                    </SelectContent>
-                  </Select>
+            <CardContent>
+              <form onSubmit={handleSubmitSystem(onSubmitSystem)} className="space-y-4">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Tema</Label>
+                    <Controller
+                      name="theme"
+                      control={systemControl}
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione o tema" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="light">Claro</SelectItem>
+                            <SelectItem value="dark">Escuro</SelectItem>
+                            <SelectItem value="system">Sistema</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Idioma</Label>
+                    <Controller
+                      name="language"
+                      control={systemControl}
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione o idioma" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="pt-br">Português (Brasil)</SelectItem>
+                            <SelectItem value="en">English</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Fuso Horário</Label>
+                    <Controller
+                      name="timezone"
+                      control={systemControl}
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione o fuso horário" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="america/sao_paulo">América/São Paulo</SelectItem>
+                            <SelectItem value="america/new_york">América/Nova York</SelectItem>
+                            <SelectItem value="europe/london">Europa/Londres</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label>Idioma</Label>
-                  <Select defaultValue="pt-br">
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o idioma" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pt-br">Português (Brasil)</SelectItem>
-                      <SelectItem value="en">English</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                <Separator />
 
-                <div className="space-y-2">
-                  <Label>Fuso Horário</Label>
-                  <Select defaultValue="america/sao_paulo">
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o fuso horário" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="america/sao_paulo">América/São Paulo</SelectItem>
-                      <SelectItem value="america/new_york">América/Nova York</SelectItem>
-                      <SelectItem value="europe/london">Europa/Londres</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="flex justify-end">
+                  <Button 
+                    type="submit" 
+                    disabled={updateSystemMutation.isPending}
+                    className="flex items-center gap-2"
+                  >
+                    <Save className="w-4 h-4" />
+                    {updateSystemMutation.isPending ? "Salvando..." : "Salvar Configurações"}
+                  </Button>
                 </div>
-              </div>
+              </form>
             </CardContent>
           </Card>
         </TabsContent>
