@@ -18,7 +18,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
         const { data: { session } } = await supabase.auth.getSession();
         
         if (!session) {
-          navigate("/login");
+          navigate("/auth");
           return;
         }
 
@@ -31,7 +31,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
         if (error || !profile) {
           console.error('Profile not found:', error);
-          navigate("/login");
+          navigate("/auth");
           return;
         }
 
@@ -48,7 +48,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || !session) {
-        navigate("/login");
+        navigate("/auth");
       }
     });
 

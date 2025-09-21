@@ -21,7 +21,7 @@ const ROUTES = {
   CONFIGURACOES: '/configuracoes',
 } as const;
 import Index from "./pages/Index";
-import Login from "./pages/Login";
+import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Marketing from "./pages/Marketing";
 import Comercial from "./pages/Comercial";
@@ -46,7 +46,8 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path={ROUTES.HOME} element={<Index />} />
-          <Route path="/login" element={<Login />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/login" element={<Auth />} />
           <Route path={ROUTES.DASHBOARD} element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path={ROUTES.MARKETING} element={<ProtectedRoute><Marketing /></ProtectedRoute>} />
           <Route path={ROUTES.COMERCIAL} element={<ProtectedRoute><Comercial /></ProtectedRoute>} />

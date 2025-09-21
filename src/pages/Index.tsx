@@ -9,8 +9,8 @@ const Index = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Redirect to login page
-    navigate("/login");
+    // Redirect to auth page
+    navigate("/auth");
   }, [navigate]);
 
   return (
@@ -60,7 +60,7 @@ const Index = () => {
             </CardHeader>
             <CardContent className="text-center">
               <Button 
-                onClick={() => navigate("/login")} 
+                onClick={() => navigate("/auth")} 
                 className="w-full gradient-primary hover:scale-105 transition-all duration-300"
               >
                 Acessar Sistema
@@ -83,7 +83,7 @@ const Index = () => {
             </CardHeader>
             <CardContent className="text-center">
               <Button 
-                onClick={() => navigate("/login")} 
+                onClick={() => navigate("/auth")} 
                 className="w-full gradient-primary hover:scale-105 transition-all duration-300"
               >
                 Acessar Sistema
