@@ -264,10 +264,14 @@ const Dashboard = () => {
               </Button>
             </div>
 
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" onClick={() => {
+              // Funcionalidade de busca será implementada
+            }}>
               <Search className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="relative">
+            <Button variant="ghost" size="sm" className="relative" onClick={() => {
+              // Funcionalidade de notificações será implementada
+            }}>
               <Bell className="w-4 h-4" />
               <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500" />
             </Button>

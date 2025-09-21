@@ -231,10 +231,70 @@ const Financeiro = () => {
             <p className="text-muted-foreground mb-6">
               Comece registrando seu primeiro lançamento financeiro
             </p>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Novo Lançamento
-            </Button>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Novo Lançamento
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Novo Lançamento Financeiro</DialogTitle>
+                  <DialogDescription>
+                    Registre uma nova entrada ou saída no fluxo de caixa.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="type">Tipo *</Label>
+                      <Select onValueChange={(value) => register("type").onChange({ target: { value } })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o tipo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="in">Entrada</SelectItem>
+                          <SelectItem value="out">Saída</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="date">Data *</Label>
+                      <Input 
+                        {...register("date", { required: true })} 
+                        type="date" 
+                        defaultValue={new Date().toISOString().split('T')[0]} 
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="account">Conta *</Label>
+                      <Input {...register("account", { required: true })} placeholder="Ex: Vendas, Fornecedores" />
+                    </div>
+                    <div>
+                      <Label htmlFor="amount">Valor *</Label>
+                      <Input 
+                        {...register("amount", { required: true, valueAsNumber: true })} 
+                        type="number" 
+                        step="0.01" 
+                        placeholder="0,00" 
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="description">Descrição</Label>
+                    <Textarea {...register("description")} placeholder="Descrição do lançamento" />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button type="submit" disabled={createCashEntryMutation.isPending}>
+                      {createCashEntryMutation.isPending ? "Salvando..." : "Salvar Lançamento"}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
           </div>
         </TabsContent>
 
@@ -301,10 +361,61 @@ const Financeiro = () => {
             <p className="text-muted-foreground mb-6">
               Configure metas financeiras para acompanhar o desempenho
             </p>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Nova Meta
-            </Button>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Nova Meta
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Nova Meta Financeira</DialogTitle>
+                  <DialogDescription>
+                    Configure uma nova meta financeira para acompanhar o desempenho.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="goal-name">Nome da Meta *</Label>
+                    <Input placeholder="Ex: Faturamento Mensal" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="goal-type">Tipo *</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o tipo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="revenue">Receita</SelectItem>
+                          <SelectItem value="expense">Despesa</SelectItem>
+                          <SelectItem value="profit">Lucro</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="goal-value">Valor *</Label>
+                      <Input type="number" step="0.01" placeholder="0,00" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="goal-start">Data Início *</Label>
+                      <Input type="date" />
+                    </div>
+                    <div>
+                      <Label htmlFor="goal-end">Data Fim *</Label>
+                      <Input type="date" />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="outline">Cancelar</Button>
+                    <Button type="submit">Salvar Meta</Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
         </TabsContent>
 

@@ -47,7 +47,13 @@ const Estoque = () => {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => {
+            // Navegar para a aba de inventário
+            const tabsElement = document.querySelector('[data-value="inventario"]') as HTMLElement;
+            if (tabsElement) {
+              tabsElement.click();
+            }
+          }}>
             <BarChart3 className="h-4 w-4 mr-2" />
             Inventário
           </Button>

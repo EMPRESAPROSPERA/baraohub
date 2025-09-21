@@ -299,10 +299,20 @@ const Marketing = () => {
                       </div>
                     </div>
                     <div className="mt-4 flex justify-end space-x-2">
-                      <Button variant="outline" size="sm">
+                      <Button variant="outline" size="sm" onClick={() => {
+                        toast({
+                          title: "Funcionalidade em desenvolvimento",
+                          description: "Edição de campanhas será implementada em breve.",
+                        });
+                      }}>
                         Editar
                       </Button>
-                      <Button variant="outline" size="sm">
+                      <Button variant="outline" size="sm" onClick={() => {
+                        toast({
+                          title: "Funcionalidade em desenvolvimento", 
+                          description: "Relatórios detalhados serão implementados em breve.",
+                        });
+                      }}>
                         Ver Relatório
                       </Button>
                     </div>
@@ -436,11 +446,19 @@ const Marketing = () => {
                     Crie uma nova página de destino para suas campanhas
                   </DialogDescription>
                 </DialogHeader>
-                <form className="space-y-4">
+                <form onSubmit={handleSubmitLandingPage((data) => {
+                  toast({
+                    title: "Landing Page criada",
+                    description: "Landing page foi criada com sucesso.",
+                  });
+                  resetLandingPage();
+                  setIsLandingPageDialogOpen(false);
+                })} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="page_name">Nome da Página</Label>
                     <Input
                       id="page_name"
+                      {...registerLandingPage("name", { required: true })}
                       placeholder="Ex: Black Friday - Móveis Planejados"
                     />
                   </div>
@@ -449,13 +467,14 @@ const Marketing = () => {
                     <Label htmlFor="page_url">URL</Label>
                     <Input
                       id="page_url"
+                      {...registerLandingPage("url", { required: true })}
                       placeholder="Ex: https://baraodomoveis.com.br/black-friday"
                     />
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="conversion_goal">Objetivo de Conversão</Label>
-                    <Select>
+                    <Select onValueChange={(value) => registerLandingPage("conversion_goal").onChange({ target: { value } })}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione o objetivo" />
                       </SelectTrigger>
@@ -512,14 +531,29 @@ const Marketing = () => {
                   </div>
                 </div>
                 <div className="mt-4 flex justify-end space-x-2">
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="sm" onClick={() => {
+                    toast({
+                      title: "Funcionalidade em desenvolvimento",
+                      description: "Visualização de landing pages será implementada em breve.",
+                    });
+                  }}>
                     <ExternalLink className="w-4 h-4 mr-2" />
                     Visualizar
                   </Button>
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="sm" onClick={() => {
+                    toast({
+                      title: "Funcionalidade em desenvolvimento",
+                      description: "Edição de landing pages será implementada em breve.",
+                    });
+                  }}>
                     Editar
                   </Button>
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="sm" onClick={() => {
+                    toast({
+                      title: "Funcionalidade em desenvolvimento",
+                      description: "Análise A/B será implementada em breve.",
+                    });
+                  }}>
                     Análise A/B
                   </Button>
                 </div>
