@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
+import { useTheme } from "next-themes";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,12 +58,13 @@ const Configuracoes = () => {
   const [activeTab, setActiveTab] = useState("perfil");
   const [metaAdsConnected, setMetaAdsConnected] = useState(false);
   const [googleAdsConnected, setGoogleAdsConnected] = useState(false);
+  const { theme, setTheme } = useTheme();
 
   const { register: registerUser, handleSubmit: handleSubmitUser, setValue: setUserValue } = useForm<UserSettings>();
   const { register: registerCompany, handleSubmit: handleSubmitCompany, setValue: setCompanyValue } = useForm<CompanySettings>();
   const { register: registerSystem, handleSubmit: handleSubmitSystem, setValue: setSystemValue, control: systemControl } = useForm<SystemSettings>({
     defaultValues: {
-      theme: 'system',
+      theme: theme || 'system',
       language: 'pt-br',
       timezone: 'america/sao_paulo'
     }
@@ -152,8 +154,14 @@ const Configuracoes = () => {
   // System settings mutation
   const updateSystemMutation = useMutation({
     mutationFn: async (data: SystemSettings) => {
-      // Store system settings in localStorage or database
-      localStorage.setItem('systemSettings', JSON.stringify(data));
+      // Apply theme immediately
+      if (data.theme) {
+        setTheme(data.theme);
+      }
+      
+      // Store other settings in localStorage
+      const { theme: _, ...otherSettings } = data;
+      localStorage.setItem('systemSettings', JSON.stringify(otherSettings));
       
       // Simulate API call delay
       await new Promise(resolve => setTimeout(resolve, 500));

@@ -8,15 +8,15 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Barão Hub - Futurismo Sustentável */
-    --background: 210 11% 15%;
-    --foreground: 0 0% 98%;
+    /* Light Mode - Barão Hub */
+    --background: 0 0% 100%;
+    --foreground: 210 11% 15%;
 
-    --card: 210 11% 18%;
-    --card-foreground: 0 0% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 11% 15%;
 
-    --popover: 210 11% 18%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 11% 15%;
 
     /* Verde Tecnológico */
     --primary: 142 76% 36%;
@@ -27,8 +27,8 @@ All colors MUST be HSL.
     --secondary: 30 25% 85%;
     --secondary-foreground: 210 11% 15%;
 
-    --muted: 210 11% 25%;
-    --muted-foreground: 215 15% 65%;
+    --muted: 210 11% 96%;
+    --muted-foreground: 215 15% 45%;
 
     /* Accent Verde Tech */
     --accent: 142 76% 36%;
@@ -37,73 +37,73 @@ All colors MUST be HSL.
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 210 11% 25%;
-    --input: 210 11% 20%;
+    --border: 210 11% 88%;
+    --input: 210 11% 96%;
     --ring: 142 76% 36%;
 
     --radius: 0.75rem;
 
-    /* Glassmorphism & Gradients */
-    --glass-bg: 210 11% 18% / 0.8;
+    /* Glassmorphism & Gradients - Light */
+    --glass-bg: 0 0% 100% / 0.8;
     --glass-border: 142 76% 36% / 0.2;
     --gradient-primary: linear-gradient(135deg, hsl(142 76% 36%), hsl(142 76% 45%));
     --gradient-wood: linear-gradient(135deg, hsl(30 25% 85%), hsl(30 20% 75%));
-    --gradient-glass: linear-gradient(135deg, hsl(210 11% 18% / 0.9), hsl(210 11% 25% / 0.8));
+    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.9), hsl(210 11% 96% / 0.8));
     
-    /* Sidebar */
-    --sidebar-background: 210 11% 15%;
-
+    /* Sidebar - Light */
+    --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
-
     --sidebar-primary: 240 5.9% 10%;
-
     --sidebar-primary-foreground: 0 0% 98%;
-
     --sidebar-accent: 240 4.8% 95.9%;
-
     --sidebar-accent-foreground: 240 5.9% 10%;
-
     --sidebar-border: 220 13% 91%;
-
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    /* Dark Mode - Barão Hub */
+    --background: 210 11% 15%;
+    --foreground: 0 0% 98%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 210 11% 18%;
+    --card-foreground: 0 0% 98%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 210 11% 18%;
+    --popover-foreground: 0 0% 98%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 142 76% 36%;
+    --primary-foreground: 0 0% 98%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 30 25% 25%;
+    --secondary-foreground: 0 0% 98%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 210 11% 25%;
+    --muted-foreground: 215 15% 65%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 142 76% 36%;
+    --accent-foreground: 0 0% 98%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --border: 210 11% 25%;
+    --input: 210 11% 20%;
+    --ring: 142 76% 36%;
+
+    /* Glassmorphism & Gradients - Dark */
+    --glass-bg: 210 11% 18% / 0.8;
+    --glass-border: 142 76% 36% / 0.2;
+    --gradient-glass: linear-gradient(135deg, hsl(210 11% 18% / 0.9), hsl(210 11% 25% / 0.8));
+
+    --sidebar-background: 210 11% 15%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-primary: 142 76% 36%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 210 11% 25%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 210 11% 25%;
+    --sidebar-ring: 142 76% 36%;
   }
 }
 
