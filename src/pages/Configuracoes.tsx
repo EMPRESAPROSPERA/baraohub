@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { 
   Settings, 
   User, 
@@ -19,7 +20,8 @@ import {
   Bell, 
   Palette, 
   Database,
-  Save
+  Save,
+  ArrowLeft
 } from "lucide-react";
 
 interface CompanySettings {
@@ -41,6 +43,7 @@ interface NotificationSettings {
 }
 
 const Configuracoes = () => {
+  const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("perfil");
@@ -122,11 +125,17 @@ const Configuracoes = () => {
     <div className="min-h-screen bg-background p-6">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center space-x-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center">
-            <Settings className="w-5 h-5 text-white" />
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center space-x-3">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Voltar
+            </Button>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center">
+              <Settings className="w-5 h-5 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold">Configurações</h1>
           </div>
-          <h1 className="text-3xl font-bold">Configurações</h1>
         </div>
         <p className="text-muted-foreground">
           Gerencie suas configurações de perfil, empresa e sistema

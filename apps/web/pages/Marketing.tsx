@@ -11,7 +11,8 @@ import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, TrendingUp, Users, Target, BarChart3, ExternalLink, DollarSign } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Plus, TrendingUp, Users, Target, BarChart3, ExternalLink, DollarSign, ArrowLeft } from "lucide-react";
 
 interface CampaignForm {
   name: string;
@@ -26,6 +27,7 @@ interface LandingPageForm {
 }
 
 const Marketing = () => {
+  const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -110,9 +112,15 @@ const Marketing = () => {
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Marketing & Campanhas</h1>
-          <p className="text-muted-foreground">Gerencie campanhas e analise métricas de marketing</p>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Voltar
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">Marketing & Campanhas</h1>
+            <p className="text-muted-foreground">Gerencie campanhas e analise métricas de marketing</p>
+          </div>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
