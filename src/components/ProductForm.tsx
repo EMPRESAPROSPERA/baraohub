@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useMutation } from "@tanstack/react-query";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -26,6 +28,81 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
     currentStock: ""
   });
 
+  // Create product mutation
+  const createProductMutation = useMutation({
+    mutationFn: async (productData: any) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { data, error } = await supabase
+        .from('products')
+        .insert([{
+          name: productData.name,
+          sku: productData.sku,
+          category: productData.category,
+          description: productData.description,
+          cost: productData.costPrice,
+          price: productData.sellPrice,
+          min_stock_quantity: productData.minStock,
+          stock_quantity: productData.currentStock,
+          is_active: true,
+          company_id: profile?.company_id
+        }])
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      const product = {
+        id: data.id,
+        name: data.name,
+        sku: data.sku,
+        category: data.category,
+        description: data.description,
+        costPrice: data.cost || 0,
+        sellPrice: data.price || 0,
+        minStock: data.min_stock_quantity || 0,
+        currentStock: data.stock_quantity || 0,
+        isActive: data.is_active,
+        createdAt: data.created_at
+      };
+      
+      onSubmit?.(product);
+      
+      toast({
+        title: "Sucesso",
+        description: "Produto cadastrado com sucesso!"
+      });
+
+      // Reset form
+      setFormData({
+        name: "",
+        sku: "",
+        category: "",
+        description: "",
+        costPrice: "",
+        sellPrice: "",
+        minStock: "",
+        currentStock: ""
+      });
+
+      onClose();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao cadastrar produto",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -38,8 +115,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
       return;
     }
 
-    const product = {
-      id: Date.now().toString(),
+    const productData = {
       name: formData.name,
       sku: formData.sku,
       category: formData.category,
@@ -48,30 +124,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
       sellPrice: parseFloat(formData.sellPrice) || 0,
       minStock: parseInt(formData.minStock) || 0,
       currentStock: parseInt(formData.currentStock) || 0,
-      isActive: true,
-      createdAt: new Date().toISOString()
     };
 
-    onSubmit?.(product);
-    
-    toast({
-      title: "Sucesso",
-      description: "Produto cadastrado com sucesso!"
-    });
-
-    // Reset form
-    setFormData({
-      name: "",
-      sku: "",
-      category: "",
-      description: "",
-      costPrice: "",
-      sellPrice: "",
-      minStock: "",
-      currentStock: ""
-    });
-
-    onClose();
+    createProductMutation.mutate(productData);
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -120,11 +175,11 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
                 <SelectValue placeholder="Selecione uma categoria" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="eletrônicos">Eletrônicos</SelectItem>
-                <SelectItem value="roupas">Roupas</SelectItem>
-                <SelectItem value="casa">Casa e Jardim</SelectItem>
-                <SelectItem value="livros">Livros</SelectItem>
-                <SelectItem value="esportes">Esportes</SelectItem>
+                <SelectItem value="madeiras">Madeiras</SelectItem>
+                <SelectItem value="moveis">Móveis</SelectItem>
+                <SelectItem value="ferramentas">Ferramentas</SelectItem>
+                <SelectItem value="acabamentos">Acabamentos</SelectItem>
+                <SelectItem value="acessorios">Acessórios</SelectItem>
                 <SelectItem value="outros">Outros</SelectItem>
               </SelectContent>
             </Select>
@@ -195,8 +250,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
             <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit">
-              Cadastrar Produto
+            <Button type="submit" disabled={createProductMutation.isPending}>
+              {createProductMutation.isPending ? "Cadastrando..." : "Cadastrar Produto"}
             </Button>
           </div>
         </form>

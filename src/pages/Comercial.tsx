@@ -14,7 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Plus, Users, FileText, DollarSign, Target, ArrowLeft, Trash2, Edit, CheckCircle, Signature } from "lucide-react";
+import { Plus, Users, FileText, DollarSign, Target, ArrowLeft, Trash2, Edit, CheckCircle, Signature, Search } from "lucide-react";
+import ProductForm from "@/components/ProductForm";
 
 interface LeadForm {
   name: string;
@@ -32,6 +33,7 @@ interface QuoteForm {
   customer_email: string;
   customer_phone: string;
   items: { 
+    sku?: string;
     name: string; 
     quantity: number; 
     cubic_meters?: number; 
@@ -74,6 +76,8 @@ const Comercial = () => {
   const [isQuoteDialogOpen, setIsQuoteDialogOpen] = useState(false);
   const [selectedQuoteForApproval, setSelectedQuoteForApproval] = useState<Quote | null>(null);
   const [signaturePad, setSignaturePad] = useState<string>("");
+  const [isProductFormOpen, setIsProductFormOpen] = useState(false);
+  const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
   
   // Mock quotes data
   const [quotes, setQuotes] = useState<Quote[]>([
@@ -219,6 +223,99 @@ const Comercial = () => {
 
   const onSubmitLead = (data: LeadForm) => {
     createLeadMutation.mutate(data);
+  };
+
+  // Product search functions
+  const searchProductBySku = async (sku: string) => {
+    if (!sku.trim()) return null;
+    
+    try {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { data: product, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('sku', sku)
+        .eq('company_id', profile?.company_id)
+        .maybeSingle();
+
+      if (error) throw error;
+      return product;
+    } catch (error) {
+      console.error('Error searching product:', error);
+      return null;
+    }
+  };
+
+  const handleSkuSearch = async (sku: string, itemIndex: number) => {
+    if (!sku.trim()) return;
+    
+    const product = await searchProductBySku(sku);
+    
+    if (product) {
+      // Auto-fill product data
+      const formData = watchQuote();
+      const updatedItems = [...(formData.items || [])];
+      updatedItems[itemIndex] = {
+        ...updatedItems[itemIndex],
+        sku: product.sku,
+        name: product.name,
+        price: product.price || 0,
+        description: product.description || ''
+      };
+      
+      // Update form data
+      resetQuote({
+        ...formData,
+        items: updatedItems
+      });
+      
+      toast({
+        title: "Produto encontrado",
+        description: `${product.name} foi adicionado ao orçamento.`,
+      });
+    } else {
+      toast({
+        title: "Produto não encontrado",
+        description: "Nenhum produto foi encontrado com este código. Use o botão 'Cadastrar Produto' para adicionar um novo.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleProductRegistered = (product: any) => {
+    if (currentItemIndex !== null) {
+      const formData = watchQuote();
+      const updatedItems = [...(formData.items || [])];
+      updatedItems[currentItemIndex] = {
+        ...updatedItems[currentItemIndex],
+        sku: product.sku,
+        name: product.name,
+        price: product.sellPrice || 0,
+        description: product.description || ''
+      };
+      
+      resetQuote({
+        ...formData,
+        items: updatedItems
+      });
+      
+      toast({
+        title: "Produto cadastrado",
+        description: `${product.name} foi cadastrado e adicionado ao orçamento.`,
+      });
+    }
+    setCurrentItemIndex(null);
+  };
+
+  const openProductForm = (itemIndex: number) => {
+    setCurrentItemIndex(itemIndex);
+    setIsProductFormOpen(true);
   };
 
   // Quote functions
@@ -409,11 +506,43 @@ const Comercial = () => {
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
+                          <Label>Código/SKU</Label>
+                          <div className="flex gap-2">
+                            <Input 
+                              {...registerQuote(`items.${index}.sku`)} 
+                              placeholder="Digite o código"
+                              onBlur={(e) => handleSkuSearch(e.target.value, index)}
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const sku = watchQuote(`items.${index}.sku`);
+                                if (sku) handleSkuSearch(sku, index);
+                              }}
+                            >
+                              <Search className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                        <div>
                           <Label>Produto *</Label>
-                          <Input 
-                            {...registerQuote(`items.${index}.name`, { required: true })} 
-                            placeholder="Nome do produto" 
-                          />
+                          <div className="flex gap-2">
+                            <Input 
+                              {...registerQuote(`items.${index}.name`, { required: true })} 
+                              placeholder="Nome do produto" 
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openProductForm(index)}
+                              title="Cadastrar novo produto"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
                         <div>
                           <Label>Quantidade *</Label>
@@ -498,6 +627,15 @@ const Comercial = () => {
               </form>
             </DialogContent>
           </Dialog>
+
+          <ProductForm 
+            isOpen={isProductFormOpen}
+            onClose={() => {
+              setIsProductFormOpen(false);
+              setCurrentItemIndex(null);
+            }}
+            onSubmit={handleProductRegistered}
+          />
           
           <Dialog>
             <DialogTrigger asChild>
