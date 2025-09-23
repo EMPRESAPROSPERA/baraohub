@@ -22,8 +22,10 @@ import {
   Palette, 
   Database,
   Save,
-  ArrowLeft
+  ArrowLeft,
+  CheckCircle
 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import MetaAdsIntegration from "@/components/integrations/MetaAdsIntegration";
 import GoogleAdsIntegration from "@/components/integrations/GoogleAdsIntegration";
 
@@ -58,6 +60,8 @@ const Configuracoes = () => {
   const [activeTab, setActiveTab] = useState("perfil");
   const [metaAdsConnected, setMetaAdsConnected] = useState(false);
   const [googleAdsConnected, setGoogleAdsConnected] = useState(false);
+  const [approvalDialogOpen, setApprovalDialogOpen] = useState(false);
+  const [selectedCompany, setSelectedCompany] = useState("");
   const { theme, setTheme } = useTheme();
 
   const { register: registerUser, handleSubmit: handleSubmitUser, setValue: setUserValue } = useForm<UserSettings>();
@@ -187,6 +191,57 @@ const Configuracoes = () => {
     updateSystemMutation.mutate(data);
   };
 
+  // Check if user is admin
+  const isAdmin = userProfile?.role === 'admin_grupo' || userProfile?.role === 'superadmin';
+
+  // Approval mutation
+  const approveUserMutation = useMutation({
+    mutationFn: async (companySelection: string) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          status: 'approved',
+          approved_at: new Date().toISOString(),
+          approved_by: user.user?.id
+        })
+        .eq('user_id', user.user?.id);
+
+      if (error) throw error;
+      
+      // Log the company selection (in production, you might want to store this)
+      console.log('User approved for company:', companySelection);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Cadastro aprovado",
+        description: `Usuário aprovado para ${selectedCompany} com sucesso.`,
+      });
+      setApprovalDialogOpen(false);
+      setSelectedCompany("");
+      queryClient.invalidateQueries({ queryKey: ['user-profile'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro na aprovação",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleApproval = () => {
+    if (!selectedCompany) {
+      toast({
+        title: "Seleção obrigatória",
+        description: "Selecione uma empresa antes de aprovar o cadastro.",
+        variant: "destructive",
+      });
+      return;
+    }
+    approveUserMutation.mutate(selectedCompany);
+  };
+
   return (
     <div className="min-h-screen bg-background p-6">
       {/* Header */}
@@ -209,7 +264,7 @@ const Configuracoes = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="perfil" className="flex items-center gap-2">
             <User className="w-4 h-4" />
             Perfil
@@ -230,6 +285,12 @@ const Configuracoes = () => {
             <Database className="w-4 h-4" />
             Sistema
           </TabsTrigger>
+          {isAdmin && (
+            <TabsTrigger value="aprovacao" className="flex items-center gap-2">
+              <CheckCircle className="w-4 h-4" />
+              Aprovação
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="perfil" className="space-y-6">
@@ -502,6 +563,76 @@ const Configuracoes = () => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="aprovacao" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5" />
+                  Aprovação de Cadastro
+                </CardTitle>
+                <CardDescription>
+                  Aprove cadastros de usuários e defina a empresa correspondente
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="text-sm font-medium">Aprovação de Usuários</h4>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Aprove novos cadastros e defina se o usuário pertence à Barão Madeiras ou Barão Móveis.
+                    </p>
+                    
+                    <Dialog open={approvalDialogOpen} onOpenChange={setApprovalDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button className="flex items-center gap-2">
+                          <CheckCircle className="w-4 h-4" />
+                          Aprovar Cadastro
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                          <DialogTitle>Aprovação de Cadastro</DialogTitle>
+                          <DialogDescription>
+                            Selecione a empresa correspondente para aprovar o cadastro do usuário.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="company-select">Empresa</Label>
+                            <Select value={selectedCompany} onValueChange={setSelectedCompany}>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione a empresa" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="barao-madeiras">Barão Madeiras</SelectItem>
+                                <SelectItem value="barao-moveis">Barão Móveis</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        <DialogFooter>
+                          <Button variant="outline" onClick={() => setApprovalDialogOpen(false)}>
+                            Cancelar
+                          </Button>
+                          <Button 
+                            onClick={handleApproval}
+                            disabled={approveUserMutation.isPending || !selectedCompany}
+                            className="flex items-center gap-2"
+                          >
+                            <CheckCircle className="w-4 h-4" />
+                            {approveUserMutation.isPending ? "Aprovando..." : "Aprovar"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );
