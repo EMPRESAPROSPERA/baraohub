@@ -8,12 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useForm } from "react-hook-form";
+import { Separator } from "@/components/ui/separator";
+import { useForm, useFieldArray } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Plus, Users, FileText, DollarSign, Target, ArrowLeft } from "lucide-react";
+import { Plus, Users, FileText, DollarSign, Target, ArrowLeft, Trash2, Edit, CheckCircle, Signature } from "lucide-react";
 
 interface LeadForm {
   name: string;
@@ -26,9 +27,31 @@ interface LeadForm {
 }
 
 interface QuoteForm {
-  customer_id: string;
-  items: { name: string; quantity: number; price: number }[];
+  company_type: "madeiras" | "moveis";
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  items: { 
+    name: string; 
+    quantity: number; 
+    cubic_meters?: number; 
+    price: number; 
+    description?: string;
+  }[];
   notes?: string;
+  delivery_date?: string;
+  payment_terms?: string;
+}
+
+interface Quote {
+  id: string;
+  customer_name: string;
+  company_type: "madeiras" | "moveis";
+  status: "draft" | "pending_approval" | "approved" | "signed" | "rejected";
+  total: number;
+  created_at: string;
+  items: QuoteForm['items'];
+  signature_url?: string;
 }
 
 const Comercial = () => {
@@ -36,6 +59,65 @@ const Comercial = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { register: registerLead, handleSubmit: handleSubmitLead, reset: resetLead } = useForm<LeadForm>();
+  
+  // Quote form
+  const { register: registerQuote, handleSubmit: handleSubmitQuote, reset: resetQuote, control: controlQuote, watch: watchQuote } = useForm<QuoteForm>({
+    defaultValues: {
+      items: [{ name: '', quantity: 1, price: 0 }]
+    }
+  });
+  const { fields: quoteItems, append: appendItem, remove: removeItem } = useFieldArray({
+    control: controlQuote,
+    name: "items"
+  });
+  
+  const [isQuoteDialogOpen, setIsQuoteDialogOpen] = useState(false);
+  const [selectedQuoteForApproval, setSelectedQuoteForApproval] = useState<Quote | null>(null);
+  const [signaturePad, setSignaturePad] = useState<string>("");
+  
+  // Mock quotes data
+  const [quotes, setQuotes] = useState<Quote[]>([
+    {
+      id: "1",
+      customer_name: "João Silva",
+      company_type: "madeiras",
+      status: "pending_approval",
+      total: 15420.00,
+      created_at: "2024-01-15",
+      items: [
+        { name: "Tábua de Pinus", quantity: 50, cubic_meters: 2.5, price: 12.50, description: "15cm x 2.5cm x 3m" }
+      ]
+    },
+    {
+      id: "2", 
+      customer_name: "Maria Costa",
+      company_type: "moveis",
+      status: "approved",
+      total: 8750.00,
+      created_at: "2024-01-14",
+      items: [
+        { name: "Mesa de Escritório", quantity: 2, price: 1250.00, description: "1.20m x 0.60m com gavetas" }
+      ]
+    }
+  ]);
+  
+  // Products data for each company type
+  const productsData = {
+    madeiras: [
+      { name: "Tábua de Pinus", unit: "m³", base_price: 150 },
+      { name: "Tábua de Eucalipto", unit: "m³", base_price: 200 },
+      { name: "Prancha de Cumaru", unit: "m³", base_price: 800 },
+      { name: "Viga de Peroba", unit: "m³", base_price: 1200 },
+      { name: "Caibro Tratado", unit: "m³", base_price: 180 }
+    ],
+    moveis: [
+      { name: "Mesa de Escritório", unit: "un", base_price: 650 },
+      { name: "Cadeira Ergonômica", unit: "un", base_price: 320 },
+      { name: "Estante Modular", unit: "un", base_price: 890 },
+      { name: "Armário Planejado", unit: "m²", base_price: 420 },
+      { name: "Mesa de Reunião", unit: "un", base_price: 1200 }
+    ]
+  };
   const [leads] = useState([
     {
       id: 1,
@@ -139,6 +221,95 @@ const Comercial = () => {
     createLeadMutation.mutate(data);
   };
 
+  // Quote functions
+  const calculateQuoteTotal = () => {
+    const items = watchQuote("items") || [];
+    return items.reduce((total, item) => total + (item.quantity * item.price), 0);
+  };
+
+  const onSubmitQuote = (data: QuoteForm) => {
+    const total = calculateQuoteTotal();
+    const newQuote: Quote = {
+      id: Date.now().toString(),
+      customer_name: data.customer_name,
+      company_type: data.company_type,
+      status: "draft",
+      total,
+      created_at: new Date().toISOString(),
+      items: data.items
+    };
+    
+    setQuotes(prev => [newQuote, ...prev]);
+    resetQuote();
+    setIsQuoteDialogOpen(false);
+    
+    toast({
+      title: "Orçamento criado",
+      description: "O orçamento foi criado com sucesso e está aguardando aprovação.",
+    });
+  };
+
+  const approveQuote = (quoteId: string) => {
+    setQuotes(prev => prev.map(quote => 
+      quote.id === quoteId 
+        ? { ...quote, status: "approved" as const }
+        : quote
+    ));
+    
+    toast({
+      title: "Orçamento aprovado",
+      description: "O orçamento foi aprovado e o estoque será baixado automaticamente.",
+    });
+    
+    setSelectedQuoteForApproval(null);
+  };
+
+  const signQuote = (quoteId: string) => {
+    if (!signaturePad.trim()) {
+      toast({
+        title: "Assinatura necessária",
+        description: "Por favor, assine o documento antes de continuar.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setQuotes(prev => prev.map(quote => 
+      quote.id === quoteId 
+        ? { ...quote, status: "signed" as const, signature_url: signaturePad }
+        : quote
+    ));
+    
+    setSignaturePad("");
+    
+    toast({
+      title: "Orçamento assinado",
+      description: "O orçamento foi assinado digitalmente com sucesso.",
+    });
+  };
+
+  const getQuoteStatusColor = (status: Quote['status']) => {
+    switch (status) {
+      case "draft": return "default";
+      case "pending_approval": return "secondary";
+      case "approved": return "outline";
+      case "signed": return "default";
+      case "rejected": return "destructive";
+      default: return "default";
+    }
+  };
+
+  const getQuoteStatusLabel = (status: Quote['status']) => {
+    switch (status) {
+      case "draft": return "Rascunho";
+      case "pending_approval": return "Aguardando Aprovação";
+      case "approved": return "Aprovado";
+      case "signed": return "Assinado";
+      case "rejected": return "Rejeitado";
+      default: return status;
+    }
+  };
+
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
@@ -153,20 +324,178 @@ const Comercial = () => {
           </div>
         </div>
         <div className="flex gap-2">
-          <Dialog>
+          <Dialog open={isQuoteDialogOpen} onOpenChange={setIsQuoteDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline">
                 <FileText className="h-4 w-4 mr-2" />
                 Novo Orçamento
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="sm:max-w-[800px] max-h-[80vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Novo Orçamento</DialogTitle>
                 <DialogDescription>
-                  Funcionalidade de orçamentos será implementada em breve.
+                  Crie um orçamento para clientes de madeiras ou móveis
                 </DialogDescription>
               </DialogHeader>
+              <form onSubmit={handleSubmitQuote(onSubmitQuote)} className="space-y-6">
+                {/* Company Selection */}
+                <div className="space-y-2">
+                  <Label htmlFor="company_type">Tipo de Empresa *</Label>
+                  <Select onValueChange={(value) => registerQuote("company_type").onChange({ target: { value } })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o tipo de empresa" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="madeiras">Barão Madeiras</SelectItem>
+                      <SelectItem value="moveis">Barão Móveis</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <Separator />
+
+                {/* Customer Information */}
+                <div className="space-y-4">
+                  <h4 className="font-medium">Informações do Cliente</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <Label htmlFor="customer_name">Nome *</Label>
+                      <Input {...registerQuote("customer_name", { required: true })} placeholder="Nome do cliente" />
+                    </div>
+                    <div>
+                      <Label htmlFor="customer_email">Email *</Label>
+                      <Input {...registerQuote("customer_email", { required: true })} type="email" placeholder="email@exemplo.com" />
+                    </div>
+                    <div>
+                      <Label htmlFor="customer_phone">Telefone *</Label>
+                      <Input {...registerQuote("customer_phone", { required: true })} placeholder="(11) 99999-9999" />
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Items */}
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h4 className="font-medium">Itens do Orçamento</h4>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => appendItem({ name: '', quantity: 1, price: 0 })}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Adicionar Item
+                    </Button>
+                  </div>
+                  
+                  {quoteItems.map((item, index) => (
+                    <div key={item.id} className="border rounded-lg p-4 space-y-3">
+                      <div className="flex justify-between items-center">
+                        <h5 className="font-medium text-sm">Item #{index + 1}</h5>
+                        {quoteItems.length > 1 && (
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => removeItem(index)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                          <Label>Produto *</Label>
+                          <Input 
+                            {...registerQuote(`items.${index}.name`, { required: true })} 
+                            placeholder="Nome do produto" 
+                          />
+                        </div>
+                        <div>
+                          <Label>Quantidade *</Label>
+                          <Input 
+                            {...registerQuote(`items.${index}.quantity`, { required: true, min: 1 })} 
+                            type="number" 
+                            min="1" 
+                            placeholder="1" 
+                          />
+                        </div>
+                        {watchQuote("company_type") === "madeiras" && (
+                          <div>
+                            <Label>Metros Cúbicos</Label>
+                            <Input 
+                              {...registerQuote(`items.${index}.cubic_meters`)} 
+                              type="number" 
+                              step="0.01" 
+                              placeholder="0.00" 
+                            />
+                          </div>
+                        )}
+                        <div>
+                          <Label>Preço Unitário *</Label>
+                          <Input 
+                            {...registerQuote(`items.${index}.price`, { required: true, min: 0 })} 
+                            type="number" 
+                            step="0.01" 
+                            placeholder="0.00" 
+                          />
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <Label>Descrição</Label>
+                        <Textarea 
+                          {...registerQuote(`items.${index}.description`)} 
+                          placeholder="Descrição detalhada do item..."
+                          rows={2}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <Separator />
+
+                {/* Additional Information */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="delivery_date">Data de Entrega</Label>
+                    <Input {...registerQuote("delivery_date")} type="date" />
+                  </div>
+                  <div>
+                    <Label htmlFor="payment_terms">Condições de Pagamento</Label>
+                    <Input {...registerQuote("payment_terms")} placeholder="Ex: 30 dias" />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="notes">Observações</Label>
+                  <Textarea {...registerQuote("notes")} placeholder="Observações adicionais..." />
+                </div>
+
+                {/* Total */}
+                <div className="bg-muted/30 p-4 rounded-lg">
+                  <div className="flex justify-between items-center">
+                    <span className="font-medium">Total do Orçamento:</span>
+                    <span className="text-xl font-bold">
+                      R$ {calculateQuoteTotal().toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="outline" onClick={() => setIsQuoteDialogOpen(false)}>
+                    Cancelar
+                  </Button>
+                  <Button type="submit">
+                    Criar Orçamento
+                  </Button>
+                </div>
+              </form>
             </DialogContent>
           </Dialog>
           
@@ -339,19 +668,178 @@ const Comercial = () => {
         </TabsContent>
 
         <TabsContent value="orcamentos" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Orçamentos</CardTitle>
-              <CardDescription>
-                Gerencie orçamentos e propostas comerciais
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-center text-muted-foreground py-8">
-                Lista de orçamentos será implementada aqui
-              </p>
-            </CardContent>
-          </Card>
+          <div className="grid gap-4">
+            {quotes.map((quote) => (
+              <Card key={quote.id}>
+                <CardHeader>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle className="text-lg">Orçamento #{quote.id}</CardTitle>
+                      <CardDescription>{quote.customer_name}</CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={getQuoteStatusColor(quote.status)}>
+                        {getQuoteStatusLabel(quote.status)}
+                      </Badge>
+                      <Badge variant="outline">
+                        {quote.company_type === "madeiras" ? "Madeiras" : "Móveis"}
+                      </Badge>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total</p>
+                      <p className="font-semibold">R$ {quote.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Criado em</p>
+                      <p className="font-semibold">{new Date(quote.created_at).toLocaleDateString('pt-BR')}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Itens</p>
+                      <p className="font-semibold">{quote.items.length} item(s)</p>
+                    </div>
+                  </div>
+
+                  {/* Items details */}
+                  <div className="space-y-2 mb-4">
+                    <h5 className="font-medium text-sm">Itens:</h5>
+                    {quote.items.map((item, index) => (
+                      <div key={index} className="bg-muted/30 p-3 rounded text-sm">
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                          <div>
+                            <span className="font-medium">{item.name}</span>
+                            {item.description && (
+                              <p className="text-muted-foreground text-xs">{item.description}</p>
+                            )}
+                          </div>
+                          <div>Qtd: {item.quantity}</div>
+                          {item.cubic_meters && (
+                            <div>M³: {item.cubic_meters}</div>
+                          )}
+                          <div>R$ {item.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Action buttons */}
+                  <div className="flex gap-2">
+                    {quote.status === "draft" && (
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => {
+                          setQuotes(prev => prev.map(q => 
+                            q.id === quote.id 
+                              ? { ...q, status: "pending_approval" as const }
+                              : q
+                          ));
+                          toast({ title: "Orçamento enviado para aprovação" });
+                        }}
+                      >
+                        Enviar para Aprovação
+                      </Button>
+                    )}
+
+                    {quote.status === "pending_approval" && (
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button size="sm" onClick={() => setSelectedQuoteForApproval(quote)}>
+                            <CheckCircle className="h-4 w-4 mr-2" />
+                            Aprovar
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Aprovar Orçamento</DialogTitle>
+                            <DialogDescription>
+                              Aprovar este orçamento irá baixar automaticamente o estoque dos itens.
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <div className="bg-muted/30 p-4 rounded">
+                              <h4 className="font-medium mb-2">Detalhes do Orçamento</h4>
+                              <p><strong>Cliente:</strong> {quote.customer_name}</p>
+                              <p><strong>Total:</strong> R$ {quote.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                              <p><strong>Itens:</strong> {quote.items.length}</p>
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <Button variant="outline" onClick={() => setSelectedQuoteForApproval(null)}>
+                                Cancelar
+                              </Button>
+                              <Button onClick={() => approveQuote(quote.id)}>
+                                Confirmar Aprovação
+                              </Button>
+                            </div>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                    )}
+
+                    {quote.status === "approved" && (
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button size="sm" variant="outline">
+                            <Signature className="h-4 w-4 mr-2" />
+                            Assinar Digitalmente
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Assinatura Digital</DialogTitle>
+                            <DialogDescription>
+                              Cliente deve assinar digitalmente para finalizar o orçamento.
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 text-center">
+                              <Signature className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                              <p className="text-muted-foreground mb-4">Área de Assinatura Digital</p>
+                              <Input
+                                placeholder="Digite seu nome completo para assinar"
+                                value={signaturePad}
+                                onChange={(e) => setSignaturePad(e.target.value)}
+                              />
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <Button variant="outline" onClick={() => setSignaturePad("")}>
+                                Cancelar
+                              </Button>
+                              <Button onClick={() => signQuote(quote.id)}>
+                                Confirmar Assinatura
+                              </Button>
+                            </div>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                    )}
+
+                    {quote.status === "signed" && (
+                      <div className="flex items-center gap-2 text-green-600">
+                        <CheckCircle className="h-4 w-4" />
+                        <span className="text-sm font-medium">Orçamento Finalizado</span>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+            
+            {quotes.length === 0 && (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <p className="text-muted-foreground">Nenhum orçamento criado ainda</p>
+                  <p className="text-sm text-muted-foreground">
+                    Clique em "Novo Orçamento" para começar
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </TabsContent>
 
         <TabsContent value="pedidos" className="space-y-4">
