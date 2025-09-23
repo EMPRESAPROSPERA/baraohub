@@ -591,16 +591,50 @@ const Configuracoes = () => {
                           Aprovar Cadastro
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="sm:max-w-[425px]">
+                      <DialogContent className="sm:max-w-[500px]">
                         <DialogHeader>
                           <DialogTitle>Aprovação de Cadastro</DialogTitle>
                           <DialogDescription>
-                            Selecione a empresa correspondente para aprovar o cadastro do usuário.
+                            Revise as informações do usuário e selecione a empresa correspondente.
                           </DialogDescription>
                         </DialogHeader>
-                        <div className="grid gap-4 py-4">
+                        <div className="grid gap-6 py-4">
+                          {/* Profile and Company Information Section */}
+                          <div className="space-y-4">
+                            <h4 className="text-sm font-medium text-foreground">Informações do Perfil</h4>
+                            <div className="bg-muted/30 p-4 rounded-lg space-y-3">
+                              <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                  <Label className="text-xs text-muted-foreground">Nome</Label>
+                                  <p className="text-sm font-medium">{userProfile?.name || 'N/A'}</p>
+                                </div>
+                                <div>
+                                  <Label className="text-xs text-muted-foreground">E-mail</Label>
+                                  <p className="text-sm font-medium">{userProfile?.email || 'N/A'}</p>
+                                </div>
+                                <div>
+                                  <Label className="text-xs text-muted-foreground">Função</Label>
+                                  <p className="text-sm font-medium">{userProfile?.role || 'N/A'}</p>
+                                </div>
+                                <div>
+                                  <Label className="text-xs text-muted-foreground">Status</Label>
+                                  <p className="text-sm font-medium">{userProfile?.status || 'N/A'}</p>
+                                </div>
+                              </div>
+                              {userProfile?.companies && (
+                                <div className="pt-2 border-t border-border">
+                                  <Label className="text-xs text-muted-foreground">Empresa Atual</Label>
+                                  <p className="text-sm font-medium">{userProfile.companies.name} ({userProfile.companies.code})</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <Separator />
+
+                          {/* Company Selection */}
                           <div className="space-y-2">
-                            <Label htmlFor="company-select">Empresa</Label>
+                            <Label htmlFor="company-select">Aprovar para Empresa</Label>
                             <Select value={selectedCompany} onValueChange={setSelectedCompany}>
                               <SelectTrigger>
                                 <SelectValue placeholder="Selecione a empresa" />
