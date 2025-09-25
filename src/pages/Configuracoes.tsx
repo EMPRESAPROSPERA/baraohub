@@ -19,13 +19,20 @@ import {
   Zap, 
   Shield, 
   Bell, 
-  Palette, 
   Database,
   Save,
   ArrowLeft,
-  CheckCircle
+  CheckCircle,
+  Users,
+  Edit,
+  Trash2,
+  Snowflake,
+  MoreHorizontal
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import MetaAdsIntegration from "@/components/integrations/MetaAdsIntegration";
 import GoogleAdsIntegration from "@/components/integrations/GoogleAdsIntegration";
 
@@ -61,6 +68,9 @@ const Configuracoes = () => {
   const [metaAdsConnected, setMetaAdsConnected] = useState(false);
   const [googleAdsConnected, setGoogleAdsConnected] = useState(false);
   const [approvalDialogOpen, setApprovalDialogOpen] = useState(false);
+  const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState("");
+  const [selectedUserRole, setSelectedUserRole] = useState("");
   const [selectedCompany, setSelectedCompany] = useState("");
   const { theme, setTheme } = useTheme();
 
@@ -103,6 +113,25 @@ const Configuracoes = () => {
     }
   });
 
+  // Check if user is admin
+  const isAdmin = userProfile?.role === 'admin_grupo' || userProfile?.role === 'superadmin';
+
+  // Fetch all users (admin only)
+  const { data: allUsers } = useQuery({
+    queryKey: ['all-users'],
+    queryFn: async () => {
+      const { data: users } = await supabase
+        .from('profiles')
+        .select(`
+          *,
+          companies:company_id (name, code)
+        `)
+        .order('created_at', { ascending: false });
+      return users || [];
+    },
+    enabled: isAdmin
+  });
+
   // Update user profile mutation
   const updateUserMutation = useMutation({
     mutationFn: async (data: UserSettings) => {
@@ -133,27 +162,80 @@ const Configuracoes = () => {
     }
   });
 
-  const onSubmitUser = (data: UserSettings) => {
-    updateUserMutation.mutate(data);
-  };
+  // Update user role mutation
+  const updateUserRoleMutation = useMutation({
+    mutationFn: async ({ userId, role }: { userId: string; role: any }) => {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ role })
+        .eq('user_id', userId);
 
-  const handleMetaAdsConnect = (accessToken: string) => {
-    setMetaAdsConnected(true);
-    // In production, store the token securely and validate it
-  };
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Perfil atualizado",
+        description: "O perfil do usuário foi atualizado com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['all-users'] });
+      setEditUserDialogOpen(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao atualizar perfil",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
 
-  const handleMetaAdsDisconnect = () => {
-    setMetaAdsConnected(false);
-  };
+  // Delete user mutation
+  const deleteUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase.auth.admin.deleteUser(userId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Usuário excluído",
+        description: "O usuário foi excluído permanentemente do sistema.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['all-users'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao excluir usuário",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
 
-  const handleGoogleAdsConnect = (clientId: string, clientSecret: string) => {
-    setGoogleAdsConnected(true);
-    // In production, store credentials securely and validate them
-  };
+  // Freeze/Unfreeze user mutation
+  const toggleUserStatusMutation = useMutation({
+    mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ status })
+        .eq('user_id', userId);
 
-  const handleGoogleAdsDisconnect = () => {
-    setGoogleAdsConnected(false);
-  };
+      if (error) throw error;
+    },
+    onSuccess: (_, { status }) => {
+      toast({
+        title: status === 'rejected' ? "Usuário congelado" : "Usuário descongelado",
+        description: `O usuário foi ${status === 'rejected' ? 'congelado' : 'reativado'} com sucesso.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['all-users'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao alterar status",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
 
   // System settings mutation
   const updateSystemMutation = useMutation({
@@ -186,13 +268,6 @@ const Configuracoes = () => {
       });
     }
   });
-
-  const onSubmitSystem = (data: SystemSettings) => {
-    updateSystemMutation.mutate(data);
-  };
-
-  // Check if user is admin
-  const isAdmin = userProfile?.role === 'admin_grupo' || userProfile?.role === 'superadmin';
 
   // Approval mutation
   const approveUserMutation = useMutation({
@@ -230,6 +305,14 @@ const Configuracoes = () => {
     }
   });
 
+  const onSubmitUser = (data: UserSettings) => {
+    updateUserMutation.mutate(data);
+  };
+
+  const onSubmitSystem = (data: SystemSettings) => {
+    updateSystemMutation.mutate(data);
+  };
+
   const handleApproval = () => {
     if (!selectedCompany) {
       toast({
@@ -240,6 +323,69 @@ const Configuracoes = () => {
       return;
     }
     approveUserMutation.mutate(selectedCompany);
+  };
+
+  const handleMetaAdsConnect = (accessToken: string) => {
+    setMetaAdsConnected(true);
+    // In production, store the token securely and validate it
+  };
+
+  const handleMetaAdsDisconnect = () => {
+    setMetaAdsConnected(false);
+  };
+
+  const handleGoogleAdsConnect = (clientId: string, clientSecret: string) => {
+    setGoogleAdsConnected(true);
+    // In production, store credentials securely and validate them
+  };
+
+  const handleGoogleAdsDisconnect = () => {
+    setGoogleAdsConnected(false);
+  };
+
+  const handleEditUser = (userId: string, currentRole: string) => {
+    setSelectedUserId(userId);
+    setSelectedUserRole(currentRole);
+    setEditUserDialogOpen(true);
+  };
+
+  const handleUpdateUserRole = () => {
+    if (!selectedUserId || !selectedUserRole) return;
+    updateUserRoleMutation.mutate({
+      userId: selectedUserId,
+      role: selectedUserRole
+    });
+  };
+
+  const handleDeleteUser = (userId: string) => {
+    if (confirm("Tem certeza que deseja excluir este usuário? Esta ação não pode ser desfeita.")) {
+      deleteUserMutation.mutate(userId);
+    }
+  };
+
+  const handleToggleUserStatus = (userId: string, currentStatus: string) => {
+    const newStatus = currentStatus === 'approved' ? 'rejected' : 'approved';
+    const action = newStatus === 'rejected' ? 'congelar' : 'descongelar';
+    
+    if (confirm(`Tem certeza que deseja ${action} este usuário?`)) {
+      toggleUserStatusMutation.mutate({ userId, status: newStatus });
+    }
+  };
+
+  const getUserRoleLabel = (role: string) => {
+    const roleLabels: Record<string, string> = {
+      'superadmin': 'Super Admin',
+      'admin_grupo': 'Admin do Grupo',
+      'gerente_geral': 'Gerente Geral',
+      'gerente_rh': 'Gerente de RH',
+      'gerente_comercial': 'Gerente Comercial',
+      'gerente_financeiro': 'Gerente Financeiro',
+      'gerente_marketing': 'Gerente de Marketing',
+      'gerente_producao': 'Gerente de Produção',
+      'gerente_logistica': 'Gerente de Logística',
+      'colaborador': 'Colaborador'
+    };
+    return roleLabels[role] || role;
   };
 
   return (
@@ -264,7 +410,7 @@ const Configuracoes = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="perfil" className="flex items-center gap-2">
             <User className="w-4 h-4" />
             Perfil
@@ -285,6 +431,12 @@ const Configuracoes = () => {
             <Database className="w-4 h-4" />
             Sistema
           </TabsTrigger>
+          {isAdmin && (
+            <TabsTrigger value="usuarios" className="flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              Usuários
+            </TabsTrigger>
+          )}
           {isAdmin && (
             <TabsTrigger value="aprovacao" className="flex items-center gap-2">
               <CheckCircle className="w-4 h-4" />
@@ -519,7 +671,8 @@ const Configuracoes = () => {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="pt-br">Português (Brasil)</SelectItem>
-                            <SelectItem value="en">English</SelectItem>
+                            <SelectItem value="en-us">English (US)</SelectItem>
+                            <SelectItem value="es-es">Español</SelectItem>
                           </SelectContent>
                         </Select>
                       )}
@@ -563,6 +716,152 @@ const Configuracoes = () => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="usuarios" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="w-5 h-5" />
+                  Gerenciamento de Usuários
+                </CardTitle>
+                <CardDescription>
+                  Gerencie perfis, permissões e status dos usuários do sistema
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="rounded-md border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Nome</TableHead>
+                          <TableHead>E-mail</TableHead>
+                          <TableHead>Perfil</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Empresa</TableHead>
+                          <TableHead>Criado em</TableHead>
+                          <TableHead className="text-right">Ações</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {allUsers?.map((user) => (
+                          <TableRow key={user.id}>
+                            <TableCell className="font-medium">{user.name}</TableCell>
+                            <TableCell>{user.email}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline">
+                                {getUserRoleLabel(user.role)}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge 
+                                variant={
+                                  user.status === 'approved' ? 'default' : 
+                                  user.status === 'pending' ? 'secondary' : 'destructive'
+                                }
+                              >
+                                {user.status === 'approved' ? 'Aprovado' : 
+                                 user.status === 'pending' ? 'Pendente' : 'Congelado'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {user.companies?.name || '-'}
+                            </TableCell>
+                            <TableCell>
+                              {new Date(user.created_at).toLocaleDateString('pt-BR')}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" className="h-8 w-8 p-0 bg-background border z-50">
+                                    <span className="sr-only">Abrir menu</span>
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="bg-background border z-50">
+                                  <DropdownMenuItem 
+                                    onClick={() => handleEditUser(user.user_id, user.role)}
+                                    className="cursor-pointer"
+                                  >
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Editar Perfil
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={() => handleToggleUserStatus(user.user_id, user.status)}
+                                    className="cursor-pointer"
+                                  >
+                                    <Snowflake className="mr-2 h-4 w-4" />
+                                    {user.status === 'approved' ? 'Congelar' : 'Descongelar'}
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem 
+                                    onClick={() => handleDeleteUser(user.user_id)}
+                                    className="cursor-pointer text-destructive focus:text-destructive"
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Excluir
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+
+                {/* Edit User Dialog */}
+                <Dialog open={editUserDialogOpen} onOpenChange={setEditUserDialogOpen}>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle>Editar Perfil do Usuário</DialogTitle>
+                      <DialogDescription>
+                        Altere o perfil/função do usuário no sistema.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="role-select">Perfil/Função</Label>
+                        <Select value={selectedUserRole} onValueChange={setSelectedUserRole}>
+                          <SelectTrigger className="bg-background border">
+                            <SelectValue placeholder="Selecione o perfil" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-background border z-50">
+                            <SelectItem value="colaborador">Colaborador</SelectItem>
+                            <SelectItem value="gerente_logistica">Gerente de Logística</SelectItem>
+                            <SelectItem value="gerente_producao">Gerente de Produção</SelectItem>
+                            <SelectItem value="gerente_marketing">Gerente de Marketing</SelectItem>
+                            <SelectItem value="gerente_financeiro">Gerente Financeiro</SelectItem>
+                            <SelectItem value="gerente_comercial">Gerente Comercial</SelectItem>
+                            <SelectItem value="gerente_rh">Gerente de RH</SelectItem>
+                            <SelectItem value="gerente_geral">Gerente Geral</SelectItem>
+                            <SelectItem value="admin_grupo">Admin do Grupo</SelectItem>
+                            {userProfile?.role === 'superadmin' && (
+                              <SelectItem value="superadmin">Super Admin</SelectItem>
+                            )}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button variant="outline" onClick={() => setEditUserDialogOpen(false)}>
+                        Cancelar
+                      </Button>
+                      <Button 
+                        onClick={handleUpdateUserRole}
+                        disabled={updateUserRoleMutation.isPending}
+                      >
+                        {updateUserRoleMutation.isPending ? "Salvando..." : "Salvar"}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
 
         {isAdmin && (
           <TabsContent value="aprovacao" className="space-y-6">
