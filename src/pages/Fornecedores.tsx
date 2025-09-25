@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,6 +41,8 @@ const Fornecedores = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
+  const [isSupplierDialogOpen, setIsSupplierDialogOpen] = useState(false);
+  const [isPurchaseDialogOpen, setIsPurchaseDialogOpen] = useState(false);
 
   // Fetch suppliers
   const { data: suppliers, isLoading: loadingSuppliers } = useQuery({
@@ -194,10 +197,12 @@ const Fornecedores = () => {
 
   const onSubmitSupplier = (data: SupplierForm) => {
     createSupplierMutation.mutate(data);
+    setIsSupplierDialogOpen(false);
   };
 
   const onSubmitPurchase = (data: PurchaseOrderForm) => {
     createPurchaseOrderMutation.mutate(data);
+    setIsPurchaseDialogOpen(false);
   };
 
   const getStatusBadge = (status: string) => {
@@ -238,6 +243,190 @@ const Fornecedores = () => {
             </div>
             <h1 className="text-3xl font-bold">Fornecedores</h1>
           </div>
+          <div className="flex items-center space-x-3">
+            <Dialog open={isSupplierDialogOpen} onOpenChange={setIsSupplierDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Novo Fornecedor
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <Plus className="w-5 h-5" />
+                    Novo Fornecedor
+                  </DialogTitle>
+                  <DialogDescription>
+                    Cadastre um novo fornecedor no sistema
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmitSupplier(onSubmitSupplier)} className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name">Nome da Empresa *</Label>
+                      <Input
+                        id="name"
+                        {...registerSupplier("name", { required: true })}
+                        placeholder="Ex: Madeireira São João"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="contact_person">Pessoa de Contato</Label>
+                      <Input
+                        id="contact_person"
+                        {...registerSupplier("contact_person")}
+                        placeholder="Ex: João Silva"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="phone">Telefone</Label>
+                      <Input
+                        id="phone"
+                        {...registerSupplier("phone")}
+                        placeholder="Ex: (11) 99999-9999"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="email">E-mail</Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        {...registerSupplier("email")}
+                        placeholder="Ex: contato@empresa.com"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="cnpj">CNPJ</Label>
+                      <Input
+                        id="cnpj"
+                        {...registerSupplier("cnpj")}
+                        placeholder="Ex: 12.345.678/0001-90"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="address">Endereço</Label>
+                      <Input
+                        id="address"
+                        {...registerSupplier("address")}
+                        placeholder="Ex: Rua das Flores, 123"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="notes">Observações</Label>
+                    <Textarea
+                      id="notes"
+                      {...registerSupplier("notes")}
+                      placeholder="Informações adicionais sobre o fornecedor..."
+                      rows={3}
+                    />
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full"
+                    disabled={createSupplierMutation.isPending}
+                  >
+                    {createSupplierMutation.isPending ? "Cadastrando..." : "Cadastrar Fornecedor"}
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+
+            <Dialog open={isPurchaseDialogOpen} onOpenChange={setIsPurchaseDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Novo Pedido
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <Plus className="w-5 h-5" />
+                    Novo Pedido de Compra
+                  </DialogTitle>
+                  <DialogDescription>
+                    Crie um novo pedido de compra para um fornecedor
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmitPurchase(onSubmitPurchase)} className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="supplier_id">Fornecedor *</Label>
+                      <Select onValueChange={(value) => registerPurchase("supplier_id").onChange({ target: { value } })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione um fornecedor" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {suppliers?.filter(s => s.status === 'active').map((supplier) => (
+                            <SelectItem key={supplier.id} value={supplier.id}>
+                              {supplier.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="order_number">Número do Pedido</Label>
+                      <Input
+                        id="order_number"
+                        {...registerPurchase("order_number")}
+                        placeholder="Ex: PO-2024-001"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="total_amount">Valor Total *</Label>
+                      <Input
+                        id="total_amount"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        {...registerPurchase("total_amount", { required: true, valueAsNumber: true })}
+                        placeholder="Ex: 1500.00"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="expected_delivery_date">Previsão de Entrega</Label>
+                      <Input
+                        id="expected_delivery_date"
+                        type="date"
+                        {...registerPurchase("expected_delivery_date")}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="notes">Observações</Label>
+                    <Textarea
+                      id="notes"
+                      {...registerPurchase("notes")}
+                      placeholder="Descrição dos itens, condições de pagamento, etc..."
+                      rows={4}
+                    />
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full"
+                    disabled={createPurchaseOrderMutation.isPending}
+                  >
+                    {createPurchaseOrderMutation.isPending ? "Criando..." : "Criar Pedido de Compra"}
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
         <p className="text-muted-foreground">
           Gerencie fornecedores, cotações e pedidos de compra
@@ -248,8 +437,6 @@ const Fornecedores = () => {
         <TabsList>
           <TabsTrigger value="suppliers">Fornecedores</TabsTrigger>
           <TabsTrigger value="purchase-orders">Pedidos de Compra</TabsTrigger>
-          <TabsTrigger value="new-supplier">Novo Fornecedor</TabsTrigger>
-          <TabsTrigger value="new-purchase">Novo Pedido</TabsTrigger>
         </TabsList>
 
         <TabsContent value="suppliers" className="space-y-6">
@@ -425,181 +612,6 @@ const Fornecedores = () => {
               ))
             )}
           </div>
-        </TabsContent>
-
-        <TabsContent value="new-supplier">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Plus className="w-5 h-5" />
-                Novo Fornecedor
-              </CardTitle>
-              <CardDescription>
-                Cadastre um novo fornecedor no sistema
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmitSupplier(onSubmitSupplier)} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Nome da Empresa *</Label>
-                    <Input
-                      id="name"
-                      {...registerSupplier("name", { required: true })}
-                      placeholder="Ex: Madeireira São João"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="contact_person">Pessoa de Contato</Label>
-                    <Input
-                      id="contact_person"
-                      {...registerSupplier("contact_person")}
-                      placeholder="Ex: João Silva"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Telefone</Label>
-                    <Input
-                      id="phone"
-                      {...registerSupplier("phone")}
-                      placeholder="Ex: (11) 99999-9999"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="email">E-mail</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      {...registerSupplier("email")}
-                      placeholder="Ex: contato@empresa.com"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="cnpj">CNPJ</Label>
-                    <Input
-                      id="cnpj"
-                      {...registerSupplier("cnpj")}
-                      placeholder="Ex: 12.345.678/0001-90"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="address">Endereço</Label>
-                    <Input
-                      id="address"
-                      {...registerSupplier("address")}
-                      placeholder="Ex: Rua das Flores, 123"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="notes">Observações</Label>
-                  <Textarea
-                    id="notes"
-                    {...registerSupplier("notes")}
-                    placeholder="Informações adicionais sobre o fornecedor..."
-                    rows={3}
-                  />
-                </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full"
-                  disabled={createSupplierMutation.isPending}
-                >
-                  {createSupplierMutation.isPending ? "Cadastrando..." : "Cadastrar Fornecedor"}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="new-purchase">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Plus className="w-5 h-5" />
-                Novo Pedido de Compra
-              </CardTitle>
-              <CardDescription>
-                Crie um novo pedido de compra para um fornecedor
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmitPurchase(onSubmitPurchase)} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="supplier_id">Fornecedor *</Label>
-                    <Select onValueChange={(value) => registerPurchase("supplier_id").onChange({ target: { value } })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione um fornecedor" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {suppliers?.filter(s => s.status === 'active').map((supplier) => (
-                          <SelectItem key={supplier.id} value={supplier.id}>
-                            {supplier.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="order_number">Número do Pedido</Label>
-                    <Input
-                      id="order_number"
-                      {...registerPurchase("order_number")}
-                      placeholder="Ex: PO-2024-001"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="total_amount">Valor Total *</Label>
-                    <Input
-                      id="total_amount"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      {...registerPurchase("total_amount", { required: true, valueAsNumber: true })}
-                      placeholder="Ex: 1500.00"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="expected_delivery_date">Previsão de Entrega</Label>
-                    <Input
-                      id="expected_delivery_date"
-                      type="date"
-                      {...registerPurchase("expected_delivery_date")}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="notes">Observações</Label>
-                  <Textarea
-                    id="notes"
-                    {...registerPurchase("notes")}
-                    placeholder="Descrição dos itens, condições de pagamento, etc..."
-                    rows={4}
-                  />
-                </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full"
-                  disabled={createPurchaseOrderMutation.isPending}
-                >
-                  {createPurchaseOrderMutation.isPending ? "Criando..." : "Criar Pedido de Compra"}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
         </TabsContent>
       </Tabs>
     </div>
