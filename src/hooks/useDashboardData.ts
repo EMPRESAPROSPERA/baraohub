@@ -67,11 +67,27 @@ export interface ModuleKPIs {
   };
 }
 
-export const useDashboardMetrics = (companyId: string | null) => {
+export const useDashboardMetrics = (companyId: string | null, userRole?: string) => {
   return useQuery({
-    queryKey: ["dashboard-metrics", companyId],
+    queryKey: ["dashboard-metrics", companyId, userRole],
     queryFn: async (): Promise<DashboardMetrics> => {
       if (!companyId) {
+        return {
+          dailyRevenue: 0,
+          dailyRevenueChange: 0,
+          interactions: 0,
+          interactionsChange: 0,
+          orders: 0,
+          ordersChange: 0,
+          monthlyTargetProgress: 0,
+        };
+      }
+
+      // Check if user has admin permissions for full access
+      const isAdmin = userRole === 'superadmin' || userRole === 'admin_grupo' || userRole === 'gerente_geral';
+      
+      if (!isAdmin) {
+        // Limited access for non-admin users - only basic metrics
         return {
           dailyRevenue: 0,
           dailyRevenueChange: 0,
@@ -204,9 +220,9 @@ export const useDashboardNotifications = (userId: string | null) => {
   });
 };
 
-export const useModuleKPIs = (companyId: string | null) => {
+export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
   return useQuery({
-    queryKey: ["module-kpis", companyId],
+    queryKey: ["module-kpis", companyId, userRole],
     queryFn: async (): Promise<ModuleKPIs> => {
       if (!companyId) {
         return {
@@ -222,154 +238,225 @@ export const useModuleKPIs = (companyId: string | null) => {
         };
       }
 
-      // Marketing KPIs
-      const { data: campaigns } = await supabase
-        .from("marketing_campaigns")
-        .select("budget, spent, impressions, clicks, conversions")
-        .eq("company_id", companyId)
-        .eq("status", "active");
+      // Define role-based access permissions
+      const isAdmin = userRole === 'superadmin' || userRole === 'admin_grupo' || userRole === 'gerente_geral';
+      const isModuleManager = (module: string) => {
+        const roleModuleMap: Record<string, string[]> = {
+          'marketing': ['gerente_marketing'],
+          'comercial': ['gerente_comercial'],
+          'producao': ['gerente_producao'],
+          'fornecedores': ['gerente_producao', 'gerente_comercial'],
+          'estoque': ['gerente_producao', 'gerente_comercial'],
+          'financeiro': ['gerente_financeiro'],
+          'rh': ['gerente_rh'],
+          'logistica': ['gerente_logistica'],
+          'relatorios': ['gerente_geral', 'gerente_financeiro'],
+        };
+        return isAdmin || roleModuleMap[module]?.includes(userRole || '');
+      };
 
-      const totalSpent = campaigns?.reduce((sum, c) => sum + Number(c.spent), 0) || 0;
-      const totalConversions = campaigns?.reduce((sum, c) => sum + c.conversions, 0) || 0;
-      const totalClicks = campaigns?.reduce((sum, c) => sum + c.clicks, 0) || 0;
-      const totalImpressions = campaigns?.reduce((sum, c) => sum + c.impressions, 0) || 0;
+      // Marketing KPIs - Only accessible by marketing managers and admins
+      const marketingKPIs = isModuleManager('marketing') ? {
+        roas: 0, cac: 0, ctr: 0
+      } : { roas: 0, cac: 0, ctr: 0 };
 
-      // Comercial KPIs
-      const { count: totalLeads } = await supabase
-        .from("leads")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId);
+      if (isModuleManager('marketing')) {
+        const { data: campaigns } = await supabase
+          .from("marketing_campaigns")
+          .select("budget, spent, impressions, clicks, conversions")
+          .eq("company_id", companyId)
+          .eq("status", "active");
 
-      const { count: convertedLeads } = await supabase
-        .from("leads")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .eq("status", "won");
+        const totalSpent = campaigns?.reduce((sum, c) => sum + Number(c.spent), 0) || 0;
+        const totalConversions = campaigns?.reduce((sum, c) => sum + c.conversions, 0) || 0;
+        const totalClicks = campaigns?.reduce((sum, c) => sum + c.clicks, 0) || 0;
+        const totalImpressions = campaigns?.reduce((sum, c) => sum + c.impressions, 0) || 0;
 
-      // Produção KPIs
-      const { count: inProduction } = await supabase
-        .from("production_orders")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .in("status", ["pending", "in_progress"]);
+        // Get monthly revenue for ROAS calculation
+        const today = new Date();
+        const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        const { data: monthlySalesForRoas } = await supabase
+          .from("sales")
+          .select("amount")
+          .eq("company_id", companyId)
+          .gte("sale_date", startOfMonth.toISOString());
 
-      const { count: delivered } = await supabase
-        .from("production_orders")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .eq("status", "delivered");
+        const monthlyRevenueForRoas = monthlySalesForRoas?.reduce((sum, sale) => sum + Number(sale.amount), 0) || 0;
 
-      // Fornecedores KPIs
-      const { count: activeSuppliers } = await supabase
-        .from("suppliers")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .eq("status", "active");
+        marketingKPIs.roas = totalSpent > 0 ? monthlyRevenueForRoas / totalSpent : 0;
+        marketingKPIs.cac = totalConversions > 0 ? totalSpent / totalConversions : 0;
+        marketingKPIs.ctr = totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0;
+      }
 
-      const { count: pendingOrders } = await supabase
-        .from("purchase_orders")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .eq("status", "pending");
+      // Comercial KPIs - Only accessible by commercial managers and admins
+      const comercialKPIs = { leads: 0, conversion: 0, nps: 0 };
+      
+      if (isModuleManager('comercial')) {
+        const { count: totalLeads } = await supabase
+          .from("leads")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId);
 
-      // Estoque KPIs
-      const { data: products } = await supabase
-        .from("products")
-        .select("stock_quantity, min_stock_quantity")
-        .eq("company_id", companyId)
-        .eq("is_active", true);
+        const { count: convertedLeads } = await supabase
+          .from("leads")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId)
+          .eq("status", "won");
 
-      const totalItems = products?.reduce((sum, p) => sum + p.stock_quantity, 0) || 0;
-      const lowStock = products?.filter(p => p.stock_quantity <= p.min_stock_quantity).length || 0;
+        comercialKPIs.leads = totalLeads || 0;
+        comercialKPIs.conversion = totalLeads && totalLeads > 0 ? ((convertedLeads || 0) / totalLeads) * 100 : 0;
+        comercialKPIs.nps = 8.7; // Mock até implementar pesquisa NPS
+      }
 
-      // RH KPIs
-      const { count: employees } = await supabase
-        .from("profiles")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .eq("status", "approved");
+      // Produção KPIs - Only accessible by production managers and admins
+      const producaoKPIs = { inProduction: 0, delivered: 0, onTimeDelivery: 0 };
+      
+      if (isModuleManager('producao')) {
+        const { count: inProduction } = await supabase
+          .from("production_orders")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId)
+          .in("status", ["pending", "in_progress"]);
 
-      // Logística KPIs
-      const today = new Date();
-      const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        const { count: delivered } = await supabase
+          .from("production_orders")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId)
+          .eq("status", "delivered");
 
-      const { count: monthlyDeliveries } = await supabase
-        .from("deliveries")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .gte("created_at", startOfMonth.toISOString());
+        producaoKPIs.inProduction = inProduction || 0;
+        producaoKPIs.delivered = delivered || 0;
+        producaoKPIs.onTimeDelivery = 95; // Mock até implementar cálculo de prazo
+      }
 
-      const { count: onTimeDeliveries } = await supabase
-        .from("deliveries")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .eq("status", "delivered")
-        .gte("created_at", startOfMonth.toISOString());
+      // Fornecedores KPIs - Only accessible by production/commercial managers and admins
+      const fornecedoresKPIs = { activeSuppliers: 0, pendingOrders: 0, onTimeDelivery: 0 };
+      
+      if (isModuleManager('fornecedores')) {
+        const { count: activeSuppliers } = await supabase
+          .from("suppliers")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId)
+          .eq("status", "active");
 
-      const { data: deliveriesWithDistance } = await supabase
-        .from("deliveries")
-        .select("distance_km")
-        .eq("company_id", companyId)
-        .gte("created_at", startOfMonth.toISOString())
-        .not("distance_km", "is", null);
+        const { count: pendingOrders } = await supabase
+          .from("purchase_orders")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId)
+          .eq("status", "pending");
 
-      const totalKm = deliveriesWithDistance?.reduce((sum, d) => sum + Number(d.distance_km), 0) || 0;
+        fornecedoresKPIs.activeSuppliers = activeSuppliers || 0;
+        fornecedoresKPIs.pendingOrders = pendingOrders || 0;
+        fornecedoresKPIs.onTimeDelivery = 98; // Mock até implementar cálculo de prazo
+      }
 
-      // Financeiro KPIs
-      const { data: monthlySales } = await supabase
-        .from("sales")
-        .select("amount")
-        .eq("company_id", companyId)
-        .gte("sale_date", startOfMonth.toISOString());
+      // Estoque KPIs - Only accessible by production/commercial managers and admins
+      const estoqueKPIs = { totalItems: 0, lowStock: 0, turnoverRate: 0 };
+      
+      if (isModuleManager('estoque')) {
+        const { data: products } = await supabase
+          .from("products")
+          .select("stock_quantity, min_stock_quantity")
+          .eq("company_id", companyId)
+          .eq("is_active", true);
 
-      const monthlyRevenue = monthlySales?.reduce((sum, sale) => sum + Number(sale.amount), 0) || 0;
+        const totalItems = products?.reduce((sum, p) => sum + p.stock_quantity, 0) || 0;
+        const lowStock = products?.filter(p => p.stock_quantity <= p.min_stock_quantity).length || 0;
+
+        estoqueKPIs.totalItems = Math.floor(totalItems / 1000 * 10) / 10; // Converter para milhares
+        estoqueKPIs.lowStock = lowStock;
+        estoqueKPIs.turnoverRate = 2.3; // Mock até implementar cálculo de giro
+      }
+
+      // RH KPIs - Only accessible by HR managers and admins
+      const rhKPIs = { employees: 0, attendance: 0, overtime: 0 };
+      
+      if (isModuleManager('rh')) {
+        const { count: employees } = await supabase
+          .from("profiles")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId)
+          .eq("status", "approved");
+
+        rhKPIs.employees = employees || 0;
+        rhKPIs.attendance = 96; // Mock até implementar cálculo de presença
+        rhKPIs.overtime = 12; // Mock até implementar cálculo de horas extras
+      }
+
+      // Logística KPIs - Only accessible by logistics managers and admins
+      const logisticaKPIs = { deliveries: 0, onTime: 0, totalKm: 0 };
+      
+      if (isModuleManager('logistica')) {
+        const today = new Date();
+        const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+
+        const { count: monthlyDeliveries } = await supabase
+          .from("deliveries")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId)
+          .gte("created_at", startOfMonth.toISOString());
+
+        const { count: onTimeDeliveries } = await supabase
+          .from("deliveries")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId)
+          .eq("status", "delivered")
+          .gte("created_at", startOfMonth.toISOString());
+
+        const { data: deliveriesWithDistance } = await supabase
+          .from("deliveries")
+          .select("distance_km")
+          .eq("company_id", companyId)
+          .gte("created_at", startOfMonth.toISOString())
+          .not("distance_km", "is", null);
+
+        const totalKm = deliveriesWithDistance?.reduce((sum, d) => sum + Number(d.distance_km), 0) || 0;
+
+        logisticaKPIs.deliveries = monthlyDeliveries || 0;
+        logisticaKPIs.onTime = monthlyDeliveries && monthlyDeliveries > 0 ? ((onTimeDeliveries || 0) / monthlyDeliveries) * 100 : 0;
+        logisticaKPIs.totalKm = totalKm / 1000; // Converter para milhares
+      }
+
+      // Financeiro KPIs - Only accessible by financial managers and admins
+      const financeiroKPIs = { monthlyRevenue: 0, targetProgress: 0, breakEven: 0 };
+      let monthlyRevenue = 0;
+      
+      if (isModuleManager('financeiro')) {
+        const today = new Date();
+        const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        
+        const { data: monthlySales } = await supabase
+          .from("sales")
+          .select("amount")
+          .eq("company_id", companyId)
+          .gte("sale_date", startOfMonth.toISOString());
+
+        monthlyRevenue = monthlySales?.reduce((sum, sale) => sum + Number(sale.amount), 0) || 0;
+
+        financeiroKPIs.monthlyRevenue = monthlyRevenue / 1000; // Converter para milhares
+        financeiroKPIs.targetProgress = 103; // Mock até implementar cálculo da meta
+        financeiroKPIs.breakEven = 320; // Mock até implementar cálculo do ponto de equilíbrio
+      }
+
+      // Relatórios KPIs - Only accessible by managers and admins
+      const relatoriosKPIs = { dashboards: 0, alerts: 0, insights: 0 };
+      
+      if (isModuleManager('relatorios')) {
+        relatoriosKPIs.dashboards = 12;
+        relatoriosKPIs.alerts = 3;
+        relatoriosKPIs.insights = 8;
+      }
 
       return {
-        marketing: {
-          roas: totalSpent > 0 ? monthlyRevenue / totalSpent : 0,
-          cac: totalConversions > 0 ? totalSpent / totalConversions : 0,
-          ctr: totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0,
-        },
-        comercial: {
-          leads: totalLeads || 0,
-          conversion: totalLeads && totalLeads > 0 ? ((convertedLeads || 0) / totalLeads) * 100 : 0,
-          nps: 8.7, // Mock até implementar pesquisa NPS
-        },
-        producao: {
-          inProduction: inProduction || 0,
-          delivered: delivered || 0,
-          onTimeDelivery: 95, // Mock até implementar cálculo de prazo
-        },
-        fornecedores: {
-          activeSuppliers: activeSuppliers || 0,
-          pendingOrders: pendingOrders || 0,
-          onTimeDelivery: 98, // Mock até implementar cálculo de prazo
-        },
-        estoque: {
-          totalItems: Math.floor(totalItems / 1000 * 10) / 10, // Converter para milhares
-          lowStock,
-          turnoverRate: 2.3, // Mock até implementar cálculo de giro
-        },
-        financeiro: {
-          monthlyRevenue: monthlyRevenue / 1000, // Converter para milhares
-          targetProgress: 103, // Mock até implementar cálculo da meta
-          breakEven: 320, // Mock até implementar cálculo do ponto de equilíbrio
-        },
-        rh: {
-          employees: employees || 0,
-          attendance: 96, // Mock até implementar cálculo de presença
-          overtime: 12, // Mock até implementar cálculo de horas extras
-        },
-        logistica: {
-          deliveries: monthlyDeliveries || 0,
-          onTime: monthlyDeliveries && monthlyDeliveries > 0 ? ((onTimeDeliveries || 0) / monthlyDeliveries) * 100 : 0,
-          totalKm: totalKm / 1000, // Converter para milhares
-        },
-        relatorios: {
-          dashboards: 12,
-          alerts: 3,
-          insights: 8,
-        },
+        marketing: marketingKPIs,
+        comercial: comercialKPIs,
+        producao: producaoKPIs,
+        fornecedores: fornecedoresKPIs,
+        estoque: estoqueKPIs,
+        financeiro: financeiroKPIs,
+        rh: rhKPIs,
+        logistica: logisticaKPIs,
+        relatorios: relatoriosKPIs,
       };
     },
     enabled: !!companyId,
