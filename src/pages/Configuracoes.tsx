@@ -26,7 +26,7 @@ import {
   Users,
   Edit,
   Trash2,
-  Snowflake,
+  Lock,
   MoreHorizontal
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -791,7 +791,7 @@ const Configuracoes = () => {
                                     onClick={() => handleToggleUserStatus(user.user_id, user.status)}
                                     className="cursor-pointer"
                                   >
-                                    <Snowflake className="mr-2 h-4 w-4" />
+                                    <Lock className="mr-2 h-4 w-4" />
                                     {user.status === 'approved' ? 'Congelar' : 'Descongelar'}
                                   </DropdownMenuItem>
                                   <DropdownMenuSeparator />
