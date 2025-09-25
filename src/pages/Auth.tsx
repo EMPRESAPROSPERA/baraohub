@@ -32,6 +32,23 @@ const Auth = () => {
 
       if (error) throw error;
 
+      // Check if user is approved before allowing access
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('status')
+        .eq('user_id', data.user?.id)
+        .single();
+
+      if (profile?.status !== 'approved') {
+        toast({
+          title: "Aguardando aprovação",
+          description: "Sua conta está aguardando aprovação do administrador",
+          variant: "destructive",
+        });
+        await supabase.auth.signOut();
+        return;
+      }
+
       toast({
         title: "Login realizado com sucesso!",
         description: "Bem-vindo ao Barão Hub",
@@ -69,14 +86,15 @@ const Auth = () => {
       if (data.user && !data.session) {
         toast({
           title: "Cadastro realizado!",
-          description: "Verifique seu email para confirmar a conta",
+          description: "Verifique seu email para confirmar a conta. Aguarde aprovação do administrador para acessar o sistema.",
         });
       } else {
         toast({
-          title: "Cadastro realizado com sucesso!",
-          description: "Bem-vindo ao Barão Hub",
+          title: "Cadastro realizado!",
+          description: "Sua conta foi criada e está aguardando aprovação do administrador.",
         });
-        navigate("/dashboard");
+        // Don't navigate to dashboard - user needs approval first
+        await supabase.auth.signOut();
       }
     } catch (error: any) {
       toast({

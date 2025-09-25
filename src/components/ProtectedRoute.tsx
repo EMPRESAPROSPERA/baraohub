@@ -22,7 +22,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
           return;
         }
 
-        // Check if user has a profile
+        // Check if user has a profile and is approved
         const { data: profile, error } = await supabase
           .from('profiles')
           .select('*')
@@ -31,6 +31,13 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
         if (error || !profile) {
           console.error('Profile not found:', error);
+          navigate("/auth");
+          return;
+        }
+
+        // Only allow access to approved users
+        if (profile.status !== 'approved') {
+          console.log('User not approved yet:', profile.status);
           navigate("/auth");
           return;
         }
