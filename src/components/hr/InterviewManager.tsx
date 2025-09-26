@@ -293,7 +293,7 @@ export const InterviewManager = () => {
 
       <InterviewEvaluation
         interview={selectedInterview}
-        isOpen={showEvaluation}
+        open={showEvaluation}
         onClose={() => {
           setShowEvaluation(false);
           setSelectedInterview(null);
