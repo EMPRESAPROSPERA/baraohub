@@ -130,7 +130,7 @@ export const InterviewPipeline = () => {
         .from('profiles')
         .select('user_id, name')
         .eq('company_id', profile.company_id)
-        .in('role', ['gerente_rh', 'admin_grupo']);
+        .neq('role', 'colaborador');
 
       if (error) throw error;
       return data;
@@ -141,6 +141,7 @@ export const InterviewPipeline = () => {
   const scheduleInterviewMutation = useMutation({
     mutationFn: async () => {
       if (!selectedCandidate) throw new Error('No candidate selected');
+      if (!scheduleForm.interviewer_id) throw new Error('Entrevistador é obrigatório');
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('No user found');
@@ -524,7 +525,12 @@ export const InterviewPipeline = () => {
               </Button>
               <Button 
                 onClick={() => scheduleInterviewMutation.mutate()}
-                disabled={scheduleInterviewMutation.isPending}
+                disabled={
+                  scheduleInterviewMutation.isPending || 
+                  !scheduleForm.interviewer_id || 
+                  !scheduleForm.interview_type ||
+                  !scheduleForm.scheduled_time
+                }
               >
                 {scheduleInterviewMutation.isPending ? "Agendando..." : "Agendar"}
               </Button>
