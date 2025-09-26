@@ -126,9 +126,9 @@ const Configuracoes = () => {
   });
 
   // Check if user is admin - moved before other queries to avoid conditional hooks
-  const isAdmin = userProfile?.role === 'admin_grupo' || userProfile?.role === 'superadmin';
   const isSuperAdmin = userProfile?.role === 'superadmin';
-  const isGroupAdmin = userProfile?.role === 'admin_grupo' && !isSuperAdmin;
+  const isGroupAdmin = userProfile?.role === 'admin_grupo';
+  const isAdmin = isSuperAdmin || isGroupAdmin;
 
   // Fetch all users (admin only) - sempre executado, mas enabled baseado em isAdmin
   const { data: allUsers, refetch: refetchUsers } = useQuery({
@@ -142,7 +142,7 @@ const Configuracoes = () => {
         `);
 
       // Se for admin do grupo (não superadmin), filtrar apenas usuários da mesma empresa
-      if (isGroupAdmin && userProfile?.company_id) {
+      if (isGroupAdmin && !isSuperAdmin && userProfile?.company_id) {
         query = query.eq('company_id', userProfile.company_id);
       }
 
@@ -167,7 +167,7 @@ const Configuracoes = () => {
       let query = supabase.from('companies').select('*');
       
       // Se for admin do grupo (não superadmin), mostrar apenas a empresa do usuário
-      if (isGroupAdmin && userProfile?.company_id) {
+      if (isGroupAdmin && !isSuperAdmin && userProfile?.company_id) {
         query = query.eq('id', userProfile.company_id);
       }
       
