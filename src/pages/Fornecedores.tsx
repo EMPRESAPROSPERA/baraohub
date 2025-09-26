@@ -16,6 +16,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft, Eye, Edit } from "lucide-react";
 import { SupplierDetailsDialog } from "@/components/suppliers/SupplierDetailsDialog";
+import { useUserCompany } from "@/hooks/useUserCompany";
 
 interface SupplierForm {
   name: string;
@@ -47,40 +48,36 @@ const Fornecedores = () => {
   const [selectedSupplier, setSelectedSupplier] = useState(null);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
 
+  // Get current user company
+  const { data: userCompany, isLoading: loadingUserCompany } = useUserCompany();
+
   // Fetch suppliers
   const { data: suppliers, isLoading: loadingSuppliers } = useQuery({
-    queryKey: ['suppliers'],
+    queryKey: ['suppliers', userCompany?.companyId],
     queryFn: async () => {
-      // Get user profile for company_id
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!userCompany?.companyId) {
+        throw new Error('Company ID not found');
+      }
 
       const { data, error } = await supabase
         .from('suppliers')
         .select('*')
-        .eq('company_id', profile?.company_id)
+        .eq('company_id', userCompany.companyId)
         .order('name');
 
       if (error) throw error;
       return data;
-    }
+    },
+    enabled: !!userCompany?.companyId
   });
 
   // Fetch purchase orders
   const { data: purchaseOrders, isLoading: loadingPurchases } = useQuery({
-    queryKey: ['purchase-orders'],
+    queryKey: ['purchase-orders', userCompany?.companyId],
     queryFn: async () => {
-      // Get user profile for company_id
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!userCompany?.companyId) {
+        throw new Error('Company ID not found');
+      }
 
       const { data, error } = await supabase
         .from('purchase_orders')
@@ -88,30 +85,27 @@ const Fornecedores = () => {
           *,
           suppliers:supplier_id (name)
         `)
-        .eq('company_id', profile?.company_id)
+        .eq('company_id', userCompany.companyId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data;
-    }
+    },
+    enabled: !!userCompany?.companyId
   });
 
   // Create supplier mutation
   const createSupplierMutation = useMutation({
     mutationFn: async (data: SupplierForm) => {
-      // Get user profile for company_id
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!userCompany?.companyId) {
+        throw new Error('Company ID not found');
+      }
 
       const { error } = await supabase
         .from('suppliers')
         .insert([{
           ...data,
-          company_id: profile?.company_id,
+          company_id: userCompany.companyId,
           status: 'active'
         }]);
 
@@ -123,7 +117,7 @@ const Fornecedores = () => {
         description: "O fornecedor foi adicionado com sucesso.",
       });
       resetSupplier();
-      queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+      queryClient.invalidateQueries({ queryKey: ['suppliers', userCompany?.companyId] });
     },
     onError: (error) => {
       toast({
@@ -137,19 +131,16 @@ const Fornecedores = () => {
   // Create purchase order mutation
   const createPurchaseOrderMutation = useMutation({
     mutationFn: async (data: PurchaseOrderForm) => {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!userCompany?.companyId || !userCompany?.userId) {
+        throw new Error('User or company information not found');
+      }
 
       const { error } = await supabase
         .from('purchase_orders')
         .insert([{
           ...data,
-          company_id: profile?.company_id,
-          user_id: user.user?.id,
+          company_id: userCompany.companyId,
+          user_id: userCompany.userId,
           status: 'pending'
         }]);
 
@@ -161,7 +152,7 @@ const Fornecedores = () => {
         description: "O pedido foi adicionado com sucesso.",
       });
       resetPurchase();
-      queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['purchase-orders', userCompany?.companyId] });
     },
     onError: (error) => {
       toast({
@@ -187,7 +178,7 @@ const Fornecedores = () => {
         title: "Status atualizado",
         description: "Status do fornecedor foi atualizado.",
       });
-      queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+      queryClient.invalidateQueries({ queryKey: ['suppliers', userCompany?.companyId] });
     }
   });
 
@@ -212,7 +203,7 @@ const Fornecedores = () => {
         title: "Status atualizado",
         description: "Status do pedido foi atualizado.",
       });
-      queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['purchase-orders', userCompany?.companyId] });
     }
   });
 
@@ -253,6 +244,32 @@ const Fornecedores = () => {
     setSelectedSupplier(supplier);
     setIsDetailsDialogOpen(true);
   };
+
+  // Show loading if user company is still loading
+  if (loadingUserCompany) {
+    return (
+      <div className="min-h-screen bg-background p-6 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+          <p className="mt-4 text-muted-foreground">Carregando informações do usuário...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error if no company found
+  if (!userCompany?.companyId) {
+    return (
+      <div className="min-h-screen bg-background p-6 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-destructive">Erro: Empresa não encontrada para o usuário atual.</p>
+          <Button onClick={() => navigate('/dashboard')} className="mt-4">
+            Voltar ao Dashboard
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background p-6">
