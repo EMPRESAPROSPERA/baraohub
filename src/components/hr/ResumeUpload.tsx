@@ -20,9 +20,13 @@ export const ResumeUpload = ({ candidateId, currentResumeUrl, onUploadSuccess }:
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
-    const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-    if (!allowedTypes.includes(file.type)) {
+    console.log('File selected:', file.name, 'Type:', file.type, 'Size:', file.size);
+
+    // Validate file extension as fallback
+    const fileExt = file.name.split('.').pop()?.toLowerCase();
+    const allowedExtensions = ['pdf', 'doc', 'docx'];
+    
+    if (!fileExt || !allowedExtensions.includes(fileExt)) {
       toast({
         title: "Tipo de arquivo inválido",
         description: "Por favor, envie apenas arquivos PDF ou Word (.doc, .docx).",
@@ -31,11 +35,35 @@ export const ResumeUpload = ({ candidateId, currentResumeUrl, onUploadSuccess }:
       return;
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
+    // Validate file type with more permissive check
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      // Sometimes PDFs have different MIME types
+      'application/x-pdf',
+      'application/acrobat',
+      'applications/vnd.pdf',
+      'text/pdf',
+      'text/x-pdf'
+    ];
+    
+    // Check both file type and extension
+    if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExt)) {
+      console.log('File type not allowed:', file.type);
+      toast({
+        title: "Tipo de arquivo inválido",
+        description: `Tipo de arquivo: ${file.type}. Por favor, envie apenas arquivos PDF ou Word (.doc, .docx).`,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Validate file size (max 10MB - increased limit)
+    if (file.size > 10 * 1024 * 1024) {
       toast({
         title: "Arquivo muito grande",
-        description: "O arquivo deve ter no máximo 5MB.",
+        description: "O arquivo deve ter no máximo 10MB.",
         variant: "destructive"
       });
       return;
@@ -45,21 +73,29 @@ export const ResumeUpload = ({ candidateId, currentResumeUrl, onUploadSuccess }:
 
     try {
       // Create file path
-      const fileExt = file.name.split('.').pop();
       const fileName = `${candidateId}_${Date.now()}.${fileExt}`;
       const filePath = `resumes/${fileName}`;
 
-      // Upload file to Supabase Storage
-      const { error: uploadError } = await supabase.storage
-        .from('product-images') // Using existing bucket, in a real app you'd create a 'resumes' bucket
+      console.log('Uploading file to:', filePath);
+
+      // Upload file to Supabase Storage (resumes bucket)
+      const { error: uploadError, data } = await supabase.storage
+        .from('resumes')
         .upload(filePath, file);
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        console.error('Upload error:', uploadError);
+        throw uploadError;
+      }
+
+      console.log('Upload successful:', data);
 
       // Get public URL
       const { data: { publicUrl } } = supabase.storage
-        .from('product-images')
+        .from('resumes')
         .getPublicUrl(filePath);
+
+      console.log('Public URL:', publicUrl);
 
       // Update candidate record with resume URL
       const { error: updateError } = await supabase
@@ -67,7 +103,10 @@ export const ResumeUpload = ({ candidateId, currentResumeUrl, onUploadSuccess }:
         .update({ resume_file_url: publicUrl })
         .eq('id', candidateId);
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        console.error('Database update error:', updateError);
+        throw updateError;
+      }
 
       onUploadSuccess(publicUrl);
       
@@ -76,9 +115,10 @@ export const ResumeUpload = ({ candidateId, currentResumeUrl, onUploadSuccess }:
         description: "O currículo foi enviado com sucesso."
       });
     } catch (error: any) {
+      console.error('Full error:', error);
       toast({
         title: "Erro ao enviar currículo",
-        description: error.message,
+        description: error.message || "Erro desconhecido ao fazer upload",
         variant: "destructive"
       });
     } finally {
@@ -154,7 +194,7 @@ export const ResumeUpload = ({ candidateId, currentResumeUrl, onUploadSuccess }:
             {isUploading ? 'Enviando...' : 'Enviar Currículo'}
           </Button>
           <p className="text-xs text-muted-foreground">
-            Formatos aceitos: PDF, DOC, DOCX (máx. 5MB)
+            Formatos aceitos: PDF, DOC, DOCX (máx. 10MB)
           </p>
         </div>
       )}
