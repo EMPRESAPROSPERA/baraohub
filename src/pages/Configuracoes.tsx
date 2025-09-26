@@ -125,28 +125,10 @@ const Configuracoes = () => {
     retryDelay: 1000
   });
 
-  // Show loading for non-authenticated users
-  if (isLoadingProfile) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Carregando configurações...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Redirect if user not found or not authenticated
-  if (!userProfile) {
-    navigate('/auth');
-    return null;
-  }
-
-  // Check if user is admin
+  // Check if user is admin - moved before other queries to avoid conditional hooks
   const isAdmin = userProfile?.role === 'admin_grupo' || userProfile?.role === 'superadmin';
 
-  // Fetch all users (admin only)
+  // Fetch all users (admin only) - sempre executado, mas enabled baseado em isAdmin
   const { data: allUsers, refetch: refetchUsers } = useQuery({
     queryKey: ['all-users'],
     queryFn: async () => {
@@ -165,12 +147,12 @@ const Configuracoes = () => {
       
       return users || [];
     },
-    enabled: isAdmin,
+    enabled: isAdmin && !!userProfile,
     staleTime: 0, // Força recarregamento dos dados
     refetchOnMount: true
   });
 
-  // Fetch companies
+  // Fetch companies - sempre executado, mas enabled baseado em isAdmin
   const { data: companies } = useQuery({
     queryKey: ['companies'],
     queryFn: async () => {
@@ -180,8 +162,26 @@ const Configuracoes = () => {
         .order('name');
       return data || [];
     },
-    enabled: isAdmin
+    enabled: isAdmin && !!userProfile
   });
+
+  // Show loading for non-authenticated users
+  if (isLoadingProfile) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Carregando configurações...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Redirect if user not found or not authenticated
+  if (!userProfile) {
+    navigate('/auth');
+    return null;
+  }
 
   // Update user profile mutation
   const updateUserMutation = useMutation({
