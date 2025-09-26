@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { ChevronLeft, ChevronRight, Play, Save, Star, User, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Save, Star, User, FileText, XCircle } from "lucide-react";
 
 type Interview = {
   id: string;
@@ -39,7 +39,7 @@ type Answer = {
   question_id: string;
   answer: string;
   interviewer_notes: string;
-  score: number;
+  score: number | null;
 };
 
 interface InterviewEvaluationProps {
@@ -60,7 +60,6 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
     queryKey: ['interview-questions', interview?.interview_type],
     queryFn: async () => {
       if (!interview) return [];
-      
       const { data, error } = await supabase
         .from('interview_questions')
         .select('*')
@@ -69,7 +68,23 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
         .order('weight', { ascending: false });
 
       if (error) throw error;
-      return data;
+
+      const CATEGORY_ORDER: Record<string, number> = {
+        triagem: 1,
+        tecnica: 2,
+        comportamental: 3,
+        final: 4,
+        finalizacao: 4,
+      };
+
+      // Ensure questions are grouped by category and then by weight
+      const sorted = (data || []).sort((a: any, b: any) => {
+        const ca = CATEGORY_ORDER[(a.category || '').toLowerCase()] ?? 99;
+        const cb = CATEGORY_ORDER[(b.category || '').toLowerCase()] ?? 99;
+        if (ca !== cb) return ca - cb;
+        return (b.weight ?? 0) - (a.weight ?? 0);
+      });
+      return sorted;
     },
     enabled: !!interview
   });
@@ -100,7 +115,7 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
           question_id: answer.question_id,
           answer: answer.answer || '',
           interviewer_notes: answer.interviewer_notes || '',
-          score: answer.score || 0
+          score: typeof answer.score === 'number' ? answer.score : null
         };
       });
       setAnswers(answersMap);
@@ -113,14 +128,19 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
     mutationFn: async () => {
       if (!interview) throw new Error('No interview selected');
 
-      // Save/update answers
-      const answersToSave = Object.values(answers).map(answer => ({
-        interview_id: interview.id,
-        question_id: answer.question_id,
-        answer: answer.answer,
-        interviewer_notes: answer.interviewer_notes,
-        score: answer.score
-      }));
+      const answersToSave = Object.values(answers).map(answer => {
+        const normalizedScore =
+          typeof answer.score === 'number' && answer.score >= 1 && answer.score <= 10
+            ? answer.score
+            : null;
+        return {
+          interview_id: interview.id,
+          question_id: answer.question_id,
+          answer: answer.answer,
+          interviewer_notes: answer.interviewer_notes,
+          score: normalizedScore,
+        };
+      });
 
       // Delete existing answers first
       await supabase
@@ -135,10 +155,9 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
 
       if (answersError) throw answersError;
 
-      // Calculate final score and update interview
-      const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer.score, 0);
+      const totalScore = Object.values(answers).reduce((sum, answer) => sum + (answer.score ?? 0), 0);
       const maxScore = questions.reduce((sum, q) => sum + (q.weight * 10), 0);
-      const finalScore = Math.round((totalScore / maxScore) * 10);
+      const finalScore = maxScore > 0 ? Math.round((totalScore / maxScore) * 10) : 0;
 
       const { error: interviewError } = await supabase
         .from('interviews')
@@ -209,9 +228,9 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
       }
     },
     onSuccess: () => {
-      const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer.score, 0);
+      const totalScore = Object.values(answers).reduce((sum, answer) => sum + (answer.score ?? 0), 0);
       const maxScore = questions.reduce((sum, q) => sum + (q.weight * 10), 0);
-      const finalScore = Math.round((totalScore / maxScore) * 10);
+      const finalScore = maxScore > 0 ? Math.round((totalScore / maxScore) * 10) : 0;
       
       const isApproved = finalScore >= 7;
       const isNextStageScheduled = interview?.interview_type !== 'final' && isApproved;
