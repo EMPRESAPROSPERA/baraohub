@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Users, Search, Mail, Phone, Calendar, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { CandidateForm } from "./CandidateForm";
+import { CandidateDetails } from "./CandidateDetails";
 
 type Candidate = {
   id: string;
@@ -29,6 +30,8 @@ export const TalentPool = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterClass, setFilterClass] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
+  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   const { data: candidates = [], refetch } = useQuery({
     queryKey: ['candidates', searchTerm, filterClass, filterStatus],
@@ -239,9 +242,29 @@ export const TalentPool = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Button variant="outline" size="sm">
-                        Ver Detalhes
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setSelectedCandidate(candidate);
+                            setIsDetailsOpen(true);
+                          }}
+                        >
+                          Ver Detalhes
+                        </Button>
+                        <Button 
+                          variant="default" 
+                          size="sm"
+                          onClick={() => {
+                            setSelectedCandidate(candidate);
+                            setIsDetailsOpen(true);
+                          }}
+                        >
+                          <Star className="w-3 h-3 mr-1" />
+                          Avaliar
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -250,6 +273,15 @@ export const TalentPool = () => {
           </Table>
         </CardContent>
       </Card>
+
+      <CandidateDetails
+        candidate={selectedCandidate}
+        isOpen={isDetailsOpen}
+        onClose={() => {
+          setIsDetailsOpen(false);
+          setSelectedCandidate(null);
+        }}
+      />
     </div>
   );
 };

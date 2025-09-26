@@ -51,9 +51,18 @@ const Fornecedores = () => {
   const { data: suppliers, isLoading: loadingSuppliers } = useQuery({
     queryKey: ['suppliers'],
     queryFn: async () => {
+      // Get user profile for company_id
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
       const { data, error } = await supabase
         .from('suppliers')
         .select('*')
+        .eq('company_id', profile?.company_id)
         .order('name');
 
       if (error) throw error;
@@ -65,12 +74,21 @@ const Fornecedores = () => {
   const { data: purchaseOrders, isLoading: loadingPurchases } = useQuery({
     queryKey: ['purchase-orders'],
     queryFn: async () => {
+      // Get user profile for company_id
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
       const { data, error } = await supabase
         .from('purchase_orders')
         .select(`
           *,
           suppliers:supplier_id (name)
         `)
+        .eq('company_id', profile?.company_id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
