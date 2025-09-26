@@ -52,6 +52,22 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Exemplos de perguntas por etapa (somente frontend)
+  const getQuestionExample = (q: { question: string; category?: string }) => {
+    switch (interview?.interview_type) {
+      case 'triagem':
+        return "Exemplo: 'Conte brevemente sobre sua experiência mais recente e por que se candidatou a esta vaga.'";
+      case 'tecnica':
+        return "Exemplo: 'Explique como você resolveria [problema X] passo a passo e quais trade-offs consideraria.'";
+      case 'comportamental':
+        return "Exemplo: 'Fale sobre uma situação em que você lidou com um conflito na equipe. O que você fez e qual foi o resultado?'";
+      case 'final':
+        return "Exemplo: 'Quais são suas expectativas para os próximos 6–12 meses e quando poderia iniciar?'";
+      default:
+        return "Exemplo: 'Aproxime a pergunta do contexto da vaga, pedindo detalhes práticos e resultados.'";
+    }
+  };
+
   // Mutation to reject candidate
   const rejectMutation = useMutation({
     mutationFn: async () => {
@@ -321,6 +337,9 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
                         </div>
                       </CardHeader>
                       <CardContent className="space-y-3">
+                        <p className="text-xs text-muted-foreground italic">
+                          Exemplo de como perguntar: {getQuestionExample(question)}
+                        </p>
                         <div>
                           <Label className="text-xs">Resposta do Candidato:</Label>
                           {isEditMode ? (
@@ -450,6 +469,9 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
                   </h3>
                   <p className="text-sm text-muted-foreground mt-1">
                     Peso: {currentQuestion?.weight} pontos
+                  </p>
+                  <p className="text-xs text-muted-foreground italic mt-1">
+                    Exemplo de como perguntar: {currentQuestion ? getQuestionExample(currentQuestion) : ''}
                   </p>
                 </div>
 

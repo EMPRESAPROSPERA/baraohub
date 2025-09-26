@@ -70,10 +70,9 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, name, role')
+        .select('user_id, name, role')
         .eq('company_id', profile.company_id)
-        .in('role', ['admin_grupo', 'gerente_rh', 'gerente_comercial', 'gerente_financeiro', 'gerente_operacoes'])
-        .eq('status', 'approved');
+        .neq('role', 'colaborador');
       
       if (error) throw error;
       return data;
@@ -87,6 +86,17 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
 
     try {
       if (!profile) throw new Error('Profile not found');
+
+      // Validação mínima para evitar UUID vazio e dados incompletos
+      if (!formData.candidate_id || !formData.interviewer_id || !formData.interview_type || !formData.scheduled_date || !formData.scheduled_time) {
+        toast({
+          title: "Campos obrigatórios",
+          description: "Selecione candidato, entrevistador, tipo, data e hora.",
+          variant: "destructive",
+        });
+        setIsLoading(false);
+        return;
+      }
 
       const scheduledDateTime = new Date(`${formData.scheduled_date}T${formData.scheduled_time}`);
       
@@ -153,7 +163,7 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
                 </SelectTrigger>
                 <SelectContent>
                   {interviewers.map((interviewer) => (
-                    <SelectItem key={interviewer.id} value={interviewer.id}>
+                    <SelectItem key={interviewer.user_id} value={interviewer.user_id}>
                       {interviewer.name} ({interviewer.role})
                     </SelectItem>
                   ))}
