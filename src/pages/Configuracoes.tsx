@@ -305,6 +305,37 @@ const Configuracoes = () => {
     }
   });
 
+  // Approve specific user mutation
+  const approveSpecificUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          status: 'approved',
+          approved_at: new Date().toISOString(),
+          approved_by: user.user?.id
+        })
+        .eq('user_id', userId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Usuário aprovado",
+        description: "O usuário foi aprovado com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['all-users'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro na aprovação",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   const onSubmitUser = (data: UserSettings) => {
     updateUserMutation.mutate(data);
   };
@@ -369,6 +400,12 @@ const Configuracoes = () => {
     
     if (confirm(`Tem certeza que deseja ${action} este usuário?`)) {
       toggleUserStatusMutation.mutate({ userId, status: newStatus });
+    }
+  };
+
+  const handleApproveUser = (userId: string) => {
+    if (confirm("Tem certeza que deseja aprovar este usuário?")) {
+      approveSpecificUserMutation.mutate(userId);
     }
   };
 
@@ -780,6 +817,18 @@ const Configuracoes = () => {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="bg-background border z-50">
+                                  {user.status === 'pending' && (
+                                    <>
+                                      <DropdownMenuItem 
+                                        onClick={() => handleApproveUser(user.user_id)}
+                                        className="cursor-pointer text-green-600 focus:text-green-600"
+                                      >
+                                        <CheckCircle className="mr-2 h-4 w-4" />
+                                        Aprovar
+                                      </DropdownMenuItem>
+                                      <DropdownMenuSeparator />
+                                    </>
+                                  )}
                                   <DropdownMenuItem 
                                     onClick={() => handleEditUser(user.user_id, user.role)}
                                     className="cursor-pointer"
@@ -838,7 +887,7 @@ const Configuracoes = () => {
                             <SelectItem value="gerente_rh">Gerente de RH</SelectItem>
                             <SelectItem value="gerente_geral">Gerente Geral</SelectItem>
                             <SelectItem value="admin_grupo">Admin do Grupo</SelectItem>
-                            {userProfile?.role === 'superadmin' && (
+                            {userProfile?.email === 'gutorazevedo@gmail.com' && (
                               <SelectItem value="superadmin">Super Admin</SelectItem>
                             )}
                           </SelectContent>
