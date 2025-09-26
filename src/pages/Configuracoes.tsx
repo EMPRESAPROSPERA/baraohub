@@ -86,18 +86,27 @@ const Configuracoes = () => {
   });
 
   // Fetch user profile
-  const { data: userProfile } = useQuery({
+  const { data: userProfile, isLoading: isLoadingProfile } = useQuery({
     queryKey: ['user-profile'],
     queryFn: async () => {
       const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
+      if (!user.user?.id) {
+        throw new Error('User not authenticated');
+      }
+      
+      const { data: profile, error } = await supabase
         .from('profiles')
         .select(`
           *,
-          companies:company_id (name, code)
+          companies:company_id (id, name, code)
         `)
-        .eq('user_id', user.user?.id)
+        .eq('user_id', user.user.id)
         .single();
+
+      if (error) {
+        console.error('Error fetching profile:', error);
+        throw error;
+      }
 
       if (profile) {
         setUserValue('name', profile.name);
@@ -111,8 +120,28 @@ const Configuracoes = () => {
       }
 
       return profile;
-    }
+    },
+    retry: 3,
+    retryDelay: 1000
   });
+
+  // Show loading for non-authenticated users
+  if (isLoadingProfile) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Carregando configurações...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Redirect if user not found or not authenticated
+  if (!userProfile) {
+    navigate('/auth');
+    return null;
+  }
 
   // Check if user is admin
   const isAdmin = userProfile?.role === 'admin_grupo' || userProfile?.role === 'superadmin';
@@ -121,13 +150,19 @@ const Configuracoes = () => {
   const { data: allUsers } = useQuery({
     queryKey: ['all-users'],
     queryFn: async () => {
-      const { data: users } = await supabase
+      const { data: users, error } = await supabase
         .from('profiles')
         .select(`
           *,
-          companies:company_id (name, code)
+          companies:company_id (id, name, code)
         `)
         .order('created_at', { ascending: false });
+      
+      if (error) {
+        console.error('Error fetching users:', error);
+        throw error;
+      }
+      
       return users || [];
     },
     enabled: isAdmin
@@ -386,6 +421,33 @@ const Configuracoes = () => {
     }
     
     approveUserMutation.mutate({ userId: userProfile.user_id, companyId });
+  };
+
+  const handleApprovalForUser = (userId: string) => {
+    if (!selectedCompany) {
+      toast({
+        title: "Seleção obrigatória",
+        description: "Selecione uma empresa antes de aprovar o cadastro.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Get company ID based on selection
+    const companyId = selectedCompany === 'barao-madeiras' 
+      ? companies?.find(c => c.code === 'MADEREIRA')?.id
+      : companies?.find(c => c.code === 'LOJA')?.id;
+      
+    if (!companyId) {
+      toast({
+        title: "Erro",
+        description: "Empresa não encontrada.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    approveUserMutation.mutate({ userId, companyId });
   };
 
   const handleMetaAdsConnect = (accessToken: string) => {
@@ -990,83 +1052,104 @@ const Configuracoes = () => {
                       Aprove novos cadastros e defina se o usuário pertence à Barão Madeiras ou Barão Móveis.
                     </p>
                     
-                    <Dialog open={approvalDialogOpen} onOpenChange={setApprovalDialogOpen}>
-                      <DialogTrigger asChild>
-                        <Button className="flex items-center gap-2">
-                          <CheckCircle className="w-4 h-4" />
-                          Aprovar Cadastro
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="sm:max-w-[500px]">
-                        <DialogHeader>
-                          <DialogTitle>Aprovação de Cadastro</DialogTitle>
-                          <DialogDescription>
-                            Revise as informações do usuário e selecione a empresa correspondente.
-                          </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-6 py-4">
-                          {/* Profile and Company Information Section */}
-                          <div className="space-y-4">
-                            <h4 className="text-sm font-medium text-foreground">Informações do Perfil</h4>
-                            <div className="bg-muted/30 p-4 rounded-lg space-y-3">
-                              <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                  <Label className="text-xs text-muted-foreground">Nome</Label>
-                                  <p className="text-sm font-medium">{userProfile?.name || 'N/A'}</p>
-                                </div>
-                                <div>
-                                  <Label className="text-xs text-muted-foreground">E-mail</Label>
-                                  <p className="text-sm font-medium">{userProfile?.email || 'N/A'}</p>
-                                </div>
-                                <div>
-                                  <Label className="text-xs text-muted-foreground">Função</Label>
-                                  <p className="text-sm font-medium">{userProfile?.role || 'N/A'}</p>
-                                </div>
-                                <div>
-                                  <Label className="text-xs text-muted-foreground">Status</Label>
-                                  <p className="text-sm font-medium">{userProfile?.status || 'N/A'}</p>
-                                </div>
-                              </div>
-                              {userProfile?.companies && (
-                                <div className="pt-2 border-t border-border">
-                                  <Label className="text-xs text-muted-foreground">Empresa Atual</Label>
-                                  <p className="text-sm font-medium">{userProfile.companies.name} ({userProfile.companies.code})</p>
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                     {/* Lista de usuários pendentes */}
+                     {allUsers?.filter(user => user.status === 'pending').length === 0 ? (
+                       <p className="text-muted-foreground text-center py-4">
+                         Não há usuários pendentes para aprovação.
+                       </p>
+                     ) : (
+                       <div className="space-y-3">
+                         {allUsers?.filter(user => user.status === 'pending').map((user) => (
+                           <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg">
+                             <div className="flex-1">
+                               <h4 className="font-medium">{user.name}</h4>
+                               <p className="text-sm text-muted-foreground">{user.email}</p>
+                               <p className="text-xs text-muted-foreground">Função: {user.role}</p>
+                             </div>
+                             <div className="flex items-center gap-2">
+                               <Dialog>
+                                 <DialogTrigger asChild>
+                                   <Button 
+                                     size="sm" 
+                                     className="flex items-center gap-2"
+                                     onClick={() => setSelectedUserId(user.user_id)}
+                                   >
+                                     <CheckCircle className="w-4 h-4" />
+                                     Aprovar
+                                   </Button>
+                                 </DialogTrigger>
+                                 <DialogContent className="sm:max-w-[500px]">
+                                   <DialogHeader>
+                                     <DialogTitle>Aprovação de Cadastro</DialogTitle>
+                                     <DialogDescription>
+                                       Revise as informações do usuário e selecione a empresa correspondente.
+                                     </DialogDescription>
+                                   </DialogHeader>
+                                   <div className="grid gap-6 py-4">
+                                     {/* Profile and Company Information Section */}
+                                     <div className="space-y-4">
+                                       <h4 className="text-sm font-medium text-foreground">Informações do Perfil</h4>
+                                       <div className="bg-muted/30 p-4 rounded-lg space-y-3">
+                                         <div className="grid grid-cols-2 gap-4">
+                                           <div>
+                                             <Label className="text-xs text-muted-foreground">Nome</Label>
+                                             <p className="text-sm font-medium">{user.name || 'N/A'}</p>
+                                           </div>
+                                           <div>
+                                             <Label className="text-xs text-muted-foreground">E-mail</Label>
+                                             <p className="text-sm font-medium">{user.email || 'N/A'}</p>
+                                           </div>
+                                           <div>
+                                             <Label className="text-xs text-muted-foreground">Função</Label>
+                                             <p className="text-sm font-medium">{user.role || 'N/A'}</p>
+                                           </div>
+                                           <div>
+                                             <Label className="text-xs text-muted-foreground">Status</Label>
+                                             <p className="text-sm font-medium">{user.status || 'N/A'}</p>
+                                           </div>
+                                         </div>
+                                       </div>
+                                     </div>
 
-                          <Separator />
+                                     <Separator />
 
-                          {/* Company Selection */}
-                          <div className="space-y-2">
-                            <Label htmlFor="company-select">Aprovar para Empresa</Label>
-                            <Select value={selectedCompany} onValueChange={setSelectedCompany}>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione a empresa" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="barao-madeiras">Barão Madeiras</SelectItem>
-                                <SelectItem value="barao-moveis">Barão Móveis</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-                        <DialogFooter>
-                          <Button variant="outline" onClick={() => setApprovalDialogOpen(false)}>
-                            Cancelar
-                          </Button>
-                          <Button 
-                            onClick={handleApproval}
-                            disabled={approveUserMutation.isPending || !selectedCompany}
-                            className="flex items-center gap-2"
-                          >
-                            <CheckCircle className="w-4 h-4" />
-                            {approveUserMutation.isPending ? "Aprovando..." : "Aprovar"}
-                          </Button>
-                        </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
+                                     {/* Company Selection */}
+                                     <div className="space-y-2">
+                                       <Label htmlFor="company-select">Aprovar para Empresa</Label>
+                                       <Select value={selectedCompany} onValueChange={setSelectedCompany}>
+                                         <SelectTrigger>
+                                           <SelectValue placeholder="Selecione a empresa" />
+                                         </SelectTrigger>
+                                         <SelectContent>
+                                           <SelectItem value="barao-madeiras">Barão das Madeiras</SelectItem>
+                                           <SelectItem value="barao-moveis">Barão dos Móveis</SelectItem>
+                                         </SelectContent>
+                                       </Select>
+                                     </div>
+                                   </div>
+                                   <DialogFooter>
+                                     <Button variant="outline" onClick={() => {
+                                       setSelectedCompany("");
+                                       setSelectedUserId("");
+                                     }}>
+                                       Cancelar
+                                     </Button>
+                                     <Button 
+                                       onClick={() => handleApprovalForUser(user.user_id)}
+                                       disabled={approveUserMutation.isPending || !selectedCompany}
+                                       className="flex items-center gap-2"
+                                     >
+                                       <CheckCircle className="w-4 h-4" />
+                                       {approveUserMutation.isPending ? "Aprovando..." : "Aprovar"}
+                                     </Button>
+                                   </DialogFooter>
+                                 </DialogContent>
+                               </Dialog>
+                             </div>
+                           </div>
+                         ))}
+                       </div>
+                     )}
                   </div>
                 </div>
               </CardContent>
