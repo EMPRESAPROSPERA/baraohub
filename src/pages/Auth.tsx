@@ -33,13 +33,23 @@ const Auth = () => {
       if (error) throw error;
 
       // Check if user is approved before allowing access
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('status')
+        .select('status, role')
         .eq('user_id', data.user?.id)
-        .single();
+        .maybeSingle();
 
-      if (profile?.status !== 'approved') {
+      if (profileError) {
+        toast({
+          title: "Erro ao verificar aprovação",
+          description: "Não foi possível validar seu perfil. Tente novamente.",
+          variant: "destructive",
+        });
+        await supabase.auth.signOut();
+        return;
+      }
+
+      if (profile && profile.role !== 'superadmin' && profile.status !== 'approved') {
         toast({
           title: "Aguardando aprovação",
           description: "Sua conta está aguardando aprovação do administrador",
