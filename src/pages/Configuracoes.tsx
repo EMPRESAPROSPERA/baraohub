@@ -127,18 +127,25 @@ const Configuracoes = () => {
 
   // Check if user is admin - moved before other queries to avoid conditional hooks
   const isAdmin = userProfile?.role === 'admin_grupo' || userProfile?.role === 'superadmin';
+  const isSuperAdmin = userProfile?.role === 'superadmin';
 
   // Fetch all users (admin only) - sempre executado, mas enabled baseado em isAdmin
   const { data: allUsers, refetch: refetchUsers } = useQuery({
-    queryKey: ['all-users'],
+    queryKey: ['all-users', userProfile?.company_id],
     queryFn: async () => {
-      const { data: users, error } = await supabase
+      let query = supabase
         .from('profiles')
         .select(`
           *,
           companies:company_id (id, name, code)
-        `)
-        .order('created_at', { ascending: false });
+        `);
+
+      // Se não for superadmin, filtrar apenas usuários da mesma empresa
+      if (!isSuperAdmin && userProfile?.company_id) {
+        query = query.eq('company_id', userProfile.company_id);
+      }
+
+      const { data: users, error } = await query.order('created_at', { ascending: false });
       
       if (error) {
         console.error('Error fetching users:', error);
@@ -154,12 +161,16 @@ const Configuracoes = () => {
 
   // Fetch companies - sempre executado, mas enabled baseado em isAdmin
   const { data: companies } = useQuery({
-    queryKey: ['companies'],
+    queryKey: ['companies', userProfile?.company_id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from('companies')
-        .select('*')
-        .order('name');
+      let query = supabase.from('companies').select('*');
+      
+      // Se não for superadmin, mostrar apenas a empresa do usuário
+      if (!isSuperAdmin && userProfile?.company_id) {
+        query = query.eq('id', userProfile.company_id);
+      }
+      
+      const { data } = await query.order('name');
       return data || [];
     },
     enabled: isAdmin && !!userProfile
