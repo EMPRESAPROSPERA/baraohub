@@ -71,6 +71,7 @@ const Configuracoes = () => {
   const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [selectedUserRole, setSelectedUserRole] = useState("");
+  const [selectedUserCompany, setSelectedUserCompany] = useState("");
   const [selectedCompany, setSelectedCompany] = useState("");
   const { theme, setTheme } = useTheme();
 
@@ -132,6 +133,19 @@ const Configuracoes = () => {
     enabled: isAdmin
   });
 
+  // Fetch companies
+  const { data: companies } = useQuery({
+    queryKey: ['companies'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('companies')
+        .select('*')
+        .order('name');
+      return data || [];
+    },
+    enabled: isAdmin
+  });
+
   // Update user profile mutation
   const updateUserMutation = useMutation({
     mutationFn: async (data: UserSettings) => {
@@ -164,10 +178,15 @@ const Configuracoes = () => {
 
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
-    mutationFn: async ({ userId, role }: { userId: string; role: any }) => {
+    mutationFn: async ({ userId, role, companyId }: { userId: string; role: any; companyId?: string }) => {
+      const updateData: any = { role };
+      if (companyId) {
+        updateData.company_id = companyId;
+      }
+      
       const { error } = await supabase
         .from('profiles')
-        .update({ role })
+        .update(updateData)
         .eq('user_id', userId);
 
       if (error) throw error;
@@ -271,26 +290,24 @@ const Configuracoes = () => {
 
   // Approval mutation
   const approveUserMutation = useMutation({
-    mutationFn: async (companySelection: string) => {
+    mutationFn: async ({ userId, companyId }: { userId: string; companyId: string }) => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
         .from('profiles')
         .update({
           status: 'approved',
           approved_at: new Date().toISOString(),
-          approved_by: user.user?.id
+          approved_by: user.user?.id,
+          company_id: companyId
         })
-        .eq('user_id', user.user?.id);
+        .eq('user_id', userId);
 
       if (error) throw error;
-      
-      // Log the company selection (in production, you might want to store this)
-      console.log('User approved for company:', companySelection);
     },
     onSuccess: () => {
       toast({
         title: "Cadastro aprovado",
-        description: `Usuário aprovado para ${selectedCompany} com sucesso.`,
+        description: "Usuário aprovado com sucesso.",
       });
       setApprovalDialogOpen(false);
       setSelectedCompany("");
@@ -345,7 +362,7 @@ const Configuracoes = () => {
   };
 
   const handleApproval = () => {
-    if (!selectedCompany) {
+    if (!selectedCompany || !userProfile?.user_id) {
       toast({
         title: "Seleção obrigatória",
         description: "Selecione uma empresa antes de aprovar o cadastro.",
@@ -353,7 +370,22 @@ const Configuracoes = () => {
       });
       return;
     }
-    approveUserMutation.mutate(selectedCompany);
+    
+    // Get company ID based on selection
+    const companyId = selectedCompany === 'barao-madeiras' 
+      ? companies?.find(c => c.code === 'MADEREIRA')?.id
+      : companies?.find(c => c.code === 'LOJA')?.id;
+      
+    if (!companyId) {
+      toast({
+        title: "Erro",
+        description: "Empresa não encontrada.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    approveUserMutation.mutate({ userId: userProfile.user_id, companyId });
   };
 
   const handleMetaAdsConnect = (accessToken: string) => {
@@ -374,9 +406,10 @@ const Configuracoes = () => {
     setGoogleAdsConnected(false);
   };
 
-  const handleEditUser = (userId: string, currentRole: string) => {
+  const handleEditUser = (userId: string, currentRole: string, currentCompanyId?: string) => {
     setSelectedUserId(userId);
     setSelectedUserRole(currentRole);
+    setSelectedUserCompany(currentCompanyId || "");
     setEditUserDialogOpen(true);
   };
 
@@ -384,7 +417,8 @@ const Configuracoes = () => {
     if (!selectedUserId || !selectedUserRole) return;
     updateUserRoleMutation.mutate({
       userId: selectedUserId,
-      role: selectedUserRole
+      role: selectedUserRole,
+      companyId: selectedUserCompany
     });
   };
 
@@ -404,8 +438,15 @@ const Configuracoes = () => {
   };
 
   const handleApproveUser = (userId: string) => {
-    if (confirm("Tem certeza que deseja aprovar este usuário?")) {
+    const defaultCompanyId = companies?.[0]?.id; // Use first company as default
+    if (defaultCompanyId && confirm("Tem certeza que deseja aprovar este usuário?")) {
       approveSpecificUserMutation.mutate(userId);
+    } else {
+      toast({
+        title: "Erro",
+        description: "Nenhuma empresa disponível para aprovação.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -829,10 +870,10 @@ const Configuracoes = () => {
                                       <DropdownMenuSeparator />
                                     </>
                                   )}
-                                  <DropdownMenuItem 
-                                    onClick={() => handleEditUser(user.user_id, user.role)}
-                                    className="cursor-pointer"
-                                  >
+                                   <DropdownMenuItem 
+                                     onClick={() => handleEditUser(user.user_id, user.role, user.company_id)}
+                                     className="cursor-pointer"
+                                   >
                                     <Edit className="mr-2 h-4 w-4" />
                                     Editar Perfil
                                   </DropdownMenuItem>
@@ -870,30 +911,47 @@ const Configuracoes = () => {
                         Altere o perfil/função do usuário no sistema.
                       </DialogDescription>
                     </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="role-select">Perfil/Função</Label>
-                        <Select value={selectedUserRole} onValueChange={setSelectedUserRole}>
-                          <SelectTrigger className="bg-background border">
-                            <SelectValue placeholder="Selecione o perfil" />
-                          </SelectTrigger>
-                          <SelectContent className="bg-background border z-50">
-                            <SelectItem value="colaborador">Colaborador</SelectItem>
-                            <SelectItem value="gerente_logistica">Gerente de Logística</SelectItem>
-                            <SelectItem value="gerente_producao">Gerente de Produção</SelectItem>
-                            <SelectItem value="gerente_marketing">Gerente de Marketing</SelectItem>
-                            <SelectItem value="gerente_financeiro">Gerente Financeiro</SelectItem>
-                            <SelectItem value="gerente_comercial">Gerente Comercial</SelectItem>
-                            <SelectItem value="gerente_rh">Gerente de RH</SelectItem>
-                            <SelectItem value="gerente_geral">Gerente Geral</SelectItem>
-                            <SelectItem value="admin_grupo">Admin do Grupo</SelectItem>
-                            {userProfile?.email === 'gutorazevedo@gmail.com' && (
-                              <SelectItem value="superadmin">Super Admin</SelectItem>
-                            )}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
+                     <div className="grid gap-4 py-4">
+                       <div className="space-y-2">
+                         <Label htmlFor="role-select">Perfil/Função</Label>
+                         <Select value={selectedUserRole} onValueChange={setSelectedUserRole}>
+                           <SelectTrigger className="bg-background border">
+                             <SelectValue placeholder="Selecione o perfil" />
+                           </SelectTrigger>
+                           <SelectContent className="bg-background border z-50">
+                             <SelectItem value="colaborador">Colaborador</SelectItem>
+                             <SelectItem value="gerente_logistica">Gerente de Logística</SelectItem>
+                             <SelectItem value="gerente_producao">Gerente de Produção</SelectItem>
+                             <SelectItem value="gerente_marketing">Gerente de Marketing</SelectItem>
+                             <SelectItem value="gerente_financeiro">Gerente Financeiro</SelectItem>
+                             <SelectItem value="gerente_comercial">Gerente Comercial</SelectItem>
+                             <SelectItem value="gerente_rh">Gerente de RH</SelectItem>
+                             <SelectItem value="gerente_geral">Gerente Geral</SelectItem>
+                             <SelectItem value="admin_grupo">Admin do Grupo</SelectItem>
+                             {userProfile?.email === 'gutorazevedo@gmail.com' && (
+                               <SelectItem value="superadmin">Super Admin</SelectItem>
+                             )}
+                           </SelectContent>
+                         </Select>
+                       </div>
+                       
+                       <div className="space-y-2">
+                         <Label htmlFor="company-select">Empresa</Label>
+                         <Select value={selectedUserCompany} onValueChange={setSelectedUserCompany}>
+                           <SelectTrigger className="bg-background border">
+                             <SelectValue placeholder="Selecione a empresa" />
+                           </SelectTrigger>
+                           <SelectContent className="bg-background border z-50">
+                             <SelectItem value="">Nenhuma empresa</SelectItem>
+                             {companies?.map((company) => (
+                               <SelectItem key={company.id} value={company.id}>
+                                 {company.name} ({company.code})
+                               </SelectItem>
+                             ))}
+                           </SelectContent>
+                         </Select>
+                       </div>
+                     </div>
                     <DialogFooter>
                       <Button variant="outline" onClick={() => setEditUserDialogOpen(false)}>
                         Cancelar
