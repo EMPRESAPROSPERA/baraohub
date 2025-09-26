@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Building, Edit, Plus, Package, DollarSign, Clock, Hash } from "lucide-react";
+import { ImageUpload } from "./ImageUpload";
 
 interface Supplier {
   id: string;
@@ -75,7 +76,25 @@ export const SupplierDetailsDialog = ({ supplier, isOpen, onClose }: SupplierDet
   const queryClient = useQueryClient();
 
   const { register: registerSupplier, handleSubmit: handleSubmitSupplier, reset: resetSupplier, setValue } = useForm<SupplierForm>();
-  const { register: registerProduct, handleSubmit: handleSubmitProduct, reset: resetProduct } = useForm<SupplierProductForm>();
+  const { register: registerProduct, handleSubmit: handleSubmitProduct, reset: resetProduct, setValue: setValueProduct } = useForm<SupplierProductForm>();
+  const [editingProduct, setEditingProduct] = useState<SupplierProduct | null>(null);
+
+  // Fetch user profile for company_id
+  const { data: userProfile } = useQuery({
+    queryKey: ['user-profile'],
+    queryFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      if (!user.user?.id) return null;
+      
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', user.user.id)
+        .single();
+      
+      return profile;
+    },
+  });
 
   // Fetch supplier products
   const { data: products, isLoading: loadingProducts } = useQuery({
@@ -415,12 +434,11 @@ export const SupplierDetailsDialog = ({ supplier, isOpen, onClose }: SupplierDet
                       </div>
 
                       <div className="space-y-2 md:col-span-2">
-                        <Label htmlFor="product-image">URL da Imagem</Label>
-                        <Input
-                          id="product-image"
-                          type="url"
-                          {...registerProduct("image_url")}
-                          placeholder="https://exemplo.com/imagem.jpg"
+                        <Label>Imagem do Produto</Label>
+                        <ImageUpload
+                          onImageUploaded={(url) => setValueProduct("image_url", url)}
+                          currentImageUrl={editingProduct?.image_url}
+                          companyId={userProfile?.company_id || ''}
                         />
                       </div>
                     </div>

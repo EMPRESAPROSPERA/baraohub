@@ -324,9 +324,24 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           .eq("company_id", companyId)
           .eq("status", "delivered");
 
+        // Calculate on-time delivery for production
+        const { data: completedOrders } = await supabase
+          .from("production_orders")
+          .select("finish_date, expected_finish_date")
+          .eq("company_id", companyId)
+          .not("finish_date", "is", null)
+          .not("expected_finish_date", "is", null);
+
+        const onTimeDeliveries = completedOrders?.filter(order => 
+          new Date(order.finish_date) <= new Date(order.expected_finish_date)
+        ).length || 0;
+
+        const totalCompleted = completedOrders?.length || 0;
+        const onTimeRate = totalCompleted > 0 ? (onTimeDeliveries / totalCompleted) * 100 : 0;
+
         producaoKPIs.inProduction = inProduction || 0;
         producaoKPIs.delivered = delivered || 0;
-        producaoKPIs.onTimeDelivery = 95; // Mock até implementar cálculo de prazo
+        producaoKPIs.onTimeDelivery = Math.round(onTimeRate);
       }
 
       // Fornecedores KPIs - Only accessible by production/commercial managers and admins
@@ -345,9 +360,24 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           .eq("company_id", companyId)
           .eq("status", "pending");
 
+        // Calculate on-time delivery rate
+        const { data: allDeliveries } = await supabase
+          .from("purchase_orders")
+          .select("delivery_date, expected_delivery_date")
+          .eq("company_id", companyId)
+          .not("delivery_date", "is", null)
+          .not("expected_delivery_date", "is", null);
+
+        const onTimeDeliveries = allDeliveries?.filter(d => 
+          new Date(d.delivery_date) <= new Date(d.expected_delivery_date)
+        ).length || 0;
+        
+        const totalDeliveries = allDeliveries?.length || 0;
+        const onTimeRate = totalDeliveries > 0 ? (onTimeDeliveries / totalDeliveries) * 100 : 0;
+
         fornecedoresKPIs.activeSuppliers = activeSuppliers || 0;
         fornecedoresKPIs.pendingOrders = pendingOrders || 0;
-        fornecedoresKPIs.onTimeDelivery = 98; // Mock até implementar cálculo de prazo
+        fornecedoresKPIs.onTimeDelivery = Math.round(onTimeRate);
       }
 
       // Estoque KPIs - Only accessible by production/commercial managers and admins
