@@ -18,6 +18,7 @@ import { TalentPool } from "@/components/hr/TalentPool";
 import { InterviewManager } from "@/components/hr/InterviewManager";
 import { SelectionProcess } from "@/components/hr/SelectionProcess";
 import { HRReports } from "@/components/hr/HRReports";
+import { InterviewPipeline } from "@/components/hr/InterviewPipeline";
 
 interface TimeTrackingForm {
   user_id: string;
@@ -257,8 +258,9 @@ const RH = () => {
         </p>
       </div>
 
-      <Tabs defaultValue="time-tracking" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-7">
+      <Tabs defaultValue="pipeline" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-8">
+          <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
           <TabsTrigger value="time-tracking">Controle de Ponto</TabsTrigger>
           <TabsTrigger value="new-record">Novo Registro</TabsTrigger>
           <TabsTrigger value="employees">Funcionários</TabsTrigger>
@@ -267,6 +269,10 @@ const RH = () => {
           <TabsTrigger value="selection-process">Processo Seletivo</TabsTrigger>
           <TabsTrigger value="reports">Relatórios</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="pipeline" className="space-y-6">
+          <InterviewPipeline />
+        </TabsContent>
 
         <TabsContent value="time-tracking" className="space-y-6">
           {/* Date Filter */}

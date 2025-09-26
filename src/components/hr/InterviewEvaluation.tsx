@@ -150,13 +150,82 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
         .eq('id', interview.id);
 
       if (interviewError) throw interviewError;
+
+      // Auto-schedule next interview if approved and not final stage
+      if (finalScore >= 7 && interview.interview_type !== 'final') {
+        const stageOrder = {
+          'triagem': 1,
+          'tecnica': 2, 
+          'comportamental': 3,
+          'final': 4
+        };
+
+        const nextStages = {
+          'triagem': 'tecnica',
+          'tecnica': 'comportamental',
+          'comportamental': 'final'
+        };
+
+        const nextStage = nextStages[interview.interview_type as keyof typeof nextStages];
+        
+        if (nextStage) {
+          // Check if next stage is already scheduled
+          const { data: existingInterview } = await supabase
+            .from('interviews')
+            .select('id')
+            .eq('candidate_id', interview.candidate_id)
+            .eq('interview_type', nextStage)
+            .single();
+
+          if (!existingInterview) {
+            // Auto-schedule next interview for tomorrow
+            const nextDate = new Date();
+            nextDate.setDate(nextDate.getDate() + 1);
+            nextDate.setHours(14, 0, 0, 0); // 2 PM default
+
+            const { data: { user } } = await supabase.auth.getUser();
+            const { data: profile } = await supabase
+              .from('profiles')
+              .select('company_id, user_id')
+              .eq('user_id', user?.id)
+              .single();
+
+            if (profile) {
+              await supabase
+                .from('interviews')
+                .insert({
+                  candidate_id: interview.candidate_id,
+                  company_id: profile.company_id,
+                  interview_type: nextStage,
+                  interviewer_id: profile.user_id,
+                  scheduled_date: nextDate.toISOString(),
+                  location: 'online',
+                  duration_minutes: 60,
+                  status: 'agendada'
+                });
+            }
+          }
+        }
+      }
     },
     onSuccess: () => {
+      const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer.score, 0);
+      const maxScore = questions.reduce((sum, q) => sum + (q.weight * 10), 0);
+      const finalScore = Math.round((totalScore / maxScore) * 10);
+      
+      const isApproved = finalScore >= 7;
+      const isNextStageScheduled = interview?.interview_type !== 'final' && isApproved;
+      
       toast({
         title: "Entrevista finalizada",
-        description: "As respostas foram salvas e a entrevista foi marcada como realizada."
+        description: isNextStageScheduled 
+          ? "Candidato aprovado! Próxima etapa foi agendada automaticamente."
+          : isApproved 
+            ? "Candidato aprovado!"
+            : "Entrevista concluída. Candidato não atingiu a pontuação mínima.",
       });
       queryClient.invalidateQueries({ queryKey: ['interviews'] });
+      queryClient.invalidateQueries({ queryKey: ['candidates-pipeline'] });
       onClose();
     },
     onError: (error) => {
