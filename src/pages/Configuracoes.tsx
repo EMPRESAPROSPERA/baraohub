@@ -177,6 +177,18 @@ const Configuracoes = () => {
     enabled: isAdmin && !!userProfile
   });
 
+  // Show loading state while checking authentication
+  if (isLoadingProfile) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Carregando configurações...</p>
+        </div>
+      </div>
+    );
+  }
+
   // Ensure redirect happens without breaking hooks order
   // Do not early-return before hooks; navigate via effect instead
   useEffect(() => {

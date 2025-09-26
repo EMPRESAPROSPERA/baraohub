@@ -86,8 +86,9 @@ export const useDashboardMetrics = (companyId: string | null, userRole?: string)
       // Check if user has admin permissions for full access
       const isAdmin = userRole === 'superadmin' || userRole === 'admin_grupo' || userRole === 'gerente_geral';
       
-      if (!isAdmin) {
-        // Limited access for non-admin users - only basic metrics
+      // Todos os usuários com role definido podem ver métricas básicas
+      if (!userRole) {
+        // Sem role definido - retornar zeros
         return {
           dailyRevenue: 0,
           dailyRevenueChange: 0,
@@ -238,7 +239,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         };
       }
 
-      // Define role-based access permissions
+      // Define role-based access permissions - mais permissivo para mostrar dados
       const isAdmin = userRole === 'superadmin' || userRole === 'admin_grupo' || userRole === 'gerente_geral';
       const isModuleManager = (module: string) => {
         const roleModuleMap: Record<string, string[]> = {
@@ -252,7 +253,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           'logistica': ['gerente_logistica'],
           'relatorios': ['gerente_geral', 'gerente_financeiro'],
         };
-        return isAdmin || roleModuleMap[module]?.includes(userRole || '');
+        return isAdmin || roleModuleMap[module]?.includes(userRole || '') || userRole === 'colaborador';
       };
 
       // Marketing KPIs - Only accessible by marketing managers and admins

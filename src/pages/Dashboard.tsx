@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -41,17 +41,47 @@ import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserP
 
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
-  const [selectedCompany, setSelectedCompany] = useState<"loja" | "madereira">("loja");
+  
+  // Inicializar selectedCompany baseado na empresa do usuário
+  const getInitialCompany = () => {
+    if (userProfile?.companies?.code === 'MADEREIRA') {
+      return 'madereira';
+    }
+    return 'loja'; // default
+  };
+  
+  const [selectedCompany, setSelectedCompany] = useState<"loja" | "madereira">(getInitialCompany());
   const [expandedModule, setExpandedModule] = useState<string | null>(null);
   
-  // Determinar company_id baseado na seleção
-  const companyId = userProfile?.company_id || null;
-  const currentCompanyCode = selectedCompany === "loja" ? "LOJA" : "MADEREIRA";
+  // Atualizar selectedCompany quando userProfile carrega
+  useEffect(() => {
+    if (userProfile?.companies?.code === 'MADEREIRA') {
+      setSelectedCompany('madereira');
+    } else {
+      setSelectedCompany('loja');
+    }
+  }, [userProfile]);
+  
+  // Mapear company_id baseado na seleção (para admin/superadmin) ou usar a empresa do usuário
+  const getCompanyId = () => {
+    if (userProfile?.role === 'superadmin' || userProfile?.role === 'admin_grupo') {
+      // Admin pode ver qualquer empresa baseado na seleção
+      if (selectedCompany === "loja") {
+        return "61bda08e-30cf-45f4-bce2-7484f655bf30"; // Barão dos Móveis
+      } else {
+        return "ca5a72d0-55af-4367-bb99-255b2c43c580"; // Barão das Madeiras
+      }
+    }
+    // Usuários normais veem apenas sua empresa
+    return userProfile?.company_id || null;
+  };
+  
+  const companyId = getCompanyId();
   
   // Hooks para dados do dashboard
-  const { data: metrics } = useDashboardMetrics(companyId);
+  const { data: metrics } = useDashboardMetrics(companyId, userProfile?.role);
   const { data: notifications } = useDashboardNotifications(userProfile?.user_id || null);
-  const { data: moduleKPIs } = useModuleKPIs(companyId);
+  const { data: moduleKPIs } = useModuleKPIs(companyId, userProfile?.role);
 
   const modules = [
     {
@@ -105,7 +135,7 @@ const Dashboard = () => {
         `Entregues: ${moduleKPIs?.producao.delivered}`,
         `Prazo: ${moduleKPIs?.producao.onTimeDelivery}%`
       ],
-      active: selectedCompany === "madereira",
+      active: true,
       options: [
         { name: "Controle de Produção", description: "Acompanhamento de etapas", icon: Cog, connections: ["fornecedores", "logistica"] },
         { name: "Qualidade", description: "Inspeção e testes", icon: CheckCircle, connections: ["comercial"] },
@@ -242,27 +272,29 @@ const Dashboard = () => {
           </div>
 
           <div className="flex items-center space-x-4">
-            {/* Company Selector */}
-            <div className="flex bg-muted rounded-lg p-1">
-              <Button
-                variant={selectedCompany === "loja" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSelectedCompany("loja")}
-                className="flex items-center space-x-2"
-              >
-                <Store className="w-4 h-4" />
-                <span>Barão dos Móveis</span>
-              </Button>
-              <Button
-                variant={selectedCompany === "madereira" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSelectedCompany("madereira")}
-                className="flex items-center space-x-2"
-              >
-                <Factory className="w-4 h-4" />
-                <span>Barão das Madeiras</span>
-              </Button>
-            </div>
+            {/* Company Selector - apenas para admin/superadmin */}
+            {(userProfile?.role === 'superadmin' || userProfile?.role === 'admin_grupo') && (
+              <div className="flex bg-muted rounded-lg p-1">
+                <Button
+                  variant={selectedCompany === "loja" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setSelectedCompany("loja")}
+                  className="flex items-center space-x-2"
+                >
+                  <Store className="w-4 h-4" />
+                  <span>Barão dos Móveis</span>
+                </Button>
+                <Button
+                  variant={selectedCompany === "madereira" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setSelectedCompany("madereira")}
+                  className="flex items-center space-x-2"
+                >
+                  <Factory className="w-4 h-4" />
+                  <span>Barão das Madeiras</span>
+                </Button>
+              </div>
+            )}
 
             <Button variant="ghost" size="sm" onClick={() => {
               // Funcionalidade de busca será implementada
@@ -291,7 +323,13 @@ const Dashboard = () => {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-3xl font-bold mb-2">
-                Bem-vindo ao {selectedCompany === "loja" ? "Barão dos Móveis" : "Barão das Madeiras"}
+                Bem-vindo ao {(() => {
+                  if (userProfile?.role === 'superadmin' || userProfile?.role === 'admin_grupo') {
+                    return selectedCompany === "loja" ? "Barão dos Móveis" : "Barão das Madeiras";
+                  }
+                  // Para usuários normais, mostrar baseado na empresa do perfil
+                  return userProfile?.companies?.name || "Dashboard";
+                })()}
               </h2>
               <p className="text-muted-foreground">
                 {new Date().toLocaleDateString('pt-BR', { 

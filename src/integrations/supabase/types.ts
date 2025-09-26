@@ -1745,6 +1745,10 @@ export type Database = {
           role_value: Database["public"]["Enums"]["user_role"]
         }[]
       }
+      is_admin_user: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
     }
     Enums: {
       user_role:
