@@ -69,22 +69,10 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
 
       if (error) throw error;
 
-      const CATEGORY_ORDER: Record<string, number> = {
-        triagem: 1,
-        tecnica: 2,
-        comportamental: 3,
-        final: 4,
-        finalizacao: 4,
-      };
-
-      // Ensure questions are grouped by category and then by weight
-      const sorted = (data || []).sort((a: any, b: any) => {
-        const ca = CATEGORY_ORDER[(a.category || '').toLowerCase()] ?? 99;
-        const cb = CATEGORY_ORDER[(b.category || '').toLowerCase()] ?? 99;
-        if (ca !== cb) return ca - cb;
+      // Filtrar perguntas apenas do tipo de entrevista atual
+      return (data || []).sort((a: any, b: any) => {
         return (b.weight ?? 0) - (a.weight ?? 0);
       });
-      return sorted;
     },
     enabled: !!interview
   });
@@ -172,16 +160,9 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
 
       // Auto-schedule next interview if approved and not final stage
       if (finalScore >= 7 && interview.interview_type !== 'final') {
-        const stageOrder = {
-          'triagem': 1,
-          'tecnica': 2, 
-          'comportamental': 3,
-          'final': 4
-        };
-
         const nextStages = {
           'triagem': 'tecnica',
-          'tecnica': 'comportamental',
+          'tecnica': 'comportamental', 
           'comportamental': 'final'
         };
 
@@ -291,22 +272,34 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
   const getInterviewTypeBadge = (type: string) => {
     const variants = {
       triagem: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
-      tecnica: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
+      tecnica: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200", 
       comportamental: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
       final: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200"
     };
 
     const labels = {
-      triagem: "Triagem",
-      tecnica: "Técnica",
-      comportamental: "Comportamental",
-      final: "Final"
+      triagem: "1ª Etapa - Triagem",
+      tecnica: "2ª Etapa - Técnica",
+      comportamental: "3ª Etapa - Comportamental", 
+      final: "4ª Etapa - Final"
+    };
+
+    const descriptions = {
+      triagem: "Sondagem inicial do candidato",
+      tecnica: "Avaliação de conhecimentos técnicos",
+      comportamental: "Análise de perfil comportamental",
+      final: "Entrevista final e decisão"
     };
 
     return (
-      <Badge className={variants[type as keyof typeof variants] || variants.triagem}>
-        {labels[type as keyof typeof labels] || type}
-      </Badge>
+      <div className="flex flex-col">
+        <Badge className={variants[type as keyof typeof variants] || variants.triagem}>
+          {labels[type as keyof typeof labels] || type}
+        </Badge>
+        <span className="text-xs text-muted-foreground mt-1">
+          {descriptions[type as keyof typeof descriptions]}
+        </span>
+      </div>
     );
   };
 
@@ -383,7 +376,39 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
                 })}
               </div>
 
-              <div className="flex justify-end">
+              <div className="flex justify-between">
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    // Reprovar candidato e encerrar processo
+                    const mutation = useMutation({
+                      mutationFn: async () => {
+                        await supabase
+                          .from('interviews')
+                          .update({
+                            status: 'realizada',
+                            score: 0,
+                            approved: false
+                          })
+                          .eq('id', interview!.id);
+                      },
+                      onSuccess: () => {
+                        toast({
+                          title: "Candidato reprovado",
+                          description: "O processo seletivo foi encerrado.",
+                          variant: "destructive"
+                        });
+                        queryClient.invalidateQueries({ queryKey: ['interviews'] });
+                        onClose();
+                      }
+                    });
+                    mutation.mutate();
+                  }}
+                >
+                  <XCircle className="w-4 h-4 mr-2" />
+                  Reprovar e Encerrar
+                </Button>
+                
                 <Button onClick={() => saveAnswersMutation.mutate()} disabled={saveAnswersMutation.isPending}>
                   <Save className="w-4 h-4 mr-2" />
                   {saveAnswersMutation.isPending ? "Salvando..." : "Finalizar Entrevista"}
@@ -405,10 +430,12 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
               {/* Current Question */}
               <div className="space-y-4">
                 <div>
-                  <Badge variant="outline" className="mb-2">{currentQuestion?.category}</Badge>
                   <h3 className="text-lg font-medium">
                     {currentQuestion?.question}
                   </h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Peso: {currentQuestion?.weight} pontos
+                  </p>
                 </div>
 
                 {/* Candidate Answer */}
@@ -424,19 +451,26 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
 
                 {/* Score */}
                 <div className="space-y-3">
-                  <Label>Pontuação (0-10)</Label>
+                  <Label>Pontuação (1-10)</Label>
                   <RadioGroup
-                    value={currentAnswer?.score?.toString() || '0'}
+                    value={currentAnswer?.score?.toString() || ''}
                     onValueChange={(value) => updateAnswer('score', parseInt(value))}
                     className="flex flex-wrap gap-4"
                   >
-                    {Array.from({ length: 11 }, (_, i) => (
-                      <div key={i} className="flex items-center space-x-2">
-                        <RadioGroupItem value={i.toString()} id={`score-${i}`} />
-                        <Label htmlFor={`score-${i}`}>{i}</Label>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="" id="score-none" />
+                      <Label htmlFor="score-none">Não avaliada</Label>
+                    </div>
+                    {Array.from({ length: 10 }, (_, i) => (
+                      <div key={i + 1} className="flex items-center space-x-2">
+                        <RadioGroupItem value={(i + 1).toString()} id={`score-${i + 1}`} />
+                        <Label htmlFor={`score-${i + 1}`}>{i + 1}</Label>
                       </div>
                     ))}
                   </RadioGroup>
+                  <p className="text-xs text-muted-foreground">
+                    Nota mínima para aprovação: 7 pontos
+                  </p>
                 </div>
 
                 {/* Interviewer Notes */}
