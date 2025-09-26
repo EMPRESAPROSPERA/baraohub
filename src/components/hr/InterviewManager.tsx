@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Calendar, Clock, Users, Video, CheckCircle, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { InterviewForm } from "./InterviewForm";
+import { InterviewEvaluation } from "./InterviewEvaluation";
 
 type Interview = {
   id: string;
@@ -17,10 +18,13 @@ type Interview = {
   location: string;
   score: number;
   approved: boolean;
+  candidate_id: string;
   candidate: {
+    id: string;
     name: string;
     position_applied: string;
     classification: string;
+    resume_file_url?: string;
   };
   interviewer: {
     name: string;
@@ -29,6 +33,8 @@ type Interview = {
 
 export const InterviewManager = () => {
   const [showForm, setShowForm] = useState(false);
+  const [selectedInterview, setSelectedInterview] = useState<Interview | null>(null);
+  const [showEvaluation, setShowEvaluation] = useState(false);
 
   const { data: interviews = [], refetch } = useQuery({
     queryKey: ['interviews'],
@@ -48,7 +54,7 @@ export const InterviewManager = () => {
         .from('interviews')
         .select(`
           *,
-          candidate:candidates(name, position_applied, classification),
+          candidate:candidates(id, name, position_applied, classification, resume_file_url),
           interviewer:profiles(name)
         `)
         .eq('company_id', profile.company_id)
@@ -266,7 +272,14 @@ export const InterviewManager = () => {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Button variant="outline" size="sm">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => {
+                          setSelectedInterview(interview);
+                          setShowEvaluation(true);
+                        }}
+                      >
                         Avaliar
                       </Button>
                     </TableCell>
@@ -277,6 +290,15 @@ export const InterviewManager = () => {
           </Table>
         </CardContent>
       </Card>
+
+      <InterviewEvaluation
+        interview={selectedInterview}
+        isOpen={showEvaluation}
+        onClose={() => {
+          setShowEvaluation(false);
+          setSelectedInterview(null);
+        }}
+      />
     </div>
   );
 };

@@ -232,6 +232,7 @@ export type Database = {
           name: string
           phone: string | null
           position_applied: string
+          resume_file_url: string | null
           resume_url: string | null
           skills: Json | null
           source: string | null
@@ -252,6 +253,7 @@ export type Database = {
           name: string
           phone?: string | null
           position_applied: string
+          resume_file_url?: string | null
           resume_url?: string | null
           skills?: Json | null
           source?: string | null
@@ -272,6 +274,7 @@ export type Database = {
           name?: string
           phone?: string | null
           position_applied?: string
+          resume_file_url?: string | null
           resume_url?: string | null
           skills?: Json | null
           source?: string | null

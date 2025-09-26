@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, Phone, Calendar, MapPin, FileText, Star, User } from "lucide-react";
+import { ResumeUpload } from "./ResumeUpload";
 type Candidate = {
   id: string;
   name: string;
@@ -25,6 +26,7 @@ type Candidate = {
   education_level?: string;
   linkedin_profile?: string;
   resume_url?: string;
+  resume_file_url?: string;
   source?: string;
 };
 interface CandidateDetailsProps {
@@ -220,6 +222,16 @@ export const CandidateDetails = ({
                 </a>
               </Button>}
           </div>
+
+          {/* Resume Upload */}
+          <ResumeUpload
+            candidateId={candidate.id}
+            currentResumeUrl={candidate.resume_file_url}
+            onUploadSuccess={(url) => {
+              // Refresh candidate data or update local state
+              queryClient.invalidateQueries({ queryKey: ['candidates'] });
+            }}
+          />
 
           <Separator />
 
