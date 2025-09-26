@@ -1,0 +1,83 @@
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+interface CompanyOption {
+  id: string;
+  name: string;
+  code?: string | null;
+}
+
+interface CompanyScopeData {
+  userId: string;
+  companyId: string | null | undefined;
+  role?: string;
+  status?: string;
+}
+
+export const useCompanyScope = () => {
+  const [overrideCompanyId, setOverrideCompanyId] = useState<string | null>(
+    typeof window !== "undefined" ? localStorage.getItem("currentCompanyId") : null
+  );
+
+  const userQuery = useQuery({
+    queryKey: ["user-company-profile"],
+    queryFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      if (!user.user) throw new Error("No authenticated user");
+
+      const { data: profile, error } = await supabase
+        .from("profiles")
+        .select("company_id, role, status")
+        .eq("user_id", user.user.id)
+        .single();
+      if (error) throw error;
+
+      return {
+        userId: user.user.id,
+        companyId: profile?.company_id as string | null | undefined,
+        role: profile?.role as string | undefined,
+        status: profile?.status as string | undefined,
+      } as CompanyScopeData;
+    },
+  });
+
+  const isAdmin = useMemo(
+    () => ["superadmin", "admin_grupo"].includes((userQuery.data?.role as string) || ""),
+    [userQuery.data?.role]
+  );
+
+  const companiesQuery = useQuery<{ id: string; name: string; code: string | null }[]>({
+    queryKey: ["companies-list"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("companies").select("id, name, code").order("name");
+      if (error) throw error;
+      return data;
+    },
+    enabled: isAdmin,
+  });
+
+  const effectiveCompanyId = useMemo(() => {
+    if (isAdmin && overrideCompanyId) return overrideCompanyId;
+    return userQuery.data?.companyId ?? null;
+  }, [isAdmin, overrideCompanyId, userQuery.data?.companyId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (overrideCompanyId) localStorage.setItem("currentCompanyId", overrideCompanyId);
+    else localStorage.removeItem("currentCompanyId");
+  }, [overrideCompanyId]);
+
+  return {
+    data: {
+      userId: userQuery.data?.userId || "",
+      companyId: effectiveCompanyId,
+      role: userQuery.data?.role,
+      status: userQuery.data?.status,
+    },
+    isLoading: userQuery.isLoading || companiesQuery.isLoading,
+    isAdmin,
+    companies: (companiesQuery.data || []) as CompanyOption[],
+    setCompanyId: (id: string | null) => setOverrideCompanyId(id),
+  };
+};

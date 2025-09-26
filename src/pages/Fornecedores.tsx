@@ -16,7 +16,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft, Eye, Edit, Trash2 } from "lucide-react";
 import { SupplierDetailsDialog } from "@/components/suppliers/SupplierDetailsDialog";
-import { useUserCompany } from "@/hooks/useUserCompany";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 interface SupplierForm {
   name: string;
@@ -48,8 +48,8 @@ const Fornecedores = () => {
   const [selectedSupplier, setSelectedSupplier] = useState(null);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
 
-  // Get current user company
-  const { data: userCompany, isLoading: loadingUserCompany } = useUserCompany();
+  // Get current user company (with admin override support)
+  const { data: userCompany, isLoading: loadingUserCompany, isAdmin, companies, setCompanyId } = useCompanyScope();
 
   // Fetch suppliers
   const { data: suppliers, isLoading: loadingSuppliers } = useQuery({
@@ -213,7 +213,8 @@ const Fornecedores = () => {
       const { error } = await supabase
         .from('suppliers')
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .eq('company_id', userCompany!.companyId!);
 
       if (error) throw error;
     },
@@ -313,6 +314,26 @@ const Fornecedores = () => {
             <h1 className="text-3xl font-bold">Fornecedores</h1>
           </div>
           <div className="flex items-center space-x-3">
+            {isAdmin && (
+              <div className="w-64">
+                <Select value={userCompany?.companyId || undefined} onValueChange={(value) => {
+                  setCompanyId(value);
+                  queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+                  queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
+                }}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecionar empresa" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {companies?.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <Dialog open={isSupplierDialogOpen} onOpenChange={setIsSupplierDialogOpen}>
               <DialogTrigger asChild>
                 <Button>
