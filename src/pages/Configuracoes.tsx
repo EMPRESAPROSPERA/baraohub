@@ -147,7 +147,7 @@ const Configuracoes = () => {
   const isAdmin = userProfile?.role === 'admin_grupo' || userProfile?.role === 'superadmin';
 
   // Fetch all users (admin only)
-  const { data: allUsers } = useQuery({
+  const { data: allUsers, refetch: refetchUsers } = useQuery({
     queryKey: ['all-users'],
     queryFn: async () => {
       const { data: users, error } = await supabase
@@ -165,7 +165,9 @@ const Configuracoes = () => {
       
       return users || [];
     },
-    enabled: isAdmin
+    enabled: isAdmin,
+    staleTime: 0, // Força recarregamento dos dados
+    refetchOnMount: true
   });
 
   // Fetch companies
