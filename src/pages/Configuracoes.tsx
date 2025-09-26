@@ -473,7 +473,7 @@ const Configuracoes = () => {
   const handleEditUser = (userId: string, currentRole: string, currentCompanyId?: string) => {
     setSelectedUserId(userId);
     setSelectedUserRole(currentRole);
-    setSelectedUserCompany(currentCompanyId || "");
+    setSelectedUserCompany(currentCompanyId || "none");
     setEditUserDialogOpen(true);
   };
 
@@ -482,7 +482,7 @@ const Configuracoes = () => {
     updateUserRoleMutation.mutate({
       userId: selectedUserId,
       role: selectedUserRole,
-      companyId: selectedUserCompany
+      companyId: selectedUserCompany === "none" ? null : selectedUserCompany
     });
   };
 
@@ -1005,14 +1005,14 @@ const Configuracoes = () => {
                            <SelectTrigger className="bg-background border">
                              <SelectValue placeholder="Selecione a empresa" />
                            </SelectTrigger>
-                           <SelectContent className="bg-background border z-50">
-                             <SelectItem value="">Nenhuma empresa</SelectItem>
-                             {companies?.map((company) => (
-                               <SelectItem key={company.id} value={company.id}>
-                                 {company.name} ({company.code})
-                               </SelectItem>
-                             ))}
-                           </SelectContent>
+                            <SelectContent className="bg-background border z-50">
+                              <SelectItem value="none">Nenhuma empresa</SelectItem>
+                              {companies?.map((company) => (
+                                <SelectItem key={company.id} value={company.id}>
+                                  {company.name} ({company.code})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
                          </Select>
                        </div>
                      </div>
