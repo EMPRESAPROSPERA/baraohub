@@ -14,7 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft } from "lucide-react";
+import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft, Eye, Edit } from "lucide-react";
+import { SupplierDetailsDialog } from "@/components/suppliers/SupplierDetailsDialog";
 
 interface SupplierForm {
   name: string;
@@ -43,6 +44,8 @@ const Fornecedores = () => {
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [isSupplierDialogOpen, setIsSupplierDialogOpen] = useState(false);
   const [isPurchaseDialogOpen, setIsPurchaseDialogOpen] = useState(false);
+  const [selectedSupplier, setSelectedSupplier] = useState(null);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
 
   // Fetch suppliers
   const { data: suppliers, isLoading: loadingSuppliers } = useQuery({
@@ -227,6 +230,11 @@ const Fornecedores = () => {
   const filteredSuppliers = suppliers?.filter(supplier => 
     selectedStatus === "all" || supplier.status === selectedStatus
   );
+
+  const handleViewSupplier = (supplier: any) => {
+    setSelectedSupplier(supplier);
+    setIsDetailsDialogOpen(true);
+  };
 
   return (
     <div className="min-h-screen bg-background p-6">
@@ -483,6 +491,14 @@ const Fornecedores = () => {
                       </div>
                       <div className="flex space-x-2">
                         <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleViewSupplier(supplier)}
+                        >
+                          <Eye className="h-4 w-4 mr-1" />
+                          Visualizar
+                        </Button>
+                        <Button
                           size="sm"
                           variant={supplier.status === 'active' ? 'outline' : 'default'}
                           onClick={() => updateSupplierStatusMutation.mutate({ 
@@ -614,6 +630,15 @@ const Fornecedores = () => {
           </div>
         </TabsContent>
       </Tabs>
+
+      <SupplierDetailsDialog
+        supplier={selectedSupplier}
+        isOpen={isDetailsDialogOpen}
+        onClose={() => {
+          setIsDetailsDialogOpen(false);
+          setSelectedSupplier(null);
+        }}
+      />
     </div>
   );
 };

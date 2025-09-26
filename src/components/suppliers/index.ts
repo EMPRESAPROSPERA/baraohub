@@ -1,0 +1,1 @@
+export { SupplierDetailsDialog } from './SupplierDetailsDialog';

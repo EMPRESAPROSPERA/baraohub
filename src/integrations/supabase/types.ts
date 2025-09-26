@@ -1576,6 +1576,57 @@ export type Database = {
           },
         ]
       }
+      supplier_products: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          lead_time_days: number | null
+          minimum_order_quantity: number | null
+          name: string
+          sku: string | null
+          specifications: Json | null
+          supplier_id: string
+          unit_of_measure: string | null
+          unit_price: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          lead_time_days?: number | null
+          minimum_order_quantity?: number | null
+          name: string
+          sku?: string | null
+          specifications?: Json | null
+          supplier_id: string
+          unit_of_measure?: string | null
+          unit_price?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          lead_time_days?: number | null
+          minimum_order_quantity?: number | null
+          name?: string
+          sku?: string | null
+          specifications?: Json | null
+          supplier_id?: string
+          unit_of_measure?: string | null
+          unit_price?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       suppliers: {
         Row: {
           address: string | null
