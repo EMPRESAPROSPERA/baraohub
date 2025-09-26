@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft, Eye, Edit } from "lucide-react";
+import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft, Eye, Edit, Trash2 } from "lucide-react";
 import { SupplierDetailsDialog } from "@/components/suppliers/SupplierDetailsDialog";
 import { useUserCompany } from "@/hooks/useUserCompany";
 
@@ -204,6 +204,32 @@ const Fornecedores = () => {
         description: "Status do pedido foi atualizado.",
       });
       queryClient.invalidateQueries({ queryKey: ['purchase-orders', userCompany?.companyId] });
+    }
+  });
+
+  // Delete supplier mutation
+  const deleteSupplierMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('suppliers')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Fornecedor excluído",
+        description: "O fornecedor foi removido com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['suppliers', userCompany?.companyId] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao excluir fornecedor",
+        description: error.message,
+        variant: "destructive",
+      });
     }
   });
 
@@ -542,6 +568,19 @@ const Fornecedores = () => {
                           })}
                         >
                           {supplier.status === 'active' ? 'Desativar' : 'Ativar'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => {
+                            if (window.confirm(`Tem certeza que deseja excluir o fornecedor "${supplier.name}"? Esta ação não pode ser desfeita.`)) {
+                              deleteSupplierMutation.mutate(supplier.id);
+                            }
+                          }}
+                          disabled={deleteSupplierMutation.isPending}
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" />
+                          Excluir
                         </Button>
                       </div>
                     </div>
