@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { ChevronLeft, ChevronRight, Play, Save, Star, User, FileText, XCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Save, Star, User, FileText, XCircle, CheckCircle } from "lucide-react";
 
 type Interview = {
   id: string;
@@ -353,25 +353,50 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
                 {questions.map((question, index) => {
                   const answer = answers[question.id];
                   return (
-                    <div key={question.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <h4 className="font-medium">
-                          {index + 1}. {question.question}
-                        </h4>
-                        <div className="flex items-center gap-1">
-                          <Star className="w-4 h-4 text-yellow-500" />
-                          <span>{answer?.score || 0}/10</span>
+                      <div key={question.id} className="border rounded-lg p-4 space-y-3">
+                        <div className="flex justify-between items-start mb-2">
+                          <h4 className="font-medium">
+                            {index + 1}. {question.question}
+                          </h4>
+                          <div className="flex items-center gap-1">
+                            <Star className="w-4 h-4 text-yellow-500" />
+                            <span>{answer?.score || 0}/10</span>
+                          </div>
                         </div>
+                        
+                        <div className="space-y-2">
+                          <Label className="text-sm text-muted-foreground">Resposta:</Label>
+                          <Textarea
+                            value={answer?.answer || ''}
+                            onChange={(e) => updateAnswer('answer', e.target.value)}
+                            placeholder="Digite a resposta do candidato..."
+                            rows={3}
+                            className="text-sm"
+                          />
+                        </div>
+                        
+                        {answer?.interviewer_notes && (
+                          <div className="space-y-2">
+                            <Label className="text-sm text-muted-foreground">Observações:</Label>
+                            <Textarea
+                              value={answer.interviewer_notes}
+                              onChange={(e) => {
+                                setAnswers(prev => ({
+                                  ...prev,
+                                  [question.id]: {
+                                    ...prev[question.id],
+                                    question_id: question.id,
+                                    interviewer_notes: e.target.value
+                                  }
+                                }));
+                              }}
+                              placeholder="Observações do entrevistador..."
+                              rows={2}
+                              className="text-sm"
+                            />
+                          </div>
+                        )}
                       </div>
-                      <p className="text-sm text-muted-foreground mb-2">Resposta:</p>
-                      <p className="text-sm">{answer?.answer || 'Não respondida'}</p>
-                      {answer?.interviewer_notes && (
-                        <>
-                          <p className="text-sm text-muted-foreground mt-2 mb-1">Observações:</p>
-                          <p className="text-sm">{answer.interviewer_notes}</p>
-                        </>
-                      )}
-                    </div>
                   );
                 })}
               </div>
@@ -399,6 +424,7 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
                           variant: "destructive"
                         });
                         queryClient.invalidateQueries({ queryKey: ['interviews'] });
+                        queryClient.invalidateQueries({ queryKey: ['candidates-pipeline'] });
                         onClose();
                       }
                     });
@@ -409,10 +435,55 @@ export const InterviewEvaluation = ({ interview, isOpen, onClose }: InterviewEva
                   Reprovar e Encerrar
                 </Button>
                 
-                <Button onClick={() => saveAnswersMutation.mutate()} disabled={saveAnswersMutation.isPending}>
-                  <Save className="w-4 h-4 mr-2" />
-                  {saveAnswersMutation.isPending ? "Salvando..." : "Finalizar Entrevista"}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    className="border-blue-500 text-blue-600 hover:bg-blue-50"
+                    onClick={() => {
+                      // Aprovar esta etapa
+                      const totalScore = Object.values(answers).reduce((sum, answer) => sum + (answer.score ?? 0), 0);
+                      const maxScore = questions.reduce((sum, q) => sum + (q.weight * 10), 0);
+                      const finalScore = maxScore > 0 ? Math.round((totalScore / maxScore) * 10) : 7;
+                      
+                      const mutation = useMutation({
+                        mutationFn: async () => {
+                          await supabase
+                            .from('interviews')
+                            .update({
+                              status: 'realizada',
+                              score: Math.max(finalScore, 7), // Garantir aprovação
+                              approved: true
+                            })
+                            .eq('id', interview!.id);
+                        },
+                        onSuccess: () => {
+                          const isNextStageScheduled = interview?.interview_type !== 'final';
+                          
+                          toast({
+                            title: "Candidato aprovado!",
+                            description: isNextStageScheduled 
+                              ? "Próxima etapa será agendada automaticamente."
+                              : "Processo seletivo concluído com sucesso!",
+                          });
+                          queryClient.invalidateQueries({ queryKey: ['interviews'] });
+                          queryClient.invalidateQueries({ queryKey: ['candidates-pipeline'] });
+                          onClose();
+                        }
+                      });
+                      mutation.mutate();
+                    }}
+                  >
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    Aprovar {interview.interview_type === 'triagem' ? '1ª Etapa' : 
+                            interview.interview_type === 'tecnica' ? '2ª Etapa' :
+                            interview.interview_type === 'comportamental' ? '3ª Etapa' : '4ª Etapa'}
+                  </Button>
+                  
+                  <Button onClick={() => saveAnswersMutation.mutate()} disabled={saveAnswersMutation.isPending}>
+                    <Save className="w-4 h-4 mr-2" />
+                    {saveAnswersMutation.isPending ? "Salvando..." : "Finalizar Entrevista"}
+                  </Button>
+                </div>
               </div>
             </div>
           ) : (
