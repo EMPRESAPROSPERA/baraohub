@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { useTheme } from "next-themes";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -177,25 +177,13 @@ const Configuracoes = () => {
     enabled: isAdmin && !!userProfile
   });
 
-  // Show loading for non-authenticated users
-  if (isLoadingProfile) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Carregando configurações...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Redirect if user not found or not authenticated
-  if (!userProfile) {
-    navigate('/auth');
-    return null;
-  }
-
-  // Update user profile mutation
+  // Ensure redirect happens without breaking hooks order
+  // Do not early-return before hooks; navigate via effect instead
+  useEffect(() => {
+    if (!isLoadingProfile && !userProfile) {
+      navigate('/auth');
+    }
+  }, [isLoadingProfile, userProfile, navigate]);
   const updateUserMutation = useMutation({
     mutationFn: async (data: UserSettings) => {
       const { data: user } = await supabase.auth.getUser();
