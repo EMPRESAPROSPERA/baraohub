@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useCompany } from '@/contexts/CompanyContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -10,38 +10,135 @@ import {
   TrendingUp,
   Target,
   DollarSign,
-  AlertCircle,
-  BarChart3,
-  Pause,
-  Play
+  AlertCircle
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
-interface KPIData {
+interface CommercialKPI {
+  messages_received: number;
+  messages_previous: number;
   active_conversations: number;
-  messages_today: number;
+  conversations_previous: number;
   unanswered_chats: number;
+  unanswered_previous: number;
   avg_response_time_minutes: number;
+  response_time_previous: number;
   won_leads_today: number;
   revenue_today: number;
+  revenue_previous: number;
+  active_leads: number;
+  active_leads_previous: number;
+  leads_lost_value: number;
+  proposals_value: number;
+  tasks_count: number;
+  lead_sources: Array<{
+    source: string;
+    count: number;
+    percentage: number;
+  }>;
 }
+
+type DateFilter = 'today' | 'yesterday' | 'week' | 'month' | 'all' | 'custom';
 
 const CommercialIndicators: React.FC = () => {
   const { company } = useCompany();
+  const [dateFilter, setDateFilter] = useState<DateFilter>('today');
 
-  // Buscar KPIs
-  const { data: kpiData } = useQuery({
-    queryKey: ['commercial-kpis'],
+  // Buscar KPIs baseados no filtro de data
+  const { data: kpiData, isLoading } = useQuery({
+    queryKey: ['commercial-kpis', company?.id, dateFilter],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('vw_commercial_kpis')
-        .select('*')
-        .single();
-      
-      if (error) throw error;
-      return data as KPIData;
-    }
+      if (!company?.id) return null;
+
+      const endDate = new Date();
+      let startDate = new Date();
+
+      switch (dateFilter) {
+        case 'today':
+          startDate.setHours(0, 0, 0, 0);
+          break;
+        case 'yesterday':
+          startDate.setDate(startDate.getDate() - 1);
+          startDate.setHours(0, 0, 0, 0);
+          endDate.setDate(endDate.getDate() - 1);
+          endDate.setHours(23, 59, 59, 999);
+          break;
+        case 'week':
+          startDate.setDate(startDate.getDate() - 7);
+          break;
+        case 'month':
+          startDate.setMonth(startDate.getMonth() - 1);
+          break;
+        case 'all':
+          startDate = new Date('2020-01-01');
+          break;
+      }
+
+      // Buscar conversas ativas
+      const { data: conversations } = await supabase
+        .from('conversations')
+        .select('id, status, created_at')
+        .eq('company_id', company.id)
+        .gte('created_at', startDate.toISOString())
+        .lte('created_at', endDate.toISOString());
+
+      // Buscar mensagens
+      const { data: messages } = await supabase
+        .from('messages')
+        .select('id, created_at, direction, conversation_id')
+        .in('conversation_id', conversations?.map(c => c.id) || []);
+
+      // Buscar leads
+      const { data: leads } = await supabase
+        .from('commercial_leads')
+        .select('id, source, stage, value, created_at')
+        .eq('company_id', company.id)
+        .gte('created_at', startDate.toISOString())
+        .lte('created_at', endDate.toISOString());
+
+      const messagesReceived = messages?.filter(m => m.direction === 'inbound').length || 0;
+      const activeConversations = conversations?.filter(c => c.status === 'open').length || 0;
+      const unansweredChats = conversations?.filter(c => c.status === 'open').length || 0;
+      const wonLeads = leads?.filter(l => l.stage === 'won').length || 0;
+      const revenueToday = leads?.filter(l => l.stage === 'won').reduce((acc, l) => acc + (l.value || 0), 0) || 0;
+      const activeLeads = leads?.filter(l => !['won', 'lost'].includes(l.stage)).length || 0;
+
+      // Calcular fontes de lead
+      const sourceCounts = leads?.reduce((acc, lead) => {
+        const source = lead.source || 'Outros';
+        acc[source] = (acc[source] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>) || {};
+
+      const totalLeads = leads?.length || 0;
+      const leadSources = Object.entries(sourceCounts).map(([source, count]) => ({
+        source,
+        count,
+        percentage: totalLeads > 0 ? (count / totalLeads) * 100 : 0
+      }));
+
+      return {
+        messages_received: messagesReceived,
+        messages_previous: 0, // Calcular período anterior posteriormente
+        active_conversations: activeConversations,
+        conversations_previous: 0,
+        unanswered_chats: unansweredChats,
+        unanswered_previous: 0,
+        avg_response_time_minutes: 0,
+        response_time_previous: 0,
+        won_leads_today: wonLeads,
+        revenue_today: revenueToday,
+        revenue_previous: 0,
+        active_leads: activeLeads,
+        active_leads_previous: 0,
+        leads_lost_value: 0,
+        proposals_value: 0,
+        tasks_count: 0,
+        lead_sources: leadSources
+      } as CommercialKPI;
+    },
+    enabled: !!company?.id
   });
 
   const formatTime = (minutes: number) => {
@@ -57,49 +154,50 @@ const CommercialIndicators: React.FC = () => {
     }).format(value);
   };
 
+  const calculatePercentageChange = (current: number, previous: number) => {
+    if (previous === 0) return 0;
+    return ((current - previous) / previous) * 100;
+  };
+
+  const getFilterLabel = (filter: DateFilter) => {
+    switch (filter) {
+      case 'today': return 'Hoje';
+      case 'yesterday': return 'Ontem';
+      case 'week': return 'Semana';
+      case 'month': return 'Mês';
+      case 'all': return 'Todos';
+      case 'custom': return 'Período';
+      default: return 'Hoje';
+    }
+  };
+
   return (
     <div className="h-full bg-background p-6">
-      {/* Header */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">MP Especialista em Consórcio — Indicadores</h1>
-            <p className="text-muted-foreground">Última atualização: 10:06:18</p>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm">
-              <Pause className="h-4 w-4 mr-2" />
-              Pausar
-            </Button>
-            <Button variant="outline" size="sm">
-              <BarChart3 className="h-4 w-4 mr-2" />
-              CRM
-            </Button>
-            <Button variant="outline" size="sm">
-              <Users className="h-4 w-4 mr-2" />
-              Atendimentos
-            </Button>
-            <Button variant="outline" size="sm">
-              <Target className="h-4 w-4 mr-2" />
-              Campanhas
-            </Button>
-          </div>
-        </div>
-
-        {/* Filtros */}
-        <div className="flex items-center gap-2 mt-4">
-          <Badge variant="default">Hoje</Badge>
-          <Badge variant="outline">Ontem</Badge>
-          <Badge variant="outline">Semana</Badge>
-          <Badge variant="outline">Mês</Badge>
-          <Badge variant="outline">Todos</Badge>
-          <Badge variant="outline">Período</Badge>
-          <Badge variant="outline">Detalhes</Badge>
-          <Badge variant="outline" className="text-muted-foreground">
-            Limpar
+      {/* Filtros de período */}
+      <div className="flex items-center gap-2 mb-6">
+        {(['today', 'yesterday', 'week', 'month', 'all'] as DateFilter[]).map((filter) => (
+          <Badge
+            key={filter}
+            variant={dateFilter === filter ? "default" : "outline"}
+            className="cursor-pointer"
+            onClick={() => setDateFilter(filter)}
+          >
+            {getFilterLabel(filter)}
           </Badge>
-        </div>
+        ))}
+        <Badge variant="outline" className="cursor-pointer">
+          Período
+        </Badge>
+        <Badge variant="outline" className="cursor-pointer">
+          Detalhes
+        </Badge>
+        <Badge 
+          variant="outline" 
+          className="text-muted-foreground cursor-pointer"
+          onClick={() => setDateFilter('today')}
+        >
+          Limpar
+        </Badge>
       </div>
 
       {/* KPI Cards Grid */}
@@ -115,13 +213,16 @@ const CommercialIndicators: React.FC = () => {
             <div className="flex items-center gap-3">
               <MessageSquare className="h-8 w-8 text-blue-500" />
               <div>
-                <p className="text-3xl font-bold">{kpiData?.messages_today || 0}</p>
-                <p className="text-sm text-muted-foreground">ontem</p>
-                <p className="text-sm text-muted-foreground">~ 0%</p>
+                <p className="text-3xl font-bold">{kpiData?.messages_received || 0}</p>
+                <p className="text-sm text-muted-foreground">{getFilterLabel(dateFilter).toLowerCase()}</p>
+                <p className="text-sm text-muted-foreground">
+                  {calculatePercentageChange(kpiData?.messages_received || 0, kpiData?.messages_previous || 0).toFixed(1)}%
+                </p>
               </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-3">Nenhum canal ativo</p>
-            <p className="text-xs text-muted-foreground">Anterior: 0</p>
+            <p className="text-xs text-muted-foreground mt-3">
+              Anterior: {kpiData?.messages_previous || 0}
+            </p>
           </CardContent>
         </Card>
 
@@ -137,11 +238,15 @@ const CommercialIndicators: React.FC = () => {
               <Users className="h-8 w-8 text-blue-500" />
               <div>
                 <p className="text-3xl font-bold text-blue-600">{kpiData?.active_conversations || 0}</p>
-                <p className="text-sm text-muted-foreground">ontem</p>
-                <p className="text-sm text-red-500">↗ 100%</p>
+                <p className="text-sm text-muted-foreground">{getFilterLabel(dateFilter).toLowerCase()}</p>
+                <p className="text-sm text-red-500">
+                  ↗ {calculatePercentageChange(kpiData?.active_conversations || 0, kpiData?.conversations_previous || 0).toFixed(1)}%
+                </p>
               </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-3">Anterior: 1</p>
+            <p className="text-xs text-muted-foreground mt-3">
+              Anterior: {kpiData?.conversations_previous || 0}
+            </p>
           </CardContent>
         </Card>
 
@@ -157,11 +262,15 @@ const CommercialIndicators: React.FC = () => {
               <AlertCircle className="h-8 w-8 text-yellow-500" />
               <div>
                 <p className="text-3xl font-bold text-yellow-600">{kpiData?.unanswered_chats || 0}</p>
-                <p className="text-sm text-muted-foreground">ontem</p>
-                <p className="text-sm text-muted-foreground">~ 0%</p>
+                <p className="text-sm text-muted-foreground">{getFilterLabel(dateFilter).toLowerCase()}</p>
+                <p className="text-sm text-muted-foreground">
+                  {calculatePercentageChange(kpiData?.unanswered_chats || 0, kpiData?.unanswered_previous || 0).toFixed(1)}%
+                </p>
               </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-3">Anterior: 0</p>
+            <p className="text-xs text-muted-foreground mt-3">
+              Anterior: {kpiData?.unanswered_previous || 0}
+            </p>
           </CardContent>
         </Card>
 
@@ -177,47 +286,30 @@ const CommercialIndicators: React.FC = () => {
               <div className="relative w-24 h-24">
                 <div className="w-24 h-24 rounded-full bg-gradient-to-r from-green-400 via-blue-500 to-purple-600 flex items-center justify-center">
                   <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
-                    <span className="text-lg font-bold text-green-600">100</span>
+                    <span className="text-lg font-bold text-green-600">
+                      {kpiData?.lead_sources?.reduce((acc, source) => acc + source.count, 0) || 0}
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
             <div className="mt-3 space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                  <span>WhatsApp</span>
+              {kpiData?.lead_sources?.slice(0, 5).map((source, index) => {
+                const colors = ['bg-green-500', 'bg-blue-500', 'bg-orange-500', 'bg-purple-500', 'bg-gray-500'];
+                return (
+                  <div key={source.source} className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-2 h-2 rounded-full ${colors[index] || 'bg-gray-500'}`}></div>
+                      <span>{source.source}</span>
+                    </div>
+                    <span>{source.count} ({source.percentage.toFixed(1)}%)</span>
+                  </div>
+                );
+              }) || (
+                <div className="text-xs text-muted-foreground text-center">
+                  Nenhum dado disponível
                 </div>
-                <span>45 (45.0%)</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-                  <span>Site</span>
-                </div>
-                <span>25 (25.0%)</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-orange-500"></div>
-                  <span>Indicação</span>
-                </div>
-                <span>15 (15.0%)</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-purple-500"></div>
-                  <span>Outros</span>
-                </div>
-                <span>10 (10.0%)</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-gray-500"></div>
-                  <span>Outros</span>
-                </div>
-                <span>5 (5.0%)</span>
-              </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -239,11 +331,15 @@ const CommercialIndicators: React.FC = () => {
                 <p className="text-3xl font-bold text-blue-600">
                   {formatTime(kpiData?.avg_response_time_minutes || 0)}
                 </p>
-                <p className="text-sm text-muted-foreground">ontem</p>
-                <p className="text-sm text-red-500">↗ 8.5%</p>
+                <p className="text-sm text-muted-foreground">{getFilterLabel(dateFilter).toLowerCase()}</p>
+                <p className="text-sm text-red-500">
+                  ↗ {calculatePercentageChange(kpiData?.avg_response_time_minutes || 0, kpiData?.response_time_previous || 0).toFixed(1)}%
+                </p>
               </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-3">Anterior: 5:12</p>
+            <p className="text-xs text-muted-foreground mt-3">
+              Anterior: {formatTime(kpiData?.response_time_previous || 0)}
+            </p>
           </CardContent>
         </Card>
 
@@ -258,7 +354,9 @@ const CommercialIndicators: React.FC = () => {
             <div className="flex items-center gap-3">
               <Clock className="h-8 w-8 text-yellow-500" />
               <div>
-                <p className="text-3xl font-bold text-yellow-600">22:00</p>
+                <p className="text-3xl font-bold text-yellow-600">
+                  {formatTime(0)} {/* Calcular depois */}
+                </p>
                 <p className="text-sm text-muted-foreground">tempo máximo</p>
               </div>
             </div>
@@ -280,10 +378,14 @@ const CommercialIndicators: React.FC = () => {
                   {formatCurrency(kpiData?.revenue_today || 0)}
                 </p>
                 <p className="text-sm text-muted-foreground">{kpiData?.won_leads_today || 0} items</p>
-                <p className="text-sm text-muted-foreground">— 0%</p>
+                <p className="text-sm text-muted-foreground">
+                  {calculatePercentageChange(kpiData?.revenue_today || 0, kpiData?.revenue_previous || 0).toFixed(1)}%
+                </p>
               </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-3">Ant: 0</p>
+            <p className="text-xs text-muted-foreground mt-3">
+              Anterior: {formatCurrency(kpiData?.revenue_previous || 0)}
+            </p>
           </CardContent>
         </Card>
 
@@ -299,13 +401,17 @@ const CommercialIndicators: React.FC = () => {
               <Target className="h-8 w-8 text-blue-500" />
               <div>
                 <p className="text-3xl font-bold text-blue-600">
-                  {formatCurrency(0)}
+                  {kpiData?.active_leads || 0}
                 </p>
-                <p className="text-sm text-muted-foreground">0 items</p>
-                <p className="text-sm text-muted-foreground">— 0%</p>
+                <p className="text-sm text-muted-foreground">{kpiData?.active_leads || 0} items</p>
+                <p className="text-sm text-muted-foreground">
+                  {calculatePercentageChange(kpiData?.active_leads || 0, kpiData?.active_leads_previous || 0).toFixed(1)}%
+                </p>
               </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-3">Ant: 0</p>
+            <p className="text-xs text-muted-foreground mt-3">
+              Anterior: {kpiData?.active_leads_previous || 0}
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -320,7 +426,7 @@ const CommercialIndicators: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-5xl font-bold text-blue-600">156</p>
+            <p className="text-5xl font-bold text-blue-600">{kpiData?.tasks_count || 0}</p>
           </CardContent>
         </Card>
 
@@ -335,7 +441,9 @@ const CommercialIndicators: React.FC = () => {
             <div className="flex items-center gap-3">
               <DollarSign className="h-8 w-8 text-blue-500" />
               <div>
-                <p className="text-3xl font-bold text-blue-600">R$ 3.4 M</p>
+                <p className="text-3xl font-bold text-blue-600">
+                  {formatCurrency(kpiData?.proposals_value || 0)}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -352,7 +460,9 @@ const CommercialIndicators: React.FC = () => {
             <div className="flex items-center gap-3">
               <AlertCircle className="h-8 w-8 text-red-500" />
               <div>
-                <p className="text-3xl font-bold text-red-600">R$ 0</p>
+                <p className="text-3xl font-bold text-red-600">
+                  {formatCurrency(kpiData?.leads_lost_value || 0)}
+                </p>
               </div>
             </div>
           </CardContent>
