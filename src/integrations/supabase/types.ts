@@ -221,38 +221,53 @@ export type Database = {
       }
       audit_logs: {
         Row: {
+          access_denied: boolean | null
           action: string
+          company_id: string | null
           created_at: string
+          denial_reason: string | null
           id: string
           ip_address: unknown | null
           new_values: Json | null
           old_values: Json | null
           record_id: string | null
+          session_data: Json | null
           table_name: string | null
+          target_company_id: string | null
           user_agent: string | null
           user_id: string | null
         }
         Insert: {
+          access_denied?: boolean | null
           action: string
+          company_id?: string | null
           created_at?: string
+          denial_reason?: string | null
           id?: string
           ip_address?: unknown | null
           new_values?: Json | null
           old_values?: Json | null
           record_id?: string | null
+          session_data?: Json | null
           table_name?: string | null
+          target_company_id?: string | null
           user_agent?: string | null
           user_id?: string | null
         }
         Update: {
+          access_denied?: boolean | null
           action?: string
+          company_id?: string | null
           created_at?: string
+          denial_reason?: string | null
           id?: string
           ip_address?: unknown | null
           new_values?: Json | null
           old_values?: Json | null
           record_id?: string | null
+          session_data?: Json | null
           table_name?: string | null
+          target_company_id?: string | null
           user_agent?: string | null
           user_id?: string | null
         }
@@ -2399,12 +2414,41 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      company_access_audit: {
+        Row: {
+          access_denied: boolean | null
+          action: string | null
+          created_at: string | null
+          denial_reason: string | null
+          id: string | null
+          ip_address: unknown | null
+          table_name: string | null
+          target_company: string | null
+          user_company: string | null
+          user_email: string | null
+          user_id: string | null
+          user_name: string | null
+          user_role: Database["public"]["Enums"]["user_role"] | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       can_manage_user_roles: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      get_access_violations: {
+        Args: { days_back?: number }
+        Returns: {
+          attempt_count: number
+          table_accessed: string
+          target_company: string
+          user_company: string
+          user_email: string
+          user_name: string
+          violation_date: string
+        }[]
       }
       get_current_user_company_id: {
         Args: Record<PropertyKey, never>
@@ -2413,6 +2457,13 @@ export type Database = {
       get_current_user_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
+      }
+      get_user_company_info: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          company_id: string
+          role: Database["public"]["Enums"]["user_role"]
+        }[]
       }
       get_user_roles: {
         Args: Record<PropertyKey, never>
@@ -2423,6 +2474,14 @@ export type Database = {
       }
       is_admin_user: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      validate_company_access: {
+        Args: {
+          target_company_id: string
+          user_company_id: string
+          user_role: Database["public"]["Enums"]["user_role"]
+        }
         Returns: boolean
       }
     }
