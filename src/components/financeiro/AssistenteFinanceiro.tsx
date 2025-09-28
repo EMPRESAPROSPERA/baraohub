@@ -22,7 +22,7 @@ interface AssistenteFinanceiroProps {
 }
 
 // ID do seu assistente JANE FINANÇAS
-const ASSISTANT_ID = "asst_mOSNWuL4pqim5qrqROVGEHK";
+const ASSISTANT_ID = "asst_mD5NVuL4pgih5rqx9GVGEr1K";
 
 export const AssistenteFinanceiro: React.FC<AssistenteFinanceiroProps> = ({ 
   companyId, 
