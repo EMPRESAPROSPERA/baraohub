@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Plus, Users, FileText, DollarSign, Target, ArrowLeft, Trash2, Edit, CheckCircle, Signature, Search } from "lucide-react";
+import { Plus, Users, User, FileText, DollarSign, Target, ArrowLeft, Trash2, Edit, CheckCircle, Signature, Search } from "lucide-react";
 import ProductForm from "@/components/ProductForm";
 
 interface CustomerForm {
@@ -1119,7 +1119,7 @@ const Comercial = () => {
           </div>
         </TabsContent>
 
-        <TabsContent value="orcamentos" className="space-y-4">
+        <TabsContent value="quotes" className="space-y-4">
           <div className="grid gap-4">
             {quotes.map((quote) => (
               <Card key={quote.id}>
@@ -1205,93 +1205,40 @@ const Comercial = () => {
           </div>
         </TabsContent>
 
-        <TabsContent value="orders" className="space-y-4">
+        <TabsContent value="customers" className="space-y-4">
           <div className="grid gap-4">
-            {orders.map((order) => (
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Aprovar Orçamento</DialogTitle>
-                            <DialogDescription>
-                              Aprovar este orçamento irá baixar automaticamente o estoque dos itens.
-                            </DialogDescription>
-                          </DialogHeader>
-                          <div className="space-y-4">
-                            <div className="bg-muted/30 p-4 rounded">
-                              <h4 className="font-medium mb-2">Detalhes do Orçamento</h4>
-                              <p><strong>Cliente:</strong> {quote.customers?.name || 'Cliente não informado'}</p>
-                              <p><strong>Total:</strong> R$ {quote.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-                              <p><strong>Itens:</strong> Detalhes dos itens disponíveis após seleção</p>
-                            </div>
-                            <div className="flex justify-end gap-2">
-                              <Button variant="outline" onClick={() => setSelectedQuoteForApproval(null)}>
-                                Cancelar
-                              </Button>
-                              <Button onClick={() => approveQuote(quote.id)}>
-                                Confirmar Aprovação
-                              </Button>
-                            </div>
-                          </div>
-                        </DialogContent>
-                      </Dialog>
-                    )}
-
-                    {quote.status === "approved" && (
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button size="sm" variant="outline">
-                            <Signature className="h-4 w-4 mr-2" />
-                            Assinar Digitalmente
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Assinatura Digital</DialogTitle>
-                            <DialogDescription>
-                              Cliente deve assinar digitalmente para finalizar o orçamento.
-                            </DialogDescription>
-                          </DialogHeader>
-                          <div className="space-y-4">
-                            <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 text-center">
-                              <Signature className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                              <p className="text-muted-foreground mb-4">Área de Assinatura Digital</p>
-                              <Input
-                                placeholder="Digite seu nome completo para assinar"
-                                value={signaturePad}
-                                onChange={(e) => setSignaturePad(e.target.value)}
-                              />
-                            </div>
-                            <div className="flex justify-end gap-2">
-                              <Button variant="outline" onClick={() => setSignaturePad("")}>
-                                Cancelar
-                              </Button>
-                              <Button onClick={() => signQuote(quote.id)}>
-                                Confirmar Assinatura
-                              </Button>
-                            </div>
-                          </div>
-                        </DialogContent>
-                      </Dialog>
-                    )}
-
-                    {quote.status === "signed" && (
-                      <div className="flex items-center gap-2 text-green-600">
-                        <CheckCircle className="h-4 w-4" />
-                        <span className="text-sm font-medium">Orçamento Finalizado</span>
-                      </div>
-                    )}
+            {customers.map((customer) => (
+              <Card key={customer.id}>
+                <CardHeader>
+                  <CardTitle className="text-lg">{customer.name}</CardTitle>
+                  <CardDescription>{customer.email} • {customer.phone}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Documento</p>
+                      <p className="font-semibold">{customer.document || 'Não informado'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Endereço</p>
+                      <p className="font-semibold">{customer.address || 'Não informado'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Criado em</p>
+                      <p className="font-semibold">{new Date(customer.created_at).toLocaleDateString('pt-BR')}</p>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
             ))}
             
-            {quotes.length === 0 && (
+            {customers.length === 0 && (
               <Card>
                 <CardContent className="text-center py-8">
-                  <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                  <p className="text-muted-foreground">Nenhum orçamento criado ainda</p>
+                  <User className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <p className="text-muted-foreground">Nenhum cliente cadastrado ainda</p>
                   <p className="text-sm text-muted-foreground">
-                    Clique em "Novo Orçamento" para começar
+                    Cadastre clientes através do sistema
                   </p>
                 </CardContent>
               </Card>
@@ -1299,7 +1246,7 @@ const Comercial = () => {
           </div>
         </TabsContent>
 
-        <TabsContent value="pedidos" className="space-y-4">
+        <TabsContent value="orders" className="space-y-4">
           <div className="grid gap-4">
             {orders.map((order) => (
               <Card key={order.id}>
@@ -1315,40 +1262,36 @@ const Comercial = () => {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total</p>
+                      <p className="font-semibold">R$ {order.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Tipo</p>
                       <p className="font-semibold">{order.type}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-muted-foreground">Total</p>
-                      <p className="font-semibold">R$ {order.total.toLocaleString()}</p>
-                    </div>
-                    <div>
                       <p className="text-sm text-muted-foreground">Entrega</p>
-                      <p className="font-semibold">{new Date(order.dueDate).toLocaleDateString()}</p>
+                      <p className="font-semibold">{new Date(order.dueDate).toLocaleDateString('pt-BR')}</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
             ))}
+            
+            {orders.length === 0 && (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <p className="text-muted-foreground">Nenhum pedido encontrado</p>
+                  <p className="text-sm text-muted-foreground">
+                    Pedidos aparecerão aqui quando forem criados
+                  </p>
+                </CardContent>
+              </Card>
+            )}
           </div>
-        </TabsContent>
-
-        <TabsContent value="crm" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>CRM & Atendimento</CardTitle>
-              <CardDescription>
-                Sistema de atendimento e relacionamento com clientes
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-center text-muted-foreground py-8">
-                Sistema de CRM será implementado aqui
-              </p>
-            </CardContent>
-          </Card>
         </TabsContent>
       </Tabs>
     </div>
