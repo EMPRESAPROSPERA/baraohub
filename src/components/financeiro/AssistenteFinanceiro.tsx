@@ -278,7 +278,7 @@ Use esses dados reais para suas análises e recomendações.
             <div className="flex-1">
               <Input
                 type="password"
-                placeholder={apiKey ? "API Key configurada" : "Cole sua OpenAI API Key aqui para ativar Jane..."}
+                placeholder="Cole sua OpenAI API Key aqui para ativar Jane..."
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 className="bg-white"
@@ -291,7 +291,7 @@ Use esses dados reais para suas análises e recomendações.
                 onClick={() => setApiKey('')}
                 className="text-red-600 hover:text-red-700"
               >
-                Remover
+                Limpar
               </Button>
             )}
           </div>
