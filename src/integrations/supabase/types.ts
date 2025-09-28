@@ -1758,6 +1758,7 @@ export type Database = {
           created_at: string
           delivery_date: string | null
           expected_delivery_date: string | null
+          financial_entry_id: string | null
           id: string
           notes: string | null
           order_number: string | null
@@ -1772,6 +1773,7 @@ export type Database = {
           created_at?: string
           delivery_date?: string | null
           expected_delivery_date?: string | null
+          financial_entry_id?: string | null
           id?: string
           notes?: string | null
           order_number?: string | null
@@ -1786,6 +1788,7 @@ export type Database = {
           created_at?: string
           delivery_date?: string | null
           expected_delivery_date?: string | null
+          financial_entry_id?: string | null
           id?: string
           notes?: string | null
           order_number?: string | null
@@ -1817,31 +1820,40 @@ export type Database = {
           company_id: string
           created_at: string
           customer_id: string
+          financial_entry_id: string | null
           id: string
+          payment_terms: string | null
           pdf_url: string | null
           status: string
           total: number
           updated_at: string
+          valid_until: string | null
         }
         Insert: {
           company_id: string
           created_at?: string
           customer_id: string
+          financial_entry_id?: string | null
           id?: string
+          payment_terms?: string | null
           pdf_url?: string | null
           status?: string
           total?: number
           updated_at?: string
+          valid_until?: string | null
         }
         Update: {
           company_id?: string
           created_at?: string
           customer_id?: string
+          financial_entry_id?: string | null
           id?: string
+          payment_terms?: string | null
           pdf_url?: string | null
           status?: string
           total?: number
           updated_at?: string
+          valid_until?: string | null
         }
         Relationships: [
           {

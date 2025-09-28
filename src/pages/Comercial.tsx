@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,10 +12,18 @@ import { Separator } from "@/components/ui/separator";
 import { useForm, useFieldArray } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Plus, Users, FileText, DollarSign, Target, ArrowLeft, Trash2, Edit, CheckCircle, Signature, Search } from "lucide-react";
 import ProductForm from "@/components/ProductForm";
+
+interface CustomerForm {
+  name: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  document?: string;
+}
 
 interface LeadForm {
   name: string;
@@ -29,6 +37,7 @@ interface LeadForm {
 
 interface QuoteForm {
   company_type: "madeiras" | "moveis";
+  customer_id?: string;
   customer_name: string;
   customer_email: string;
   customer_phone: string;
@@ -43,6 +52,7 @@ interface QuoteForm {
   notes?: string;
   delivery_date?: string;
   payment_terms?: string;
+  valid_until?: string;
 }
 
 interface Quote {
@@ -61,9 +71,10 @@ const Comercial = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { register: registerLead, handleSubmit: handleSubmitLead, reset: resetLead } = useForm<LeadForm>();
+  const { register: registerCustomer, handleSubmit: handleSubmitCustomer, reset: resetCustomer } = useForm<CustomerForm>();
   
   // Quote form
-  const { register: registerQuote, handleSubmit: handleSubmitQuote, reset: resetQuote, control: controlQuote, watch: watchQuote } = useForm<QuoteForm>({
+  const { register: registerQuote, handleSubmit: handleSubmitQuote, reset: resetQuote, control: controlQuote, watch: watchQuote, setValue: setQuoteValue } = useForm<QuoteForm>({
     defaultValues: {
       items: [{ name: '', quantity: 1, price: 0 }]
     }
@@ -74,36 +85,93 @@ const Comercial = () => {
   });
   
   const [isQuoteDialogOpen, setIsQuoteDialogOpen] = useState(false);
+  const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
   const [selectedQuoteForApproval, setSelectedQuoteForApproval] = useState<Quote | null>(null);
   const [signaturePad, setSignaturePad] = useState<string>("");
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
+  const [selectedCompanyType, setSelectedCompanyType] = useState<"madeiras" | "moveis" | "">("");
   
-  // Mock quotes data
-  const [quotes, setQuotes] = useState<Quote[]>([
-    {
-      id: "1",
-      customer_name: "João Silva",
-      company_type: "madeiras",
-      status: "pending_approval",
-      total: 15420.00,
-      created_at: "2024-01-15",
-      items: [
-        { name: "Tábua de Pinus", quantity: 50, cubic_meters: 2.5, price: 12.50, description: "15cm x 2.5cm x 3m" }
-      ]
-    },
-    {
-      id: "2", 
-      customer_name: "Maria Costa",
-      company_type: "moveis",
-      status: "approved",
-      total: 8750.00,
-      created_at: "2024-01-14",
-      items: [
-        { name: "Mesa de Escritório", quantity: 2, price: 1250.00, description: "1.20m x 0.60m com gavetas" }
-      ]
+  // Fetch customers
+  const { data: customers = [] } = useQuery({
+    queryKey: ['customers'],
+    queryFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { data, error } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('company_id', profile?.company_id)
+        .order('name');
+
+      if (error) throw error;
+      return data;
     }
-  ]);
+  });
+
+  // Fetch quotes
+  const { data: quotes = [] } = useQuery({
+    queryKey: ['quotes'],
+    queryFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { data, error } = await supabase
+        .from('quotes')
+        .select('*, customers(name)')
+        .eq('company_id', profile?.company_id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  // Fetch products based on company type
+  const { data: products = [] } = useQuery({
+    queryKey: ['products', selectedCompanyType],
+    queryFn: async () => {
+      if (!selectedCompanyType) return [];
+      
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      // Get company_id based on company type
+      const { data: companies, error: companiesError } = await supabase
+        .from('companies')
+        .select('id, code')
+        .in('code', selectedCompanyType === 'madeiras' ? ['MADEREIRA'] : ['MOVEIS']);
+
+      if (companiesError) throw companiesError;
+      
+      const targetCompany = companies[0];
+      if (!targetCompany) return [];
+
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('company_id', targetCompany.id)
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!selectedCompanyType
+  });
   
   // Products data for each company type
   const productsData = {
@@ -185,6 +253,46 @@ const Comercial = () => {
     }
   };
 
+  // Create customer mutation
+  const createCustomerMutation = useMutation({
+    mutationFn: async (data: CustomerForm) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { data: customer, error } = await supabase
+        .from('customers')
+        .insert([{
+          ...data,
+          company_id: profile?.company_id
+        }])
+        .select()
+        .single();
+
+      if (error) throw error;
+      return customer;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Cliente cadastrado",
+        description: "O cliente foi adicionado com sucesso.",
+      });
+      resetCustomer();
+      setIsCustomerDialogOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao cadastrar cliente",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   // Create lead mutation
   const createLeadMutation = useMutation({
     mutationFn: async (data: LeadForm) => {
@@ -225,23 +333,31 @@ const Comercial = () => {
     createLeadMutation.mutate(data);
   };
 
+  const onSubmitCustomer = (data: CustomerForm) => {
+    createCustomerMutation.mutate(data);
+  };
+
   // Product search functions
   const searchProductBySku = async (sku: string) => {
-    if (!sku.trim()) return null;
+    if (!sku.trim() || !selectedCompanyType) return null;
     
     try {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      // Get company_id based on company type
+      const { data: companies, error: companiesError } = await supabase
+        .from('companies')
+        .select('id, code')
+        .in('code', selectedCompanyType === 'madeiras' ? ['MADEREIRA'] : ['MOVEIS']);
+
+      if (companiesError) throw companiesError;
+      
+      const targetCompany = companies[0];
+      if (!targetCompany) return null;
 
       const { data: product, error } = await supabase
         .from('products')
         .select('*')
         .eq('sku', sku)
-        .eq('company_id', profile?.company_id)
+        .eq('company_id', targetCompany.id)
         .maybeSingle();
 
       if (error) throw error;
@@ -318,6 +434,60 @@ const Comercial = () => {
     setIsProductFormOpen(true);
   };
 
+  // Quote mutations
+  const createQuoteMutation = useMutation({
+    mutationFn: async (data: QuoteForm) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      // Get company_id based on company type
+      const { data: companies, error: companiesError } = await supabase
+        .from('companies')
+        .select('id, code')
+        .in('code', data.company_type === 'madeiras' ? ['MADEREIRA'] : ['MOVEIS']);
+
+      if (companiesError) throw companiesError;
+      
+      const targetCompany = companies[0];
+      if (!targetCompany) throw new Error('Empresa não encontrada');
+
+      const total = calculateQuoteTotal();
+
+      const { error } = await supabase
+        .from('quotes')
+        .insert([{
+          customer_id: data.customer_id || null,
+          company_id: targetCompany.id,
+          total,
+          status: 'draft',
+          payment_terms: data.payment_terms,
+          valid_until: data.valid_until || null
+        }]);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Orçamento criado",
+        description: "O orçamento foi criado com sucesso.",
+      });
+      resetQuote();
+      setIsQuoteDialogOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao criar orçamento",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   // Quote functions
   const calculateQuoteTotal = () => {
     const items = watchQuote("items") || [];
@@ -325,40 +495,75 @@ const Comercial = () => {
   };
 
   const onSubmitQuote = (data: QuoteForm) => {
-    const total = calculateQuoteTotal();
-    const newQuote: Quote = {
-      id: Date.now().toString(),
-      customer_name: data.customer_name,
-      company_type: data.company_type,
-      status: "draft",
-      total,
-      created_at: new Date().toISOString(),
-      items: data.items
-    };
-    
-    setQuotes(prev => [newQuote, ...prev]);
-    resetQuote();
-    setIsQuoteDialogOpen(false);
-    
-    toast({
-      title: "Orçamento criado",
-      description: "O orçamento foi criado com sucesso e está aguardando aprovação.",
-    });
+    createQuoteMutation.mutate(data);
   };
 
+  // Quote approval and financial integration
+  const approveQuoteMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const quote = quotes.find(q => q.id === quoteId);
+      if (!quote) throw new Error('Orçamento não encontrado');
+
+      // Update quote status
+      const { error: quoteError } = await supabase
+        .from('quotes')
+        .update({ status: 'approved' })
+        .eq('id', quoteId);
+
+      if (quoteError) throw quoteError;
+
+      // Create financial entry (revenue)
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { data: cashEntry, error: cashError } = await supabase
+        .from('cash_entries')
+        .insert([{
+          company_id: profile?.company_id,
+          type: 'receita',
+          account: 'Vendas',
+          amount: quote.total,
+          description: `Receita do orçamento aprovado - ${quote.customer_name || quote.customers?.name}`,
+          date: new Date().toISOString().split('T')[0],
+          status: 'pendente',
+          source_ref: `ORÇ-${quoteId}`
+        }])
+        .select()
+        .single();
+
+      if (cashError) throw cashError;
+
+      // Link financial entry to quote
+      const { error: updateError } = await supabase
+        .from('quotes')
+        .update({ financial_entry_id: cashEntry.id })
+        .eq('id', quoteId);
+
+      if (updateError) throw updateError;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Orçamento aprovado",
+        description: "O orçamento foi aprovado e a receita foi registrada no financeiro.",
+      });
+      setSelectedQuoteForApproval(null);
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao aprovar orçamento",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   const approveQuote = (quoteId: string) => {
-    setQuotes(prev => prev.map(quote => 
-      quote.id === quoteId 
-        ? { ...quote, status: "approved" as const }
-        : quote
-    ));
-    
-    toast({
-      title: "Orçamento aprovado",
-      description: "O orçamento foi aprovado e o estoque será baixado automaticamente.",
-    });
-    
-    setSelectedQuoteForApproval(null);
+    approveQuoteMutation.mutate(quoteId);
   };
 
   const signQuote = (quoteId: string) => {
@@ -371,18 +576,30 @@ const Comercial = () => {
       return;
     }
 
-    setQuotes(prev => prev.map(quote => 
-      quote.id === quoteId 
-        ? { ...quote, status: "signed" as const, signature_url: signaturePad }
-        : quote
-    ));
-    
-    setSignaturePad("");
-    
-    toast({
-      title: "Orçamento assinado",
-      description: "O orçamento foi assinado digitalmente com sucesso.",
+    // Update quote with signature
+    const updateSignatureMutation = useMutation({
+      mutationFn: async () => {
+        const { error } = await supabase
+          .from('quotes')
+          .update({ 
+            status: 'signed'
+            // signature_url would need a storage implementation
+          })
+          .eq('id', quoteId);
+
+        if (error) throw error;
+      },
+      onSuccess: () => {
+        toast({
+          title: "Orçamento assinado",
+          description: "O orçamento foi assinado digitalmente com sucesso.",
+        });
+        setSignaturePad("");
+        queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      }
     });
+
+    updateSignatureMutation.mutate();
   };
 
   const getQuoteStatusColor = (status: Quote['status']) => {
@@ -421,6 +638,53 @@ const Comercial = () => {
           </div>
         </div>
         <div className="flex gap-2">
+          <Dialog open={isCustomerDialogOpen} onOpenChange={setIsCustomerDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Users className="h-4 w-4 mr-2" />
+                Novo Cliente
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Cadastrar Cliente</DialogTitle>
+                <DialogDescription>
+                  Adicione um novo cliente ao sistema
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleSubmitCustomer(onSubmitCustomer)} className="space-y-4">
+                <div>
+                  <Label htmlFor="name">Nome *</Label>
+                  <Input {...registerCustomer("name", { required: true })} placeholder="Nome do cliente" />
+                </div>
+                <div>
+                  <Label htmlFor="email">Email</Label>
+                  <Input {...registerCustomer("email")} type="email" placeholder="email@exemplo.com" />
+                </div>
+                <div>
+                  <Label htmlFor="phone">Telefone</Label>
+                  <Input {...registerCustomer("phone")} placeholder="(11) 99999-9999" />
+                </div>
+                <div>
+                  <Label htmlFor="document">CPF/CNPJ</Label>
+                  <Input {...registerCustomer("document")} placeholder="000.000.000-00" />
+                </div>
+                <div>
+                  <Label htmlFor="address">Endereço</Label>
+                  <Textarea {...registerCustomer("address")} placeholder="Endereço completo" />
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <Button type="button" variant="outline" onClick={() => setIsCustomerDialogOpen(false)}>
+                    Cancelar
+                  </Button>
+                  <Button type="submit" disabled={createCustomerMutation.isPending}>
+                    {createCustomerMutation.isPending ? "Salvando..." : "Salvar"}
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+          
           <Dialog open={isQuoteDialogOpen} onOpenChange={setIsQuoteDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline">
@@ -439,7 +703,10 @@ const Comercial = () => {
                 {/* Company Selection */}
                 <div className="space-y-2">
                   <Label htmlFor="company_type">Tipo de Empresa *</Label>
-                  <Select onValueChange={(value) => registerQuote("company_type").onChange({ target: { value } })}>
+                  <Select onValueChange={(value) => {
+                    registerQuote("company_type").onChange({ target: { value } });
+                    setSelectedCompanyType(value as "madeiras" | "moveis");
+                  }}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione o tipo de empresa" />
                     </SelectTrigger>
@@ -454,19 +721,60 @@ const Comercial = () => {
 
                 {/* Customer Information */}
                 <div className="space-y-4">
-                  <h4 className="font-medium">Informações do Cliente</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="flex justify-between items-center">
+                    <h4 className="font-medium">Informações do Cliente</h4>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => setIsCustomerDialogOpen(true)}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Novo Cliente
+                    </Button>
+                  </div>
+                  
+                  <div className="space-y-4">
                     <div>
-                      <Label htmlFor="customer_name">Nome *</Label>
-                      <Input {...registerQuote("customer_name", { required: true })} placeholder="Nome do cliente" />
+                      <Label htmlFor="customer_id">Cliente Cadastrado</Label>
+                      <Select onValueChange={(value) => {
+                        const customer = customers.find(c => c.id === value);
+                        if (customer) {
+                          setQuoteValue("customer_id", customer.id);
+                          setQuoteValue("customer_name", customer.name);
+                          setQuoteValue("customer_email", customer.email || "");
+                          setQuoteValue("customer_phone", customer.phone || "");
+                        }
+                      }}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione um cliente" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {customers.map((customer) => (
+                            <SelectItem key={customer.id} value={customer.id}>
+                              {customer.name} {customer.email && `- ${customer.email}`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
-                    <div>
-                      <Label htmlFor="customer_email">Email *</Label>
-                      <Input {...registerQuote("customer_email", { required: true })} type="email" placeholder="email@exemplo.com" />
-                    </div>
-                    <div>
-                      <Label htmlFor="customer_phone">Telefone *</Label>
-                      <Input {...registerQuote("customer_phone", { required: true })} placeholder="(11) 99999-9999" />
+
+                    <Separator className="my-4" />
+                    <p className="text-sm text-muted-foreground">Ou preencha manualmente:</p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <Label htmlFor="customer_name">Nome *</Label>
+                        <Input {...registerQuote("customer_name", { required: true })} placeholder="Nome do cliente" />
+                      </div>
+                      <div>
+                        <Label htmlFor="customer_email">Email</Label>
+                        <Input {...registerQuote("customer_email")} type="email" placeholder="email@exemplo.com" />
+                      </div>
+                      <div>
+                        <Label htmlFor="customer_phone">Telefone</Label>
+                        <Input {...registerQuote("customer_phone")} placeholder="(11) 99999-9999" />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1012,7 +1320,8 @@ const Comercial = () => {
                   </div>
                 </CardContent>
               </Card>
-            ))}
+              ))
+            )}
           </div>
         </TabsContent>
 
