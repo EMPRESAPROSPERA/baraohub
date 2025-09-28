@@ -271,27 +271,38 @@ Use esses dados reais para suas análises e recomendações.
 
   return (
     <div className="space-y-4">
-      {!apiKey && (
-        <Card className="border-orange-200 bg-orange-50">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <Bot className="h-5 w-5 text-orange-600" />
-              <div className="flex-1">
-                <Input
-                  type="password"
-                  placeholder="Cole sua OpenAI API Key aqui para ativar Jane..."
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  className="bg-white"
-                />
-              </div>
+      <Card className={`border-2 ${apiKey ? 'border-green-200 bg-green-50' : 'border-orange-200 bg-orange-50'}`}>
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            <Bot className={`h-5 w-5 ${apiKey ? 'text-green-600' : 'text-orange-600'}`} />
+            <div className="flex-1">
+              <Input
+                type="password"
+                placeholder={apiKey ? "API Key configurada" : "Cole sua OpenAI API Key aqui para ativar Jane..."}
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                className="bg-white"
+              />
             </div>
-            <p className="text-xs text-orange-600 mt-2">
-              Sua API key é mantida apenas na sessão e nunca armazenada.
-            </p>
-          </CardContent>
-        </Card>
-      )}
+            {apiKey && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setApiKey('')}
+                className="text-red-600 hover:text-red-700"
+              >
+                Remover
+              </Button>
+            )}
+          </div>
+          <p className={`text-xs mt-2 ${apiKey ? 'text-green-600' : 'text-orange-600'}`}>
+            {apiKey 
+              ? "✓ Jane está conectada e pronta para ajudar!" 
+              : "Sua API key é mantida apenas na sessão e nunca armazenada."
+            }
+          </p>
+        </CardContent>
+      </Card>
 
       <Card className="h-[600px] flex flex-col">
         <CardHeader className="pb-3">
