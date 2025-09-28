@@ -12,7 +12,10 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Plus, TrendingUp, Users, Target, BarChart3, ExternalLink, DollarSign, ArrowLeft } from "lucide-react";
+import { Plus, TrendingUp, Users, Target, BarChart3, ExternalLink, DollarSign, ArrowLeft, Activity, Settings } from "lucide-react";
+import LeadsManager from "@/components/marketing/LeadsManager";
+import TrackingDashboard from "@/components/marketing/TrackingDashboard";
+import AdsIntegrationManager from "@/components/marketing/AdsIntegrationManager";
 
 interface CampaignForm {
   name: string;
@@ -247,6 +250,9 @@ const Marketing = () => {
           <TabsTrigger value="campanhas">Campanhas</TabsTrigger>
           <TabsTrigger value="metricas">Métricas</TabsTrigger>
           <TabsTrigger value="landing-pages">Landing Pages</TabsTrigger>
+          <TabsTrigger value="leads">Leads</TabsTrigger>
+          <TabsTrigger value="rastreamento">Rastreamento</TabsTrigger>
+          <TabsTrigger value="integracoes">Integrações</TabsTrigger>
         </TabsList>
 
         <TabsContent value="campanhas" className="space-y-4">
@@ -568,6 +574,18 @@ const Marketing = () => {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="leads" className="space-y-4">
+          <LeadsManager />
+        </TabsContent>
+
+        <TabsContent value="rastreamento" className="space-y-4">
+          <TrackingDashboard />
+        </TabsContent>
+
+        <TabsContent value="integracoes" className="space-y-4">
+          <AdsIntegrationManager />
         </TabsContent>
       </Tabs>
     </div>

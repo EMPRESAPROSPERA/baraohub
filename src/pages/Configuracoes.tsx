@@ -464,22 +464,137 @@ const Configuracoes = () => {
     approveUserMutation.mutate({ userId, companyId });
   };
 
-  const handleMetaAdsConnect = (accessToken: string) => {
-    setMetaAdsConnected(true);
-    // In production, store the token securely and validate it
+  const handleMetaAdsConnect = async (accessToken: string) => {
+    try {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { error } = await supabase
+        .from('marketing_ads_integrations')
+        .upsert([{
+          company_id: profile?.company_id,
+          platform: 'meta',
+          access_token: accessToken,
+          is_active: true,
+          sync_status: 'pending'
+        }]);
+
+      if (error) throw error;
+      
+      setMetaAdsConnected(true);
+      toast({
+        title: "Meta Ads conectado",
+        description: "Integração configurada e salva no sistema.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro ao conectar Meta Ads",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleMetaAdsDisconnect = () => {
-    setMetaAdsConnected(false);
+  const handleMetaAdsDisconnect = async () => {
+    try {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { error } = await supabase
+        .from('marketing_ads_integrations')
+        .update({ is_active: false })
+        .eq('company_id', profile?.company_id)
+        .eq('platform', 'meta');
+
+      if (error) throw error;
+      
+      setMetaAdsConnected(false);
+      toast({
+        title: "Meta Ads desconectado",
+        description: "Integração foi desabilitada.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro ao desconectar Meta Ads",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleGoogleAdsConnect = (clientId: string, clientSecret: string) => {
-    setGoogleAdsConnected(true);
-    // In production, store credentials securely and validate them
+  const handleGoogleAdsConnect = async (clientId: string, clientSecret: string) => {
+    try {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { error } = await supabase
+        .from('marketing_ads_integrations')
+        .upsert([{
+          company_id: profile?.company_id,
+          platform: 'google',
+          client_id: clientId,
+          client_secret: clientSecret,
+          is_active: true,
+          sync_status: 'pending'
+        }]);
+
+      if (error) throw error;
+      
+      setGoogleAdsConnected(true);
+      toast({
+        title: "Google Ads conectado",
+        description: "Integração configurada e salva no sistema.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro ao conectar Google Ads",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleGoogleAdsDisconnect = () => {
-    setGoogleAdsConnected(false);
+  const handleGoogleAdsDisconnect = async () => {
+    try {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { error } = await supabase
+        .from('marketing_ads_integrations')
+        .update({ is_active: false })
+        .eq('company_id', profile?.company_id)
+        .eq('platform', 'google');
+
+      if (error) throw error;
+      
+      setGoogleAdsConnected(false);
+      toast({
+        title: "Google Ads desconectado",
+        description: "Integração foi desabilitada.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro ao desconectar Google Ads",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
   const handleEditUser = (userId: string, currentRole: string, currentCompanyId?: string) => {
