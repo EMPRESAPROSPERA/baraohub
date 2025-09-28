@@ -8,6 +8,9 @@ import { Users, Download, Trash2, Plus } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useCompany } from '@/contexts/CompanyContext';
+import LeadTransferModal from './LeadTransferModal';
+import FunnelManager from './FunnelManager';
 
 interface Lead {
   id: string;
@@ -29,6 +32,10 @@ interface Stage {
 
 const CRMKanban: React.FC = () => {
   const [selectedFunnel, setSelectedFunnel] = useState('');
+  const [showFunnelManager, setShowFunnelManager] = useState(false);
+  const [transferModalOpen, setTransferModalOpen] = useState(false);
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const { company } = useCompany();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 

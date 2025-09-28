@@ -13,34 +13,41 @@ import {
 import LiveChatInterface from '@/components/comercial/LiveChatInterface';
 import CRMKanban from '@/components/comercial/CRMKanban';
 import CommercialIndicators from '@/components/comercial/CommercialIndicators';
+import QuotationModule from '@/components/comercial/QuotationModule';
+import { CompanyProvider } from '@/contexts/CompanyContext';
 
 const ComercialNew: React.FC = () => {
   const [activeTab, setActiveTab] = useState('indicators');
 
   return (
-    <PageLayout title="Comercial">
-      <div className="h-full">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
-          <div className="border-b border-border bg-card px-6 py-4">
-            <div className="flex items-center justify-between">
-              <TabsList className="grid w-fit grid-cols-4">
-                <TabsTrigger value="indicators" className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4" />
-                  Indicadores
-                </TabsTrigger>
-                <TabsTrigger value="crm" className="flex items-center gap-2">
-                  <Users className="h-4 w-4" />
-                  Vendas (CRM)
-                </TabsTrigger>
-                <TabsTrigger value="bulk-send" className="flex items-center gap-2">
-                  <Send className="h-4 w-4" />
-                  Disparo em Massa
-                </TabsTrigger>
-                <TabsTrigger value="live-chat" className="flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4" />
-                  Atendimento Live
-                </TabsTrigger>
-              </TabsList>
+    <CompanyProvider>
+      <PageLayout title="Comercial">
+        <div className="h-full">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
+            <div className="border-b border-border bg-card px-6 py-4">
+              <div className="flex items-center justify-between">
+                <TabsList className="grid w-fit grid-cols-5">
+                  <TabsTrigger value="indicators" className="flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4" />
+                    Indicadores
+                  </TabsTrigger>
+                  <TabsTrigger value="crm" className="flex items-center gap-2">
+                    <Users className="h-4 w-4" />
+                    Vendas (CRM)
+                  </TabsTrigger>
+                  <TabsTrigger value="quotations" className="flex items-center gap-2">
+                    <Target className="h-4 w-4" />
+                    Orçamentos
+                  </TabsTrigger>
+                  <TabsTrigger value="bulk-send" className="flex items-center gap-2">
+                    <Send className="h-4 w-4" />
+                    Disparo em Massa
+                  </TabsTrigger>
+                  <TabsTrigger value="live-chat" className="flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4" />
+                    Atendimento Live
+                  </TabsTrigger>
+                </TabsList>
               
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm">
@@ -64,6 +71,10 @@ const ComercialNew: React.FC = () => {
               <CRMKanban />
             </TabsContent>
 
+            <TabsContent value="quotations" className="h-full m-0">
+              <QuotationModule />
+            </TabsContent>
+
             <TabsContent value="bulk-send" className="h-full m-0 p-6">
               <div className="flex items-center justify-center h-full">
                 <div className="text-center">
@@ -84,8 +95,9 @@ const ComercialNew: React.FC = () => {
             </TabsContent>
           </div>
         </Tabs>
-      </div>
-    </PageLayout>
+        </div>
+      </PageLayout>
+    </CompanyProvider>
   );
 };
 
