@@ -206,12 +206,9 @@ export const AssistenteFinanceiro: React.FC<AssistenteFinanceiroProps> = ({
                       : 'bg-muted'
                   }`}
                 >
-                  <div
-                    dangerouslySetInnerHTML={{
-                      __html: formatMessage(message.content)
-                    }}
-                    className="text-sm"
-                  />
+                  <div className="text-sm whitespace-pre-wrap">
+                    {formatMessage(message.content)}
+                  </div>
                   <div className="text-xs opacity-70 mt-1">
                     {message.timestamp.toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
