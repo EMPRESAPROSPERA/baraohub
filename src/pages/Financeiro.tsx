@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3, Edit, Trash2 } from "lucide-react";
+import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3 } from "lucide-react";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/components/financeiro/DashboardGerencial";
 import { ConfiguracoesFinanceiras } from "@/components/financeiro/ConfiguracoesFinanceiras";
@@ -34,10 +34,6 @@ interface CashEntryForm {
   customer_supplier_id?: string;
 }
 
-interface EditCashEntryForm extends CashEntryForm {
-  id: string;
-}
-
 interface BankAccountForm {
   bank_name: string;
   account_number: string;
@@ -55,11 +51,6 @@ const Financeiro = () => {
   const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank } = useForm<BankAccountForm>();
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
-  const [editingEntry, setEditingEntry] = useState<any>(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-
-  // Observa o tipo selecionado para filtrar contas
-  const selectedType = watch("type");
 
   const effectiveCompanyId = selectedCompany || companyData.companyId;
 
@@ -192,62 +183,6 @@ const Financeiro = () => {
     }
   });
 
-  const editCashEntryMutation = useMutation({
-    mutationFn: async (data: EditCashEntryForm) => {
-      const { id, ...updateData } = data;
-      const { error } = await supabase
-        .from('cash_entries')
-        .update({
-          ...updateData,
-          account: updateData.description || 'Sem descrição',
-        })
-        .eq('id', id);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast({
-        title: "Lançamento atualizado",
-        description: "O lançamento foi editado com sucesso.",
-      });
-      setIsEditModalOpen(false);
-      setEditingEntry(null);
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Erro ao editar lançamento",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
-  });
-
-  const deleteCashEntryMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from('cash_entries')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast({
-        title: "Lançamento excluído",
-        description: "O lançamento foi removido com sucesso.",
-      });
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Erro ao excluir lançamento",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
-  });
-
   const createBankAccountMutation = useMutation({
     mutationFn: async (data: BankAccountForm) => {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
@@ -280,48 +215,8 @@ const Financeiro = () => {
   });
 
   const onSubmit = (data: CashEntryForm) => {
-    if (editingEntry) {
-      editCashEntryMutation.mutate({ ...data, id: editingEntry.id });
-    } else {
-      createCashEntryMutation.mutate(data);
-    }
+    createCashEntryMutation.mutate(data);
   };
-
-  const handleEdit = (entry: any) => {
-    setEditingEntry(entry);
-    setValue("type", entry.type);
-    setValue("chart_account_id", entry.chart_account_id);
-    setValue("cost_center_id", entry.cost_center_id);
-    setValue("bank_account_id", entry.bank_account_id || "");
-    setValue("payment_method_id", entry.payment_method_id);
-    setValue("amount", parseFloat(entry.amount));
-    setValue("description", entry.description || "");
-    setValue("date", entry.date);
-    setValue("payment_date", entry.payment_date || "");
-    setValue("status", entry.status);
-    setValue("document_number", entry.document_number || "");
-    setIsEditModalOpen(true);
-  };
-
-  const handleDelete = (id: string) => {
-    if (confirm("Tem certeza que deseja excluir este lançamento?")) {
-      deleteCashEntryMutation.mutate(id);
-    }
-  };
-
-  const closeEditModal = () => {
-    setIsEditModalOpen(false);
-    setEditingEntry(null);
-    reset();
-  };
-
-  // Filtrar contas por tipo (apenas despesas para saídas)
-  const filteredChartOfAccounts = chartOfAccounts.filter(account => {
-    if (selectedType === "out") {
-      return account.account_type === "despesa";
-    }
-    return true; // Para entradas, mostra todas as contas
-  });
 
   const onSubmitBankAccount = (data: BankAccountForm) => {
     createBankAccountMutation.mutate(data);
@@ -378,7 +273,7 @@ const Financeiro = () => {
               </SelectContent>
             </Select>
           )}
-          <Dialog open={!isEditModalOpen} onOpenChange={(open) => !open && reset()}>
+          <Dialog>
             <DialogTrigger asChild>
               <Button>
                 <Plus className="h-4 w-4 mr-2" />
@@ -431,11 +326,9 @@ const Financeiro = () => {
                         <SelectValue placeholder="Selecione a conta" />
                       </SelectTrigger>
                       <SelectContent>
-                        {filteredChartOfAccounts.map((account) => (
+                        {chartOfAccounts.map((account) => (
                           <SelectItem key={account.id} value={account.id}>
-                            {account.code} - {account.name} 
-                            {account.account_type === "despesa" && " 💸"}
-                            {account.account_type === "receita" && " 💰"}
+                            {account.code} - {account.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -534,162 +427,6 @@ const Financeiro = () => {
                   </Button>
                   <Button type="submit" disabled={createCashEntryMutation.isPending}>
                     {createCashEntryMutation.isPending ? "Salvando..." : "💾 Salvar Lançamento"}
-                  </Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
-
-          {/* Modal de Edição */}
-          <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-            <DialogContent className="max-w-4xl">
-              <DialogHeader>
-                <DialogTitle>Editar Lançamento Financeiro</DialogTitle>
-                <DialogDescription>
-                  Edite as informações do lançamento financeiro.
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="type">Tipo *</Label>
-                    <Select onValueChange={(value) => setValue("type", value as "in" | "out")} value={watch("type")}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="in">💰 Entrada</SelectItem>
-                        <SelectItem value="out">💸 Saída</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="date">Data Lançamento *</Label>
-                    <Input 
-                      {...register("date", { required: true })} 
-                      type="date" 
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="payment_date">Data Pagamento</Label>
-                    <Input 
-                      {...register("payment_date")} 
-                      type="date" 
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="chart_account_id">Plano de Contas *</Label>
-                    <Select onValueChange={(value) => setValue("chart_account_id", value)} value={watch("chart_account_id")}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione a conta" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {filteredChartOfAccounts.map((account) => (
-                          <SelectItem key={account.id} value={account.id}>
-                            {account.code} - {account.name} 
-                            {account.account_type === "despesa" && " 💸"}
-                            {account.account_type === "receita" && " 💰"}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="cost_center_id">Centro de Custo *</Label>
-                    <Select onValueChange={(value) => setValue("cost_center_id", value)} value={watch("cost_center_id")}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {costCenters.map((center) => (
-                          <SelectItem key={center.id} value={center.id}>
-                            {center.code} - {center.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="payment_method_id">Forma de Pagamento *</Label>
-                    <Select onValueChange={(value) => setValue("payment_method_id", value)} value={watch("payment_method_id")}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {paymentMethods.map((method) => (
-                          <SelectItem key={method.id} value={method.id}>
-                            {method.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="bank_account_id">Conta Bancária</Label>
-                    <Select onValueChange={(value) => setValue("bank_account_id", value)} value={watch("bank_account_id") || ""}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {bankAccounts.map((account) => (
-                          <SelectItem key={account.id} value={account.id}>
-                            {account.bank_name} - {account.account_number}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="amount">Valor *</Label>
-                    <Input 
-                      {...register("amount", { required: true, valueAsNumber: true })} 
-                      type="number" 
-                      step="0.01" 
-                      placeholder="0,00" 
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="status">Status *</Label>
-                    <Select onValueChange={(value) => setValue("status", value as "pendente" | "pago" | "cancelado")} value={watch("status")}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="pendente">🕐 Pendente</SelectItem>
-                        <SelectItem value="pago">✅ Pago</SelectItem>
-                        <SelectItem value="cancelado">❌ Cancelado</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="document_number">Nº Documento</Label>
-                    <Input {...register("document_number")} placeholder="NF, boleto, etc." />
-                  </div>
-                  <div className="flex items-end">
-                    {/* Espaço reservado para expansão futura */}
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="description">Descrição</Label>
-                  <Textarea {...register("description")} placeholder="Descrição detalhada do lançamento" />
-                </div>
-
-                <div className="flex justify-end gap-2 pt-4 border-t">
-                  <Button type="button" variant="outline" onClick={closeEditModal}>
-                    Cancelar
-                  </Button>
-                  <Button type="submit" disabled={editCashEntryMutation.isPending}>
-                    {editCashEntryMutation.isPending ? "Salvando..." : "💾 Salvar Alterações"}
                   </Button>
                 </div>
               </form>
@@ -919,22 +656,6 @@ const Financeiro = () => {
                             Venc: {new Date(entry.payment_date).toLocaleDateString('pt-BR')}
                           </div>
                         )}
-                        <div className="flex gap-2 mt-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleEdit(entry)}
-                          >
-                            <Edit className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleDelete(entry.id)}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
                       </div>
                     </div>
                   </CardContent>
