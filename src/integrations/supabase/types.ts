@@ -14,6 +14,59 @@ export type Database = {
   }
   public: {
     Tables: {
+      accounts_receivable: {
+        Row: {
+          amount: number
+          company_id: string
+          created_at: string
+          customer_id: string | null
+          description: string | null
+          due_date: string
+          id: string
+          invoice_number: string | null
+          issue_date: string
+          paid_amount: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          company_id: string
+          created_at?: string
+          customer_id?: string | null
+          description?: string | null
+          due_date: string
+          id?: string
+          invoice_number?: string | null
+          issue_date: string
+          paid_amount?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          created_at?: string
+          customer_id?: string | null
+          description?: string | null
+          due_date?: string
+          id?: string
+          invoice_number?: string | null
+          issue_date?: string
+          paid_amount?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accounts_receivable_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ad_metrics: {
         Row: {
           campaign_id: string
@@ -61,35 +114,64 @@ export type Database = {
       ap_bills: {
         Row: {
           amount: number
+          chart_account_id: string | null
+          cost_center_id: string | null
           created_at: string
           description: string | null
           due_date: string
           id: string
+          invoice_number: string | null
+          paid_amount: number
           status: string
           supplier_id: string
+          supplier_name: string | null
           updated_at: string
         }
         Insert: {
           amount: number
+          chart_account_id?: string | null
+          cost_center_id?: string | null
           created_at?: string
           description?: string | null
           due_date: string
           id?: string
+          invoice_number?: string | null
+          paid_amount?: number
           status?: string
           supplier_id: string
+          supplier_name?: string | null
           updated_at?: string
         }
         Update: {
           amount?: number
+          chart_account_id?: string | null
+          cost_center_id?: string | null
           created_at?: string
           description?: string | null
           due_date?: string
           id?: string
+          invoice_number?: string | null
+          paid_amount?: number
           status?: string
           supplier_id?: string
+          supplier_name?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "ap_bills_chart_account_id_fkey"
+            columns: ["chart_account_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ap_bills_cost_center_id_fkey"
+            columns: ["cost_center_id"]
+            isOneToOne: false
+            referencedRelation: "cost_centers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ap_bills_supplier_id_fkey"
             columns: ["supplier_id"]
@@ -175,6 +257,105 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      bank_accounts: {
+        Row: {
+          account_number: string
+          account_type: string
+          agency: string | null
+          bank_code: string | null
+          bank_name: string
+          company_id: string
+          created_at: string
+          current_balance: number
+          id: string
+          initial_balance: number
+          is_active: boolean
+          updated_at: string
+        }
+        Insert: {
+          account_number: string
+          account_type: string
+          agency?: string | null
+          bank_code?: string | null
+          bank_name: string
+          company_id: string
+          created_at?: string
+          current_balance?: number
+          id?: string
+          initial_balance?: number
+          is_active?: boolean
+          updated_at?: string
+        }
+        Update: {
+          account_number?: string
+          account_type?: string
+          agency?: string | null
+          bank_code?: string | null
+          bank_name?: string
+          company_id?: string
+          created_at?: string
+          current_balance?: number
+          id?: string
+          initial_balance?: number
+          is_active?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      bank_transfers: {
+        Row: {
+          amount: number
+          company_id: string
+          created_at: string
+          description: string | null
+          from_bank_account_id: string
+          id: string
+          status: string
+          to_bank_account_id: string
+          transfer_date: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          company_id: string
+          created_at?: string
+          description?: string | null
+          from_bank_account_id: string
+          id?: string
+          status?: string
+          to_bank_account_id: string
+          transfer_date: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          from_bank_account_id?: string
+          id?: string
+          status?: string
+          to_bank_account_id?: string
+          transfer_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_transfers_from_bank_account_id_fkey"
+            columns: ["from_bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_transfers_to_bank_account_id_fkey"
+            columns: ["to_bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       campaigns: {
         Row: {
@@ -302,45 +483,156 @@ export type Database = {
         Row: {
           account: string
           amount: number
+          bank_account_id: string | null
+          chart_account_id: string | null
           company_id: string
+          cost_center_id: string | null
           created_at: string
+          customer_supplier_id: string | null
           date: string
           description: string | null
+          document_number: string | null
           id: string
+          payment_date: string | null
+          payment_method_id: string | null
+          recurrence_end_date: string | null
+          recurrence_type: string | null
           source_ref: string | null
+          status: string
           type: string
           updated_at: string
         }
         Insert: {
           account: string
           amount: number
+          bank_account_id?: string | null
+          chart_account_id?: string | null
           company_id: string
+          cost_center_id?: string | null
           created_at?: string
+          customer_supplier_id?: string | null
           date?: string
           description?: string | null
+          document_number?: string | null
           id?: string
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
           source_ref?: string | null
+          status?: string
           type: string
           updated_at?: string
         }
         Update: {
           account?: string
           amount?: number
+          bank_account_id?: string | null
+          chart_account_id?: string | null
           company_id?: string
+          cost_center_id?: string | null
           created_at?: string
+          customer_supplier_id?: string | null
           date?: string
           description?: string | null
+          document_number?: string | null
           id?: string
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
           source_ref?: string | null
+          status?: string
           type?: string
           updated_at?: string
         }
         Relationships: [
           {
+            foreignKeyName: "cash_entries_bank_account_id_fkey"
+            columns: ["bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_entries_chart_account_id_fkey"
+            columns: ["chart_account_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "cash_entries_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_entries_cost_center_id_fkey"
+            columns: ["cost_center_id"]
+            isOneToOne: false
+            referencedRelation: "cost_centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_entries_payment_method_id_fkey"
+            columns: ["payment_method_id"]
+            isOneToOne: false
+            referencedRelation: "payment_methods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chart_of_accounts: {
+        Row: {
+          account_type: string
+          category: string
+          code: string
+          company_id: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          parent_id: string | null
+          subcategory: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_type: string
+          category: string
+          code: string
+          company_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          parent_id?: string | null
+          subcategory?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_type?: string
+          category?: string
+          code?: string
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          parent_id?: string | null
+          subcategory?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chart_of_accounts_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -409,6 +701,50 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      cost_centers: {
+        Row: {
+          code: string
+          company_id: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          parent_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          company_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          parent_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          parent_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cost_centers_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "cost_centers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       customer_interactions: {
         Row: {
@@ -1216,6 +1552,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payment_methods: {
+        Row: {
+          code: string
+          company_id: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          requires_bank_account: boolean
+        }
+        Insert: {
+          code: string
+          company_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          requires_bank_account?: boolean
+        }
+        Update: {
+          code?: string
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          requires_bank_account?: boolean
+        }
+        Relationships: []
       }
       production_orders: {
         Row: {
