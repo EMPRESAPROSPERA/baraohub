@@ -24,9 +24,10 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useCompany } from '@/contexts/CompanyContext';
-import { CompanyProvider } from '@/contexts/CompanyContext';
+import { useCompany, CompanyProvider } from '@/contexts/CompanyContext';
 import FunnelManager from '@/components/comercial/FunnelManager';
+
+const ConfiguracoesComercialContent: React.FC = () => {
 
 interface WebhookConfig {
   id?: string;
@@ -135,7 +136,6 @@ const ConfiguracoesComercial: React.FC = () => {
   ];
 
   return (
-    <CompanyProvider>
       <PageLayout title="Configurações Comerciais">
       <div className="p-6 space-y-6">
         <div className="flex items-center justify-between">
@@ -451,6 +451,13 @@ const ConfiguracoesComercial: React.FC = () => {
         </Tabs>
       </div>
       </PageLayout>
+  );
+};
+
+const ConfiguracoesComercial: React.FC = () => {
+  return (
+    <CompanyProvider>
+      <ConfiguracoesComercialContent />
     </CompanyProvider>
   );
 };
