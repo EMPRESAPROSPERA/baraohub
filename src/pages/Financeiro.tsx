@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3 } from "lucide-react";
+import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3, Edit, Trash2 } from "lucide-react";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/components/financeiro/DashboardGerencial";
 import { ConfiguracoesFinanceiras } from "@/components/financeiro/ConfiguracoesFinanceiras";
@@ -51,6 +51,8 @@ const Financeiro = () => {
   const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank } = useForm<BankAccountForm>();
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  const [editingEntry, setEditingEntry] = useState<any>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   const effectiveCompanyId = selectedCompany || companyData.companyId;
 
@@ -214,12 +216,104 @@ const Financeiro = () => {
     }
   });
 
+  const updateCashEntryMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: CashEntryForm }) => {
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
+
+      const { error } = await supabase
+        .from('cash_entries')
+        .update({
+          ...data,
+          account: data.description || 'Sem descrição'
+        })
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Lançamento atualizado",
+        description: "O lançamento foi atualizado com sucesso.",
+      });
+      setEditDialogOpen(false);
+      setEditingEntry(null);
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao atualizar lançamento",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const deleteCashEntryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('cash_entries')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Lançamento excluído",
+        description: "O lançamento foi excluído com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao excluir lançamento",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   const onSubmit = (data: CashEntryForm) => {
-    createCashEntryMutation.mutate(data);
+    if (editingEntry) {
+      updateCashEntryMutation.mutate({ id: editingEntry.id, data });
+    } else {
+      createCashEntryMutation.mutate(data);
+    }
   };
 
   const onSubmitBankAccount = (data: BankAccountForm) => {
     createBankAccountMutation.mutate(data);
+  };
+
+  const handleEditEntry = (entry: any) => {
+    setEditingEntry(entry);
+    
+    // Preenche o formulário com os dados existentes
+    setValue("type", entry.type);
+    setValue("chart_account_id", entry.chart_account_id);
+    setValue("cost_center_id", entry.cost_center_id);
+    setValue("bank_account_id", entry.bank_account_id);
+    setValue("payment_method_id", entry.payment_method_id);
+    setValue("amount", parseFloat(entry.amount.toString()));
+    setValue("description", entry.description);
+    setValue("date", entry.date);
+    setValue("payment_date", entry.payment_date);
+    setValue("status", entry.status);
+    setValue("document_number", entry.document_number);
+    setValue("customer_supplier_id", entry.customer_supplier_id);
+    
+    setEditDialogOpen(true);
+  };
+
+  const handleDeleteEntry = (id: string) => {
+    if (confirm('Tem certeza que deseja excluir este lançamento?')) {
+      deleteCashEntryMutation.mutate(id);
+    }
+  };
+
+  const resetForm = () => {
+    reset();
+    setEditingEntry(null);
   };
 
   // Calcular totais
@@ -273,25 +367,37 @@ const Financeiro = () => {
               </SelectContent>
             </Select>
           )}
-          <Dialog>
+          <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogTrigger asChild>
-              <Button>
+              <Button onClick={() => setEditingEntry(null)}>
                 <Plus className="h-4 w-4 mr-2" />
                 Novo Lançamento
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-4xl">
               <DialogHeader>
-                <DialogTitle>Novo Lançamento Financeiro</DialogTitle>
+                <DialogTitle>
+                  {editingEntry ? 'Editar Lançamento Financeiro' : 'Novo Lançamento Financeiro'}
+                </DialogTitle>
                 <DialogDescription>
-                  Registre uma nova movimentação financeira completa com todas as informações necessárias.
+                  {editingEntry 
+                    ? 'Atualize as informações da movimentação financeira.' 
+                    : 'Registre uma nova movimentação financeira completa com todas as informações necessárias.'
+                  }
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="type">Tipo *</Label>
-                    <Select onValueChange={(value) => setValue("type", value as "in" | "out")}>
+                    <Select 
+                      onValueChange={(value) => {
+                        setValue("type", value as "in" | "out");
+                        // Limpa a conta selecionada quando o tipo muda
+                        setValue("chart_account_id", "");
+                      }}
+                      value={watch("type")}
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione" />
                       </SelectTrigger>
@@ -321,22 +427,30 @@ const Financeiro = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="chart_account_id">Plano de Contas *</Label>
-                    <Select onValueChange={(value) => setValue("chart_account_id", value)}>
+                    <Select onValueChange={(value) => setValue("chart_account_id", value)} value={watch("chart_account_id")}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione a conta" />
                       </SelectTrigger>
                       <SelectContent>
-                        {chartOfAccounts.map((account) => (
-                          <SelectItem key={account.id} value={account.id}>
-                            {account.code} - {account.name}
-                          </SelectItem>
-                        ))}
+                        {chartOfAccounts
+                          .filter((account) => {
+                            const entryType = watch("type");
+                            if (!entryType) return true;
+                            if (entryType === "in") return account.account_type === "receita";
+                            if (entryType === "out") return account.account_type === "despesa";
+                            return true;
+                          })
+                          .map((account) => (
+                            <SelectItem key={account.id} value={account.id}>
+                              {account.code} - {account.name}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
                     <Label htmlFor="cost_center_id">Centro de Custo *</Label>
-                    <Select onValueChange={(value) => setValue("cost_center_id", value)}>
+                    <Select onValueChange={(value) => setValue("cost_center_id", value)} value={watch("cost_center_id")}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione" />
                       </SelectTrigger>
@@ -354,7 +468,7 @@ const Financeiro = () => {
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="payment_method_id">Forma de Pagamento *</Label>
-                    <Select onValueChange={(value) => setValue("payment_method_id", value)}>
+                    <Select onValueChange={(value) => setValue("payment_method_id", value)} value={watch("payment_method_id")}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione" />
                       </SelectTrigger>
@@ -369,7 +483,7 @@ const Financeiro = () => {
                   </div>
                   <div>
                     <Label htmlFor="bank_account_id">Conta Bancária</Label>
-                    <Select onValueChange={(value) => setValue("bank_account_id", value)}>
+                    <Select onValueChange={(value) => setValue("bank_account_id", value)} value={watch("bank_account_id")}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione" />
                       </SelectTrigger>
@@ -396,7 +510,7 @@ const Financeiro = () => {
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="status">Status *</Label>
-                    <Select onValueChange={(value) => setValue("status", value as "pendente" | "pago" | "cancelado")}>
+                    <Select onValueChange={(value) => setValue("status", value as "pendente" | "pago" | "cancelado")} value={watch("status")}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione" />
                       </SelectTrigger>
@@ -422,11 +536,16 @@ const Financeiro = () => {
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4 border-t">
-                  <Button type="button" variant="outline" onClick={() => reset()}>
+                  <Button type="button" variant="outline" onClick={resetForm}>
                     Limpar
                   </Button>
-                  <Button type="submit" disabled={createCashEntryMutation.isPending}>
-                    {createCashEntryMutation.isPending ? "Salvando..." : "💾 Salvar Lançamento"}
+                  <Button type="submit" disabled={createCashEntryMutation.isPending || updateCashEntryMutation.isPending}>
+                    {createCashEntryMutation.isPending || updateCashEntryMutation.isPending 
+                      ? "Salvando..." 
+                      : editingEntry 
+                        ? "✏️ Atualizar Lançamento" 
+                        : "💾 Salvar Lançamento"
+                    }
                   </Button>
                 </div>
               </form>
@@ -645,6 +764,22 @@ const Financeiro = () => {
                         )}
                       </div>
                       <div className="text-right space-y-1">
+                        <div className="flex items-center gap-2 justify-end mb-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleEditEntry(entry)}
+                          >
+                            <Edit className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleDeleteEntry(entry.id)}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
                         <div className={`text-2xl font-bold ${entry.type === 'in' ? 'text-green-600' : 'text-red-600'}`}>
                           {entry.type === 'in' ? '+' : '-'}{formatCurrency(Math.abs(parseFloat(entry.amount.toString())))}
                         </div>
