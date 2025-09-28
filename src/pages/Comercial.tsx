@@ -57,13 +57,17 @@ interface QuoteForm {
 
 interface Quote {
   id: string;
-  customer_name: string;
-  company_type: "madeiras" | "moveis";
+  company_id?: string;
+  customer_id?: string;
+  customers?: { name: string };
   status: "draft" | "pending_approval" | "approved" | "signed" | "rejected";
   total: number;
   created_at: string;
-  items: QuoteForm['items'];
-  signature_url?: string;
+  payment_terms?: string;
+  valid_until?: string;
+  financial_entry_id?: string;
+  pdf_url?: string;
+  updated_at?: string;
 }
 
 const Comercial = () => {
@@ -1319,9 +1323,8 @@ const Comercial = () => {
                     </div>
                   </div>
                 </CardContent>
-               </Card>
-              ))
-            )}
+              </Card>
+            ))}
           </div>
         </TabsContent>
 

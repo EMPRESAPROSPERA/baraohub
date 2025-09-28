@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from './use-toast';
-import { FinancialIntegrationService } from '@lib/services/financial-integration-service';
+import { supabase } from '@/integrations/supabase/client';
 
 export const useFinancialIntegration = () => {
   const { toast } = useToast();
@@ -23,18 +23,31 @@ export const useFinancialIntegration = () => {
       quoteItems?: any[];
     }) => {
       // Create revenue entry
-      await FinancialIntegrationService.createRevenueFromQuote(
-        quoteId,
-        amount,
-        customerName,
-        companyId,
-        customerId
-      );
+      const { data: cashEntry, error } = await supabase
+        .from('cash_entries')
+        .insert([{
+          company_id: companyId,
+          type: 'receita',
+          account: 'Vendas',
+          amount,
+          description: `Receita do orçamento aprovado - ${customerName}`,
+          date: new Date().toISOString().split('T')[0],
+          status: 'pendente',
+          source_ref: `ORÇ-${quoteId}`,
+          customer_supplier_id: customerId
+        }])
+        .select()
+        .single();
 
-      // Update stock if items provided
-      if (quoteItems && quoteItems.length > 0) {
-        await FinancialIntegrationService.updateStockFromQuote(quoteItems, companyId);
-      }
+      if (error) throw error;
+
+      // Link financial entry to quote
+      const { error: updateError } = await supabase
+        .from('quotes')
+        .update({ financial_entry_id: cashEntry.id })
+        .eq('id', quoteId);
+
+      if (updateError) throw updateError;
 
       return true;
     },
@@ -70,13 +83,25 @@ export const useFinancialIntegration = () => {
       companyId: string;
       supplierId?: string;
     }) => {
-      return await FinancialIntegrationService.createExpenseFromPurchase(
-        purchaseOrderId,
-        amount,
-        supplierName,
-        companyId,
-        supplierId
-      );
+      const { data: cashEntry, error } = await supabase
+        .from('cash_entries')
+        .insert([{
+          company_id: companyId,
+          type: 'despesa',
+          account: 'Compras',
+          amount,
+          description: `Despesa de compra - ${supplierName}`,
+          date: new Date().toISOString().split('T')[0],
+          status: 'pendente',
+          source_ref: `CP-${purchaseOrderId}`,
+          customer_supplier_id: supplierId
+        }])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      return cashEntry;
     },
     onSuccess: () => {
       toast({
