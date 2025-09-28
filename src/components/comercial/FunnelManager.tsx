@@ -195,14 +195,7 @@ const FunnelManager: React.FC = () => {
   };
 
   const handleBackClick = () => {
-    // Otimização: usar requestIdleCallback para melhor performance
-    if ('requestIdleCallback' in window) {
-      requestIdleCallback(() => {
-        navigate('/comercial-new');
-      });
-    } else {
-      navigate('/comercial-new');
-    }
+    navigate('/comercial-new');
   };
 
   return (

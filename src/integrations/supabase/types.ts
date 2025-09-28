@@ -1689,6 +1689,7 @@ export type Database = {
       }
       messages: {
         Row: {
+          audio_transcription: string | null
           author_id: string | null
           author_role: string | null
           content: string
@@ -1696,11 +1697,13 @@ export type Database = {
           created_at: string
           direction: string
           id: string
+          media_url: string | null
           message_type: string | null
           metadata: Json | null
           read_at: string | null
         }
         Insert: {
+          audio_transcription?: string | null
           author_id?: string | null
           author_role?: string | null
           content: string
@@ -1708,11 +1711,13 @@ export type Database = {
           created_at?: string
           direction: string
           id?: string
+          media_url?: string | null
           message_type?: string | null
           metadata?: Json | null
           read_at?: string | null
         }
         Update: {
+          audio_transcription?: string | null
           author_id?: string | null
           author_role?: string | null
           content?: string
@@ -1720,6 +1725,7 @@ export type Database = {
           created_at?: string
           direction?: string
           id?: string
+          media_url?: string | null
           message_type?: string | null
           metadata?: Json | null
           read_at?: string | null
