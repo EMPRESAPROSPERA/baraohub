@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, Users, Building2, Target, Settings } from "lucide-react";
+import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard, DollarSign } from "lucide-react";
 
 interface ConfiguracoesFinanceirasProps {
   companyId: string;
@@ -44,15 +44,35 @@ interface MonthlyTargetForm {
   leads_target?: number;
 }
 
+interface PaymentMethodForm {
+  code: string;
+  name: string;
+  description?: string;
+  requires_bank_account?: boolean;
+}
+
+interface BankAccountForm {
+  bank_name: string;
+  bank_code?: string;
+  agency?: string;
+  account_number: string;
+  account_type: string;
+  initial_balance?: number;
+}
+
 export const ConfiguracoesFinanceiras = ({ companyId, companyName }: ConfiguracoesFinanceirasProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedTab, setSelectedTab] = useState("plano-contas");
+  const [editingItem, setEditingItem] = useState<any>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   // Forms
   const { register: registerAccount, handleSubmit: handleSubmitAccount, reset: resetAccount, setValue: setAccountValue } = useForm<ChartAccountForm>();
   const { register: registerCenter, handleSubmit: handleSubmitCenter, reset: resetCenter } = useForm<CostCenterForm>();
   const { register: registerTarget, handleSubmit: handleSubmitTarget, reset: resetTarget, setValue: setTargetValue } = useForm<MonthlyTargetForm>();
+  const { register: registerPayment, handleSubmit: handleSubmitPayment, reset: resetPayment } = useForm<PaymentMethodForm>();
+  const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank, setValue: setBankValue } = useForm<BankAccountForm>();
 
   // Queries
   const { data: chartOfAccounts = [] } = useQuery({
@@ -92,6 +112,34 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
         .eq('company_id', companyId)
         .order('year', { ascending: false })
         .order('month');
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!companyId
+  });
+
+  const { data: paymentMethods = [] } = useQuery({
+    queryKey: ['payment-methods', companyId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('payment_methods')
+        .select('*')
+        .eq('company_id', companyId)
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!companyId
+  });
+
+  const { data: bankAccounts = [] } = useQuery({
+    queryKey: ['bank-accounts', companyId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('bank_accounts')
+        .select('*')
+        .eq('company_id', companyId)
+        .order('bank_name');
       if (error) throw error;
       return data;
     },
@@ -150,6 +198,232 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     }
   });
 
+  const createPaymentMethodMutation = useMutation({
+    mutationFn: async (data: PaymentMethodForm) => {
+      const { error } = await supabase
+        .from('payment_methods')
+        .insert([{ ...data, company_id: companyId }]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Forma de pagamento criada com sucesso!" });
+      resetPayment();
+      queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao criar forma de pagamento", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const createBankAccountMutation = useMutation({
+    mutationFn: async (data: BankAccountForm) => {
+      const { error } = await supabase
+        .from('bank_accounts')
+        .insert([{ ...data, company_id: companyId, current_balance: data.initial_balance || 0 }]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Conta bancária criada com sucesso!" });
+      resetBank();
+      queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao criar conta bancária", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Edit mutations
+  const updateAccountMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
+      const { error } = await supabase
+        .from('chart_of_accounts')
+        .update(data)
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Conta atualizada com sucesso!" });
+      setEditDialogOpen(false);
+      setEditingItem(null);
+      queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao atualizar conta", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const updateCostCenterMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: CostCenterForm }) => {
+      const { error } = await supabase
+        .from('cost_centers')
+        .update(data)
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Centro de custo atualizado com sucesso!" });
+      setEditDialogOpen(false);
+      setEditingItem(null);
+      queryClient.invalidateQueries({ queryKey: ['cost-centers'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao atualizar centro de custo", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const updatePaymentMethodMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: PaymentMethodForm }) => {
+      const { error } = await supabase
+        .from('payment_methods')
+        .update(data)
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Forma de pagamento atualizada com sucesso!" });
+      setEditDialogOpen(false);
+      setEditingItem(null);
+      queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao atualizar forma de pagamento", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const updateBankAccountMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: BankAccountForm }) => {
+      const { error } = await supabase
+        .from('bank_accounts')
+        .update(data)
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Conta bancária atualizada com sucesso!" });
+      setEditDialogOpen(false);
+      setEditingItem(null);
+      queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao atualizar conta bancária", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Delete mutations
+  const deleteAccountMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('chart_of_accounts')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Conta excluída com sucesso!" });
+      queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao excluir conta", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const deleteCostCenterMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('cost_centers')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Centro de custo excluído com sucesso!" });
+      queryClient.invalidateQueries({ queryKey: ['cost-centers'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao excluir centro de custo", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const deletePaymentMethodMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('payment_methods')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Forma de pagamento excluída com sucesso!" });
+      queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao excluir forma de pagamento", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const deleteBankAccountMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('bank_accounts')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Conta bancária excluída com sucesso!" });
+      queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao excluir conta bancária", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Helper functions
+  const handleEditItem = (item: any, type: string) => {
+    setEditingItem({ ...item, type });
+    setEditDialogOpen(true);
+  };
+
+  const handleSubmitEdit = (data: any) => {
+    if (!editingItem) return;
+    
+    const { id, type } = editingItem;
+    
+    switch (type) {
+      case 'account':
+        updateAccountMutation.mutate({ id, data });
+        break;
+      case 'costCenter':
+        updateCostCenterMutation.mutate({ id, data });
+        break;
+      case 'paymentMethod':
+        updatePaymentMethodMutation.mutate({ id, data });
+        break;
+      case 'bankAccount':
+        updateBankAccountMutation.mutate({ id, data });
+        break;
+    }
+  };
+
+  const handleDeleteItem = (id: string, type: string) => {
+    if (!confirm('Tem certeza que deseja excluir este item?')) return;
+    
+    switch (type) {
+      case 'account':
+        deleteAccountMutation.mutate(id);
+        break;
+      case 'costCenter':
+        deleteCostCenterMutation.mutate(id);
+        break;
+      case 'paymentMethod':
+        deletePaymentMethodMutation.mutate(id);
+        break;
+      case 'bankAccount':
+        deleteBankAccountMutation.mutate(id);
+        break;
+    }
+  };
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
   };
@@ -174,7 +448,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
       </div>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="plano-contas">
             <Users className="h-4 w-4 mr-2" />
             Plano de Contas
@@ -182,6 +456,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
           <TabsTrigger value="centros-custo">
             <Building2 className="h-4 w-4 mr-2" />
             Centros de Custo
+          </TabsTrigger>
+          <TabsTrigger value="formas-pagamento">
+            <CreditCard className="h-4 w-4 mr-2" />
+            Formas de Pagamento
+          </TabsTrigger>
+          <TabsTrigger value="contas-bancarias">
+            <DollarSign className="h-4 w-4 mr-2" />
+            Contas Bancárias
           </TabsTrigger>
           <TabsTrigger value="metas">
             <Target className="h-4 w-4 mr-2" />
@@ -270,14 +552,30 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
                         <p className="text-sm text-muted-foreground">{account.description}</p>
                       )}
                     </div>
-                    <Badge variant={account.account_type === 'receita' ? 'default' : 'secondary'}>
-                      {account.account_type === 'receita' ? '💰 Receita' : 
-                       account.account_type === 'despesa' ? '💸 Despesa' : 
-                       account.account_type === 'ativo' ? '🏠 Ativo' : '💳 Passivo'}
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
+                     <div className="flex items-center gap-2">
+                       <Badge variant={account.account_type === 'receita' ? 'default' : 'secondary'}>
+                         {account.account_type === 'receita' ? '💰 Receita' : 
+                          account.account_type === 'despesa' ? '💸 Despesa' : 
+                          account.account_type === 'ativo' ? '🏠 Ativo' : '💳 Passivo'}
+                       </Badge>
+                       <Button
+                         size="sm"
+                         variant="outline"
+                         onClick={() => handleEditItem(account, 'account')}
+                       >
+                         <Edit className="h-3 w-3" />
+                       </Button>
+                       <Button
+                         size="sm"
+                         variant="outline"
+                         onClick={() => handleDeleteItem(account.id, 'account')}
+                       >
+                         <Trash2 className="h-3 w-3" />
+                       </Button>
+                     </div>
+                   </div>
+                 </CardContent>
+               </Card>
             ))}
           </div>
         </TabsContent>
@@ -326,13 +624,220 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
             {costCenters.map((center) => (
               <Card key={center.id}>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Building2 className="h-5 w-5" />
-                    {center.code} - {center.name}
-                  </CardTitle>
-                  {center.description && (
-                    <CardDescription>{center.description}</CardDescription>
-                  )}
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <Building2 className="h-5 w-5" />
+                        {center.code} - {center.name}
+                      </CardTitle>
+                      {center.description && (
+                        <CardDescription>{center.description}</CardDescription>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleEditItem(center, 'costCenter')}
+                      >
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleDeleteItem(center.id, 'costCenter')}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="formas-pagamento" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Formas de Pagamento</h3>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Nova Forma
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Nova Forma de Pagamento</DialogTitle>
+                  <DialogDescription>Adicione uma nova forma de pagamento</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmitPayment((data) => createPaymentMethodMutation.mutate(data))} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="code">Código *</Label>
+                      <Input {...registerPayment("code", { required: true })} placeholder="PIX" />
+                    </div>
+                    <div>
+                      <Label htmlFor="name">Nome *</Label>
+                      <Input {...registerPayment("name", { required: true })} placeholder="PIX" />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="description">Descrição</Label>
+                    <Textarea {...registerPayment("description")} placeholder="Descrição da forma de pagamento" />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button type="submit" disabled={createPaymentMethodMutation.isPending}>
+                      {createPaymentMethodMutation.isPending ? "Salvando..." : "Salvar"}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            {paymentMethods.map((method) => (
+              <Card key={method.id}>
+                <CardHeader>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <CreditCard className="h-5 w-5" />
+                        {method.code} - {method.name}
+                      </CardTitle>
+                      {method.description && (
+                        <CardDescription>{method.description}</CardDescription>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleEditItem(method, 'paymentMethod')}
+                      >
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleDeleteItem(method.id, 'paymentMethod')}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="contas-bancarias" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Contas Bancárias</h3>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Nova Conta
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Nova Conta Bancária</DialogTitle>
+                  <DialogDescription>Adicione uma nova conta bancária</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmitBank((data) => createBankAccountMutation.mutate(data))} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="bank_name">Banco *</Label>
+                      <Input {...registerBank("bank_name", { required: true })} placeholder="Banco do Brasil" />
+                    </div>
+                    <div>
+                      <Label htmlFor="bank_code">Código do Banco</Label>
+                      <Input {...registerBank("bank_code")} placeholder="001" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="agency">Agência</Label>
+                      <Input {...registerBank("agency")} placeholder="1234-5" />
+                    </div>
+                    <div>
+                      <Label htmlFor="account_number">Conta *</Label>
+                      <Input {...registerBank("account_number", { required: true })} placeholder="12345-6" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="account_type">Tipo *</Label>
+                      <Select onValueChange={(value) => setBankValue("account_type", value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="corrente">Conta Corrente</SelectItem>
+                          <SelectItem value="poupanca">Poupança</SelectItem>
+                          <SelectItem value="investimento">Investimento</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="initial_balance">Saldo Inicial</Label>
+                      <Input 
+                        {...registerBank("initial_balance", { valueAsNumber: true })} 
+                        type="number" 
+                        step="0.01" 
+                        placeholder="0,00" 
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button type="submit" disabled={createBankAccountMutation.isPending}>
+                      {createBankAccountMutation.isPending ? "Salvando..." : "Salvar"}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            {bankAccounts.map((account) => (
+              <Card key={account.id}>
+                <CardHeader>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <DollarSign className="h-5 w-5" />
+                        {account.bank_name}
+                      </CardTitle>
+                      <CardDescription>
+                        Agência: {account.agency} | Conta: {account.account_number}
+                      </CardDescription>
+                      <p className="text-sm font-medium">
+                        Saldo: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(account.current_balance)}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleEditItem(account, 'bankAccount')}
+                      >
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleDeleteItem(account.id, 'bankAccount')}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
                 </CardHeader>
               </Card>
             ))}
@@ -461,6 +966,248 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Edit Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Editar {editingItem?.type === 'account' ? 'Conta' : 
+                     editingItem?.type === 'costCenter' ? 'Centro de Custo' :
+                     editingItem?.type === 'paymentMethod' ? 'Forma de Pagamento' :
+                     editingItem?.type === 'bankAccount' ? 'Conta Bancária' : 'Item'}
+            </DialogTitle>
+          </DialogHeader>
+          {editingItem?.type === 'account' && (
+            <form onSubmit={handleSubmitAccount(handleSubmitEdit)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="code">Código *</Label>
+                  <Input 
+                    {...registerAccount("code", { required: true })} 
+                    defaultValue={editingItem.code}
+                    placeholder="1.1.01" 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="account_type">Tipo *</Label>
+                  <Select 
+                    onValueChange={(value) => setAccountValue("account_type", value)}
+                    defaultValue={editingItem.account_type}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ativo">Ativo</SelectItem>
+                      <SelectItem value="passivo">Passivo</SelectItem>
+                      <SelectItem value="receita">Receita</SelectItem>
+                      <SelectItem value="despesa">Despesa</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="name">Nome *</Label>
+                <Input 
+                  {...registerAccount("name", { required: true })} 
+                  defaultValue={editingItem.name}
+                  placeholder="Nome da conta" 
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="category">Categoria *</Label>
+                  <Input 
+                    {...registerAccount("category", { required: true })} 
+                    defaultValue={editingItem.category}
+                    placeholder="Ex: Vendas" 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="subcategory">Subcategoria</Label>
+                  <Input 
+                    {...registerAccount("subcategory")} 
+                    defaultValue={editingItem.subcategory}
+                    placeholder="Ex: Vendas Online" 
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="description">Descrição</Label>
+                <Textarea 
+                  {...registerAccount("description")} 
+                  defaultValue={editingItem.description}
+                  placeholder="Descrição da conta" 
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={updateAccountMutation.isPending}>
+                  {updateAccountMutation.isPending ? "Salvando..." : "Salvar"}
+                </Button>
+              </div>
+            </form>
+          )}
+          
+          {editingItem?.type === 'costCenter' && (
+            <form onSubmit={handleSubmitCenter(handleSubmitEdit)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="code">Código *</Label>
+                  <Input 
+                    {...registerCenter("code", { required: true })} 
+                    defaultValue={editingItem.code}
+                    placeholder="CC01" 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="name">Nome *</Label>
+                  <Input 
+                    {...registerCenter("name", { required: true })} 
+                    defaultValue={editingItem.name}
+                    placeholder="Nome do centro" 
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="description">Descrição</Label>
+                <Textarea 
+                  {...registerCenter("description")} 
+                  defaultValue={editingItem.description}
+                  placeholder="Descrição do centro de custo" 
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={updateCostCenterMutation.isPending}>
+                  {updateCostCenterMutation.isPending ? "Salvando..." : "Salvar"}
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {editingItem?.type === 'paymentMethod' && (
+            <form onSubmit={handleSubmitPayment(handleSubmitEdit)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="code">Código *</Label>
+                  <Input 
+                    {...registerPayment("code", { required: true })} 
+                    defaultValue={editingItem.code}
+                    placeholder="PIX" 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="name">Nome *</Label>
+                  <Input 
+                    {...registerPayment("name", { required: true })} 
+                    defaultValue={editingItem.name}
+                    placeholder="PIX" 
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="description">Descrição</Label>
+                <Textarea 
+                  {...registerPayment("description")} 
+                  defaultValue={editingItem.description}
+                  placeholder="Descrição da forma de pagamento" 
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={updatePaymentMethodMutation.isPending}>
+                  {updatePaymentMethodMutation.isPending ? "Salvando..." : "Salvar"}
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {editingItem?.type === 'bankAccount' && (
+            <form onSubmit={handleSubmitBank(handleSubmitEdit)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="bank_name">Banco *</Label>
+                  <Input 
+                    {...registerBank("bank_name", { required: true })} 
+                    defaultValue={editingItem.bank_name}
+                    placeholder="Banco do Brasil" 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="bank_code">Código do Banco</Label>
+                  <Input 
+                    {...registerBank("bank_code")} 
+                    defaultValue={editingItem.bank_code}
+                    placeholder="001" 
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="agency">Agência</Label>
+                  <Input 
+                    {...registerBank("agency")} 
+                    defaultValue={editingItem.agency}
+                    placeholder="1234-5" 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="account_number">Conta *</Label>
+                  <Input 
+                    {...registerBank("account_number", { required: true })} 
+                    defaultValue={editingItem.account_number}
+                    placeholder="12345-6" 
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="account_type">Tipo *</Label>
+                  <Select 
+                    onValueChange={(value) => setBankValue("account_type", value)}
+                    defaultValue={editingItem.account_type}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="corrente">Conta Corrente</SelectItem>
+                      <SelectItem value="poupanca">Poupança</SelectItem>
+                      <SelectItem value="investimento">Investimento</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="initial_balance">Saldo Atual</Label>
+                  <Input 
+                    {...registerBank("initial_balance", { valueAsNumber: true })} 
+                    defaultValue={editingItem.current_balance}
+                    type="number" 
+                    step="0.01" 
+                    placeholder="0,00" 
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={updateBankAccountMutation.isPending}>
+                  {updateBankAccountMutation.isPending ? "Salvando..." : "Salvar"}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
