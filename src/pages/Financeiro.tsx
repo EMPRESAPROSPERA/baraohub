@@ -15,6 +15,9 @@ import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3 } from "lucide-react";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
+import { DashboardGerencial } from "@/components/financeiro/DashboardGerencial";
+import { ConfiguracoesFinanceiras } from "@/components/financeiro/ConfiguracoesFinanceiras";
+import { PlanejamentoFinanceiro } from "@/components/financeiro/PlanejamentoFinanceiro";
 
 interface CashEntryForm {
   type: "in" | "out";
@@ -556,8 +559,16 @@ const Financeiro = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="fluxo-caixa" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-7">
+      <Tabs defaultValue="dashboard" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="dashboard">
+            <BarChart3 className="h-4 w-4 mr-2" />
+            Dashboard
+          </TabsTrigger>
+          <TabsTrigger value="planejamento">
+            <Target className="h-4 w-4 mr-2" />
+            Planejamento
+          </TabsTrigger>
           <TabsTrigger value="fluxo-caixa">
             <DollarSign className="h-4 w-4 mr-2" />
             Fluxo de Caixa
@@ -566,27 +577,25 @@ const Financeiro = () => {
             <FileText className="h-4 w-4 mr-2" />
             Contas
           </TabsTrigger>
-          <TabsTrigger value="bancos">
-            <CreditCard className="h-4 w-4 mr-2" />
-            Bancos
-          </TabsTrigger>
-          <TabsTrigger value="dre">
-            <BarChart3 className="h-4 w-4 mr-2" />
-            DRE
-          </TabsTrigger>
-          <TabsTrigger value="plano-contas">
-            <Users className="h-4 w-4 mr-2" />
-            Plano de Contas
-          </TabsTrigger>
-          <TabsTrigger value="centros-custo">
+          <TabsTrigger value="configuracoes">
             <Building2 className="h-4 w-4 mr-2" />
-            Centros de Custo
-          </TabsTrigger>
-          <TabsTrigger value="metas">
-            <Target className="h-4 w-4 mr-2" />
-            Metas
+            Configurações
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="dashboard" className="space-y-4">
+          <DashboardGerencial 
+            companyId={effectiveCompanyId || ''} 
+            companyName={currentCompany?.name}
+          />
+        </TabsContent>
+
+        <TabsContent value="planejamento" className="space-y-4">
+          <PlanejamentoFinanceiro 
+            companyId={effectiveCompanyId || ''} 
+            companyName={currentCompany?.name}
+          />
+        </TabsContent>
 
         <TabsContent value="fluxo-caixa" className="space-y-4">
           {cashEntries.length === 0 ? (
@@ -924,46 +933,11 @@ const Financeiro = () => {
           </div>
         </TabsContent>
 
-        <TabsContent value="metas" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Target className="h-5 w-5" />
-                Metas Financeiras - {currentCompany?.name}
-              </CardTitle>
-              <CardDescription>
-                Acompanhe o desempenho em relação às metas estabelecidas
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12">
-                <Target className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Sistema de Metas</h3>
-                <p className="text-muted-foreground mb-6">
-                  Defina metas de receitas, controle de despesas e objetivos de crescimento para {currentCompany?.name || 'sua empresa'}
-                </p>
-                <div className="grid md:grid-cols-3 gap-4 mt-8">
-                  <Card className="p-4">
-                    <h4 className="font-medium mb-2">Meta de Receita</h4>
-                    <p className="text-2xl font-bold text-green-600">{formatCurrency(totals.receitas)}</p>
-                    <p className="text-sm text-muted-foreground">Realizado este período</p>
-                  </Card>
-                  <Card className="p-4">
-                    <h4 className="font-medium mb-2">Controle de Gastos</h4>
-                    <p className="text-2xl font-bold text-red-600">{formatCurrency(totals.despesas)}</p>
-                    <p className="text-sm text-muted-foreground">Total de despesas</p>
-                  </Card>
-                  <Card className="p-4">
-                    <h4 className="font-medium mb-2">Resultado</h4>
-                    <p className={`text-2xl font-bold ${totals.saldo >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      {formatCurrency(totals.saldo)}
-                    </p>
-                    <p className="text-sm text-muted-foreground">Lucro/Prejuízo atual</p>
-                  </Card>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+        <TabsContent value="configuracoes" className="space-y-4">
+          <ConfiguracoesFinanceiras 
+            companyId={effectiveCompanyId || ''} 
+            companyName={currentCompany?.name}
+          />
         </TabsContent>
       </Tabs>
     </div>
