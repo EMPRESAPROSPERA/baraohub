@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, Area, AreaChart } from 'recharts';
 import { Brain, TrendingUp, TrendingDown, Target, FileText, Download, Calendar, Zap } from "lucide-react";
+import { AssistenteFinanceiro } from './AssistenteFinanceiro';
 
 interface PlanejamentoFinanceiroProps {
   companyId: string;
@@ -407,6 +408,11 @@ export const PlanejamentoFinanceiro = ({ companyId, companyName }: PlanejamentoF
         </TabsContent>
 
         <TabsContent value="cenarios" className="space-y-4">
+          <AssistenteFinanceiro 
+            companyId={companyId} 
+            companyName={companyName} 
+          />
+          
           <Card className="border-purple-200">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -414,7 +420,7 @@ export const PlanejamentoFinanceiro = ({ companyId, companyName }: PlanejamentoF
                 Cenários Inteligentes - Powered by IA
               </CardTitle>
               <CardDescription>
-                Área preparada para integração com modelos de machine learning e análise preditiva
+                Análises automáticas baseadas nos dados reais da empresa
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
