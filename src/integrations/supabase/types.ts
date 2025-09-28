@@ -652,6 +652,63 @@ export type Database = {
           },
         ]
       }
+      commercial_leads: {
+        Row: {
+          company_id: string
+          created_at: string
+          document: string | null
+          email: string | null
+          id: string
+          last_contact_at: string | null
+          lead_type: string | null
+          name: string | null
+          notes: string | null
+          owner_id: string | null
+          phone: string
+          priority: string | null
+          source: string | null
+          stage: string | null
+          updated_at: string
+          value: number | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          document?: string | null
+          email?: string | null
+          id?: string
+          last_contact_at?: string | null
+          lead_type?: string | null
+          name?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          phone: string
+          priority?: string | null
+          source?: string | null
+          stage?: string | null
+          updated_at?: string
+          value?: number | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          document?: string | null
+          email?: string | null
+          id?: string
+          last_contact_at?: string | null
+          lead_type?: string | null
+          name?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string
+          priority?: string | null
+          source?: string | null
+          stage?: string | null
+          updated_at?: string
+          value?: number | null
+        }
+        Relationships: []
+      }
       commissions: {
         Row: {
           amount: number
@@ -716,6 +773,62 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      conversations: {
+        Row: {
+          assigned_to: string | null
+          channel: string | null
+          closed_at: string | null
+          company_id: string
+          created_at: string
+          first_response_at: string | null
+          id: string
+          instance_id: string | null
+          last_message_at: string | null
+          lead_id: string
+          opened_at: string
+          status: string | null
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          channel?: string | null
+          closed_at?: string | null
+          company_id: string
+          created_at?: string
+          first_response_at?: string | null
+          id?: string
+          instance_id?: string | null
+          last_message_at?: string | null
+          lead_id: string
+          opened_at?: string
+          status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          channel?: string | null
+          closed_at?: string | null
+          company_id?: string
+          created_at?: string
+          first_response_at?: string | null
+          id?: string
+          instance_id?: string | null
+          last_message_at?: string | null
+          lead_id?: string
+          opened_at?: string
+          status?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_leads"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cost_centers: {
         Row: {
@@ -1574,6 +1687,53 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          author_id: string | null
+          author_role: string | null
+          content: string
+          conversation_id: string
+          created_at: string
+          direction: string
+          id: string
+          message_type: string | null
+          metadata: Json | null
+          read_at: string | null
+        }
+        Insert: {
+          author_id?: string | null
+          author_role?: string | null
+          content: string
+          conversation_id: string
+          created_at?: string
+          direction: string
+          id?: string
+          message_type?: string | null
+          metadata?: Json | null
+          read_at?: string | null
+        }
+        Update: {
+          author_id?: string | null
+          author_role?: string | null
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          direction?: string
+          id?: string
+          message_type?: string | null
+          metadata?: Json | null
+          read_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       module_permissions: {
         Row: {
           can_create: boolean
@@ -2226,6 +2386,39 @@ export type Database = {
           },
         ]
       }
+      sales_funnels: {
+        Row: {
+          company_id: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          stages: Json
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          stages?: Json
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          stages?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       stock_movements: {
         Row: {
           created_at: string
@@ -2412,6 +2605,42 @@ export type Database = {
           },
         ]
       }
+      whatsapp_instances: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          instance_key: string
+          instance_name: string
+          is_active: boolean | null
+          status: string | null
+          updated_at: string
+          webhook_url: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          instance_key: string
+          instance_name: string
+          is_active?: boolean | null
+          status?: string | null
+          updated_at?: string
+          webhook_url?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          instance_key?: string
+          instance_name?: string
+          is_active?: boolean | null
+          status?: string | null
+          updated_at?: string
+          webhook_url?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       company_access_audit: {
@@ -2429,6 +2658,18 @@ export type Database = {
           user_id: string | null
           user_name: string | null
           user_role: Database["public"]["Enums"]["user_role"] | null
+        }
+        Relationships: []
+      }
+      vw_commercial_kpis: {
+        Row: {
+          active_conversations: number | null
+          avg_response_time_minutes: number | null
+          company_id: string | null
+          messages_today: number | null
+          revenue_today: number | null
+          unanswered_chats: number | null
+          won_leads_today: number | null
         }
         Relationships: []
       }
