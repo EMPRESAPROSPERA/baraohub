@@ -7,12 +7,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Settings, ArrowLeft, Plus, Edit, Trash2, Webhook, MessageSquare, Image, Mic, Save } from 'lucide-react';
+import { Settings, ArrowLeft, Plus, Edit, Trash2, Webhook, MessageSquare, Image, Mic, Save, AlertCircle } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useNavigate } from 'react-router-dom';
+import { z } from 'zod';
 
 interface Funnel {
   id: string;
@@ -32,9 +33,23 @@ interface FunnelStage {
   conversion_triggers: string[];
 }
 
+// Schema de validação usando Zod
+const funnelFormSchema = z.object({
+  name: z.string().trim().min(1, "Nome do funil é obrigatório").max(100, "Nome deve ter no máximo 100 caracteres"),
+  description: z.string().max(500, "Descrição deve ter no máximo 500 caracteres").optional(),
+  n8n_webhook_url: z.string().url("URL deve ser válida").optional().or(z.literal("")),
+  stages: z.array(z.object({
+    name: z.string().trim().min(1, "Nome da etapa é obrigatório"),
+    order: z.number(),
+    color: z.string().regex(/^#[0-9A-F]{6}$/i, "Cor deve ser um hexadecimal válido"),
+    conversion_triggers: z.array(z.string())
+  })).min(1, "Deve ter pelo menos uma etapa")
+});
+
 const FunnelManager: React.FC = () => {
   const [editingFunnel, setEditingFunnel] = useState<Funnel | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [funnelForm, setFunnelForm] = useState({
     name: '',
     description: '',
@@ -85,9 +100,20 @@ const FunnelManager: React.FC = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['funnels'] });
-      toast({ title: "Funil criado com sucesso!" });
+      toast({ 
+        title: "Sucesso!", 
+        description: "Funil criado com sucesso!",
+        variant: "default"
+      });
       setIsCreating(false);
       resetForm();
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Erro ao criar funil", 
+        description: error.message || "Ocorreu um erro inesperado. Tente novamente.",
+        variant: "destructive"
+      });
     }
   });
 
@@ -108,9 +134,20 @@ const FunnelManager: React.FC = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['funnels'] });
-      toast({ title: "Funil atualizado com sucesso!" });
+      toast({ 
+        title: "Sucesso!", 
+        description: "Funil atualizado com sucesso!",
+        variant: "default"
+      });
       setEditingFunnel(null);
       resetForm();
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Erro ao atualizar funil", 
+        description: error.message || "Ocorreu um erro inesperado. Tente novamente.",
+        variant: "destructive"
+      });
     }
   });
 
@@ -125,7 +162,18 @@ const FunnelManager: React.FC = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['funnels'] });
-      toast({ title: "Funil excluído com sucesso!" });
+      toast({ 
+        title: "Sucesso!", 
+        description: "Funil excluído com sucesso!",
+        variant: "default"
+      });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Erro ao excluir funil", 
+        description: error.message || "Ocorreu um erro inesperado. Tente novamente.",
+        variant: "destructive"
+      });
     }
   });
 
@@ -141,10 +189,12 @@ const FunnelManager: React.FC = () => {
         { name: 'Fechado', order: 4, color: '#10b981', conversion_triggers: [] }
       ]
     });
+    setValidationErrors({});
   };
 
   const handleEdit = (funnel: any) => {
     setEditingFunnel(funnel);
+    setValidationErrors({});
     setFunnelForm({
       name: funnel.name,
       description: funnel.description || '',
@@ -153,8 +203,35 @@ const FunnelManager: React.FC = () => {
     });
   };
 
+  const validateForm = () => {
+    try {
+      funnelFormSchema.parse(funnelForm);
+      setValidationErrors({});
+      return true;
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        const errors: Record<string, string> = {};
+        error.errors.forEach((err) => {
+          const path = err.path.join('.');
+          errors[path] = err.message;
+        });
+        setValidationErrors(errors);
+      }
+      return false;
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!validateForm()) {
+      toast({ 
+        title: "Erro de validação", 
+        description: "Verifique os campos obrigatórios e tente novamente.",
+        variant: "destructive"
+      });
+      return;
+    }
     
     if (editingFunnel) {
       updateFunnelMutation.mutate({ id: editingFunnel.id, ...funnelForm });
@@ -174,23 +251,58 @@ const FunnelManager: React.FC = () => {
       ...prev,
       stages: [...prev.stages, newStage]
     }));
+    // Limpar erros ao adicionar nova etapa
+    setValidationErrors(prev => ({
+      ...prev,
+      stages: ''
+    }));
   };
 
   const updateStage = (index: number, field: string, value: any) => {
     setFunnelForm(prev => ({
       ...prev,
-      stages: prev.stages.map((stage, i) => 
-        i === index ? { ...stage, [field]: value } : stage
-      )
+      stages: prev.stages.map((stage, i) => {
+        if (i === index) {
+          const updatedStage = { ...stage, [field]: value };
+          // Se mudou o nome, atualizar a ordem também
+          if (field === 'name') {
+            updatedStage.order = i + 1;
+          }
+          return updatedStage;
+        }
+        return stage;
+      })
     }));
+    
+    // Limpar erros específicos do campo alterado
+    const errorKey = `stages.${index}.${field}`;
+    if (validationErrors[errorKey]) {
+      setValidationErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[errorKey];
+        return newErrors;
+      });
+    }
   };
 
   const removeStage = (index: number) => {
     if (funnelForm.stages.length > 1) {
       setFunnelForm(prev => ({
         ...prev,
-        stages: prev.stages.filter((_, i) => i !== index)
+        stages: prev.stages.filter((_, i) => i !== index).map((stage, i) => ({
+          ...stage,
+          order: i + 1 // Reordenar após remoção
+        }))
       }));
+      
+      // Limpar erros relacionados às etapas removidas
+      const newErrors = { ...validationErrors };
+      Object.keys(newErrors).forEach(key => {
+        if (key.startsWith(`stages.${index}`)) {
+          delete newErrors[key];
+        }
+      });
+      setValidationErrors(newErrors);
     }
   };
 
@@ -318,14 +430,21 @@ const FunnelManager: React.FC = () => {
             {/* Informações Básicas */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="name">Nome do Funil</Label>
+                <Label htmlFor="name">Nome do Funil *</Label>
                 <Input
                   id="name"
                   value={funnelForm.name}
                   onChange={(e) => setFunnelForm(prev => ({ ...prev, name: e.target.value }))}
                   placeholder="Ex: Funil de Vendas Principal"
                   required
+                  className={validationErrors.name ? "border-red-500" : ""}
                 />
+                {validationErrors.name && (
+                  <p className="text-sm text-red-500 mt-1 flex items-center gap-1">
+                    <AlertCircle className="h-4 w-4" />
+                    {validationErrors.name}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="n8n_webhook">URL Webhook N8N (Opcional)</Label>
@@ -334,7 +453,14 @@ const FunnelManager: React.FC = () => {
                   value={funnelForm.n8n_webhook_url}
                   onChange={(e) => setFunnelForm(prev => ({ ...prev, n8n_webhook_url: e.target.value }))}
                   placeholder="https://n8n.exemplo.com/webhook/..."
+                  className={validationErrors.n8n_webhook_url ? "border-red-500" : ""}
                 />
+                {validationErrors.n8n_webhook_url && (
+                  <p className="text-sm text-red-500 mt-1 flex items-center gap-1">
+                    <AlertCircle className="h-4 w-4" />
+                    {validationErrors.n8n_webhook_url}
+                  </p>
+                )}
               </div>
             </div>
             
@@ -346,30 +472,52 @@ const FunnelManager: React.FC = () => {
                 onChange={(e) => setFunnelForm(prev => ({ ...prev, description: e.target.value }))}
                 placeholder="Descreva o objetivo deste funil..."
                 rows={3}
+                className={validationErrors.description ? "border-red-500" : ""}
               />
+              {validationErrors.description && (
+                <p className="text-sm text-red-500 mt-1 flex items-center gap-1">
+                  <AlertCircle className="h-4 w-4" />
+                  {validationErrors.description}
+                </p>
+              )}
             </div>
 
             {/* Configuração das Etapas */}
             <div>
               <div className="flex items-center justify-between mb-4">
-                <Label className="text-lg">Etapas do Funil</Label>
+                <Label className="text-lg">Etapas do Funil *</Label>
                 <Button type="button" onClick={addStage} variant="outline" size="sm">
                   <Plus className="h-4 w-4 mr-2" />
                   Adicionar Etapa
                 </Button>
               </div>
               
+              {validationErrors.stages && (
+                <p className="text-sm text-red-500 mb-4 flex items-center gap-1">
+                  <AlertCircle className="h-4 w-4" />
+                  {validationErrors.stages}
+                </p>
+              )}
+              
               <div className="space-y-4">
                 {funnelForm.stages.map((stage, index) => (
                   <Card key={index} className="p-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div>
-                        <Label>Nome da Etapa</Label>
+                        <Label>Nome da Etapa *</Label>
                         <Input
                           value={stage.name}
                           onChange={(e) => updateStage(index, 'name', e.target.value)}
                           placeholder="Ex: Lead Qualificado"
+                          className={validationErrors[`stages.${index}.name`] ? "border-red-500" : ""}
+                          required
                         />
+                        {validationErrors[`stages.${index}.name`] && (
+                          <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                            <AlertCircle className="h-3 w-3" />
+                            {validationErrors[`stages.${index}.name`]}
+                          </p>
+                        )}
                       </div>
                       <div>
                         <Label>Cor</Label>
@@ -377,7 +525,14 @@ const FunnelManager: React.FC = () => {
                           type="color"
                           value={stage.color}
                           onChange={(e) => updateStage(index, 'color', e.target.value)}
+                          className={validationErrors[`stages.${index}.color`] ? "border-red-500" : ""}
                         />
+                        {validationErrors[`stages.${index}.color`] && (
+                          <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                            <AlertCircle className="h-3 w-3" />
+                            {validationErrors[`stages.${index}.color`]}
+                          </p>
+                        )}
                       </div>
                       <div className="flex items-end">
                         <Button
