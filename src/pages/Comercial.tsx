@@ -1319,7 +1319,7 @@ const Comercial = () => {
                     </div>
                   </div>
                 </CardContent>
-              </Card>
+               </Card>
               ))
             )}
           </div>
