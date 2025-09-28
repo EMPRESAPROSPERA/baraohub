@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, Users, Building2, Target, Settings } from "lucide-react";
+import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard } from "lucide-react";
 
 interface ConfiguracoesFinanceirasProps {
   companyId: string;
@@ -44,6 +44,13 @@ interface MonthlyTargetForm {
   leads_target?: number;
 }
 
+interface PaymentMethodForm {
+  code: string;
+  name: string;
+  description?: string;
+  requires_bank_account: boolean;
+}
+
 export const ConfiguracoesFinanceiras = ({ companyId, companyName }: ConfiguracoesFinanceirasProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -53,6 +60,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
   const { register: registerAccount, handleSubmit: handleSubmitAccount, reset: resetAccount, setValue: setAccountValue } = useForm<ChartAccountForm>();
   const { register: registerCenter, handleSubmit: handleSubmitCenter, reset: resetCenter } = useForm<CostCenterForm>();
   const { register: registerTarget, handleSubmit: handleSubmitTarget, reset: resetTarget, setValue: setTargetValue } = useForm<MonthlyTargetForm>();
+  const { register: registerPayment, handleSubmit: handleSubmitPayment, reset: resetPayment, setValue: setPaymentValue } = useForm<PaymentMethodForm>();
 
   // Queries
   const { data: chartOfAccounts = [] } = useQuery({
@@ -92,6 +100,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
         .eq('company_id', companyId)
         .order('year', { ascending: false })
         .order('month');
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!companyId
+  });
+
+  const { data: paymentMethods = [] } = useQuery({
+    queryKey: ['payment-methods', companyId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('payment_methods')
+        .select('*')
+        .eq('company_id', companyId)
+        .order('name');
       if (error) throw error;
       return data;
     },
@@ -150,6 +172,80 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     }
   });
 
+  const createPaymentMethodMutation = useMutation({
+    mutationFn: async (data: PaymentMethodForm) => {
+      const { error } = await supabase
+        .from('payment_methods')
+        .insert([{ ...data, company_id: companyId }]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Forma de pagamento criada com sucesso!" });
+      resetPayment();
+      queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro ao criar forma de pagamento", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Mutations para edição
+  const updateAccountMutation = useMutation({
+    mutationFn: async ({ id, ...data }: ChartAccountForm & { id: string }) => {
+      const { error } = await supabase
+        .from('chart_of_accounts')
+        .update(data)
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Conta atualizada com sucesso!" });
+      queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
+    }
+  });
+
+  const deleteAccountMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('chart_of_accounts')
+        .update({ is_active: false })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Conta desativada com sucesso!" });
+      queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
+    }
+  });
+
+  const deleteCostCenterMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('cost_centers')
+        .update({ is_active: false })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Centro de custo desativado com sucesso!" });
+      queryClient.invalidateQueries({ queryKey: ['cost-centers'] });
+    }
+  });
+
+  const deletePaymentMethodMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('payment_methods')
+        .update({ is_active: false })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Forma de pagamento desativada com sucesso!" });
+      queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
+    }
+  });
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
   };
@@ -174,7 +270,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
       </div>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="plano-contas">
             <Users className="h-4 w-4 mr-2" />
             Plano de Contas
@@ -182,6 +278,10 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
           <TabsTrigger value="centros-custo">
             <Building2 className="h-4 w-4 mr-2" />
             Centros de Custo
+          </TabsTrigger>
+          <TabsTrigger value="pagamentos">
+            <CreditCard className="h-4 w-4 mr-2" />
+            Formas de Pagamento
           </TabsTrigger>
           <TabsTrigger value="metas">
             <Target className="h-4 w-4 mr-2" />
@@ -257,25 +357,34 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
             {chartOfAccounts.map((account) => (
               <Card key={account.id}>
                 <CardContent className="pt-4">
-                  <div className="flex justify-between items-start">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline">{account.code}</Badge>
-                        <h4 className="font-semibold">{account.name}</h4>
+                    <div className="flex justify-between items-start">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">{account.code}</Badge>
+                          <h4 className="font-semibold">{account.name}</h4>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {account.category} {account.subcategory && `- ${account.subcategory}`}
+                        </p>
+                        {account.description && (
+                          <p className="text-sm text-muted-foreground">{account.description}</p>
+                        )}
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        {account.category} {account.subcategory && `- ${account.subcategory}`}
-                      </p>
-                      {account.description && (
-                        <p className="text-sm text-muted-foreground">{account.description}</p>
-                      )}
+                      <div className="flex items-center gap-2">
+                        <Badge variant={account.account_type === 'receita' ? 'default' : 'secondary'}>
+                          {account.account_type === 'receita' ? '💰 Receita' : 
+                           account.account_type === 'despesa' ? '💸 Despesa' : 
+                           account.account_type === 'ativo' ? '🏠 Ativo' : '💳 Passivo'}
+                        </Badge>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => deleteAccountMutation.mutate(account.id)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
-                    <Badge variant={account.account_type === 'receita' ? 'default' : 'secondary'}>
-                      {account.account_type === 'receita' ? '💰 Receita' : 
-                       account.account_type === 'despesa' ? '💸 Despesa' : 
-                       account.account_type === 'ativo' ? '🏠 Ativo' : '💳 Passivo'}
-                    </Badge>
-                  </div>
                 </CardContent>
               </Card>
             ))}
@@ -326,12 +435,101 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
             {costCenters.map((center) => (
               <Card key={center.id}>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Building2 className="h-5 w-5" />
-                    {center.code} - {center.name}
+                  <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Building2 className="h-5 w-5" />
+                      {center.code} - {center.name}
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => deleteCostCenterMutation.mutate(center.id)}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
                   </CardTitle>
                   {center.description && (
                     <CardDescription>{center.description}</CardDescription>
+                  )}
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="pagamentos" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Formas de Pagamento</h3>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Nova Forma
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Nova Forma de Pagamento</DialogTitle>
+                  <DialogDescription>Adicione uma nova forma de pagamento</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmitPayment((data) => createPaymentMethodMutation.mutate(data))} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="code">Código *</Label>
+                      <Input {...registerPayment("code", { required: true })} placeholder="PIX" />
+                    </div>
+                    <div>
+                      <Label htmlFor="name">Nome *</Label>
+                      <Input {...registerPayment("name", { required: true })} placeholder="PIX" />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="description">Descrição</Label>
+                    <Textarea {...registerPayment("description")} placeholder="Descrição da forma de pagamento" />
+                  </div>
+                  <div>
+                    <Label className="flex items-center gap-2">
+                      <input 
+                        {...registerPayment("requires_bank_account")} 
+                        type="checkbox" 
+                      />
+                      Requer conta bancária
+                    </Label>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button type="submit" disabled={createPaymentMethodMutation.isPending}>
+                      {createPaymentMethodMutation.isPending ? "Salvando..." : "Salvar"}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {paymentMethods.map((method) => (
+              <Card key={method.id}>
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <CreditCard className="h-5 w-5" />
+                      {method.code} - {method.name}
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => deletePaymentMethodMutation.mutate(method.id)}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </CardTitle>
+                  {method.description && (
+                    <CardDescription>{method.description}</CardDescription>
+                  )}
+                  {method.requires_bank_account && (
+                    <CardDescription className="text-orange-600">
+                      Requer conta bancária
+                    </CardDescription>
                   )}
                 </CardHeader>
               </Card>
