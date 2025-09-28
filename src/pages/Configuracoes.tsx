@@ -35,6 +35,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import MetaAdsIntegration from "@/components/integrations/MetaAdsIntegration";
 import GoogleAdsIntegration from "@/components/integrations/GoogleAdsIntegration";
+import SecurityAuditDashboard from "@/components/admin/SecurityAuditDashboard";
+import CompanyUserManager from "@/components/admin/CompanyUserManager";
 
 interface CompanySettings {
   name: string;
@@ -1285,6 +1287,14 @@ const Configuracoes = () => {
             </Card>
           </TabsContent>
         )}
+
+        <TabsContent value="auditoria" className="space-y-6">
+          <SecurityAuditDashboard />
+        </TabsContent>
+
+        <TabsContent value="empresa" className="space-y-6">
+          <CompanyUserManager />
+        </TabsContent>
       </Tabs>
     </div>
   );
