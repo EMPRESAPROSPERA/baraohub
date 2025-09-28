@@ -27,8 +27,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCompany, CompanyProvider } from '@/contexts/CompanyContext';
 import FunnelManager from '@/components/comercial/FunnelManager';
 
-const ConfiguracoesComercialContent: React.FC = () => {
-
 interface WebhookConfig {
   id?: string;
   name: string;
@@ -47,7 +45,7 @@ interface CRMSettings {
   webhook_on_stage_change: boolean;
 }
 
-const ConfiguracoesComercial: React.FC = () => {
+const ConfiguracoesComercialContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState('crm');
   const [webhookForm, setWebhookForm] = useState<WebhookConfig>({
     name: '',
