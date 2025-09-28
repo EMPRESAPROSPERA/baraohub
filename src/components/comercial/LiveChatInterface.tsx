@@ -22,6 +22,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { useCompany } from '@/contexts/CompanyContext';
+import { useRealtimeConversations } from '@/hooks/useRealtimeConversations';
 import LeadTransferModal from './LeadTransferModal';
 
 interface Message {
@@ -53,85 +54,64 @@ const LiveChatInterface: React.FC = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Buscar conversas
-  const { data: conversations = [] } = useQuery({
-    queryKey: ['conversations'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('conversations')
-        .select(`
-          *,
-          commercial_leads (name, phone)
-        `)
-        .eq('status', 'open')
-        .order('last_message_at', { ascending: false });
-      
-      if (error) throw error;
-      return data;
-    }
-  });
+  // Usar hook de realtime
+  const { 
+    conversations, 
+    isLoading: conversationsLoading,
+    isConnected,
+    useConversationMessages
+  } = useRealtimeConversations();
 
   // Buscar mensagens da conversa selecionada
-  const { data: messages = [] } = useQuery({
-    queryKey: ['messages', selectedConversation],
-    queryFn: async () => {
-      if (!selectedConversation) return [];
-      
-      const { data, error } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('conversation_id', selectedConversation)
-        .order('created_at', { ascending: true });
-      
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!selectedConversation
-  });
+  const { data: messages = [], isLoading: messagesLoading } = useConversationMessages(selectedConversation);
 
   // Mutação para enviar mensagem
   const sendMessageMutation = useMutation({
     mutationFn: async (messageData: { conversation_id: string; content: string }) => {
-      // Primeiro enviar para n8n webhook
-      const n8nResponse = await fetch('/api/n8n-webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          conversation_id: messageData.conversation_id,
-          message: messageData.content,
-          direction: 'out'
-        })
-      });
-
-      if (!n8nResponse.ok) {
-        throw new Error('Erro ao enviar mensagem');
+      // Buscar dados da conversa para envio
+      const conversation = conversations.find(c => c.id === messageData.conversation_id);
+      if (!conversation?.commercial_leads?.phone) {
+        throw new Error('Telefone do lead não encontrado');
       }
 
-      // Depois gravar no banco
-      const { data, error } = await supabase
+      // Primeiro gravar no banco
+      const { data: message, error } = await supabase
         .from('messages')
         .insert({
           conversation_id: messageData.conversation_id,
           direction: 'out',
           content: messageData.content,
           author_role: 'agent'
-        });
+        })
+        .select()
+        .single();
 
       if (error) throw error;
-      return data;
+
+      // Depois enviar via Evolution API
+      const { data: response, error: sendError } = await supabase.functions.invoke('evolution-send-message', {
+        body: {
+          conversation_id: messageData.conversation_id,
+          phone: conversation.commercial_leads.phone,
+          message: messageData.content,
+          lead_name: conversation.commercial_leads.name
+        }
+      });
+
+      if (sendError) throw sendError;
+      return { message, response };
     },
     onSuccess: () => {
       setNewMessage('');
-      queryClient.invalidateQueries({ queryKey: ['messages', selectedConversation] });
       toast({
         title: "Mensagem enviada",
         description: "Sua mensagem foi enviada com sucesso."
       });
     },
-    onError: () => {
+    onError: (error) => {
       toast({
         title: "Erro",
-        description: "Erro ao enviar mensagem.",
+        description: error.message || "Erro ao enviar mensagem.",
         variant: "destructive"
       });
     }
@@ -141,25 +121,6 @@ const LiveChatInterface: React.FC = () => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
-
-  // Configurar realtime para novas mensagens
-  useEffect(() => {
-    const channel = supabase
-      .channel('messages-changes')
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'messages'
-      }, () => {
-        queryClient.invalidateQueries({ queryKey: ['messages'] });
-        queryClient.invalidateQueries({ queryKey: ['conversations'] });
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [queryClient]);
 
   const handleSendMessage = () => {
     if (!newMessage.trim() || !selectedConversation) return;
@@ -188,6 +149,11 @@ const LiveChatInterface: React.FC = () => {
             <Badge variant="outline">Fila 0</Badge>
             <Badge variant="outline">CRM 0</Badge>
             <Badge variant="outline">Pós 0</Badge>
+            {!isConnected && (
+              <Badge variant="destructive" className="text-xs">
+                Offline
+              </Badge>
+            )}
           </div>
           <div className="relative">
             <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />

@@ -15,6 +15,7 @@ import LiveChatInterface from '@/components/comercial/LiveChatInterface';
 import CRMKanban from '@/components/comercial/CRMKanban';
 import CommercialIndicators from '@/components/comercial/CommercialIndicators';
 import QuotationModule from '@/components/comercial/QuotationModule';
+import BulkSendInterface from '@/components/comercial/BulkSendInterface';
 import { CompanyProvider } from '@/contexts/CompanyContext';
 
 const ComercialNew: React.FC = () => {
@@ -77,19 +78,8 @@ const ComercialNew: React.FC = () => {
               <QuotationModule />
             </TabsContent>
 
-            <TabsContent value="bulk-send" className="h-full m-0 p-6">
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center">
-                  <Send className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold mb-2">Disparo em Massa</h3>
-                  <p className="text-muted-foreground mb-6">
-                    Funcionalidade em desenvolvimento. Em breve você poderá enviar mensagens em massa para seus leads.
-                  </p>
-                  <Button disabled>
-                    Em Breve
-                  </Button>
-                </div>
-              </div>
+            <TabsContent value="bulk-send" className="h-full m-0">
+              <BulkSendInterface />
             </TabsContent>
 
             <TabsContent value="live-chat" className="h-full m-0">

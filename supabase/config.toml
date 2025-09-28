@@ -33,3 +33,12 @@ verify_jwt = false
 
 [functions.marketing-tracker]
 verify_jwt = false
+
+[functions.n8n-message-webhook]
+verify_jwt = false
+
+[functions.bulk-send-messages]
+verify_jwt = true
+
+[functions.evolution-send-message]
+verify_jwt = true
