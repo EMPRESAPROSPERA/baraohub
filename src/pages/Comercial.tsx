@@ -1071,12 +1071,12 @@ const Comercial = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="leads" className="space-y-4">
+      <Tabs defaultValue="customers" className="space-y-4">
         <TabsList>
+          <TabsTrigger value="customers">Clientes</TabsTrigger>
           <TabsTrigger value="leads">Leads</TabsTrigger>
-          <TabsTrigger value="orcamentos">Orçamentos</TabsTrigger>
-          <TabsTrigger value="pedidos">Pedidos</TabsTrigger>
-          <TabsTrigger value="crm">CRM</TabsTrigger>
+          <TabsTrigger value="quotes">Orçamentos</TabsTrigger>
+          <TabsTrigger value="orders">Pedidos</TabsTrigger>
         </TabsList>
 
         <TabsContent value="leads" className="space-y-4">
@@ -1189,31 +1189,25 @@ const Comercial = () => {
                   </div>
                 </CardContent>
               </Card>
-                  </div>
+            ))}
+            
+            {quotes.length === 0 && (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <p className="text-muted-foreground">Nenhum orçamento criado ainda</p>
+                  <p className="text-sm text-muted-foreground">
+                    Clique em "Novo Orçamento" para começar
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </TabsContent>
 
-                  {/* Action buttons */}
-                  <div className="flex gap-2">
-                    {quote.status === "draft" && (
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => {
-                          // Use queryClient instead of setQuotes since we're using react-query
-                          queryClient.invalidateQueries({ queryKey: ['quotes'] });
-                          toast({ title: "Orçamento enviado para aprovação" });
-                        }}
-                      >
-                        Enviar para Aprovação
-                      </Button>
-                    )}
-
-                    {quote.status === "pending_approval" && (
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button size="sm" onClick={() => setSelectedQuoteForApproval(quote)}>
-                            <CheckCircle className="h-4 w-4 mr-2" />
-                            Aprovar
-                          </Button>
+        <TabsContent value="orders" className="space-y-4">
+          <div className="grid gap-4">
+            {orders.map((order) => (
                         </DialogTrigger>
                         <DialogContent>
                           <DialogHeader>
