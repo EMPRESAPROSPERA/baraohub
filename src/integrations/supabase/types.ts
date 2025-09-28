@@ -2476,6 +2476,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      is_financial_manager: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      user_has_role: {
+        Args: { required_roles: string[] }
+        Returns: boolean
+      }
       validate_company_access: {
         Args: {
           target_company_id: string
