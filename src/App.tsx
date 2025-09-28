@@ -25,6 +25,7 @@ import Dashboard from "./pages/Dashboard";
 import Marketing from "./pages/Marketing";
 import Comercial from "./pages/Comercial";
 import ComercialNew from "./pages/ComercialNew";
+import ConfiguracoesComercial from "./pages/ConfiguracoesComercial";
 import Financeiro from "./pages/Financeiro";
 import Estoque from "./pages/Estoque";
 import Producao from "./pages/Producao";
@@ -58,6 +59,7 @@ const App = () => (
             <Route path={ROUTES.MARKETING} element={<ProtectedRoute><Marketing /></ProtectedRoute>} />
             <Route path={ROUTES.COMERCIAL} element={<ProtectedRoute><Comercial /></ProtectedRoute>} />
             <Route path="/comercial-new" element={<ProtectedRoute><ComercialNew /></ProtectedRoute>} />
+            <Route path="/comercial/configuracoes" element={<ProtectedRoute><ConfiguracoesComercial /></ProtectedRoute>} />
             <Route path={ROUTES.FINANCEIRO} element={<ProtectedRoute><Financeiro /></ProtectedRoute>} />
             <Route path={ROUTES.ESTOQUE} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
             <Route path={ROUTES.PRODUCAO} element={<ProtectedRoute><Producao /></ProtectedRoute>} />
