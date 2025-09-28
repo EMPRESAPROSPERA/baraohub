@@ -26,6 +26,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompany, CompanyProvider } from '@/contexts/CompanyContext';
 import FunnelManager from '@/components/comercial/FunnelManager';
+import EvolutionApiIntegration from '@/components/configuracoes/EvolutionApiIntegration';
 
 interface WebhookConfig {
   id?: string;
@@ -383,40 +384,8 @@ const ConfiguracoesComercialContent: React.FC = () => {
 
           {/* Integrações */}
           <TabsContent value="integracao" className="space-y-6">
+            <EvolutionApiIntegration />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Evolution API</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <Label htmlFor="evolution_url">URL da Evolution API</Label>
-                    <Input
-                      id="evolution_url"
-                      placeholder="https://evolution.minhaapi.com"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="evolution_token">Token da API</Label>
-                    <Input
-                      id="evolution_token"
-                      type="password"
-                      placeholder="Seu token da Evolution API"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="evolution_instance">Nome da Instância</Label>
-                    <Input
-                      id="evolution_instance"
-                      placeholder="nome-da-instancia"
-                    />
-                  </div>
-                  <Button className="w-full">
-                    <Save className="h-4 w-4 mr-2" />
-                    Salvar Configuração
-                  </Button>
-                </CardContent>
-              </Card>
 
               <Card>
                 <CardHeader>

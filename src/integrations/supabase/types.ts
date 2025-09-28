@@ -1146,6 +1146,36 @@ export type Database = {
           },
         ]
       }
+      integration_configs: {
+        Row: {
+          company_id: string
+          config_data: Json
+          created_at: string
+          id: string
+          integration_type: string
+          is_active: boolean
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          config_data?: Json
+          created_at?: string
+          id?: string
+          integration_type: string
+          is_active?: boolean
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          config_data?: Json
+          created_at?: string
+          id?: string
+          integration_type?: string
+          is_active?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       interview_answers: {
         Row: {
           answer: string | null
