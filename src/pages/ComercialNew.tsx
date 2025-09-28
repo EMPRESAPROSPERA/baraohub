@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
+import { useNavigate } from 'react-router-dom';
 import { 
   BarChart3, 
   MessageSquare, 
@@ -18,6 +19,7 @@ import { CompanyProvider } from '@/contexts/CompanyContext';
 
 const ComercialNew: React.FC = () => {
   const [activeTab, setActiveTab] = useState('indicators');
+  const navigate = useNavigate();
 
   return (
     <CompanyProvider>
@@ -50,7 +52,11 @@ const ComercialNew: React.FC = () => {
                 </TabsList>
               
               <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => window.location.href = '/comercial/configuracoes'}>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => navigate('/comercial/configuracoes')}
+                >
                   <Settings className="h-4 w-4 mr-2" />
                   Configurações
                 </Button>

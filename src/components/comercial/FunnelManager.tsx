@@ -195,7 +195,11 @@ const FunnelManager: React.FC = () => {
   };
 
   const handleBackClick = () => {
-    navigate('/comercial-new');
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/comercial-new');
+    }
   };
 
   return (
