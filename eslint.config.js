@@ -22,16 +22,33 @@ export default tseslint.config(
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       
       // Type Safety
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": ["error", { 
+        "ignoreRestArgs": true,
+        "fixToUnknown": true 
+      }],
       "@typescript-eslint/no-unused-vars": ["error", { 
         "argsIgnorePattern": "^_",
         "varsIgnorePattern": "^_" 
       }],
+      "@typescript-eslint/prefer-as-const": "error",
       
-      // Code Quality
+      // Code Quality  
       "no-console": ["warn", { allow: ["warn", "error"] }],
       "prefer-const": "error",
       "no-var": "error",
+      "no-duplicate-imports": "error",
+      
+      // React Best Practices
+      "react-hooks/exhaustive-deps": "warn",
+      
+      // Import Organization
+      "sort-imports": ["error", {
+        "ignoreCase": false,
+        "ignoreDeclarationSort": true,
+        "ignoreMemberSort": false,
+        "memberSyntaxSortOrder": ["none", "all", "multiple", "single"],
+        "allowSeparatedGroups": true
+      }],
     },
   },
 );

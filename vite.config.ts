@@ -14,9 +14,8 @@ export default defineConfig(({ mode }) => ({
     alias: {
       "@": path.resolve(__dirname, "./src"),
       "@ui": path.resolve(__dirname, "./packages/ui"),
-      "@lib": path.resolve(__dirname, "./packages/lib"),
+      "@lib": path.resolve(__dirname, "./packages/lib"),  
       "@db": path.resolve(__dirname, "./packages/db"),
-      "@web": path.resolve(__dirname, "./apps/web"),
     },
   },
 }));

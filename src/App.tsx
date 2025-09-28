@@ -4,12 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-// import { ROUTES } from "@lib/constants";
-
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
   HOME: '/',
-  DASHBOARD: '/dashboard',
+  DASHBOARD: '/dashboard', 
   MARKETING: '/marketing',
   COMERCIAL: '/comercial',
   FINANCEIRO: '/financeiro',
