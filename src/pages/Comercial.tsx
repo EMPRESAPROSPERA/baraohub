@@ -16,6 +16,7 @@ import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Plus, Users, User, FileText, DollarSign, Target, ArrowLeft, Trash2, Edit, CheckCircle, Signature, Search } from "lucide-react";
 import ProductForm from "@/components/ProductForm";
+import { PaymentTermsSelect } from '@/components/comercial/PaymentTermsSelect';
 
 interface CustomerForm {
   name: string;
@@ -911,7 +912,11 @@ const Comercial = () => {
                   </div>
                   <div>
                     <Label htmlFor="payment_terms">Condições de Pagamento</Label>
-                    <Input {...registerQuote("payment_terms")} placeholder="Ex: 30 dias" />
+                    <PaymentTermsSelect
+                      value={watchQuote("payment_terms")}
+                      onValueChange={(value) => setQuoteValue("payment_terms", value)}
+                      placeholder="Selecione as condições de pagamento"
+                    />
                   </div>
                 </div>
 
