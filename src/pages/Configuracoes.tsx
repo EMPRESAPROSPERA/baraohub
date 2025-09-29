@@ -251,8 +251,17 @@ const Configuracoes = () => {
   // Delete user mutation
   const deleteUserMutation = useMutation({
     mutationFn: async (userId: string) => {
-      const { error } = await supabase.auth.admin.deleteUser(userId);
+      const { data, error } = await supabase.functions.invoke('user-management', {
+        body: {
+          action: 'delete_user',
+          userId: userId
+        }
+      });
+
       if (error) throw error;
+      if (data.error) throw new Error(data.error);
+      
+      return data;
     },
     onSuccess: () => {
       toast({

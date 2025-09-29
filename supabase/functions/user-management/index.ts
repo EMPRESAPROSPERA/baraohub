@@ -90,6 +90,18 @@ serve(async (req) => {
         });
       }
 
+      case 'delete_user': {
+        // First delete the auth user (this will cascade delete the profile)
+        const { data, error } = await supabaseClient.auth.admin.deleteUser(userId);
+
+        if (error) throw error;
+
+        console.log(`User ${userId} deleted successfully`);
+        return new Response(JSON.stringify({ success: true, data }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
       default:
         throw new Error('Invalid action');
     }
