@@ -1,0 +1,273 @@
+import { useForm } from "react-hook-form";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+interface EmployeeFormData {
+  name: string;
+  email: string;
+  cpf?: string;
+  phone?: string;
+  birth_date?: string;
+  address?: string;
+  position?: string;
+  department?: string;
+  salary?: number;
+  hire_date?: string;
+  role: string;
+}
+
+interface EmployeeFormProps {
+  employee?: any;
+  onSuccess: () => void;
+  onCancel: () => void;
+}
+
+export const EmployeeForm = ({ employee, onSuccess, onCancel }: EmployeeFormProps) => {
+  const { register, handleSubmit, setValue } = useForm<EmployeeFormData>({
+    defaultValues: employee || {}
+  });
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const saveEmployeeMutation = useMutation({
+    mutationFn: async (data: EmployeeFormData) => {
+      const { data: user } = await supabase.auth.getUser();
+      if (!user.user) throw new Error('Usuário não autenticado');
+      
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user.id)
+        .single();
+
+      if (!profile?.company_id) throw new Error('Perfil não encontrado');
+
+      if (employee) {
+        // Update existing employee
+        const { error } = await supabase
+          .from('profiles')
+          .update({
+            name: data.name,
+            cpf: data.cpf,
+            phone: data.phone,
+            birth_date: data.birth_date,
+            address: data.address,
+            position: data.position,
+            department: data.department,
+            salary: data.salary,
+            hire_date: data.hire_date,
+            role: data.role as any,
+          })
+          .eq('user_id', employee.user_id);
+
+        if (error) throw error;
+      } else {
+        // Create new employee - first create auth user
+        const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+          email: data.email,
+          email_confirm: true,
+          user_metadata: {
+            name: data.name
+          }
+        });
+
+        if (authError) throw authError;
+
+        // Then update the profile
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({
+            name: data.name,
+            cpf: data.cpf,
+            phone: data.phone,
+            birth_date: data.birth_date,
+            address: data.address,
+            position: data.position,
+            department: data.department,
+            salary: data.salary,
+            hire_date: data.hire_date,
+            role: data.role as any,
+            company_id: profile.company_id,
+            status: 'approved' as any
+          })
+          .eq('user_id', authData.user.id);
+
+        if (profileError) throw profileError;
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: employee ? "Funcionário atualizado" : "Funcionário cadastrado",
+        description: "As informações foram salvas com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      onSuccess();
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao salvar funcionário",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const onSubmit = (data: EmployeeFormData) => {
+    saveEmployeeMutation.mutate(data);
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{employee ? 'Editar Funcionário' : 'Cadastrar Novo Funcionário'}</CardTitle>
+        <CardDescription>
+          {employee ? 'Atualize as informações do funcionário' : 'Preencha os dados do novo funcionário'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Nome Completo *</Label>
+              <Input
+                id="name"
+                {...register("name", { required: true })}
+                placeholder="Nome completo do funcionário"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">E-mail *</Label>
+              <Input
+                id="email"
+                type="email"
+                {...register("email", { required: true })}
+                placeholder="email@exemplo.com"
+                disabled={!!employee}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="cpf">CPF</Label>
+              <Input
+                id="cpf"
+                {...register("cpf")}
+                placeholder="000.000.000-00"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phone">Telefone</Label>
+              <Input
+                id="phone"
+                {...register("phone")}
+                placeholder="(00) 00000-0000"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="birth_date">Data de Nascimento</Label>
+              <Input
+                id="birth_date"
+                type="date"
+                {...register("birth_date")}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="hire_date">Data de Admissão</Label>
+              <Input
+                id="hire_date"
+                type="date"
+                {...register("hire_date")}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="position">Cargo</Label>
+              <Input
+                id="position"
+                {...register("position")}
+                placeholder="Ex: Analista de Sistemas"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="department">Departamento</Label>
+              <Input
+                id="department"
+                {...register("department")}
+                placeholder="Ex: Tecnologia"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="salary">Salário</Label>
+              <Input
+                id="salary"
+                type="number"
+                step="0.01"
+                {...register("salary")}
+                placeholder="0.00"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="role">Função no Sistema *</Label>
+              <Select {...register("role", { required: true })} onValueChange={(value) => setValue("role", value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione a função" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="colaborador">Colaborador</SelectItem>
+                  <SelectItem value="gerente_logistica">Gerente de Logística</SelectItem>
+                  <SelectItem value="gerente_producao">Gerente de Produção</SelectItem>
+                  <SelectItem value="gerente_marketing">Gerente de Marketing</SelectItem>
+                  <SelectItem value="gerente_financeiro">Gerente Financeiro</SelectItem>
+                  <SelectItem value="gerente_comercial">Gerente Comercial</SelectItem>
+                  <SelectItem value="gerente_rh">Gerente de RH</SelectItem>
+                  <SelectItem value="gerente_geral">Gerente Geral</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="address">Endereço Completo</Label>
+            <Textarea
+              id="address"
+              {...register("address")}
+              placeholder="Rua, número, bairro, cidade, estado, CEP"
+              rows={3}
+            />
+          </div>
+
+          <div className="flex gap-2 pt-4">
+            <Button
+              type="submit"
+              className="flex-1"
+              disabled={saveEmployeeMutation.isPending}
+            >
+              {saveEmployeeMutation.isPending ? "Salvando..." : employee ? "Atualizar" : "Cadastrar"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              className="flex-1"
+            >
+              Cancelar
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+};

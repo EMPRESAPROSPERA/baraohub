@@ -2249,40 +2249,67 @@ export type Database = {
       }
       profiles: {
         Row: {
+          address: string | null
           approved_at: string | null
           approved_by: string | null
+          birth_date: string | null
           company_id: string | null
+          cpf: string | null
           created_at: string
+          department: string | null
           email: string
+          hire_date: string | null
           id: string
+          is_archived: boolean | null
           name: string
+          phone: string | null
+          position: string | null
           role: Database["public"]["Enums"]["user_role"]
+          salary: number | null
           status: Database["public"]["Enums"]["user_status"]
           updated_at: string
           user_id: string
         }
         Insert: {
+          address?: string | null
           approved_at?: string | null
           approved_by?: string | null
+          birth_date?: string | null
           company_id?: string | null
+          cpf?: string | null
           created_at?: string
+          department?: string | null
           email: string
+          hire_date?: string | null
           id?: string
+          is_archived?: boolean | null
           name: string
+          phone?: string | null
+          position?: string | null
           role: Database["public"]["Enums"]["user_role"]
+          salary?: number | null
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
           user_id: string
         }
         Update: {
+          address?: string | null
           approved_at?: string | null
           approved_by?: string | null
+          birth_date?: string | null
           company_id?: string | null
+          cpf?: string | null
           created_at?: string
+          department?: string | null
           email?: string
+          hire_date?: string | null
           id?: string
+          is_archived?: boolean | null
           name?: string
+          phone?: string | null
+          position?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          salary?: number | null
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
           user_id?: string

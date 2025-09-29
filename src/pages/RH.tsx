@@ -13,12 +13,14 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { UserCheck, Plus, Clock, Users, CheckCircle, AlertCircle, ArrowLeft } from "lucide-react";
+import { UserCheck, Plus, Clock, Users, CheckCircle, AlertCircle, ArrowLeft, Edit, Archive, Trash2 } from "lucide-react";
 import { TalentPool } from "@/components/hr/TalentPool";
 import { InterviewManager } from "@/components/hr/InterviewManager";
 import { SelectionProcess } from "@/components/hr/SelectionProcess";
 import { HRReports } from "@/components/hr/HRReports";
 import { InterviewPipeline } from "@/components/hr/InterviewPipeline";
+import { EmployeeForm } from "@/components/hr/EmployeeForm";
+import { EmployeeDetails } from "@/components/hr/EmployeeDetails";
 
 interface TimeTrackingForm {
   user_id: string;
@@ -58,6 +60,8 @@ const RH = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [viewMode, setViewMode] = useState<'list' | 'form' | 'details'>('list');
+  const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
 
   // Watch form values for calculations
   const checkInTime = watch("check_in_time");
@@ -71,13 +75,71 @@ const RH = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('user_id, name, email, role')
+        .select('*')
         .neq('role', 'admin_grupo');
 
       if (error) throw error;
       return data;
     }
   });
+
+  // Archive/Unarchive employee mutation
+  const archiveEmployeeMutation = useMutation({
+    mutationFn: async ({ userId, isArchived }: { userId: string; isArchived: boolean }) => {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ is_archived: isArchived })
+        .eq('user_id', userId);
+
+      if (error) throw error;
+    },
+    onSuccess: (_, variables) => {
+      toast({
+        title: variables.isArchived ? "Funcionário arquivado" : "Funcionário desarquivado",
+        description: "A operação foi realizada com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao arquivar funcionário",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Delete employee mutation
+  const deleteEmployeeMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase.auth.admin.deleteUser(userId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Funcionário excluído",
+        description: "O funcionário foi removido do sistema.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao excluir funcionário",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleArchiveEmployee = (userId: string, isArchived: boolean) => {
+    archiveEmployeeMutation.mutate({ userId, isArchived });
+  };
+
+  const handleDeleteEmployee = (userId: string) => {
+    if (window.confirm('Tem certeza que deseja excluir este funcionário? Esta ação não pode ser desfeita.')) {
+      deleteEmployeeMutation.mutate(userId);
+    }
+  };
 
   // Fetch time tracking records  
   const { data: timeRecords, isLoading } = useQuery<TimeRecordWithProfile[]>({
@@ -486,32 +548,129 @@ const RH = () => {
         </TabsContent>
 
         <TabsContent value="employees">
-          <div className="grid gap-4">
-            {employees?.length === 0 ? (
-              <Card>
-                <CardContent className="text-center py-8">
-                  <Users className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">Nenhum funcionário encontrado</p>
-                </CardContent>
-              </Card>
-            ) : (
-              employees?.map((employee) => (
-                <Card key={employee.user_id}>
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <CardTitle>{employee.name}</CardTitle>
-                        <CardDescription>
-                          {employee.email} • {employee.role}
-                        </CardDescription>
-                      </div>
-                      <Badge variant="outline">Ativo</Badge>
-                    </div>
-                  </CardHeader>
-                </Card>
-              ))
-            )}
-          </div>
+          {viewMode === 'list' && !selectedEmployee && (
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold">Funcionários</h2>
+                <Button onClick={() => setViewMode('form')}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Novo Funcionário
+                </Button>
+              </div>
+
+              <div className="grid gap-4">
+                {employees?.length === 0 ? (
+                  <Card>
+                    <CardContent className="text-center py-8">
+                      <Users className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+                      <p className="text-muted-foreground">Nenhum funcionário encontrado</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  employees?.map((employee) => (
+                    <Card key={employee.user_id}>
+                      <CardHeader>
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <CardTitle>{employee.name}</CardTitle>
+                            <CardDescription>
+                              {employee.email} • {employee.role}
+                            </CardDescription>
+                            {employee.position && (
+                              <p className="text-sm text-muted-foreground mt-1">
+                                {employee.position} • {employee.department || 'Sem departamento'}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant={employee.is_archived ? "secondary" : "default"}>
+                              {employee.is_archived ? 'Arquivado' : 'Ativo'}
+                            </Badge>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedEmployee(employee);
+                              setViewMode('details');
+                            }}
+                          >
+                            Visualizar Completo
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedEmployee(employee);
+                              setViewMode('form');
+                            }}
+                          >
+                            <Edit className="h-4 w-4 mr-2" />
+                            Editar
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleArchiveEmployee(employee.user_id, !employee.is_archived)}
+                          >
+                            <Archive className="h-4 w-4 mr-2" />
+                            {employee.is_archived ? 'Desarquivar' : 'Arquivar'}
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => handleDeleteEmployee(employee.user_id)}
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Excluir
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {viewMode === 'form' && (
+            <EmployeeForm
+              employee={selectedEmployee}
+              onSuccess={() => {
+                setViewMode('list');
+                setSelectedEmployee(null);
+              }}
+              onCancel={() => {
+                setViewMode('list');
+                setSelectedEmployee(null);
+              }}
+            />
+          )}
+
+          {viewMode === 'details' && selectedEmployee && (
+            <EmployeeDetails
+              employee={selectedEmployee}
+              onEdit={() => setViewMode('form')}
+              onDelete={() => {
+                handleDeleteEmployee(selectedEmployee.user_id);
+                setViewMode('list');
+                setSelectedEmployee(null);
+              }}
+              onArchive={() => {
+                handleArchiveEmployee(selectedEmployee.user_id, !selectedEmployee.is_archived);
+                setSelectedEmployee(null);
+                setViewMode('list');
+              }}
+              onBack={() => {
+                setSelectedEmployee(null);
+                setViewMode('list');
+              }}
+            />
+          )}
         </TabsContent>
 
         <TabsContent value="talent-pool">
