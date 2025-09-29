@@ -87,6 +87,30 @@ export class AuthService {
   }
 
   /**
+   * Sends password reset email
+   * @param email - User email
+   * @returns Promise with result
+   */
+  static async resetPassword(email: string): Promise<void> {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`
+    });
+    if (error) throw error;
+  }
+
+  /**
+   * Updates user password with new password
+   * @param newPassword - New password
+   * @returns Promise with result
+   */
+  static async updatePassword(newPassword: string): Promise<void> {
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword
+    });
+    if (error) throw error;
+  }
+
+  /**
    * Gets user profile from database
    * @param userId - User ID
    * @returns Promise with user profile

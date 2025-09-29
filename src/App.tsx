@@ -21,6 +21,7 @@ const ROUTES = {
 } as const;
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import Marketing from "./pages/Marketing";
 import Comercial from "./pages/Comercial";
@@ -55,6 +56,7 @@ const App = () => (
             <Route path={ROUTES.HOME} element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/login" element={<Auth />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path={ROUTES.DASHBOARD} element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path={ROUTES.MARKETING} element={<ProtectedRoute><Marketing /></ProtectedRoute>} />
             <Route path={ROUTES.COMERCIAL} element={<ProtectedRoute><Comercial /></ProtectedRoute>} />
