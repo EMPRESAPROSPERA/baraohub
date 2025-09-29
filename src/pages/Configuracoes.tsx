@@ -179,18 +179,6 @@ const Configuracoes = () => {
     enabled: isAdmin && !!userProfile
   });
 
-  // Show loading state while checking authentication
-  if (isLoadingProfile) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Carregando configurações...</p>
-        </div>
-      </div>
-    );
-  }
-
   // Ensure redirect happens without breaking hooks order
   // Do not early-return before hooks; navigate via effect instead
   useEffect(() => {
@@ -198,6 +186,7 @@ const Configuracoes = () => {
       navigate('/auth');
     }
   }, [isLoadingProfile, userProfile, navigate]);
+
   const updateUserMutation = useMutation({
     mutationFn: async (data: UserSettings) => {
       const { data: user } = await supabase.auth.getUser();
@@ -656,8 +645,20 @@ const Configuracoes = () => {
       'gerente_logistica': 'Gerente de Logística',
       'colaborador': 'Colaborador'
     };
-    return roleLabels[role] || role;
+   return roleLabels[role] || role;
   };
+
+  // Show loading state while checking authentication
+  if (isLoadingProfile) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Carregando configurações...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background p-6">
