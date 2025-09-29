@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Plus, Upload, X } from "lucide-react";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -20,12 +21,85 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
   const [formData, setFormData] = useState({
     name: "",
     sku: "",
-    category: "",
+    categoryId: "",
     description: "",
     costPrice: "",
     sellPrice: "",
+    contributionMargin: "",
+    profitMargin: "",
     minStock: "",
     currentStock: ""
+  });
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryDescription, setNewCategoryDescription] = useState("");
+
+  // Fetch categories
+  const { data: categories, refetch: refetchCategories } = useQuery({
+    queryKey: ['product-categories'],
+    queryFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { data, error } = await supabase
+        .from('product_categories')
+        .select('*')
+        .eq('company_id', profile?.company_id)
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  // Create category mutation
+  const createCategoryMutation = useMutation({
+    mutationFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { data, error } = await supabase
+        .from('product_categories')
+        .insert([{
+          name: newCategoryName,
+          description: newCategoryDescription,
+          company_id: profile?.company_id
+        }])
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Sucesso",
+        description: "Categoria criada com sucesso!"
+      });
+      setNewCategoryName("");
+      setNewCategoryDescription("");
+      setShowNewCategory(false);
+      setFormData(prev => ({ ...prev, categoryId: data.id }));
+      refetchCategories();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao criar categoria",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
   });
 
   // Create product mutation
@@ -38,17 +112,41 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
         .eq('user_id', user.user?.id)
         .single();
 
+      let imageUrl = null;
+      
+      // Upload image if exists
+      if (imageFile) {
+        const fileExt = imageFile.name.split('.').pop();
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+        const filePath = `${profile?.company_id}/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('product-images')
+          .upload(filePath, imageFile);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('product-images')
+          .getPublicUrl(filePath);
+
+        imageUrl = publicUrl;
+      }
+
       const { data, error } = await supabase
         .from('products')
         .insert([{
           name: productData.name,
           sku: productData.sku,
-          category: productData.category,
+          category_id: productData.categoryId || null,
           description: productData.description,
           cost: productData.costPrice,
           price: productData.sellPrice,
+          contribution_margin: productData.contributionMargin,
+          profit_margin: productData.profitMargin,
           min_stock_quantity: productData.minStock,
           stock_quantity: productData.currentStock,
+          image_url: imageUrl,
           is_active: true,
           company_id: profile?.company_id
         }])
@@ -84,13 +182,17 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
       setFormData({
         name: "",
         sku: "",
-        category: "",
+        categoryId: "",
         description: "",
         costPrice: "",
         sellPrice: "",
+        contributionMargin: "",
+        profitMargin: "",
         minStock: "",
         currentStock: ""
       });
+      setImageFile(null);
+      setImagePreview(null);
 
       onClose();
     },
@@ -103,10 +205,27 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
     }
   });
 
+  // Calculate margins when prices change
+  useEffect(() => {
+    const cost = parseFloat(formData.costPrice) || 0;
+    const sell = parseFloat(formData.sellPrice) || 0;
+    
+    if (cost > 0 && sell > 0) {
+      const contribution = ((sell - cost) / sell) * 100;
+      const profit = ((sell - cost) / cost) * 100;
+      
+      setFormData(prev => ({
+        ...prev,
+        contributionMargin: contribution.toFixed(2),
+        profitMargin: profit.toFixed(2)
+      }));
+    }
+  }, [formData.costPrice, formData.sellPrice]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.sku || !formData.category) {
+    if (!formData.name || !formData.sku) {
       toast({
         title: "Erro",
         description: "Por favor, preencha todos os campos obrigatórios.",
@@ -118,10 +237,12 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
     const productData = {
       name: formData.name,
       sku: formData.sku,
-      category: formData.category,
+      categoryId: formData.categoryId,
       description: formData.description,
       costPrice: parseFloat(formData.costPrice) || 0,
       sellPrice: parseFloat(formData.sellPrice) || 0,
+      contributionMargin: parseFloat(formData.contributionMargin) || 0,
+      profitMargin: parseFloat(formData.profitMargin) || 0,
       minStock: parseInt(formData.minStock) || 0,
       currentStock: parseInt(formData.currentStock) || 0,
     };
@@ -131,6 +252,35 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setImageFile(null);
+    setImagePreview(null);
+  };
+
+  const handleCreateCategory = () => {
+    if (!newCategoryName.trim()) {
+      toast({
+        title: "Erro",
+        description: "Digite o nome da categoria",
+        variant: "destructive"
+      });
+      return;
+    }
+    createCategoryMutation.mutate();
   };
 
   return (
@@ -169,20 +319,65 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="category">Categoria *</Label>
-            <Select value={formData.category} onValueChange={(value) => handleInputChange("category", value)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione uma categoria" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="madeiras">Madeiras</SelectItem>
-                <SelectItem value="moveis">Móveis</SelectItem>
-                <SelectItem value="ferramentas">Ferramentas</SelectItem>
-                <SelectItem value="acabamentos">Acabamentos</SelectItem>
-                <SelectItem value="acessorios">Acessórios</SelectItem>
-                <SelectItem value="outros">Outros</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="category">Categoria</Label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowNewCategory(!showNewCategory)}
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Nova Categoria
+              </Button>
+            </div>
+            
+            {showNewCategory ? (
+              <div className="space-y-2 p-3 border rounded-md bg-muted/50">
+                <Input
+                  placeholder="Nome da categoria"
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                />
+                <Textarea
+                  placeholder="Descrição (opcional)"
+                  value={newCategoryDescription}
+                  onChange={(e) => setNewCategoryDescription(e.target.value)}
+                  rows={2}
+                />
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleCreateCategory}
+                    disabled={createCategoryMutation.isPending}
+                  >
+                    {createCategoryMutation.isPending ? "Criando..." : "Criar"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowNewCategory(false)}
+                  >
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Select value={formData.categoryId} onValueChange={(value) => handleInputChange("categoryId", value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione uma categoria" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories?.map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -196,9 +391,44 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
             />
           </div>
 
+          <div className="space-y-2">
+            <Label>Foto do Produto</Label>
+            <div className="flex items-center gap-4">
+              {imagePreview ? (
+                <div className="relative">
+                  <img
+                    src={imagePreview}
+                    alt="Preview"
+                    className="w-32 h-32 object-cover rounded-md border"
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon"
+                    className="absolute -top-2 -right-2 h-6 w-6"
+                    onClick={handleRemoveImage}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center w-32 h-32 border-2 border-dashed rounded-md cursor-pointer hover:bg-muted/50">
+                  <Upload className="h-8 w-8 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground mt-1">Upload</span>
+                  <input
+                    type="file"
+                    className="hidden"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                  />
+                </label>
+              )}
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="costPrice">Preço de Custo</Label>
+              <Label htmlFor="costPrice">Preço de Custo *</Label>
               <Input
                 id="costPrice"
                 type="number"
@@ -210,7 +440,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="sellPrice">Preço de Venda</Label>
+              <Label htmlFor="sellPrice">Preço de Venda *</Label>
               <Input
                 id="sellPrice"
                 type="number"
@@ -218,6 +448,34 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
                 value={formData.sellPrice}
                 onChange={(e) => handleInputChange("sellPrice", e.target.value)}
                 placeholder="0,00"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="contributionMargin">Margem de Contribuição (%)</Label>
+              <Input
+                id="contributionMargin"
+                type="number"
+                step="0.01"
+                value={formData.contributionMargin}
+                readOnly
+                placeholder="Calculado automaticamente"
+                className="bg-muted"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="profitMargin">Margem de Lucro (%)</Label>
+              <Input
+                id="profitMargin"
+                type="number"
+                step="0.01"
+                value={formData.profitMargin}
+                readOnly
+                placeholder="Calculado automaticamente"
+                className="bg-muted"
               />
             </div>
           </div>

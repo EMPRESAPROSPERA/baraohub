@@ -2089,6 +2089,36 @@ export type Database = {
         }
         Relationships: []
       }
+      product_categories: {
+        Row: {
+          company_id: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       production_orders: {
         Row: {
           company_id: string
@@ -2152,45 +2182,57 @@ export type Database = {
       products: {
         Row: {
           category: string | null
+          category_id: string | null
           company_id: string
+          contribution_margin: number | null
           cost: number | null
           created_at: string
           description: string | null
           id: string
+          image_url: string | null
           is_active: boolean
           min_stock_quantity: number
           name: string
           price: number | null
+          profit_margin: number | null
           sku: string | null
           stock_quantity: number
           updated_at: string
         }
         Insert: {
           category?: string | null
+          category_id?: string | null
           company_id: string
+          contribution_margin?: number | null
           cost?: number | null
           created_at?: string
           description?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean
           min_stock_quantity?: number
           name: string
           price?: number | null
+          profit_margin?: number | null
           sku?: string | null
           stock_quantity?: number
           updated_at?: string
         }
         Update: {
           category?: string | null
+          category_id?: string | null
           company_id?: string
+          contribution_margin?: number | null
           cost?: number | null
           created_at?: string
           description?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean
           min_stock_quantity?: number
           name?: string
           price?: number | null
+          profit_margin?: number | null
           sku?: string | null
           stock_quantity?: number
           updated_at?: string
