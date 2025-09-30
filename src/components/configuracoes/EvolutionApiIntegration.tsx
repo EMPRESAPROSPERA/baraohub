@@ -34,7 +34,7 @@ const EvolutionApiIntegration: React.FC = () => {
   ) => {
     setFormData(prev => ({
       ...prev,
-      [field]: e.target.value,
+      [field]: e.target.value.trim(),
     }));
   };
 

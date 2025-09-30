@@ -126,7 +126,8 @@ export const useIntegrationConfig = (integrationType: string) => {
       evolutionApiSchema.parse(configData);
 
       // Tentar fazer uma requisição de teste para a Evolution API
-      const testUrl = `${configData.url}/instance/connectionState/${configData.instanceName}`;
+      const cleanInstanceName = configData.instanceName.trim().replace(/\s+/g, '%20');
+      const testUrl = `${configData.url}/instance/connectionState/${cleanInstanceName}`;
       
       const response = await fetch(testUrl, {
         method: 'GET',
