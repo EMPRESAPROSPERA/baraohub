@@ -145,6 +145,12 @@ const Auth = () => {
     }
   };
 
+  const clearAuthData = () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.reload();
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
       {/* Background with glassmorphism */}
@@ -388,11 +394,20 @@ const Auth = () => {
             </Tabs>
           )}
 
-          <div className="text-center mt-4">
-            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+          <div className="text-center mt-4 space-y-2">
+            <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
               <Shield className="w-4 h-4" />
               <span>Acesso seguro e auditado</span>
             </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-xs text-muted-foreground hover:text-primary"
+              onClick={clearAuthData}
+            >
+              Problemas de login? Limpar dados de autenticação
+            </Button>
           </div>
         </CardContent>
       </Card>
