@@ -18,7 +18,7 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { action, userId, profileData } = await req.json();
+    const { action, userId, profileData, userData } = await req.json();
 
     switch (action) {
       case 'approve_user': {
@@ -53,6 +53,44 @@ serve(async (req) => {
 
         console.log(`User ${userId} rejected by ${profileData.approved_by}`);
         return new Response(JSON.stringify({ success: true, data }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      case 'create': {
+        const { email, name, company_id, role, status = 'approved', ...additionalData } = userData;
+
+        // Generate a temporary password
+        const tempPassword = `temp${Math.random().toString(36).slice(-8)}`;
+
+        // Create auth user
+        const { data: authData, error: authError } = await supabaseClient.auth.admin.createUser({
+          email,
+          password: tempPassword,
+          email_confirm: true,
+          user_metadata: {
+            name
+          }
+        });
+
+        if (authError) throw authError;
+
+        // Update profile with all employee data
+        const { data, error } = await supabaseClient
+          .from('profiles')
+          .update({
+            name,
+            company_id,
+            role,
+            status,
+            ...additionalData
+          })
+          .eq('user_id', authData.user.id);
+
+        if (error) throw error;
+
+        console.log(`Employee created: ${email} with role ${role} at company ${company_id}`);
+        return new Response(JSON.stringify({ success: true, user: authData.user, profile: data }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }

@@ -69,37 +69,30 @@ export const EmployeeForm = ({ employee, onSuccess, onCancel }: EmployeeFormProp
 
         if (error) throw error;
       } else {
-        // Create new employee - first create auth user
-        const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-          email: data.email,
-          email_confirm: true,
-          user_metadata: {
-            name: data.name
+        // Create new employee via edge function
+        const { data: edgeData, error: edgeError } = await supabase.functions.invoke('user-management', {
+          body: {
+            action: 'create',
+            userData: {
+              email: data.email,
+              name: data.name,
+              company_id: profile.company_id,
+              role: data.role,
+              cpf: data.cpf,
+              phone: data.phone,
+              birth_date: data.birth_date,
+              address: data.address,
+              position: data.position,
+              department: data.department,
+              salary: data.salary,
+              hire_date: data.hire_date,
+              status: 'approved'
+            }
           }
         });
 
-        if (authError) throw authError;
-
-        // Then update the profile
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .update({
-            name: data.name,
-            cpf: data.cpf,
-            phone: data.phone,
-            birth_date: data.birth_date,
-            address: data.address,
-            position: data.position,
-            department: data.department,
-            salary: data.salary,
-            hire_date: data.hire_date,
-            role: data.role as any,
-            company_id: profile.company_id,
-            status: 'approved' as any
-          })
-          .eq('user_id', authData.user.id);
-
-        if (profileError) throw profileError;
+        if (edgeError) throw edgeError;
+        if (!edgeData?.success) throw new Error(edgeData?.error || 'Erro ao criar usuário');
       }
     },
     onSuccess: () => {
