@@ -189,23 +189,43 @@ const N8nIntegration: React.FC = () => {
         }
       });
 
+      // Se houve erro na invocação da função
       if (error) {
-        throw new Error(error.message || 'Erro ao chamar função de teste');
+        console.error('Edge function error:', error);
+        toast({
+          title: 'Erro no teste',
+          description: 'Erro ao conectar com o serviço de teste. Tente novamente.',
+          variant: 'destructive',
+        });
+        return;
       }
 
-      if (data.success) {
+      // Se a função retornou dados, verificar se foi sucesso
+      if (data && data.success) {
         toast({
-          title: 'Teste realizado!',
+          title: 'Teste realizado com sucesso!',
           description: data.message + (data.workflows ? ` (${data.workflows} workflows encontrados)` : ''),
         });
+      } else if (data && !data.success) {
+        // Erro específico do N8N
+        toast({
+          title: 'Erro na conexão com N8N',
+          description: data.error || 'Verifique suas credenciais e tente novamente.',
+          variant: 'destructive',
+        });
       } else {
-        throw new Error(data.error || 'Erro desconhecido no teste');
+        // Resposta inesperada
+        toast({
+          title: 'Erro no teste',
+          description: 'Resposta inesperada do servidor.',
+          variant: 'destructive',
+        });
       }
     } catch (error: any) {
       console.error('Error testing n8n connection:', error);
       toast({
         title: 'Erro no teste',
-        description: error.message || 'Erro ao testar conexão com o N8N.',
+        description: 'Erro interno. Verifique o console para mais detalhes.',
         variant: 'destructive',
       });
     } finally {
