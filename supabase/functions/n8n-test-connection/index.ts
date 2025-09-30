@@ -24,20 +24,44 @@ serve(async (req) => {
       });
     }
 
-    // Testar conexão básica com N8N
-    let testUrl = `${url}/rest/workflows`;
-    if (workflowId) {
-      testUrl = `${url}/rest/workflows/${workflowId}`;
+    // Detectar tipo de autenticação baseado no formato da API Key
+    const isJWT = apiKey.includes('.') && apiKey.split('.').length === 3;
+    const authType = isJWT ? 'Public API (JWT)' : 'REST API';
+    
+    // Configurar URL e headers baseado no tipo de autenticação
+    let testUrl: string;
+    let headers: Record<string, string>;
+    
+    if (isJWT) {
+      // Public API - usar Authorization Bearer + /api/v1/
+      testUrl = workflowId 
+        ? `${url}/api/v1/workflows/${workflowId}`
+        : `${url}/api/v1/workflows`;
+      headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      };
+    } else {
+      // REST API - usar X-N8N-API-KEY + /rest/
+      testUrl = workflowId 
+        ? `${url}/rest/workflows/${workflowId}`
+        : `${url}/rest/workflows`;
+      headers = {
+        'Content-Type': 'application/json',
+        'X-N8N-API-KEY': apiKey,
+      };
     }
 
-    console.log('Testing N8N connection:', { url: testUrl, hasApiKey: !!apiKey });
+    console.log('Testing N8N connection:', { 
+      url: testUrl, 
+      authType,
+      hasApiKey: !!apiKey,
+      isJWT 
+    });
 
     const response = await fetch(testUrl, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-N8N-API-KEY': apiKey,
-      },
+      headers,
     });
 
     if (response.ok) {
@@ -45,8 +69,9 @@ serve(async (req) => {
       
       return new Response(JSON.stringify({ 
         success: true,
-        message: 'Conexão com N8N estabelecida com sucesso',
+        message: `Conexão com N8N estabelecida com sucesso usando ${authType}`,
         status: response.status,
+        authType,
         workflows: Array.isArray(data) ? data.length : (data.id ? 1 : 0),
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -55,12 +80,18 @@ serve(async (req) => {
       const errorText = await response.text();
       console.error('N8N API Error:', response.status, errorText);
       
-      let errorMessage = 'Falha na conexão com N8N';
+      let errorMessage = `Falha na conexão com N8N (${authType})`;
       
       if (response.status === 401) {
-        errorMessage = 'API Key inválida ou sem permissão';
+        if (isJWT) {
+          errorMessage = 'JWT inválido ou expirado. Verifique se a Public API Key está correta e ativa.';
+        } else {
+          errorMessage = 'REST API Key inválida. Verifique se a chave está correta e as permissões estão configuradas.';
+        }
       } else if (response.status === 404) {
-        errorMessage = workflowId ? 'Workflow não encontrado' : 'Endpoint N8N não encontrado';
+        errorMessage = workflowId 
+          ? 'Workflow não encontrado' 
+          : `Endpoint N8N não encontrado. Verifique se a URL está correta e se a ${isJWT ? 'Public' : 'REST'} API está habilitada.`;
       } else if (response.status === 403) {
         errorMessage = 'Acesso negado. Verifique as permissões da API Key';
       }
@@ -69,6 +100,7 @@ serve(async (req) => {
         success: false,
         error: errorMessage,
         status: response.status,
+        authType,
         details: errorText
       }), {
         status: response.status,
