@@ -27,6 +27,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCompany, CompanyProvider } from '@/contexts/CompanyContext';
 import FunnelManager from '@/components/comercial/FunnelManager';
 import EvolutionApiIntegration from '@/components/configuracoes/EvolutionApiIntegration';
+import N8nIntegration from '@/components/configuracoes/N8nIntegration';
 
 interface WebhookConfig {
   id?: string;
@@ -385,35 +386,7 @@ const ConfiguracoesComercialContent: React.FC = () => {
           {/* Integrações */}
           <TabsContent value="integracao" className="space-y-6">
             <EvolutionApiIntegration />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>N8N Integration</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <Label htmlFor="n8n_url">URL do N8N</Label>
-                    <Input
-                      id="n8n_url"
-                      placeholder="https://n8n.minhaempresa.com"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="n8n_api_key">API Key</Label>
-                    <Input
-                      id="n8n_api_key"
-                      type="password"
-                      placeholder="Sua chave da API N8N"
-                    />
-                  </div>
-                  <Button className="w-full">
-                    <Save className="h-4 w-4 mr-2" />
-                    Conectar N8N
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
+            <N8nIntegration />
           </TabsContent>
         </Tabs>
       </div>
