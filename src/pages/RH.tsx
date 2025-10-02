@@ -112,8 +112,15 @@ const RH = () => {
   // Delete employee mutation
   const deleteEmployeeMutation = useMutation({
     mutationFn: async (userId: string) => {
-      const { error } = await supabase.auth.admin.deleteUser(userId);
+      const { data, error } = await supabase.functions.invoke('user-management', {
+        body: {
+          action: 'delete_user',
+          userId
+        }
+      });
+      
       if (error) throw error;
+      if (!data?.success) throw new Error('Falha ao excluir funcionário');
     },
     onSuccess: () => {
       toast({
@@ -121,6 +128,8 @@ const RH = () => {
         description: "O funcionário foi removido do sistema.",
       });
       queryClient.invalidateQueries({ queryKey: ['employees'] });
+      setViewMode('list');
+      setSelectedEmployee(null);
     },
     onError: (error) => {
       toast({
