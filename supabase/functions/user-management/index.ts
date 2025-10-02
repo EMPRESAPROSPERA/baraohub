@@ -129,12 +129,65 @@ serve(async (req) => {
       }
 
       case 'delete_user': {
-        // First delete the auth user (this will cascade delete the profile)
+        // Segurança: verificar se não está tentando deletar a si mesmo
+        const { data: { user: currentUser } } = await supabaseClient.auth.getUser();
+        if (currentUser?.id === userId) {
+          throw new Error('Não é possível deletar seu próprio usuário');
+        }
+
+        // Segurança: verificar se não é superadmin
+        const { data: profileCheck, error: profileCheckError } = await supabaseClient
+          .from('profiles')
+          .select('email')
+          .eq('user_id', userId)
+          .single();
+
+        if (!profileCheckError && profileCheck?.email === 'gutorazevedo@gmail.com') {
+          throw new Error('Não é possível deletar o superadmin');
+        }
+
+        // 1. Deletar registros de employee_time_tracking
+        await supabaseClient
+          .from('employee_time_tracking')
+          .delete()
+          .eq('user_id', userId);
+
+        // 2. Deletar registros de user_roles
+        await supabaseClient
+          .from('user_roles')
+          .delete()
+          .eq('user_id', userId);
+
+        // 3. Deletar registros de interviews como entrevistador
+        await supabaseClient
+          .from('interviews')
+          .delete()
+          .eq('interviewer_id', userId);
+
+        // 4. Atualizar conversas atribuídas (setar como null ao invés de deletar)
+        await supabaseClient
+          .from('conversations')
+          .update({ assigned_to: null })
+          .eq('assigned_to', userId);
+
+        // 5. Atualizar leads atribuídos (setar como null)
+        await supabaseClient
+          .from('commercial_leads')
+          .update({ owner_id: null })
+          .eq('owner_id', userId);
+
+        // 6. Deletar profile
+        await supabaseClient
+          .from('profiles')
+          .delete()
+          .eq('user_id', userId);
+
+        // 7. Finalmente, deletar o usuário do auth
         const { data, error } = await supabaseClient.auth.admin.deleteUser(userId);
 
         if (error) throw error;
 
-        console.log(`User ${userId} deleted successfully`);
+        console.log(`User ${userId} deleted successfully with all dependencies cleaned`);
         return new Response(JSON.stringify({ success: true, data }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
