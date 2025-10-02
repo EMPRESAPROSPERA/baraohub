@@ -70,24 +70,29 @@ export const EmployeeForm = ({ employee, onSuccess, onCancel }: EmployeeFormProp
         if (error) throw error;
       } else {
         // Create new employee via edge function
+        // Remove empty date fields to avoid PostgreSQL errors
+        const employeeData: any = {
+          email: data.email,
+          name: data.name,
+          company_id: profile.company_id,
+          role: data.role,
+          status: 'approved'
+        };
+
+        // Only add optional fields if they have values
+        if (data.cpf) employeeData.cpf = data.cpf;
+        if (data.phone) employeeData.phone = data.phone;
+        if (data.birth_date) employeeData.birth_date = data.birth_date;
+        if (data.address) employeeData.address = data.address;
+        if (data.position) employeeData.position = data.position;
+        if (data.department) employeeData.department = data.department;
+        if (data.salary) employeeData.salary = data.salary;
+        if (data.hire_date) employeeData.hire_date = data.hire_date;
+
         const { data: edgeData, error: edgeError } = await supabase.functions.invoke('user-management', {
           body: {
             action: 'create',
-            userData: {
-              email: data.email,
-              name: data.name,
-              company_id: profile.company_id,
-              role: data.role,
-              cpf: data.cpf,
-              phone: data.phone,
-              birth_date: data.birth_date,
-              address: data.address,
-              position: data.position,
-              department: data.department,
-              salary: data.salary,
-              hire_date: data.hire_date,
-              status: 'approved'
-            }
+            userData: employeeData
           }
         });
 
