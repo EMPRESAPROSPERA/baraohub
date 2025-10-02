@@ -2808,6 +2808,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      can_view_profile: {
+        Args: { _profile_company_id: string; _profile_user_id: string }
+        Returns: boolean
+      }
       get_access_violations: {
         Args: { days_back?: number }
         Returns: {
