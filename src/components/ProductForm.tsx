@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Plus, Upload, X } from "lucide-react";
+import { Plus, Upload, X, Download, QrCode as QrCodeIcon } from "lucide-react";
+import { QRCodeSVG } from 'qrcode.react';
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -28,13 +29,22 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
     contributionMargin: "",
     profitMargin: "",
     minStock: "",
-    currentStock: ""
+    currentStock: "",
+    qr_code: ""
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryDescription, setNewCategoryDescription] = useState("");
+
+  // Gerar QR Code único ao abrir formulário
+  useEffect(() => {
+    if (isOpen && !formData.qr_code) {
+      const uniqueCode = `PROD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      setFormData(prev => ({ ...prev, qr_code: uniqueCode }));
+    }
+  }, [isOpen]);
 
   // Fetch categories
   const { data: categories, refetch: refetchCategories } = useQuery({
@@ -147,6 +157,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
           min_stock_quantity: productData.minStock,
           stock_quantity: productData.currentStock,
           image_url: imageUrl,
+          qr_code: productData.qr_code,
+          qr_code_generated_at: new Date().toISOString(),
           is_active: true,
           company_id: profile?.company_id
         }])
@@ -189,7 +201,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
         contributionMargin: "",
         profitMargin: "",
         minStock: "",
-        currentStock: ""
+        currentStock: "",
+        qr_code: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -245,6 +258,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
       profitMargin: parseFloat(formData.profitMargin) || 0,
       minStock: parseInt(formData.minStock) || 0,
       currentStock: parseInt(formData.currentStock) || 0,
+      qr_code: formData.qr_code
     };
 
     createProductMutation.mutate(productData);
@@ -283,9 +297,33 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
     createCategoryMutation.mutate();
   };
 
+  const downloadQRCode = () => {
+    const svg = document.getElementById('product-qr-code');
+    if (!svg) return;
+
+    const svgData = new XMLSerializer().serializeToString(svg);
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+
+    img.onload = () => {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx?.drawImage(img, 0, 0);
+      const pngFile = canvas.toDataURL('image/png');
+
+      const downloadLink = document.createElement('a');
+      downloadLink.download = `QR-${formData.name || 'produto'}.png`;
+      downloadLink.href = pngFile;
+      downloadLink.click();
+    };
+
+    img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Cadastrar Novo Produto</DialogTitle>
           <DialogDescription>
@@ -503,6 +541,40 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
               />
             </div>
           </div>
+
+          {/* QR Code Section */}
+          {formData.qr_code && (
+            <div className="space-y-3 pt-4 border-t">
+              <div className="flex items-center gap-2">
+                <QrCodeIcon className="h-5 w-5 text-muted-foreground" />
+                <Label>QR Code do Produto</Label>
+              </div>
+              <div className="flex flex-col items-center gap-3 p-4 bg-muted rounded-lg">
+                <QRCodeSVG
+                  id="product-qr-code"
+                  value={formData.qr_code}
+                  size={200}
+                  level="H"
+                  includeMargin
+                />
+                <p className="text-xs text-muted-foreground text-center">
+                  Código: {formData.qr_code}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={downloadQRCode}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Baixar QR Code
+                </Button>
+                <p className="text-xs text-muted-foreground text-center">
+                  Imprima e cole este QR code no produto
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-4">
             <Button type="button" variant="outline" onClick={onClose}>

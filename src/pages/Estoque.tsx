@@ -4,14 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine } from "lucide-react";
 import ProductForm from "@/components/ProductForm";
+import QRCodeScanner from "@/components/estoque/QRCodeScanner";
+import StockDeductionForm from "@/components/estoque/StockDeductionForm";
 
 const Estoque = () => {
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [movements] = useState([]);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [scannedQRCode, setScannedQRCode] = useState<string | null>(null);
 
   const getStockStatus = (current: number, min: number) => {
     if (current === 0) return { status: "Sem Estoque", color: "destructive" };
@@ -31,6 +35,15 @@ const Estoque = () => {
 
   const handleProductSubmit = (newProduct: any) => {
     setProducts(prev => [...prev, newProduct]);
+  };
+
+  const handleScanSuccess = (qrCode: string) => {
+    setScannedQRCode(qrCode);
+    setIsScannerOpen(false);
+  };
+
+  const handleDeductionSuccess = () => {
+    setScannedQRCode(null);
   };
 
   return (
@@ -141,13 +154,39 @@ const Estoque = () => {
         </TabsContent>
 
         <TabsContent value="movimentacoes" className="space-y-4">
-          <div className="text-center py-12">
-            <BarChart3 className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Nenhuma movimentação registrada</h3>
-            <p className="text-muted-foreground mb-6">
-              As movimentações de estoque aparecerão aqui conforme você registrar entradas e saídas
-            </p>
-          </div>
+          {!isScannerOpen && !scannedQRCode && (
+            <div className="flex justify-end mb-4">
+              <Button onClick={() => setIsScannerOpen(true)}>
+                <ScanLine className="h-4 w-4 mr-2" />
+                Baixa por QR Code
+              </Button>
+            </div>
+          )}
+
+          {isScannerOpen && (
+            <QRCodeScanner
+              onScanSuccess={handleScanSuccess}
+              onClose={() => setIsScannerOpen(false)}
+            />
+          )}
+
+          {scannedQRCode && !isScannerOpen && (
+            <StockDeductionForm
+              qrCode={scannedQRCode}
+              onClose={() => setScannedQRCode(null)}
+              onSuccess={handleDeductionSuccess}
+            />
+          )}
+
+          {!isScannerOpen && !scannedQRCode && (
+            <div className="text-center py-12">
+              <BarChart3 className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Nenhuma movimentação registrada</h3>
+              <p className="text-muted-foreground mb-6">
+                As movimentações de estoque aparecerão aqui conforme você registrar entradas e saídas
+              </p>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="inventario" className="space-y-4">

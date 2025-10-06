@@ -2195,6 +2195,8 @@ export type Database = {
           name: string
           price: number | null
           profit_margin: number | null
+          qr_code: string | null
+          qr_code_generated_at: string | null
           sku: string | null
           stock_quantity: number
           updated_at: string
@@ -2214,6 +2216,8 @@ export type Database = {
           name: string
           price?: number | null
           profit_margin?: number | null
+          qr_code?: string | null
+          qr_code_generated_at?: string | null
           sku?: string | null
           stock_quantity?: number
           updated_at?: string
@@ -2233,6 +2237,8 @@ export type Database = {
           name?: string
           price?: number | null
           profit_margin?: number | null
+          qr_code?: string | null
+          qr_code_generated_at?: string | null
           sku?: string | null
           stock_quantity?: number
           updated_at?: string
@@ -2529,31 +2535,46 @@ export type Database = {
           created_at: string
           id: string
           movement_type: string
+          order_reference: string | null
+          predicted_quantity: number | null
           product_id: string
           quantity: number
+          realized_quantity: number | null
           reason: string | null
           reference_id: string | null
+          scanned_at: string | null
           user_id: string
+          variance: number | null
         }
         Insert: {
           created_at?: string
           id?: string
           movement_type: string
+          order_reference?: string | null
+          predicted_quantity?: number | null
           product_id: string
           quantity: number
+          realized_quantity?: number | null
           reason?: string | null
           reference_id?: string | null
+          scanned_at?: string | null
           user_id: string
+          variance?: number | null
         }
         Update: {
           created_at?: string
           id?: string
           movement_type?: string
+          order_reference?: string | null
+          predicted_quantity?: number | null
           product_id?: string
           quantity?: number
+          realized_quantity?: number | null
           reason?: string | null
           reference_id?: string | null
+          scanned_at?: string | null
           user_id?: string
+          variance?: number | null
         }
         Relationships: [
           {
