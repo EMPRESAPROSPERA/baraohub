@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -17,7 +19,8 @@ import {
   XCircle,
   Save,
   FileText,
-  Edit
+  Edit,
+  Calendar
 } from "lucide-react";
 
 type InterviewAnswer = {
@@ -48,6 +51,14 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
   const [showSummary, setShowSummary] = useState(false);
   const [answers, setAnswers] = useState<Record<string, InterviewAnswer>>({});
   const [isEditMode, setIsEditMode] = useState(false);
+  const [showScheduleNext, setShowScheduleNext] = useState(false);
+  const [nextInterviewData, setNextInterviewData] = useState({
+    date: '',
+    time: '',
+    duration: '60',
+    location: 'online',
+    meeting_link: ''
+  });
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -99,7 +110,116 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
     }
   });
 
-  // Mutation to approve candidate
+  // Get next interview type
+  const getNextInterviewType = (currentType: string): string | null => {
+    const stageOrder = ['triagem', 'tecnica', 'comportamental', 'final'];
+    const currentIndex = stageOrder.indexOf(currentType);
+    return currentIndex >= 0 && currentIndex < stageOrder.length - 1 
+      ? stageOrder[currentIndex + 1] 
+      : null;
+  };
+
+  // Fetch interviewers
+  const { data: interviewers = [] } = useQuery({
+    queryKey: ['interviewers'],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Usuário não autenticado');
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!profile) throw new Error('Perfil não encontrado');
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('user_id, name, email')
+        .eq('company_id', profile.company_id)
+        .eq('status', 'approved')
+        .in('role', ['gerente_rh', 'gerente_geral', 'admin_grupo', 'superadmin']);
+
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  // Mutation to approve and schedule next stage
+  const approveAndScheduleMutation = useMutation({
+    mutationFn: async () => {
+      const totalScore = Object.values(answers).reduce((sum, answer) => sum + (answer.score ?? 0), 0);
+      const maxScore = questions.reduce((sum, q) => sum + (q.weight * 10), 0);
+      const finalScore = maxScore > 0 ? Math.round((totalScore / maxScore) * 10) : 7;
+      
+      // Update current interview
+      await supabase
+        .from('interviews')
+        .update({
+          status: 'realizada',
+          score: Math.max(finalScore, 7),
+          approved: true
+        })
+        .eq('id', interview!.id);
+
+      // Schedule next interview if applicable
+      const nextType = getNextInterviewType(interview!.interview_type);
+      if (nextType && nextInterviewData.date && nextInterviewData.time) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Usuário não autenticado');
+
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('company_id')
+          .eq('user_id', user.id)
+          .single();
+
+        if (!profile) throw new Error('Perfil não encontrado');
+
+        const scheduledDate = new Date(`${nextInterviewData.date}T${nextInterviewData.time}`);
+
+        const { error: insertError } = await supabase
+          .from('interviews')
+          .insert({
+            candidate_id: interview!.candidate_id,
+            interviewer_id: user.id,
+            interview_type: nextType,
+            scheduled_date: scheduledDate.toISOString(),
+            duration_minutes: parseInt(nextInterviewData.duration),
+            location: nextInterviewData.location,
+            meeting_link: nextInterviewData.meeting_link || null,
+            status: 'agendada',
+            company_id: profile.company_id
+          });
+
+        if (insertError) throw insertError;
+      }
+    },
+    onSuccess: () => {
+      const nextType = getNextInterviewType(interview!.interview_type);
+      
+      toast({
+        title: "Candidato aprovado!",
+        description: nextType 
+          ? `Próxima etapa (${nextType}) agendada com sucesso.`
+          : "Processo seletivo concluído com sucesso!",
+      });
+      queryClient.invalidateQueries({ queryKey: ['interviews'] });
+      queryClient.invalidateQueries({ queryKey: ['candidates-pipeline'] });
+      setShowScheduleNext(false);
+      onClose();
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao aprovar candidato",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Mutation to approve candidate (without scheduling next)
   const approveMutation = useMutation({
     mutationFn: async () => {
       const totalScore = Object.values(answers).reduce((sum, answer) => sum + (answer.score ?? 0), 0);
@@ -110,19 +230,15 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
         .from('interviews')
         .update({
           status: 'realizada',
-          score: Math.max(finalScore, 7), // Garantir aprovação
+          score: Math.max(finalScore, 7),
           approved: true
         })
         .eq('id', interview!.id);
     },
     onSuccess: () => {
-      const isNextStageScheduled = interview?.interview_type !== 'final';
-      
       toast({
         title: "Candidato aprovado!",
-        description: isNextStageScheduled 
-          ? "Próxima etapa será agendada automaticamente."
-          : "Processo seletivo concluído com sucesso!",
+        description: "Entrevista finalizada com sucesso.",
       });
       queryClient.invalidateQueries({ queryKey: ['interviews'] });
       queryClient.invalidateQueries({ queryKey: ['candidates-pipeline'] });
@@ -418,36 +534,128 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
                 })}
               </div>
 
-              <div className="flex justify-between">
-                <Button
-                  variant="destructive"
-                  onClick={() => rejectMutation.mutate()}
-                  disabled={rejectMutation.isPending}
-                >
-                  <XCircle className="w-4 h-4 mr-2" />
-                  {rejectMutation.isPending ? "Reprovando..." : "Reprovar"}
-                </Button>
-                
-                <div className="flex gap-2">
+              {showScheduleNext ? (
+                // Schedule next interview form
+                <div className="space-y-4 border-t pt-4">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-5 h-5 text-primary" />
+                    <h4 className="font-semibold">Agendar Próxima Etapa: {getNextInterviewType(interview.interview_type)}</h4>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Data</Label>
+                      <Input
+                        type="date"
+                        value={nextInterviewData.date}
+                        onChange={(e) => setNextInterviewData(prev => ({ ...prev, date: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label>Horário</Label>
+                      <Input
+                        type="time"
+                        value={nextInterviewData.time}
+                        onChange={(e) => setNextInterviewData(prev => ({ ...prev, time: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label>Duração (minutos)</Label>
+                      <Input
+                        type="number"
+                        value={nextInterviewData.duration}
+                        onChange={(e) => setNextInterviewData(prev => ({ ...prev, duration: e.target.value }))}
+                        min="30"
+                        step="15"
+                      />
+                    </div>
+                    <div>
+                      <Label>Local</Label>
+                      <Select
+                        value={nextInterviewData.location}
+                        onValueChange={(value) => setNextInterviewData(prev => ({ ...prev, location: value }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="online">Online</SelectItem>
+                          <SelectItem value="presencial">Presencial</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {nextInterviewData.location === 'online' && (
+                    <div>
+                      <Label>Link da Reunião</Label>
+                      <Input
+                        type="url"
+                        placeholder="https://meet.google.com/..."
+                        value={nextInterviewData.meeting_link}
+                        onChange={(e) => setNextInterviewData(prev => ({ ...prev, meeting_link: e.target.value }))}
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex justify-between pt-4">
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowScheduleNext(false)}
+                    >
+                      Cancelar
+                    </Button>
+                    <Button
+                      onClick={() => approveAndScheduleMutation.mutate()}
+                      disabled={approveAndScheduleMutation.isPending || !nextInterviewData.date || !nextInterviewData.time}
+                    >
+                      <CheckCircle className="w-4 h-4 mr-2" />
+                      {approveAndScheduleMutation.isPending ? "Aprovando..." : "Aprovar e Agendar"}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex justify-between">
                   <Button
-                    variant="outline"
-                    className="border-blue-500 text-blue-600 hover:bg-blue-50"
-                    onClick={() => approveMutation.mutate()}
-                    disabled={approveMutation.isPending}
+                    variant="destructive"
+                    onClick={() => rejectMutation.mutate()}
+                    disabled={rejectMutation.isPending}
                   >
-                    <CheckCircle className="w-4 h-4 mr-2" />
-                    {approveMutation.isPending ? "Aprovando..." : 
-                      `Aprovar ${interview.interview_type === 'triagem' ? '1ª Etapa' : 
-                        interview.interview_type === 'tecnica' ? '2ª Etapa' :
-                        interview.interview_type === 'comportamental' ? '3ª Etapa' : '4ª Etapa'}`}
+                    <XCircle className="w-4 h-4 mr-2" />
+                    {rejectMutation.isPending ? "Reprovando..." : "Reprovar"}
                   </Button>
                   
-                  <Button onClick={() => saveAnswersMutation.mutate()} disabled={saveAnswersMutation.isPending}>
-                    <Save className="w-4 h-4 mr-2" />
-                    {saveAnswersMutation.isPending ? "Salvando..." : "Finalizar Entrevista"}
-                  </Button>
+                  <div className="flex gap-2">
+                    {getNextInterviewType(interview.interview_type) && (
+                      <Button
+                        variant="outline"
+                        className="border-primary text-primary hover:bg-primary/10"
+                        onClick={() => setShowScheduleNext(true)}
+                      >
+                        <Calendar className="w-4 h-4 mr-2" />
+                        Aprovar e Agendar Próxima Etapa
+                      </Button>
+                    )}
+                    
+                    <Button
+                      variant="outline"
+                      className="border-blue-500 text-blue-600 hover:bg-blue-50"
+                      onClick={() => approveMutation.mutate()}
+                      disabled={approveMutation.isPending}
+                    >
+                      <CheckCircle className="w-4 h-4 mr-2" />
+                      {approveMutation.isPending ? "Aprovando..." : "Aprovar"}
+                    </Button>
+                    
+                    <Button onClick={() => saveAnswersMutation.mutate()} disabled={saveAnswersMutation.isPending}>
+                      <Save className="w-4 h-4 mr-2" />
+                      {saveAnswersMutation.isPending ? "Salvando..." : "Finalizar sem Decisão"}
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           ) : (
             // Question view
