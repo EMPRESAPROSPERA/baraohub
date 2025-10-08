@@ -2504,6 +2504,7 @@ export type Database = {
           description: string | null
           id: string
           is_active: boolean | null
+          n8n_webhook_url: string | null
           name: string
           stages: Json
           updated_at: string
@@ -2514,6 +2515,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean | null
+          n8n_webhook_url?: string | null
           name: string
           stages?: Json
           updated_at?: string
@@ -2524,6 +2526,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean | null
+          n8n_webhook_url?: string | null
           name?: string
           stages?: Json
           updated_at?: string
