@@ -339,6 +339,9 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
     }
   });
 
+  // Check if interview has been evaluated
+  const isInterviewEvaluated = existingAnswers.length > 0 && existingAnswers.some(a => a.score !== null);
+
   // Initialize answers from existing data
   useEffect(() => {
     if (existingAnswers.length > 0) {
@@ -352,6 +355,10 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
         };
       });
       setAnswers(answersMap);
+      // If interview has scores, show summary view
+      if (isInterviewEvaluated) {
+        setShowSummary(true);
+      }
     } else if (questions.length > 0) {
       const initialAnswers: Record<string, InterviewAnswer> = {};
       questions.forEach(question => {
@@ -360,8 +367,11 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
         };
       });
       setAnswers(initialAnswers);
+      // Reset to evaluation mode for new interviews
+      setShowSummary(false);
+      setCurrentQuestionIndex(0);
     }
-  }, [existingAnswers, questions]);
+  }, [existingAnswers, questions, isInterviewEvaluated]);
 
   const currentQuestion = questions[currentQuestionIndex];
   const currentAnswer = currentQuestion ? answers[currentQuestion.id] : undefined;
