@@ -195,11 +195,17 @@ const FunnelManager: React.FC = () => {
   const handleEdit = (funnel: any) => {
     setEditingFunnel(funnel);
     setValidationErrors({});
+    const stages = typeof funnel.stages === 'string' ? JSON.parse(funnel.stages) : funnel.stages || [];
+    // Garantir que todas as etapas têm conversion_triggers
+    const normalizedStages = stages.map((stage: any) => ({
+      ...stage,
+      conversion_triggers: stage.conversion_triggers || []
+    }));
     setFunnelForm({
       name: funnel.name,
       description: funnel.description || '',
       n8n_webhook_url: funnel.n8n_webhook_url || '',
-      stages: typeof funnel.stages === 'string' ? JSON.parse(funnel.stages) : funnel.stages || []
+      stages: normalizedStages
     });
   };
 
@@ -245,7 +251,7 @@ const FunnelManager: React.FC = () => {
       name: `Etapa ${funnelForm.stages.length + 1}`,
       order: funnelForm.stages.length + 1,
       color: '#6b7280',
-      conversion_triggers: []
+      conversion_triggers: [] as string[]
     };
     setFunnelForm(prev => ({
       ...prev,
@@ -263,7 +269,12 @@ const FunnelManager: React.FC = () => {
       ...prev,
       stages: prev.stages.map((stage, i) => {
         if (i === index) {
-          const updatedStage = { ...stage, [field]: value };
+          const updatedStage = { 
+            ...stage, 
+            [field]: value,
+            // Garantir que conversion_triggers sempre existe
+            conversion_triggers: stage.conversion_triggers || []
+          };
           // Se mudou o nome, atualizar a ordem também
           if (field === 'name') {
             updatedStage.order = i + 1;
