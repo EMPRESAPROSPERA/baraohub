@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Upload, X, Download, QrCode as QrCodeIcon } from "lucide-react";
 import { QRCodeSVG } from 'qrcode.react';
 
@@ -19,6 +19,7 @@ interface ProductFormProps {
 
 const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     name: "",
     sku: "",
@@ -184,6 +185,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
       };
       
       onSubmit?.(product);
+      
+      // Invalidar queries para atualizar a lista de produtos
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['company-products'] });
       
       toast({
         title: "Sucesso",

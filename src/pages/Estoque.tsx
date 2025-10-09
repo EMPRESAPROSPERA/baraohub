@@ -8,14 +8,51 @@ import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanL
 import ProductForm from "@/components/ProductForm";
 import QRCodeScanner from "@/components/estoque/QRCodeScanner";
 import StockDeductionForm from "@/components/estoque/StockDeductionForm";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 const Estoque = () => {
   const navigate = useNavigate();
-  const [products, setProducts] = useState([]);
   const [movements] = useState([]);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [scannedQRCode, setScannedQRCode] = useState<string | null>(null);
+
+  // Buscar produtos do banco de dados
+  const { data: products = [], isLoading } = useQuery({
+    queryKey: ['products'],
+    queryFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('company_id', profile?.company_id)
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+      
+      return data.map(p => ({
+        id: p.id,
+        name: p.name,
+        sku: p.sku,
+        category: p.category_id,
+        description: p.description,
+        costPrice: p.cost || 0,
+        sellPrice: p.price || 0,
+        minStock: p.min_stock_quantity || 0,
+        currentStock: p.stock_quantity || 0,
+        isActive: p.is_active,
+        createdAt: p.created_at
+      }));
+    }
+  });
 
   const getStockStatus = (current: number, min: number) => {
     if (current === 0) return { status: "Sem Estoque", color: "destructive" };
@@ -32,10 +69,6 @@ const Estoque = () => {
 
   const criticalProducts = products.filter(p => p.currentStock <= p.minStock);
   const totalValue = products.reduce((sum, p) => sum + (p.costPrice * p.currentStock), 0);
-
-  const handleProductSubmit = (newProduct: any) => {
-    setProducts(prev => [...prev, newProduct]);
-  };
 
   const handleScanSuccess = (qrCode: string) => {
     setScannedQRCode(qrCode);
@@ -84,10 +117,10 @@ const Estoque = () => {
             <CardTitle className="text-sm font-medium">Total Produtos</CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{products.length}</div>
+            <CardContent>
+            <div className="text-2xl font-bold">{isLoading ? '...' : products.length}</div>
             <p className="text-xs text-muted-foreground">
-              {products.filter(p => p.isActive).length} ativos
+              {isLoading ? 'Carregando...' : `${products.filter(p => p.isActive).length} ativos`}
             </p>
           </CardContent>
         </Card>
@@ -206,10 +239,9 @@ const Estoque = () => {
         </TabsContent>
       </Tabs>
 
-      <ProductForm
+      <ProductForm 
         isOpen={isProductFormOpen}
         onClose={() => setIsProductFormOpen(false)}
-        onSubmit={handleProductSubmit}
       />
     </div>
   );
