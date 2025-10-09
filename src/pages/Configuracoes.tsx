@@ -356,11 +356,13 @@ const Configuracoes = () => {
     onSuccess: () => {
       toast({
         title: "Cadastro aprovado",
-        description: "Usuário aprovado com sucesso.",
+        description: "Usuário aprovado com sucesso e pode fazer login.",
       });
       setApprovalDialogOpen(false);
       setSelectedCompany("");
       queryClient.invalidateQueries({ queryKey: ['user-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['all-users'] });
+      refetchUsers();
     },
     onError: (error) => {
       toast({
@@ -423,7 +425,7 @@ const Configuracoes = () => {
     // Get company ID based on selection
     const companyId = selectedCompany === 'barao-madeiras' 
       ? companies?.find(c => c.code === 'MADEREIRA')?.id
-      : companies?.find(c => c.code === 'LOJA')?.id;
+      : companies?.find(c => c.code === 'MOVEIS')?.id;
       
     if (!companyId) {
       toast({
@@ -450,7 +452,7 @@ const Configuracoes = () => {
     // Get company ID based on selection
     const companyId = selectedCompany === 'barao-madeiras' 
       ? companies?.find(c => c.code === 'MADEREIRA')?.id
-      : companies?.find(c => c.code === 'LOJA')?.id;
+      : companies?.find(c => c.code === 'MOVEIS')?.id;
       
     if (!companyId) {
       toast({
