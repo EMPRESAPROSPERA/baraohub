@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil } from "lucide-react";
 import ProductForm from "@/components/ProductForm";
 import QRCodeScanner from "@/components/estoque/QRCodeScanner";
 import StockDeductionForm from "@/components/estoque/StockDeductionForm";
@@ -17,6 +17,7 @@ const Estoque = () => {
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [scannedQRCode, setScannedQRCode] = useState<string | null>(null);
+  const [editingProduct, setEditingProduct] = useState<any>(null);
 
   // Buscar produtos do banco de dados
   const { data: products = [], isLoading } = useQuery({
@@ -49,7 +50,8 @@ const Estoque = () => {
         minStock: p.min_stock_quantity || 0,
         currentStock: p.stock_quantity || 0,
         isActive: p.is_active,
-        createdAt: p.created_at
+        createdAt: p.created_at,
+        imageUrl: p.image_url
       }));
     }
   });
@@ -195,33 +197,52 @@ const Estoque = () => {
               {products.map((product) => {
                 const stockInfo = getStockStatus(product.currentStock, product.minStock);
                 return (
-                  <Card key={product.id}>
+                  <Card key={product.id} className="overflow-hidden">
+                    {product.imageUrl && (
+                      <div className="w-full h-48 bg-muted flex items-center justify-center overflow-hidden">
+                        <img 
+                          src={product.imageUrl} 
+                          alt={product.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
                     <CardHeader>
                       <div className="flex justify-between items-start">
-                        <div>
+                        <div className="flex-1">
                           <CardTitle className="text-lg">{product.name}</CardTitle>
                           <CardDescription>SKU: {product.sku}</CardDescription>
                         </div>
                         <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
                       </div>
                     </CardHeader>
-                    <CardContent className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Estoque Atual:</span>
-                        <span className="font-medium">{product.currentStock}</span>
+                    <CardContent className="space-y-3">
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Estoque Atual:</span>
+                          <span className="font-medium">{product.currentStock}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Estoque Mínimo:</span>
+                          <span className="font-medium">{product.minStock}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Preço Custo:</span>
+                          <span className="font-medium">{formatCurrency(product.costPrice)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Preço Venda:</span>
+                          <span className="font-medium">{formatCurrency(product.sellPrice)}</span>
+                        </div>
                       </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Estoque Mínimo:</span>
-                        <span className="font-medium">{product.minStock}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Preço Custo:</span>
-                        <span className="font-medium">{formatCurrency(product.costPrice)}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Preço Venda:</span>
-                        <span className="font-medium">{formatCurrency(product.sellPrice)}</span>
-                      </div>
+                      <Button 
+                        variant="outline" 
+                        className="w-full mt-2"
+                        onClick={() => setEditingProduct(product)}
+                      >
+                        <Pencil className="h-4 w-4 mr-2" />
+                        Editar Produto
+                      </Button>
                     </CardContent>
                   </Card>
                 );
@@ -284,8 +305,11 @@ const Estoque = () => {
       </Tabs>
 
       <ProductForm 
-        isOpen={isProductFormOpen}
-        onClose={() => setIsProductFormOpen(false)}
+        isOpen={isProductFormOpen || !!editingProduct}
+        onClose={() => {
+          setIsProductFormOpen(false);
+          setEditingProduct(null);
+        }}
       />
     </div>
   );
