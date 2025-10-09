@@ -422,21 +422,8 @@ const Configuracoes = () => {
       return;
     }
     
-    // Get company ID based on selection
-    const companyId = selectedCompany === 'barao-madeiras' 
-      ? companies?.find(c => c.code === 'MADEREIRA')?.id
-      : companies?.find(c => c.code === 'MOVEIS')?.id;
-      
-    if (!companyId) {
-      toast({
-        title: "Erro",
-        description: "Empresa não encontrada.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    approveUserMutation.mutate({ userId: userProfile.user_id, companyId });
+    // selectedCompany agora já é o ID da empresa
+    approveUserMutation.mutate({ userId: userProfile.user_id, companyId: selectedCompany });
   };
 
   const handleApprovalForUser = (userId: string) => {
@@ -449,21 +436,8 @@ const Configuracoes = () => {
       return;
     }
     
-    // Get company ID based on selection
-    const companyId = selectedCompany === 'barao-madeiras' 
-      ? companies?.find(c => c.code === 'MADEREIRA')?.id
-      : companies?.find(c => c.code === 'MOVEIS')?.id;
-      
-    if (!companyId) {
-      toast({
-        title: "Erro",
-        description: "Empresa não encontrada.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    approveUserMutation.mutate({ userId, companyId });
+    // selectedCompany agora já é o ID da empresa
+    approveUserMutation.mutate({ userId, companyId: selectedCompany });
   };
 
   const handleMetaAdsConnect = async (accessToken: string) => {
@@ -1256,19 +1230,28 @@ const Configuracoes = () => {
 
                                      <Separator />
 
-                                     {/* Company Selection */}
-                                     <div className="space-y-2">
-                                       <Label htmlFor="company-select">Aprovar para Empresa</Label>
-                                       <Select value={selectedCompany} onValueChange={setSelectedCompany}>
-                                         <SelectTrigger>
-                                           <SelectValue placeholder="Selecione a empresa" />
-                                         </SelectTrigger>
-                                         <SelectContent>
-                                           <SelectItem value="barao-madeiras">Barão das Madeiras</SelectItem>
-                                           <SelectItem value="barao-moveis">Barão dos Móveis</SelectItem>
-                                         </SelectContent>
-                                       </Select>
-                                     </div>
+                                      {/* Company Selection */}
+                                      <div className="space-y-2">
+                                        <Label htmlFor="company-select">Aprovar para Empresa</Label>
+                                        <Select value={selectedCompany} onValueChange={setSelectedCompany}>
+                                          <SelectTrigger>
+                                            <SelectValue placeholder="Selecione a empresa" />
+                                          </SelectTrigger>
+                                          <SelectContent className="bg-background border z-50">
+                                            {companies && companies.length > 0 ? (
+                                              companies.map((company) => (
+                                                <SelectItem key={company.id} value={company.id}>
+                                                  {company.name}
+                                                </SelectItem>
+                                              ))
+                                            ) : (
+                                              <SelectItem value="loading" disabled>
+                                                Carregando empresas...
+                                              </SelectItem>
+                                            )}
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
                                    </div>
                                    <DialogFooter>
                                      <Button variant="outline" onClick={() => {
@@ -1277,11 +1260,11 @@ const Configuracoes = () => {
                                      }}>
                                        Cancelar
                                      </Button>
-                                     <Button 
-                                       onClick={() => handleApprovalForUser(user.user_id)}
-                                       disabled={approveUserMutation.isPending || !selectedCompany}
-                                       className="flex items-center gap-2"
-                                     >
+                                      <Button 
+                                        onClick={() => handleApprovalForUser(user.user_id)}
+                                        disabled={approveUserMutation.isPending || !selectedCompany || !companies || companies.length === 0}
+                                        className="flex items-center gap-2"
+                                      >
                                        <CheckCircle className="w-4 h-4" />
                                        {approveUserMutation.isPending ? "Aprovando..." : "Aprovar"}
                                      </Button>
