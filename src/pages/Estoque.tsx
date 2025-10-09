@@ -18,6 +18,7 @@ const Estoque = () => {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [scannedQRCode, setScannedQRCode] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<any>(null);
+  const [selectedImage, setSelectedImage] = useState<{url: string, name: string} | null>(null);
 
   // Buscar produtos do banco de dados
   const { data: products = [], isLoading } = useQuery({
@@ -199,7 +200,10 @@ const Estoque = () => {
                 return (
                   <Card key={product.id} className="overflow-hidden">
                     {product.imageUrl && (
-                      <div className="w-full h-48 bg-muted flex items-center justify-center overflow-hidden">
+                      <div 
+                        className="w-full h-48 bg-muted flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+                        onClick={() => setSelectedImage({url: product.imageUrl, name: product.name})}
+                      >
                         <img 
                           src={product.imageUrl} 
                           alt={product.name}
@@ -312,6 +316,31 @@ const Estoque = () => {
         }}
         editingProduct={editingProduct}
       />
+
+      {/* Image Preview Dialog */}
+      {selectedImage && (
+        <div 
+          className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setSelectedImage(null)}
+        >
+          <div className="relative max-w-4xl max-h-[90vh] w-full">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute -top-12 right-0 text-foreground hover:bg-background/20"
+              onClick={() => setSelectedImage(null)}
+            >
+              <Plus className="h-6 w-6 rotate-45" />
+            </Button>
+            <img
+              src={selectedImage.url}
+              alt={selectedImage.name}
+              className="w-full h-full object-contain rounded-lg"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
