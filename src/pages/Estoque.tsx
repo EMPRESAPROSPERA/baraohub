@@ -310,6 +310,7 @@ const Estoque = () => {
           setIsProductFormOpen(false);
           setEditingProduct(null);
         }}
+        editingProduct={editingProduct}
       />
     </div>
   );

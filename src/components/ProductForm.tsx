@@ -15,9 +15,10 @@ interface ProductFormProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit?: (product: any) => void;
+  editingProduct?: any;
 }
 
-const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
+const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
@@ -39,13 +40,31 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryDescription, setNewCategoryDescription] = useState("");
 
-  // Gerar QR Code único ao abrir formulário
+  // Preencher formulário quando estiver editando
   useEffect(() => {
-    if (isOpen && !formData.qr_code) {
+    if (editingProduct && isOpen) {
+      setFormData({
+        name: editingProduct.name || "",
+        sku: editingProduct.sku || "",
+        categoryId: editingProduct.category || "",
+        description: editingProduct.description || "",
+        costPrice: editingProduct.costPrice?.toString() || "",
+        sellPrice: editingProduct.sellPrice?.toString() || "",
+        contributionMargin: "",
+        profitMargin: "",
+        minStock: editingProduct.minStock?.toString() || "",
+        currentStock: editingProduct.currentStock?.toString() || "",
+        qr_code: editingProduct.qr_code || ""
+      });
+      if (editingProduct.imageUrl) {
+        setImagePreview(editingProduct.imageUrl);
+      }
+    } else if (isOpen && !editingProduct && !formData.qr_code) {
+      // Gerar QR Code único ao abrir formulário para novo produto
       const uniqueCode = `PROD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       setFormData(prev => ({ ...prev, qr_code: uniqueCode }));
     }
-  }, [isOpen]);
+  }, [isOpen, editingProduct]);
 
   // Fetch categories
   const { data: categories, refetch: refetchCategories } = useQuery({
@@ -107,6 +126,95 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
     onError: (error: any) => {
       toast({
         title: "Erro ao criar categoria",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Update product mutation
+  const updateProductMutation = useMutation({
+    mutationFn: async (productData: any) => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      let imageUrl = editingProduct?.imageUrl || null;
+      
+      // Upload image if exists
+      if (imageFile) {
+        const fileExt = imageFile.name.split('.').pop();
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+        const filePath = `${profile?.company_id}/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('product-images')
+          .upload(filePath, imageFile);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('product-images')
+          .getPublicUrl(filePath);
+
+        imageUrl = publicUrl;
+      }
+
+      const { data, error } = await supabase
+        .from('products')
+        .update({
+          name: productData.name,
+          sku: productData.sku,
+          category_id: productData.categoryId || null,
+          description: productData.description,
+          cost: productData.costPrice,
+          price: productData.sellPrice,
+          contribution_margin: productData.contributionMargin,
+          profit_margin: productData.profitMargin,
+          min_stock_quantity: productData.minStock,
+          stock_quantity: productData.currentStock,
+          image_url: imageUrl,
+        })
+        .eq('id', editingProduct.id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['company-products'] });
+      
+      toast({
+        title: "Sucesso",
+        description: "Produto atualizado com sucesso!"
+      });
+
+      setFormData({
+        name: "",
+        sku: "",
+        categoryId: "",
+        description: "",
+        costPrice: "",
+        sellPrice: "",
+        contributionMargin: "",
+        profitMargin: "",
+        minStock: "",
+        currentStock: "",
+        qr_code: ""
+      });
+      setImageFile(null);
+      setImagePreview(null);
+
+      onClose();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao atualizar produto",
         description: error.message,
         variant: "destructive"
       });
@@ -223,6 +331,36 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
     }
   });
 
+  // Delete product mutation
+  const deleteProductMutation = useMutation({
+    mutationFn: async (productId: string) => {
+      const { error } = await supabase
+        .from('products')
+        .delete()
+        .eq('id', productId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['company-products'] });
+      
+      toast({
+        title: "Sucesso",
+        description: "Produto excluído com sucesso!"
+      });
+
+      onClose();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao excluir produto",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
   // Calculate margins when prices change
   useEffect(() => {
     const cost = parseFloat(formData.costPrice) || 0;
@@ -266,7 +404,19 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
       qr_code: formData.qr_code
     };
 
-    createProductMutation.mutate(productData);
+    if (editingProduct) {
+      updateProductMutation.mutate(productData);
+    } else {
+      createProductMutation.mutate(productData);
+    }
+  };
+
+  const handleDelete = () => {
+    if (!editingProduct) return;
+    
+    if (window.confirm('Tem certeza que deseja excluir este produto? Esta ação não pode ser desfeita.')) {
+      deleteProductMutation.mutate(editingProduct.id);
+    }
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -330,9 +480,11 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Cadastrar Novo Produto</DialogTitle>
+          <DialogTitle>{editingProduct ? 'Editar Produto' : 'Cadastrar Novo Produto'}</DialogTitle>
           <DialogDescription>
-            Preencha as informações do produto para adicionar ao estoque.
+            {editingProduct 
+              ? 'Atualize as informações do produto.'
+              : 'Preencha as informações do produto para adicionar ao estoque.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -581,13 +733,30 @@ const ProductForm = ({ isOpen, onClose, onSubmit }: ProductFormProps) => {
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={createProductMutation.isPending}>
-              {createProductMutation.isPending ? "Cadastrando..." : "Cadastrar Produto"}
-            </Button>
+          <div className="flex justify-between gap-2 pt-4">
+            {editingProduct && (
+              <Button 
+                type="button" 
+                variant="destructive"
+                onClick={handleDelete}
+                disabled={deleteProductMutation.isPending}
+              >
+                {deleteProductMutation.isPending ? "Excluindo..." : "Excluir Produto"}
+              </Button>
+            )}
+            <div className="flex gap-2 ml-auto">
+              <Button type="button" variant="outline" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={editingProduct ? updateProductMutation.isPending : createProductMutation.isPending}
+              >
+                {editingProduct 
+                  ? (updateProductMutation.isPending ? "Atualizando..." : "Atualizar Produto")
+                  : (createProductMutation.isPending ? "Cadastrando..." : "Cadastrar Produto")}
+              </Button>
+            </div>
           </div>
         </form>
       </DialogContent>
