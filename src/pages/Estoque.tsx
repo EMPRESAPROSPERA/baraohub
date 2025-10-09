@@ -173,17 +173,61 @@ const Estoque = () => {
         </TabsList>
 
         <TabsContent value="produtos" className="space-y-4">
-          <div className="text-center py-12">
-            <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Nenhum produto cadastrado</h3>
-            <p className="text-muted-foreground mb-6">
-              Comece cadastrando seu primeiro produto no estoque
-            </p>
-            <Button onClick={() => setIsProductFormOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Cadastrar Produto
-            </Button>
-          </div>
+          {isLoading ? (
+            <div className="text-center py-12">
+              <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4 animate-pulse" />
+              <p className="text-muted-foreground">Carregando produtos...</p>
+            </div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-12">
+              <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Nenhum produto cadastrado</h3>
+              <p className="text-muted-foreground mb-6">
+                Comece cadastrando seu primeiro produto no estoque
+              </p>
+              <Button onClick={() => setIsProductFormOpen(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Cadastrar Produto
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {products.map((product) => {
+                const stockInfo = getStockStatus(product.currentStock, product.minStock);
+                return (
+                  <Card key={product.id}>
+                    <CardHeader>
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <CardTitle className="text-lg">{product.name}</CardTitle>
+                          <CardDescription>SKU: {product.sku}</CardDescription>
+                        </div>
+                        <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Estoque Atual:</span>
+                        <span className="font-medium">{product.currentStock}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Estoque Mínimo:</span>
+                        <span className="font-medium">{product.minStock}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Preço Custo:</span>
+                        <span className="font-medium">{formatCurrency(product.costPrice)}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Preço Venda:</span>
+                        <span className="font-medium">{formatCurrency(product.sellPrice)}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="movimentacoes" className="space-y-4">
