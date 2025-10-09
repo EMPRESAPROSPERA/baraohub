@@ -27,17 +27,19 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
           .from('profiles')
           .select('*')
           .eq('user_id', session.user.id)
-          .single();
+          .maybeSingle();
 
         if (error || !profile) {
           console.error('Profile not found:', error);
+          await supabase.auth.signOut();
           navigate("/auth");
           return;
         }
 
-        // Only allow access to approved users
-        if (profile.status !== 'approved') {
+        // Only allow access to approved users (except superadmin)
+        if (profile.role !== 'superadmin' && profile.status !== 'approved') {
           console.log('User not approved yet:', profile.status);
+          await supabase.auth.signOut();
           navigate("/auth");
           return;
         }
@@ -45,7 +47,8 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
         setAuthenticated(true);
       } catch (error) {
         console.error('Auth check error:', error);
-        navigate("/login");
+        await supabase.auth.signOut();
+        navigate("/auth");
       } finally {
         setLoading(false);
       }
@@ -53,9 +56,21 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_OUT' || !session) {
+        setAuthenticated(false);
         navigate("/auth");
+      } else if (event === 'SIGNED_IN' && session) {
+        // Revalidar quando o usuário fizer login
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('user_id', session.user.id)
+          .maybeSingle();
+        
+        if (profile && (profile.role === 'superadmin' || profile.status === 'approved')) {
+          setAuthenticated(true);
+        }
       }
     });
 
