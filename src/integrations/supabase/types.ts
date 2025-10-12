@@ -1146,6 +1146,53 @@ export type Database = {
           },
         ]
       }
+      generated_copies: {
+        Row: {
+          company_id: string
+          copy_type: string
+          created_at: string
+          explanation: string | null
+          generated_text: string
+          id: string
+          objective: string
+          product_info: string | null
+          tags: Json | null
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          copy_type: string
+          created_at?: string
+          explanation?: string | null
+          generated_text: string
+          id?: string
+          objective: string
+          product_info?: string | null
+          tags?: Json | null
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          copy_type?: string
+          created_at?: string
+          explanation?: string | null
+          generated_text?: string
+          id?: string
+          objective?: string
+          product_info?: string | null
+          tags?: Json | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "generated_copies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integration_configs: {
         Row: {
           company_id: string
@@ -1632,6 +1679,53 @@ export type Database = {
             columns: ["campaign_id"]
             isOneToOne: false
             referencedRelation: "marketing_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_strategies: {
+        Row: {
+          budget: number | null
+          company_id: string
+          created_at: string
+          duration: string | null
+          id: string
+          objective: string
+          product_info: string | null
+          strategy_content: Json
+          target_audience: string | null
+          user_id: string
+        }
+        Insert: {
+          budget?: number | null
+          company_id: string
+          created_at?: string
+          duration?: string | null
+          id?: string
+          objective: string
+          product_info?: string | null
+          strategy_content: Json
+          target_audience?: string | null
+          user_id: string
+        }
+        Update: {
+          budget?: number | null
+          company_id?: string
+          created_at?: string
+          duration?: string | null
+          id?: string
+          objective?: string
+          product_info?: string | null
+          strategy_content?: Json
+          target_audience?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_strategies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -2532,6 +2626,72 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      scheduled_posts: {
+        Row: {
+          campaign_id: string | null
+          company_id: string
+          content: string
+          created_at: string
+          id: string
+          media_urls: Json | null
+          platform: string
+          post_type: string
+          published_at: string | null
+          scheduled_date: string
+          scheduled_time: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          campaign_id?: string | null
+          company_id: string
+          content: string
+          created_at?: string
+          id?: string
+          media_urls?: Json | null
+          platform: string
+          post_type: string
+          published_at?: string | null
+          scheduled_date: string
+          scheduled_time: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string | null
+          company_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          media_urls?: Json | null
+          platform?: string
+          post_type?: string
+          published_at?: string | null
+          scheduled_date?: string
+          scheduled_time?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_posts_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_posts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stock_movements: {
         Row: {
