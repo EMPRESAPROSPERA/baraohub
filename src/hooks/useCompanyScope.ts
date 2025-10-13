@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -40,6 +40,8 @@ export const useCompanyScope = () => {
         status: profile?.status as string | undefined,
       } as CompanyScopeData;
     },
+    staleTime: 5 * 60 * 1000, // 5 minutos de cache
+    refetchOnWindowFocus: false,
   });
 
   const isAdmin = useMemo(
@@ -55,6 +57,8 @@ export const useCompanyScope = () => {
       return data;
     },
     enabled: isAdmin,
+    staleTime: 10 * 60 * 1000, // 10 minutos de cache
+    refetchOnWindowFocus: false,
   });
 
   const effectiveCompanyId = useMemo(() => {
@@ -68,6 +72,11 @@ export const useCompanyScope = () => {
     else localStorage.removeItem("currentCompanyId");
   }, [overrideCompanyId]);
 
+  // Estabilizar setCompanyId com useCallback para evitar re-renders
+  const setCompanyId = useCallback((id: string | null) => {
+    setOverrideCompanyId(id);
+  }, []);
+
   return {
     data: {
       userId: userQuery.data?.userId || "",
@@ -78,6 +87,6 @@ export const useCompanyScope = () => {
     isLoading: userQuery.isLoading || companiesQuery.isLoading,
     isAdmin,
     companies: (companiesQuery.data || []) as CompanyOption[],
-    setCompanyId: (id: string | null) => setOverrideCompanyId(id),
+    setCompanyId,
   };
 };

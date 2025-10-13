@@ -238,7 +238,11 @@ const Fornecedores = () => {
     }
   });
 
-  // Callbacks memoizados para evitar re-renders
+  // Callbacks memoizados para evitar re-renders - FORA DO JSX
+  const handleCompanyChange = useCallback((value: string) => {
+    setCompanyId(value);
+  }, [setCompanyId]);
+
   const onSubmitSupplier = useCallback((data: SupplierForm) => {
     createSupplierMutation.mutate(data);
     setIsSupplierDialogOpen(false);
@@ -326,9 +330,7 @@ const Fornecedores = () => {
               <div className="w-64">
                 <Select 
                   value={userCompany?.companyId || undefined} 
-                  onValueChange={useCallback((value: string) => {
-                    setCompanyId(value);
-                  }, [setCompanyId])}
+                  onValueChange={handleCompanyChange}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecionar empresa" />
