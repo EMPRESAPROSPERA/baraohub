@@ -16,6 +16,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft, Eye, Edit, Trash2 } from "lucide-react";
 import { SupplierDetailsDialog } from "@/components/suppliers/SupplierDetailsDialog";
+import { PurchaseOrderForm } from "@/components/suppliers/PurchaseOrderForm";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 interface SupplierForm {
@@ -28,18 +29,19 @@ interface SupplierForm {
   notes?: string;
 }
 
-interface PurchaseOrderForm {
-  supplier_id: string;
-  order_number?: string;
-  total_amount: number;
-  expected_delivery_date?: string;
+interface SupplierForm {
+  name: string;
+  contact_person?: string;
+  phone?: string;
+  email?: string;
+  cnpj?: string;
+  address?: string;
   notes?: string;
 }
 
 const Fornecedores = () => {
   const navigate = useNavigate();
   const { register: registerSupplier, handleSubmit: handleSubmitSupplier, reset: resetSupplier } = useForm<SupplierForm>();
-  const { register: registerPurchase, handleSubmit: handleSubmitPurchase, reset: resetPurchase } = useForm<PurchaseOrderForm>();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
@@ -132,47 +134,18 @@ const Fornecedores = () => {
     }
   });
 
-  // Create purchase order mutation
-  const createPurchaseOrderMutation = useMutation({
-    mutationFn: async (data: PurchaseOrderForm) => {
-      if (!userCompany?.companyId || !userCompany?.userId) {
-        throw new Error('User or company information not found');
+  // Update supplier status mutation
+  const updateSupplierStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const updateData: any = { status };
+      
+      if (status === 'delivered') {
+        updateData.delivery_date = new Date().toISOString().split('T')[0];
       }
 
       const { error } = await supabase
         .from('purchase_orders')
-        .insert([{
-          ...data,
-          company_id: userCompany.companyId,
-          user_id: userCompany.userId,
-          status: 'pending'
-        }]);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast({
-        title: "Pedido de compra criado",
-        description: "O pedido foi adicionado com sucesso.",
-      });
-      resetPurchase();
-      queryClient.invalidateQueries({ queryKey: ['purchase-orders', userCompany?.companyId] });
-    },
-    onError: (error) => {
-      toast({
-        title: "Erro ao criar pedido",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
-  });
-
-  // Update supplier status mutation
-  const updateSupplierStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase
-        .from('suppliers')
-        .update({ status })
+        .update(updateData)
         .eq('id', id);
 
       if (error) throw error;
@@ -247,11 +220,6 @@ const Fornecedores = () => {
     createSupplierMutation.mutate(data);
     setIsSupplierDialogOpen(false);
   }, [createSupplierMutation]);
-
-  const onSubmitPurchase = useCallback((data: PurchaseOrderForm) => {
-    createPurchaseOrderMutation.mutate(data);
-    setIsPurchaseDialogOpen(false);
-  }, [createPurchaseOrderMutation]);
 
   const getStatusBadge = useCallback((status: string) => {
     const statusConfig = {
@@ -448,83 +416,28 @@ const Fornecedores = () => {
                   Novo Pedido
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
                     <Plus className="w-5 h-5" />
                     Novo Pedido de Compra
                   </DialogTitle>
                   <DialogDescription>
-                    Crie um novo pedido de compra para um fornecedor
+                    Crie um pedido de compra completo com múltiplos itens
                   </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleSubmitPurchase(onSubmitPurchase)} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="supplier_id">Fornecedor *</Label>
-                      <Select onValueChange={(value) => registerPurchase("supplier_id").onChange({ target: { value } })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione um fornecedor" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {suppliers?.filter(s => s.status === 'active').map((supplier) => (
-                            <SelectItem key={supplier.id} value={supplier.id}>
-                              {supplier.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="order_number">Número do Pedido</Label>
-                      <Input
-                        id="order_number"
-                        {...registerPurchase("order_number")}
-                        placeholder="Ex: PO-2024-001"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="total_amount">Valor Total *</Label>
-                      <Input
-                        id="total_amount"
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        {...registerPurchase("total_amount", { required: true, valueAsNumber: true })}
-                        placeholder="Ex: 1500.00"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="expected_delivery_date">Previsão de Entrega</Label>
-                      <Input
-                        id="expected_delivery_date"
-                        type="date"
-                        {...registerPurchase("expected_delivery_date")}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="notes">Observações</Label>
-                    <Textarea
-                      id="notes"
-                      {...registerPurchase("notes")}
-                      placeholder="Descrição dos itens, condições de pagamento, etc..."
-                      rows={4}
-                    />
-                  </div>
-
-                  <Button 
-                    type="submit" 
-                    className="w-full"
-                    disabled={createPurchaseOrderMutation.isPending}
-                  >
-                    {createPurchaseOrderMutation.isPending ? "Criando..." : "Criar Pedido de Compra"}
-                  </Button>
-                </form>
+                
+                {userCompany?.companyId && userCompany?.userId && (
+                  <PurchaseOrderForm
+                    suppliers={suppliers?.filter(s => s.status === 'active') || []}
+                    companyId={userCompany.companyId}
+                    userId={userCompany.userId}
+                    onSuccess={() => {
+                      setIsPurchaseDialogOpen(false);
+                    }}
+                    onCancel={() => setIsPurchaseDialogOpen(false)}
+                  />
+                )}
               </DialogContent>
             </Dialog>
           </div>
