@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 interface Reuniao {
   id: string;
   titulo: string;
-  tipo: 'missao' | 'one-on-one' | 'setor';
+  tipo: 'missao' | 'one-on-one' | 'setor' | 'daily';
   setor?: string;
   data_hora: string;
   duracao_minutos: number;
@@ -27,10 +27,19 @@ interface Reuniao {
   created_at: string;
 }
 
+interface UserProfile {
+  user_id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
 export const ReunioesTab = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedReuniao, setSelectedReuniao] = useState<Reuniao | null>(null);
+  const [selectedParticipantes, setSelectedParticipantes] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     titulo: '',
     tipo: 'setor' as const,
@@ -38,8 +47,34 @@ export const ReunioesTab = () => {
     data_hora: '',
     duracao_minutos: 60,
     local: '',
-    participantes: '',
     pauta: ''
+  });
+
+  // Buscar todos os usuários da empresa para seleção de participantes
+  const { data: usuarios } = useQuery({
+    queryKey: ['usuarios-empresa'],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Não autenticado');
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!profile) throw new Error('Perfil não encontrado');
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('user_id, name, email, role')
+        .eq('company_id', profile.company_id)
+        .eq('status', 'approved')
+        .order('name');
+
+      if (error) throw error;
+      return data as UserProfile[];
+    }
   });
 
   const { data: reunioes, isLoading } = useQuery({
@@ -107,16 +142,7 @@ export const ReunioesTab = () => {
         description: "A reunião foi agendada com sucesso",
       });
       setIsDialogOpen(false);
-      setFormData({
-        titulo: '',
-        tipo: 'setor',
-        setor: '',
-        data_hora: '',
-        duracao_minutos: 60,
-        local: '',
-        participantes: '',
-        pauta: ''
-      });
+      resetForm();
     },
     onError: (error) => {
       toast({
@@ -136,10 +162,31 @@ export const ReunioesTab = () => {
       data_hora: formData.data_hora,
       duracao_minutos: formData.duracao_minutos,
       local: formData.local,
-      participantes: formData.participantes.split(',').map(p => p.trim()),
+      participantes: selectedParticipantes,
       pauta: formData.pauta,
       status: 'agendada'
     });
+  };
+
+  const resetForm = () => {
+    setFormData({
+      titulo: '',
+      tipo: 'setor',
+      setor: '',
+      data_hora: '',
+      duracao_minutos: 60,
+      local: '',
+      pauta: ''
+    });
+    setSelectedParticipantes([]);
+  };
+
+  const handleParticipanteToggle = (userId: string) => {
+    setSelectedParticipantes(prev => 
+      prev.includes(userId) 
+        ? prev.filter(id => id !== userId)
+        : [...prev, userId]
+    );
   };
 
   const getStatusBadge = (status: string) => {
@@ -156,9 +203,31 @@ export const ReunioesTab = () => {
     const labels: Record<string, string> = {
       'missao': 'Missão',
       'one-on-one': 'One-on-One',
-      'setor': 'Setor'
+      'setor': 'Setor',
+      'daily': 'Daily'
     };
     return labels[tipo] || tipo;
+  };
+
+  const getSetorLabel = (setor?: string) => {
+    if (!setor) return '';
+    const labels: Record<string, string> = {
+      'marketing': 'Marketing',
+      'comercial': 'Comercial',
+      'financeiro': 'Financeiro',
+      'producao': 'Produção',
+      'rh': 'RH',
+      'logistica': 'Logística',
+      'geral': 'Geral',
+      'lideranca': 'Liderança'
+    };
+    return labels[setor] || setor;
+  };
+
+  const isLider = (role: string) => {
+    return ['admin_grupo', 'gerente_geral', 'gerente_rh', 'gerente_comercial', 
+            'gerente_financeiro', 'gerente_marketing', 'gerente_producao', 
+            'gerente_logistica'].includes(role);
   };
 
   return (
@@ -206,12 +275,13 @@ export const ReunioesTab = () => {
                           <SelectItem value="missao">Missão</SelectItem>
                           <SelectItem value="one-on-one">One-on-One</SelectItem>
                           <SelectItem value="setor">Setor</SelectItem>
+                          <SelectItem value="daily">Daily</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                   </div>
 
-                  {formData.tipo === 'setor' && (
+                  {(formData.tipo === 'setor' || formData.tipo === 'daily') && (
                     <div className="space-y-2">
                       <Label htmlFor="setor">Setor</Label>
                       <Select
@@ -222,6 +292,8 @@ export const ReunioesTab = () => {
                           <SelectValue placeholder="Selecione o setor" />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="geral">Geral</SelectItem>
+                          <SelectItem value="lideranca">Liderança</SelectItem>
                           <SelectItem value="marketing">Marketing</SelectItem>
                           <SelectItem value="comercial">Comercial</SelectItem>
                           <SelectItem value="financeiro">Financeiro</SelectItem>
@@ -270,14 +342,51 @@ export const ReunioesTab = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="participantes">Participantes (separados por vírgula)</Label>
-                    <Input
-                      id="participantes"
-                      value={formData.participantes}
-                      onChange={(e) => setFormData({ ...formData, participantes: e.target.value })}
-                      placeholder="João Silva, Maria Santos, Pedro Costa"
-                      required
-                    />
+                    <Label>Participantes</Label>
+                    {formData.setor === 'lideranca' ? (
+                      <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                        {usuarios?.filter(u => isLider(u.role)).map((usuario) => (
+                          <div key={usuario.user_id} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              id={`user-${usuario.user_id}`}
+                              checked={selectedParticipantes.includes(usuario.user_id)}
+                              onChange={() => handleParticipanteToggle(usuario.user_id)}
+                              className="rounded"
+                            />
+                            <label 
+                              htmlFor={`user-${usuario.user_id}`}
+                              className="text-sm cursor-pointer flex-1"
+                            >
+                              {usuario.name} ({usuario.role})
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                        {usuarios?.map((usuario) => (
+                          <div key={usuario.user_id} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              id={`user-${usuario.user_id}`}
+                              checked={selectedParticipantes.includes(usuario.user_id)}
+                              onChange={() => handleParticipanteToggle(usuario.user_id)}
+                              className="rounded"
+                            />
+                            <label 
+                              htmlFor={`user-${usuario.user_id}`}
+                              className="text-sm cursor-pointer flex-1"
+                            >
+                              {usuario.name} - {usuario.email}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {selectedParticipantes.length} participante(s) selecionado(s)
+                    </p>
                   </div>
 
                   <div className="space-y-2">
@@ -348,7 +457,11 @@ export const ReunioesTab = () => {
                         </div>
                         <p className="text-sm mt-2">{reuniao.pauta}</p>
                       </div>
-                      <Button variant="outline" size="sm">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => setSelectedReuniao(reuniao)}
+                      >
                         Ver Detalhes
                       </Button>
                     </div>
@@ -359,6 +472,72 @@ export const ReunioesTab = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Dialog para ver detalhes da reunião */}
+      <Dialog open={!!selectedReuniao} onOpenChange={() => setSelectedReuniao(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{selectedReuniao?.titulo}</DialogTitle>
+          </DialogHeader>
+          {selectedReuniao && (
+            <div className="space-y-4">
+              <div className="flex gap-2">
+                <Badge variant={getStatusBadge(selectedReuniao.status)}>
+                  {selectedReuniao.status}
+                </Badge>
+                <Badge variant="outline">{getTipoLabel(selectedReuniao.tipo)}</Badge>
+                {selectedReuniao.setor && (
+                  <Badge variant="secondary">{getSetorLabel(selectedReuniao.setor)}</Badge>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Data e Hora</Label>
+                  <p className="flex items-center gap-1 mt-1">
+                    <Calendar className="h-4 w-4" />
+                    {new Date(selectedReuniao.data_hora).toLocaleString('pt-BR')}
+                  </p>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Duração</Label>
+                  <p className="flex items-center gap-1 mt-1">
+                    <Clock className="h-4 w-4" />
+                    {selectedReuniao.duracao_minutos} minutos
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-xs text-muted-foreground">Local/Link</Label>
+                <p className="flex items-center gap-1 mt-1">
+                  <Video className="h-4 w-4" />
+                  {selectedReuniao.local}
+                </p>
+              </div>
+
+              <div>
+                <Label className="text-xs text-muted-foreground">Participantes</Label>
+                <div className="mt-2 space-y-1">
+                  {selectedReuniao.participantes.map((participanteId, idx) => {
+                    const usuario = usuarios?.find(u => u.user_id === participanteId);
+                    return (
+                      <div key={idx} className="text-sm">
+                        • {usuario?.name || participanteId} {usuario?.email && `(${usuario.email})`}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-xs text-muted-foreground">Pauta</Label>
+                <p className="mt-1 text-sm whitespace-pre-wrap">{selectedReuniao.pauta}</p>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

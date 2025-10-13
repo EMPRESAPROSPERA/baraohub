@@ -57,7 +57,6 @@ export const AtasTab = () => {
         .from('reunioes')
         .select('*')
         .eq('company_id', profile.company_id)
-        .in('status', ['concluida', 'em-andamento'])
         .order('data_hora', { ascending: false });
 
       if (error) throw error;
@@ -268,7 +267,11 @@ export const AtasTab = () => {
                           <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                             <Calendar className="h-4 w-4" />
                             {new Date(ata.reunioes.data_hora).toLocaleString('pt-BR')}
-                            <Badge variant="outline">{ata.reunioes.tipo}</Badge>
+                           <Badge variant="outline">
+                             {ata.reunioes.tipo === 'missao' ? 'Missão' : 
+                              ata.reunioes.tipo === 'one-on-one' ? 'One-on-One' : 
+                              ata.reunioes.tipo === 'daily' ? 'Daily' : 'Setor'}
+                           </Badge>
                           </div>
                         </div>
                       </div>
