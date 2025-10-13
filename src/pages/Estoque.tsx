@@ -3,13 +3,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2 } from "lucide-react";
 import ProductForm from "@/components/ProductForm";
 import QRCodeScanner from "@/components/estoque/QRCodeScanner";
 import StockDeductionForm from "@/components/estoque/StockDeductionForm";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 const Estoque = () => {
   const navigate = useNavigate();
@@ -19,22 +21,25 @@ const Estoque = () => {
   const [scannedQRCode, setScannedQRCode] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [selectedImage, setSelectedImage] = useState<{url: string, name: string} | null>(null);
+  
+  const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
+  const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
 
-  // Buscar produtos do banco de dados
+  const effectiveCompanyId = selectedCompany || companyData.companyId;
+
+  // Buscar produtos do banco de dados filtrado por empresa
   const { data: products = [], isLoading } = useQuery({
-    queryKey: ['products'],
+    queryKey: ['products', effectiveCompanyId],
     queryFn: async () => {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!effectiveCompanyId) return [];
 
       const { data, error } = await supabase
         .from('products')
-        .select('*')
-        .eq('company_id', profile?.company_id)
+        .select(`
+          *,
+          companies:company_id(name, code)
+        `)
+        .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('name');
 
@@ -52,9 +57,12 @@ const Estoque = () => {
         currentStock: p.stock_quantity || 0,
         isActive: p.is_active,
         createdAt: p.created_at,
-        imageUrl: p.image_url
+        imageUrl: p.image_url,
+        companyName: p.companies?.name || '',
+        companyCode: p.companies?.code || ''
       }));
-    }
+    },
+    enabled: !!effectiveCompanyId
   });
 
   const getStockStatus = (current: number, min: number) => {
@@ -95,7 +103,30 @@ const Estoque = () => {
             <p className="text-muted-foreground">Gerencie produtos e movimentações de estoque</p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          {isAdmin && companies.length > 0 && (
+            <div className="flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-muted-foreground" />
+              <Select
+                value={selectedCompany || companyData.companyId || ""}
+                onValueChange={(value) => {
+                  setSelectedCompany(value);
+                  setCompanyId(value);
+                }}
+              >
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder="Selecione empresa" />
+                </SelectTrigger>
+                <SelectContent>
+                  {companies.map((company) => (
+                    <SelectItem key={company.id} value={company.id}>
+                      {company.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <Button variant="outline" onClick={() => {
             // Navegar para a aba de inventário
             const tabsElement = document.querySelector('[data-value="inventario"]') as HTMLElement;
