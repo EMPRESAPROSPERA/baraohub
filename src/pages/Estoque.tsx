@@ -317,13 +317,13 @@ const Estoque = () => {
         editingProduct={editingProduct}
       />
 
-      {/* Image Preview Dialog */}
+      {/* Image Preview Dialog - Optimized Size */}
       {selectedImage && (
         <div 
           className="fixed inset-0 z-50 bg-background/80 backdrop-blur-optimized flex items-center justify-center p-4"
           onClick={() => setSelectedImage(null)}
         >
-          <div className="relative max-w-4xl max-h-[90vh] w-full">
+          <div className="relative max-w-3xl max-h-[85vh] w-auto flex flex-col items-center">
             <Button
               variant="ghost"
               size="icon"
@@ -335,9 +335,12 @@ const Estoque = () => {
             <img
               src={selectedImage.url}
               alt={selectedImage.name}
-              className="w-full h-full object-contain rounded-lg"
+              className="max-w-full max-h-[85vh] w-auto h-auto object-contain rounded-lg shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             />
+            <p className="mt-4 text-sm text-muted-foreground bg-background/90 px-4 py-2 rounded-md">
+              {selectedImage.name}
+            </p>
           </div>
         </div>
       )}
