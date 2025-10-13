@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,43 +7,121 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Radar, CheckCircle2, AlertCircle, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 const TrackingSettings = () => {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [configs, setConfigs] = useState<any>({
+    meta_pixel: '',
+    meta_token: '',
+    meta_auto_sync: false,
+    google_conversion: '',
+    google_label: '',
+    google_enhanced: false,
+    ga_id: ''
+  });
+
+  const { data: savedConfigs } = useQuery({
+    queryKey: ['tracking-configs'],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return null;
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!profile) return null;
+
+      const { data } = await supabase
+        .from('integration_configs')
+        .select('*')
+        .eq('company_id', profile.company_id)
+        .eq('integration_type', 'tracking')
+        .single();
+
+      return data;
+    }
+  });
+
+  useEffect(() => {
+    if (savedConfigs?.config_data) {
+      setConfigs(savedConfigs.config_data);
+    }
+  }, [savedConfigs]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (configData: any) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Não autenticado');
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!profile) throw new Error('Perfil não encontrado');
+
+      const { data, error } = await supabase
+        .from('integration_configs')
+        .upsert({
+          company_id: profile.company_id,
+          integration_type: 'tracking',
+          config_data: configData,
+          is_active: true
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tracking-configs'] });
+      toast({
+        title: "Configurações salvas",
+        description: "Suas configurações de rastreamento foram atualizadas.",
+      });
+    },
+    onError: (error) => {
+      console.error('Erro ao salvar:', error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível salvar as configurações.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleSave = () => {
+    saveMutation.mutate(configs);
+  };
 
   const trackingStatus = [
     {
       name: "Meta Pixel",
-      status: "connected",
-      id: "123456789",
-      description: "Rastreando eventos de conversão",
+      status: configs.meta_pixel ? "connected" : "disconnected",
+      id: configs.meta_pixel || null,
+      description: configs.meta_pixel ? "Rastreando eventos de conversão" : "Configure para rastrear conversões",
     },
     {
       name: "Google Analytics",
-      status: "disconnected",
-      id: null,
-      description: "Configure para rastrear visitantes",
+      status: configs.ga_id ? "connected" : "disconnected",
+      id: configs.ga_id || null,
+      description: configs.ga_id ? "Rastreando visitantes" : "Configure para rastrear visitantes",
     },
     {
       name: "Google Ads Conversion",
-      status: "connected",
-      id: "AW-987654321",
-      description: "Rastreando conversões de anúncios",
-    },
-    {
-      name: "TikTok Pixel",
-      status: "disconnected",
-      id: null,
-      description: "Configure para campanhas no TikTok",
+      status: configs.google_conversion ? "connected" : "disconnected",
+      id: configs.google_conversion || null,
+      description: configs.google_conversion ? "Rastreando conversões de anúncios" : "Configure para rastrear conversões",
     },
   ];
-
-  const handleSave = () => {
-    toast({
-      title: "Configurações salvas",
-      description: "Suas configurações de rastreamento foram atualizadas.",
-    });
-  };
 
   return (
     <div className="space-y-6">
@@ -106,12 +185,23 @@ const TrackingSettings = () => {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="meta-pixel">Meta Pixel ID</Label>
-            <Input id="meta-pixel" placeholder="123456789" />
+            <Input 
+              id="meta-pixel" 
+              placeholder="123456789"
+              value={configs.meta_pixel}
+              onChange={(e) => setConfigs({...configs, meta_pixel: e.target.value})}
+            />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="meta-token">Token de Acesso</Label>
-            <Input id="meta-token" type="password" placeholder="••••••••" />
+            <Input 
+              id="meta-token" 
+              type="password" 
+              placeholder="••••••••"
+              value={configs.meta_token}
+              onChange={(e) => setConfigs({...configs, meta_token: e.target.value})}
+            />
           </div>
 
           <div className="flex items-center justify-between">
@@ -121,10 +211,15 @@ const TrackingSettings = () => {
                 Importar dados de campanhas automaticamente
               </p>
             </div>
-            <Switch />
+            <Switch 
+              checked={configs.meta_auto_sync}
+              onCheckedChange={(checked) => setConfigs({...configs, meta_auto_sync: checked})}
+            />
           </div>
 
-          <Button onClick={handleSave} className="w-full">Salvar Configurações</Button>
+          <Button onClick={handleSave} className="w-full" disabled={saveMutation.isPending}>
+            {saveMutation.isPending ? 'Salvando...' : 'Salvar Configurações'}
+          </Button>
         </CardContent>
       </Card>
 
@@ -136,12 +231,22 @@ const TrackingSettings = () => {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="google-conversion">Google Ads Conversion ID</Label>
-            <Input id="google-conversion" placeholder="AW-123456789" />
+            <Input 
+              id="google-conversion" 
+              placeholder="AW-123456789"
+              value={configs.google_conversion}
+              onChange={(e) => setConfigs({...configs, google_conversion: e.target.value})}
+            />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="google-label">Conversion Label</Label>
-            <Input id="google-label" placeholder="AbC-D_efG-h12_34-567" />
+            <Input 
+              id="google-label" 
+              placeholder="AbC-D_efG-h12_34-567"
+              value={configs.google_label}
+              onChange={(e) => setConfigs({...configs, google_label: e.target.value})}
+            />
           </div>
 
           <div className="flex items-center justify-between">
@@ -151,10 +256,15 @@ const TrackingSettings = () => {
                 Rastreamento aprimorado de conversões
               </p>
             </div>
-            <Switch />
+            <Switch 
+              checked={configs.google_enhanced}
+              onCheckedChange={(checked) => setConfigs({...configs, google_enhanced: checked})}
+            />
           </div>
 
-          <Button onClick={handleSave} className="w-full">Salvar Configurações</Button>
+          <Button onClick={handleSave} className="w-full" disabled={saveMutation.isPending}>
+            {saveMutation.isPending ? 'Salvando...' : 'Salvar Configurações'}
+          </Button>
         </CardContent>
       </Card>
 
@@ -165,10 +275,17 @@ const TrackingSettings = () => {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="ga-id">Measurement ID (GA4)</Label>
-            <Input id="ga-id" placeholder="G-XXXXXXXXXX" />
+            <Input 
+              id="ga-id" 
+              placeholder="G-XXXXXXXXXX"
+              value={configs.ga_id}
+              onChange={(e) => setConfigs({...configs, ga_id: e.target.value})}
+            />
           </div>
 
-          <Button onClick={handleSave} className="w-full">Salvar Configurações</Button>
+          <Button onClick={handleSave} className="w-full" disabled={saveMutation.isPending}>
+            {saveMutation.isPending ? 'Salvando...' : 'Salvar Configurações'}
+          </Button>
         </CardContent>
       </Card>
 

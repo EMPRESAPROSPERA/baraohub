@@ -1,38 +1,65 @@
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CalendarClock, Plus, Clock } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const PostCalendar = () => {
-  const scheduledPosts = [
-    {
-      id: 1,
-      date: "2025-01-15",
-      time: "09:00",
-      platform: "Instagram",
-      type: "Feed",
-      status: "scheduled",
-      content: "Lançamento nova coleção fitness...",
-    },
-    {
-      id: 2,
-      date: "2025-01-15",
-      time: "14:00",
-      platform: "Meta Ads",
-      type: "Carrossel",
-      status: "scheduled",
-      content: "Promoção especial 50% OFF...",
-    },
-    {
-      id: 3,
-      date: "2025-01-16",
-      time: "10:00",
-      platform: "Instagram",
-      type: "Stories",
-      status: "scheduled",
-      content: "Bastidores da produção...",
-    },
-  ];
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: scheduledPosts = [], isLoading } = useQuery({
+    queryKey: ['scheduled-posts'],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Não autenticado');
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!profile) throw new Error('Perfil não encontrado');
+
+      const { data, error } = await supabase
+        .from('scheduled_posts')
+        .select('*')
+        .eq('company_id', profile.company_id)
+        .eq('status', 'scheduled')
+        .order('scheduled_date', { ascending: true });
+
+      if (error) throw error;
+      return data || [];
+    }
+  });
+
+  const handleDelete = async (postId: string) => {
+    try {
+      const { error } = await supabase
+        .from('scheduled_posts')
+        .delete()
+        .eq('id', postId);
+
+      if (error) throw error;
+
+      queryClient.invalidateQueries({ queryKey: ['scheduled-posts'] });
+      toast({
+        title: "Post removido",
+        description: "O agendamento foi cancelado com sucesso.",
+      });
+    } catch (error) {
+      console.error('Erro ao deletar post:', error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível cancelar o agendamento.",
+        variant: "destructive"
+      });
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -67,33 +94,49 @@ const PostCalendar = () => {
         </CardContent>
       </Card>
 
-      <div className="space-y-3">
-        {scheduledPosts.map((post) => (
-          <Card key={post.id}>
-            <CardContent className="pt-6">
-              <div className="flex justify-between items-start">
-                <div className="space-y-2 flex-1">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">
-                      {new Date(post.date).toLocaleDateString('pt-BR')} às {post.time}
-                    </span>
-                    <Badge variant="outline">{post.platform}</Badge>
-                    <Badge variant="secondary">{post.type}</Badge>
+      {isLoading ? (
+        <div className="text-center text-muted-foreground py-8">
+          Carregando agendamentos...
+        </div>
+      ) : scheduledPosts.length === 0 ? (
+        <Card>
+          <CardContent className="pt-6 text-center text-muted-foreground">
+            Nenhum post agendado ainda. Clique em "Agendar Post" para começar.
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {scheduledPosts.map((post) => (
+            <Card key={post.id}>
+              <CardContent className="pt-6">
+                <div className="flex justify-between items-start">
+                  <div className="space-y-2 flex-1">
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium">
+                        {new Date(post.scheduled_date).toLocaleDateString('pt-BR')} às {post.scheduled_time}
+                      </span>
+                      <Badge variant="outline">{post.platform}</Badge>
+                      <Badge variant="secondary">{post.post_type}</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{post.content.substring(0, 100)}...</p>
                   </div>
-                  <p className="text-sm text-muted-foreground">{post.content}</p>
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="text-destructive"
+                      onClick={() => handleDelete(post.id)}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="sm">Editar</Button>
-                  <Button variant="ghost" size="sm" className="text-destructive">
-                    Cancelar
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

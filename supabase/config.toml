@@ -45,3 +45,9 @@ verify_jwt = true
 
 [functions.n8n-test-connection]
 verify_jwt = true
+
+[functions.marketing-strategy-generator]
+verify_jwt = true
+
+[functions.copywriter-ai]
+verify_jwt = true

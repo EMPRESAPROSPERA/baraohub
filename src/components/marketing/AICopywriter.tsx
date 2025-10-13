@@ -6,34 +6,53 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { PenLine, Copy, RefreshCw, Lightbulb } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 const AICopywriter = () => {
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
   const [copyType, setCopyType] = useState("");
+  const [objective, setObjective] = useState("");
+  const [productInfo, setProductInfo] = useState("");
   const [generatedCopies, setGeneratedCopies] = useState<any[]>([]);
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
+    if (!copyType || !objective || !productInfo) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Preencha todos os campos para gerar os copies",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setIsGenerating(true);
-    setTimeout(() => {
-      setGeneratedCopies([
-        {
-          id: 1,
-          text: "🔥 Última chance! Só hoje: -50% OFF\n\nVocê pediu, a gente trouxe de volta!\nMas ATENÇÃO: apenas nas próximas 6 horas.\n\n✅ Frete GRÁTIS\n✅ Parcele em até 12x\n✅ Garantia de 30 dias\n\nClique e garanta o seu agora! 👇",
-          explanation: "Este copy usa urgência ('só hoje', '6 horas') e benefícios claros. O uso de emojis aumenta a taxa de clique em até 25%.",
-        },
-        {
-          id: 2,
-          text: "Cansada de [problema]?\n\nDescubra como [produto] pode transformar sua rotina em apenas 7 dias.\n\n💜 Mais de 10.000 clientes satisfeitas\n💜 Resultado garantido ou seu dinheiro de volta\n\nTeste sem risco agora!",
-          explanation: "Foca na dor do cliente e apresenta a solução. Prova social (10.000 clientes) aumenta a confiança e reduz objeções.",
-        },
-      ]);
-      setIsGenerating(false);
+    try {
+      const { data, error } = await supabase.functions.invoke('copywriter-ai', {
+        body: {
+          copy_type: copyType,
+          objective,
+          product_info: productInfo
+        }
+      });
+
+      if (error) throw error;
+
+      setGeneratedCopies(data.copies || []);
       toast({
         title: "Copies gerados!",
         description: "A IA criou variações otimizadas para você.",
       });
-    }, 2000);
+    } catch (error) {
+      console.error('Erro ao gerar copies:', error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível gerar os copies. Tente novamente.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleCopy = (text: string) => {
@@ -76,15 +95,15 @@ const AICopywriter = () => {
 
             <div className="space-y-2">
               <label className="text-sm font-medium">Objetivo</label>
-              <Select>
+              <Select value={objective} onValueChange={setObjective}>
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o objetivo" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="venda">Vender Agora</SelectItem>
-                  <SelectItem value="lead">Capturar Lead</SelectItem>
-                  <SelectItem value="engajamento">Gerar Engajamento</SelectItem>
-                  <SelectItem value="trafego">Direcionar Tráfego</SelectItem>
+                  <SelectItem value="Vender Agora">Vender Agora</SelectItem>
+                  <SelectItem value="Capturar Lead">Capturar Lead</SelectItem>
+                  <SelectItem value="Gerar Engajamento">Gerar Engajamento</SelectItem>
+                  <SelectItem value="Direcionar Tráfego">Direcionar Tráfego</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -95,6 +114,8 @@ const AICopywriter = () => {
             <Textarea 
               placeholder="Ex: Curso online de marketing digital para iniciantes, de R$ 497 por R$ 197..."
               rows={4}
+              value={productInfo}
+              onChange={(e) => setProductInfo(e.target.value)}
             />
           </div>
 
@@ -126,36 +147,38 @@ const AICopywriter = () => {
                     <Button 
                       variant="outline" 
                       size="sm"
-                      onClick={() => handleCopy(copy.text)}
+                      onClick={() => handleCopy(copy.generated_text)}
                     >
                       <Copy className="h-4 w-4 mr-2" />
                       Copiar
-                    </Button>
-                    <Button variant="outline" size="sm">
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      Regenerar
                     </Button>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="p-4 bg-muted rounded-lg whitespace-pre-line font-medium">
-                  {copy.text}
+                  {copy.generated_text}
                 </div>
 
-                <div className="flex items-start gap-2 p-3 bg-primary/5 rounded-lg border border-primary/20">
-                  <Lightbulb className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <div className="font-semibold text-sm">Por que este copy funciona:</div>
-                    <p className="text-sm text-muted-foreground">{copy.explanation}</p>
+                {copy.explanation && (
+                  <div className="flex items-start gap-2 p-3 bg-primary/5 rounded-lg border border-primary/20">
+                    <Lightbulb className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <div className="font-semibold text-sm">Por que este copy funciona:</div>
+                      <p className="text-sm text-muted-foreground">{copy.explanation}</p>
+                    </div>
                   </div>
-                </div>
+                )}
 
-                <div className="flex flex-wrap gap-2">
-                  <Badge variant="secondary">Gatilho: Urgência</Badge>
-                  <Badge variant="secondary">Gatilho: Prova Social</Badge>
-                  <Badge variant="secondary">CTA Direto</Badge>
-                </div>
+                {copy.tags && copy.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {copy.tags.map((tag: string, idx: number) => (
+                      <Badge key={idx} variant="secondary">
+                        Gatilho: {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))}

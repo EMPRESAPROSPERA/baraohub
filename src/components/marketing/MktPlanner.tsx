@@ -8,29 +8,59 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Compass, Sparkles, Target, Users, Calendar, DollarSign } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 const MktPlanner = () => {
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
   const [strategy, setStrategy] = useState<any>(null);
+  const [formData, setFormData] = useState({
+    objective: '',
+    budget: '',
+    product: '',
+    duration: '',
+    audience: ''
+  });
 
-  const handleGenerate = () => {
-    setIsGenerating(true);
-    // Simulação de geração de estratégia
-    setTimeout(() => {
-      setStrategy({
-        objective: "Aumentar vendas em 30%",
-        channels: ["Meta Ads", "Google Ads", "Instagram"],
-        audience: "Mulheres 25-45 anos, classe B/C",
-        budget: "R$ 5.000/mês",
-        duration: "90 dias"
+  const handleGenerate = async () => {
+    if (!formData.objective || !formData.budget || !formData.product || !formData.duration) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Preencha todos os campos obrigatórios",
+        variant: "destructive"
       });
-      setIsGenerating(false);
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('marketing-strategy-generator', {
+        body: {
+          objective: formData.objective,
+          budget: parseFloat(formData.budget),
+          product_info: formData.product,
+          duration: formData.duration,
+          target_audience: formData.audience
+        }
+      });
+
+      if (error) throw error;
+
+      setStrategy(data.strategy);
       toast({
         title: "Estratégia gerada!",
         description: "A IA criou um plano personalizado para sua campanha.",
       });
-    }, 2000);
+    } catch (error) {
+      console.error('Erro ao gerar estratégia:', error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível gerar a estratégia. Tente novamente.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -49,32 +79,41 @@ const MktPlanner = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="objective">Objetivo da Campanha</Label>
-              <Select>
+              <Select value={formData.objective} onValueChange={(value) => setFormData({...formData, objective: value})}>
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o objetivo" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="vendas">Aumentar Vendas</SelectItem>
-                  <SelectItem value="leads">Gerar Leads</SelectItem>
-                  <SelectItem value="branding">Fortalecer Marca</SelectItem>
-                  <SelectItem value="trafego">Aumentar Tráfego</SelectItem>
+                  <SelectItem value="Aumentar Vendas">Aumentar Vendas</SelectItem>
+                  <SelectItem value="Gerar Leads">Gerar Leads</SelectItem>
+                  <SelectItem value="Fortalecer Marca">Fortalecer Marca</SelectItem>
+                  <SelectItem value="Aumentar Tráfego">Aumentar Tráfego</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="budget">Orçamento Mensal (R$)</Label>
-              <Input type="number" placeholder="Ex: 5000" />
+              <Input 
+                type="number" 
+                placeholder="Ex: 5000"
+                value={formData.budget}
+                onChange={(e) => setFormData({...formData, budget: e.target.value})}
+              />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="product">Produto/Serviço</Label>
-              <Input placeholder="Ex: Roupas fitness femininas" />
+              <Input 
+                placeholder="Ex: Roupas fitness femininas"
+                value={formData.product}
+                onChange={(e) => setFormData({...formData, product: e.target.value})}
+              />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="duration">Duração da Campanha</Label>
-              <Select>
+              <Select value={formData.duration} onValueChange={(value) => setFormData({...formData, duration: value})}>
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
@@ -82,7 +121,7 @@ const MktPlanner = () => {
                   <SelectItem value="30">30 dias</SelectItem>
                   <SelectItem value="60">60 dias</SelectItem>
                   <SelectItem value="90">90 dias</SelectItem>
-                  <SelectItem value="custom">Personalizado</SelectItem>
+                  <SelectItem value="120">120 dias</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -93,6 +132,8 @@ const MktPlanner = () => {
             <Textarea 
               placeholder="Ex: Mulheres 25-40 anos, interessadas em fitness..."
               rows={3}
+              value={formData.audience}
+              onChange={(e) => setFormData({...formData, audience: e.target.value})}
             />
           </div>
 
@@ -126,63 +167,80 @@ const MktPlanner = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                  <Target className="h-4 w-4" />
-                  Objetivo
+                 <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                    <Target className="h-4 w-4" />
+                    Objetivo
+                  </div>
+                  <p className="font-semibold">{strategy.objective}</p>
                 </div>
-                <p className="font-semibold">{strategy.objective}</p>
-              </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                  <DollarSign className="h-4 w-4" />
-                  Orçamento
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                    <DollarSign className="h-4 w-4" />
+                    Orçamento
+                  </div>
+                  <p className="font-semibold">R$ {Number(strategy.budget).toLocaleString('pt-BR')}</p>
                 </div>
-                <p className="font-semibold">{strategy.budget}</p>
-              </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                  <Users className="h-4 w-4" />
-                  Público-Alvo
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                    <Users className="h-4 w-4" />
+                    Público-Alvo
+                  </div>
+                  <p className="font-semibold">{strategy.target_audience || 'Não especificado'}</p>
                 </div>
-                <p className="font-semibold">{strategy.audience}</p>
-              </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                  <Calendar className="h-4 w-4" />
-                  Duração
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                    <Calendar className="h-4 w-4" />
+                    Duração
+                  </div>
+                  <p className="font-semibold">{strategy.duration} dias</p>
                 </div>
-                <p className="font-semibold">{strategy.duration}</p>
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label>Canais Recomendados</Label>
-              <div className="flex flex-wrap gap-2">
-                {strategy.channels.map((channel: string) => (
-                  <Badge key={channel} variant="secondary">
-                    {channel}
-                  </Badge>
-                ))}
+              {strategy.strategy_content?.recommended_channels && (
+                <div className="space-y-2">
+                  <Label>Canais Recomendados</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {strategy.strategy_content.recommended_channels.map((channel: string) => (
+                      <Badge key={channel} variant="secondary">
+                        {channel}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {strategy.strategy_content?.audience_insights && (
+                <div className="p-4 bg-muted rounded-lg">
+                  <Label className="mb-2 block">Insights do Público</Label>
+                  <p className="text-sm">{strategy.strategy_content.audience_insights}</p>
+                </div>
+              )}
+
+              <div className="p-4 bg-muted rounded-lg">
+                <h4 className="font-semibold mb-2 flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  Próximos Passos
+                </h4>
+                {strategy.strategy_content?.next_steps ? (
+                  <ol className="list-decimal list-inside space-y-1 text-sm">
+                    {strategy.strategy_content.next_steps.map((step: string, idx: number) => (
+                      <li key={idx}>{step}</li>
+                    ))}
+                  </ol>
+                ) : (
+                  <ol className="list-decimal list-inside space-y-1 text-sm">
+                    <li>Crie seus criativos usando a IA (aba "Criativos com IA")</li>
+                    <li>Escreva os copies com a ferramenta de Copywriting</li>
+                    <li>Configure o rastreamento e pixels</li>
+                    <li>Agende suas publicações no calendário</li>
+                    <li>Lance sua campanha e monitore os resultados</li>
+                  </ol>
+                )}
               </div>
-            </div>
-
-            <div className="p-4 bg-muted rounded-lg">
-              <h4 className="font-semibold mb-2 flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                Próximos Passos
-              </h4>
-              <ol className="list-decimal list-inside space-y-1 text-sm">
-                <li>Crie seus criativos usando a IA (aba "Criativos com IA")</li>
-                <li>Escreva os copies com a ferramenta de Copywriting</li>
-                <li>Configure o rastreamento e pixels</li>
-                <li>Agende suas publicações no calendário</li>
-                <li>Lance sua campanha e monitore os resultados</li>
-              </ol>
-            </div>
           </CardContent>
         </Card>
       )}
