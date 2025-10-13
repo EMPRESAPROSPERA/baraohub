@@ -19,12 +19,7 @@ export const PageLayout = ({
   const navigate = useNavigate();
 
   const handleBackClick = () => {
-    // Se há histórico, voltar; senão, ir para comercial
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate('/comercial-new');
-    }
+    navigate('/dashboard');
   };
 
   return (
