@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -53,37 +53,23 @@ const Dashboard = () => {
   const [selectedCompany, setSelectedCompany] = useState<"loja" | "madereira">(getInitialCompany());
   const [expandedModule, setExpandedModule] = useState<string | null>(null);
   
-  // Atualizar selectedCompany quando userProfile carrega
-  useEffect(() => {
-    if (userProfile?.companies?.code === 'MADEREIRA') {
-      setSelectedCompany('madereira');
-    } else {
-      setSelectedCompany('loja');
-    }
-  }, [userProfile]);
-  
-  // Mapear company_id baseado na seleção (para admin/superadmin) ou usar a empresa do usuário
-  const getCompanyId = () => {
+  // Memoizar company ID para evitar recálculos
+  const companyId = useMemo(() => {
     if (userProfile?.role === 'superadmin' || userProfile?.role === 'admin_grupo') {
-      // Admin pode ver qualquer empresa baseado na seleção
-      if (selectedCompany === "loja") {
-        return "61bda08e-30cf-45f4-bce2-7484f655bf30"; // Barão dos Móveis
-      } else {
-        return "ca5a72d0-55af-4367-bb99-255b2c43c580"; // Barão das Madeiras
-      }
+      return selectedCompany === "loja" 
+        ? "61bda08e-30cf-45f4-bce2-7484f655bf30" 
+        : "ca5a72d0-55af-4367-bb99-255b2c43c580";
     }
-    // Usuários normais veem apenas sua empresa
     return userProfile?.company_id || null;
-  };
-  
-  const companyId = getCompanyId();
+  }, [userProfile?.role, userProfile?.company_id, selectedCompany]);
   
   // Hooks para dados do dashboard
   const { data: metrics } = useDashboardMetrics(companyId, userProfile?.role);
   const { data: notifications } = useDashboardNotifications(userProfile?.user_id || null);
   const { data: moduleKPIs } = useModuleKPIs(companyId, userProfile?.role);
 
-  const modules = [
+  // Memoizar módulos para evitar recriação em cada render
+  const modules = useMemo(() => [
     {
       id: "marketing",
       title: "Marketing",
@@ -261,7 +247,7 @@ const Dashboard = () => {
         { name: "Relatórios IA", description: "Insights e análises", icon: BarChart3, connections: ["relatorios"] }
       ]
     }
-  ];
+  ], [moduleKPIs]); // Dependência dos KPIs
 
   return (
     <div className="min-h-screen bg-background">

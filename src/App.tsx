@@ -1,9 +1,13 @@
+import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Skeleton } from "@/components/ui/skeleton";
+import ProtectedRoute from "./components/ProtectedRoute";
+
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
   HOME: '/',
@@ -19,27 +23,53 @@ const ROUTES = {
   RELATORIOS: '/relatorios',
   CONFIGURACOES: '/configuracoes',
 } as const;
-import Index from "./pages/Index";
-import Auth from "./pages/Auth";
-import ResetPassword from "./pages/ResetPassword";
-import Dashboard from "./pages/Dashboard";
-import Marketing from "./pages/Marketing";
-import Comercial from "./pages/Comercial";
-import ComercialNew from "./pages/ComercialNew";
-import ConfiguracoesComercial from "./pages/ConfiguracoesComercial";
-import Financeiro from "./pages/Financeiro";
-import Estoque from "./pages/Estoque";
-import Producao from "./pages/Producao";
-import Fornecedores from "./pages/Fornecedores";
-import RH from "./pages/RH";
-import Logistica from "./pages/Logistica";
-import Relatorios from "./pages/Relatorios";
-import GestaoInterna from "./pages/GestaoInterna";
-import Configuracoes from "./pages/Configuracoes";
-import NotFound from "./pages/NotFound";
-import ProtectedRoute from "./components/ProtectedRoute";
 
-const queryClient = new QueryClient();
+// Lazy load pages for better performance
+const Index = lazy(() => import("./pages/Index"));
+const Auth = lazy(() => import("./pages/Auth"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Marketing = lazy(() => import("./pages/Marketing"));
+const Comercial = lazy(() => import("./pages/Comercial"));
+const ComercialNew = lazy(() => import("./pages/ComercialNew"));
+const ConfiguracoesComercial = lazy(() => import("./pages/ConfiguracoesComercial"));
+const Financeiro = lazy(() => import("./pages/Financeiro"));
+const Estoque = lazy(() => import("./pages/Estoque"));
+const Producao = lazy(() => import("./pages/Producao"));
+const Fornecedores = lazy(() => import("./pages/Fornecedores"));
+const RH = lazy(() => import("./pages/RH"));
+const Logistica = lazy(() => import("./pages/Logistica"));
+const Relatorios = lazy(() => import("./pages/Relatorios"));
+const GestaoInterna = lazy(() => import("./pages/GestaoInterna"));
+const Configuracoes = lazy(() => import("./pages/Configuracoes"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+// Loading component
+const PageLoader = () => (
+  <div className="min-h-screen bg-background p-6 space-y-4">
+    <Skeleton className="h-12 w-64" />
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <Skeleton className="h-32" />
+      <Skeleton className="h-32" />
+      <Skeleton className="h-32" />
+      <Skeleton className="h-32" />
+    </div>
+    <Skeleton className="h-96" />
+  </div>
+);
+
+// Optimized QueryClient configuration for better performance
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000, // 5 minutes - data stays fresh
+      gcTime: 10 * 60 * 1000, // 10 minutes - cache time
+      refetchOnWindowFocus: false, // Don't refetch on window focus
+      refetchOnReconnect: false, // Don't refetch on reconnect
+      retry: 1, // Retry failed requests only once
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -52,29 +82,35 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path={ROUTES.HOME} element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/login" element={<Auth />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path={ROUTES.DASHBOARD} element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path={ROUTES.MARKETING} element={<ProtectedRoute><Marketing /></ProtectedRoute>} />
-            <Route path={ROUTES.COMERCIAL} element={<ProtectedRoute><Comercial /></ProtectedRoute>} />
-            <Route path="/comercial-new" element={<ProtectedRoute><ComercialNew /></ProtectedRoute>} />
-            <Route path="/comercial/configuracoes" element={<ProtectedRoute><ConfiguracoesComercial /></ProtectedRoute>} />
-            <Route path={ROUTES.FINANCEIRO} element={<ProtectedRoute><Financeiro /></ProtectedRoute>} />
-            <Route path={ROUTES.ESTOQUE} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-            <Route path={ROUTES.PRODUCAO} element={<ProtectedRoute><Producao /></ProtectedRoute>} />
-            <Route path={ROUTES.FORNECEDORES} element={<ProtectedRoute><Fornecedores /></ProtectedRoute>} />
-            <Route path={ROUTES.RH} element={<ProtectedRoute><RH /></ProtectedRoute>} />
-            <Route path={ROUTES.LOGISTICA} element={<ProtectedRoute><Logistica /></ProtectedRoute>} />
-            <Route path={ROUTES.RELATORIOS} element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />
-            <Route path="/gestao-interna" element={<ProtectedRoute><GestaoInterna /></ProtectedRoute>} />
-            <Route path={ROUTES.CONFIGURACOES} element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+        <BrowserRouter
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true,
+          }}
+        >
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path={ROUTES.HOME} element={<Index />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/login" element={<Auth />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path={ROUTES.DASHBOARD} element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+              <Route path={ROUTES.MARKETING} element={<ProtectedRoute><Marketing /></ProtectedRoute>} />
+              <Route path={ROUTES.COMERCIAL} element={<ProtectedRoute><Comercial /></ProtectedRoute>} />
+              <Route path="/comercial-new" element={<ProtectedRoute><ComercialNew /></ProtectedRoute>} />
+              <Route path="/comercial/configuracoes" element={<ProtectedRoute><ConfiguracoesComercial /></ProtectedRoute>} />
+              <Route path={ROUTES.FINANCEIRO} element={<ProtectedRoute><Financeiro /></ProtectedRoute>} />
+              <Route path={ROUTES.ESTOQUE} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+              <Route path={ROUTES.PRODUCAO} element={<ProtectedRoute><Producao /></ProtectedRoute>} />
+              <Route path={ROUTES.FORNECEDORES} element={<ProtectedRoute><Fornecedores /></ProtectedRoute>} />
+              <Route path={ROUTES.RH} element={<ProtectedRoute><RH /></ProtectedRoute>} />
+              <Route path={ROUTES.LOGISTICA} element={<ProtectedRoute><Logistica /></ProtectedRoute>} />
+              <Route path={ROUTES.RELATORIOS} element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />
+              <Route path="/gestao-interna" element={<ProtectedRoute><GestaoInterna /></ProtectedRoute>} />
+              <Route path={ROUTES.CONFIGURACOES} element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </TooltipProvider>
     </ThemeProvider>
