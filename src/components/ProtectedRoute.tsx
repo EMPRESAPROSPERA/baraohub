@@ -13,12 +13,29 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   const [authenticated, setAuthenticated] = useState(false);
 
   useEffect(() => {
+    let mounted = true;
+    const timeout = setTimeout(() => {
+      if (mounted && loading) {
+        console.error('Auth check timeout - forcing logout');
+        setLoading(false);
+        supabase.auth.signOut();
+        navigate("/auth");
+      }
+    }, 10000); // 10 second timeout
+
     const checkAuth = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
+        if (sessionError) {
+          console.error('Session error:', sessionError);
+          throw sessionError;
+        }
+
         if (!session) {
-          navigate("/auth");
+          if (mounted) {
+            navigate("/auth");
+          }
           return;
         }
 
@@ -29,10 +46,17 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
           .eq('user_id', session.user.id)
           .maybeSingle();
 
-        if (error || !profile) {
-          console.error('Profile not found:', error);
+        if (error) {
+          console.error('Profile fetch error:', error);
+          throw error;
+        }
+
+        if (!profile) {
+          console.error('Profile not found');
           await supabase.auth.signOut();
-          navigate("/auth");
+          if (mounted) {
+            navigate("/auth");
+          }
           return;
         }
 
@@ -40,23 +64,34 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
         if (profile.role !== 'superadmin' && profile.status !== 'approved') {
           console.log('User not approved yet:', profile.status);
           await supabase.auth.signOut();
-          navigate("/auth");
+          if (mounted) {
+            navigate("/auth");
+          }
           return;
         }
 
-        setAuthenticated(true);
+        if (mounted) {
+          setAuthenticated(true);
+        }
       } catch (error) {
         console.error('Auth check error:', error);
         await supabase.auth.signOut();
-        navigate("/auth");
+        if (mounted) {
+          navigate("/auth");
+        }
       } finally {
-        setLoading(false);
+        if (mounted) {
+          clearTimeout(timeout);
+          setLoading(false);
+        }
       }
     };
 
     checkAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (!mounted) return;
+
       if (event === 'SIGNED_OUT' || !session) {
         setAuthenticated(false);
         navigate("/auth");
@@ -74,7 +109,11 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      clearTimeout(timeout);
+      subscription.unsubscribe();
+    };
   }, [navigate]);
 
   if (loading) {
