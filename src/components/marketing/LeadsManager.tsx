@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,7 +72,9 @@ const LeadsManager = () => {
 
       if (error) throw error;
       return data || [];
-    }
+    },
+    staleTime: 3 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 
   // Create lead mutation
@@ -149,7 +151,7 @@ const LeadsManager = () => {
     }
   });
 
-  const handleCreateLead = () => {
+  const handleCreateLead = useCallback(() => {
     if (!leadForm.name || !leadForm.email || !leadForm.source) {
       toast({
         title: "Campos obrigatórios",
@@ -159,9 +161,9 @@ const LeadsManager = () => {
       return;
     }
     createLeadMutation.mutate(leadForm);
-  };
+  }, [leadForm, toast, createLeadMutation]);
 
-  const getStatusBadgeVariant = (status: string) => {
+  const getStatusBadgeVariant = useCallback((status: string) => {
     switch (status) {
       case 'new': return 'default';
       case 'contacted': return 'secondary';
@@ -170,9 +172,9 @@ const LeadsManager = () => {
       case 'lost': return 'destructive';
       default: return 'default';
     }
-  };
+  }, []);
 
-  const getStatusLabel = (status: string) => {
+  const getStatusLabel = useCallback((status: string) => {
     switch (status) {
       case 'new': return 'Novo';
       case 'contacted': return 'Contatado';
@@ -181,7 +183,15 @@ const LeadsManager = () => {
       case 'lost': return 'Perdido';
       default: return status;
     }
-  };
+  }, []);
+
+  const leadStats = useMemo(() => [
+    { label: "Total", status: null, count: leads?.length || 0 },
+    { label: "Novos", status: "new", count: leads?.filter(l => l.status === 'new').length || 0 },
+    { label: "Contatados", status: "contacted", count: leads?.filter(l => l.status === 'contacted').length || 0 },
+    { label: "Qualificados", status: "qualified", count: leads?.filter(l => l.status === 'qualified').length || 0 },
+    { label: "Convertidos", status: "converted", count: leads?.filter(l => l.status === 'converted').length || 0 }
+  ], [leads]);
 
   return (
     <div className="space-y-6">
@@ -279,13 +289,7 @@ const LeadsManager = () => {
 
       {/* Lead Statistics */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        {[
-          { label: "Total", status: null, count: leads?.length || 0 },
-          { label: "Novos", status: "new", count: leads?.filter(l => l.status === 'new').length || 0 },
-          { label: "Contatados", status: "contacted", count: leads?.filter(l => l.status === 'contacted').length || 0 },
-          { label: "Qualificados", status: "qualified", count: leads?.filter(l => l.status === 'qualified').length || 0 },
-          { label: "Convertidos", status: "converted", count: leads?.filter(l => l.status === 'converted').length || 0 }
-        ].map((stat) => (
+        {leadStats.map((stat) => (
           <Card key={stat.label}>
             <CardContent className="pt-6">
               <div className="text-2xl font-bold">{stat.count}</div>

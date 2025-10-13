@@ -5,14 +5,15 @@ import { Badge } from "@/components/ui/badge";
 import { SearchCheck, TrendingUp, Copy, ExternalLink, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { useState } from "react";
+import { useState, useCallback, useMemo } from "react";
 
 const ContentMiningAI = () => {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [trendingContent, setTrendingContent] = useState<any[]>([]);
-  const handleSearch = async () => {
+  
+  const handleSearch = useCallback(async () => {
     if (!searchTerm.trim()) {
       toast({
         title: "Campo vazio",
@@ -46,15 +47,17 @@ const ContentMiningAI = () => {
     } finally {
       setIsSearching(false);
     }
-  };
+  }, [searchTerm, toast]);
 
-  const handleCopy = (text: string) => {
+  const handleCopy = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
     toast({
       title: "Copiado!",
       description: "Texto copiado para a área de transferência",
     });
-  };
+  }, [toast]);
+
+  const hasResults = useMemo(() => trendingContent.length > 0, [trendingContent]);
 
   return (
     <div className="space-y-6">
@@ -92,7 +95,7 @@ const ContentMiningAI = () => {
         </CardContent>
       </Card>
 
-      {trendingContent.length === 0 && !isSearching && (
+      {!hasResults && !isSearching && (
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
             Digite um termo e clique em Buscar para descobrir tendências do seu nicho
