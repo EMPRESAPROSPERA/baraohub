@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useMultipleFilters } from '@/hooks/useOptimizedFilter';
 
 interface CommercialKPI {
   messages_received: number;
@@ -97,12 +98,26 @@ const CommercialIndicators: React.FC = () => {
         .gte('created_at', startDate.toISOString())
         .lte('created_at', endDate.toISOString());
 
-      const messagesReceived = messages?.filter(m => m.direction === 'inbound').length || 0;
-      const activeConversations = conversations?.filter(c => c.status === 'open').length || 0;
-      const unansweredChats = conversations?.filter(c => c.status === 'open').length || 0;
-      const wonLeads = leads?.filter(l => l.stage === 'won').length || 0;
-      const revenueToday = leads?.filter(l => l.stage === 'won').reduce((acc, l) => acc + (l.value || 0), 0) || 0;
-      const activeLeads = leads?.filter(l => !['won', 'lost'].includes(l.stage)).length || 0;
+      // Filtros memoizados para melhor performance
+      const filteredMessages = useMultipleFilters(messages, {
+        inbound: (m) => m.direction === 'inbound'
+      });
+      
+      const filteredConversations = useMultipleFilters(conversations, {
+        open: (c) => c.status === 'open'
+      });
+      
+      const filteredLeads = useMultipleFilters(leads, {
+        won: (l) => l.stage === 'won',
+        active: (l) => !['won', 'lost'].includes(l.stage)
+      });
+
+      const messagesReceived = filteredMessages.inbound?.length || 0;
+      const activeConversations = filteredConversations.open?.length || 0;
+      const unansweredChats = filteredConversations.open?.length || 0;
+      const wonLeads = filteredLeads.won?.length || 0;
+      const revenueToday = filteredLeads.won?.reduce((acc, l) => acc + (l.value || 0), 0) || 0;
+      const activeLeads = filteredLeads.active?.length || 0;
 
       // Calcular fontes de lead
       const sourceCounts = leads?.reduce((acc, lead) => {

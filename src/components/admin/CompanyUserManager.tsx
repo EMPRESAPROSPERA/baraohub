@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMultipleFilters } from "@/hooks/useOptimizedFilter";
 import { 
   Users, 
   Building, 
@@ -198,9 +199,16 @@ const CompanyUserManager = () => {
     return roleLabels[role] || role;
   };
 
-  const usersWithoutCompany = users?.filter(user => !user.company_id) || [];
-  const approvedUsers = users?.filter(user => user.status === 'approved') || [];
-  const pendingUsers = users?.filter(user => user.status === 'pending') || [];
+  // Filtros memoizados
+  const filteredUsers = useMultipleFilters(users, {
+    withoutCompany: (user) => !user.company_id,
+    approved: (user) => user.status === 'approved',
+    pending: (user) => user.status === 'pending'
+  });
+
+  const usersWithoutCompany = filteredUsers.withoutCompany || [];
+  const approvedUsers = filteredUsers.approved || [];
+  const pendingUsers = filteredUsers.pending || [];
 
   return (
     <div className="space-y-6">

@@ -7,6 +7,7 @@ import { ThemeProvider } from "next-themes";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { QueryCacheProvider } from "./contexts/QueryCacheContext";
 
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
@@ -73,13 +74,14 @@ const queryClient = new QueryClient({
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="system"
-      enableSystem
-      disableTransitionOnChange
-    >
-      <TooltipProvider>
+    <QueryCacheProvider>
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="system"
+        enableSystem
+        disableTransitionOnChange
+      >
+        <TooltipProvider>
         <Toaster />
         <Sonner />
         <BrowserRouter
@@ -112,8 +114,9 @@ const App = () => (
             </Routes>
           </Suspense>
         </BrowserRouter>
-      </TooltipProvider>
-    </ThemeProvider>
+        </TooltipProvider>
+      </ThemeProvider>
+    </QueryCacheProvider>
   </QueryClientProvider>
 );
 
