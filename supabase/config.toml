@@ -51,3 +51,9 @@ verify_jwt = true
 
 [functions.copywriter-ai]
 verify_jwt = true
+
+[functions.content-mining-ai]
+verify_jwt = true
+
+[functions.creative-generator]
+verify_jwt = true

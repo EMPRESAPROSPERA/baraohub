@@ -774,6 +774,33 @@ export type Database = {
         }
         Relationships: []
       }
+      content_mining_results: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          results: Json
+          search_term: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          results?: Json
+          search_term: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          results?: Json
+          search_term?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       conversations: {
         Row: {
           assigned_to: string | null
@@ -1192,6 +1219,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      generated_creatives: {
+        Row: {
+          company_id: string
+          created_at: string
+          creative_type: string
+          description: string
+          format: string
+          id: string
+          image_url: string | null
+          style: string | null
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          creative_type: string
+          description: string
+          format: string
+          id?: string
+          image_url?: string | null
+          style?: string | null
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          creative_type?: string
+          description?: string
+          format?: string
+          id?: string
+          image_url?: string | null
+          style?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       integration_configs: {
         Row: {

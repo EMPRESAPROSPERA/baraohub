@@ -2,41 +2,51 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { SearchCheck, TrendingUp, Copy, ExternalLink } from "lucide-react";
+import { SearchCheck, TrendingUp, Copy, ExternalLink, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 
 const ContentMiningAI = () => {
   const { toast } = useToast();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
+  const [trendingContent, setTrendingContent] = useState<any[]>([]);
+  const handleSearch = async () => {
+    if (!searchTerm.trim()) {
+      toast({
+        title: "Campo vazio",
+        description: "Digite um termo para buscar",
+        variant: "destructive"
+      });
+      return;
+    }
 
-  const trendingContent = [
-    {
-      id: 1,
-      platform: "Instagram",
-      type: "Reels",
-      description: "Transformação fitness antes/depois",
-      performance: "2.3M visualizações",
-      engagement: "15.2% CTR",
-      hook: "POV: Você 3 meses depois de treinar com consistência",
-    },
-    {
-      id: 2,
-      platform: "Meta Ads",
-      type: "Carrossel",
-      description: "Produto com depoimentos",
-      performance: "ROAS 4.5x",
-      engagement: "8.7% CTR",
-      hook: "Isso mudou minha vida! Veja os resultados reais...",
-    },
-    {
-      id: 3,
-      platform: "TikTok",
-      type: "Vídeo Curto",
-      description: "Tutorial rápido do produto",
-      performance: "890K visualizações",
-      engagement: "12.1% CTR",
-      hook: "Você está usando errado! Veja a forma certa em 15s",
-    },
-  ];
+    setIsSearching(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('content-mining-ai', {
+        body: { search_term: searchTerm }
+      });
+
+      if (error) throw error;
+
+      setTrendingContent(data.results || []);
+      
+      toast({
+        title: "Sucesso!",
+        description: `${data.results?.length || 0} tendências encontradas`,
+      });
+    } catch (error: any) {
+      console.error('Erro ao garimpar conteúdo:', error);
+      toast({
+        title: "Erro ao buscar",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsSearching(false);
+    }
+  };
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -60,9 +70,18 @@ const ContentMiningAI = () => {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-2">
-            <Input placeholder="Ex: fitness, moda feminina, alimentação saudável..." />
-            <Button>
-              <SearchCheck className="h-4 w-4 mr-2" />
+            <Input 
+              placeholder="Ex: fitness, moda feminina, alimentação saudável..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            />
+            <Button onClick={handleSearch} disabled={isSearching}>
+              {isSearching ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <SearchCheck className="h-4 w-4 mr-2" />
+              )}
               Buscar
             </Button>
           </div>
@@ -73,9 +92,17 @@ const ContentMiningAI = () => {
         </CardContent>
       </Card>
 
+      {trendingContent.length === 0 && !isSearching && (
+        <Card>
+          <CardContent className="py-8 text-center text-muted-foreground">
+            Digite um termo e clique em Buscar para descobrir tendências do seu nicho
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid gap-4">
-        {trendingContent.map((content) => (
-          <Card key={content.id}>
+        {trendingContent.map((content, index) => (
+          <Card key={index}>
             <CardHeader>
               <div className="flex justify-between items-start">
                 <div className="space-y-1">
@@ -124,10 +151,11 @@ const ContentMiningAI = () => {
                 </Button>
               </div>
 
-              <div className="text-xs text-muted-foreground border-l-2 border-primary pl-3">
-                <strong>Por que funciona:</strong> Este formato gera curiosidade imediata e promete 
-                uma transformação/solução rápida, elementos que aumentam o CTR em 40% segundo estudos.
-              </div>
+              {content.why_works && (
+                <div className="text-xs text-muted-foreground border-l-2 border-primary pl-3">
+                  <strong>Por que funciona:</strong> {content.why_works}
+                </div>
+              )}
             </CardContent>
           </Card>
         ))}
