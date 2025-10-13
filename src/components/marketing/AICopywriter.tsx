@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,7 +16,7 @@ const AICopywriter = () => {
   const [productInfo, setProductInfo] = useState("");
   const [generatedCopies, setGeneratedCopies] = useState<any[]>([]);
 
-  const handleGenerate = async () => {
+  const handleGenerate = useCallback(async () => {
     if (!copyType || !objective || !productInfo) {
       toast({
         title: "Campos obrigatórios",
@@ -53,15 +53,15 @@ const AICopywriter = () => {
     } finally {
       setIsGenerating(false);
     }
-  };
+  }, [copyType, objective, productInfo, toast]);
 
-  const handleCopy = (text: string) => {
+  const handleCopy = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
     toast({
       title: "Copiado!",
       description: "Copy copiado para a área de transferência",
     });
-  };
+  }, [toast]);
 
   return (
     <div className="space-y-6">

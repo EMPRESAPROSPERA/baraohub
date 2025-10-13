@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,10 +34,12 @@ const PostCalendar = () => {
 
       if (error) throw error;
       return data || [];
-    }
+    },
+    staleTime: 3 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 
-  const handleDelete = async (postId: string) => {
+  const handleDelete = useCallback(async (postId: string) => {
     try {
       const { error } = await supabase
         .from('scheduled_posts')
@@ -59,7 +61,7 @@ const PostCalendar = () => {
         variant: "destructive"
       });
     }
-  };
+  }, [queryClient, toast]);
 
   return (
     <div className="space-y-6">

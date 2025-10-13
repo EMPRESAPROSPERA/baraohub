@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,7 +71,9 @@ const TrackingDashboard = () => {
 
       if (error) throw error;
       return data || [];
-    }
+    },
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   // Fetch landing pages
@@ -93,16 +95,18 @@ const TrackingDashboard = () => {
 
       if (error) throw error;
       return data || [];
-    }
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 
-  // Calculate metrics
-  const totalClicks = trackingEvents?.filter(e => e.event_type === 'click').length || 0;
-  const totalConversions = trackingEvents?.filter(e => e.event_type === 'conversion').length || 0;
-  const totalPageViews = trackingEvents?.filter(e => e.event_type === 'page_view').length || 0;
-  const totalRevenue = trackingEvents?.reduce((sum, e) => sum + Number(e.conversion_value), 0) || 0;
+  // Calculate metrics with memoization
+  const totalClicks = useMemo(() => trackingEvents?.filter(e => e.event_type === 'click').length || 0, [trackingEvents]);
+  const totalConversions = useMemo(() => trackingEvents?.filter(e => e.event_type === 'conversion').length || 0, [trackingEvents]);
+  const totalPageViews = useMemo(() => trackingEvents?.filter(e => e.event_type === 'page_view').length || 0, [trackingEvents]);
+  const totalRevenue = useMemo(() => trackingEvents?.reduce((sum, e) => sum + Number(e.conversion_value), 0) || 0, [trackingEvents]);
 
-  const generateTrackingCode = (landingPageId: string) => {
+  const generateTrackingCode = useCallback((landingPageId: string) => {
     const baseUrl = window.location.origin;
     return `
 <!-- Barao Hub Marketing Tracking -->
@@ -161,17 +165,17 @@ const TrackingDashboard = () => {
 })();
 </script>
 <!-- End Barao Hub Marketing Tracking -->`;
-  };
+  }, []);
 
-  const copyToClipboard = (text: string) => {
+  const copyToClipboard = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
     toast({
       title: "Código copiado",
       description: "O código de rastreamento foi copiado para a área de transferência.",
     });
-  };
+  }, [toast]);
 
-  const getEventTypeLabel = (type: string) => {
+  const getEventTypeLabel = useCallback((type: string) => {
     switch (type) {
       case 'page_view': return 'Visualização';
       case 'click': return 'Clique';
@@ -179,9 +183,9 @@ const TrackingDashboard = () => {
       case 'conversion': return 'Conversão';
       default: return type;
     }
-  };
+  }, []);
 
-  const getEventTypeBadgeVariant = (type: string) => {
+  const getEventTypeBadgeVariant = useCallback((type: string) => {
     switch (type) {
       case 'page_view': return 'secondary';
       case 'click': return 'outline';
@@ -189,7 +193,7 @@ const TrackingDashboard = () => {
       case 'conversion': return 'default';
       default: return 'secondary';
     }
-  };
+  }, []);
 
   return (
     <div className="space-y-6">

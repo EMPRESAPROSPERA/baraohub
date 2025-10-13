@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,15 +13,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 const TrackingSettings = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [configs, setConfigs] = useState<any>({
-    meta_pixel: '',
-    meta_token: '',
-    meta_auto_sync: false,
-    google_conversion: '',
-    google_label: '',
-    google_enhanced: false,
-    ga_id: ''
-  });
 
   const { data: savedConfigs } = useQuery({
     queryKey: ['tracking-configs'],
@@ -45,13 +36,22 @@ const TrackingSettings = () => {
         .single();
 
       return data;
-    }
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 
-  useEffect(() => {
-    if (savedConfigs?.config_data) {
-      setConfigs(savedConfigs.config_data);
-    }
+  const configs = useMemo(() => {
+    const configData = savedConfigs?.config_data as any;
+    return configData || {
+      meta_pixel: '',
+      meta_token: '',
+      meta_auto_sync: false,
+      google_conversion: '',
+      google_label: '',
+      google_enhanced: false,
+      ga_id: ''
+    };
   }, [savedConfigs]);
 
   const saveMutation = useMutation({
@@ -98,11 +98,16 @@ const TrackingSettings = () => {
     }
   });
 
-  const handleSave = () => {
-    saveMutation.mutate(configs);
-  };
+  const handleSave = useCallback((newConfigs: any) => {
+    saveMutation.mutate(newConfigs);
+  }, [saveMutation]);
 
-  const trackingStatus = [
+  const updateConfig = useCallback((updates: any) => {
+    const newConfigs = { ...configs, ...updates };
+    handleSave(newConfigs);
+  }, [configs, handleSave]);
+
+  const trackingStatus = useMemo(() => [
     {
       name: "Meta Pixel",
       status: configs.meta_pixel ? "connected" : "disconnected",
@@ -121,7 +126,7 @@ const TrackingSettings = () => {
       id: configs.google_conversion || null,
       description: configs.google_conversion ? "Rastreando conversões de anúncios" : "Configure para rastrear conversões",
     },
-  ];
+  ], [configs]);
 
   return (
     <div className="space-y-6">
@@ -189,7 +194,7 @@ const TrackingSettings = () => {
               id="meta-pixel" 
               placeholder="123456789"
               value={configs.meta_pixel}
-              onChange={(e) => setConfigs({...configs, meta_pixel: e.target.value})}
+              onChange={(e) => updateConfig({ meta_pixel: e.target.value })}
             />
           </div>
 
@@ -200,7 +205,7 @@ const TrackingSettings = () => {
               type="password" 
               placeholder="••••••••"
               value={configs.meta_token}
-              onChange={(e) => setConfigs({...configs, meta_token: e.target.value})}
+              onChange={(e) => updateConfig({ meta_token: e.target.value })}
             />
           </div>
 
@@ -213,11 +218,11 @@ const TrackingSettings = () => {
             </div>
             <Switch 
               checked={configs.meta_auto_sync}
-              onCheckedChange={(checked) => setConfigs({...configs, meta_auto_sync: checked})}
+              onCheckedChange={(checked) => updateConfig({ meta_auto_sync: checked })}
             />
           </div>
 
-          <Button onClick={handleSave} className="w-full" disabled={saveMutation.isPending}>
+          <Button onClick={() => handleSave(configs)} className="w-full" disabled={saveMutation.isPending}>
             {saveMutation.isPending ? 'Salvando...' : 'Salvar Configurações'}
           </Button>
         </CardContent>
@@ -235,7 +240,7 @@ const TrackingSettings = () => {
               id="google-conversion" 
               placeholder="AW-123456789"
               value={configs.google_conversion}
-              onChange={(e) => setConfigs({...configs, google_conversion: e.target.value})}
+              onChange={(e) => updateConfig({ google_conversion: e.target.value })}
             />
           </div>
 
@@ -245,7 +250,7 @@ const TrackingSettings = () => {
               id="google-label" 
               placeholder="AbC-D_efG-h12_34-567"
               value={configs.google_label}
-              onChange={(e) => setConfigs({...configs, google_label: e.target.value})}
+              onChange={(e) => updateConfig({ google_label: e.target.value })}
             />
           </div>
 
@@ -258,11 +263,11 @@ const TrackingSettings = () => {
             </div>
             <Switch 
               checked={configs.google_enhanced}
-              onCheckedChange={(checked) => setConfigs({...configs, google_enhanced: checked})}
+              onCheckedChange={(checked) => updateConfig({ google_enhanced: checked })}
             />
           </div>
 
-          <Button onClick={handleSave} className="w-full" disabled={saveMutation.isPending}>
+          <Button onClick={() => handleSave(configs)} className="w-full" disabled={saveMutation.isPending}>
             {saveMutation.isPending ? 'Salvando...' : 'Salvar Configurações'}
           </Button>
         </CardContent>
@@ -279,11 +284,11 @@ const TrackingSettings = () => {
               id="ga-id" 
               placeholder="G-XXXXXXXXXX"
               value={configs.ga_id}
-              onChange={(e) => setConfigs({...configs, ga_id: e.target.value})}
+              onChange={(e) => updateConfig({ ga_id: e.target.value })}
             />
           </div>
 
-          <Button onClick={handleSave} className="w-full" disabled={saveMutation.isPending}>
+          <Button onClick={() => handleSave(configs)} className="w-full" disabled={saveMutation.isPending}>
             {saveMutation.isPending ? 'Salvando...' : 'Salvar Configurações'}
           </Button>
         </CardContent>

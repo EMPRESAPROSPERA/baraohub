@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ImagePlus, Download, RefreshCw, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 const AICreatives = () => {
@@ -19,7 +19,7 @@ const AICreatives = () => {
     style: 'Moderno'
   });
 
-  const handleGenerate = async () => {
+  const handleGenerate = useCallback(async () => {
     if (!formData.description.trim()) {
       toast({
         title: "Campo obrigatório",
@@ -58,11 +58,11 @@ const AICreatives = () => {
     } finally {
       setIsGenerating(false);
     }
-  };
+  }, [formData, toast]);
 
-  const handleDownload = (imageUrl: string) => {
+  const handleDownload = useCallback((imageUrl: string) => {
     window.open(imageUrl, '_blank');
-  };
+  }, []);
 
   return (
     <div className="space-y-6">

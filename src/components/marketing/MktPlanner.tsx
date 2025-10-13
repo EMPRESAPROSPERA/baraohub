@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ const MktPlanner = () => {
     audience: ''
   });
 
-  const handleGenerate = async () => {
+  const handleGenerate = useCallback(async () => {
     if (!formData.objective || !formData.budget || !formData.product || !formData.duration) {
       toast({
         title: "Campos obrigatórios",
@@ -61,7 +61,7 @@ const MktPlanner = () => {
     } finally {
       setIsGenerating(false);
     }
-  };
+  }, [formData, toast]);
 
   return (
     <div className="space-y-6">
