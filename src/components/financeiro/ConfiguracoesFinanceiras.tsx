@@ -72,7 +72,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
   const { register: registerCenter, handleSubmit: handleSubmitCenter, reset: resetCenter } = useForm<CostCenterForm>();
   const { register: registerTarget, handleSubmit: handleSubmitTarget, reset: resetTarget, setValue: setTargetValue } = useForm<MonthlyTargetForm>();
   const { register: registerPayment, handleSubmit: handleSubmitPayment, reset: resetPayment } = useForm<PaymentMethodForm>();
-  const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank, setValue: setBankValue } = useForm<BankAccountForm>();
+  const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank, setValue: setBankValue, watch: watchBank } = useForm<BankAccountForm>({
+    defaultValues: {
+      account_type: 'corrente',
+      initial_balance: 0
+    }
+  });
 
   // Queries
   const { data: chartOfAccounts = [] } = useQuery({
@@ -773,9 +778,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="account_type">Tipo *</Label>
-                      <Select onValueChange={(value) => setBankValue("account_type", value)}>
+                      <Select 
+                        value={watchBank("account_type") || "corrente"}
+                        onValueChange={(value) => setBankValue("account_type", value)}
+                      >
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
+                          <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="corrente">Conta Corrente</SelectItem>
@@ -790,7 +798,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
                         {...registerBank("initial_balance", { valueAsNumber: true })} 
                         type="number" 
                         step="0.01" 
-                        placeholder="0,00" 
+                        placeholder="0,00"
+                        defaultValue={0}
                       />
                     </div>
                   </div>

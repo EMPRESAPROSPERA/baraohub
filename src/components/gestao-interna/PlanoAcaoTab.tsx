@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { CheckSquare, Plus, Calendar } from "lucide-react";
+import { CheckSquare, Plus, Calendar, FileText, Edit } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -34,6 +34,9 @@ export const PlanoAcaoTab = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedPlano, setSelectedPlano] = useState<PlanoAcao | null>(null);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     titulo: '',
     reuniao_id: '',
@@ -185,9 +188,85 @@ export const PlanoAcaoTab = () => {
     }
   });
 
+  const updatePlano = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: typeof formData }) => {
+      const { error } = await supabase
+        .from('planos_acao')
+        .update({
+          titulo: data.titulo,
+          reuniao_id: data.reuniao_id || null,
+          what_o_que: data.what_o_que,
+          why_por_que: data.why_por_que,
+          where_onde: data.where_onde,
+          when_quando: data.when_quando,
+          who_quem: data.who_quem,
+          how_como: data.how_como,
+          how_much_quanto: data.how_much_quanto ? parseFloat(data.how_much_quanto) : null,
+          setor: data.setor
+        })
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['planos-acao'] });
+      toast({
+        title: "Plano atualizado",
+        description: "O plano de ação foi atualizado com sucesso",
+      });
+      setIsEditDialogOpen(false);
+      setSelectedPlano(null);
+      setFormData({
+        titulo: '',
+        reuniao_id: '',
+        what_o_que: '',
+        why_por_que: '',
+        where_onde: '',
+        when_quando: '',
+        who_quem: '',
+        how_como: '',
+        how_much_quanto: '',
+        setor: ''
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao atualizar plano",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    createPlano.mutate(formData);
+    if (selectedPlano) {
+      updatePlano.mutate({ id: selectedPlano.id, data: formData });
+    } else {
+      createPlano.mutate(formData);
+    }
+  };
+
+  const handleEdit = (plano: PlanoAcao) => {
+    setSelectedPlano(plano);
+    setFormData({
+      titulo: plano.titulo,
+      reuniao_id: plano.reunioes ? (plano as any).reuniao_id : '',
+      what_o_que: plano.what_o_que,
+      why_por_que: plano.why_por_que,
+      where_onde: plano.where_onde,
+      when_quando: plano.when_quando,
+      who_quem: plano.who_quem,
+      how_como: plano.how_como,
+      how_much_quanto: plano.how_much_quanto?.toString() || '',
+      setor: plano.setor
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleView = (plano: PlanoAcao) => {
+    setSelectedPlano(plano);
+    setIsViewDialogOpen(true);
   };
 
   const getStatusBadge = (status: string) => {
@@ -279,6 +358,8 @@ export const PlanoAcaoTab = () => {
                           <SelectValue placeholder="Selecione o setor" />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="geral">Geral</SelectItem>
+                          <SelectItem value="lideranca">Liderança</SelectItem>
                           <SelectItem value="marketing">Marketing</SelectItem>
                           <SelectItem value="comercial">Comercial</SelectItem>
                           <SelectItem value="financeiro">Financeiro</SelectItem>
@@ -413,20 +494,38 @@ export const PlanoAcaoTab = () => {
                             )}
                           </div>
                         </div>
-                        <Select
-                          value={plano.status}
-                          onValueChange={(value) => updateStatus.mutate({ id: plano.id, status: value })}
-                        >
-                          <SelectTrigger className="w-40">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="pendente">Pendente</SelectItem>
-                            <SelectItem value="em-andamento">Em Andamento</SelectItem>
-                            <SelectItem value="concluida">Concluída</SelectItem>
-                            <SelectItem value="cancelada">Cancelada</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleView(plano)}
+                          >
+                            <FileText className="h-4 w-4 mr-1" />
+                            Ver Detalhes
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleEdit(plano)}
+                          >
+                            <Edit className="h-4 w-4 mr-1" />
+                            Editar
+                          </Button>
+                          <Select
+                            value={plano.status}
+                            onValueChange={(value) => updateStatus.mutate({ id: plano.id, status: value })}
+                          >
+                            <SelectTrigger className="w-40">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="pendente">Pendente</SelectItem>
+                              <SelectItem value="em-andamento">Em Andamento</SelectItem>
+                              <SelectItem value="concluida">Concluída</SelectItem>
+                              <SelectItem value="cancelada">Cancelada</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
@@ -476,6 +575,245 @@ export const PlanoAcaoTab = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Dialog de visualização */}
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>{selectedPlano?.titulo}</DialogTitle>
+          </DialogHeader>
+          {selectedPlano && (
+            <div className="space-y-4">
+              <div className="flex gap-2">
+                <Badge variant={getStatusBadge(selectedPlano.status)}>
+                  {getStatusLabel(selectedPlano.status)}
+                </Badge>
+                <Badge variant="outline">{selectedPlano.setor}</Badge>
+                {selectedPlano.reunioes && (
+                  <Badge variant="secondary">
+                    Reunião: {selectedPlano.reunioes.titulo}
+                  </Badge>
+                )}
+              </div>
+
+              <div className="border-t pt-4 space-y-4">
+                <div>
+                  <Label className="text-sm font-medium">What (O Quê?)</Label>
+                  <p className="mt-1 text-sm">{selectedPlano.what_o_que}</p>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium">Why (Por Quê?)</Label>
+                  <p className="mt-1 text-sm">{selectedPlano.why_por_que}</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium">Where (Onde?)</Label>
+                    <p className="mt-1 text-sm">{selectedPlano.where_onde}</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">When (Quando?)</Label>
+                    <p className="mt-1 text-sm flex items-center gap-1">
+                      <Calendar className="h-4 w-4" />
+                      {new Date(selectedPlano.when_quando).toLocaleDateString('pt-BR')}
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium">Who (Quem?)</Label>
+                  <p className="mt-1 text-sm">{selectedPlano.who_quem}</p>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium">How (Como?)</Label>
+                  <p className="mt-1 text-sm">{selectedPlano.how_como}</p>
+                </div>
+
+                {selectedPlano.how_much_quanto && (
+                  <div>
+                    <Label className="text-sm font-medium">How Much (Quanto?)</Label>
+                    <p className="mt-1 text-sm">R$ {selectedPlano.how_much_quanto.toFixed(2)}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de edição */}
+      <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+        setIsEditDialogOpen(open);
+        if (!open) {
+          setSelectedPlano(null);
+          setFormData({
+            titulo: '',
+            reuniao_id: '',
+            what_o_que: '',
+            why_por_que: '',
+            where_onde: '',
+            when_quando: '',
+            who_quem: '',
+            how_como: '',
+            how_much_quanto: '',
+            setor: ''
+          });
+        }
+      }}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar Plano de Ação 5W2H</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-titulo">Título do Plano</Label>
+                <Input
+                  id="edit-titulo"
+                  value={formData.titulo}
+                  onChange={(e) => setFormData({ ...formData, titulo: e.target.value })}
+                  placeholder="Ex: Implementar novo sistema"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-reuniao">Reunião (opcional)</Label>
+                <Select
+                  value={formData.reuniao_id}
+                  onValueChange={(value) => setFormData({ ...formData, reuniao_id: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione a reunião" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {reunioes?.map((reuniao) => (
+                      <SelectItem key={reuniao.id} value={reuniao.id}>
+                        {reuniao.titulo}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-setor">Setor</Label>
+              <Select
+                value={formData.setor}
+                onValueChange={(value) => setFormData({ ...formData, setor: value })}
+                required
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o setor" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="geral">Geral</SelectItem>
+                  <SelectItem value="lideranca">Liderança</SelectItem>
+                  <SelectItem value="marketing">Marketing</SelectItem>
+                  <SelectItem value="comercial">Comercial</SelectItem>
+                  <SelectItem value="financeiro">Financeiro</SelectItem>
+                  <SelectItem value="producao">Produção</SelectItem>
+                  <SelectItem value="rh">RH</SelectItem>
+                  <SelectItem value="logistica">Logística</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="border-t pt-4 space-y-4">
+              <h4 className="font-semibold text-lg">Metodologia 5W2H</h4>
+              
+              <div className="space-y-2">
+                <Label htmlFor="edit-what">What (O Quê?) - O que será feito?</Label>
+                <Textarea
+                  id="edit-what"
+                  value={formData.what_o_que}
+                  onChange={(e) => setFormData({ ...formData, what_o_que: e.target.value })}
+                  placeholder="Descreva o que será realizado..."
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-why">Why (Por Quê?) - Por que será feito?</Label>
+                <Textarea
+                  id="edit-why"
+                  value={formData.why_por_que}
+                  onChange={(e) => setFormData({ ...formData, why_por_que: e.target.value })}
+                  placeholder="Justifique a necessidade..."
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-where">Where (Onde?) - Onde será feito?</Label>
+                <Input
+                  id="edit-where"
+                  value={formData.where_onde}
+                  onChange={(e) => setFormData({ ...formData, where_onde: e.target.value })}
+                  placeholder="Local ou departamento..."
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-when">When (Quando?) - Quando será feito?</Label>
+                <Input
+                  id="edit-when"
+                  type="date"
+                  value={formData.when_quando}
+                  onChange={(e) => setFormData({ ...formData, when_quando: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-who">Who (Quem?) - Quem fará?</Label>
+                <Input
+                  id="edit-who"
+                  value={formData.who_quem}
+                  onChange={(e) => setFormData({ ...formData, who_quem: e.target.value })}
+                  placeholder="Responsável pela execução..."
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-how">How (Como?) - Como será feito?</Label>
+                <Textarea
+                  id="edit-how"
+                  value={formData.how_como}
+                  onChange={(e) => setFormData({ ...formData, how_como: e.target.value })}
+                  placeholder="Descreva o método/processo..."
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-howmuch">How Much (Quanto?) - Quanto custará?</Label>
+                <Input
+                  id="edit-howmuch"
+                  type="number"
+                  step="0.01"
+                  value={formData.how_much_quanto}
+                  onChange={(e) => setFormData({ ...formData, how_much_quanto: e.target.value })}
+                  placeholder="Custo estimado (opcional)"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={updatePlano.isPending}>
+                {updatePlano.isPending ? 'Atualizando...' : 'Atualizar Plano'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
