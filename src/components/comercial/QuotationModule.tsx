@@ -7,6 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { 
   Plus, 
   FileText, 
@@ -18,7 +20,10 @@ import {
   User,
   Download,
   Printer,
-  Package
+  Package,
+  Check,
+  ChevronsUpDown,
+  UserPlus
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -26,6 +31,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { cn } from '@/lib/utils';
 
 interface QuotationItem {
   id: string;
@@ -59,8 +65,10 @@ interface Quotation {
 
 const QuotationModule: React.FC = () => {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isNewCustomerDialogOpen, setIsNewCustomerDialogOpen] = useState(false);
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [quotationForm, setQuotationForm] = useState({
+    customer_id: '',
     customer_name: '',
     customer_phone: '',
     customer_email: '',
@@ -69,8 +77,16 @@ const QuotationModule: React.FC = () => {
     valid_until: '',
     discount: 0
   });
+  const [newCustomerForm, setNewCustomerForm] = useState({
+    name: '',
+    document: '',
+    phone: '',
+    email: '',
+    customer_type: 'PF' as 'PF' | 'PJ'
+  });
   const [items, setItems] = useState<QuotationItem[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<string>('');
+  const [openCustomerCombo, setOpenCustomerCombo] = useState(false);
 
   const { data: companyData } = useCompanyScope();
   const { toast } = useToast();
@@ -94,6 +110,24 @@ const QuotationModule: React.FC = () => {
   });
 
   const isVendedor = userRole === 'gerente_comercial' || userRole === 'colaborador';
+
+  // Buscar clientes
+  const { data: customers = [] } = useQuery({
+    queryKey: ['customers', companyData?.companyId],
+    queryFn: async () => {
+      if (!companyData?.companyId) return [];
+      
+      const { data, error } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('company_id', companyData.companyId)
+        .order('name');
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!companyData?.companyId
+  });
 
   // Buscar produtos reais do estoque
   const { data: products = [] } = useQuery({
@@ -163,6 +197,58 @@ const QuotationModule: React.FC = () => {
       });
     },
     enabled: !!companyData?.companyId
+  });
+
+  // Criar novo cliente
+  const createCustomerMutation = useMutation({
+    mutationFn: async (customerData: typeof newCustomerForm) => {
+      if (!companyData?.companyId) throw new Error('Empresa não encontrada');
+
+      const { data, error } = await supabase
+        .from('customers')
+        .insert({
+          company_id: companyData.companyId,
+          name: customerData.name,
+          document: customerData.document,
+          phone: customerData.phone || null,
+          email: customerData.email || null,
+          customer_type: customerData.customer_type
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      setQuotationForm({
+        ...quotationForm,
+        customer_id: data.id,
+        customer_name: data.name,
+        customer_phone: data.phone || '',
+        customer_email: data.email || ''
+      });
+      setIsNewCustomerDialogOpen(false);
+      setNewCustomerForm({
+        name: '',
+        document: '',
+        phone: '',
+        email: '',
+        customer_type: 'PF'
+      });
+      toast({
+        title: "Cliente cadastrado!",
+        description: "Cliente cadastrado e selecionado com sucesso."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao cadastrar cliente",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
   });
 
   const createQuotationMutation = useMutation({
@@ -299,6 +385,7 @@ const QuotationModule: React.FC = () => {
 
   const resetForm = () => {
     setQuotationForm({
+      customer_id: '',
       customer_name: '',
       customer_phone: '',
       customer_email: '',
@@ -444,15 +531,156 @@ const QuotationModule: React.FC = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-3 gap-4">
-                    <div>
-                      <Label htmlFor="customer_name">Nome do Cliente *</Label>
-                      <Input
-                        id="customer_name"
-                        value={quotationForm.customer_name}
-                        onChange={(e) => setQuotationForm(prev => ({ ...prev, customer_name: e.target.value }))}
-                        placeholder="Nome completo"
-                      />
+                    <div className="col-span-2">
+                      <Label>Cliente *</Label>
+                      <div className="flex gap-2">
+                        <Popover open={openCustomerCombo} onOpenChange={setOpenCustomerCombo}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              aria-expanded={openCustomerCombo}
+                              className="flex-1 justify-between"
+                            >
+                              {quotationForm.customer_id
+                                ? customers.find(c => c.id === quotationForm.customer_id)?.name
+                                : "Selecione um cliente..."}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[400px] p-0">
+                            <Command>
+                              <CommandInput placeholder="Buscar cliente..." />
+                              <CommandEmpty>Nenhum cliente encontrado.</CommandEmpty>
+                              <CommandGroup>
+                                {customers.map((customer) => (
+                                  <CommandItem
+                                    key={customer.id}
+                                    value={customer.name}
+                                    onSelect={() => {
+                                      setQuotationForm({
+                                        ...quotationForm,
+                                        customer_id: customer.id,
+                                        customer_name: customer.name,
+                                        customer_phone: customer.phone || '',
+                                        customer_email: customer.email || ''
+                                      });
+                                      setOpenCustomerCombo(false);
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        quotationForm.customer_id === customer.id ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                    <div className="flex flex-col">
+                                      <span>{customer.name}</span>
+                                      <span className="text-xs text-muted-foreground">{customer.phone}</span>
+                                    </div>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        
+                        <Dialog open={isNewCustomerDialogOpen} onOpenChange={setIsNewCustomerDialogOpen}>
+                          <DialogTrigger asChild>
+                            <Button variant="outline" size="icon">
+                              <UserPlus className="h-4 w-4" />
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Cadastrar Novo Cliente</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-4">
+                              <div>
+                                <Label>Tipo</Label>
+                                <Select
+                                  value={newCustomerForm.customer_type}
+                                  onValueChange={(value: 'PF' | 'PJ') => 
+                                    setNewCustomerForm({ ...newCustomerForm, customer_type: value })
+                                  }
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="PF">Pessoa Física</SelectItem>
+                                    <SelectItem value="PJ">Pessoa Jurídica</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              
+                              <div>
+                                <Label>Nome / Razão Social *</Label>
+                                <Input
+                                  value={newCustomerForm.name}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, name: e.target.value })}
+                                  placeholder="Nome completo"
+                                />
+                              </div>
+                              
+                              <div>
+                                <Label>{newCustomerForm.customer_type === 'PF' ? 'CPF' : 'CNPJ'} *</Label>
+                                <Input
+                                  value={newCustomerForm.document}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, document: e.target.value })}
+                                  placeholder={newCustomerForm.customer_type === 'PF' ? '000.000.000-00' : '00.000.000/0000-00'}
+                                />
+                              </div>
+                              
+                              <div>
+                                <Label>Telefone</Label>
+                                <Input
+                                  value={newCustomerForm.phone}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, phone: e.target.value })}
+                                  placeholder="(11) 99999-9999"
+                                />
+                              </div>
+                              
+                              <div>
+                                <Label>E-mail</Label>
+                                <Input
+                                  type="email"
+                                  value={newCustomerForm.email}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, email: e.target.value })}
+                                  placeholder="email@exemplo.com"
+                                />
+                              </div>
+                              
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  variant="outline"
+                                  onClick={() => setIsNewCustomerDialogOpen(false)}
+                                >
+                                  Cancelar
+                                </Button>
+                                <Button
+                                  onClick={() => {
+                                    if (!newCustomerForm.name || !newCustomerForm.document) {
+                                      toast({
+                                        title: "Campos obrigatórios",
+                                        description: "Nome e CPF/CNPJ são obrigatórios",
+                                        variant: "destructive"
+                                      });
+                                      return;
+                                    }
+                                    createCustomerMutation.mutate(newCustomerForm);
+                                  }}
+                                  disabled={createCustomerMutation.isPending}
+                                >
+                                  {createCustomerMutation.isPending ? 'Salvando...' : 'Salvar'}
+                                </Button>
+                              </div>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                      </div>
                     </div>
+                    
                     <div>
                       <Label htmlFor="customer_phone">Telefone</Label>
                       <Input
@@ -460,6 +688,7 @@ const QuotationModule: React.FC = () => {
                         value={quotationForm.customer_phone}
                         onChange={(e) => setQuotationForm(prev => ({ ...prev, customer_phone: e.target.value }))}
                         placeholder="(11) 99999-9999"
+                        disabled
                       />
                     </div>
                     <div>

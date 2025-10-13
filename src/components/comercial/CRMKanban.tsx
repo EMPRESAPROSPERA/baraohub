@@ -4,6 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Users, Download, Trash2, Plus } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -35,6 +39,16 @@ const CRMKanban: React.FC = () => {
   const [showFunnelManager, setShowFunnelManager] = useState(false);
   const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const [isCreateLeadDialogOpen, setIsCreateLeadDialogOpen] = useState(false);
+  const [newLeadStage, setNewLeadStage] = useState<string>('lead');
+  const [newLeadForm, setNewLeadForm] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    value: 0,
+    priority: 'medium' as 'low' | 'medium' | 'high',
+    notes: ''
+  });
   const { company } = useCompany();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -72,6 +86,52 @@ const CRMKanban: React.FC = () => {
       
       if (error) throw error;
       return data;
+    }
+  });
+
+  // Criar novo lead
+  const createLeadMutation = useMutation({
+    mutationFn: async (leadData: typeof newLeadForm & { stage: string }) => {
+      if (!company?.id) throw new Error('Empresa não encontrada');
+
+      const { error } = await supabase
+        .from('commercial_leads')
+        .insert({
+          company_id: company.id,
+          name: leadData.name,
+          phone: leadData.phone,
+          email: leadData.email || null,
+          value: leadData.value || 0,
+          priority: leadData.priority,
+          notes: leadData.notes || null,
+          stage: leadData.stage,
+          source: 'manual'
+        });
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['commercial-leads'] });
+      toast({
+        title: "Lead criado",
+        description: "Novo lead criado com sucesso!"
+      });
+      setIsCreateLeadDialogOpen(false);
+      setNewLeadForm({
+        name: '',
+        phone: '',
+        email: '',
+        value: 0,
+        priority: 'medium',
+        notes: ''
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao criar lead",
+        description: error.message,
+        variant: "destructive"
+      });
     }
   });
 
@@ -255,6 +315,10 @@ const CRMKanban: React.FC = () => {
                     variant="ghost" 
                     size="sm" 
                     className="w-full mt-3 border-dashed border-2"
+                    onClick={() => {
+                      setNewLeadStage(stage.id);
+                      setIsCreateLeadDialogOpen(true);
+                    }}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     Adicionar Lead
@@ -265,6 +329,109 @@ const CRMKanban: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Dialog para criar novo lead */}
+      <Dialog open={isCreateLeadDialogOpen} onOpenChange={setIsCreateLeadDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Criar Novo Lead</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Nome *</Label>
+              <Input
+                value={newLeadForm.name}
+                onChange={(e) => setNewLeadForm({ ...newLeadForm, name: e.target.value })}
+                placeholder="Nome do lead"
+              />
+            </div>
+
+            <div>
+              <Label>Telefone *</Label>
+              <Input
+                value={newLeadForm.phone}
+                onChange={(e) => setNewLeadForm({ ...newLeadForm, phone: e.target.value })}
+                placeholder="(11) 99999-9999"
+              />
+            </div>
+
+            <div>
+              <Label>E-mail</Label>
+              <Input
+                type="email"
+                value={newLeadForm.email}
+                onChange={(e) => setNewLeadForm({ ...newLeadForm, email: e.target.value })}
+                placeholder="email@exemplo.com"
+              />
+            </div>
+
+            <div>
+              <Label>Valor Estimado</Label>
+              <Input
+                type="number"
+                value={newLeadForm.value}
+                onChange={(e) => setNewLeadForm({ ...newLeadForm, value: parseFloat(e.target.value) || 0 })}
+                placeholder="0.00"
+                step="0.01"
+              />
+            </div>
+
+            <div>
+              <Label>Prioridade</Label>
+              <Select
+                value={newLeadForm.priority}
+                onValueChange={(value: 'low' | 'medium' | 'high') => 
+                  setNewLeadForm({ ...newLeadForm, priority: value })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Baixa</SelectItem>
+                  <SelectItem value="medium">Média</SelectItem>
+                  <SelectItem value="high">Alta</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label>Observações</Label>
+              <Textarea
+                value={newLeadForm.notes}
+                onChange={(e) => setNewLeadForm({ ...newLeadForm, notes: e.target.value })}
+                placeholder="Informações adicionais sobre o lead"
+                rows={3}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsCreateLeadDialogOpen(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!newLeadForm.name || !newLeadForm.phone) {
+                    toast({
+                      title: "Campos obrigatórios",
+                      description: "Nome e telefone são obrigatórios",
+                      variant: "destructive"
+                    });
+                    return;
+                  }
+                  createLeadMutation.mutate({ ...newLeadForm, stage: newLeadStage });
+                }}
+                disabled={createLeadMutation.isPending}
+              >
+                {createLeadMutation.isPending ? 'Criando...' : 'Criar Lead'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
