@@ -219,6 +219,57 @@ export type Database = {
           },
         ]
       }
+      atas_reuniao: {
+        Row: {
+          company_id: string
+          conteudo: string
+          created_at: string
+          created_by: string
+          decisoes: string[] | null
+          id: string
+          proximos_passos: string[] | null
+          reuniao_id: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          conteudo: string
+          created_at?: string
+          created_by: string
+          decisoes?: string[] | null
+          id?: string
+          proximos_passos?: string[] | null
+          reuniao_id: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          conteudo?: string
+          created_at?: string
+          created_by?: string
+          decisoes?: string[] | null
+          id?: string
+          proximos_passos?: string[] | null
+          reuniao_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "atas_reuniao_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "atas_reuniao_reuniao_id_fkey"
+            columns: ["reuniao_id"]
+            isOneToOne: false
+            referencedRelation: "reunioes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           access_denied: boolean | null
@@ -2246,6 +2297,81 @@ export type Database = {
         }
         Relationships: []
       }
+      planos_acao: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          how_como: string
+          how_much_quanto: number | null
+          id: string
+          responsavel_id: string | null
+          reuniao_id: string | null
+          setor: string | null
+          status: string
+          titulo: string
+          updated_at: string
+          what_o_que: string
+          when_quando: string
+          where_onde: string
+          who_quem: string
+          why_por_que: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by: string
+          how_como: string
+          how_much_quanto?: number | null
+          id?: string
+          responsavel_id?: string | null
+          reuniao_id?: string | null
+          setor?: string | null
+          status?: string
+          titulo: string
+          updated_at?: string
+          what_o_que: string
+          when_quando: string
+          where_onde: string
+          who_quem: string
+          why_por_que: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          how_como?: string
+          how_much_quanto?: number | null
+          id?: string
+          responsavel_id?: string | null
+          reuniao_id?: string | null
+          setor?: string | null
+          status?: string
+          titulo?: string
+          updated_at?: string
+          what_o_que?: string
+          when_quando?: string
+          where_onde?: string
+          who_quem?: string
+          why_por_que?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planos_acao_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planos_acao_reuniao_id_fkey"
+            columns: ["reuniao_id"]
+            isOneToOne: false
+            referencedRelation: "reunioes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_categories: {
         Row: {
           company_id: string
@@ -2603,6 +2729,62 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reunioes: {
+        Row: {
+          company_id: string
+          created_at: string
+          data_hora: string
+          duracao_minutos: number
+          id: string
+          local: string
+          participantes: string[]
+          pauta: string | null
+          setor: string | null
+          status: string
+          tipo: string
+          titulo: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          data_hora: string
+          duracao_minutos?: number
+          id?: string
+          local: string
+          participantes?: string[]
+          pauta?: string | null
+          setor?: string | null
+          status?: string
+          tipo: string
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          data_hora?: string
+          duracao_minutos?: number
+          id?: string
+          local?: string
+          participantes?: string[]
+          pauta?: string | null
+          setor?: string | null
+          status?: string
+          tipo?: string
+          titulo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reunioes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]

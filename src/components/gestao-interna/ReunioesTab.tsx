@@ -68,7 +68,7 @@ export const ReunioesTab = () => {
   });
 
   const createReuniao = useMutation({
-    mutationFn: async (reuniao: Partial<Reuniao>) => {
+    mutationFn: async (reuniao: Omit<Reuniao, 'id' | 'created_at' | 'company_id'>) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Não autenticado');
 
@@ -83,10 +83,16 @@ export const ReunioesTab = () => {
       const { data, error } = await supabase
         .from('reunioes')
         .insert({
-          ...reuniao,
+          titulo: reuniao.titulo,
+          tipo: reuniao.tipo,
+          setor: reuniao.setor,
+          data_hora: reuniao.data_hora,
+          duracao_minutos: reuniao.duracao_minutos,
+          local: reuniao.local,
+          participantes: reuniao.participantes,
+          pauta: reuniao.pauta,
+          status: reuniao.status,
           company_id: profile.company_id,
-          status: 'agendada',
-          participantes: reuniao.participantes
         })
         .select()
         .single();
@@ -131,7 +137,8 @@ export const ReunioesTab = () => {
       duracao_minutos: formData.duracao_minutos,
       local: formData.local,
       participantes: formData.participantes.split(',').map(p => p.trim()),
-      pauta: formData.pauta
+      pauta: formData.pauta,
+      status: 'agendada'
     });
   };
 

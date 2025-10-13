@@ -34,6 +34,7 @@ import Fornecedores from "./pages/Fornecedores";
 import RH from "./pages/RH";
 import Logistica from "./pages/Logistica";
 import Relatorios from "./pages/Relatorios";
+import GestaoInterna from "./pages/GestaoInterna";
 import Configuracoes from "./pages/Configuracoes";
 import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -69,6 +70,7 @@ const App = () => (
             <Route path={ROUTES.RH} element={<ProtectedRoute><RH /></ProtectedRoute>} />
             <Route path={ROUTES.LOGISTICA} element={<ProtectedRoute><Logistica /></ProtectedRoute>} />
             <Route path={ROUTES.RELATORIOS} element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />
+            <Route path="/gestao-interna" element={<ProtectedRoute><GestaoInterna /></ProtectedRoute>} />
             <Route path={ROUTES.CONFIGURACOES} element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

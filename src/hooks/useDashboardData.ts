@@ -65,6 +65,11 @@ export interface ModuleKPIs {
     alerts: number;
     insights: number;
   };
+  gestaoInterna: {
+    reunioes: number;
+    acoes: number;
+    concluidas: number;
+  };
 }
 
 export const useDashboardMetrics = (companyId: string | null, userRole?: string) => {
@@ -236,6 +241,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           rh: { employees: 0, attendance: 0, overtime: 0 },
           logistica: { deliveries: 0, onTime: 0, totalKm: 0 },
           relatorios: { dashboards: 12, alerts: 3, insights: 8 },
+          gestaoInterna: { reunioes: 0, acoes: 0, concluidas: 0 },
         };
       }
 
@@ -488,6 +494,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         rh: rhKPIs,
         logistica: logisticaKPIs,
         relatorios: relatoriosKPIs,
+        gestaoInterna: { reunioes: 0, acoes: 0, concluidas: 0 },
       };
     },
     enabled: !!companyId,
