@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -51,7 +51,7 @@ const Fornecedores = () => {
   // Get current user company (with admin override support)
   const { data: userCompany, isLoading: loadingUserCompany, isAdmin, companies, setCompanyId } = useCompanyScope();
 
-  // Fetch suppliers
+  // Fetch suppliers - Otimizado com staleTime
   const { data: suppliers, isLoading: loadingSuppliers } = useQuery({
     queryKey: ['suppliers', userCompany?.companyId],
     queryFn: async () => {
@@ -68,10 +68,12 @@ const Fornecedores = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!userCompany?.companyId
+    enabled: !!userCompany?.companyId,
+    staleTime: 5 * 60 * 1000, // 5 minutos
+    refetchOnWindowFocus: false
   });
 
-  // Fetch purchase orders
+  // Fetch purchase orders - Otimizado com staleTime
   const { data: purchaseOrders, isLoading: loadingPurchases } = useQuery({
     queryKey: ['purchase-orders', userCompany?.companyId],
     queryFn: async () => {
@@ -91,7 +93,9 @@ const Fornecedores = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!userCompany?.companyId
+    enabled: !!userCompany?.companyId,
+    staleTime: 5 * 60 * 1000, // 5 minutos
+    refetchOnWindowFocus: false
   });
 
   // Create supplier mutation
@@ -234,17 +238,18 @@ const Fornecedores = () => {
     }
   });
 
-  const onSubmitSupplier = (data: SupplierForm) => {
+  // Callbacks memoizados para evitar re-renders
+  const onSubmitSupplier = useCallback((data: SupplierForm) => {
     createSupplierMutation.mutate(data);
     setIsSupplierDialogOpen(false);
-  };
+  }, [createSupplierMutation]);
 
-  const onSubmitPurchase = (data: PurchaseOrderForm) => {
+  const onSubmitPurchase = useCallback((data: PurchaseOrderForm) => {
     createPurchaseOrderMutation.mutate(data);
     setIsPurchaseDialogOpen(false);
-  };
+  }, [createPurchaseOrderMutation]);
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = useCallback((status: string) => {
     const statusConfig = {
       active: { label: "Ativo", variant: "default" as const },
       inactive: { label: "Inativo", variant: "secondary" as const },
@@ -261,16 +266,19 @@ const Fornecedores = () => {
         {config.label}
       </Badge>
     );
-  };
+  }, []);
 
-  const filteredSuppliers = suppliers?.filter(supplier => 
-    selectedStatus === "all" || supplier.status === selectedStatus
+  // Filtragem memoizada para evitar recalculações desnecessárias
+  const filteredSuppliers = useMemo(() => 
+    suppliers?.filter(supplier => 
+      selectedStatus === "all" || supplier.status === selectedStatus
+    ), [suppliers, selectedStatus]
   );
 
-  const handleViewSupplier = (supplier: any) => {
+  const handleViewSupplier = useCallback((supplier: any) => {
     setSelectedSupplier(supplier);
     setIsDetailsDialogOpen(true);
-  };
+  }, []);
 
   // Show loading if user company is still loading
   if (loadingUserCompany) {
@@ -316,11 +324,12 @@ const Fornecedores = () => {
           <div className="flex items-center space-x-3">
             {isAdmin && (
               <div className="w-64">
-                <Select value={userCompany?.companyId || undefined} onValueChange={(value) => {
-                  setCompanyId(value);
-                  queryClient.invalidateQueries({ queryKey: ['suppliers'] });
-                  queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
-                }}>
+                <Select 
+                  value={userCompany?.companyId || undefined} 
+                  onValueChange={useCallback((value: string) => {
+                    setCompanyId(value);
+                  }, [setCompanyId])}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecionar empresa" />
                   </SelectTrigger>
