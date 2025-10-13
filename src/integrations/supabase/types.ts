@@ -1013,6 +1013,7 @@ export type Database = {
           address: string | null
           company_id: string
           created_at: string
+          customer_type: string
           document: string | null
           email: string | null
           id: string
@@ -1024,6 +1025,7 @@ export type Database = {
           address?: string | null
           company_id: string
           created_at?: string
+          customer_type?: string
           document?: string | null
           email?: string | null
           id?: string
@@ -1035,6 +1037,7 @@ export type Database = {
           address?: string | null
           company_id?: string
           created_at?: string
+          customer_type?: string
           document?: string | null
           email?: string | null
           id?: string

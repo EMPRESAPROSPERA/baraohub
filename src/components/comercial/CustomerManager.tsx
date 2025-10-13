@@ -75,7 +75,12 @@ const CustomerManager: React.FC = () => {
         .order('created_at', { ascending: false });
       
       if (error) throw error;
-      return data as Customer[];
+      
+      // Garantir que customer_type existe em todos os registros
+      return (data || []).map(customer => ({
+        ...customer,
+        customer_type: customer.customer_type || 'PF'
+      })) as Customer[];
     },
     enabled: !!companyData?.companyId
   });
