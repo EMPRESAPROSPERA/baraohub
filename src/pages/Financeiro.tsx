@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -48,7 +48,12 @@ const Financeiro = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { register, handleSubmit, reset, watch, setValue } = useForm<CashEntryForm>();
-  const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank } = useForm<BankAccountForm>();
+  const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank, control: controlBank } = useForm<BankAccountForm>({
+    defaultValues: {
+      account_type: "corrente",
+      initial_balance: 0
+    }
+  });
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [editingEntry, setEditingEntry] = useState<any>(null);
@@ -574,16 +579,23 @@ const Financeiro = () => {
                   </div>
                   <div>
                     <Label htmlFor="account_type">Tipo de Conta *</Label>
-                    <Select onValueChange={(value) => registerBank("account_type").onChange({ target: { value } })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="corrente">Conta Corrente</SelectItem>
-                        <SelectItem value="poupanca">Poupança</SelectItem>
-                        <SelectItem value="investimento">Investimento</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      name="account_type"
+                      control={controlBank}
+                      rules={{ required: true }}
+                      render={({ field }) => (
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="corrente">Conta Corrente</SelectItem>
+                            <SelectItem value="poupanca">Poupança</SelectItem>
+                            <SelectItem value="investimento">Investimento</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-4">
