@@ -102,7 +102,8 @@ const Dashboard = () => {
         { name: "Meta Ads", description: "Facebook e Instagram", icon: MessageSquare, connections: ["comercial", "relatorios"] },
         { name: "Analytics", description: "Acompanhamento de métricas", icon: BarChart, connections: ["relatorios", "financeiro"] },
         { name: "Landing Pages", description: "Páginas de conversão", icon: ExternalLink, connections: ["comercial"] }
-      ]
+      ],
+      integrations: ["comercial", "relatorios", "financeiro"]
     },
     {
       id: "comercial",
@@ -241,22 +242,23 @@ const Dashboard = () => {
       ]
     },
     {
-      id: "relatorios",
-      title: "Relatórios IA",
-      description: "Visão 360 com insights inteligentes",
-      icon: BarChart3,
+      id: "gestao-interna",
+      title: "Gestão Interna",
+      description: "Reuniões, atas e plano de ação",
+      icon: Calendar,
       color: "from-cyan-500 to-blue-500",
+      route: "/gestao-interna",
       kpis: [
-        `Dashboards: ${moduleKPIs?.relatorios.dashboards}`,
-        `Alerts: ${moduleKPIs?.relatorios.alerts}`,
-        `Insights: ${moduleKPIs?.relatorios.insights}`
+        `Reuniões: ${moduleKPIs?.gestaoInterna?.reunioes || 0}`,
+        `Ações: ${moduleKPIs?.gestaoInterna?.acoes || 0}`,
+        `Concluídas: ${moduleKPIs?.gestaoInterna?.concluidas || 0}%`
       ],
       active: true,
       options: [
-        { name: "Dashboards", description: "Visão executiva", icon: BarChart3, connections: ["marketing", "financeiro"] },
-        { name: "BI Analytics", description: "Análises avançadas", icon: BarChart, connections: ["marketing", "comercial", "financeiro"] },
-        { name: "Alertas IA", description: "Notificações inteligentes", icon: Bell, connections: ["estoque", "financeiro"] },
-        { name: "Previsões", description: "Análise preditiva", icon: TrendingUp, connections: ["marketing", "estoque"] }
+        { name: "Reuniões", description: "Missão e one-on-one", icon: Users, connections: ["rh"] },
+        { name: "Atas", description: "Registro de reuniões", icon: FileText, connections: ["rh"] },
+        { name: "Plano de Ação", description: "5W2H e acompanhamento", icon: CheckCircle, connections: ["producao", "comercial"] },
+        { name: "Relatórios IA", description: "Insights e análises", icon: BarChart3, connections: ["relatorios"] }
       ]
     }
   ];
