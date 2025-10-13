@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
@@ -21,10 +21,11 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
         supabase.auth.signOut();
         navigate("/auth");
       }
-    }, 10000); // 10 second timeout
+    }, 8000); // Reduzido para 8 segundos
 
     const checkAuth = async () => {
       try {
+        // Otimização: Buscar sessão e perfil em paralelo quando possível
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) {
@@ -39,28 +40,19 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
           return;
         }
 
-        // Check if user has a profile and is approved
+        // Otimização: Usar .single() ao invés de .maybeSingle() quando esperamos resultado
         const { data: profile, error } = await supabase
           .from('profiles')
-          .select('*')
+          .select('status, role')
           .eq('user_id', session.user.id)
-          .maybeSingle();
+          .single();
 
         if (error) {
           console.error('Profile fetch error:', error);
           throw error;
         }
 
-        if (!profile) {
-          console.error('Profile not found');
-          await supabase.auth.signOut();
-          if (mounted) {
-            navigate("/auth");
-          }
-          return;
-        }
-
-        // Only allow access to approved users (except superadmin)
+        // Verificação simplificada
         if (profile.role !== 'superadmin' && profile.status !== 'approved') {
           console.log('User not approved yet:', profile.status);
           await supabase.auth.signOut();
@@ -89,23 +81,16 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
     checkAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    // Otimização: Listener mais eficiente
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
 
       if (event === 'SIGNED_OUT' || !session) {
         setAuthenticated(false);
         navigate("/auth");
       } else if (event === 'SIGNED_IN' && session) {
-        // Revalidar quando o usuário fizer login
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('user_id', session.user.id)
-          .maybeSingle();
-        
-        if (profile && (profile.role === 'superadmin' || profile.status === 'approved')) {
-          setAuthenticated(true);
-        }
+        // Não revalidar aqui - já foi validado no login
+        setAuthenticated(true);
       }
     });
 
@@ -116,15 +101,18 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     };
   }, [navigate]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center space-y-4">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-muted-foreground">Verificando autenticação...</p>
-        </div>
+  // Memoizar o loader para evitar re-renders
+  const loader = useMemo(() => (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="flex flex-col items-center space-y-4">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <p className="text-muted-foreground">Verificando autenticação...</p>
       </div>
-    );
+    </div>
+  ), []);
+
+  if (loading) {
+    return loader;
   }
 
   return authenticated ? <>{children}</> : null;

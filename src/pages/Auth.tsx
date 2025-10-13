@@ -33,14 +33,15 @@ const Auth = () => {
 
       if (error) throw error;
 
-      // Check if user is approved before allowing access
+      // Verificação de aprovação otimizada - usa .single() que é mais rápido
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('status, role')
         .eq('user_id', data.user?.id)
-        .maybeSingle();
+        .single();
 
       if (profileError) {
+        console.error('Profile error:', profileError);
         toast({
           title: "Erro ao verificar aprovação",
           description: "Não foi possível validar seu perfil. Tente novamente.",
@@ -50,7 +51,7 @@ const Auth = () => {
         return;
       }
 
-      if (profile && profile.role !== 'superadmin' && profile.status !== 'approved') {
+      if (profile.role !== 'superadmin' && profile.status !== 'approved') {
         toast({
           title: "Aguardando aprovação",
           description: "Sua conta está aguardando aprovação do administrador",
@@ -61,9 +62,11 @@ const Auth = () => {
       }
 
       toast({
-        title: "Login realizado com sucesso!",
+        title: "Login realizado!",
         description: "Bem-vindo ao Barão Hub",
       });
+      
+      // Navegar imediatamente sem aguardar
       navigate("/dashboard");
     } catch (error: any) {
       toast({

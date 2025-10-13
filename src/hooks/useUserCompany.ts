@@ -28,6 +28,8 @@ export const useUserCompany = () => {
       };
     },
     enabled: true,
-    retry: 3
+    staleTime: 5 * 60 * 1000, // 5 minutos de cache
+    retry: 2, // Reduzido de 3 para 2
+    refetchOnWindowFocus: false
   });
 };
