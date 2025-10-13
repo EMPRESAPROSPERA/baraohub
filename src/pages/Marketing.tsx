@@ -1,16 +1,20 @@
+import { lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, BarChart3, Compass, SearchCheck, PenLine, ImagePlus, CalendarClock, Megaphone, AreaChart, Radar } from "lucide-react";
-import MarketingDashboard from "@/components/marketing/MarketingDashboard";
-import MktPlanner from "@/components/marketing/MktPlanner";
-import ContentMiningAI from "@/components/marketing/ContentMiningAI";
-import AICopywriter from "@/components/marketing/AICopywriter";
-import AICreatives from "@/components/marketing/AICreatives";
-import PostCalendar from "@/components/marketing/PostCalendar";
-import LiveCampaigns from "@/components/marketing/LiveCampaigns";
-import MarketingKPIs from "@/components/marketing/MarketingKPIs";
-import TrackingSettings from "@/components/marketing/TrackingSettings";
+import { MarketingLoadingSkeleton, FormLoadingSkeleton, ListLoadingSkeleton } from "@/components/marketing/LoadingFallback";
+
+// Lazy loading dos componentes
+const MarketingDashboard = lazy(() => import("@/components/marketing/MarketingDashboard"));
+const MktPlanner = lazy(() => import("@/components/marketing/MktPlanner"));
+const ContentMiningAI = lazy(() => import("@/components/marketing/ContentMiningAI"));
+const AICopywriter = lazy(() => import("@/components/marketing/AICopywriter"));
+const AICreatives = lazy(() => import("@/components/marketing/AICreatives"));
+const PostCalendar = lazy(() => import("@/components/marketing/PostCalendar"));
+const LiveCampaigns = lazy(() => import("@/components/marketing/LiveCampaigns"));
+const MarketingKPIs = lazy(() => import("@/components/marketing/MarketingKPIs"));
+const TrackingSettings = lazy(() => import("@/components/marketing/TrackingSettings"));
 
 const Marketing = () => {
   const navigate = useNavigate();
@@ -69,39 +73,57 @@ const Marketing = () => {
         </TabsList>
 
         <TabsContent value="dashboard">
-          <MarketingDashboard />
+          <Suspense fallback={<MarketingLoadingSkeleton />}>
+            <MarketingDashboard />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="planejamento">
-          <MktPlanner />
+          <Suspense fallback={<FormLoadingSkeleton />}>
+            <MktPlanner />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="garimpo">
-          <ContentMiningAI />
+          <Suspense fallback={<FormLoadingSkeleton />}>
+            <ContentMiningAI />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="copy">
-          <AICopywriter />
+          <Suspense fallback={<FormLoadingSkeleton />}>
+            <AICopywriter />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="criativos">
-          <AICreatives />
+          <Suspense fallback={<FormLoadingSkeleton />}>
+            <AICreatives />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="calendario">
-          <PostCalendar />
+          <Suspense fallback={<ListLoadingSkeleton />}>
+            <PostCalendar />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="campanhas">
-          <LiveCampaigns />
+          <Suspense fallback={<ListLoadingSkeleton />}>
+            <LiveCampaigns />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="metricas">
-          <MarketingKPIs />
+          <Suspense fallback={<MarketingLoadingSkeleton />}>
+            <MarketingKPIs />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="rastreamento">
-          <TrackingSettings />
+          <Suspense fallback={<FormLoadingSkeleton />}>
+            <TrackingSettings />
+          </Suspense>
         </TabsContent>
       </Tabs>
     </div>

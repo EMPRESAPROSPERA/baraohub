@@ -1,32 +1,30 @@
+import { useMemo, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Megaphone, Play, Pause, Settings, TrendingUp } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useMarketingCampaigns } from "@/hooks/useMarketingCampaigns";
 
 const LiveCampaigns = () => {
-  const { data: campaigns = [] } = useQuery({
-    queryKey: ['marketing-campaigns-live'],
-    queryFn: async () => {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+  const { data: allCampaigns = [] } = useMarketingCampaigns();
+  
+  // Filtrar apenas campanhas ativas - memoizado
+  const campaigns = useMemo(() => 
+    allCampaigns.filter(c => c.status === 'active'),
+    [allCampaigns]
+  );
 
-      const { data } = await supabase
-        .from('marketing_campaigns')
-        .select('*')
-        .eq('company_id', profile?.company_id)
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
-
-      return data || [];
-    }
-  });
+  // Cálculos memoizados por campanha
+  const campaignMetrics = useMemo(() => 
+    campaigns.map(campaign => ({
+      id: campaign.id,
+      budgetUsed: (Number(campaign.spent) / Number(campaign.budget || 1)) * 100,
+      roas: Number(campaign.spent) > 0 ? (campaign.conversions * 150 / Number(campaign.spent)) : 0,
+      ctr: campaign.impressions > 0 ? ((campaign.clicks / campaign.impressions) * 100) : 0
+    })),
+    [campaigns]
+  );
 
   return (
     <div className="space-y-6">
@@ -54,10 +52,9 @@ const LiveCampaigns = () => {
         </Card>
       ) : (
         <div className="space-y-4">
-          {campaigns.map((campaign) => {
-            const budgetUsed = (Number(campaign.spent) / Number(campaign.budget || 1)) * 100;
-            const roas = Number(campaign.spent) > 0 ? (campaign.conversions * 150 / Number(campaign.spent)) : 0;
-
+          {campaigns.map((campaign, index) => {
+            const metrics = campaignMetrics[index];
+            
             return (
               <Card key={campaign.id}>
                 <CardHeader>
@@ -90,16 +87,16 @@ const LiveCampaigns = () => {
                       <div className="text-lg font-bold">
                         R$ {Number(campaign.spent).toLocaleString()}
                       </div>
-                      <Progress value={budgetUsed} className="mt-1 h-1" />
+                      <Progress value={metrics.budgetUsed} className="mt-1 h-1" />
                       <div className="text-xs text-muted-foreground mt-1">
-                        {budgetUsed.toFixed(0)}% do orçamento
+                        {metrics.budgetUsed.toFixed(0)}% do orçamento
                       </div>
                     </div>
 
                     <div>
                       <div className="text-sm text-muted-foreground">ROAS</div>
-                      <div className={`text-lg font-bold ${roas >= 2 ? 'text-green-600' : roas >= 1 ? 'text-orange-600' : 'text-red-600'}`}>
-                        {roas.toFixed(2)}x
+                      <div className={`text-lg font-bold ${metrics.roas >= 2 ? 'text-green-600' : metrics.roas >= 1 ? 'text-orange-600' : 'text-red-600'}`}>
+                        {metrics.roas.toFixed(2)}x
                       </div>
                     </div>
 
@@ -115,15 +112,12 @@ const LiveCampaigns = () => {
                     <div>
                       <div className="text-sm text-muted-foreground">CTR</div>
                       <div className="text-lg font-bold">
-                        {campaign.impressions > 0 
-                          ? ((campaign.clicks / campaign.impressions) * 100).toFixed(2)
-                          : '0.00'
-                        }%
+                        {metrics.ctr.toFixed(2)}%
                       </div>
                     </div>
                   </div>
 
-                  {roas < 1.5 && (
+                  {metrics.roas < 1.5 && (
                     <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
                       <div className="text-sm font-medium text-orange-800">
                         ⚠️ ROAS abaixo da meta
