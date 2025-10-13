@@ -9,13 +9,15 @@ import {
   Users, 
   Target, 
   Send,
-  Settings
+  Settings,
+  UserPlus
 } from 'lucide-react';
 import LiveChatInterface from '@/components/comercial/LiveChatInterface';
 import CRMKanban from '@/components/comercial/CRMKanban';
 import CommercialIndicators from '@/components/comercial/CommercialIndicators';
 import QuotationModule from '@/components/comercial/QuotationModule';
 import BulkSendInterface from '@/components/comercial/BulkSendInterface';
+import CustomerManager from '@/components/comercial/CustomerManager';
 import { CompanyProvider } from '@/contexts/CompanyContext';
 
 const ComercialNew: React.FC = () => {
@@ -29,10 +31,14 @@ const ComercialNew: React.FC = () => {
           <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
             <div className="border-b border-border bg-card px-6 py-4">
               <div className="flex items-center justify-between">
-                <TabsList className="grid w-fit grid-cols-5">
+                <TabsList className="grid w-fit grid-cols-6">
                   <TabsTrigger value="indicators" className="flex items-center gap-2">
                     <BarChart3 className="h-4 w-4" />
                     Indicadores
+                  </TabsTrigger>
+                  <TabsTrigger value="customers" className="flex items-center gap-2">
+                    <UserPlus className="h-4 w-4" />
+                    Clientes
                   </TabsTrigger>
                   <TabsTrigger value="crm" className="flex items-center gap-2">
                     <Users className="h-4 w-4" />
@@ -68,6 +74,10 @@ const ComercialNew: React.FC = () => {
           <div className="flex-1 overflow-hidden">
             <TabsContent value="indicators" className="h-full m-0">
               <CommercialIndicators />
+            </TabsContent>
+
+            <TabsContent value="customers" className="h-full m-0">
+              <CustomerManager />
             </TabsContent>
 
             <TabsContent value="crm" className="h-full m-0">
