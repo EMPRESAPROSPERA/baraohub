@@ -29,6 +29,23 @@ const Estoque = () => {
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
 
+  // Buscar código da empresa
+  const { data: companyInfo } = useQuery({
+    queryKey: ['company-code', companyData.companyId],
+    queryFn: async () => {
+      if (!companyData.companyId) return null;
+      const { data } = await supabase
+        .from('companies')
+        .select('code')
+        .eq('id', companyData.companyId)
+        .single();
+      return data;
+    },
+    enabled: !!companyData.companyId
+  });
+
+  const isMadereira = companyInfo?.code === 'MADEREIRA';
+
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [search, setSearch] = useState('');
   const [essence, setEssence] = useState('');
@@ -288,8 +305,8 @@ const Estoque = () => {
           {/* Filtros */}
           <Card>
             <CardContent className="pt-6">
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                <div className="md:col-span-2">
+              <div className={`grid grid-cols-1 gap-4 ${isMadereira ? 'md:grid-cols-5' : 'md:grid-cols-1'}`}>
+                <div className={isMadereira ? 'md:col-span-2' : ''}>
                   <Input
                     placeholder="Buscar por nome ou SKU..."
                     value={search}
@@ -299,36 +316,40 @@ const Estoque = () => {
                     }}
                   />
                 </div>
-                <Select value={essence} onValueChange={(value) => { setEssence(value); setPage(1); }}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Essência" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todas Essências</SelectItem>
-                    <SelectItem value="EUCALIPTO">EUCALIPTO</SelectItem>
-                    <SelectItem value="PINUS">PINUS</SelectItem>
-                    <SelectItem value="PEROBA">PEROBA</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select value={typeFilter} onValueChange={(value) => { setTypeFilter(value); setPage(1); }}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Tipo" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos os Tipos</SelectItem>
-                    <SelectItem value="ROLIÇO">ROLIÇO</SelectItem>
-                    <SelectItem value="SERRADO">SERRADO</SelectItem>
-                    <SelectItem value="BENEFICIADO">BENEFICIADO</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Input
-                  placeholder="Bitola..."
-                  value={caliber}
-                  onChange={(e) => {
-                    setCaliber(e.target.value);
-                    setPage(1);
-                  }}
-                />
+                {isMadereira && (
+                  <>
+                    <Select value={essence} onValueChange={(value) => { setEssence(value); setPage(1); }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Essência" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todas Essências</SelectItem>
+                        <SelectItem value="EUCALIPTO">EUCALIPTO</SelectItem>
+                        <SelectItem value="PINUS">PINUS</SelectItem>
+                        <SelectItem value="PEROBA">PEROBA</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select value={typeFilter} onValueChange={(value) => { setTypeFilter(value); setPage(1); }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Tipo" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todos os Tipos</SelectItem>
+                        <SelectItem value="ROLIÇO">ROLIÇO</SelectItem>
+                        <SelectItem value="SERRADO">SERRADO</SelectItem>
+                        <SelectItem value="BENEFICIADO">BENEFICIADO</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      placeholder="Bitola..."
+                      value={caliber}
+                      onChange={(e) => {
+                        setCaliber(e.target.value);
+                        setPage(1);
+                      }}
+                    />
+                  </>
+                )}
               </div>
               {(search || essence || typeFilter || caliber) && (
                 <div className="mt-4">
@@ -375,9 +396,13 @@ const Estoque = () => {
                     <TableRow>
                       <TableHead>SKU</TableHead>
                       <TableHead>Nome</TableHead>
-                      <TableHead>Essência</TableHead>
-                      <TableHead>Tipo</TableHead>
-                      <TableHead>Bitola</TableHead>
+                      {isMadereira && (
+                        <>
+                          <TableHead>Essência</TableHead>
+                          <TableHead>Tipo</TableHead>
+                          <TableHead>Bitola</TableHead>
+                        </>
+                      )}
                       <TableHead className="text-right">Estoque</TableHead>
                       <TableHead className="text-right">Mínimo</TableHead>
                       <TableHead className="text-right">Custo</TableHead>
@@ -393,9 +418,13 @@ const Estoque = () => {
                         <TableRow key={product.id}>
                           <TableCell className="font-mono text-sm">{product.sku}</TableCell>
                           <TableCell className="font-medium">{product.name}</TableCell>
-                          <TableCell>{product.woodEssence || '-'}</TableCell>
-                          <TableCell>{product.woodType || '-'}</TableCell>
-                          <TableCell>{product.woodCaliber || '-'}</TableCell>
+                          {isMadereira && (
+                            <>
+                              <TableCell>{product.woodEssence || '-'}</TableCell>
+                              <TableCell>{product.woodType || '-'}</TableCell>
+                              <TableCell>{product.woodCaliber || '-'}</TableCell>
+                            </>
+                          )}
                           <TableCell className="text-right">{product.currentStock}</TableCell>
                           <TableCell className="text-right">{product.minStock}</TableCell>
                           <TableCell className="text-right">{formatCurrency(product.costPrice)}</TableCell>
