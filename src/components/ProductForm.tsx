@@ -23,7 +23,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: userCompany } = useUserCompany();
-  const isMadereira = userCompany?.companyCode === 'BARAO_MADEIRAS';
+  const isMadereira = userCompany?.companyCode === 'MADEREIRA';
   
   const [formData, setFormData] = useState({
     name: "",
