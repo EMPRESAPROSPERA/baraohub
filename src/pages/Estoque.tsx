@@ -110,7 +110,8 @@ const Estoque = () => {
   };
 
   const criticalProducts = products.filter(p => p.currentStock <= p.minStock);
-  const totalValue = products.reduce((sum, p) => sum + (p.costPrice * p.currentStock), 0);
+  const totalCostValue = products.reduce((sum, p) => sum + (p.costPrice * p.currentStock), 0);
+  const totalSellValue = products.reduce((sum, p) => sum + (p.sellPrice * p.currentStock), 0);
 
   const handleScanSuccess = (qrCode: string) => {
     setScannedQRCode(qrCode);
@@ -178,7 +179,7 @@ const Estoque = () => {
       </div>
 
       {/* KPIs Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Produtos</CardTitle>
@@ -194,13 +195,26 @@ const Estoque = () => {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Valor Estoque</CardTitle>
+            <CardTitle className="text-sm font-medium">Valor Estoque (Custo)</CardTitle>
             <TrendingDown className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(totalValue)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(totalCostValue)}</div>
             <p className="text-xs text-muted-foreground">
               Custo total do estoque
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Valor Estoque (Venda)</CardTitle>
+            <TrendingDown className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(totalSellValue)}</div>
+            <p className="text-xs text-muted-foreground">
+              Valor de venda do estoque
             </p>
           </CardContent>
         </Card>
