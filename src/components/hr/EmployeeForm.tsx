@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 interface EmployeeFormData {
   name: string;
-  email: string;
+  email?: string;
   cpf?: string;
   phone?: string;
   birth_date?: string;
@@ -70,6 +70,11 @@ export const EmployeeForm = ({ employee, onSuccess, onCancel }: EmployeeFormProp
         if (error) throw error;
       } else {
         // Create new employee via edge function
+        // Email is required for auth user creation
+        if (!data.email) {
+          throw new Error('E-mail é obrigatório para criar um novo funcionário no sistema');
+        }
+
         // Remove empty date fields to avoid PostgreSQL errors
         const employeeData: any = {
           email: data.email,
@@ -97,7 +102,14 @@ export const EmployeeForm = ({ employee, onSuccess, onCancel }: EmployeeFormProp
         });
 
         if (edgeError) throw edgeError;
-        if (!edgeData?.success) throw new Error(edgeData?.error || 'Erro ao criar usuário');
+        if (!edgeData?.success) {
+          // Melhor tratamento de erros do Supabase Auth
+          const errorMsg = edgeData?.error || 'Erro ao criar usuário';
+          if (errorMsg.includes('email address has already been registered')) {
+            throw new Error('Este e-mail já está cadastrado no sistema. Use outro e-mail.');
+          }
+          throw new Error(errorMsg);
+        }
       }
     },
     onSuccess: () => {
@@ -142,14 +154,19 @@ export const EmployeeForm = ({ employee, onSuccess, onCancel }: EmployeeFormProp
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">E-mail *</Label>
+              <Label htmlFor="email">E-mail {!employee && '*'}</Label>
               <Input
                 id="email"
                 type="email"
-                {...register("email", { required: true })}
+                {...register("email")}
                 placeholder="email@exemplo.com"
                 disabled={!!employee}
               />
+              {!employee && (
+                <p className="text-xs text-muted-foreground">
+                  Obrigatório para criar acesso ao sistema
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
