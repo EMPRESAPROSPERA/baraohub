@@ -2810,6 +2810,7 @@ export type Database = {
         Row: {
           company_id: string
           created_at: string
+          customer_email: string | null
           customer_id: string
           customer_name: string | null
           customer_phone: string | null
@@ -2827,6 +2828,7 @@ export type Database = {
         Insert: {
           company_id: string
           created_at?: string
+          customer_email?: string | null
           customer_id: string
           customer_name?: string | null
           customer_phone?: string | null
@@ -2844,6 +2846,7 @@ export type Database = {
         Update: {
           company_id?: string
           created_at?: string
+          customer_email?: string | null
           customer_id?: string
           customer_name?: string | null
           customer_phone?: string | null
