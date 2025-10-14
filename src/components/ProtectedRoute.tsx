@@ -16,12 +16,11 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     let mounted = true;
     const timeout = setTimeout(() => {
       if (mounted && loading) {
-        console.error('Auth check timeout - forcing logout');
+        console.warn('Auth check taking longer than expected. Keeping user on page.');
+        // Não desloga automaticamente em timeouts de rede; apenas para o loader
         setLoading(false);
-        supabase.auth.signOut();
-        navigate("/auth");
       }
-    }, 8000); // Reduzido para 8 segundos
+    }, 15000); // 15s sem forçar logout
 
     const checkAuth = async () => {
       try {
@@ -65,11 +64,17 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
         if (mounted) {
           setAuthenticated(true);
         }
-      } catch (error) {
-        console.error('Auth check error:', error);
-        await supabase.auth.signOut();
-        if (mounted) {
-          navigate("/auth");
+      } catch (err: any) {
+        console.error('Auth check error:', err);
+        const isNetworkIssue = (err && (err.message?.includes('Failed to fetch') || String(err).includes('ERR_NAME_NOT_RESOLVED')));
+        if (isNetworkIssue) {
+          console.warn('Network issue during auth. Preserving current session and staying on page.');
+          if (mounted) setAuthenticated(true);
+        } else {
+          await supabase.auth.signOut();
+          if (mounted) {
+            navigate("/auth");
+          }
         }
       } finally {
         if (mounted) {
