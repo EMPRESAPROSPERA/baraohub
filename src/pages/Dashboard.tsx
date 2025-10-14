@@ -41,17 +41,15 @@ import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserP
 
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
-  
-  // Inicializar selectedCompany baseado na empresa do usuário
-  const getInitialCompany = () => {
-    if (userProfile?.companies?.code === 'MADEREIRA') {
-      return 'madereira';
-    }
-    return 'loja'; // default
-  };
-  
-  const [selectedCompany, setSelectedCompany] = useState<"loja" | "madereira">(getInitialCompany());
+  const [selectedCompany, setSelectedCompany] = useState<"loja" | "madereira">("loja");
   const [expandedModule, setExpandedModule] = useState<string | null>(null);
+  
+  // Sincronizar selectedCompany quando userProfile carregar
+  useEffect(() => {
+    if (userProfile?.companies?.code === 'MADEREIRA') {
+      setSelectedCompany('madereira');
+    }
+  }, [userProfile?.companies?.code]);
   
   // Memoizar company ID para evitar recálculos
   const companyId = useMemo(() => {
