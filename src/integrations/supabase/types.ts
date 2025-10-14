@@ -2552,7 +2552,8 @@ export type Database = {
           qr_code: string | null
           qr_code_generated_at: string | null
           sku: string | null
-          stock_quantity: number
+          stock_quantity: number | null
+          unit_of_measure: string
           updated_at: string
           wood_caliber: string | null
           wood_essence: string | null
@@ -2577,7 +2578,8 @@ export type Database = {
           qr_code?: string | null
           qr_code_generated_at?: string | null
           sku?: string | null
-          stock_quantity?: number
+          stock_quantity?: number | null
+          unit_of_measure?: string
           updated_at?: string
           wood_caliber?: string | null
           wood_essence?: string | null
@@ -2602,7 +2604,8 @@ export type Database = {
           qr_code?: string | null
           qr_code_generated_at?: string | null
           sku?: string | null
-          stock_quantity?: number
+          stock_quantity?: number | null
+          unit_of_measure?: string
           updated_at?: string
           wood_caliber?: string | null
           wood_essence?: string | null

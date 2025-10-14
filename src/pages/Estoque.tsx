@@ -106,7 +106,8 @@ const Estoque = () => {
         woodType: p.wood_type || '',
         woodCaliber: p.wood_caliber || '',
         wood_length: p.wood_length || 0,
-        qr_code: p.qr_code || ''
+        qr_code: p.qr_code || '',
+        unit_of_measure: p.unit_of_measure || 'un'
       }));
 
       return { items, count: count || 0 };
@@ -526,8 +527,12 @@ const Estoque = () => {
                               <TableCell>{product.woodCaliber || '-'}</TableCell>
                             </>
                           )}
-                          <TableCell className="text-right">{product.currentStock}</TableCell>
-                          <TableCell className="text-right">{product.minStock}</TableCell>
+                          <TableCell className="text-right">
+                            {product.currentStock} {product.unit_of_measure || 'un'}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {product.minStock} {product.unit_of_measure || 'un'}
+                          </TableCell>
                           <TableCell className="text-right">{formatCurrency(product.costPrice)}</TableCell>
                           <TableCell className="text-right">{formatCurrency(product.sellPrice)}</TableCell>
                           <TableCell className="text-center">
@@ -629,11 +634,15 @@ const Estoque = () => {
                           )}
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">Estoque Atual:</span>
-                            <span className="font-medium">{product.currentStock}</span>
+                            <span className="font-medium">
+                              {product.currentStock} {product.unit_of_measure || 'un'}
+                            </span>
                           </div>
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">Estoque Mínimo:</span>
-                            <span className="font-medium">{product.minStock}</span>
+                            <span className="font-medium">
+                              {product.minStock} {product.unit_of_measure || 'un'}
+                            </span>
                           </div>
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">Preço Custo:</span>

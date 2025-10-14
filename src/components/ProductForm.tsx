@@ -42,7 +42,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     woodEssence: "",
     woodType: "",
     woodCaliber: "",
-    wood_length: ""
+    wood_length: "",
+    unit_of_measure: "un" // un (peça), m2 (metro quadrado), m3 (metro cúbico), m (metro linear)
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -55,6 +56,16 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     if (editingProduct && isOpen) {
       // Gerar QR code se não existir
       const qrCode = editingProduct.qr_code || `PROD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      
+      // Determinar unidade de medida automaticamente baseado no tipo
+      let unitOfMeasure = editingProduct.unit_of_measure || "un";
+      if (!editingProduct.unit_of_measure) {
+        if (editingProduct.woodType === "Deck" || editingProduct.woodType === "Forro") {
+          unitOfMeasure = "m2";
+        } else if (editingProduct.woodType === "Prancha" || editingProduct.woodType === "Viga" || editingProduct.woodType === "Caibro") {
+          unitOfMeasure = "m3";
+        }
+      }
       
       setFormData({
         name: editingProduct.name || "",
@@ -71,7 +82,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         woodEssence: editingProduct.woodEssence || "",
         woodType: editingProduct.woodType || "",
         woodCaliber: editingProduct.woodCaliber || "",
-        wood_length: editingProduct.wood_length?.toString() || ""
+        wood_length: editingProduct.wood_length?.toString() || "",
+        unit_of_measure: unitOfMeasure
       });
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
@@ -178,12 +190,13 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           contribution_margin: productData.contributionMargin,
           profit_margin: productData.profitMargin,
           min_stock_quantity: productData.minStock,
-          stock_quantity: productData.currentStock,
+          stock_quantity: productData.currentStock, // Agora suporta decimal
           image_url: imageUrl,
           wood_essence: productData.woodEssence || null,
           wood_type: productData.woodType || null,
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
+          unit_of_measure: productData.unit_of_measure,
           qr_code: productData.qr_code,
           qr_code_generated_at: editingProduct.qr_code ? undefined : new Date().toISOString(),
         })
@@ -218,7 +231,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         woodEssence: "",
         woodType: "",
         woodCaliber: "",
-        wood_length: ""
+        wood_length: "",
+        unit_of_measure: "un"
       });
       setImageFile(null);
       setImagePreview(null);
@@ -272,7 +286,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           contribution_margin: productData.contributionMargin,
           profit_margin: productData.profitMargin,
           min_stock_quantity: productData.minStock,
-          stock_quantity: productData.currentStock,
+          stock_quantity: productData.currentStock, // Agora suporta decimal
           image_url: imageUrl,
           qr_code: productData.qr_code,
           qr_code_generated_at: new Date().toISOString(),
@@ -282,6 +296,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           wood_type: productData.woodType || null,
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
+          unit_of_measure: productData.unit_of_measure,
         }])
         .select()
         .single();
@@ -331,7 +346,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         woodEssence: "",
         woodType: "",
         woodCaliber: "",
-        wood_length: ""
+        wood_length: "",
+        unit_of_measure: "un"
       });
       setImageFile(null);
       setImagePreview(null);
@@ -415,12 +431,14 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       sellPrice: parseFloat(formData.sellPrice) || 0,
       contributionMargin: parseFloat(formData.contributionMargin) || 0,
       profitMargin: parseFloat(formData.profitMargin) || 0,
-      minStock: parseInt(formData.minStock) || 0,
-      currentStock: parseInt(formData.currentStock) || 0,
+      minStock: parseFloat(formData.minStock) || 0, // Mudado para parseFloat
+      currentStock: parseFloat(formData.currentStock) || 0, // Mudado para parseFloat
       qr_code: formData.qr_code,
       woodEssence: formData.woodEssence,
       woodType: formData.woodType,
-      woodCaliber: formData.woodCaliber
+      woodCaliber: formData.woodCaliber,
+      wood_length: formData.wood_length,
+      unit_of_measure: formData.unit_of_measure
     };
 
     if (editingProduct) {
@@ -658,6 +676,36 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     placeholder="Ex: 2.5, 3.0, 5.0"
                   />
                 </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="unit_of_measure">Unidade de Medida *</Label>
+                  <Select 
+                    value={formData.unit_of_measure} 
+                    onValueChange={(value) => {
+                      handleInputChange("unit_of_measure", value);
+                      // Auto-ajustar baseado no tipo de madeira
+                      if (formData.woodType === "Deck" || formData.woodType === "Forro") {
+                        handleInputChange("unit_of_measure", "m2");
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione a unidade" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="un">Peça (un)</SelectItem>
+                      <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
+                      <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
+                      <SelectItem value="m">Metro Linear (m)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {formData.unit_of_measure === "m2" && "Deck e Forro são vendidos por m²"}
+                    {formData.unit_of_measure === "m3" && "Vigas e Caibros são vendidos por m³"}
+                    {formData.unit_of_measure === "un" && "Peças individuais"}
+                    {formData.unit_of_measure === "m" && "Comprimento em metros"}
+                  </p>
+                </div>
               </div>
             </>
           )}
@@ -762,12 +810,17 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="minStock">Estoque Mínimo</Label>
+              <Label htmlFor="minStock">
+                Estoque Mínimo
+                {formData.unit_of_measure !== "un" && ` (${formData.unit_of_measure})`}
+              </Label>
               <Input
                 id="minStock"
                 type="number"
+                step={formData.unit_of_measure === "m2" || formData.unit_of_measure === "m3" ? "0.1" : "1"}
+                min="0"
                 value={formData.minStock}
                 onChange={(e) => handleInputChange("minStock", e.target.value)}
                 placeholder="0"
@@ -775,14 +828,37 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="currentStock">Estoque Atual</Label>
+              <Label htmlFor="currentStock">
+                Estoque Atual *
+                {formData.unit_of_measure !== "un" && ` (${formData.unit_of_measure})`}
+              </Label>
               <Input
                 id="currentStock"
                 type="number"
+                step={formData.unit_of_measure === "m2" || formData.unit_of_measure === "m3" ? "0.1" : "1"}
+                min="0"
                 value={formData.currentStock}
                 onChange={(e) => handleInputChange("currentStock", e.target.value)}
                 placeholder="0"
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Valor Total em Estoque</Label>
+              <div className="p-3 bg-muted rounded-md">
+                <p className="text-sm text-muted-foreground">
+                  {parseFloat(formData.currentStock || "0") > 0 && parseFloat(formData.sellPrice || "0") > 0 ? (
+                    <>
+                      <span className="font-semibold text-foreground">
+                        R$ {(parseFloat(formData.currentStock) * parseFloat(formData.sellPrice)).toFixed(2)}
+                      </span>
+                      {" "}({formData.currentStock} {formData.unit_of_measure} × R$ {parseFloat(formData.sellPrice).toFixed(2)})
+                    </>
+                  ) : (
+                    "Preencha estoque e preço"
+                  )}
+                </p>
+              </div>
             </div>
           </div>
 

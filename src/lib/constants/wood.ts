@@ -31,3 +31,26 @@ export const WOOD_CALIBERS = [
 export type WoodEssence = typeof WOOD_ESSENCES[number];
 export type WoodType = typeof WOOD_TYPES[number];
 export type WoodCaliber = typeof WOOD_CALIBERS[number];
+
+// Unidades de medida para produtos
+export const UNIT_OF_MEASURE = {
+  UN: 'un',      // Peça/Unidade
+  M2: 'm2',      // Metro Quadrado (Deck, Forro)
+  M3: 'm3',      // Metro Cúbico (Vigas, Caibros, Pranchas)
+  M: 'm'         // Metro Linear
+} as const;
+
+export type UnitOfMeasure = typeof UNIT_OF_MEASURE[keyof typeof UNIT_OF_MEASURE];
+
+// Mapeamento de tipos de madeira para unidade de medida padrão
+export const WOOD_TYPE_TO_UNIT: Record<string, UnitOfMeasure> = {
+  "Deck": UNIT_OF_MEASURE.M2,
+  "Forro": UNIT_OF_MEASURE.M2,
+  "Viga": UNIT_OF_MEASURE.M3,
+  "Caibro": UNIT_OF_MEASURE.M3,
+  "Prancha": UNIT_OF_MEASURE.M3,
+  "Quadrado": UNIT_OF_MEASURE.M3,
+  "Eucalipto Tratado": UNIT_OF_MEASURE.UN,
+  "Pinus": UNIT_OF_MEASURE.UN
+};
+
