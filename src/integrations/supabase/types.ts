@@ -2486,6 +2486,9 @@ export type Database = {
           sku: string | null
           stock_quantity: number
           updated_at: string
+          wood_caliber: string | null
+          wood_essence: string | null
+          wood_type: string | null
         }
         Insert: {
           category?: string | null
@@ -2507,6 +2510,9 @@ export type Database = {
           sku?: string | null
           stock_quantity?: number
           updated_at?: string
+          wood_caliber?: string | null
+          wood_essence?: string | null
+          wood_type?: string | null
         }
         Update: {
           category?: string | null
@@ -2528,6 +2534,9 @@ export type Database = {
           sku?: string | null
           stock_quantity?: number
           updated_at?: string
+          wood_caliber?: string | null
+          wood_essence?: string | null
+          wood_type?: string | null
         }
         Relationships: [
           {

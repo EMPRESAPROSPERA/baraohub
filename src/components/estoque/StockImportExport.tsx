@@ -18,12 +18,14 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
     const templateData = [
       {
         'Nome': 'Eucalipto Tratado',
+        'Essência': 'EUCALIPTO',
+        'Tipo': 'ROLIÇO',
+        'Bitola': '08 A 10 X 2.50',
         'Categoria': 'RÚSTICA',
         'Preço de Custo': '50.00',
         'Preço de Venda': '75.00',
         'Estoque Mínimo': '10',
-        'Estoque Atual': '100',
-        'Descrição': 'Produto exemplo'
+        'Estoque Atual': '100'
       }
     ];
 
@@ -33,13 +35,15 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
 
     // Ajustar largura das colunas
     worksheet['!cols'] = [
-      { wch: 25 },
-      { wch: 20 },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: 30 }
+      { wch: 25 }, // Nome
+      { wch: 15 }, // Essência
+      { wch: 15 }, // Tipo
+      { wch: 20 }, // Bitola
+      { wch: 15 }, // Categoria
+      { wch: 15 }, // Preço Custo
+      { wch: 15 }, // Preço Venda
+      { wch: 15 }, // Estoque Mín
+      { wch: 15 }  // Estoque Atual
     ];
 
     XLSX.writeFile(workbook, 'template_estoque_madereira.xlsx');
@@ -52,12 +56,14 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
   const handleDownloadCurrentStock = () => {
     const stockData = products.map(product => ({
       'Nome': product.name || '',
+      'Essência': product.wood_essence || '',
+      'Tipo': product.wood_type || '',
+      'Bitola': product.wood_caliber || '',
       'Categoria': product.category || '',
       'Preço de Custo': product.cost || '0',
       'Preço de Venda': product.price || '0',
       'Estoque Mínimo': product.min_stock_quantity || '0',
-      'Estoque Atual': product.stock_quantity || '0',
-      'Descrição': product.description || ''
+      'Estoque Atual': product.stock_quantity || '0'
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(stockData);
@@ -66,13 +72,15 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
 
     // Ajustar largura das colunas
     worksheet['!cols'] = [
-      { wch: 25 },
-      { wch: 20 },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: 30 }
+      { wch: 25 }, // Nome
+      { wch: 15 }, // Essência
+      { wch: 15 }, // Tipo
+      { wch: 20 }, // Bitola
+      { wch: 15 }, // Categoria
+      { wch: 15 }, // Preço Custo
+      { wch: 15 }, // Preço Venda
+      { wch: 15 }, // Estoque Mín
+      { wch: 15 }  // Estoque Atual
     ];
 
     XLSX.writeFile(workbook, `estoque_madereira_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -114,8 +122,10 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
             company_id: companyId,
             sku: row['SKU'] ? String(row['SKU']) : generateSKU(productName),
             name: productName,
+            wood_essence: String(row['Essência'] || ''),
+            wood_type: String(row['Tipo'] || ''),
+            wood_caliber: String(row['Bitola'] || ''),
             category: String(row['Categoria'] || ''),
-            description: String(row['Descrição'] || ''),
             cost: parseFloat(costPriceStr.replace(',', '.')),
             price: parseFloat(salePriceStr.replace(',', '.')),
             min_stock_quantity: parseInt(String(row['Estoque Mínimo'] || '0')),
@@ -123,12 +133,13 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
             is_active: true
           };
 
-          // Verificar se produto com mesmo nome já existe
+          // Verificar se produto com mesmo nome e bitola já existe
           const { data: existing } = await supabase
             .from('products')
             .select('id')
             .eq('company_id', companyId)
             .eq('name', productData.name)
+            .eq('wood_caliber', productData.wood_caliber)
             .maybeSingle();
 
           if (existing) {
