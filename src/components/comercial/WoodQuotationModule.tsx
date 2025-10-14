@@ -101,6 +101,21 @@ export function WoodQuotationModule() {
     enabled: !!userCompany,
   });
 
+  // Buscar produtos do estoque para preencher bitolas e preços
+  const { data: products = [] } = useQuery({
+    queryKey: ["wood-products", userCompany],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select("*")
+        .eq("company_id", userCompany)
+        .gt("stock_quantity", 0); // Apenas produtos com estoque
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!userCompany,
+  });
+
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: typeof newCustomerForm) => {
       const { data, error } = await supabase
@@ -176,6 +191,49 @@ export function WoodQuotationModule() {
       setIsDialogOpen(false);
     },
   });
+
+  // Filtrar bitolas disponíveis baseado em essência e tipo selecionados
+  const availableCalibers = products
+    .filter((p) => {
+      // Assumindo que o nome do produto segue o padrão "Essência - Tipo - Bitola"
+      // ou que temos campos específicos
+      const nameParts = p.name?.split(" - ") || [];
+      const matchEssence = !currentItem.essence || nameParts[0] === currentItem.essence;
+      const matchType = !currentItem.type || nameParts[1] === currentItem.type;
+      return matchEssence && matchType;
+    })
+    .map((p) => {
+      const nameParts = p.name?.split(" - ") || [];
+      return {
+        caliber: nameParts[2] || "",
+        price: p.price || 0,
+        code: p.sku || p.id,
+      };
+    })
+    .filter((item) => item.caliber);
+
+  // Atualizar preço automaticamente quando selecionar bitola
+  const handleCaliberChange = (caliber: string) => {
+    const selectedProduct = availableCalibers.find((c) => c.caliber === caliber);
+    if (selectedProduct) {
+      const total = (selectedProduct.price || 0) * currentItem.quantity;
+      setCurrentItem({
+        ...currentItem,
+        caliber,
+        code: selectedProduct.code,
+        price: selectedProduct.price || 0,
+        total,
+      });
+    } else {
+      setCurrentItem({ ...currentItem, caliber });
+    }
+  };
+
+  // Atualizar total quando quantidade mudar
+  const handleQuantityChange = (quantity: number) => {
+    const total = currentItem.price * quantity;
+    setCurrentItem({ ...currentItem, quantity, total });
+  };
 
   const addItem = () => {
     if (!currentItem.code || !currentItem.essence || !currentItem.type || !currentItem.caliber || currentItem.price <= 0) {
@@ -456,17 +514,25 @@ export function WoodQuotationModule() {
                       <Label>Bitola *</Label>
                       <Select
                         value={currentItem.caliber}
-                        onValueChange={(value) => setCurrentItem({ ...currentItem, caliber: value })}
+                        onValueChange={handleCaliberChange}
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
                         <SelectContent>
-                          {CALIBERS.map((caliber) => (
-                            <SelectItem key={caliber} value={caliber}>
-                              {caliber}
+                          {availableCalibers.length > 0 ? (
+                            availableCalibers.map((item) => (
+                              <SelectItem key={item.caliber} value={item.caliber}>
+                                {item.caliber}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <SelectItem value="no-stock" disabled>
+                              {currentItem.essence && currentItem.type
+                                ? "Sem estoque disponível"
+                                : "Selecione essência e tipo primeiro"}
                             </SelectItem>
-                          ))}
+                          )}
                         </SelectContent>
                       </Select>
                     </div>
@@ -477,9 +543,7 @@ export function WoodQuotationModule() {
                         type="number"
                         min="1"
                         value={currentItem.quantity}
-                        onChange={(e) =>
-                          setCurrentItem({ ...currentItem, quantity: parseFloat(e.target.value) || 1 })
-                        }
+                        onChange={(e) => handleQuantityChange(parseFloat(e.target.value) || 1)}
                       />
                     </div>
 
@@ -490,9 +554,18 @@ export function WoodQuotationModule() {
                         min="0"
                         step="0.01"
                         value={currentItem.price}
-                        onChange={(e) =>
-                          setCurrentItem({ ...currentItem, price: parseFloat(e.target.value) || 0 })
-                        }
+                        readOnly
+                        className="bg-muted"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Preço Total (R$)</Label>
+                      <Input
+                        type="number"
+                        value={currentItem.total.toFixed(2)}
+                        readOnly
+                        className="bg-muted font-semibold"
                       />
                     </div>
                   </div>
