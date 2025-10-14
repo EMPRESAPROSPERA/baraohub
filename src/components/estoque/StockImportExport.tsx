@@ -17,16 +17,13 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
   const handleDownloadTemplate = () => {
     const templateData = [
       {
-        'SKU': 'EXEMPLO001',
-        'Nome': 'Exemplo de Produto',
-        'Essência': 'Pinus',
-        'Tipo': 'Tábua',
-        'Bitola': '2x4',
-        'Categoria': 'Madeira Bruta',
+        'Nome': 'Eucalipto Tratado',
+        'Categoria': 'RÚSTICA',
         'Preço de Custo': '50.00',
         'Preço de Venda': '75.00',
         'Estoque Mínimo': '10',
-        'Estoque Atual': '100'
+        'Estoque Atual': '100',
+        'Descrição': 'Produto exemplo'
       }
     ];
 
@@ -35,18 +32,14 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Estoque');
 
     // Ajustar largura das colunas
-    const maxWidth = 20;
     worksheet['!cols'] = [
-      { wch: 15 },
-      { wch: maxWidth },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: maxWidth },
+      { wch: 25 },
+      { wch: 20 },
       { wch: 15 },
       { wch: 15 },
       { wch: 15 },
-      { wch: 15 }
+      { wch: 15 },
+      { wch: 30 }
     ];
 
     XLSX.writeFile(workbook, 'template_estoque_madereira.xlsx');
@@ -58,16 +51,13 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
 
   const handleDownloadCurrentStock = () => {
     const stockData = products.map(product => ({
-      'SKU': product.sku || '',
       'Nome': product.name || '',
-      'Essência': product.wood_essence || '',
-      'Tipo': product.wood_type || '',
-      'Bitola': product.wood_caliber || '',
       'Categoria': product.category || '',
-      'Preço de Custo': product.cost_price || '0',
+      'Preço de Custo': product.cost || '0',
       'Preço de Venda': product.price || '0',
-      'Estoque Mínimo': product.min_stock || '0',
-      'Estoque Atual': product.current_stock || '0'
+      'Estoque Mínimo': product.min_stock_quantity || '0',
+      'Estoque Atual': product.stock_quantity || '0',
+      'Descrição': product.description || ''
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(stockData);
@@ -75,18 +65,14 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Estoque Atual');
 
     // Ajustar largura das colunas
-    const maxWidth = 20;
     worksheet['!cols'] = [
-      { wch: 15 },
-      { wch: maxWidth },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: maxWidth },
+      { wch: 25 },
+      { wch: 20 },
       { wch: 15 },
       { wch: 15 },
       { wch: 15 },
-      { wch: 15 }
+      { wch: 15 },
+      { wch: 30 }
     ];
 
     XLSX.writeFile(workbook, `estoque_madereira_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -106,34 +92,43 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData = XLSX.utils.sheet_to_json(worksheet);
+      const jsonData: any[] = XLSX.utils.sheet_to_json(worksheet);
 
       let successCount = 0;
       let errorCount = 0;
 
-      for (const row of jsonData as any[]) {
+      for (const row of jsonData) {
         try {
+          // Gerar SKU automaticamente baseado no nome e timestamp
+          const generateSKU = (name: string) => {
+            const namePart = name.substring(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const timestamp = Date.now().toString().slice(-6);
+            return `${namePart}${timestamp}`;
+          };
+
+          const productName = String(row['Nome'] || '');
+          const costPriceStr = String(row['Preço de Custo'] || '0');
+          const salePriceStr = String(row['Preço de Venda'] || '0');
+          
           const productData = {
             company_id: companyId,
-            sku: row['SKU']?.toString() || '',
-            name: row['Nome']?.toString() || '',
-            wood_essence: row['Essência']?.toString() || '',
-            wood_type: row['Tipo']?.toString() || '',
-            wood_caliber: row['Bitola']?.toString() || '',
-            category: row['Categoria']?.toString() || '',
-            cost_price: parseFloat(row['Preço de Custo']?.toString().replace(',', '.') || '0'),
-            price: parseFloat(row['Preço de Venda']?.toString().replace(',', '.') || '0'),
-            min_stock: parseInt(row['Estoque Mínimo']?.toString() || '0'),
-            current_stock: parseInt(row['Estoque Atual']?.toString() || '0'),
+            sku: row['SKU'] ? String(row['SKU']) : generateSKU(productName),
+            name: productName,
+            category: String(row['Categoria'] || ''),
+            description: String(row['Descrição'] || ''),
+            cost: parseFloat(costPriceStr.replace(',', '.')),
+            price: parseFloat(salePriceStr.replace(',', '.')),
+            min_stock_quantity: parseInt(String(row['Estoque Mínimo'] || '0')),
+            stock_quantity: parseInt(String(row['Estoque Atual'] || '0')),
             is_active: true
           };
 
-          // Verificar se SKU já existe
+          // Verificar se produto com mesmo nome já existe
           const { data: existing } = await supabase
             .from('products')
             .select('id')
             .eq('company_id', companyId)
-            .eq('sku', productData.sku)
+            .eq('name', productData.name)
             .maybeSingle();
 
           if (existing) {
