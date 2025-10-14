@@ -51,6 +51,18 @@ const Dashboard = () => {
     }
   }, [userProfile?.companies?.code]);
   
+  // Aplicar tema em tempo real ao trocar de empresa
+  useEffect(() => {
+    if (userProfile?.role === 'superadmin' || userProfile?.role === 'admin_grupo') {
+      // Para admins, aplicar tema baseado na empresa selecionada
+      const companyCode = selectedCompany === 'madereira' ? 'MADEREIRA' : 'MOVEIS';
+      document.documentElement.setAttribute('data-company', companyCode);
+    } else if (userProfile?.companies?.code) {
+      // Para usuários normais, aplicar tema da empresa do perfil
+      document.documentElement.setAttribute('data-company', userProfile.companies.code);
+    }
+  }, [selectedCompany, userProfile?.role, userProfile?.companies?.code]);
+  
   // Memoizar company ID para evitar recálculos
   const companyId = useMemo(() => {
     if (userProfile?.role === 'superadmin' || userProfile?.role === 'admin_grupo') {

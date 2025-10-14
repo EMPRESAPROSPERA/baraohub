@@ -61,6 +61,58 @@ All colors MUST be HSL.
     --sidebar-ring: 217 91% 60%;
   }
 
+  /* Tema Barão dos Móveis (Azul Moderno) - Explícito */
+  [data-company="MOVEIS"] {
+    --background: 0 0% 100%;
+    --foreground: 210 11% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 210 11% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 11% 15%;
+
+    /* Azul Moderno */
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 98%;
+    --primary-glow: 224 76% 48%;
+
+    /* Cinza Moderno */
+    --secondary: 210 11% 85%;
+    --secondary-foreground: 210 11% 15%;
+
+    --muted: 210 11% 96%;
+    --muted-foreground: 215 15% 45%;
+
+    /* Accent Azul */
+    --accent: 217 91% 60%;
+    --accent-foreground: 0 0% 98%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 210 11% 88%;
+    --input: 210 11% 96%;
+    --ring: 217 91% 60%;
+
+    /* Glassmorphism & Gradients */
+    --glass-bg: 0 0% 100% / 0.8;
+    --glass-border: 217 91% 60% / 0.2;
+    --gradient-primary: linear-gradient(135deg, hsl(217 91% 60%), hsl(224 76% 48%));
+    --gradient-wood: linear-gradient(135deg, hsl(210 11% 85%), hsl(210 11% 75%));
+    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.9), hsl(210 11% 96% / 0.8));
+
+    /* Sidebar */
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217 91% 60%;
+  }
+
   /* Tema Barão das Madeiras (Verde Madeira) */
   [data-company="MADEREIRA"] {
     --background: 0 0% 100%;
@@ -111,6 +163,50 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 120 10% 15%;
     --sidebar-border: 120 10% 88%;
     --sidebar-ring: 142 76% 36%;
+  }
+
+  /* Tema Dark Mode Barão dos Móveis */
+  [data-company="MOVEIS"].dark {
+    --background: 222 47% 11%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 13%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 13%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 11%;
+
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217 33% 17%;
+    --input: 217 33% 17%;
+    --ring: 224 76% 48%;
+
+    --glass-bg: 222 47% 13% / 0.8;
+    --glass-border: 217 91% 60% / 0.2;
+    --gradient-glass: linear-gradient(135deg, hsl(222 47% 13% / 0.9), hsl(217 33% 17% / 0.8));
+
+    --sidebar-background: 222 47% 11%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 217 33% 17%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217 33% 17%;
+    --sidebar-ring: 217 91% 60%;
   }
 
   /* Tema Dark Mode Barão das Madeiras */
