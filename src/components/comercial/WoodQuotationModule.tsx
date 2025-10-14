@@ -12,11 +12,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PaymentTermsSelect } from "./PaymentTermsSelect";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 interface WoodItem {
   id?: string;
@@ -107,6 +109,21 @@ export function WoodQuotationModule() {
         .order("name");
       if (error) throw error;
       return data as Customer[];
+    },
+    enabled: !!userCompany,
+  });
+
+  // Buscar orçamentos criados
+  const { data: quotes = [] } = useQuery({
+    queryKey: ["quotes", userCompany],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("quotes")
+        .select("*, quote_items(*)")
+        .eq("company_id", userCompany)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
     },
     enabled: !!userCompany,
   });
@@ -221,6 +238,7 @@ export function WoodQuotationModule() {
     },
     onSuccess: () => {
       toast({ title: "Orçamento criado com sucesso!" });
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
       setQuotationForm({
         customer_id: "",
         customer_name: "",
@@ -233,6 +251,131 @@ export function WoodQuotationModule() {
       setIsDialogOpen(false);
     },
   });
+
+  // Atualizar status do orçamento
+  const updateQuoteStatusMutation = useMutation({
+    mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
+      const { error } = await supabase
+        .from("quotes")
+        .update({ status })
+        .eq("id", quoteId);
+      if (error) throw error;
+
+      // Se ganho, criar itens de produção baseado nos itens do orçamento
+      if (status === "approved") {
+        const quote = quotes.find(q => q.id === quoteId);
+        if (quote && quote.quote_items) {
+          const productionItems = quote.quote_items.map((item: any) => ({
+            company_id: userCompany,
+            product_name: item.product_name,
+            quantity: item.quantity,
+            status: "pending",
+          }));
+          
+          const { error: prodError } = await supabase
+            .from("production_orders")
+            .insert(productionItems);
+          if (prodError) throw prodError;
+        }
+      }
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["production_orders"] });
+      const statusLabel = variables.status === "approved" ? "ganho" : "perdido";
+      toast({ 
+        title: `Orçamento marcado como ${statusLabel}!`,
+        description: variables.status === "approved" ? "Ordem de produção criada." : undefined
+      });
+    },
+  });
+
+  // Enviar para CRM
+  const sendToCRMMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const quote = quotes.find(q => q.id === quoteId);
+      if (!quote) throw new Error("Orçamento não encontrado");
+
+      // Criar/atualizar lead no CRM
+      const { error } = await supabase
+        .from("commercial_leads")
+        .upsert({
+          company_id: userCompany,
+          name: quote.customer_name,
+          phone: quote.customer_phone,
+          stage: "proposta",
+          value: quote.total_value,
+          notes: `Orçamento #${quote.id} enviado para CRM`,
+        });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Enviado para CRM com sucesso!" });
+    },
+  });
+
+  const handlePrintQuote = (quote: any) => {
+    const doc = new jsPDF();
+    
+    // Cabeçalho
+    doc.setFontSize(20);
+    doc.text('ORÇAMENTO DE MADEIRA', 105, 20, { align: 'center' });
+    
+    doc.setFontSize(12);
+    doc.text(`Número: ${quote.id.slice(0, 8).toUpperCase()}`, 20, 35);
+    doc.text(`Data: ${new Date(quote.created_at).toLocaleDateString('pt-BR')}`, 20, 42);
+    if (quote.valid_until) {
+      doc.text(`Válido até: ${new Date(quote.valid_until).toLocaleDateString('pt-BR')}`, 20, 49);
+    }
+
+    // Cliente
+    doc.setFontSize(14);
+    doc.text('Cliente', 20, 62);
+    doc.setFontSize(11);
+    doc.text(`Nome: ${quote.customer_name}`, 20, 70);
+    if (quote.customer_phone) doc.text(`Telefone: ${quote.customer_phone}`, 20, 77);
+
+    // Itens
+    const tableData = (quote.quote_items || []).map((item: any) => [
+      item.product_code,
+      item.product_name,
+      item.quantity.toString(),
+      `R$ ${item.unit_price.toFixed(2)}`,
+      `R$ ${item.total_price.toFixed(2)}`
+    ]);
+
+    autoTable(doc, {
+      startY: 90,
+      head: [['Código', 'Produto', 'Qtd', 'Valor Unit.', 'Total']],
+      body: tableData,
+      theme: 'grid',
+      headStyles: { fillColor: [66, 139, 202] }
+    });
+
+    // Total
+    const finalY = (doc as any).lastAutoTable.finalY + 10;
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(`TOTAL: R$ ${quote.total_value.toFixed(2)}`, 140, finalY);
+
+    // Condições de pagamento
+    if (quote.payment_terms) {
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'normal');
+      doc.text('Condições de Pagamento:', 20, finalY + 15);
+      doc.text(quote.payment_terms, 20, finalY + 22);
+    }
+
+    // Observações
+    if (quote.notes) {
+      doc.setFontSize(11);
+      doc.text('Observações:', 20, finalY + 35);
+      const splitNotes = doc.splitTextToSize(quote.notes, 170);
+      doc.text(splitNotes, 20, finalY + 42);
+    }
+
+    doc.save(`orcamento-madeira-${quote.id.slice(0, 8)}.pdf`);
+  };
 
   // Função auxiliar para extrair comprimento da bitola (ex: "5x10x300" => 3.00m)
   const extractLengthFromCaliber = (caliber: string): number | null => {
@@ -421,11 +564,112 @@ export function WoodQuotationModule() {
 
   const totalQuotation = items.reduce((sum, item) => sum + item.total, 0);
 
+  const getStatusBadge = (status: string) => {
+    const statusMap: Record<string, { label: string; variant: any }> = {
+      pending: { label: 'Pendente', variant: 'secondary' },
+      approved: { label: 'Ganho', variant: 'default' },
+      rejected: { label: 'Perdido', variant: 'destructive' },
+      sent: { label: 'Enviado', variant: 'outline' },
+    };
+    return statusMap[status] || statusMap.pending;
+  };
+
   return (
     <div className="space-y-6">
+      {/* Lista de Orçamentos */}
       <Card>
         <CardHeader>
-          <CardTitle>Orçamentos de Madeira</CardTitle>
+          <CardTitle>Orçamentos Criados</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {quotes.length === 0 ? (
+              <p className="text-muted-foreground text-center py-8">Nenhum orçamento criado ainda.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>ID</TableHead>
+                    <TableHead>Cliente</TableHead>
+                    <TableHead>Telefone</TableHead>
+                    <TableHead>Valor</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Data</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {quotes.map((quote: any) => {
+                    const status = getStatusBadge(quote.status);
+                    return (
+                      <TableRow key={quote.id}>
+                        <TableCell className="font-mono text-xs">
+                          {quote.id.slice(0, 8).toUpperCase()}
+                        </TableCell>
+                        <TableCell>{quote.customer_name}</TableCell>
+                        <TableCell>{quote.customer_phone}</TableCell>
+                        <TableCell className="font-semibold">
+                          R$ {quote.total_value.toFixed(2)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={status.variant}>{status.label}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          {new Date(quote.created_at).toLocaleDateString('pt-BR')}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1 justify-end">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handlePrintQuote(quote)}
+                              title="Imprimir"
+                            >
+                              <Printer className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => sendToCRMMutation.mutate(quote.id)}
+                              title="Enviar para CRM"
+                              disabled={quote.status === "approved" || quote.status === "rejected"}
+                            >
+                              <Send className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => updateQuoteStatusMutation.mutate({ quoteId: quote.id, status: "approved" })}
+                              title="Marcar como Ganho"
+                              disabled={quote.status === "approved" || quote.status === "rejected"}
+                            >
+                              <ThumbsUp className="h-4 w-4 text-green-600" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => updateQuoteStatusMutation.mutate({ quoteId: quote.id, status: "rejected" })}
+                              title="Marcar como Perdido"
+                              disabled={quote.status === "approved" || quote.status === "rejected"}
+                            >
+                              <ThumbsDown className="h-4 w-4 text-red-600" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Formulário de Novo Orçamento */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Criar Novo Orçamento</CardTitle>
         </CardHeader>
         <CardContent>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
