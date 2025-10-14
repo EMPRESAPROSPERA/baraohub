@@ -17,13 +17,14 @@ interface ProductFormProps {
   onClose: () => void;
   onSubmit?: (product: any) => void;
   editingProduct?: any;
+  currentCompanyId: string | null | undefined;
+  currentCompanyCode?: string | null;
 }
 
-const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormProps) => {
+const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompanyId, currentCompanyCode }: ProductFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data: userCompany } = useUserCompany();
-  const isMadereira = userCompany?.companyCode === 'MADEREIRA';
+  const isMadereira = currentCompanyCode === 'MADEREIRA';
   
   const [formData, setFormData] = useState({
     name: "",
@@ -81,43 +82,34 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
 
   // Fetch categories
   const { data: categories, refetch: refetchCategories } = useQuery({
-    queryKey: ['product-categories'],
+    queryKey: ['product-categories', currentCompanyId],
     queryFn: async () => {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!currentCompanyId) return [];
 
       const { data, error } = await supabase
         .from('product_categories')
         .select('*')
-        .eq('company_id', profile?.company_id)
+        .eq('company_id', currentCompanyId)
         .eq('is_active', true)
         .order('name');
 
       if (error) throw error;
       return data;
-    }
+    },
+    enabled: !!currentCompanyId
   });
 
   // Create category mutation
   const createCategoryMutation = useMutation({
     mutationFn: async () => {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!currentCompanyId) throw new Error('Empresa não selecionada');
 
       const { data, error } = await supabase
         .from('product_categories')
         .insert([{
           name: newCategoryName,
           description: newCategoryDescription,
-          company_id: profile?.company_id
+          company_id: currentCompanyId
         }])
         .select()
         .single();
@@ -148,12 +140,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
   // Update product mutation
   const updateProductMutation = useMutation({
     mutationFn: async (productData: any) => {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!currentCompanyId) throw new Error('Empresa não selecionada');
 
       let imageUrl = editingProduct?.imageUrl || null;
       
@@ -161,7 +148,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
       if (imageFile) {
         const fileExt = imageFile.name.split('.').pop();
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-        const filePath = `${profile?.company_id}/${fileName}`;
+        const filePath = `${currentCompanyId}/${fileName}`;
 
         const { error: uploadError } = await supabase.storage
           .from('product-images')
@@ -245,12 +232,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
   // Create product mutation
   const createProductMutation = useMutation({
     mutationFn: async (productData: any) => {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!currentCompanyId) throw new Error('Empresa não selecionada');
 
       let imageUrl = null;
       
@@ -258,7 +240,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
       if (imageFile) {
         const fileExt = imageFile.name.split('.').pop();
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-        const filePath = `${profile?.company_id}/${fileName}`;
+        const filePath = `${currentCompanyId}/${fileName}`;
 
         const { error: uploadError } = await supabase.storage
           .from('product-images')
@@ -290,7 +272,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
           qr_code: productData.qr_code,
           qr_code_generated_at: new Date().toISOString(),
           is_active: true,
-          company_id: profile?.company_id,
+          company_id: currentCompanyId,
           wood_essence: productData.woodEssence || null,
           wood_type: productData.woodType || null,
           wood_caliber: productData.woodCaliber || null,

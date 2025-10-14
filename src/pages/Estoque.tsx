@@ -651,6 +651,8 @@ const Estoque = () => {
           setEditingProduct(null);
         }}
         editingProduct={editingProduct}
+        currentCompanyId={effectiveCompanyId}
+        currentCompanyCode={companyInfo?.code}
       />
 
       {/* Image Preview Dialog - Optimized Size */}
