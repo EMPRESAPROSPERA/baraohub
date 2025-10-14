@@ -638,17 +638,25 @@ export function WoodQuotationModule() {
                       <Select
                         value={currentItem.caliber}
                         onValueChange={handleCaliberChange}
+                        disabled={availableCalibers.length === 0}
                       >
                         <SelectTrigger className={!selectedCaliberHasStock && currentItem.caliber ? "border-red-500" : ""}>
-                          <SelectValue placeholder="Selecione" />
+                          <SelectValue placeholder={
+                            availableCalibers.length === 0 
+                              ? "Selecione essência e tipo primeiro" 
+                              : "Selecione a bitola"
+                          } />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="z-[100] bg-background">
                           {availableCalibers.length > 0 ? (
                             availableCalibers.map((item) => (
                               <SelectItem 
                                 key={item.caliber} 
                                 value={item.caliber}
-                                className={!item.hasStock ? "text-red-600" : ""}
+                                className={cn(
+                                  "cursor-pointer",
+                                  !item.hasStock && "text-red-600"
+                                )}
                               >
                                 <div className="flex items-center justify-between w-full gap-2">
                                   <div className="flex flex-col items-start">
@@ -677,13 +685,16 @@ export function WoodQuotationModule() {
                             ))
                           ) : (
                             <SelectItem value="no-stock" disabled>
-                              {currentItem.essence || currentItem.type
-                                ? "Nenhuma bitola encontrada para este filtro"
-                                : "Carregando produtos..."}
+                              Nenhuma bitola disponível
                             </SelectItem>
                           )}
                         </SelectContent>
                       </Select>
+                      {currentItem.essence && currentItem.type && (
+                        <p className="text-xs text-muted-foreground">
+                          {availableCalibers.length} bitola(s) disponível(is) para {currentItem.essence} - {currentItem.type}
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-2">
