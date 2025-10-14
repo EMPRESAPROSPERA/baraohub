@@ -85,7 +85,8 @@ const Estoque = () => {
         companyCode: p.companies?.code || '',
         woodEssence: p.wood_essence || '',
         woodType: p.wood_type || '',
-        woodCaliber: p.wood_caliber || ''
+        woodCaliber: p.wood_caliber || '',
+        qr_code: p.qr_code || ''
       }));
 
       return { items, count: count || 0 };

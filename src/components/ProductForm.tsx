@@ -50,6 +50,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
   // Preencher formulário quando estiver editando
   useEffect(() => {
     if (editingProduct && isOpen) {
+      const normalize = (v: string) => (v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const normalizeCaliber = (v: string) => (v || '').toString().replace(',', '.').replace(/[^\d.]/g, '');
+
       setFormData({
         name: editingProduct.name || "",
         sku: editingProduct.sku || "",
@@ -62,9 +65,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
         minStock: editingProduct.minStock?.toString() || "",
         currentStock: editingProduct.currentStock?.toString() || "",
         qr_code: editingProduct.qr_code || "",
-        woodEssence: editingProduct.woodEssence || "",
-        woodType: editingProduct.woodType || "",
-        woodCaliber: editingProduct.woodCaliber || ""
+        woodEssence: normalize(editingProduct.woodEssence),
+        woodType: normalize(editingProduct.woodType),
+        woodCaliber: normalizeCaliber(editingProduct.woodCaliber)
       });
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
