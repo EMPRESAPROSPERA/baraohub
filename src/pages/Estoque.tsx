@@ -195,12 +195,20 @@ const Estoque = () => {
       }
       
       // Para produtos tradicionais com bitola e comprimento
-      const caliberParts = product.woodCaliber?.split('x') || [];
-      if (caliberParts.length >= 2 && product.wood_length) {
-        const width = parseFloat(caliberParts[0]) / 100; // converter cm para metros
-        const height = parseFloat(caliberParts[1]) / 100;
-        const length = parseFloat(product.wood_length || 0);
-        
+      const caliberRaw = (product.woodCaliber || '').toString();
+      // Extrair números (aceita "5 X 5 X 6.50", vírgula/ ponto, espaços e maiúsculas)
+      const nums = caliberRaw.replace(/,/g, '.').match(/\d+(?:[.,]\d+)?/g) || [];
+
+      // width/height em cm, length em m (se 3º número vier na bitola e wood_length estiver vazio)
+      const widthCm = nums[0] ? parseFloat(nums[0]) : undefined;
+      const heightCm = nums[1] ? parseFloat(nums[1]) : undefined;
+      let lengthM = typeof product.wood_length === 'number' ? product.wood_length : undefined;
+      if (!lengthM && nums[2]) lengthM = parseFloat(nums[2]);
+
+      if (widthCm && heightCm && lengthM) {
+        const width = widthCm / 100;   // cm -> m
+        const height = heightCm / 100; // cm -> m
+        const length = lengthM;        // já em metros
         const volume = width * height * length * quantity;
         groupedByEssence[essence].totalCubicMeters += volume;
         groupedByEssence[essence].totalPieces += quantity;
