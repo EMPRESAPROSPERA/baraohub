@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown } from "lucide-react";
 import ProductForm from "@/components/ProductForm";
 import QRCodeScanner from "@/components/estoque/QRCodeScanner";
 import StockDeductionForm from "@/components/estoque/StockDeductionForm";
@@ -305,8 +306,8 @@ const Estoque = () => {
           </CardContent>
         </Card>
 
-        {isMadereira && cubicMeterData.length > 0 && (
-          <Card className="md:col-span-2">
+        {isMadereira && (
+          <Card className="md:col-span-5">
             <CardHeader>
               <CardTitle className="text-sm font-medium flex items-center gap-2">
                 <Package className="h-4 w-4" />
@@ -314,21 +315,37 @@ const Estoque = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2">
-                {cubicMeterData.map((item) => (
-                  <div key={item.essence} className="flex justify-between items-center border-b pb-2 last:border-0">
-                    <div>
-                      <p className="font-medium">{item.essence}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {item.totalPieces} peças
+              <Collapsible>
+                <CollapsibleTrigger asChild>
+                  <Button variant="outline" className="w-full mb-4">
+                    <ChevronsUpDown className="h-4 w-4 mr-2" />
+                    {cubicMeterData.length === 0 ? 'Ver Essências Cadastradas' : `Ver ${cubicMeterData.length} Essências`}
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <div className="space-y-2">
+                    {cubicMeterData.length === 0 ? (
+                      <p className="text-center text-muted-foreground py-4">
+                        Nenhuma essência com estoque disponível
                       </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-lg font-bold">{item.totalCubicMeters.toFixed(3)} m³</p>
-                    </div>
+                    ) : (
+                      cubicMeterData.map((item) => (
+                        <div key={item.essence} className="flex justify-between items-center border-b pb-2 last:border-0">
+                          <div>
+                            <p className="font-medium">{item.essence}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {item.totalPieces} peças
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-lg font-bold">{item.totalCubicMeters.toFixed(3)} m³</p>
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
-                ))}
-              </div>
+                </CollapsibleContent>
+              </Collapsible>
             </CardContent>
           </Card>
         )}

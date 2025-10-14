@@ -219,6 +219,18 @@ export function WoodQuotationModule() {
     },
   });
 
+  // Função auxiliar para extrair comprimento da bitola (ex: "5x10x300" => 3.00m)
+  const extractLengthFromCaliber = (caliber: string): number | null => {
+    const parts = caliber.split('x');
+    if (parts.length === 3) {
+      const lengthCm = parseFloat(parts[2]);
+      if (!isNaN(lengthCm)) {
+        return lengthCm / 100; // Converter cm para metros
+      }
+    }
+    return null;
+  };
+
   // Filtrar bitolas baseado em essência e tipo selecionados (TODAS, com status de estoque)
   const availableCalibers = allWoodProducts
     .filter((p) => {
@@ -228,13 +240,16 @@ export function WoodQuotationModule() {
     })
     .map((p) => {
       const hasStock = (p.stock_quantity || 0) > 0;
+      const lengthInCaliber = extractLengthFromCaliber(p.wood_caliber || "");
+      
       return {
         caliber: p.wood_caliber || "",
         price: p.price || 0,
         code: p.sku || p.id,
         hasStock,
         stockQuantity: p.stock_quantity || 0,
-        length: p.wood_length || 0,
+        length: lengthInCaliber || p.wood_length || 0, // Prioriza comprimento da bitola
+        hasLengthInName: lengthInCaliber !== null, // Flag para saber se bitola já tem comprimento
         productId: p.id,
       };
     })
@@ -242,17 +257,26 @@ export function WoodQuotationModule() {
       item.caliber && self.findIndex(i => i.caliber === item.caliber) === index
     );
 
+  // Verificar se bitola selecionada já tem comprimento no nome
+  const selectedCaliberInfo = availableCalibers.find(c => c.caliber === currentItem.caliber);
+  const needsLengthInput = selectedCaliberInfo && !selectedCaliberInfo.hasLengthInName;
+
   // Atualizar preço automaticamente quando selecionar bitola
   const handleCaliberChange = (caliber: string) => {
     const selectedProduct = availableCalibers.find((c) => c.caliber === caliber);
     if (selectedProduct) {
       const total = (selectedProduct.price || 0) * currentItem.quantity;
+      
+      // Se a bitola já tem comprimento, usar esse comprimento
+      const autoLength = selectedProduct.hasLengthInName ? selectedProduct.length : undefined;
+      
       setCurrentItem({
         ...currentItem,
         caliber,
         code: selectedProduct.code,
         price: selectedProduct.price || 0,
         total,
+        requestedLength: autoLength, // Auto-preencher se bitola tem comprimento
       });
     } else {
       setCurrentItem({ ...currentItem, caliber });
@@ -304,11 +328,12 @@ export function WoodQuotationModule() {
   };
 
   // Verificar se a bitola selecionada tem estoque
-  const selectedCaliberHasStock = availableCalibers.find(c => c.caliber === currentItem.caliber)?.hasStock || false;
+  const selectedCaliberHasStock = selectedCaliberInfo?.hasStock || false;
   
-  // Calcular alternativas se não houver estoque
-  const alternatives = !selectedCaliberHasStock && currentItem.caliber && currentItem.essence && currentItem.type && (currentItem.requestedLength || 0) > 0
-    ? findAlternatives(currentItem.essence, currentItem.type, currentItem.caliber, currentItem.requestedLength || 0, currentItem.quantity)
+  // Calcular alternativas se não houver estoque E houver comprimento definido
+  const effectiveLength = currentItem.requestedLength || selectedCaliberInfo?.length || 0;
+  const alternatives = !selectedCaliberHasStock && currentItem.caliber && currentItem.essence && currentItem.type && effectiveLength > 0
+    ? findAlternatives(currentItem.essence, currentItem.type, currentItem.caliber, effectiveLength, currentItem.quantity)
     : [];
 
   // Função para usar alternativa
@@ -668,17 +693,31 @@ export function WoodQuotationModule() {
                       />
                     </div>
 
-                    <div className="space-y-2">
-                      <Label>Comprimento Desejado (m)</Label>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.1"
-                        value={currentItem.requestedLength || ""}
-                        onChange={(e) => setCurrentItem({ ...currentItem, requestedLength: parseFloat(e.target.value) || 0 })}
-                        placeholder="Ex: 2.5, 3.0, 5.0"
-                      />
-                    </div>
+                    {needsLengthInput && (
+                      <div className="space-y-2">
+                        <Label>Comprimento Desejado (m)</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.1"
+                          value={currentItem.requestedLength || ""}
+                          onChange={(e) => setCurrentItem({ ...currentItem, requestedLength: parseFloat(e.target.value) || 0 })}
+                          placeholder="Ex: 2.5, 3.0, 5.0"
+                        />
+                      </div>
+                    )}
+                    
+                    {selectedCaliberInfo?.hasLengthInName && (
+                      <div className="col-span-2">
+                        <Alert>
+                          <AlertTriangle className="h-4 w-4" />
+                          <AlertTitle>Comprimento Pré-definido</AlertTitle>
+                          <AlertDescription>
+                            Esta bitola já possui comprimento de <strong>{selectedCaliberInfo.length}m</strong> cadastrado.
+                          </AlertDescription>
+                        </Alert>
+                      </div>
+                    )}
 
                     <div className="space-y-2">
                       <Label>Preço Total (R$)</Label>
@@ -697,7 +736,11 @@ export function WoodQuotationModule() {
                       <AlertTriangle className="h-4 w-4" />
                       <AlertTitle>Produto sem estoque!</AlertTitle>
                       <AlertDescription>
-                        {alternatives.length > 0 ? (
+                        {needsLengthInput && !currentItem.requestedLength ? (
+                          <p className="text-sm mt-2">
+                            Informe o comprimento desejado para ver sugestões de alternativas.
+                          </p>
+                        ) : alternatives.length > 0 ? (
                           <div className="mt-2 space-y-2">
                             <p className="font-semibold">Sugestões de peças alternativas (podem ser cortadas):</p>
                             {alternatives.map((alt, idx) => (
