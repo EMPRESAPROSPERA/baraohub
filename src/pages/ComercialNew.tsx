@@ -34,7 +34,14 @@ const ComercialNew: React.FC = () => {
   const companyCode = useMemo(() => {
     if (!companyScopeData.companyId) return null;
     const company = companies.find(c => c.id === companyScopeData.companyId);
-    return company?.code || null;
+    const code = company?.code || null;
+    console.log('🏢 ComercialNew - Company Info:', {
+      companyId: companyScopeData.companyId,
+      companyName: company?.name,
+      companyCode: code,
+      allCompanies: companies
+    });
+    return code;
   }, [companyScopeData.companyId, companies]);
 
   // Invalidar cache quando trocar empresa
@@ -118,7 +125,14 @@ const ComercialNew: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="quotations" className="h-full m-0">
-            {companyCode === "MOVEIS" ? <QuotationModule /> : <WoodQuotationModule />}
+            {(() => {
+              console.log('📋 Renderizando formulário de orçamento:', {
+                companyCode,
+                shouldShowQuotationModule: companyCode === "MOVEIS",
+                shouldShowWoodModule: companyCode !== "MOVEIS"
+              });
+              return companyCode === "MOVEIS" ? <QuotationModule /> : <WoodQuotationModule />;
+            })()}
           </TabsContent>
 
           <TabsContent value="bulk-send" className="h-full m-0">
