@@ -73,17 +73,17 @@ const RH = () => {
   const breakStartTime = watch("break_start_time");
   const breakEndTime = watch("break_end_time");
 
-  // Fetch profiles (employees) filtered by company
+  // Fetch hr_employees filtered by company
   const { data: employees } = useQuery({
-    queryKey: ['employees', companyScope.data.companyId],
+    queryKey: ['hr-employees', companyScope.data.companyId],
     queryFn: async () => {
       if (!companyScope.data.companyId) return [];
       
       const { data, error } = await supabase
-        .from('profiles')
+        .from('hr_employees')
         .select('*')
         .eq('company_id', companyScope.data.companyId)
-        .neq('role', 'admin_grupo');
+        .order('name');
 
       if (error) throw error;
       return data;
@@ -93,11 +93,11 @@ const RH = () => {
 
   // Archive/Unarchive employee mutation
   const archiveEmployeeMutation = useMutation({
-    mutationFn: async ({ userId, isArchived }: { userId: string; isArchived: boolean }) => {
+    mutationFn: async ({ employeeId, isArchived }: { employeeId: string; isArchived: boolean }) => {
       const { error } = await supabase
-        .from('profiles')
+        .from('hr_employees')
         .update({ is_archived: isArchived })
-        .eq('user_id', userId);
+        .eq('id', employeeId);
 
       if (error) throw error;
     },
@@ -106,7 +106,7 @@ const RH = () => {
         title: variables.isArchived ? "Funcionário arquivado" : "Funcionário desarquivado",
         description: "A operação foi realizada com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      queryClient.invalidateQueries({ queryKey: ['hr-employees'] });
     },
     onError: (error) => {
       toast({
@@ -119,23 +119,41 @@ const RH = () => {
 
   // Delete employee mutation
   const deleteEmployeeMutation = useMutation({
-    mutationFn: async (userId: string) => {
-      const { data, error } = await supabase.functions.invoke('user-management', {
-        body: {
-          action: 'delete_user',
-          userId
-        }
-      });
+    mutationFn: async (employeeId: string) => {
+      // First check if employee has a user_id (system access)
+      const { data: employee } = await supabase
+        .from('hr_employees')
+        .select('user_id')
+        .eq('id', employeeId)
+        .single();
+
+      // If has user_id, delete via edge function to clean up auth user
+      if (employee?.user_id) {
+        const { data, error } = await supabase.functions.invoke('user-management', {
+          body: {
+            action: 'delete_user',
+            userId: employee.user_id
+          }
+        });
+        
+        if (error) throw error;
+        if (!data?.success) throw new Error('Falha ao excluir usuário do sistema');
+      }
+
+      // Delete from hr_employees (will cascade if user was deleted)
+      const { error: deleteError } = await supabase
+        .from('hr_employees')
+        .delete()
+        .eq('id', employeeId);
       
-      if (error) throw error;
-      if (!data?.success) throw new Error('Falha ao excluir funcionário');
+      if (deleteError) throw deleteError;
     },
     onSuccess: () => {
       toast({
         title: "Funcionário excluído",
         description: "O funcionário foi removido do sistema.",
       });
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      queryClient.invalidateQueries({ queryKey: ['hr-employees'] });
       setViewMode('list');
       setSelectedEmployee(null);
     },
@@ -148,13 +166,13 @@ const RH = () => {
     }
   });
 
-  const handleArchiveEmployee = (userId: string, isArchived: boolean) => {
-    archiveEmployeeMutation.mutate({ userId, isArchived });
+  const handleArchiveEmployee = (employeeId: string, isArchived: boolean) => {
+    archiveEmployeeMutation.mutate({ employeeId, isArchived });
   };
 
-  const handleDeleteEmployee = (userId: string) => {
+  const handleDeleteEmployee = (employeeId: string) => {
     if (window.confirm('Tem certeza que deseja excluir este funcionário? Esta ação não pode ser desfeita.')) {
-      deleteEmployeeMutation.mutate(userId);
+      deleteEmployeeMutation.mutate(employeeId);
     }
   };
 
@@ -585,13 +603,20 @@ const RH = () => {
                   </Card>
                 ) : (
                   employees?.map((employee) => (
-                    <Card key={employee.user_id}>
+                    <Card key={employee.id}>
                       <CardHeader>
                         <div className="flex justify-between items-start">
                           <div>
-                            <CardTitle>{employee.name}</CardTitle>
+                            <CardTitle className="flex items-center gap-2">
+                              {employee.name}
+                              {employee.user_id && (
+                                <Badge variant="outline" className="text-xs">
+                                  Acesso ao Sistema
+                                </Badge>
+                              )}
+                            </CardTitle>
                             <CardDescription>
-                              {employee.email} • {employee.role}
+                              {employee.email || 'Sem e-mail'} • {employee.role}
                             </CardDescription>
                             {employee.position && (
                               <p className="text-sm text-muted-foreground mt-1">
@@ -632,7 +657,7 @@ const RH = () => {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => handleArchiveEmployee(employee.user_id, !employee.is_archived)}
+                            onClick={() => handleArchiveEmployee(employee.id, !employee.is_archived)}
                           >
                             <Archive className="h-4 w-4 mr-2" />
                             {employee.is_archived ? 'Desarquivar' : 'Arquivar'}
@@ -640,7 +665,7 @@ const RH = () => {
                           <Button
                             variant="destructive"
                             size="sm"
-                            onClick={() => handleDeleteEmployee(employee.user_id)}
+                            onClick={() => handleDeleteEmployee(employee.id)}
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
                             Excluir
@@ -674,12 +699,12 @@ const RH = () => {
               employee={selectedEmployee}
               onEdit={() => setViewMode('form')}
               onDelete={() => {
-                handleDeleteEmployee(selectedEmployee.user_id);
+                handleDeleteEmployee(selectedEmployee.id);
                 setViewMode('list');
                 setSelectedEmployee(null);
               }}
               onArchive={() => {
-                handleArchiveEmployee(selectedEmployee.user_id, !selectedEmployee.is_archived);
+                handleArchiveEmployee(selectedEmployee.id, !selectedEmployee.is_archived);
                 setSelectedEmployee(null);
                 setViewMode('list');
               }}

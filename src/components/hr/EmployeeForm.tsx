@@ -40,41 +40,41 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
   const saveEmployeeMutation = useMutation({
     mutationFn: async (data: EmployeeFormData) => {
       if (employee) {
-        // Update existing employee
+        // Update existing employee in hr_employees
+        const updateData: any = {
+          name: data.name,
+          cpf: data.cpf,
+          phone: data.phone,
+          birth_date: data.birth_date,
+          address: data.address,
+          position: data.position,
+          department: data.department,
+          salary: data.salary,
+          hire_date: data.hire_date,
+          role: data.role,
+        };
+
+        // Only update email if provided
+        if (data.email) {
+          updateData.email = data.email;
+        }
+
         const { error } = await supabase
-          .from('profiles')
-          .update({
-            name: data.name,
-            cpf: data.cpf,
-            phone: data.phone,
-            birth_date: data.birth_date,
-            address: data.address,
-            position: data.position,
-            department: data.department,
-            salary: data.salary,
-            hire_date: data.hire_date,
-            role: data.role as any,
-          })
-          .eq('user_id', employee.user_id);
+          .from('hr_employees')
+          .update(updateData)
+          .eq('id', employee.id);
 
         if (error) throw error;
       } else {
-        // Create new employee via edge function
-        // Email is required for auth user creation
-        if (!data.email) {
-          throw new Error('E-mail é obrigatório para criar um novo funcionário no sistema');
-        }
-
-        // Remove empty date fields to avoid PostgreSQL errors
+        // Create new employee
         const employeeData: any = {
-          email: data.email,
           name: data.name,
           company_id: currentCompanyId,
           role: data.role,
-          status: 'approved'
         };
 
-        // Only add optional fields if they have values
+        // Add optional fields if they have values
+        if (data.email) employeeData.email = data.email;
         if (data.cpf) employeeData.cpf = data.cpf;
         if (data.phone) employeeData.phone = data.phone;
         if (data.birth_date) employeeData.birth_date = data.birth_date;
@@ -84,22 +84,50 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         if (data.salary) employeeData.salary = data.salary;
         if (data.hire_date) employeeData.hire_date = data.hire_date;
 
-        const { data: edgeData, error: edgeError } = await supabase.functions.invoke('user-management', {
-          body: {
-            action: 'create',
-            userData: employeeData
-          }
-        });
+        // If email provided, create auth user first
+        if (data.email) {
+          const { data: edgeData, error: edgeError } = await supabase.functions.invoke('user-management', {
+            body: {
+              action: 'create',
+              userData: {
+                email: data.email,
+                name: data.name,
+                company_id: currentCompanyId,
+                role: data.role,
+                status: 'approved',
+                cpf: data.cpf,
+                phone: data.phone,
+                birth_date: data.birth_date,
+                address: data.address,
+                position: data.position,
+                department: data.department,
+                salary: data.salary,
+                hire_date: data.hire_date,
+              }
+            }
+          });
 
-        if (edgeError) throw edgeError;
-        if (!edgeData?.success) {
-          // Melhor tratamento de erros do Supabase Auth
-          const errorMsg = edgeData?.error || 'Erro ao criar usuário';
-          if (errorMsg.includes('email address has already been registered')) {
-            throw new Error('Este e-mail já está cadastrado no sistema. Use outro e-mail.');
+          if (edgeError) throw edgeError;
+          if (!edgeData?.success) {
+            const errorMsg = edgeData?.error || 'Erro ao criar usuário';
+            if (errorMsg.includes('email address has already been registered')) {
+              throw new Error('Este e-mail já está cadastrado no sistema. Use outro e-mail.');
+            }
+            throw new Error(errorMsg);
           }
-          throw new Error(errorMsg);
+
+          // Get the created user_id to link with hr_employee
+          if (edgeData?.userId) {
+            employeeData.user_id = edgeData.userId;
+          }
         }
+
+        // Insert into hr_employees
+        const { error: insertError } = await supabase
+          .from('hr_employees')
+          .insert([employeeData]);
+
+        if (insertError) throw insertError;
       }
     },
     onSuccess: () => {
@@ -144,7 +172,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">E-mail {!employee && '*'}</Label>
+              <Label htmlFor="email">E-mail</Label>
               <Input
                 id="email"
                 type="email"
@@ -152,11 +180,11 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
                 placeholder="email@exemplo.com"
                 disabled={!!employee}
               />
-              {!employee && (
-                <p className="text-xs text-muted-foreground">
-                  Obrigatório para criar acesso ao sistema
-                </p>
-              )}
+              <p className="text-xs text-muted-foreground">
+                {employee 
+                  ? 'E-mail não pode ser alterado' 
+                  : 'Opcional. Forneça apenas se o funcionário precisar de acesso ao sistema.'}
+              </p>
             </div>
 
             <div className="space-y-2">

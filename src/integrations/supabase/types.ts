@@ -1310,6 +1310,74 @@ export type Database = {
         }
         Relationships: []
       }
+      hr_employees: {
+        Row: {
+          address: string | null
+          birth_date: string | null
+          company_id: string
+          cpf: string | null
+          created_at: string
+          department: string | null
+          email: string | null
+          hire_date: string | null
+          id: string
+          is_archived: boolean | null
+          name: string
+          phone: string | null
+          position: string | null
+          role: string | null
+          salary: number | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          birth_date?: string | null
+          company_id: string
+          cpf?: string | null
+          created_at?: string
+          department?: string | null
+          email?: string | null
+          hire_date?: string | null
+          id?: string
+          is_archived?: boolean | null
+          name: string
+          phone?: string | null
+          position?: string | null
+          role?: string | null
+          salary?: number | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          birth_date?: string | null
+          company_id?: string
+          cpf?: string | null
+          created_at?: string
+          department?: string | null
+          email?: string | null
+          hire_date?: string | null
+          id?: string
+          is_archived?: boolean | null
+          name?: string
+          phone?: string | null
+          position?: string | null
+          role?: string | null
+          salary?: number | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_employees_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integration_configs: {
         Row: {
           company_id: string
