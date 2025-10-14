@@ -270,7 +270,8 @@ export function WoodQuotationModule() {
             company_id: userCompany,
             product_name: item.product_name,
             quantity: item.quantity,
-            status: "pending",
+            status: "aguardando",
+            execution_process: item.observations || "Produzir conforme especificações do produto",
           }));
           
           const { error: prodError } = await supabase

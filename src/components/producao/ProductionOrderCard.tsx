@@ -25,6 +25,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, is
   const getStatusConfig = (status: string) => {
     const configs: Record<string, { label: string; variant: any; icon: any; color: string }> = {
       aguardando: { label: "Aguardando", variant: "secondary", icon: Clock, color: "text-muted-foreground" },
+      pending: { label: "Aguardando", variant: "secondary", icon: Clock, color: "text-muted-foreground" },
       separacao: { label: "Separação", variant: "outline", icon: Package, color: "text-blue-600" },
       produzindo: { label: "Produzindo", variant: "default", icon: Loader2, color: "text-orange-600" },
       finalizado: { label: "Finalizado", variant: "default", icon: CheckCircle2, color: "text-green-600" },
@@ -56,7 +57,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, is
     const doc = new jsPDF();
     
     // Determinar cores baseado na empresa
-    const isBaraoDasMadeiras = order.company_id === 'f47ac10b-58cc-4372-a567-0e02b2c3d479'; // ID do Barão das Madeiras
+    const isBaraoDasMadeiras = order.company_id === 'ca5a72d0-55af-4367-bb99-255b2c43c580'; // ID do Barão das Madeiras
     const primaryColor: [number, number, number] = isBaraoDasMadeiras ? [34, 139, 34] : [41, 128, 185]; // Verde para madeiras, azul para móveis
     const secondaryColor: [number, number, number] = isBaraoDasMadeiras ? [46, 125, 50] : [52, 152, 219];
     
@@ -166,7 +167,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, is
               </div>
 
               {/* Controles de Status */}
-              {order.status === 'aguardando' && (
+              {(order.status === 'aguardando' || order.status === 'pending') && (
                 <Button size="sm" onClick={() => handleStatusChange('separacao')} disabled={isPending}>
                   Iniciar Separação
                 </Button>
