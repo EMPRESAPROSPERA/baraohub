@@ -123,7 +123,7 @@ const Producao = () => {
       issuesFound 
     }: { 
       orderId: string; 
-      action: 'approve' | 'reject';
+      action: 'approve' | 'reject' | 'revision';
       inspectionNotes: string;
       issuesFound?: string;
     }) => {
@@ -136,7 +136,7 @@ const Producao = () => {
           production_order_id: orderId,
           company_id: userCompany,
           inspector_id: user?.id,
-          status: action === 'approve' ? 'approved' : 'rejected',
+          status: action === 'approve' ? 'approved' : action === 'revision' ? 'revision' : 'rejected',
           inspection_notes: inspectionNotes,
           issues_found: issuesFound,
           inspected_at: new Date().toISOString(),
@@ -144,13 +144,23 @@ const Producao = () => {
 
       if (qcError) throw qcError;
 
-      // Se reprovado, retornar para produção
+      // Se reprovado ou em revisão, retornar para produção
       if (action === 'reject') {
         const { error: updateError } = await supabase
           .from('production_orders')
           .update({ 
             status: 'produzindo',
-            issue_notes: `Reprovado no controle de qualidade: ${issuesFound}`
+            issue_notes: `❌ Reprovado no controle de qualidade: ${issuesFound}`
+          })
+          .eq('id', orderId);
+
+        if (updateError) throw updateError;
+      } else if (action === 'revision') {
+        const { error: updateError } = await supabase
+          .from('production_orders')
+          .update({ 
+            status: 'produzindo',
+            issue_notes: `⚠️ Em revisão - Ajustes solicitados: ${issuesFound}`
           })
           .eq('id', orderId);
 
@@ -162,13 +172,21 @@ const Producao = () => {
       queryClient.invalidateQueries({ queryKey: ['quality-checks'] });
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       
-      const message = variables.action === 'approve' 
-        ? "Produto aprovado! Uma entrega foi criada automaticamente."
-        : "Produto reprovado e retornado para produção.";
+      const messages = {
+        approve: "Produto aprovado! Uma entrega foi criada automaticamente.",
+        reject: "Produto reprovado e retornado para produção.",
+        revision: "Produto enviado para revisão na produção."
+      };
+      
+      const titles = {
+        approve: "Aprovado!",
+        reject: "Reprovado",
+        revision: "Em Revisão"
+      };
       
       toast({
-        title: variables.action === 'approve' ? "Aprovado!" : "Reprovado",
-        description: message,
+        title: titles[variables.action],
+        description: messages[variables.action],
       });
     },
   });
@@ -305,6 +323,14 @@ const Producao = () => {
                           qualityActionMutation.mutate({
                             orderId: order.id,
                             action: 'reject',
+                            inspectionNotes: notes,
+                            issuesFound: issues
+                          })
+                        }
+                        onRevision={(notes, issues) => 
+                          qualityActionMutation.mutate({
+                            orderId: order.id,
+                            action: 'revision',
                             inspectionNotes: notes,
                             issuesFound: issues
                           })

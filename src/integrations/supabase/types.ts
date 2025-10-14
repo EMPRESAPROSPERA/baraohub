@@ -2547,6 +2547,7 @@ export type Database = {
           assigned_operator: string | null
           company_id: string
           created_at: string
+          execution_process: string | null
           expected_finish_date: string | null
           finish_date: string | null
           id: string
@@ -2564,6 +2565,7 @@ export type Database = {
           assigned_operator?: string | null
           company_id: string
           created_at?: string
+          execution_process?: string | null
           expected_finish_date?: string | null
           finish_date?: string | null
           id?: string
@@ -2581,6 +2583,7 @@ export type Database = {
           assigned_operator?: string | null
           company_id?: string
           created_at?: string
+          execution_process?: string | null
           expected_finish_date?: string | null
           finish_date?: string | null
           id?: string

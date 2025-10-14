@@ -12,6 +12,7 @@ interface QualityControlCardProps {
   qualityCheck?: any;
   onApprove: (notes: string) => void;
   onReject: (notes: string, issues: string) => void;
+  onRevision: (notes: string, issues: string) => void;
   isPending?: boolean;
 }
 
@@ -20,12 +21,14 @@ export function QualityControlCard({
   qualityCheck,
   onApprove, 
   onReject,
+  onRevision,
   isPending 
 }: QualityControlCardProps) {
   const [inspectionNotes, setInspectionNotes] = useState("");
   const [issuesFound, setIssuesFound] = useState("");
   const [showApproveDialog, setShowApproveDialog] = useState(false);
   const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [showRevisionDialog, setShowRevisionDialog] = useState(false);
   const [viewDetails, setViewDetails] = useState(false);
 
   const handleApprove = () => {
@@ -41,6 +44,13 @@ export function QualityControlCard({
     setShowRejectDialog(false);
   };
 
+  const handleRevision = () => {
+    onRevision(inspectionNotes, issuesFound);
+    setInspectionNotes("");
+    setIssuesFound("");
+    setShowRevisionDialog(false);
+  };
+
   const getStatusBadge = () => {
     if (!qualityCheck) return <Badge variant="secondary">Pendente</Badge>;
     
@@ -49,6 +59,8 @@ export function QualityControlCard({
         return <Badge variant="default" className="bg-green-600"><CheckCircle2 className="h-3 w-3 mr-1" />Aprovado</Badge>;
       case 'rejected':
         return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" />Reprovado</Badge>;
+      case 'revision':
+        return <Badge variant="outline" className="border-orange-500 text-orange-600"><AlertTriangle className="h-3 w-3 mr-1" />Em Revisão</Badge>;
       default:
         return <Badge variant="secondary">Pendente</Badge>;
     }
@@ -77,7 +89,7 @@ export function QualityControlCard({
               </Button>
               
               {!qualityCheck || qualityCheck.status === 'pending' ? (
-                <>
+                <div className="flex gap-2">
                   <Button 
                     size="sm" 
                     variant="destructive"
@@ -89,13 +101,22 @@ export function QualityControlCard({
                   </Button>
                   <Button 
                     size="sm"
+                    variant="outline"
+                    onClick={() => setShowRevisionDialog(true)}
+                    disabled={isPending}
+                  >
+                    <AlertTriangle className="h-4 w-4 mr-1" />
+                    Revisar
+                  </Button>
+                  <Button 
+                    size="sm"
                     onClick={() => setShowApproveDialog(true)}
                     disabled={isPending}
                   >
                     <CheckCircle2 className="h-4 w-4 mr-1" />
                     Aprovar
                   </Button>
-                </>
+                </div>
               ) : null}
             </div>
           </div>
@@ -195,6 +216,50 @@ export function QualityControlCard({
         </DialogContent>
       </Dialog>
 
+      {/* Dialog de Revisão */}
+      <Dialog open={showRevisionDialog} onOpenChange={setShowRevisionDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-orange-600">
+              <AlertTriangle className="h-5 w-5" />
+              Solicitar Revisão
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Pontos para Revisão *</Label>
+              <Textarea
+                value={issuesFound}
+                onChange={(e) => setIssuesFound(e.target.value)}
+                placeholder="Descreva os pontos que precisam ser revisados..."
+                rows={3}
+              />
+            </div>
+            <div>
+              <Label>Notas Adicionais</Label>
+              <Textarea
+                value={inspectionNotes}
+                onChange={(e) => setInspectionNotes(e.target.value)}
+                placeholder="Orientações adicionais..."
+                rows={2}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShowRevisionDialog(false)}>
+                Cancelar
+              </Button>
+              <Button 
+                className="bg-orange-600 hover:bg-orange-700"
+                onClick={handleRevision} 
+                disabled={!issuesFound.trim() || isPending}
+              >
+                Enviar para Revisão
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Dialog de Detalhes */}
       <Dialog open={viewDetails} onOpenChange={setViewDetails}>
         <DialogContent>
@@ -212,6 +277,13 @@ export function QualityControlCard({
                 <p className="font-medium">{productionOrder.quantity} unidades</p>
               </div>
             </div>
+
+            {productionOrder.execution_process && (
+              <div className="p-3 bg-blue-50 border border-blue-200 rounded">
+                <Label className="text-blue-800">Processo de Execução</Label>
+                <p className="mt-1 text-sm whitespace-pre-wrap">{productionOrder.execution_process}</p>
+              </div>
+            )}
 
             {productionOrder.quality_notes && (
               <div className="p-3 bg-muted rounded">

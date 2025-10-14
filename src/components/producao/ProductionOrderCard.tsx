@@ -55,30 +55,77 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, is
   const generatePDF = () => {
     const doc = new jsPDF();
     
-    doc.setFontSize(20);
-    doc.text('ORDEM DE PRODUÇÃO', 105, 20, { align: 'center' });
+    // Determinar cores baseado na empresa
+    const isBaraoDasMadeiras = order.company_id === 'f47ac10b-58cc-4372-a567-0e02b2c3d479'; // ID do Barão das Madeiras
+    const primaryColor: [number, number, number] = isBaraoDasMadeiras ? [34, 139, 34] : [41, 128, 185]; // Verde para madeiras, azul para móveis
+    const secondaryColor: [number, number, number] = isBaraoDasMadeiras ? [46, 125, 50] : [52, 152, 219];
     
+    // Cabeçalho colorido
+    doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.rect(0, 0, 210, 30, 'F');
+    
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(24);
+    doc.text('ORDEM DE PRODUÇÃO', 105, 18, { align: 'center' });
+    
+    // Reset cor do texto
+    doc.setTextColor(0, 0, 0);
     doc.setFontSize(12);
-    doc.text(`Nº: ${order.id.slice(0, 8).toUpperCase()}`, 20, 35);
-    doc.text(`Status: ${statusConfig.label}`, 20, 42);
-    doc.text(`Data: ${new Date(order.created_at).toLocaleDateString('pt-BR')}`, 20, 49);
+    doc.text(`OP Nº: ${order.id.slice(0, 8).toUpperCase()}`, 20, 40);
+    doc.text(`Status: ${statusConfig.label}`, 20, 47);
+    doc.text(`Data: ${new Date(order.created_at).toLocaleDateString('pt-BR')}`, 20, 54);
 
+    // Produto
+    doc.setFillColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+    doc.setTextColor(255, 255, 255);
     doc.setFontSize(14);
-    doc.text('Produto', 20, 62);
+    doc.rect(15, 62, 180, 8, 'F');
+    doc.text('PRODUTO', 20, 68);
+    
+    doc.setTextColor(0, 0, 0);
     doc.setFontSize(11);
-    doc.text(`Nome: ${order.product_name}`, 20, 70);
-    doc.text(`Quantidade: ${order.quantity} unidades`, 20, 77);
+    doc.text(`Nome: ${order.product_name}`, 20, 78);
+    doc.text(`Quantidade: ${order.quantity} unidades`, 20, 85);
 
     if (order.expected_finish_date) {
-      doc.text(`Previsão: ${new Date(order.expected_finish_date).toLocaleDateString('pt-BR')}`, 20, 84);
+      doc.text(`Previsão de Término: ${new Date(order.expected_finish_date).toLocaleDateString('pt-BR')}`, 20, 92);
     }
 
-    if (order.quality_notes) {
-      doc.setFontSize(11);
-      doc.text('Observações:', 20, 100);
-      const splitNotes = doc.splitTextToSize(order.quality_notes, 170);
-      doc.text(splitNotes, 20, 107);
+    // Processo de Execução
+    if (order.execution_process) {
+      let yPos = 105;
+      doc.setFillColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.rect(15, yPos, 180, 8, 'F');
+      doc.text('PROCESSO DE EXECUÇÃO', 20, yPos + 6);
+      
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(10);
+      const splitProcess = doc.splitTextToSize(order.execution_process, 170);
+      doc.text(splitProcess, 20, yPos + 15);
+      yPos += 15 + (splitProcess.length * 5);
     }
+
+    // Observações
+    if (order.quality_notes) {
+      let yPos = order.execution_process ? 160 : 105;
+      doc.setFillColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.rect(15, yPos, 180, 8, 'F');
+      doc.text('OBSERVAÇÕES', 20, yPos + 6);
+      
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(10);
+      const splitNotes = doc.splitTextToSize(order.quality_notes, 170);
+      doc.text(splitNotes, 20, yPos + 15);
+    }
+
+    // Rodapé
+    doc.setFontSize(8);
+    doc.setTextColor(128, 128, 128);
+    doc.text('Documento gerado automaticamente pelo sistema de gestão', 105, 285, { align: 'center' });
 
     doc.save(`ordem-producao-${order.id.slice(0, 8)}.pdf`);
   };
@@ -191,6 +238,13 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, is
                 </div>
               )}
             </div>
+
+            {order.execution_process && (
+              <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <Label className="text-blue-800 font-semibold">Processo de Execução</Label>
+                <p className="mt-1 text-sm whitespace-pre-wrap">{order.execution_process}</p>
+              </div>
+            )}
 
             {order.quality_notes && (
               <div className="p-3 bg-muted rounded-lg">
