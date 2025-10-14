@@ -2480,50 +2480,135 @@ export type Database = {
         }
         Relationships: []
       }
+      production_history: {
+        Row: {
+          changed_by: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          new_status: string
+          notes: string | null
+          previous_status: string | null
+          production_order_id: string
+        }
+        Insert: {
+          changed_by?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          new_status: string
+          notes?: string | null
+          previous_status?: string | null
+          production_order_id: string
+        }
+        Update: {
+          changed_by?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          new_status?: string
+          notes?: string | null
+          previous_status?: string | null
+          production_order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "dashboard_metrics_consolidated"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "production_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "production_history_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_history_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: false
+            referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       production_orders: {
         Row: {
+          assigned_operator: string | null
           company_id: string
           created_at: string
           expected_finish_date: string | null
           finish_date: string | null
           id: string
+          issue_notes: string | null
           order_id: string | null
           product_name: string
           quality_notes: string | null
           quantity: number
+          quote_id: string | null
           start_date: string | null
           status: string
           updated_at: string
         }
         Insert: {
+          assigned_operator?: string | null
           company_id: string
           created_at?: string
           expected_finish_date?: string | null
           finish_date?: string | null
           id?: string
+          issue_notes?: string | null
           order_id?: string | null
           product_name: string
           quality_notes?: string | null
           quantity: number
+          quote_id?: string | null
           start_date?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          assigned_operator?: string | null
           company_id?: string
           created_at?: string
           expected_finish_date?: string | null
           finish_date?: string | null
           id?: string
+          issue_notes?: string | null
           order_id?: string | null
           product_name?: string
           quality_notes?: string | null
           quantity?: number
+          quote_id?: string | null
           start_date?: string | null
           status?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "production_orders_assigned_operator_fkey"
+            columns: ["assigned_operator"]
+            isOneToOne: false
+            referencedRelation: "dashboard_metrics_consolidated"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "production_orders_assigned_operator_fkey"
+            columns: ["assigned_operator"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
           {
             foreignKeyName: "production_orders_company_id_fkey"
             columns: ["company_id"]
@@ -2536,6 +2621,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
             referencedColumns: ["id"]
           },
         ]
@@ -2765,6 +2857,77 @@ export type Database = {
             columns: ["supplier_id"]
             isOneToOne: false
             referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quality_control: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          inspected_at: string | null
+          inspection_notes: string | null
+          inspector_id: string | null
+          issues_found: string | null
+          production_order_id: string
+          resolution_notes: string | null
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          inspected_at?: string | null
+          inspection_notes?: string | null
+          inspector_id?: string | null
+          issues_found?: string | null
+          production_order_id: string
+          resolution_notes?: string | null
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          inspected_at?: string | null
+          inspection_notes?: string | null
+          inspector_id?: string | null
+          issues_found?: string | null
+          production_order_id?: string
+          resolution_notes?: string | null
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quality_control_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quality_control_inspector_id_fkey"
+            columns: ["inspector_id"]
+            isOneToOne: false
+            referencedRelation: "dashboard_metrics_consolidated"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "quality_control_inspector_id_fkey"
+            columns: ["inspector_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "quality_control_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: false
+            referencedRelation: "production_orders"
             referencedColumns: ["id"]
           },
         ]
