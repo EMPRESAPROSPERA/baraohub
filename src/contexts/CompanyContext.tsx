@@ -57,6 +57,15 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     fetchCompanyData();
   }, []);
 
+  // Aplicar tema da empresa em tempo real
+  useEffect(() => {
+    if (company?.code) {
+      document.documentElement.setAttribute('data-company', company.code);
+    } else {
+      document.documentElement.removeAttribute('data-company');
+    }
+  }, [company]);
+
   return (
     <CompanyContext.Provider value={{ company, loading, error }}>
       {children}

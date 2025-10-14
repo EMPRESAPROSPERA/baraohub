@@ -75,7 +75,17 @@ export const useCompanyScope = () => {
   // Estabilizar setCompanyId com useCallback para evitar re-renders
   const setCompanyId = useCallback((id: string | null) => {
     setOverrideCompanyId(id);
-  }, []);
+    
+    // Aplicar tema em tempo real ao trocar empresa (para admins)
+    if (id) {
+      const selectedCompany = companiesQuery.data?.find((c) => c.id === id);
+      if (selectedCompany?.code) {
+        document.documentElement.setAttribute('data-company', selectedCompany.code);
+      }
+    } else {
+      document.documentElement.removeAttribute('data-company');
+    }
+  }, [companiesQuery.data]);
 
   return {
     data: {
