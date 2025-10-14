@@ -42,7 +42,6 @@ const Estoque = () => {
           companies:company_id(name, code)
         `)
         .eq('company_id', effectiveCompanyId)
-        .eq('is_active', true)
         .order('name');
 
       if (error) throw error;
@@ -61,7 +60,10 @@ const Estoque = () => {
         createdAt: p.created_at,
         imageUrl: p.image_url,
         companyName: p.companies?.name || '',
-        companyCode: p.companies?.code || ''
+        companyCode: p.companies?.code || '',
+        woodEssence: p.wood_essence || '',
+        woodType: p.wood_type || '',
+        woodCaliber: p.wood_caliber || ''
       }));
     },
     enabled: !!effectiveCompanyId
@@ -266,6 +268,24 @@ const Estoque = () => {
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="space-y-2">
+                        {product.woodEssence && (
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Essência:</span>
+                            <span className="font-medium">{product.woodEssence}</span>
+                          </div>
+                        )}
+                        {product.woodType && (
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Tipo:</span>
+                            <span className="font-medium">{product.woodType}</span>
+                          </div>
+                        )}
+                        {product.woodCaliber && (
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Bitola:</span>
+                            <span className="font-medium">{product.woodCaliber}</span>
+                          </div>
+                        )}
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">Estoque Atual:</span>
                           <span className="font-medium">{product.currentStock}</span>
