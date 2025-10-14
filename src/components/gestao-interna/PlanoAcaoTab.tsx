@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 interface PlanoAcao {
   id: string;
@@ -33,6 +34,7 @@ interface PlanoAcao {
 export const PlanoAcaoTab = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: companyScopeData } = useCompanyScope();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedPlano, setSelectedPlano] = useState<PlanoAcao | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
@@ -51,43 +53,26 @@ export const PlanoAcaoTab = () => {
   });
 
   const { data: reunioes } = useQuery({
-    queryKey: ['reunioes-para-plano'],
+    queryKey: ['reunioes-para-plano', companyScopeData.companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Não autenticado');
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
+      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('reunioes')
         .select('*')
-        .eq('company_id', profile.company_id)
+        .eq('company_id', companyScopeData.companyId)
         .order('data_hora', { ascending: false });
 
       if (error) throw error;
       return data;
-    }
+    },
+    enabled: !!companyScopeData.companyId,
   });
 
   const { data: planos, isLoading } = useQuery({
-    queryKey: ['planos-acao'],
+    queryKey: ['planos-acao', companyScopeData.companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Não autenticado');
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
+      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('planos_acao')
@@ -97,12 +82,13 @@ export const PlanoAcaoTab = () => {
             titulo
           )
         `)
-        .eq('company_id', profile.company_id)
+        .eq('company_id', companyScopeData.companyId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data as PlanoAcao[];
-    }
+    },
+    enabled: !!companyScopeData.companyId,
   });
 
   const createPlano = useMutation({
@@ -110,18 +96,12 @@ export const PlanoAcaoTab = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Não autenticado');
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
+      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('planos_acao')
         .insert({
-          company_id: profile.company_id,
+          company_id: companyScopeData.companyId,
           reuniao_id: plano.reuniao_id || null,
           titulo: plano.titulo,
           what_o_que: plano.what_o_que,

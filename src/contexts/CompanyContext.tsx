@@ -1,5 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import React, { createContext, useContext } from 'react';
 
 interface Company {
   id: string;
@@ -15,59 +14,10 @@ interface CompanyContextType {
 
 const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
 
+// Este contexto foi simplificado - agora usamos useCompanyScope globalmente
 export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [company, setCompany] = useState<Company | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchCompanyData = async () => {
-      try {
-        setLoading(true);
-        
-        // Buscar dados do usuário e empresa
-        const { data: profileData, error: profileError } = await supabase
-          .from('profiles')
-          .select(`
-            company_id,
-            companies (
-              id,
-              name,
-              code
-            )
-          `)
-          .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
-          .single();
-
-        if (profileError) {
-          throw profileError;
-        }
-
-        if (profileData?.companies) {
-          setCompany(profileData.companies as Company);
-        }
-      } catch (error) {
-        console.error('Erro ao carregar dados da empresa:', error);
-        setError('Erro ao carregar dados da empresa');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCompanyData();
-  }, []);
-
-  // Aplicar tema da empresa em tempo real
-  useEffect(() => {
-    if (company?.code) {
-      document.documentElement.setAttribute('data-company', company.code);
-    } else {
-      document.documentElement.removeAttribute('data-company');
-    }
-  }, [company]);
-
   return (
-    <CompanyContext.Provider value={{ company, loading, error }}>
+    <CompanyContext.Provider value={{ company: null, loading: false, error: null }}>
       {children}
     </CompanyContext.Provider>
   );

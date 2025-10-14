@@ -11,6 +11,7 @@ import { Calendar, Clock, Plus, Users, Video } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 interface Reuniao {
   id: string;
@@ -37,6 +38,7 @@ interface UserProfile {
 export const ReunioesTab = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: companyScopeData } = useCompanyScope();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedReuniao, setSelectedReuniao] = useState<Reuniao | null>(null);
   const [selectedParticipantes, setSelectedParticipantes] = useState<string[]>([]);
@@ -52,68 +54,43 @@ export const ReunioesTab = () => {
 
   // Buscar todos os usuários da empresa para seleção de participantes
   const { data: usuarios } = useQuery({
-    queryKey: ['usuarios-empresa'],
+    queryKey: ['usuarios-empresa', companyScopeData.companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Não autenticado');
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
+      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('profiles')
         .select('user_id, name, email, role')
-        .eq('company_id', profile.company_id)
+        .eq('company_id', companyScopeData.companyId)
         .eq('status', 'approved')
         .order('name');
 
       if (error) throw error;
       return data as UserProfile[];
-    }
+    },
+    enabled: !!companyScopeData.companyId,
   });
 
   const { data: reunioes, isLoading } = useQuery({
-    queryKey: ['reunioes'],
+    queryKey: ['reunioes', companyScopeData.companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Não autenticado');
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
+      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('reunioes')
         .select('*')
-        .eq('company_id', profile.company_id)
+        .eq('company_id', companyScopeData.companyId)
         .order('data_hora', { ascending: false });
 
       if (error) throw error;
       return data as Reuniao[];
-    }
+    },
+    enabled: !!companyScopeData.companyId,
   });
 
   const createReuniao = useMutation({
     mutationFn: async (reuniao: Omit<Reuniao, 'id' | 'created_at' | 'company_id'>) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Não autenticado');
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
+      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('reunioes')
@@ -127,7 +104,7 @@ export const ReunioesTab = () => {
           participantes: reuniao.participantes,
           pauta: reuniao.pauta,
           status: reuniao.status,
-          company_id: profile.company_id,
+          company_id: companyScopeData.companyId,
         })
         .select()
         .single();

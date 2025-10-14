@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 interface AtaReuniao {
   id: string;
@@ -30,6 +31,7 @@ interface AtaReuniao {
 export const AtasTab = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: companyScopeData } = useCompanyScope();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     reuniao_id: '',
@@ -40,44 +42,27 @@ export const AtasTab = () => {
 
   // Buscar reuniões disponíveis
   const { data: reunioes } = useQuery({
-    queryKey: ['reunioes-para-ata'],
+    queryKey: ['reunioes-para-ata', companyScopeData.companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Não autenticado');
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
+      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('reunioes')
         .select('*')
-        .eq('company_id', profile.company_id)
+        .eq('company_id', companyScopeData.companyId)
         .order('data_hora', { ascending: false });
 
       if (error) throw error;
       return data;
-    }
+    },
+    enabled: !!companyScopeData.companyId,
   });
 
   // Buscar atas existentes
   const { data: atas, isLoading } = useQuery({
-    queryKey: ['atas-reuniao'],
+    queryKey: ['atas-reuniao', companyScopeData.companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Não autenticado');
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
+      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('atas_reuniao')
@@ -89,12 +74,13 @@ export const AtasTab = () => {
             tipo
           )
         `)
-        .eq('company_id', profile.company_id)
+        .eq('company_id', companyScopeData.companyId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data as AtaReuniao[];
-    }
+    },
+    enabled: !!companyScopeData.companyId,
   });
 
   const createAta = useMutation({
@@ -102,19 +88,13 @@ export const AtasTab = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Não autenticado');
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
+      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('atas_reuniao')
         .insert({
           reuniao_id: ata.reuniao_id,
-          company_id: profile.company_id,
+          company_id: companyScopeData.companyId,
           conteudo: ata.conteudo,
           decisoes: ata.decisoes.split('\n').filter(d => d.trim()),
           proximos_passos: ata.proximos_passos.split('\n').filter(p => p.trim()),
