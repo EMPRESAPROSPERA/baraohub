@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { WOOD_ESSENCES, WOOD_TYPES, WOOD_CALIBERS } from "@/lib/constants/wood";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -141,6 +141,22 @@ export function WoodQuotationModule() {
     },
     enabled: !!userCompany,
   });
+
+  // Extrair essências únicas dos produtos cadastrados
+  const availableEssences = useMemo(() => {
+    const essences = allWoodProducts
+      .map(p => p.wood_essence)
+      .filter((e): e is string => !!e && e.trim() !== "");
+    return Array.from(new Set(essences)).sort();
+  }, [allWoodProducts]);
+
+  // Extrair tipos únicos dos produtos cadastrados
+  const availableTypes = useMemo(() => {
+    const types = allWoodProducts
+      .map(p => p.wood_type)
+      .filter((t): t is string => !!t && t.trim() !== "");
+    return Array.from(new Set(types)).sort();
+  }, [allWoodProducts]);
 
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: typeof newCustomerForm) => {
@@ -599,13 +615,13 @@ export function WoodQuotationModule() {
                       <Label>Essência *</Label>
                       <Select
                         value={currentItem.essence}
-                        onValueChange={(value) => setCurrentItem({ ...currentItem, essence: value })}
+                        onValueChange={(value) => setCurrentItem({ ...currentItem, essence: value, caliber: "" })}
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
-                        <SelectContent>
-                          {WOOD_ESSENCES.map((essence) => (
+                        <SelectContent className="z-[100] bg-background">
+                          {availableEssences.map((essence) => (
                             <SelectItem key={essence} value={essence}>
                               {essence}
                             </SelectItem>
@@ -618,13 +634,13 @@ export function WoodQuotationModule() {
                       <Label>Tipo *</Label>
                       <Select
                         value={currentItem.type}
-                        onValueChange={(value) => setCurrentItem({ ...currentItem, type: value })}
+                        onValueChange={(value) => setCurrentItem({ ...currentItem, type: value, caliber: "" })}
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
-                        <SelectContent>
-                          {WOOD_TYPES.map((type) => (
+                        <SelectContent className="z-[100] bg-background">
+                          {availableTypes.map((type) => (
                             <SelectItem key={type} value={type}>
                               {type}
                             </SelectItem>
