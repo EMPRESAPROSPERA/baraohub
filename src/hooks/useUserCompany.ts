@@ -20,9 +20,17 @@ export const useUserCompany = () => {
         throw error;
       }
 
+      // Fetch company details
+      const { data: company } = await supabase
+        .from('companies')
+        .select('code')
+        .eq('id', profile?.company_id)
+        .single();
+
       return {
         userId: user.user.id,
         companyId: profile?.company_id,
+        companyCode: company?.code,
         role: profile?.role,
         status: profile?.status
       };

@@ -13,6 +13,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "
 import { toast } from "@/hooks/use-toast";
 import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PaymentTermsSelect } from "./PaymentTermsSelect";
 
 interface WoodItem {
   id?: string;
@@ -382,11 +383,12 @@ export function WoodQuotationModule() {
 
                   <div className="space-y-2">
                     <Label>Condições de Pagamento</Label>
-                    <Input
+                    <PaymentTermsSelect
                       value={quotationForm.payment_terms}
-                      onChange={(e) =>
-                        setQuotationForm({ ...quotationForm, payment_terms: e.target.value })
+                      onValueChange={(value) =>
+                        setQuotationForm({ ...quotationForm, payment_terms: value })
                       }
+                      companyId={userCompany}
                     />
                   </div>
                 </div>

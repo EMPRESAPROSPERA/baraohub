@@ -1,187 +1,140 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Plus } from 'lucide-react';
-
-interface PaymentTerm {
-  id: string;
-  name: string;
-  description?: string;
-}
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Plus } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface PaymentTermsSelectProps {
-  value?: string;
+  value: string;
   onValueChange: (value: string) => void;
-  placeholder?: string;
+  companyId: string | undefined;
 }
 
-export const PaymentTermsSelect: React.FC<PaymentTermsSelectProps> = ({
-  value,
-  onValueChange,
-  placeholder = "Selecione as condições"
-}) => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [newTermName, setNewTermName] = useState('');
-  const [newTermDescription, setNewTermDescription] = useState('');
+export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentTermsSelectProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newTermCode, setNewTermCode] = useState("");
+  const [newTermDescription, setNewTermDescription] = useState("");
 
   // Fetch payment terms
-  const { data: paymentTerms = [] } = useQuery({
-    queryKey: ['payment-terms'],
+  const { data: paymentTerms } = useQuery({
+    queryKey: ['payment-terms', companyId],
     queryFn: async () => {
+      if (!companyId) return [];
+      
       const { data, error } = await supabase
         .from('payment_terms')
         .select('*')
+        .eq('company_id', companyId)
         .eq('is_active', true)
         .order('name');
 
       if (error) throw error;
-      return data as PaymentTerm[];
-    }
+      return data;
+    },
+    enabled: !!companyId
   });
 
-  // Create new payment term mutation
+  // Create payment term mutation
   const createPaymentTermMutation = useMutation({
-    mutationFn: async ({ name, description }: { name: string; description?: string }) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User not authenticated');
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile?.company_id) throw new Error('Company not found');
+    mutationFn: async () => {
+      if (!companyId) throw new Error('Company ID is required');
 
       const { data, error } = await supabase
         .from('payment_terms')
-        .insert({
-          name: name.trim(),
-          description: description?.trim() || null,
-          company_id: profile.company_id
-        })
+        .insert([{
+          company_id: companyId,
+          name: newTermCode,
+          description: newTermDescription
+        }])
         .select()
         .single();
 
-      if (error) {
-        if (error.code === '23505') {
-          throw new Error('Esta condição de pagamento já existe');
-        }
-        throw error;
-      }
-
+      if (error) throw error;
       return data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['payment-terms'] });
-      onValueChange(data.name);
-      setIsDialogOpen(false);
-      setNewTermName('');
-      setNewTermDescription('');
       toast({
-        title: "Sucesso!",
-        description: "Condição de pagamento criada com sucesso.",
+        title: "Sucesso",
+        description: "Condição de pagamento criada com sucesso!"
       });
+      queryClient.invalidateQueries({ queryKey: ['payment-terms'] });
+      onValueChange(data.id);
+      setNewTermCode("");
+      setNewTermDescription("");
+      setIsDialogOpen(false);
     },
     onError: (error: any) => {
       toast({
-        title: "Erro",
-        description: error.message || "Erro ao criar condição de pagamento.",
-        variant: "destructive",
+        title: "Erro ao criar condição de pagamento",
+        description: error.message,
+        variant: "destructive"
       });
     }
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTermName.trim()) {
+  const handleCreatePaymentTerm = () => {
+    if (!newTermCode.trim() || !newTermDescription.trim()) {
       toast({
         title: "Erro",
-        description: "Nome da condição de pagamento é obrigatório.",
-        variant: "destructive",
+        description: "Preencha todos os campos",
+        variant: "destructive"
       });
       return;
     }
-
-    createPaymentTermMutation.mutate({
-      name: newTermName,
-      description: newTermDescription
-    });
+    createPaymentTermMutation.mutate();
   };
 
   return (
-    <>
-      <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {paymentTerms.map((term) => (
-            <SelectItem key={term.id} value={term.name}>
-              {term.name}
-            </SelectItem>
-          ))}
-          <div className="border-t mt-2 pt-2">
-            <Button
-              variant="ghost"
-              className="w-full justify-start text-left h-auto p-2"
-              onClick={() => setIsDialogOpen(true)}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Cadastrar nova condição
-            </Button>
-          </div>
-        </SelectContent>
-      </Select>
+    <div className="flex gap-2">
+      <div className="flex-1">
+        <Select value={value} onValueChange={onValueChange}>
+          <SelectTrigger>
+            <SelectValue placeholder="Selecione a condição de pagamento" />
+          </SelectTrigger>
+          <SelectContent>
+            {paymentTerms?.map((term) => (
+              <SelectItem key={term.id} value={term.id}>
+                {term.name} - {term.description}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogTrigger asChild>
+          <Button type="button" variant="outline" size="icon">
+            <Plus className="h-4 w-4" />
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Nova Condição de Pagamento</DialogTitle>
-            <DialogDescription>
-              Cadastre uma nova condição de pagamento que ficará disponível para futuros orçamentos.
-            </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <Label htmlFor="name">Nome da Condição *</Label>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="code">Código</Label>
               <Input
-                id="name"
-                value={newTermName}
-                onChange={(e) => setNewTermName(e.target.value)}
-                placeholder="Ex: À vista, 30 dias, 30/60 dias"
-                required
+                id="code"
+                value={newTermCode}
+                onChange={(e) => setNewTermCode(e.target.value)}
+                placeholder="Ex: 30D, 60D, À VISTA"
               />
             </div>
-            <div>
-              <Label htmlFor="description">Descrição (Opcional)</Label>
-              <Textarea
+            <div className="space-y-2">
+              <Label htmlFor="description">Descrição</Label>
+              <Input
                 id="description"
                 value={newTermDescription}
                 onChange={(e) => setNewTermDescription(e.target.value)}
-                placeholder="Detalhes adicionais sobre a condição de pagamento..."
-                rows={3}
+                placeholder="Ex: 30 dias, À vista com desconto"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -192,16 +145,17 @@ export const PaymentTermsSelect: React.FC<PaymentTermsSelectProps> = ({
               >
                 Cancelar
               </Button>
-              <Button 
-                type="submit" 
+              <Button
+                type="button"
+                onClick={handleCreatePaymentTerm}
                 disabled={createPaymentTermMutation.isPending}
               >
-                {createPaymentTermMutation.isPending ? 'Criando...' : 'Criar'}
+                {createPaymentTermMutation.isPending ? "Criando..." : "Criar"}
               </Button>
             </div>
-          </form>
+          </div>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 };

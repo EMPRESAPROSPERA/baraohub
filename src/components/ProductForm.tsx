@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Upload, X, Download, QrCode as QrCodeIcon } from "lucide-react";
 import { QRCodeSVG } from 'qrcode.react';
+import { useUserCompany } from "@/hooks/useUserCompany";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -21,6 +22,9 @@ interface ProductFormProps {
 const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: userCompany } = useUserCompany();
+  const isMadereira = userCompany?.companyCode === 'BARAO_MADEIRAS';
+  
   const [formData, setFormData] = useState({
     name: "",
     sku: "",
@@ -32,7 +36,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
     profitMargin: "",
     minStock: "",
     currentStock: "",
-    qr_code: ""
+    qr_code: "",
+    woodEssence: "",
+    woodType: "",
+    woodCaliber: ""
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -54,7 +61,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
         profitMargin: "",
         minStock: editingProduct.minStock?.toString() || "",
         currentStock: editingProduct.currentStock?.toString() || "",
-        qr_code: editingProduct.qr_code || ""
+        qr_code: editingProduct.qr_code || "",
+        woodEssence: editingProduct.woodEssence || "",
+        woodType: editingProduct.woodType || "",
+        woodCaliber: editingProduct.woodCaliber || ""
       });
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
@@ -177,6 +187,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
           min_stock_quantity: productData.minStock,
           stock_quantity: productData.currentStock,
           image_url: imageUrl,
+          wood_essence: productData.woodEssence || null,
+          wood_type: productData.woodType || null,
+          wood_caliber: productData.woodCaliber || null,
         })
         .eq('id', editingProduct.id)
         .select()
@@ -205,7 +218,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
         profitMargin: "",
         minStock: "",
         currentStock: "",
-        qr_code: ""
+        qr_code: "",
+        woodEssence: "",
+        woodType: "",
+        woodCaliber: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -269,7 +285,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
           qr_code: productData.qr_code,
           qr_code_generated_at: new Date().toISOString(),
           is_active: true,
-          company_id: profile?.company_id
+          company_id: profile?.company_id,
+          wood_essence: productData.woodEssence || null,
+          wood_type: productData.woodType || null,
+          wood_caliber: productData.woodCaliber || null,
         }])
         .select()
         .single();
@@ -315,7 +334,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
         profitMargin: "",
         minStock: "",
         currentStock: "",
-        qr_code: ""
+        qr_code: "",
+        woodEssence: "",
+        woodType: "",
+        woodCaliber: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -401,7 +423,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
       profitMargin: parseFloat(formData.profitMargin) || 0,
       minStock: parseInt(formData.minStock) || 0,
       currentStock: parseInt(formData.currentStock) || 0,
-      qr_code: formData.qr_code
+      qr_code: formData.qr_code,
+      woodEssence: formData.woodEssence,
+      woodType: formData.woodType,
+      woodCaliber: formData.woodCaliber
     };
 
     if (editingProduct) {
@@ -574,6 +599,77 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct }: ProductFormP
               </Select>
             )}
           </div>
+
+          {/* Wood-specific fields for Madereira */}
+          {isMadereira && (
+            <>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="woodEssence">Essência *</Label>
+                  <Select value={formData.woodEssence} onValueChange={(value) => handleInputChange("woodEssence", value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cambara">Cambará</SelectItem>
+                      <SelectItem value="garapeira">Garapeira</SelectItem>
+                      <SelectItem value="cedrinho">Cedrinho</SelectItem>
+                      <SelectItem value="pinus">Pinus</SelectItem>
+                      <SelectItem value="eucalipto">Eucalipto</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="woodType">Tipo *</Label>
+                  <Select value={formData.woodType} onValueChange={(value) => handleInputChange("woodType", value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="caibro">Caibro</SelectItem>
+                      <SelectItem value="viga">Viga</SelectItem>
+                      <SelectItem value="prancha">Prancha</SelectItem>
+                      <SelectItem value="quadrado">Quadrado</SelectItem>
+                      <SelectItem value="forro">Forro</SelectItem>
+                      <SelectItem value="deck">Deck</SelectItem>
+                      <SelectItem value="eucalipto_tratado">Eucalipto Tratado</SelectItem>
+                      <SelectItem value="pinus_tratado">Pinus Tratado</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="woodCaliber">Bitola *</Label>
+                  <Select value={formData.woodCaliber} onValueChange={(value) => handleInputChange("woodCaliber", value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="0.5">0,5</SelectItem>
+                      <SelectItem value="1.0">1,0</SelectItem>
+                      <SelectItem value="1.5">1,5</SelectItem>
+                      <SelectItem value="2.0">2,0</SelectItem>
+                      <SelectItem value="2.5">2,5</SelectItem>
+                      <SelectItem value="3.0">3,0</SelectItem>
+                      <SelectItem value="3.5">3,5</SelectItem>
+                      <SelectItem value="4.0">4,0</SelectItem>
+                      <SelectItem value="4.5">4,5</SelectItem>
+                      <SelectItem value="5.0">5,0</SelectItem>
+                      <SelectItem value="5.5">5,5</SelectItem>
+                      <SelectItem value="6.0">6,0</SelectItem>
+                      <SelectItem value="6.5">6,5</SelectItem>
+                      <SelectItem value="7.0">7,0</SelectItem>
+                      <SelectItem value="7.5">7,5</SelectItem>
+                      <SelectItem value="8.0">8,0</SelectItem>
+                      <SelectItem value="8.5">8,5</SelectItem>
+                      <SelectItem value="9.0">9,0</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="description">Descrição</Label>
