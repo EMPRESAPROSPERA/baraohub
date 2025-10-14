@@ -119,7 +119,7 @@ export function WoodQuotationModule() {
         .from("products")
         .select("*")
         .eq("company_id", userCompany)
-        .not("wood_essence", "is", null);
+        .or("wood_essence.not.is.null,wood_type.not.is.null,wood_caliber.not.is.null");
       if (error) throw error;
       return data;
     },
@@ -134,7 +134,7 @@ export function WoodQuotationModule() {
         .from("products")
         .select("*")
         .eq("company_id", userCompany)
-        .not("wood_essence", "is", null)
+        .or("wood_essence.not.is.null,wood_type.not.is.null,wood_caliber.not.is.null")
         .gt("stock_quantity", 0);
       if (error) throw error;
       return data;
@@ -233,6 +233,11 @@ export function WoodQuotationModule() {
   // Filtrar bitolas baseado em essência e tipo selecionados (TODAS, com status de estoque)
   const availableCalibers = allWoodProducts
     .filter((p) => {
+      // Se nenhum filtro foi aplicado, mostrar todos com caliber
+      if (!currentItem.essence && !currentItem.type) {
+        return p.wood_caliber;
+      }
+      
       const matchEssence = !currentItem.essence || p.wood_essence === currentItem.essence;
       const matchType = !currentItem.type || p.wood_type === currentItem.type;
       return matchEssence && matchType && p.wood_caliber;
@@ -250,6 +255,7 @@ export function WoodQuotationModule() {
         length: lengthInCaliber || p.wood_length || 0, // Prioriza comprimento da bitola
         hasLengthInName: lengthInCaliber !== null, // Flag para saber se bitola já tem comprimento
         productId: p.id,
+        productName: p.name, // Adicionar nome do produto
       };
     })
     .filter((item, index, self) => 
@@ -644,26 +650,36 @@ export function WoodQuotationModule() {
                                 value={item.caliber}
                                 className={!item.hasStock ? "text-red-600" : ""}
                               >
-                                <div className="flex items-center justify-between w-full">
-                                  <span>{item.caliber}</span>
-                                  {!item.hasStock && (
-                                    <Badge variant="destructive" className="ml-2 text-xs">
-                                      SEM ESTOQUE
-                                    </Badge>
-                                  )}
-                                  {item.hasStock && (
-                                    <span className="text-xs text-muted-foreground ml-2">
-                                      ({item.stockQuantity} peças)
+                                <div className="flex items-center justify-between w-full gap-2">
+                                  <div className="flex flex-col items-start">
+                                    <span className="font-medium">{item.caliber}</span>
+                                    {item.productName && (
+                                      <span className="text-xs text-muted-foreground">{item.productName}</span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    {!item.hasStock && (
+                                      <Badge variant="destructive" className="text-xs">
+                                        SEM ESTOQUE
+                                      </Badge>
+                                    )}
+                                    {item.hasStock && (
+                                      <span className="text-xs text-green-600 font-medium">
+                                        {item.stockQuantity} un
+                                      </span>
+                                    )}
+                                    <span className="text-xs text-muted-foreground">
+                                      R$ {item.price.toFixed(2)}
                                     </span>
-                                  )}
+                                  </div>
                                 </div>
                               </SelectItem>
                             ))
                           ) : (
                             <SelectItem value="no-stock" disabled>
-                              {currentItem.essence && currentItem.type
-                                ? "Nenhuma bitola cadastrada"
-                                : "Selecione essência e tipo primeiro"}
+                              {currentItem.essence || currentItem.type
+                                ? "Nenhuma bitola encontrada para este filtro"
+                                : "Carregando produtos..."}
                             </SelectItem>
                           )}
                         </SelectContent>
