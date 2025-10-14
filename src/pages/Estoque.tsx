@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2 } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid } from "lucide-react";
 import ProductForm from "@/components/ProductForm";
 import QRCodeScanner from "@/components/estoque/QRCodeScanner";
 import StockDeductionForm from "@/components/estoque/StockDeductionForm";
@@ -13,6 +13,8 @@ import { StockImportExport } from "@/components/estoque/StockImportExport";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const Estoque = () => {
   const navigate = useNavigate();
@@ -27,26 +29,46 @@ const Estoque = () => {
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
 
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
+  const [search, setSearch] = useState('');
+  const [essence, setEssence] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [caliber, setCaliber] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 50;
+
   const effectiveCompanyId = selectedCompany || companyData.companyId;
 
-  // Buscar produtos do banco de dados filtrado por empresa
-  const { data: products = [], isLoading } = useQuery({
-    queryKey: ['products', effectiveCompanyId],
+  // Buscar produtos com paginação e filtros
+  const { data: productsResult = { items: [], count: 0 }, isLoading } = useQuery({
+    queryKey: ['products', effectiveCompanyId, page, pageSize, search, essence, typeFilter, caliber],
     queryFn: async () => {
-      if (!effectiveCompanyId) return [];
+      if (!effectiveCompanyId) return { items: [], count: 0 };
 
-      const { data, error } = await supabase
+      let query = supabase
         .from('products')
         .select(`
           *,
           companies:company_id(name, code)
-        `)
-        .eq('company_id', effectiveCompanyId)
-        .order('name');
+        `, { count: 'exact' })
+        .eq('company_id', effectiveCompanyId);
+
+      if (search) {
+        const term = search.replace(/'/g, "''");
+        query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%`);
+      }
+      if (essence) query = query.ilike('wood_essence', `%${essence}%`);
+      if (typeFilter) query = query.ilike('wood_type', `%${typeFilter}%`);
+      if (caliber) query = query.ilike('wood_caliber', `%${caliber}%`);
+
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize - 1;
+
+      const { data, error, count } = await query.order('name').range(from, to);
 
       if (error) throw error;
       
-      return data.map(p => ({
+      const items = (data || []).map(p => ({
         id: p.id,
         name: p.name,
         sku: p.sku,
@@ -65,9 +87,14 @@ const Estoque = () => {
         woodType: p.wood_type || '',
         woodCaliber: p.wood_caliber || ''
       }));
+
+      return { items, count: count || 0 };
     },
     enabled: !!effectiveCompanyId
   });
+  const products = productsResult.items as any[];
+  const totalProducts = productsResult.count as number;
+  const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
 
   const getStockStatus = (current: number, min: number) => {
     if (current === 0) return { status: "Sem Estoque", color: "destructive" };
@@ -158,9 +185,9 @@ const Estoque = () => {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
             <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : products.length}</div>
+            <div className="text-2xl font-bold">{isLoading ? '...' : totalProducts}</div>
             <p className="text-xs text-muted-foreground">
-              {isLoading ? 'Carregando...' : `${products.filter(p => p.isActive).length} ativos`}
+              {isLoading ? 'Carregando...' : `Exibindo ${products.length} de ${totalProducts}`}
             </p>
           </CardContent>
         </Card>
