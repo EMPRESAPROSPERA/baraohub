@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WOOD_ESSENCES } from "@/lib/constants/wood";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -124,17 +125,10 @@ const Estoque = () => {
   }
 
   const calculateCubicMetersByEssence = (products: any[]): CubicMeterData[] => {
-    // Primeiro, coletar TODAS as essências únicas (mesmo sem estoque)
-    const allEssences = new Set<string>();
-    products.forEach(product => {
-      if (product.woodEssence) {
-        allEssences.add(product.woodEssence);
-      }
-    });
-
-    // Criar objeto com todas as essências
+    // Inicializar com TODAS as essências cadastradas no sistema
     const groupedByEssence: Record<string, CubicMeterData> = {};
-    allEssences.forEach(essence => {
+    
+    WOOD_ESSENCES.forEach(essence => {
       groupedByEssence[essence] = {
         essence,
         totalCubicMeters: 0,
@@ -147,6 +141,15 @@ const Estoque = () => {
       if (!product.woodEssence) return;
       
       const essence = product.woodEssence;
+      
+      // Se a essência não estiver na lista padrão, adicionar dinamicamente
+      if (!groupedByEssence[essence]) {
+        groupedByEssence[essence] = {
+          essence,
+          totalCubicMeters: 0,
+          totalPieces: 0
+        };
+      }
       
       // Calcular volume: extrair largura e altura da bitola (ex: "5x10" = 5cm x 10cm)
       const caliberParts = product.woodCaliber?.split('x') || [];

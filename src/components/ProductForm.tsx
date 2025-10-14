@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { WOOD_ESSENCES, WOOD_TYPES, WOOD_CALIBERS } from "@/lib/constants/wood";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -607,12 +608,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     list="essence-options"
                   />
                   <datalist id="essence-options">
-                    <option value="CAMBARA" />
-                    <option value="GARAPEIRA" />
-                    <option value="CEDRINHO" />
-                    <option value="PINUS" />
-                    <option value="EUCALIPTO" />
-                    <option value="PEROBA" />
+                    {WOOD_ESSENCES.map(essence => (
+                      <option key={essence} value={essence} />
+                    ))}
                   </datalist>
                 </div>
 
@@ -626,16 +624,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     list="type-options"
                   />
                   <datalist id="type-options">
-                    <option value="CAIBRO" />
-                    <option value="VIGA" />
-                    <option value="PRANCHA" />
-                    <option value="QUADRADO" />
-                    <option value="FORRO" />
-                    <option value="DECK" />
-                    <option value="ROLIÇO" />
-                    <option value="SERRADO" />
-                    <option value="BENEFICIADO" />
-                    <option value="MADEIRA" />
+                    {WOOD_TYPES.map(type => (
+                      <option key={type} value={type} />
+                    ))}
                   </datalist>
                 </div>
 
@@ -649,24 +640,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     list="caliber-options"
                   />
                   <datalist id="caliber-options">
-                    <option value="0.5" />
-                    <option value="1.0" />
-                    <option value="1.5" />
-                    <option value="2.0" />
-                    <option value="2.5" />
-                    <option value="3.0" />
-                    <option value="3.5" />
-                    <option value="4.0" />
-                    <option value="4.5" />
-                    <option value="5.0" />
-                    <option value="5.5" />
-                    <option value="6.0" />
-                    <option value="6.5" />
-                    <option value="7.0" />
-                    <option value="7.5" />
-                    <option value="8.0" />
-                    <option value="8.5" />
-                    <option value="9.0" />
+                    {WOOD_CALIBERS.map(caliber => (
+                      <option key={caliber} value={caliber} />
+                    ))}
                   </datalist>
                 </div>
 

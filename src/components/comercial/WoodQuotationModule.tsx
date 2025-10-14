@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WOOD_ESSENCES, WOOD_TYPES, WOOD_CALIBERS } from "@/lib/constants/wood";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -46,9 +47,7 @@ interface Customer {
   customer_type: string;
 }
 
-const ESSENCES = ["Cambará", "Garapeira", "Cedrinho", "Pinus", "Eucalipto"];
-const WOOD_TYPES = ["Caibro", "Viga", "Prancha", "Quadrado", "Forro", "Deck", "Eucalipto Tratado", "Pinus"];
-const CALIBERS = ["0,5", "1,0", "1,5", "2,0", "2,5", "3,0", "3,5", "4,0", "4,5", "5,0", "5,5", "6,0", "6,5", "7,0", "7,5", "8,0", "8,5", "9,0"];
+// Constantes movidas para src/lib/constants/wood.ts
 
 export function WoodQuotationModule() {
   const queryClient = useQueryClient();
@@ -600,7 +599,7 @@ export function WoodQuotationModule() {
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
                         <SelectContent>
-                          {ESSENCES.map((essence) => (
+                          {WOOD_ESSENCES.map((essence) => (
                             <SelectItem key={essence} value={essence}>
                               {essence}
                             </SelectItem>
