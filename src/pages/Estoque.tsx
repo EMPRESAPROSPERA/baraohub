@@ -9,12 +9,13 @@ import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanL
 import ProductForm from "@/components/ProductForm";
 import QRCodeScanner from "@/components/estoque/QRCodeScanner";
 import StockDeductionForm from "@/components/estoque/StockDeductionForm";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 const Estoque = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [movements] = useState([]);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
@@ -112,6 +113,8 @@ const Estoque = () => {
                 onValueChange={(value) => {
                   setSelectedCompany(value);
                   setCompanyId(value);
+                  // Invalidar cache para forçar reload dos produtos
+                  queryClient.invalidateQueries({ queryKey: ['products'] });
                 }}
               >
                 <SelectTrigger className="w-[200px]">
