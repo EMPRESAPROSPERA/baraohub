@@ -24,22 +24,56 @@ const Login = () => {
     setIsLoading(true);
 
     try {
+      // Verificar conexão com Supabase
+      const { data: healthCheck, error: healthError } = await supabase
+        .from('profiles')
+        .select('count')
+        .limit(0)
+        .single();
+
+      if (healthError && healthError.code !== 'PGRST116') {
+        throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão.');
+      }
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
-      if (error) throw error;
+      if (error) {
+        // Erros específicos
+        if (error.message.includes('Invalid login credentials')) {
+          throw new Error('E-mail ou senha incorretos');
+        }
+        if (error.message.includes('Email not confirmed')) {
+          throw new Error('Por favor, confirme seu e-mail antes de fazer login');
+        }
+        throw error;
+      }
+
+      if (!data.user) {
+        throw new Error('Erro ao processar login');
+      }
 
       toast({
         title: "Login realizado com sucesso!",
-        description: "Bem-vindo ao Barão Hub",
+        description: `Bem-vindo, ${data.user.email}`,
       });
+      
       navigate("/dashboard");
     } catch (error: any) {
+      console.error('Erro de login:', error);
+      
+      let errorMessage = error.message || "Erro ao fazer login";
+      
+      // Traduzir mensagens de erro comuns
+      if (errorMessage.includes('fetch')) {
+        errorMessage = 'Erro de conexão. Verifique sua internet e tente novamente.';
+      }
+      
       toast({
         title: "Erro no login",
-        description: error.message || "Verifique suas credenciais",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
