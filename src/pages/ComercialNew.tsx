@@ -118,7 +118,7 @@ const ComercialNew: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="quotations" className="h-full m-0">
-            {companyCode === "MADEREIRA" ? <WoodQuotationModule /> : <QuotationModule />}
+            {companyCode === "MOVEIS" ? <QuotationModule /> : <WoodQuotationModule />}
           </TabsContent>
 
           <TabsContent value="bulk-send" className="h-full m-0">
