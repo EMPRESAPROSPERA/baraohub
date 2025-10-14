@@ -7,7 +7,7 @@ export { default as NotFound } from './NotFound';
 // Protected Pages
 export { default as Dashboard } from './Dashboard';
 export { default as Marketing } from './Marketing';
-export { default as Comercial } from './Comercial';
+export { default as Comercial } from './ComercialNew';
 export { default as Financeiro } from './Financeiro';
 export { default as Estoque } from './Estoque';
 export { default as Producao } from './Producao';

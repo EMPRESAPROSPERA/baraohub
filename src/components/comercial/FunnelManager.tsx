@@ -321,7 +321,7 @@ const FunnelManager: React.FC = () => {
     if (window.history.length > 1) {
       navigate(-1);
     } else {
-      navigate('/comercial-new');
+      navigate('/comercial');
     }
   };
 

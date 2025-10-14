@@ -31,8 +31,7 @@ const Auth = lazy(() => import("./pages/Auth"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Marketing = lazy(() => import("./pages/Marketing"));
-const Comercial = lazy(() => import("./pages/Comercial"));
-const ComercialNew = lazy(() => import("./pages/ComercialNew"));
+const Comercial = lazy(() => import("./pages/ComercialNew"));
 const ConfiguracoesComercial = lazy(() => import("./pages/ConfiguracoesComercial"));
 const Financeiro = lazy(() => import("./pages/Financeiro"));
 const Estoque = lazy(() => import("./pages/Estoque"));
@@ -99,7 +98,6 @@ const App = () => (
               <Route path={ROUTES.DASHBOARD} element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path={ROUTES.MARKETING} element={<ProtectedRoute><Marketing /></ProtectedRoute>} />
               <Route path={ROUTES.COMERCIAL} element={<ProtectedRoute><Comercial /></ProtectedRoute>} />
-              <Route path="/comercial-new" element={<ProtectedRoute><ComercialNew /></ProtectedRoute>} />
               <Route path="/comercial/configuracoes" element={<ProtectedRoute><ConfiguracoesComercial /></ProtectedRoute>} />
               <Route path={ROUTES.FINANCEIRO} element={<ProtectedRoute><Financeiro /></ProtectedRoute>} />
               <Route path={ROUTES.ESTOQUE} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
