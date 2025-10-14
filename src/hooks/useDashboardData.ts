@@ -72,11 +72,12 @@ export interface ModuleKPIs {
   };
 }
 
+// OTIMIZAÇÃO: Usar RPC consolidado ao invés de múltiplas queries sequenciais
 export const useDashboardMetrics = (companyId: string | null, userRole?: string) => {
   return useQuery({
     queryKey: ["dashboard-metrics", companyId, userRole],
     queryFn: async (): Promise<DashboardMetrics> => {
-      if (!companyId) {
+      if (!companyId || !userRole) {
         return {
           dailyRevenue: 0,
           dailyRevenueChange: 0,
@@ -88,118 +89,43 @@ export const useDashboardMetrics = (companyId: string | null, userRole?: string)
         };
       }
 
-      // Check if user has admin permissions for full access
-      const isAdmin = userRole === 'superadmin' || userRole === 'admin_grupo' || userRole === 'gerente_geral';
+      // Uma única chamada RPC otimizada ao invés de 8+ queries sequenciais
+      const { data, error } = await supabase
+        .rpc('get_dashboard_metrics', {
+          p_company_id: companyId,
+          p_user_role: userRole
+        });
+
+      if (error) {
+        console.error('Erro ao buscar métricas:', error);
+        return {
+          dailyRevenue: 0,
+          dailyRevenueChange: 0,
+          interactions: 0,
+          interactionsChange: 0,
+          orders: 0,
+          ordersChange: 0,
+          monthlyTargetProgress: 0,
+        };
+      }
+
+      const result = data?.[0];
       
-      // Todos os usuários com role definido podem ver métricas básicas
-      if (!userRole) {
-        // Sem role definido - retornar zeros
-        return {
-          dailyRevenue: 0,
-          dailyRevenueChange: 0,
-          interactions: 0,
-          interactionsChange: 0,
-          orders: 0,
-          ordersChange: 0,
-          monthlyTargetProgress: 0,
-        };
-      }
-
-      const today = new Date();
-      const yesterday = new Date(today);
-      yesterday.setDate(yesterday.getDate() - 1);
-
-      // Faturamento do dia
-      const { data: todaySales } = await supabase
-        .from("sales")
-        .select("amount")
-        .eq("company_id", companyId)
-        .gte("sale_date", today.toISOString().split("T")[0])
-        .lt("sale_date", new Date(today.getTime() + 24 * 60 * 60 * 1000).toISOString().split("T")[0]);
-
-      const { data: yesterdaySales } = await supabase
-        .from("sales")
-        .select("amount")
-        .eq("company_id", companyId)
-        .gte("sale_date", yesterday.toISOString().split("T")[0])
-        .lt("sale_date", today.toISOString().split("T")[0]);
-
-      const dailyRevenue = todaySales?.reduce((sum, sale) => sum + Number(sale.amount), 0) || 0;
-      const yesterdayRevenue = yesterdaySales?.reduce((sum, sale) => sum + Number(sale.amount), 0) || 0;
-      const dailyRevenueChange = yesterdayRevenue > 0 ? ((dailyRevenue - yesterdayRevenue) / yesterdayRevenue) * 100 : 0;
-
-      // Atendimentos do dia
-      const { count: todayInteractions } = await supabase
-        .from("customer_interactions")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .gte("created_at", today.toISOString().split("T")[0]);
-
-      const { count: yesterdayInteractions } = await supabase
-        .from("customer_interactions")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .gte("created_at", yesterday.toISOString().split("T")[0])
-        .lt("created_at", today.toISOString().split("T")[0]);
-
-      const interactionsChange = yesterdayInteractions && yesterdayInteractions > 0 
-        ? (((todayInteractions || 0) - yesterdayInteractions) / yesterdayInteractions) * 100 
-        : 0;
-
-      // Pedidos do dia
-      const { count: todayOrders } = await supabase
-        .from("orders")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .gte("created_at", today.toISOString().split("T")[0]);
-
-      const { count: yesterdayOrders } = await supabase
-        .from("orders")
-        .select("*", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .gte("created_at", yesterday.toISOString().split("T")[0])
-        .lt("created_at", today.toISOString().split("T")[0]);
-
-      const ordersChange = yesterdayOrders && yesterdayOrders > 0 
-        ? (((todayOrders || 0) - yesterdayOrders) / yesterdayOrders) * 100 
-        : 0;
-
-      // Meta mensal
-      const currentMonth = today.getMonth() + 1;
-      const currentYear = today.getFullYear();
-
-      const { data: monthlyTarget } = await supabase
-        .from("monthly_targets")
-        .select("revenue_target")
-        .eq("company_id", companyId)
-        .eq("year", currentYear)
-        .eq("month", currentMonth)
-        .single();
-
-      const { data: monthlyRevenue } = await supabase
-        .from("sales")
-        .select("amount")
-        .eq("company_id", companyId)
-        .gte("sale_date", `${currentYear}-${currentMonth.toString().padStart(2, "0")}-01`);
-
-      const totalMonthlyRevenue = monthlyRevenue?.reduce((sum, sale) => sum + Number(sale.amount), 0) || 0;
-      const monthlyTargetProgress = monthlyTarget?.revenue_target 
-        ? (totalMonthlyRevenue / Number(monthlyTarget.revenue_target)) * 100 
-        : 0;
-
       return {
-        dailyRevenue,
-        dailyRevenueChange,
-        interactions: todayInteractions || 0,
-        interactionsChange,
-        orders: todayOrders || 0,
-        ordersChange,
-        monthlyTargetProgress,
+        dailyRevenue: Number(result?.daily_revenue || 0),
+        dailyRevenueChange: Number(result?.daily_revenue_change || 0),
+        interactions: Number(result?.interactions || 0),
+        interactionsChange: Number(result?.interactions_change || 0),
+        orders: Number(result?.orders || 0),
+        ordersChange: Number(result?.orders_change || 0),
+        monthlyTargetProgress: Number(result?.monthly_target_progress || 0),
       };
     },
-    enabled: !!companyId,
-    staleTime: 5 * 60 * 1000, // Cache por 5 minutos
-    refetchInterval: false, // Desabilitar polling - usar manual refetch
+    enabled: !!companyId && !!userRole,
+    staleTime: 5 * 60 * 1000, // 5 minutos - dados permanecem "frescos"
+    gcTime: 10 * 60 * 1000, // 10 minutos - cache persiste
+    refetchOnWindowFocus: false, // Não refetch ao focar janela
+    refetchOnReconnect: false, // Não refetch ao reconectar
   });
 };
 
@@ -223,8 +149,10 @@ export const useDashboardNotifications = (userId: string | null) => {
       }));
     },
     enabled: !!userId,
-    staleTime: 2 * 60 * 1000, // Cache por 2 minutos
-    refetchInterval: false, // Desabilitar polling excessivo
+    staleTime: 5 * 60 * 1000, // 5 minutos
+    gcTime: 10 * 60 * 1000, // 10 minutos - cache persiste
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 };
 

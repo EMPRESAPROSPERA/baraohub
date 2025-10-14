@@ -33,7 +33,7 @@ export const useRealtimeConversations = () => {
   const queryClient = useQueryClient();
   const [isConnected, setIsConnected] = useState(false);
 
-  // Query para buscar conversas
+  // OTIMIZAÇÃO: Remover polling duplicado - usar apenas real-time
   const conversationsQuery = useQuery({
     queryKey: ['conversations', company?.id],
     queryFn: async () => {
@@ -58,7 +58,10 @@ export const useRealtimeConversations = () => {
       return data as Conversation[];
     },
     enabled: !!company?.id,
-    refetchInterval: 5000 // Backup polling a cada 5s
+    staleTime: 5 * 60 * 1000, // 5 minutos
+    gcTime: 10 * 60 * 1000, // 10 minutos - cache persiste
+    refetchOnWindowFocus: false,
+    refetchInterval: false, // Remover polling - confiar apenas no real-time
   });
 
   // Query para buscar mensagens de uma conversa específica
@@ -77,7 +80,10 @@ export const useRealtimeConversations = () => {
         if (error) throw error;
         return data as Message[];
       },
-      enabled: !!conversationId
+      enabled: !!conversationId,
+      staleTime: 2 * 60 * 1000, // 2 minutos
+      gcTime: 5 * 60 * 1000, // 5 minutos
+      refetchOnWindowFocus: false,
     });
   };
 

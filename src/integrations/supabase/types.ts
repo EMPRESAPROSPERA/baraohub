@@ -1554,6 +1554,13 @@ export type Database = {
             foreignKeyName: "fk_interviews_interviewer"
             columns: ["interviewer_id"]
             isOneToOne: false
+            referencedRelation: "dashboard_metrics_consolidated"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "fk_interviews_interviewer"
+            columns: ["interviewer_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
           },
@@ -3364,6 +3371,29 @@ export type Database = {
         }
         Relationships: []
       }
+      dashboard_metrics_consolidated: {
+        Row: {
+          company_id: string | null
+          daily_revenue: number | null
+          monthly_revenue: number | null
+          monthly_target: number | null
+          today_interactions: number | null
+          today_orders: number | null
+          user_id: string | null
+          yesterday_interactions: number | null
+          yesterday_orders: number | null
+          yesterday_revenue: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vw_commercial_kpis: {
         Row: {
           active_conversations: number | null
@@ -3405,6 +3435,18 @@ export type Database = {
       get_current_user_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
+      }
+      get_dashboard_metrics: {
+        Args: { p_company_id: string; p_user_role?: string }
+        Returns: {
+          daily_revenue: number
+          daily_revenue_change: number
+          interactions: number
+          interactions_change: number
+          monthly_target_progress: number
+          orders: number
+          orders_change: number
+        }[]
       }
       get_user_company_info: {
         Args: Record<PropertyKey, never>

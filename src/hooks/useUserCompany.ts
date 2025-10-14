@@ -36,8 +36,10 @@ export const useUserCompany = () => {
       };
     },
     enabled: true,
-    staleTime: 5 * 60 * 1000, // 5 minutos de cache
-    retry: 2, // Reduzido de 3 para 2
-    refetchOnWindowFocus: false
+    staleTime: 10 * 60 * 1000, // 10 minutos - dados de usuário mudam raramente
+    gcTime: 30 * 60 * 1000, // 30 minutos - cache longo
+    retry: 1,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 };

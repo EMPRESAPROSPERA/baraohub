@@ -35,6 +35,9 @@ export const useCompanyProducts = (companyType: "madeiras" | "moveis" | "") => {
       if (error) throw error;
       return data;
     },
-    enabled: !!companyType
+    enabled: !!companyType,
+    staleTime: 5 * 60 * 1000, // 5 minutos - produtos não mudam frequentemente
+    gcTime: 15 * 60 * 1000, // 15 minutos - cache longo para produtos
+    refetchOnWindowFocus: false,
   });
 };
