@@ -14,9 +14,10 @@ interface StockDeductionFormProps {
   qrCode: string;
   onClose: () => void;
   onSuccess: () => void;
+  companyId: string;
 }
 
-const StockDeductionForm = ({ qrCode, onClose, onSuccess }: StockDeductionFormProps) => {
+const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDeductionFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
@@ -27,12 +28,13 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess }: StockDeductionFormPr
   });
 
   const { data: product, isLoading } = useQuery({
-    queryKey: ['product-by-qr', qrCode],
+    queryKey: ['product-by-qr', qrCode, companyId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('products')
         .select('*')
         .eq('qr_code', qrCode)
+        .eq('company_id', companyId)
         .single();
 
       if (error) throw error;

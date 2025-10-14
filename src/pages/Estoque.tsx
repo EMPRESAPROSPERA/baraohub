@@ -613,6 +613,7 @@ const Estoque = () => {
               qrCode={scannedQRCode}
               onClose={() => setScannedQRCode(null)}
               onSuccess={handleDeductionSuccess}
+              companyId={effectiveCompanyId as string}
             />
           )}
 
