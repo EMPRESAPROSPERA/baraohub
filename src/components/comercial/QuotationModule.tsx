@@ -153,22 +153,11 @@ const QuotationModule: React.FC = () => {
     queryKey: ['quotations', companyData?.companyId],
     queryFn: async () => {
       if (!companyData?.companyId) return [];
-      
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return [];
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile?.company_id) return [];
 
       const { data, error } = await supabase
         .from('quotes')
         .select('*')
-        .eq('customer_id', profile.company_id)
+        .eq('company_id', companyData.companyId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -253,12 +242,15 @@ const QuotationModule: React.FC = () => {
 
   const createQuotationMutation = useMutation({
     mutationFn: async (quotationData: any) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      if (!companyData?.companyId) {
+        throw new Error('Company ID não encontrado');
+      }
       
-      // Criar orçamento
+      // Criar orçamento com company_id
       const { data: quote, error: quoteError } = await supabase
         .from('quotes')
         .insert({
+          company_id: companyData.companyId,
           customer_id: quotationData.customer_id,
           customer_name: quotationData.customer_name,
           customer_phone: quotationData.customer_phone,
