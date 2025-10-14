@@ -55,11 +55,11 @@ const Financeiro = () => {
     }
   });
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
-  const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [editingEntry, setEditingEntry] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  const effectiveCompanyId = selectedCompany || companyData.companyId;
+  // SEMPRE usar companyId do hook - não permitir override local
+  const effectiveCompanyId = companyData.companyId;
 
   // Queries para dados financeiros
   const { data: chartOfAccounts = [] } = useQuery({

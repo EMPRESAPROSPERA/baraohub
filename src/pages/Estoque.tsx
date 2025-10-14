@@ -29,7 +29,6 @@ const Estoque = () => {
   const [selectedImage, setSelectedImage] = useState<{url: string, name: string} | null>(null);
   
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
-  const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
 
   // Buscar código da empresa
   const { data: companyInfo } = useQuery({
@@ -56,7 +55,8 @@ const Estoque = () => {
   const [page, setPage] = useState(1);
   const pageSize = 50;
 
-  const effectiveCompanyId = selectedCompany || companyData.companyId;
+  // SEMPRE usar companyId do hook ao invés de selectedCompany local
+  const effectiveCompanyId = companyData.companyId;
 
   // Buscar produtos com paginação e filtros
   const { data: productsResult = { items: [], count: 0 }, isLoading } = useQuery({
@@ -218,12 +218,10 @@ const Estoque = () => {
             <div className="flex items-center gap-2">
               <Building2 className="h-4 w-4 text-muted-foreground" />
               <Select
-                value={selectedCompany || companyData.companyId || ""}
+                value={companyData.companyId || ""}
                 onValueChange={(value) => {
-                  setSelectedCompany(value);
                   setCompanyId(value);
-                  // Invalidar cache para forçar reload dos produtos
-                  queryClient.invalidateQueries({ queryKey: ['products'] });
+                  setPage(1); // Reset página ao mudar empresa
                 }}
               >
                 <SelectTrigger className="w-[200px]">
