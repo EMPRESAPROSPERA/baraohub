@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { WOOD_ESSENCES } from "@/lib/constants/wood";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -117,6 +117,33 @@ const Estoque = () => {
   const products = productsResult.items as any[];
   const totalProducts = productsResult.count as number;
   const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
+
+  // Configurar realtime updates para a tabela products
+  useEffect(() => {
+    if (!effectiveCompanyId) return;
+
+    const channel = supabase
+      .channel('products-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'products',
+          filter: `company_id=eq.${effectiveCompanyId}`
+        },
+        (payload) => {
+          console.log('Mudança detectada em products:', payload);
+          // Invalidar queries para atualizar a UI
+          queryClient.invalidateQueries({ queryKey: ['products'] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [effectiveCompanyId, queryClient]);
 
   // Calcular metros cúbicos por essência
   interface CubicMeterData {
