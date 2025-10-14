@@ -242,13 +242,99 @@ const Estoque = () => {
         <TabsContent value="produtos" className="space-y-4">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-semibold">Produtos Cadastrados</h2>
-            {effectiveCompanyId && (
-              <StockImportExport 
-                companyId={effectiveCompanyId} 
-                products={products}
-              />
-            )}
+            <div className="flex gap-2 items-center">
+              <div className="flex gap-1 border rounded-md p-1">
+                <Button
+                  variant={viewMode === 'list' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setViewMode('list')}
+                  className="h-8"
+                >
+                  <List className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setViewMode('grid')}
+                  className="h-8"
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                </Button>
+              </div>
+              {effectiveCompanyId && (
+                <StockImportExport 
+                  companyId={effectiveCompanyId} 
+                  products={products}
+                />
+              )}
+            </div>
           </div>
+
+          {/* Filtros */}
+          <Card>
+            <CardContent className="pt-6">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div className="md:col-span-2">
+                  <Input
+                    placeholder="Buscar por nome ou SKU..."
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+                <Select value={essence} onValueChange={(value) => { setEssence(value); setPage(1); }}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Essência" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas Essências</SelectItem>
+                    <SelectItem value="EUCALIPTO">EUCALIPTO</SelectItem>
+                    <SelectItem value="PINUS">PINUS</SelectItem>
+                    <SelectItem value="PEROBA">PEROBA</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={typeFilter} onValueChange={(value) => { setTypeFilter(value); setPage(1); }}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Tipo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os Tipos</SelectItem>
+                    <SelectItem value="ROLIÇO">ROLIÇO</SelectItem>
+                    <SelectItem value="SERRADO">SERRADO</SelectItem>
+                    <SelectItem value="BENEFICIADO">BENEFICIADO</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input
+                  placeholder="Bitola..."
+                  value={caliber}
+                  onChange={(e) => {
+                    setCaliber(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </div>
+              {(search || essence || typeFilter || caliber) && (
+                <div className="mt-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSearch('');
+                      setEssence('');
+                      setTypeFilter('');
+                      setCaliber('');
+                      setPage(1);
+                    }}
+                  >
+                    Limpar Filtros
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {isLoading ? (
             <div className="text-center py-12">
               <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4 animate-pulse" />
@@ -266,85 +352,200 @@ const Estoque = () => {
                 Cadastrar Produto
               </Button>
             </div>
+          ) : viewMode === 'list' ? (
+            <>
+              <Card>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>SKU</TableHead>
+                      <TableHead>Nome</TableHead>
+                      <TableHead>Essência</TableHead>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead>Bitola</TableHead>
+                      <TableHead className="text-right">Estoque</TableHead>
+                      <TableHead className="text-right">Mínimo</TableHead>
+                      <TableHead className="text-right">Custo</TableHead>
+                      <TableHead className="text-right">Venda</TableHead>
+                      <TableHead className="text-center">Status</TableHead>
+                      <TableHead className="text-center">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {products.map((product) => {
+                      const stockInfo = getStockStatus(product.currentStock, product.minStock);
+                      return (
+                        <TableRow key={product.id}>
+                          <TableCell className="font-mono text-sm">{product.sku}</TableCell>
+                          <TableCell className="font-medium">{product.name}</TableCell>
+                          <TableCell>{product.woodEssence || '-'}</TableCell>
+                          <TableCell>{product.woodType || '-'}</TableCell>
+                          <TableCell>{product.woodCaliber || '-'}</TableCell>
+                          <TableCell className="text-right">{product.currentStock}</TableCell>
+                          <TableCell className="text-right">{product.minStock}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(product.costPrice)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(product.sellPrice)}</TableCell>
+                          <TableCell className="text-center">
+                            <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setEditingProduct(product)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </Card>
+
+              {/* Paginação */}
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Mostrando {products.length} de {totalProducts} produtos
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 1}
+                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                  >
+                    Anterior
+                  </Button>
+                  <div className="flex items-center gap-2 px-4">
+                    <span className="text-sm">
+                      Página {page} de {totalPages}
+                    </span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  >
+                    Próxima
+                  </Button>
+                </div>
+              </div>
+            </>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {products.map((product) => {
-                const stockInfo = getStockStatus(product.currentStock, product.minStock);
-                return (
-                  <Card key={product.id} className="overflow-hidden">
-                    {product.imageUrl && (
-                      <div 
-                        className="w-full h-48 bg-muted flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
-                        onClick={() => setSelectedImage({url: product.imageUrl, name: product.name})}
-                      >
-                        <img 
-                          src={product.imageUrl} 
-                          alt={product.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    )}
-                    <CardHeader>
-                      <div className="flex justify-between items-start">
-                        <div className="flex-1">
-                          <CardTitle className="text-lg">{product.name}</CardTitle>
-                          <CardDescription>SKU: {product.sku}</CardDescription>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {products.map((product) => {
+                  const stockInfo = getStockStatus(product.currentStock, product.minStock);
+                  return (
+                    <Card key={product.id} className="overflow-hidden">
+                      {product.imageUrl && (
+                        <div 
+                          className="w-full h-48 bg-muted flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+                          onClick={() => setSelectedImage({url: product.imageUrl, name: product.name})}
+                        >
+                          <img 
+                            src={product.imageUrl} 
+                            alt={product.name}
+                            className="w-full h-full object-cover"
+                          />
                         </div>
-                        <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="space-y-2">
-                        {product.woodEssence && (
-                          <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Essência:</span>
-                            <span className="font-medium">{product.woodEssence}</span>
+                      )}
+                      <CardHeader>
+                        <div className="flex justify-between items-start">
+                          <div className="flex-1">
+                            <CardTitle className="text-lg">{product.name}</CardTitle>
+                            <CardDescription>SKU: {product.sku}</CardDescription>
                           </div>
-                        )}
-                        {product.woodType && (
+                          <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        <div className="space-y-2">
+                          {product.woodEssence && (
+                            <div className="flex justify-between text-sm">
+                              <span className="text-muted-foreground">Essência:</span>
+                              <span className="font-medium">{product.woodEssence}</span>
+                            </div>
+                          )}
+                          {product.woodType && (
+                            <div className="flex justify-between text-sm">
+                              <span className="text-muted-foreground">Tipo:</span>
+                              <span className="font-medium">{product.woodType}</span>
+                            </div>
+                          )}
+                          {product.woodCaliber && (
+                            <div className="flex justify-between text-sm">
+                              <span className="text-muted-foreground">Bitola:</span>
+                              <span className="font-medium">{product.woodCaliber}</span>
+                            </div>
+                          )}
                           <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Tipo:</span>
-                            <span className="font-medium">{product.woodType}</span>
+                            <span className="text-muted-foreground">Estoque Atual:</span>
+                            <span className="font-medium">{product.currentStock}</span>
                           </div>
-                        )}
-                        {product.woodCaliber && (
                           <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Bitola:</span>
-                            <span className="font-medium">{product.woodCaliber}</span>
+                            <span className="text-muted-foreground">Estoque Mínimo:</span>
+                            <span className="font-medium">{product.minStock}</span>
                           </div>
-                        )}
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Estoque Atual:</span>
-                          <span className="font-medium">{product.currentStock}</span>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Preço Custo:</span>
+                            <span className="font-medium">{formatCurrency(product.costPrice)}</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Preço Venda:</span>
+                            <span className="font-medium">{formatCurrency(product.sellPrice)}</span>
+                          </div>
                         </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Estoque Mínimo:</span>
-                          <span className="font-medium">{product.minStock}</span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Preço Custo:</span>
-                          <span className="font-medium">{formatCurrency(product.costPrice)}</span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Preço Venda:</span>
-                          <span className="font-medium">{formatCurrency(product.sellPrice)}</span>
-                        </div>
-                      </div>
-                      <Button 
-                        variant="outline" 
-                        className="w-full mt-2"
-                        onClick={() => setEditingProduct(product)}
-                      >
-                        <Pencil className="h-4 w-4 mr-2" />
-                        Editar Produto
-                      </Button>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+                        <Button 
+                          variant="outline" 
+                          className="w-full mt-2"
+                          onClick={() => setEditingProduct(product)}
+                        >
+                          <Pencil className="h-4 w-4 mr-2" />
+                          Editar Produto
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+
+              {/* Paginação para grade */}
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Mostrando {products.length} de {totalProducts} produtos
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 1}
+                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                  >
+                    Anterior
+                  </Button>
+                  <div className="flex items-center gap-2 px-4">
+                    <span className="text-sm">
+                      Página {page} de {totalPages}
+                    </span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  >
+                    Próxima
+                  </Button>
+                </div>
+              </div>
+            </>
           )}
         </TabsContent>
+
 
         <TabsContent value="movimentacoes" className="space-y-4">
           {!isScannerOpen && !scannedQRCode && (
