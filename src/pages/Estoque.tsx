@@ -166,10 +166,12 @@ const Estoque = () => {
 
     // Calcular volumes para produtos com estoque
     products.forEach(product => {
-      if (!product.woodEssence) return;
+      // Ignorar produtos sem essência ou com estoque zero
+      if (!product.woodEssence || product.currentStock <= 0) return;
       
       // Normalizar para maiúsculas para evitar duplicatas
-      const essence = product.woodEssence.toUpperCase();
+      const essence = product.woodEssence.toUpperCase().trim();
+      if (!essence) return;
       
       // Se a essência não estiver na lista padrão, adicionar dinamicamente
       if (!groupedByEssence[essence]) {
@@ -180,19 +182,29 @@ const Estoque = () => {
         };
       }
       
-      // Calcular volume: extrair largura e altura da bitola (ex: "5x10" = 5cm x 10cm)
+      const quantity = product.currentStock || 0;
+      
+      // Para produtos vendidos por m² (Deck, Forro) - já são metros quadrados
+      if (product.unit_of_measure === 'm2') {
+        // Converter m² para m³ assumindo espessura padrão de 2.5cm (0.025m)
+        const volume = quantity * 0.025;
+        groupedByEssence[essence].totalCubicMeters += volume;
+        groupedByEssence[essence].totalPieces += Math.floor(quantity);
+        console.log(`[${essence}] m² produto: ${product.name}, qty: ${quantity} m², volume: ${volume.toFixed(3)} m³`);
+        return;
+      }
+      
+      // Para produtos tradicionais com bitola e comprimento
       const caliberParts = product.woodCaliber?.split('x') || [];
       if (caliberParts.length >= 2 && product.wood_length) {
         const width = parseFloat(caliberParts[0]) / 100; // converter cm para metros
         const height = parseFloat(caliberParts[1]) / 100;
         const length = parseFloat(product.wood_length || 0);
-        const quantity = product.currentStock || 0;
         
-        if (quantity > 0) {
-          const volume = width * height * length * quantity;
-          groupedByEssence[essence].totalCubicMeters += volume;
-          groupedByEssence[essence].totalPieces += quantity;
-        }
+        const volume = width * height * length * quantity;
+        groupedByEssence[essence].totalCubicMeters += volume;
+        groupedByEssence[essence].totalPieces += quantity;
+        console.log(`[${essence}] produto: ${product.name}, ${width}x${height}x${length}m, qty: ${quantity}, volume: ${volume.toFixed(3)} m³`);
       }
     });
     
