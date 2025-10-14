@@ -155,8 +155,8 @@ export function WoodQuotationModule() {
       }));
 
       const { error: itemsError } = await supabase
-        .from("quote_items")
-        .insert(quoteItems);
+        .from("quote_items" as any)
+        .insert(quoteItems as any);
 
       if (itemsError) throw itemsError;
       return quote;

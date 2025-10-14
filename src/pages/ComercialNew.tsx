@@ -16,6 +16,9 @@ import LiveChatInterface from '@/components/comercial/LiveChatInterface';
 import CRMKanban from '@/components/comercial/CRMKanban';
 import CommercialIndicators from '@/components/comercial/CommercialIndicators';
 import QuotationModule from '@/components/comercial/QuotationModule';
+import { WoodQuotationModule } from '@/components/comercial/WoodQuotationModule';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import BulkSendInterface from '@/components/comercial/BulkSendInterface';
 import CustomerManager from '@/components/comercial/CustomerManager';
 import { CompanyProvider } from '@/contexts/CompanyContext';
@@ -23,6 +26,26 @@ import { CompanyProvider } from '@/contexts/CompanyContext';
 const ComercialNew: React.FC = () => {
   const [activeTab, setActiveTab] = useState('indicators');
   const navigate = useNavigate();
+  
+  const { data: companyData } = useQuery({
+    queryKey: ['userCompanyType'],
+    queryFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('user_id', user.user?.id)
+        .single();
+
+      const { data: company } = await supabase
+        .from('companies')
+        .select('code')
+        .eq('id', profile?.company_id)
+        .single();
+
+      return company?.code === 'MADEREIRA' ? 'madeiras' : 'moveis';
+    },
+  });
 
   return (
     <CompanyProvider>
@@ -85,7 +108,7 @@ const ComercialNew: React.FC = () => {
             </TabsContent>
 
             <TabsContent value="quotations" className="h-full m-0">
-              <QuotationModule />
+              {companyData === "madeiras" ? <WoodQuotationModule /> : <QuotationModule />}
             </TabsContent>
 
             <TabsContent value="bulk-send" className="h-full m-0">

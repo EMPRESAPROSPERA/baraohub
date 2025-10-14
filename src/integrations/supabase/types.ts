@@ -2679,17 +2679,65 @@ export type Database = {
           },
         ]
       }
+      quote_items: {
+        Row: {
+          created_at: string
+          id: string
+          product_code: string | null
+          product_name: string
+          quantity: number
+          quote_id: string
+          total_price: number
+          unit_price: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          product_code?: string | null
+          product_name: string
+          quantity?: number
+          quote_id: string
+          total_price?: number
+          unit_price?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          product_code?: string | null
+          product_name?: string
+          quantity?: number
+          quote_id?: string
+          total_price?: number
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_items_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quotes: {
         Row: {
           company_id: string
           created_at: string
           customer_id: string
+          customer_name: string | null
+          customer_phone: string | null
           financial_entry_id: string | null
           id: string
+          notes: string | null
           payment_terms: string | null
           pdf_url: string | null
           status: string
           total: number
+          total_value: number | null
           updated_at: string
           valid_until: string | null
         }
@@ -2697,12 +2745,16 @@ export type Database = {
           company_id: string
           created_at?: string
           customer_id: string
+          customer_name?: string | null
+          customer_phone?: string | null
           financial_entry_id?: string | null
           id?: string
+          notes?: string | null
           payment_terms?: string | null
           pdf_url?: string | null
           status?: string
           total?: number
+          total_value?: number | null
           updated_at?: string
           valid_until?: string | null
         }
@@ -2710,12 +2762,16 @@ export type Database = {
           company_id?: string
           created_at?: string
           customer_id?: string
+          customer_name?: string | null
+          customer_phone?: string | null
           financial_entry_id?: string | null
           id?: string
+          notes?: string | null
           payment_terms?: string | null
           pdf_url?: string | null
           status?: string
           total?: number
+          total_value?: number | null
           updated_at?: string
           valid_until?: string | null
         }
