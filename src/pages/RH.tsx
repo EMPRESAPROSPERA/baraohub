@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { UserCheck, Plus, Clock, Users, CheckCircle, AlertCircle, ArrowLeft, Edit, Archive, Trash2 } from "lucide-react";
+import { UserCheck, Plus, Clock, Users, CheckCircle, AlertCircle, ArrowLeft, Edit, Archive, Trash2, Building2 } from "lucide-react";
 import { TalentPool } from "@/components/hr/TalentPool";
 import { InterviewManager } from "@/components/hr/InterviewManager";
 import { SelectionProcess } from "@/components/hr/SelectionProcess";
@@ -349,6 +349,28 @@ const RH = () => {
             </div>
             <h1 className="text-3xl font-bold">Recursos Humanos</h1>
           </div>
+          
+          {/* Company Selector for Admins */}
+          {companyScope.isAdmin && companyScope.companies.length > 0 && (
+            <div className="flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-muted-foreground" />
+              <Select 
+                value={companyScope.data.companyId || ""} 
+                onValueChange={(value) => companyScope.setCompanyId(value)}
+              >
+                <SelectTrigger className="w-[280px]">
+                  <SelectValue placeholder="Selecione a empresa" />
+                </SelectTrigger>
+                <SelectContent>
+                  {companyScope.companies.map((company) => (
+                    <SelectItem key={company.id} value={company.id}>
+                      {company.name} {company.code ? `(${company.code})` : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
         <p className="text-muted-foreground">
           Gerencie funcionários, controle de ponto e folha de pagamento
