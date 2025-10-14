@@ -39,7 +39,30 @@ const Estoque = () => {
 
   const effectiveCompanyId = selectedCompany || companyData.companyId;
 
-  // Buscar produtos com paginação e filtros
+  // Buscar KPIs totais (sem paginação) - para os cards de resumo
+  const { data: kpisData } = useQuery({
+    queryKey: ['products-kpis', effectiveCompanyId],
+    queryFn: async () => {
+      if (!effectiveCompanyId) return { totalCost: 0, totalSell: 0, critical: 0, total: 0 };
+
+      const { data, error } = await supabase
+        .from('products')
+        .select('cost, price, stock_quantity, min_stock_quantity')
+        .eq('company_id', effectiveCompanyId);
+
+      if (error) throw error;
+
+      const totalCost = (data || []).reduce((sum, p) => sum + ((p.cost || 0) * (p.stock_quantity || 0)), 0);
+      const totalSell = (data || []).reduce((sum, p) => sum + ((p.price || 0) * (p.stock_quantity || 0)), 0);
+      const critical = (data || []).filter(p => (p.stock_quantity || 0) <= (p.min_stock_quantity || 0)).length;
+      const total = (data || []).length;
+
+      return { totalCost, totalSell, critical, total };
+    },
+    enabled: !!effectiveCompanyId
+  });
+
+  // Buscar produtos com paginação e filtros - para a tabela
   const { data: productsResult = { items: [], count: 0 }, isLoading } = useQuery({
     queryKey: ['products', effectiveCompanyId, page, pageSize, search, essence, typeFilter, caliber],
     queryFn: async () => {
@@ -109,9 +132,10 @@ const Estoque = () => {
     }).format(value);
   };
 
+  // Usar dados dos KPIs totais (todos os produtos, não apenas da página)
   const criticalProducts = products.filter(p => p.currentStock <= p.minStock);
-  const totalCostValue = products.reduce((sum, p) => sum + (p.costPrice * p.currentStock), 0);
-  const totalSellValue = products.reduce((sum, p) => sum + (p.sellPrice * p.currentStock), 0);
+  const totalCostValue = kpisData?.totalCost || 0;
+  const totalSellValue = kpisData?.totalSell || 0;
 
   const handleScanSuccess = (qrCode: string) => {
     setScannedQRCode(qrCode);
@@ -185,10 +209,10 @@ const Estoque = () => {
             <CardTitle className="text-sm font-medium">Total Produtos</CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-            <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : totalProducts}</div>
+          <CardContent>
+            <div className="text-2xl font-bold">{kpisData?.total || 0}</div>
             <p className="text-xs text-muted-foreground">
-              {isLoading ? 'Carregando...' : `Exibindo ${products.length} de ${totalProducts}`}
+              Produtos cadastrados
             </p>
           </CardContent>
         </Card>
@@ -225,7 +249,7 @@ const Estoque = () => {
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{criticalProducts.length}</div>
+            <div className="text-2xl font-bold text-red-600">{kpisData?.critical || 0}</div>
             <p className="text-xs text-muted-foreground">
               Produtos abaixo do mínimo
             </p>
