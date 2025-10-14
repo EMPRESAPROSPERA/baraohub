@@ -2556,6 +2556,7 @@ export type Database = {
           updated_at: string
           wood_caliber: string | null
           wood_essence: string | null
+          wood_length: number | null
           wood_type: string | null
         }
         Insert: {
@@ -2580,6 +2581,7 @@ export type Database = {
           updated_at?: string
           wood_caliber?: string | null
           wood_essence?: string | null
+          wood_length?: number | null
           wood_type?: string | null
         }
         Update: {
@@ -2604,6 +2606,7 @@ export type Database = {
           updated_at?: string
           wood_caliber?: string | null
           wood_essence?: string | null
+          wood_length?: number | null
           wood_type?: string | null
         }
         Relationships: [

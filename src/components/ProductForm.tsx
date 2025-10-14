@@ -40,7 +40,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     qr_code: "",
     woodEssence: "",
     woodType: "",
-    woodCaliber: ""
+    woodCaliber: "",
+    wood_length: ""
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -68,7 +69,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         qr_code: qrCode,
         woodEssence: editingProduct.woodEssence || "",
         woodType: editingProduct.woodType || "",
-        woodCaliber: editingProduct.woodCaliber || ""
+        woodCaliber: editingProduct.woodCaliber || "",
+        wood_length: editingProduct.wood_length?.toString() || ""
       });
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
@@ -180,6 +182,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           wood_essence: productData.woodEssence || null,
           wood_type: productData.woodType || null,
           wood_caliber: productData.woodCaliber || null,
+          wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
           qr_code: productData.qr_code,
           qr_code_generated_at: editingProduct.qr_code ? undefined : new Date().toISOString(),
         })
@@ -213,7 +216,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         qr_code: "",
         woodEssence: "",
         woodType: "",
-        woodCaliber: ""
+        woodCaliber: "",
+        wood_length: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -276,6 +280,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           wood_essence: productData.woodEssence || null,
           wood_type: productData.woodType || null,
           wood_caliber: productData.woodCaliber || null,
+          wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
         }])
         .select()
         .single();
@@ -324,7 +329,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         qr_code: "",
         woodEssence: "",
         woodType: "",
-        woodCaliber: ""
+        woodCaliber: "",
+        wood_length: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -662,6 +668,19 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     <option value="8.5" />
                     <option value="9.0" />
                   </datalist>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="wood_length">Comprimento (metros)</Label>
+                  <Input
+                    id="wood_length"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    value={formData.wood_length}
+                    onChange={(e) => handleInputChange("wood_length", e.target.value)}
+                    placeholder="Ex: 2.5, 3.0, 5.0"
+                  />
                 </div>
               </div>
             </>
