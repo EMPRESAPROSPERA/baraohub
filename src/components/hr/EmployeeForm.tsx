@@ -25,11 +25,12 @@ interface EmployeeFormData {
 
 interface EmployeeFormProps {
   employee?: any;
+  currentCompanyId: string;
   onSuccess: () => void;
   onCancel: () => void;
 }
 
-export const EmployeeForm = ({ employee, onSuccess, onCancel }: EmployeeFormProps) => {
+export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }: EmployeeFormProps) => {
   const { register, handleSubmit, setValue } = useForm<EmployeeFormData>({
     defaultValues: employee || {}
   });
@@ -38,17 +39,6 @@ export const EmployeeForm = ({ employee, onSuccess, onCancel }: EmployeeFormProp
 
   const saveEmployeeMutation = useMutation({
     mutationFn: async (data: EmployeeFormData) => {
-      const { data: user } = await supabase.auth.getUser();
-      if (!user.user) throw new Error('Usuário não autenticado');
-      
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user.user.id)
-        .single();
-
-      if (!profile?.company_id) throw new Error('Perfil não encontrado');
-
       if (employee) {
         // Update existing employee
         const { error } = await supabase
@@ -79,7 +69,7 @@ export const EmployeeForm = ({ employee, onSuccess, onCancel }: EmployeeFormProp
         const employeeData: any = {
           email: data.email,
           name: data.name,
-          company_id: profile.company_id,
+          company_id: currentCompanyId,
           role: data.role,
           status: 'approved'
         };

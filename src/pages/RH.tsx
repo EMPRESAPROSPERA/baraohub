@@ -21,6 +21,7 @@ import { HRReports } from "@/components/hr/HRReports";
 import { InterviewPipeline } from "@/components/hr/InterviewPipeline";
 import { EmployeeForm } from "@/components/hr/EmployeeForm";
 import { EmployeeDetails } from "@/components/hr/EmployeeDetails";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 interface TimeTrackingForm {
   user_id: string;
@@ -62,6 +63,9 @@ const RH = () => {
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [viewMode, setViewMode] = useState<'list' | 'form' | 'details'>('list');
   const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
+  
+  // Get effective company ID for proper scoping
+  const companyScope = useCompanyScope();
 
   // Watch form values for calculations
   const checkInTime = watch("check_in_time");
@@ -69,18 +73,22 @@ const RH = () => {
   const breakStartTime = watch("break_start_time");
   const breakEndTime = watch("break_end_time");
 
-  // Fetch profiles (employees)
+  // Fetch profiles (employees) filtered by company
   const { data: employees } = useQuery({
-    queryKey: ['employees'],
+    queryKey: ['employees', companyScope.data.companyId],
     queryFn: async () => {
+      if (!companyScope.data.companyId) return [];
+      
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
+        .eq('company_id', companyScope.data.companyId)
         .neq('role', 'admin_grupo');
 
       if (error) throw error;
       return data;
-    }
+    },
+    enabled: !!companyScope.data.companyId
   });
 
   // Archive/Unarchive employee mutation
@@ -646,9 +654,10 @@ const RH = () => {
             </div>
           )}
 
-          {viewMode === 'form' && (
+          {viewMode === 'form' && companyScope.data.companyId && (
             <EmployeeForm
               employee={selectedEmployee}
+              currentCompanyId={companyScope.data.companyId}
               onSuccess={() => {
                 setViewMode('list');
                 setSelectedEmployee(null);
