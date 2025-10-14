@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { WOOD_ESSENCES } from "@/lib/constants/wood";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { StockImportExport } from "@/components/estoque/StockImportExport";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
+import { useDebounce } from "@/hooks/useDebounce";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -55,12 +56,16 @@ const Estoque = () => {
   const [page, setPage] = useState(1);
   const pageSize = 50;
 
+  // OTIMIZAÇÃO: Debounce nos filtros de busca para evitar queries excessivas
+  const debouncedSearch = useDebounce(search, 300);
+  const debouncedCaliber = useDebounce(caliber, 300);
+
   // SEMPRE usar companyId do hook ao invés de selectedCompany local
   const effectiveCompanyId = companyData.companyId;
 
-  // Buscar produtos com paginação e filtros
+  // OTIMIZAÇÃO: Usar valores debounced para evitar queries enquanto usuário digita
   const { data: productsResult = { items: [], count: 0 }, isLoading } = useQuery({
-    queryKey: ['products', effectiveCompanyId, page, pageSize, search, essence, typeFilter, caliber],
+    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, typeFilter, debouncedCaliber],
     queryFn: async () => {
       if (!effectiveCompanyId) return { items: [], count: 0 };
 
@@ -72,13 +77,13 @@ const Estoque = () => {
         `, { count: 'exact' })
         .eq('company_id', effectiveCompanyId);
 
-      if (search) {
-        const term = search.replace(/'/g, "''");
+      if (debouncedSearch) {
+        const term = debouncedSearch.replace(/'/g, "''");
         query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%`);
       }
       if (essence) query = query.ilike('wood_essence', `%${essence}%`);
       if (typeFilter) query = query.ilike('wood_type', `%${typeFilter}%`);
-      if (caliber) query = query.ilike('wood_caliber', `%${caliber}%`);
+      if (debouncedCaliber) query = query.ilike('wood_caliber', `%${debouncedCaliber}%`);
 
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
@@ -112,7 +117,10 @@ const Estoque = () => {
 
       return { items, count: count || 0 };
     },
-    enabled: !!effectiveCompanyId
+    enabled: !!effectiveCompanyId,
+    staleTime: 2 * 60 * 1000, // 2 minutos - produtos mudam moderadamente
+    gcTime: 5 * 60 * 1000, // 5 minutos
+    refetchOnWindowFocus: false,
   });
   const products = productsResult.items as any[];
   const totalProducts = productsResult.count as number;
