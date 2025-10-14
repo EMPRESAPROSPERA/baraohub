@@ -124,35 +124,48 @@ const Estoque = () => {
   }
 
   const calculateCubicMetersByEssence = (products: any[]): CubicMeterData[] => {
-    const groupedByEssence = products.reduce((acc, product) => {
-      if (!product.woodEssence) return acc;
+    // Primeiro, coletar TODAS as essências únicas (mesmo sem estoque)
+    const allEssences = new Set<string>();
+    products.forEach(product => {
+      if (product.woodEssence) {
+        allEssences.add(product.woodEssence);
+      }
+    });
+
+    // Criar objeto com todas as essências
+    const groupedByEssence: Record<string, CubicMeterData> = {};
+    allEssences.forEach(essence => {
+      groupedByEssence[essence] = {
+        essence,
+        totalCubicMeters: 0,
+        totalPieces: 0
+      };
+    });
+
+    // Calcular volumes para produtos com estoque
+    products.forEach(product => {
+      if (!product.woodEssence) return;
       
       const essence = product.woodEssence;
-      if (!acc[essence]) {
-        acc[essence] = {
-          essence,
-          totalCubicMeters: 0,
-          totalPieces: 0
-        };
-      }
       
       // Calcular volume: extrair largura e altura da bitola (ex: "5x10" = 5cm x 10cm)
       const caliberParts = product.woodCaliber?.split('x') || [];
-      if (caliberParts.length === 2 && product.wood_length) {
+      if (caliberParts.length >= 2 && product.wood_length) {
         const width = parseFloat(caliberParts[0]) / 100; // converter cm para metros
         const height = parseFloat(caliberParts[1]) / 100;
         const length = parseFloat(product.wood_length || 0);
         const quantity = product.currentStock || 0;
         
-        const volume = width * height * length * quantity;
-        acc[essence].totalCubicMeters += volume;
-        acc[essence].totalPieces += quantity;
+        if (quantity > 0) {
+          const volume = width * height * length * quantity;
+          groupedByEssence[essence].totalCubicMeters += volume;
+          groupedByEssence[essence].totalPieces += quantity;
+        }
       }
-      
-      return acc;
-    }, {} as Record<string, CubicMeterData>);
+    });
     
-    return Object.values(groupedByEssence);
+    // Retornar todas as essências ordenadas alfabeticamente
+    return Object.values(groupedByEssence).sort((a, b) => a.essence.localeCompare(b.essence));
   };
 
   const cubicMeterData = calculateCubicMetersByEssence(products);
@@ -324,25 +337,24 @@ const Estoque = () => {
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <div className="space-y-2">
-                    {cubicMeterData.length === 0 ? (
-                      <p className="text-center text-muted-foreground py-4">
-                        Nenhuma essência com estoque disponível
-                      </p>
-                    ) : (
-                      cubicMeterData.map((item) => (
-                        <div key={item.essence} className="flex justify-between items-center border-b pb-2 last:border-0">
-                          <div>
-                            <p className="font-medium">{item.essence}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {item.totalPieces} peças
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-lg font-bold">{item.totalCubicMeters.toFixed(3)} m³</p>
-                          </div>
+                    {cubicMeterData.map((item) => (
+                      <div key={item.essence} className="flex justify-between items-center border-b pb-2 last:border-0">
+                        <div>
+                          <p className="font-medium">{item.essence}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {item.totalPieces} peças
+                          </p>
                         </div>
-                      ))
-                    )}
+                        <div className="text-right">
+                          <p className={`text-lg font-bold ${item.totalCubicMeters === 0 ? 'text-muted-foreground' : ''}`}>
+                            {item.totalCubicMeters.toFixed(3)} m³
+                          </p>
+                          {item.totalCubicMeters === 0 && (
+                            <p className="text-xs text-orange-600">Sem estoque</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </CollapsibleContent>
               </Collapsible>
