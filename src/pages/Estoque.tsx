@@ -140,7 +140,8 @@ const Estoque = () => {
     products.forEach(product => {
       if (!product.woodEssence) return;
       
-      const essence = product.woodEssence;
+      // Normalizar para maiúsculas para evitar duplicatas
+      const essence = product.woodEssence.toUpperCase();
       
       // Se a essência não estiver na lista padrão, adicionar dinamicamente
       if (!groupedByEssence[essence]) {

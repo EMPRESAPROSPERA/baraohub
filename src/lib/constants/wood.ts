@@ -1,14 +1,14 @@
 // Constantes centralizadas para produtos de madeira
 
 export const WOOD_ESSENCES = [
-  "Cambará",
-  "Garapeira", 
-  "Cedrinho",
-  "Pinus",
-  "Eucalipto",
-  "Peroba",
-  "Cambara Rosa",
-  "Cumaru"
+  "CAMBARA",
+  "CAMBARA ROSA",
+  "CEDRINHO",
+  "CUMARU",
+  "EUCALIPTO",
+  "GARAPEIRA",
+  "PEROBA",
+  "PINUS"
 ] as const;
 
 export const WOOD_TYPES = [
