@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -28,28 +28,14 @@ const ComercialNew: React.FC = () => {
   const [activeTab, setActiveTab] = useState('indicators');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: companyScopeData, isLoading: companyScopeLoading } = useCompanyScope();
-  const [companyCode, setCompanyCode] = useState<string | null>(null);
-
-  // Buscar código da empresa e aplicar tema
-  useEffect(() => {
-    const fetchCompanyCode = async () => {
-      if (!companyScopeData.companyId) return;
-
-      const { data: company } = await supabase
-        .from('companies')
-        .select('code')
-        .eq('id', companyScopeData.companyId)
-        .single();
-
-      if (company?.code) {
-        setCompanyCode(company.code);
-        document.documentElement.setAttribute('data-company', company.code);
-      }
-    };
-
-    fetchCompanyCode();
-  }, [companyScopeData.companyId]);
+  const { data: companyScopeData, isLoading: companyScopeLoading, companies } = useCompanyScope();
+  
+  // Obter código da empresa a partir do companyId
+  const companyCode = useMemo(() => {
+    if (!companyScopeData.companyId) return null;
+    const company = companies.find(c => c.id === companyScopeData.companyId);
+    return company?.code || null;
+  }, [companyScopeData.companyId, companies]);
 
   // Invalidar cache quando trocar empresa
   useEffect(() => {
