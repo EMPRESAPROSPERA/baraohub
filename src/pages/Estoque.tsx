@@ -104,6 +104,7 @@ const Estoque = () => {
         isActive: p.is_active,
         createdAt: p.created_at,
         imageUrl: p.image_url,
+        qr_code: p.qr_code || '',
         companyName: p.companies?.name || '',
         companyCode: p.companies?.code || '',
         woodEssence: p.wood_essence || '',
