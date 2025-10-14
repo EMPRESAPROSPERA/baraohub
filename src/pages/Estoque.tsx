@@ -39,28 +39,6 @@ const Estoque = () => {
 
   const effectiveCompanyId = selectedCompany || companyData.companyId;
 
-  // Buscar KPIs totais (sem paginação)
-  const { data: kpisData } = useQuery({
-    queryKey: ['products-kpis', effectiveCompanyId],
-    queryFn: async () => {
-      if (!effectiveCompanyId) return { totalProducts: 0, totalValue: 0, criticalCount: 0 };
-
-      const { data, error } = await supabase
-        .from('products')
-        .select('stock_quantity, cost, min_stock_quantity')
-        .eq('company_id', effectiveCompanyId);
-
-      if (error) throw error;
-
-      const totalProducts = data.length;
-      const totalValue = data.reduce((sum, p) => sum + ((p.cost || 0) * (p.stock_quantity || 0)), 0);
-      const criticalCount = data.filter(p => (p.stock_quantity || 0) <= (p.min_stock_quantity || 0)).length;
-
-      return { totalProducts, totalValue, criticalCount };
-    },
-    enabled: !!effectiveCompanyId
-  });
-
   // Buscar produtos com paginação e filtros
   const { data: productsResult = { items: [], count: 0 }, isLoading } = useQuery({
     queryKey: ['products', effectiveCompanyId, page, pageSize, search, essence, typeFilter, caliber],
@@ -79,8 +57,8 @@ const Estoque = () => {
         const term = search.replace(/'/g, "''");
         query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%`);
       }
-      if (essence && essence !== 'all') query = query.ilike('wood_essence', `%${essence}%`);
-      if (typeFilter && typeFilter !== 'all') query = query.ilike('wood_type', `%${typeFilter}%`);
+      if (essence) query = query.ilike('wood_essence', `%${essence}%`);
+      if (typeFilter) query = query.ilike('wood_type', `%${typeFilter}%`);
       if (caliber) query = query.ilike('wood_caliber', `%${caliber}%`);
 
       const from = (page - 1) * pageSize;
@@ -130,6 +108,9 @@ const Estoque = () => {
       currency: 'BRL'
     }).format(value);
   };
+
+  const criticalProducts = products.filter(p => p.currentStock <= p.minStock);
+  const totalValue = products.reduce((sum, p) => sum + (p.costPrice * p.currentStock), 0);
 
   const handleScanSuccess = (qrCode: string) => {
     setScannedQRCode(qrCode);
@@ -204,9 +185,9 @@ const Estoque = () => {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
             <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : (kpisData?.totalProducts || 0)}</div>
+            <div className="text-2xl font-bold">{isLoading ? '...' : totalProducts}</div>
             <p className="text-xs text-muted-foreground">
-              {isLoading ? 'Carregando...' : `Exibindo ${products.length} de ${kpisData?.totalProducts || 0}`}
+              {isLoading ? 'Carregando...' : `Exibindo ${products.length} de ${totalProducts}`}
             </p>
           </CardContent>
         </Card>
@@ -217,7 +198,7 @@ const Estoque = () => {
             <TrendingDown className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(kpisData?.totalValue || 0)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(totalValue)}</div>
             <p className="text-xs text-muted-foreground">
               Custo total do estoque
             </p>
@@ -230,7 +211,7 @@ const Estoque = () => {
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{kpisData?.criticalCount || 0}</div>
+            <div className="text-2xl font-bold text-red-600">{criticalProducts.length}</div>
             <p className="text-xs text-muted-foreground">
               Produtos abaixo do mínimo
             </p>
