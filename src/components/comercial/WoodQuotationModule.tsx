@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 interface WoodItem {
   id?: string;
@@ -53,6 +54,9 @@ interface Customer {
 
 export function WoodQuotationModule() {
   const queryClient = useQueryClient();
+  const { data: companyData } = useCompanyScope();
+  const userCompany = companyData?.companyId;
+  
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
@@ -86,19 +90,6 @@ export function WoodQuotationModule() {
     total: 0,
   });
   const [viewingQuote, setViewingQuote] = useState<any>(null);
-
-  const { data: userCompany } = useQuery({
-    queryKey: ["userCompany"],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("company_id")
-        .eq("user_id", user?.id)
-        .single();
-      return profile?.company_id;
-    },
-  });
 
   const { data: customers = [] } = useQuery({
     queryKey: ["customers", userCompany],
