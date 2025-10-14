@@ -2,20 +2,23 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
+import { reportWebVitals, requestIdleCallback } from "./utils/performance";
 
-// Prefetch critical routes for better performance
-if ('requestIdleCallback' in window) {
-  requestIdleCallback(() => {
-    // Prefetch common routes
-    const criticalRoutes = ['/dashboard', '/comercial-new', '/financeiro'];
-    criticalRoutes.forEach(route => {
-      const link = document.createElement('link');
-      link.rel = 'prefetch';
-      link.href = route;
-      document.head.appendChild(link);
-    });
-  });
+// OTIMIZAÇÃO FASE 3: Monitorar Web Vitals em produção
+if (import.meta.env.PROD) {
+  reportWebVitals();
 }
+
+// OTIMIZAÇÃO FASE 3: Prefetch de rotas críticas
+requestIdleCallback(() => {
+  const criticalRoutes = ['/dashboard', '/comercial', '/estoque', '/financeiro'];
+  criticalRoutes.forEach(route => {
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = route;
+    document.head.appendChild(link);
+  });
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -10,47 +10,149 @@ export default defineConfig(({ mode }) => ({
     host: "::",
     port: 8080,
   },
+  // OTIMIZAÇÃO FASE 3: Build otimizado para produção
+  build: {
+    target: 'es2020',
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: mode === 'production', // Remove console.log em produção
+        drop_debugger: true,
+        pure_funcs: mode === 'production' ? ['console.log', 'console.info'] : [],
+      },
+    },
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Vendor chunks separados para melhor cache
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'query-vendor': ['@tanstack/react-query', '@tanstack/react-virtual'],
+          'ui-vendor': ['@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-select'],
+          'chart-vendor': ['recharts'],
+          'supabase-vendor': ['@supabase/supabase-js'],
+        },
+      },
+    },
+    // Otimizações de chunk
+    chunkSizeWarningLimit: 1000,
+    cssCodeSplit: true,
+    sourcemap: mode !== 'production',
+  },
+  // OTIMIZAÇÃO: Configuração de dependências
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-router-dom',
+      '@tanstack/react-query',
+      '@supabase/supabase-js',
+    ],
+    exclude: ['@tanstack/react-virtual'],
+  },
   plugins: [
     react(), 
     mode === "development" && componentTagger(),
+    // OTIMIZAÇÃO FASE 3: PWA melhorado com estratégias de cache agressivas
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'robots.txt'],
+      includeAssets: ['favicon.ico', 'robots.txt', '*.png', '*.svg'],
       manifest: {
-        name: 'Barão Hub',
+        name: 'Barão Hub - Sistema de Gestão',
         short_name: 'Barão Hub',
         description: 'Sistema de Gestão Empresarial do Grupo Barão',
         theme_color: '#2d9d5f',
         background_color: '#ffffff',
         display: 'standalone',
+        scope: '/',
+        start_url: '/',
         icons: [
           {
             src: '/placeholder.svg',
             sizes: '192x192',
-            type: 'image/svg+xml'
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
           },
           {
             src: '/placeholder.svg',
             sizes: '512x512',
-            type: 'image/svg+xml'
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
           }
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Cache de assets estáticos
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,ttf}'],
+        // Estratégias de cache otimizadas
         runtimeCaching: [
+          // API Supabase - Network First com fallback
           {
-            urlPattern: /^https:\/\/soaajmlthzewgdqlcwuj\.supabase\.co\/.*$/,
+            urlPattern: /^https:\/\/soaajmlthzewgdqlcwuj\.supabase\.co\/rest\/.*$/,
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'supabase-cache',
+              cacheName: 'supabase-api-cache',
               expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 60 // 1 hour
+                maxEntries: 200,
+                maxAgeSeconds: 5 * 60 // 5 minutos
+              },
+              networkTimeoutSeconds: 10,
+            }
+          },
+          // Storage Supabase - Cache First para imagens
+          {
+            urlPattern: /^https:\/\/soaajmlthzewgdqlcwuj\.supabase\.co\/storage\/.*$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'supabase-storage-cache',
+              expiration: {
+                maxEntries: 500,
+                maxAgeSeconds: 30 * 24 * 60 * 60 // 30 dias
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          },
+          // Edge Functions - Network First
+          {
+            urlPattern: /^https:\/\/soaajmlthzewgdqlcwuj\.functions\.supabase\.co\/.*$/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'edge-functions-cache',
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 2 * 60 // 2 minutos
+              }
+            }
+          },
+          // Google Fonts - Cache First
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-cache',
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 365 * 24 * 60 * 60 // 1 ano
+              }
+            }
+          },
+          // Imagens externas - Cache First
+          {
+            urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'images-cache',
+              expiration: {
+                maxEntries: 300,
+                maxAgeSeconds: 30 * 24 * 60 * 60 // 30 dias
               }
             }
           }
-        ]
+        ],
+        // Pré-cache de rotas críticas
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api/, /^\/auth/],
       }
     })
   ].filter(Boolean),
