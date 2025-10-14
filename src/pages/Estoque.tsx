@@ -9,6 +9,7 @@ import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanL
 import ProductForm from "@/components/ProductForm";
 import QRCodeScanner from "@/components/estoque/QRCodeScanner";
 import StockDeductionForm from "@/components/estoque/StockDeductionForm";
+import { StockImportExport } from "@/components/estoque/StockImportExport";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
@@ -210,6 +211,15 @@ const Estoque = () => {
         </TabsList>
 
         <TabsContent value="produtos" className="space-y-4">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-semibold">Produtos Cadastrados</h2>
+            {effectiveCompanyId && (
+              <StockImportExport 
+                companyId={effectiveCompanyId} 
+                products={products}
+              />
+            )}
+          </div>
           {isLoading ? (
             <div className="text-center py-12">
               <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4 animate-pulse" />
