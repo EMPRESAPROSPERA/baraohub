@@ -118,6 +118,9 @@ const Estoque = () => {
   const totalProducts = productsResult.count as number;
   const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
 
+  // Mostrar painel de essências quando for a Madereira ou existir ao menos um produto com essência
+  const showEssenceDashboard = isMadereira || products.some(p => !!p.woodEssence);
+
   // Configurar realtime updates para a tabela products
   useEffect(() => {
     if (!effectiveCompanyId) return;
@@ -369,7 +372,7 @@ const Estoque = () => {
           </CardContent>
         </Card>
 
-        {isMadereira && (
+        {showEssenceDashboard && (
           <Card className="md:col-span-5">
             <CardHeader>
               <CardTitle className="text-sm font-medium flex items-center gap-2">
