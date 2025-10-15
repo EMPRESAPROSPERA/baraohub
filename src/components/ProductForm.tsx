@@ -672,17 +672,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="description">Descrição</Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => handleInputChange("description", e.target.value)}
-                  placeholder="Descrição do produto (opcional)"
-                  rows={3}
-                />
-              </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="dimensions">Dimensões *</Label>
@@ -817,23 +806,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                   </Select>
                 )}
               </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description">Descrição</Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => handleInputChange("description", e.target.value)}
-                  placeholder="Descrição do produto (opcional)"
-                  rows={3}
-                />
-              </div>
             </>
-          )}
-
-          {/* Furniture-specific fields for Móveis */}
-          {isMoveis && (
-            <></>
           )}
 
           {/* Wood-specific fields for Madereira */}
@@ -934,6 +907,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
             </>
           )}
 
+          {/* Campo de descrição - comum para todos */}
           <div className="space-y-2">
             <Label htmlFor="description">Descrição</Label>
             <Textarea
@@ -945,6 +919,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
             />
           </div>
 
+          {/* Foto do Produto - comum para todos */}
           <div className="space-y-2">
             <Label>Foto do Produto</Label>
             <div className="flex items-center gap-4">
