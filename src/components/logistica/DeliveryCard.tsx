@@ -47,8 +47,45 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
   const [deliveryAddress, setDeliveryAddress] = useState(delivery.delivery_address || "");
   const [customerPhone, setCustomerPhone] = useState(delivery.customer_phone || "");
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [signedByName, setSignedByName] = useState("");
   const [signature, setSignature] = useState("");
+
+  // Capturar foto da câmera
+  const handleTakePhoto = async () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.capture = 'environment';
+    
+    input.onchange = (e: Event) => {
+      const target = e.target as HTMLInputElement;
+      if (target.files && target.files[0]) {
+        const file = target.files[0];
+        setPhotoFiles(prev => [...prev, file]);
+        
+        // Criar URL para preview
+        const url = URL.createObjectURL(file);
+        setPhotoUrls(prev => [...prev, url]);
+        
+        toast({
+          title: "📸 Foto Capturada!",
+          description: `Total de ${photoFiles.length + 1} foto(s)`,
+        });
+      }
+    };
+    
+    input.click();
+  };
+
+  // Remover foto
+  const handleRemovePhoto = (index: number) => {
+    setPhotoFiles(prev => prev.filter((_, i) => i !== index));
+    setPhotoUrls(prev => {
+      URL.revokeObjectURL(prev[index]);
+      return prev.filter((_, i) => i !== index);
+    });
+  };
 
   // Atualizar entrega
   const updateDeliveryMutation = useMutation({
@@ -549,28 +586,83 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-6">
-            {/* Upload de Fotos */}
+            {/* Fotos do Produto Entregue */}
             <div>
-              <Label className="flex items-center gap-2 mb-2">
+              <Label className="flex items-center gap-2 mb-3">
                 <Camera className="w-4 h-4" />
                 Fotos do Produto Entregue *
               </Label>
-              <Input
-                type="file"
-                accept="image/*"
-                multiple
-                capture="environment"
-                onChange={(e) => {
-                  if (e.target.files) {
-                    setPhotoFiles(Array.from(e.target.files));
-                  }
-                }}
-              />
-              {photoFiles.length > 0 && (
-                <p className="text-sm text-muted-foreground mt-1">
-                  {photoFiles.length} foto(s) selecionada(s)
-                </p>
-              )}
+              
+              <div className="space-y-3">
+                {/* Preview das fotos */}
+                {photoUrls.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {photoUrls.map((url, index) => (
+                      <div key={index} className="relative group">
+                        <img 
+                          src={url} 
+                          alt={`Foto ${index + 1}`}
+                          className="w-full h-24 object-cover rounded-lg border-2 border-green-200"
+                        />
+                        <button
+                          onClick={() => handleRemovePhoto(index)}
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Botões de ação */}
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    onClick={handleTakePhoto}
+                    className="flex-1 bg-green-600 hover:bg-green-700"
+                  >
+                    <Camera className="w-4 h-4 mr-2" />
+                    Tirar Foto
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const input = document.createElement('input');
+                      input.type = 'file';
+                      input.accept = 'image/*';
+                      input.multiple = true;
+                      input.onchange = (e: Event) => {
+                        const target = e.target as HTMLInputElement;
+                        if (target.files) {
+                          const newFiles = Array.from(target.files);
+                          setPhotoFiles(prev => [...prev, ...newFiles]);
+                          
+                          newFiles.forEach(file => {
+                            const url = URL.createObjectURL(file);
+                            setPhotoUrls(prev => [...prev, url]);
+                          });
+                          
+                          toast({
+                            title: "📸 Fotos Adicionadas!",
+                            description: `Total de ${photoFiles.length + newFiles.length} foto(s)`,
+                          });
+                        }
+                      };
+                      input.click();
+                    }}
+                  >
+                    Galeria
+                  </Button>
+                </div>
+
+                {photoFiles.length > 0 && (
+                  <p className="text-sm text-green-700 font-medium">
+                    ✓ {photoFiles.length} foto(s) selecionada(s)
+                  </p>
+                )}
+              </div>
             </div>
 
             {/* Nome do Responsável */}
@@ -599,7 +691,16 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
             )}
 
             <div className="flex justify-end gap-2 pt-4 border-t">
-              <Button variant="outline" onClick={() => setShowFinalize(false)}>
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setShowFinalize(false);
+                  setPhotoFiles([]);
+                  setPhotoUrls([]);
+                  setSignature("");
+                  setSignedByName("");
+                }}
+              >
                 Cancelar
               </Button>
               <Button
@@ -613,7 +714,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
                 className="bg-green-600 hover:bg-green-700"
               >
                 <CheckCircle className="w-4 h-4 mr-2" />
-                Confirmar Entrega
+                {finalizeDeliveryMutation.isPending ? "Finalizando..." : "Confirmar Entrega"}
               </Button>
             </div>
           </div>
