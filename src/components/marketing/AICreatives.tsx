@@ -3,17 +3,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ImagePlus, Download, RefreshCw, Loader2, Edit } from "lucide-react";
+import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { CreativeEditor } from "./CreativeEditor";
 
 const AICreatives = () => {
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedCreatives, setGeneratedCreatives] = useState<any[]>([]);
   const [modificationRequests, setModificationRequests] = useState<{[key: string]: string}>({});
+  const [editingCreative, setEditingCreative] = useState<any>(null);
   const [formData, setFormData] = useState({
     creativeType: 'image',
     format: 'feed',
@@ -112,6 +114,13 @@ const AICreatives = () => {
       setIsGenerating(false);
     }
   }, [modificationRequests, generatedCreatives, toast]);
+
+  const handleSaveEditedCreative = useCallback((updatedImageUrl: string) => {
+    setGeneratedCreatives(prev => 
+      prev.map(c => c.id === editingCreative?.id ? { ...c, image_url: updatedImageUrl } : c)
+    );
+    setEditingCreative(null);
+  }, [editingCreative]);
 
   return (
     <div className="space-y-6">
@@ -224,6 +233,15 @@ const AICreatives = () => {
                   variant="outline" 
                   size="sm" 
                   className="flex-1"
+                  onClick={() => setEditingCreative(creative)}
+                >
+                  <Pencil className="h-4 w-4 mr-2" />
+                  Editar
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="flex-1"
                   onClick={() => handleDownload(creative.image_url)}
                 >
                   <Download className="h-4 w-4 mr-2" />
@@ -267,8 +285,17 @@ const AICreatives = () => {
               </div>
             </CardContent>
           </Card>
-        ))}
+          ))}
       </div>
+
+      {editingCreative && (
+        <CreativeEditor
+          isOpen={!!editingCreative}
+          onClose={() => setEditingCreative(null)}
+          creative={editingCreative}
+          onSave={handleSaveEditedCreative}
+        />
+      )}
     </div>
   );
 };
