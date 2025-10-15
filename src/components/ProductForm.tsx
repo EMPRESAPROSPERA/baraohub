@@ -202,13 +202,18 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           contribution_margin: productData.contributionMargin,
           profit_margin: productData.profitMargin,
           min_stock_quantity: productData.minStock,
-          stock_quantity: productData.currentStock, // Agora suporta decimal
+          stock_quantity: productData.currentStock,
           image_url: imageUrl,
           wood_essence: productData.woodEssence || null,
           wood_type: productData.woodType || null,
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
           unit_of_measure: productData.unit_of_measure,
+          furniture_type: productData.furniture_type || null,
+          dimensions: productData.dimensions || null,
+          finish: productData.finish || null,
+          doors: productData.doors ? parseInt(productData.doors) : null,
+          accessories: productData.accessories || null,
           qr_code: productData.qr_code,
           qr_code_generated_at: editingProduct.qr_code ? undefined : new Date().toISOString(),
         })
@@ -303,7 +308,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           contribution_margin: productData.contributionMargin,
           profit_margin: productData.profitMargin,
           min_stock_quantity: productData.minStock,
-          stock_quantity: productData.currentStock, // Agora suporta decimal
+          stock_quantity: productData.currentStock,
           image_url: imageUrl,
           qr_code: productData.qr_code,
           qr_code_generated_at: new Date().toISOString(),
@@ -314,6 +319,11 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
           unit_of_measure: productData.unit_of_measure,
+          furniture_type: productData.furniture_type || null,
+          dimensions: productData.dimensions || null,
+          finish: productData.finish || null,
+          doors: productData.doors ? parseInt(productData.doors) : null,
+          accessories: productData.accessories || null,
         }])
         .select()
         .single();
@@ -453,14 +463,19 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       sellPrice: parseFloat(formData.sellPrice) || 0,
       contributionMargin: parseFloat(formData.contributionMargin) || 0,
       profitMargin: parseFloat(formData.profitMargin) || 0,
-      minStock: parseFloat(formData.minStock) || 0, // Mudado para parseFloat
-      currentStock: parseFloat(formData.currentStock) || 0, // Mudado para parseFloat
+      minStock: parseFloat(formData.minStock) || 0,
+      currentStock: parseFloat(formData.currentStock) || 0,
       qr_code: formData.qr_code,
       woodEssence: formData.woodEssence,
       woodType: formData.woodType,
       woodCaliber: formData.woodCaliber,
       wood_length: formData.wood_length,
-      unit_of_measure: formData.unit_of_measure
+      unit_of_measure: formData.unit_of_measure,
+      furniture_type: formData.furniture_type,
+      dimensions: formData.dimensions,
+      finish: formData.finish,
+      doors: formData.doors,
+      accessories: formData.accessories
     };
 
     if (editingProduct) {
