@@ -156,6 +156,24 @@ const Financeiro = () => {
     refetchOnWindowFocus: true
   });
 
+  const { data: suppliers = [] } = useQuery({
+    queryKey: ['suppliers', effectiveCompanyId],
+    queryFn: async () => {
+      if (!effectiveCompanyId) return [];
+      const { data, error } = await supabase
+        .from('suppliers')
+        .select('*')
+        .eq('company_id', effectiveCompanyId)
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!effectiveCompanyId,
+    staleTime: 0,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true
+  });
+
   const { data: cashEntries = [] } = useQuery({
     queryKey: ['cash-entries', effectiveCompanyId],
     queryFn: async () => {
@@ -616,7 +634,7 @@ const Financeiro = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-4 gap-4">
                   <div>
                     <Label htmlFor="payment_method_id">Forma de Pagamento *</Label>
                     <Select onValueChange={(value) => setValue("payment_method_id", value)} value={watch("payment_method_id")}>
@@ -642,6 +660,25 @@ const Financeiro = () => {
                         {bankAccounts.map((account) => (
                           <SelectItem key={account.id} value={account.id}>
                             {account.bank_name} - {account.account_number}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="customer_supplier_id" className="flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5" />
+                      Fornecedor (Opcional)
+                    </Label>
+                    <Select onValueChange={(value) => setValue("customer_supplier_id", value)} value={watch("customer_supplier_id")}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-background z-50">
+                        <SelectItem value="">Nenhum</SelectItem>
+                        {suppliers.map((supplier) => (
+                          <SelectItem key={supplier.id} value={supplier.id}>
+                            {supplier.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
