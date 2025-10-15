@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -74,6 +74,16 @@ const Fornecedores = () => {
     staleTime: 5 * 60 * 1000, // 5 minutos
     refetchOnWindowFocus: false
   });
+  
+  // Debug log para verificar empresa ao abrir Fornecedores
+  useEffect(() => {
+    console.log('[Fornecedores] Estado da empresa:', { 
+      companyId: userCompany?.companyId, 
+      companyCode: userCompany?.companyCode,
+      isAdmin,
+      suppliersCount: suppliers?.length 
+    });
+  }, [userCompany?.companyId, userCompany?.companyCode, isAdmin, suppliers?.length]);
 
   // Fetch purchase orders - Otimizado com staleTime
   const { data: purchaseOrders, isLoading: loadingPurchases } = useQuery({

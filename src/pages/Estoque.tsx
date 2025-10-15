@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { WOOD_ESSENCES } from "@/lib/constants/wood";
+import { COMPANY_CODES } from "@/lib/constants/companies";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +33,17 @@ const Estoque = () => {
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
 
   // Usar companyCode diretamente do hook useCompanyScope
-  const isMadereira = companyData.companyCode === 'MADEREIRA';
+  const isMadereira = companyData.companyCode === COMPANY_CODES.MADEIRAS;
+  
+  // Debug log para verificar empresa
+  useEffect(() => {
+    console.log('[Estoque] Estado da empresa:', { 
+      companyId: companyData.companyId, 
+      companyCode: companyData.companyCode, 
+      isMadereira,
+      isAdmin 
+    });
+  }, [companyData.companyId, companyData.companyCode, isMadereira, isAdmin]);
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [search, setSearch] = useState('');

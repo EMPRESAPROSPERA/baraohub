@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { WOOD_ESSENCES, WOOD_TYPES, WOOD_CALIBERS } from "@/lib/constants/wood";
+import { COMPANY_CODES } from "@/lib/constants/companies";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,8 +26,15 @@ interface ProductFormProps {
 const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompanyId, currentCompanyCode }: ProductFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const isMadereira = currentCompanyCode === 'MADEREIRA';
-  const isMoveis = currentCompanyCode === 'MOVEIS';
+  const isMadereira = currentCompanyCode === COMPANY_CODES.MADEIRAS;
+  const isMoveis = currentCompanyCode === COMPANY_CODES.MOVEIS;
+  
+  // Debug log para verificar empresa
+  useEffect(() => {
+    if (isOpen) {
+      console.log('[ProductForm] Empresa:', { currentCompanyCode, isMadereira, isMoveis });
+    }
+  }, [isOpen, currentCompanyCode, isMadereira, isMoveis]);
   
   const [formData, setFormData] = useState({
     name: "",
