@@ -33,26 +33,33 @@ const Producao = () => {
   });
 
   // Buscar ordens de produção COM DADOS DO CLIENTE
-  const { data: productionOrders, isLoading } = useQuery({
+  const { data: productionOrders, isLoading, error } = useQuery({
     queryKey: ['production-orders', userCompany],
     queryFn: async () => {
+      console.log('🏭 Buscando ordens de produção para company:', userCompany);
+      
       const { data, error } = await supabase
         .from('production_orders')
         .select(`
           *,
-          quotes(
+          quotes (
             customer_id,
-            customers(*)
+            customers (*)
           ),
-          orders(
+          orders (
             customer_id,
-            customers(*)
+            customers (*)
           )
         `)
         .eq('company_id', userCompany)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Erro ao buscar ordens:', error);
+        throw error;
+      }
+      
+      console.log('✅ Ordens encontradas:', data);
       return data;
     },
     enabled: !!userCompany
@@ -265,6 +272,13 @@ const Producao = () => {
           <div className="grid gap-4">
             {isLoading ? (
               <div className="text-center py-8">Carregando ordens de produção...</div>
+            ) : error ? (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <AlertTriangle className="w-12 h-12 mx-auto text-destructive mb-4" />
+                  <p className="text-destructive">Erro ao carregar ordens: {error.message}</p>
+                </CardContent>
+              </Card>
             ) : filteredOrders?.length === 0 ? (
               <Card>
                 <CardContent className="text-center py-8">
