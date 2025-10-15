@@ -32,13 +32,23 @@ const Producao = () => {
     }
   });
 
-  // Buscar ordens de produção
+  // Buscar ordens de produção COM DADOS DO CLIENTE
   const { data: productionOrders, isLoading } = useQuery({
     queryKey: ['production-orders', userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('production_orders')
-        .select('*')
+        .select(`
+          *,
+          quotes(
+            customer_id,
+            customers(*)
+          ),
+          orders(
+            customer_id,
+            customers(*)
+          )
+        `)
         .eq('company_id', userCompany)
         .order('created_at', { ascending: false });
 
