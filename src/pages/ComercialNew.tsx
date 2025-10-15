@@ -46,7 +46,13 @@ const ComercialNew: React.FC = () => {
 
   // Invalidar cache quando trocar empresa
   useEffect(() => {
-    queryClient.invalidateQueries();
+    if (companyScopeData.companyId) {
+      // Invalidar apenas queries específicas do módulo comercial
+      queryClient.invalidateQueries({ queryKey: ['quotations', companyScopeData.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['quotes', companyScopeData.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['commercial_leads', companyScopeData.companyId] });
+    }
   }, [companyScopeData.companyId, queryClient]);
 
   if (companyScopeLoading || !companyCode) {

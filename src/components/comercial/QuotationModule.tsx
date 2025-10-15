@@ -156,34 +156,20 @@ const QuotationModule: React.FC = () => {
 
       const { data, error } = await supabase
         .from('quotes')
-        .select('*')
+        .select('*, quote_items(*)')
         .eq('company_id', companyData.companyId)
+        .eq('quote_type', 'furniture')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      // Parse observations JSON para recuperar itens
-      return data.map((quote: any) => {
-        try {
-          const obs = JSON.parse(quote.observations || '{}');
-          return {
-            ...quote,
-            number: obs.number || `ORC-${new Date(quote.created_at).getFullYear()}-${quote.id.slice(0, 4).toUpperCase()}`,
-            quote_items: obs.items || [],
-            subtotal: obs.subtotal || 0,
-            discount: obs.discount || 0,
-            customer_name: quote.customer_name || obs.customer_name || 'N/A'
-          };
-        } catch {
-          return {
-            ...quote,
-            number: `ORC-${new Date(quote.created_at).getFullYear()}-${quote.id.slice(0, 4).toUpperCase()}`,
-            quote_items: [],
-            subtotal: 0,
-            discount: 0
-          };
-        }
-      });
+      return (data || []).map((quote: any) => ({
+        ...quote,
+        number: `ORC-${new Date(quote.created_at).getFullYear()}-${quote.id.slice(0, 4).toUpperCase()}`,
+        quote_items: quote.quote_items || [],
+        subtotal: quote.total || 0,
+        discount: 0
+      }));
     },
     enabled: !!companyData?.companyId
   });
@@ -246,54 +232,29 @@ const QuotationModule: React.FC = () => {
         throw new Error('Company ID não encontrado');
       }
       
-      // Criar orçamento com company_id
-      const { data: quote, error: quoteError } = await supabase
-        .from('quotes')
-        .insert({
-          company_id: companyData.companyId,
-          customer_id: quotationData.customer_id,
-          customer_name: quotationData.customer_name,
-          customer_phone: quotationData.customer_phone,
-          customer_email: quotationData.customer_email,
-          status: 'draft',
-          total: quotationData.total,
-          observations: quotationData.observations,
-          payment_terms: quotationData.payment_terms,
-          valid_until: quotationData.valid_until
-        } as any)
-        .select()
-        .single();
-
-      if (quoteError) throw quoteError;
-
-      // Criar itens do orçamento (armazenar como JSONB em observations temporariamente)
-      // Atualizar com os dados dos itens
+      // Preparar itens no formato correto
       const itemsData = quotationData.items.map((item: QuotationItem) => ({
-        product_id: item.product_id,
         product_name: item.product_name,
-        product_sku: item.product_sku,
         quantity: item.quantity,
         unit_price: item.unit_price,
-        discount_percent: item.discount_percent,
-        total: item.total
+        total_price: item.total,
+        description: item.product_sku || ''
       }));
 
-      const { error: updateError } = await supabase
-        .from('quotes')
-        .update({
-          observations: JSON.stringify({
-            notes: quotationData.observations,
-            items: itemsData,
-            number: quotationData.number,
-            subtotal: quotationData.subtotal,
-            discount: quotationData.discount
-          })
-        } as any)
-        .eq('id', quote.id);
+      // Chamar RPC para criar orçamento com itens transacionalmente
+      const { data: quoteId, error } = await supabase
+        .rpc('create_quote_with_items', {
+          p_company_id: companyData.companyId,
+          p_customer_id: quotationData.customer_id,
+          p_quote_type: 'furniture',
+          p_total: quotationData.total,
+          p_status: 'draft',
+          p_notes: quotationData.observations || '',
+          p_items: itemsData
+        });
 
-      if (updateError) throw updateError;
-
-      return quote;
+      if (error) throw error;
+      return { id: quoteId };
     },
     onSuccess: () => {
       toast({
@@ -302,7 +263,7 @@ const QuotationModule: React.FC = () => {
       });
       setIsCreateDialogOpen(false);
       resetForm();
-      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['quotations', companyData?.companyId, 'furniture'] });
     },
     onError: (error) => {
       toast({

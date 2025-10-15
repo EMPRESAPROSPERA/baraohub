@@ -2992,6 +2992,7 @@ export type Database = {
           notes: string | null
           payment_terms: string | null
           pdf_url: string | null
+          quote_type: string | null
           status: string
           total: number
           total_value: number | null
@@ -3010,6 +3011,7 @@ export type Database = {
           notes?: string | null
           payment_terms?: string | null
           pdf_url?: string | null
+          quote_type?: string | null
           status?: string
           total?: number
           total_value?: number | null
@@ -3028,6 +3030,7 @@ export type Database = {
           notes?: string | null
           payment_terms?: string | null
           pdf_url?: string | null
+          quote_type?: string | null
           status?: string
           total?: number
           total_value?: number | null
@@ -3581,6 +3584,18 @@ export type Database = {
       can_view_profile: {
         Args: { _profile_company_id: string; _profile_user_id: string }
         Returns: boolean
+      }
+      create_quote_with_items: {
+        Args: {
+          p_company_id: string
+          p_customer_id: string
+          p_items: Json
+          p_notes: string
+          p_quote_type: string
+          p_status: string
+          p_total: number
+        }
+        Returns: string
       }
       get_access_violations: {
         Args: { days_back?: number }

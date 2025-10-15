@@ -194,43 +194,34 @@ export function WoodQuotationModule() {
   const createQuoteMutation = useMutation({
     mutationFn: async () => {
       const total = items.reduce((sum, item) => sum + item.total, 0);
-      const { data: quote, error: quoteError } = await supabase
-        .from("quotes")
-        .insert([{
-          company_id: userCompany,
-          customer_id: quotationForm.customer_id || null,
-          customer_name: quotationForm.customer_name,
-          customer_phone: quotationForm.customer_phone,
-          total_value: total,
-          valid_until: quotationForm.valid_until,
-          payment_terms: quotationForm.payment_terms,
-          notes: quotationForm.notes,
-          status: "pending",
-        }])
-        .select()
-        .single();
-
-      if (quoteError) throw quoteError;
-
+      
+      // Preparar itens no formato correto
       const quoteItems = items.map((item) => ({
-        quote_id: quote.id,
-        product_code: item.code,
         product_name: `${item.essence} - ${item.type} - ${item.caliber}`,
         quantity: item.quantity,
         unit_price: item.price,
         total_price: item.total,
+        description: item.code || ''
       }));
 
-      const { error: itemsError } = await supabase
-        .from("quote_items" as any)
-        .insert(quoteItems as any);
+      // Chamar RPC para criar orçamento com itens transacionalmente
+      const { data: quoteId, error } = await supabase
+        .rpc('create_quote_with_items', {
+          p_company_id: userCompany,
+          p_customer_id: quotationForm.customer_id || null,
+          p_quote_type: 'wood',
+          p_total: total,
+          p_status: 'draft',
+          p_notes: quotationForm.notes || '',
+          p_items: quoteItems
+        });
 
-      if (itemsError) throw itemsError;
-      return quote;
+      if (error) throw error;
+      return { id: quoteId };
     },
     onSuccess: () => {
       toast({ title: "Orçamento criado com sucesso!" });
-      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, 'wood'] });
       setQuotationForm({
         customer_id: "",
         customer_name: "",
@@ -273,7 +264,7 @@ export function WoodQuotationModule() {
       }
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, 'wood'] });
       queryClient.invalidateQueries({ queryKey: ["production_orders"] });
       const statusLabel = variables.status === "approved" ? "ganho" : "perdido";
       toast({ 
