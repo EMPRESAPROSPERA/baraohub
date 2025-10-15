@@ -76,35 +76,38 @@ const ComercialNew: React.FC = () => {
       <div className="h-full">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
           <div className="border-b border-border bg-card px-6 py-4">
-            <div className="flex items-center justify-between">
-              <TabsList className="grid w-fit grid-cols-6">
-                <TabsTrigger value="indicators" className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4" />
-                  Indicadores
-                </TabsTrigger>
-                <TabsTrigger value="customers" className="flex items-center gap-2">
-                  <UserPlus className="h-4 w-4" />
-                  Clientes
-                </TabsTrigger>
-                <TabsTrigger value="crm" className="flex items-center gap-2">
-                  <Users className="h-4 w-4" />
-                  Vendas (CRM)
-                </TabsTrigger>
-                <TabsTrigger value="quotations" className="flex items-center gap-2">
-                  <Target className="h-4 w-4" />
-                  Orçamentos
-                </TabsTrigger>
-                <TabsTrigger value="bulk-send" className="flex items-center gap-2">
-                  <Send className="h-4 w-4" />
-                  Disparo em Massa
-                </TabsTrigger>
-                <TabsTrigger value="live-chat" className="flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4" />
-                  Atendimento Live
-                </TabsTrigger>
-              </TabsList>
-            
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/10 rounded-md">
+                  <span className="text-sm font-medium text-primary">
+                    Empresa Atual:
+                  </span>
+                  <span className="text-sm font-semibold">
+                    {companies.find(c => c.id === companyScopeData.companyId)?.name || 'Carregando...'}
+                  </span>
+                </div>
+                {companies.length > 1 && (
+                  <select 
+                    className="text-sm border rounded px-2 py-1"
+                    value={companyScopeData.companyId || ''}
+                    onChange={(e) => {
+                      console.log('🔄 Trocando empresa para:', e.target.value);
+                      const selectedCompany = companies.find(c => c.id === e.target.value);
+                      console.log('🏢 Empresa selecionada:', selectedCompany);
+                      // Força reload da página com nova empresa
+                      localStorage.setItem('currentCompanyId', e.target.value);
+                      window.location.reload();
+                    }}
+                  >
+                    {companies.map(company => (
+                      <option key={company.id} value={company.id}>
+                        {company.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              
               <Button 
                 variant="outline" 
                 size="sm" 
@@ -114,8 +117,34 @@ const ComercialNew: React.FC = () => {
                 Configurações
               </Button>
             </div>
+
+            <TabsList className="grid w-fit grid-cols-6">
+              <TabsTrigger value="indicators" className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4" />
+                Indicadores
+              </TabsTrigger>
+              <TabsTrigger value="customers" className="flex items-center gap-2">
+                <UserPlus className="h-4 w-4" />
+                Clientes
+              </TabsTrigger>
+              <TabsTrigger value="crm" className="flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                Vendas (CRM)
+              </TabsTrigger>
+              <TabsTrigger value="quotations" className="flex items-center gap-2">
+                <Target className="h-4 w-4" />
+                Orçamentos
+              </TabsTrigger>
+              <TabsTrigger value="bulk-send" className="flex items-center gap-2">
+                <Send className="h-4 w-4" />
+                Disparo em Massa
+              </TabsTrigger>
+              <TabsTrigger value="live-chat" className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4" />
+                Atendimento Live
+              </TabsTrigger>
+            </TabsList>
           </div>
-        </div>
 
         <div className="flex-1 overflow-hidden">
           <TabsContent value="indicators" className="h-full m-0">
@@ -134,6 +163,7 @@ const ComercialNew: React.FC = () => {
             {(() => {
               console.log('📋 Renderizando formulário de orçamento:', {
                 companyCode,
+                companyId: companyScopeData.companyId,
                 shouldShowQuotationModule: companyCode === "MOVEIS",
                 shouldShowWoodModule: companyCode !== "MOVEIS"
               });
