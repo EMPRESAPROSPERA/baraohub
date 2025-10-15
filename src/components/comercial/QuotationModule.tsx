@@ -23,8 +23,10 @@ import {
   Package,
   Check,
   ChevronsUpDown,
-  UserPlus
+  UserPlus,
+  PackagePlus
 } from 'lucide-react';
+import ProductForm from '@/components/ProductForm';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -67,6 +69,7 @@ interface Quotation {
 const QuotationModule: React.FC = () => {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isNewCustomerDialogOpen, setIsNewCustomerDialogOpen] = useState(false);
+  const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [quotationForm, setQuotationForm] = useState({
     customer_id: '',
@@ -800,19 +803,40 @@ const QuotationModule: React.FC = () => {
                         onChange={(e) => setCurrentFurniture({ ...currentFurniture, quantity: Number(e.target.value) })}
                       />
                     </div>
-                    <div className="flex items-end">
+                    <div className="flex items-end gap-2 col-span-2">
                       <Button 
                         onClick={addFurnitureItem} 
-                        className="w-full bg-green-600 hover:bg-green-700 text-white"
+                        className="flex-1 bg-green-600 hover:bg-green-700 text-white"
                         disabled={!currentFurniture.furniture_type || !currentFurniture.dimensions || !currentFurniture.finish}
                       >
                         <Plus className="h-4 w-4 mr-1" />
                         Adicionar Móvel
                       </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsProductFormOpen(true)}
+                        className="border-green-600 text-green-600 hover:bg-green-50 dark:hover:bg-green-950"
+                      >
+                        <PackagePlus className="h-4 w-4 mr-1" />
+                        Cadastrar no Estoque
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
               </Card>
+              
+              {/* Product Form Dialog */}
+              <ProductForm
+                isOpen={isProductFormOpen}
+                onClose={() => setIsProductFormOpen(false)}
+                onSubmit={() => {
+                  setIsProductFormOpen(false);
+                  queryClient.invalidateQueries({ queryKey: ['products-for-quotation'] });
+                }}
+                currentCompanyId={companyData?.companyId}
+                currentCompanyCode={companyData?.companyCode}
+              />
 
               {/* Itens do Orçamento */}
               {items.length > 0 && (

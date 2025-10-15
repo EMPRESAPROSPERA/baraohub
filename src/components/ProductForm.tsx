@@ -26,6 +26,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isMadereira = currentCompanyCode === 'MADEREIRA';
+  const isMoveis = currentCompanyCode === 'LOJA';
   
   const [formData, setFormData] = useState({
     name: "",
@@ -43,7 +44,13 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     woodType: "",
     woodCaliber: "",
     wood_length: "",
-    unit_of_measure: "un" // un (peça), m2 (metro quadrado), m3 (metro cúbico), m (metro linear)
+    unit_of_measure: "un", // un (peça), m2 (metro quadrado), m3 (metro cúbico), m (metro linear)
+    // Campos específicos para móveis
+    furniture_type: "",
+    dimensions: "",
+    finish: "",
+    doors: "",
+    accessories: ""
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -83,7 +90,12 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         woodType: editingProduct.woodType || "",
         woodCaliber: editingProduct.woodCaliber || "",
         wood_length: editingProduct.wood_length?.toString() || "",
-        unit_of_measure: unitOfMeasure
+        unit_of_measure: unitOfMeasure,
+        furniture_type: editingProduct.furniture_type || "",
+        dimensions: editingProduct.dimensions || "",
+        finish: editingProduct.finish || "",
+        doors: editingProduct.doors?.toString() || "",
+        accessories: editingProduct.accessories || ""
       });
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
@@ -232,7 +244,12 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         woodType: "",
         woodCaliber: "",
         wood_length: "",
-        unit_of_measure: "un"
+        unit_of_measure: "un",
+        furniture_type: "",
+        dimensions: "",
+        finish: "",
+        doors: "",
+        accessories: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -347,7 +364,12 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         woodType: "",
         woodCaliber: "",
         wood_length: "",
-        unit_of_measure: "un"
+        unit_of_measure: "un",
+        furniture_type: "",
+        dimensions: "",
+        finish: "",
+        doors: "",
+        accessories: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -611,6 +633,67 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
               </Select>
             )}
           </div>
+
+          {/* Furniture-specific fields for Móveis */}
+          {isMoveis && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="furniture_type">Tipo de Móvel *</Label>
+                  <Input
+                    id="furniture_type"
+                    value={formData.furniture_type}
+                    onChange={(e) => handleInputChange("furniture_type", e.target.value)}
+                    placeholder="Ex: Guarda-roupa, Cozinha Planejada"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="dimensions">Dimensões *</Label>
+                  <Input
+                    id="dimensions"
+                    value={formData.dimensions}
+                    onChange={(e) => handleInputChange("dimensions", e.target.value)}
+                    placeholder="Ex: 2.50m x 2.20m x 0.60m"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="finish">Acabamento *</Label>
+                  <Input
+                    id="finish"
+                    value={formData.finish}
+                    onChange={(e) => handleInputChange("finish", e.target.value)}
+                    placeholder="Ex: MDF Branco, Madeira Natural"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="doors">Portas/Gavetas</Label>
+                  <Input
+                    id="doors"
+                    type="number"
+                    min="0"
+                    value={formData.doors}
+                    onChange={(e) => handleInputChange("doors", e.target.value)}
+                    placeholder="0"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="accessories">Acessórios</Label>
+                  <Input
+                    id="accessories"
+                    value={formData.accessories}
+                    onChange={(e) => handleInputChange("accessories", e.target.value)}
+                    placeholder="Ex: Puxadores cromados, LED interno"
+                  />
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Wood-specific fields for Madereira */}
           {isMadereira && (

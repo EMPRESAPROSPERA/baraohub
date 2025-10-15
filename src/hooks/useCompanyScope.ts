@@ -11,6 +11,7 @@ interface CompanyOption {
 interface CompanyScopeData {
   userId: string;
   companyId: string | null | undefined;
+  companyCode?: string | null;
   role?: string;
   status?: string;
 }
@@ -28,7 +29,7 @@ export const useCompanyScope = () => {
 
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("company_id, role, status")
+        .select("company_id, role, status, companies(code)")
         .eq("user_id", user.user.id)
         .single();
       if (error) throw error;
@@ -36,6 +37,7 @@ export const useCompanyScope = () => {
       return {
         userId: user.user.id,
         companyId: profile?.company_id as string | null | undefined,
+        companyCode: (profile?.companies as any)?.code as string | null | undefined,
         role: profile?.role as string | undefined,
         status: profile?.status as string | undefined,
       } as CompanyScopeData;
@@ -87,10 +89,19 @@ export const useCompanyScope = () => {
     }
   }, [companiesQuery.data]);
 
+  // Get company code for effective company
+  const effectiveCompanyCode = useMemo(() => {
+    if (isAdmin && overrideCompanyId) {
+      return companiesQuery.data?.find(c => c.id === overrideCompanyId)?.code ?? null;
+    }
+    return userQuery.data?.companyCode ?? null;
+  }, [isAdmin, overrideCompanyId, companiesQuery.data, userQuery.data?.companyCode]);
+
   return {
     data: {
       userId: userQuery.data?.userId || "",
       companyId: effectiveCompanyId,
+      companyCode: effectiveCompanyCode,
       role: userQuery.data?.role,
       status: userQuery.data?.status,
     },
