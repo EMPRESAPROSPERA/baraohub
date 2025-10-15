@@ -40,17 +40,7 @@ const Producao = () => {
       
       const { data, error } = await supabase
         .from('production_orders')
-        .select(`
-          *,
-          quotes (
-            customer_id,
-            customers (*)
-          ),
-          orders (
-            customer_id,
-            customers (*)
-          )
-        `)
+        .select('*')
         .eq('company_id', userCompany)
         .order('created_at', { ascending: false });
 

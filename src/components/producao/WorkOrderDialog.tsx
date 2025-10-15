@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,8 @@ import {
 } from "lucide-react";
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-
+import { supabase } from "@/integrations/supabase/client";
+ 
 interface WorkOrderDialogProps {
   order: any;
   open: boolean;
@@ -40,8 +41,40 @@ const WOOD_PROCESSES = [
 export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogProps) {
   const [checkedProcesses, setCheckedProcesses] = useState<Record<string, boolean>>({});
 
-  // Extrair dados do cliente
-  const customer = order?.quotes?.customers || order?.orders?.customers || null;
+  // Carregar dados do cliente sob demanda para evitar erros de relacionamento
+  const [customer, setCustomer] = useState<any | null>(null);
+
+  useEffect(() => {
+    if (!open || !order) return;
+    let isMounted = true;
+    (async () => {
+      try {
+        let customerId: string | null = null;
+        if (order.quote_id) {
+          const { data: quote } = await supabase
+            .from('quotes')
+            .select('customer_id')
+            .eq('id', order.quote_id)
+            .maybeSingle();
+          customerId = quote?.customer_id ?? null;
+        }
+        if (customerId) {
+          const { data: cust } = await supabase
+            .from('customers')
+            .select('*')
+            .eq('id', customerId)
+            .maybeSingle();
+          if (isMounted) setCustomer(cust ?? null);
+        } else if (isMounted) {
+          setCustomer(null);
+        }
+      } catch (e) {
+        console.error('Erro ao carregar cliente da OS', e);
+        if (isMounted) setCustomer(null);
+      }
+    })();
+    return () => { isMounted = false; };
+  }, [open, order?.quote_id]);
 
   const getStatusConfig = (status: string) => {
     const configs: Record<string, { label: string; color: string; bgColor: string }> = {
