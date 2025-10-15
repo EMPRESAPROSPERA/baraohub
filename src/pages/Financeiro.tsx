@@ -444,6 +444,13 @@ const Financeiro = () => {
     }
   });
 
+  // Helper para formatar data ISO sem conversão de timezone
+  const formatISODate = (dateString: string): string => {
+    if (!dateString) return 'N/A';
+    const [year, month, day] = dateString.split('T')[0].split('-');
+    return `${day}/${month}/${year}`;
+  };
+
   const onSubmit = (data: CashEntryForm) => {
     if (editingEntry) {
       updateCashEntryMutation.mutate({ id: editingEntry.id, data });
@@ -670,16 +677,21 @@ const Financeiro = () => {
                       <Users className="h-3.5 w-3.5" />
                       Fornecedor (Opcional)
                     </Label>
-                    <Select onValueChange={(value) => setValue("customer_supplier_id", value)} value={watch("customer_supplier_id")}>
+                    <Select 
+                      onValueChange={(value) => setValue("customer_supplier_id", value)} 
+                      value={watch("customer_supplier_id") || undefined}
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione (opcional)" />
                       </SelectTrigger>
                       <SelectContent className="bg-background z-50">
-                        {suppliers.map((supplier) => (
-                          <SelectItem key={supplier.id} value={supplier.id}>
-                            {supplier.name}
-                          </SelectItem>
-                        ))}
+                        {suppliers
+                          .filter(supplier => supplier.id)
+                          .map((supplier) => (
+                            <SelectItem key={supplier.id} value={supplier.id}>
+                              {supplier.name}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -993,11 +1005,11 @@ const Financeiro = () => {
                           {entry.type === 'in' ? '+' : '-'}{formatCurrency(Math.abs(parseFloat(entry.amount.toString())))}
                         </div>
                         <div className="text-sm text-muted-foreground">
-                          {new Date(entry.date).toLocaleDateString('pt-BR')}
+                          {formatISODate(entry.date)}
                         </div>
                         {entry.payment_date && (
                           <div className="text-sm text-muted-foreground">
-                            Venc: {new Date(entry.payment_date).toLocaleDateString('pt-BR')}
+                            Venc: {formatISODate(entry.payment_date)}
                           </div>
                         )}
                       </div>
@@ -1033,7 +1045,7 @@ const Financeiro = () => {
                           <div>
                             <p className="font-medium">{entry.description}</p>
                             <p className="text-sm text-muted-foreground">
-                              Venc: {entry.payment_date ? new Date(entry.payment_date).toLocaleDateString('pt-BR') : 'N/A'}
+                              Venc: {entry.payment_date ? formatISODate(entry.payment_date) : 'N/A'}
                             </p>
                           </div>
                           <div className="text-right">
@@ -1068,7 +1080,7 @@ const Financeiro = () => {
                           <div>
                             <p className="font-medium">{entry.description}</p>
                             <p className="text-sm text-muted-foreground">
-                              Venc: {entry.payment_date ? new Date(entry.payment_date).toLocaleDateString('pt-BR') : 'N/A'}
+                              Venc: {entry.payment_date ? formatISODate(entry.payment_date) : 'N/A'}
                             </p>
                           </div>
                           <div className="text-right">
@@ -1104,7 +1116,7 @@ const Financeiro = () => {
                           <div>
                             <p className="font-medium">{entry.description}</p>
                             <p className="text-sm text-muted-foreground">
-                              Pago em: {entry.payment_date ? new Date(entry.payment_date).toLocaleDateString('pt-BR') : 'N/A'}
+                              Pago em: {entry.payment_date ? formatISODate(entry.payment_date) : formatISODate(entry.date)}
                             </p>
                           </div>
                           <div className="text-right">
