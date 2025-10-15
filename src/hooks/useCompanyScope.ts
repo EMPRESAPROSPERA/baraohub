@@ -97,6 +97,15 @@ export const useCompanyScope = () => {
     return userQuery.data?.companyCode ?? null;
   }, [isAdmin, overrideCompanyId, companiesQuery.data, userQuery.data?.companyCode]);
 
+  // Aplicar tema automaticamente quando o código da empresa mudar
+  useEffect(() => {
+    if (effectiveCompanyCode) {
+      document.documentElement.setAttribute('data-company', effectiveCompanyCode);
+    } else {
+      document.documentElement.removeAttribute('data-company');
+    }
+  }, [effectiveCompanyCode]);
+
   return {
     data: {
       userId: userQuery.data?.userId || "",

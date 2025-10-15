@@ -70,7 +70,6 @@ const Dashboard = () => {
       title: "Gestão Interna",
       description: "Reuniões, atas e plano de ação",
       icon: Calendar,
-      color: "from-cyan-500 to-blue-500",
       route: "/gestao-interna",
       kpis: [
         `Reuniões: ${moduleKPIs?.gestaoInterna?.reunioes || 0}`,
@@ -90,7 +89,6 @@ const Dashboard = () => {
       title: "Marketing",
       description: "Google/Meta Ads, KPIs e campanhas",
       icon: TrendingUp,
-      color: "from-pink-500 to-rose-500",
       route: "/marketing",
       kpis: [
         `ROAS: ${moduleKPIs?.marketing.roas?.toFixed(1)}x`,
@@ -111,7 +109,6 @@ const Dashboard = () => {
       title: "Comercial",
       description: "CRM, atendimento e pós-venda",
       icon: Users,
-      color: "from-blue-500 to-cyan-500",
       route: "/comercial",
       kpis: [
         `Leads: ${moduleKPIs?.comercial.leads}`,
@@ -131,7 +128,6 @@ const Dashboard = () => {
       title: "Produção",
       description: "Acabamento e controle de qualidade",
       icon: Factory,
-      color: "from-orange-500 to-amber-500",
       route: "/producao",
       kpis: [
         `Em Prod: ${moduleKPIs?.producao.inProduction}`,
@@ -151,7 +147,6 @@ const Dashboard = () => {
       title: "Logística",
       description: "Entregas e roteirização",
       icon: Truck,
-      color: "from-red-500 to-pink-500",
       route: "/logistica",
       kpis: [
         `Entregas: ${moduleKPIs?.logistica.deliveries}`,
@@ -171,7 +166,6 @@ const Dashboard = () => {
       title: "Recursos Humanos",
       description: "Gestão de pessoas e ponto",
       icon: UserCheck,
-      color: "from-indigo-500 to-blue-500",
       route: "/rh",
       kpis: [
         `Colab: ${moduleKPIs?.rh.employees}`,
@@ -191,7 +185,6 @@ const Dashboard = () => {
       title: "Estoque",
       description: "Controle e alertas de estoque",
       icon: ShoppingCart,
-      color: "from-green-500 to-emerald-500",
       route: "/estoque",
       kpis: [
         `Itens: ${moduleKPIs?.estoque.totalItems?.toFixed(1)}k`,
@@ -211,7 +204,6 @@ const Dashboard = () => {
       title: "Fornecedores",
       description: "Compras e gestão de fornecedores",
       icon: Package,
-      color: "from-purple-500 to-violet-500",
       route: "/fornecedores",
       kpis: [
         `Ativos: ${moduleKPIs?.fornecedores.activeSuppliers}`,
@@ -231,7 +223,6 @@ const Dashboard = () => {
       title: "Financeiro",
       description: "Fluxo de caixa e DRE",
       icon: DollarSign,
-      color: "from-green-600 to-green-500",
       route: "/financeiro",
       kpis: [
         `Receita: R$ ${moduleKPIs?.financeiro.monthlyRevenue?.toFixed(0)}k`,
@@ -363,23 +354,23 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="glass-card border-l-4 border-l-blue-500">
+          <Card className="glass-card border-l-4 border-l-primary">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Atendimentos</p>
-                  <p className="text-2xl font-bold text-blue-400">{metrics?.interactions || 0}</p>
-                  <p className="text-xs text-blue-400">
+                  <p className="text-2xl font-bold text-primary">{metrics?.interactions || 0}</p>
+                  <p className="text-xs text-primary">
                     {metrics?.interactionsChange && metrics.interactionsChange >= 0 ? '+' : ''}
                     {metrics?.interactionsChange?.toFixed(0)} vs ontem
                   </p>
                 </div>
-                <Users className="w-8 h-8 text-blue-400" />
+                <Users className="w-8 h-8 text-primary" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="glass-card border-l-4 border-l-purple-500">
+          <Card className="glass-card border-l-4 border-l-accent">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -400,14 +391,14 @@ const Dashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Meta Mensal</p>
-                  <p className="text-2xl font-bold text-orange-400">
+                  <p className="text-2xl font-bold text-primary">
                     {metrics?.monthlyTargetProgress?.toFixed(0)}%
                   </p>
-                  <p className="text-xs text-orange-400">
+                  <p className="text-xs text-primary">
                     {(metrics?.monthlyTargetProgress || 0) >= 100 ? 'Acima da meta' : 'Abaixo da meta'}
                   </p>
                 </div>
-                <Zap className="w-8 h-8 text-orange-400" />
+                <Zap className="w-8 h-8 text-primary" />
               </div>
             </CardContent>
           </Card>
@@ -432,12 +423,12 @@ const Dashboard = () => {
                     <div className="cursor-pointer w-full">
                       <CardHeader className="pb-3">
                         <div className="flex items-center justify-between">
-                          <div className={`w-12 h-12 rounded-lg bg-gradient-to-r ${module.color} flex items-center justify-center`}>
-                            <module.icon className="w-6 h-6 text-white" />
+                          <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center">
+                            <module.icon className="w-6 h-6 text-primary-foreground" />
                           </div>
                           <div className="flex items-center space-x-2">
                             {module.active ? (
-                              <Badge variant="default" className="bg-green-500">Ativo</Badge>
+                              <Badge variant="default" className="bg-primary">Ativo</Badge>
                             ) : (
                               <Badge variant="secondary">Inativo</Badge>
                             )}
@@ -532,10 +523,10 @@ const Dashboard = () => {
                 notifications.map((notification) => (
                   <div key={notification.id} className="flex items-start space-x-3 p-3 rounded-lg bg-muted/50">
                     <div className={`w-2 h-2 rounded-full mt-2 ${
-                      notification.type === 'error' ? 'bg-red-500' :
+                      notification.type === 'error' ? 'bg-destructive' :
                       notification.type === 'warning' ? 'bg-orange-500' :
-                      notification.type === 'success' ? 'bg-green-500' :
-                      'bg-blue-500'
+                      notification.type === 'success' ? 'bg-primary' :
+                      'bg-primary'
                     }`} />
                     <div>
                       <p className="text-sm font-medium">{notification.title}</p>
