@@ -283,6 +283,40 @@ const QuotationModule: React.FC = () => {
     }
   });
 
+  const deleteQuotationMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      // Primeiro deleta os itens do orçamento
+      const { error: itemsError } = await supabase
+        .from("quote_items")
+        .delete()
+        .eq("quote_id", quoteId);
+      
+      if (itemsError) throw itemsError;
+
+      // Depois deleta o orçamento
+      const { error } = await supabase
+        .from("quotes")
+        .delete()
+        .eq("id", quoteId);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      toast({
+        title: "Orçamento excluído",
+        description: "O orçamento foi excluído com sucesso",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao excluir orçamento",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const addFurnitureItem = () => {
     if (!currentFurniture.furniture_type || !currentFurniture.dimensions || !currentFurniture.finish) {
       toast({
@@ -970,6 +1004,13 @@ const QuotationModule: React.FC = () => {
                     </Button>
                     <Button variant="outline" size="sm">
                       <Send className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => deleteQuotationMutation.mutate(quotation.id)}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
                 </div>

@@ -298,6 +298,41 @@ export function WoodQuotationModule() {
     },
   });
 
+  // Excluir orçamento
+  const deleteQuoteMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      // Primeiro deleta os itens do orçamento
+      const { error: itemsError } = await supabase
+        .from("quote_items")
+        .delete()
+        .eq("quote_id", quoteId);
+      
+      if (itemsError) throw itemsError;
+
+      // Depois deleta o orçamento
+      const { error } = await supabase
+        .from("quotes")
+        .delete()
+        .eq("id", quoteId);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      toast({
+        title: "Orçamento excluído",
+        description: "O orçamento foi excluído com sucesso",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao excluir orçamento",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const handlePrintQuote = (quote: any) => {
     const doc = new jsPDF();
     
@@ -645,6 +680,14 @@ export function WoodQuotationModule() {
                               disabled={quote.status === "approved" || quote.status === "rejected"}
                             >
                               <ThumbsDown className="h-4 w-4 text-red-600" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => deleteQuoteMutation.mutate(quote.id)}
+                              title="Excluir Orçamento"
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           </div>
                         </TableCell>
