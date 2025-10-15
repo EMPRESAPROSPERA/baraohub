@@ -31,22 +31,8 @@ const Estoque = () => {
   
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
 
-  // Buscar código da empresa
-  const { data: companyInfo } = useQuery({
-    queryKey: ['company-code', companyData.companyId],
-    queryFn: async () => {
-      if (!companyData.companyId) return null;
-      const { data } = await supabase
-        .from('companies')
-        .select('code')
-        .eq('id', companyData.companyId)
-        .single();
-      return data;
-    },
-    enabled: !!companyData.companyId
-  });
-
-  const isMadereira = companyInfo?.code === 'MADEREIRA';
+  // Usar companyCode diretamente do hook useCompanyScope
+  const isMadereira = companyData.companyCode === 'MADEREIRA';
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [search, setSearch] = useState('');
@@ -821,7 +807,7 @@ const Estoque = () => {
         }}
         editingProduct={editingProduct}
         currentCompanyId={effectiveCompanyId}
-        currentCompanyCode={companyInfo?.code}
+        currentCompanyCode={companyData.companyCode}
       />
 
       {/* Image Preview Dialog - Optimized Size */}
