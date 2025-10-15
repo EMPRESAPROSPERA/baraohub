@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CheckCircle2, XCircle, AlertTriangle, Eye } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CheckCircle, X, AlertTriangle, Eye } from "lucide-react";
+import { WorkOrderDialog } from "./WorkOrderDialog";
 
 interface QualityControlCardProps {
   productionOrder: any;
@@ -16,54 +17,32 @@ interface QualityControlCardProps {
   isPending?: boolean;
 }
 
-export function QualityControlCard({ 
-  productionOrder, 
-  qualityCheck,
-  onApprove, 
-  onReject,
-  onRevision,
-  isPending 
-}: QualityControlCardProps) {
-  const [inspectionNotes, setInspectionNotes] = useState("");
-  const [issuesFound, setIssuesFound] = useState("");
+export function QualityControlCard({ productionOrder, qualityCheck, onApprove, onReject, onRevision, isPending }: QualityControlCardProps) {
   const [showApproveDialog, setShowApproveDialog] = useState(false);
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [showRevisionDialog, setShowRevisionDialog] = useState(false);
-  const [viewDetails, setViewDetails] = useState(false);
+  const [showWorkOrder, setShowWorkOrder] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [issues, setIssues] = useState("");
 
   const handleApprove = () => {
-    onApprove(inspectionNotes);
-    setInspectionNotes("");
+    onApprove(notes);
+    setNotes("");
     setShowApproveDialog(false);
   };
 
   const handleReject = () => {
-    onReject(inspectionNotes, issuesFound);
-    setInspectionNotes("");
-    setIssuesFound("");
+    onReject(notes, issues);
+    setNotes("");
+    setIssues("");
     setShowRejectDialog(false);
   };
 
   const handleRevision = () => {
-    onRevision(inspectionNotes, issuesFound);
-    setInspectionNotes("");
-    setIssuesFound("");
+    onRevision(notes, issues);
+    setNotes("");
+    setIssues("");
     setShowRevisionDialog(false);
-  };
-
-  const getStatusBadge = () => {
-    if (!qualityCheck) return <Badge variant="secondary">Pendente</Badge>;
-    
-    switch (qualityCheck.status) {
-      case 'approved':
-        return <Badge variant="default" className="bg-green-600"><CheckCircle2 className="h-3 w-3 mr-1" />Aprovado</Badge>;
-      case 'rejected':
-        return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" />Reprovado</Badge>;
-      case 'revision':
-        return <Badge variant="outline" className="border-orange-500 text-orange-600"><AlertTriangle className="h-3 w-3 mr-1" />Em Revisão</Badge>;
-      default:
-        return <Badge variant="secondary">Pendente</Badge>;
-    }
   };
 
   return (
@@ -75,88 +54,84 @@ export function QualityControlCard({
               <CardTitle className="flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-amber-600" />
                 {productionOrder.product_name}
-                {getStatusBadge()}
+                <Badge variant="outline" className="border-amber-600 text-amber-700">
+                  Aguardando Controle
+                </Badge>
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-1">
-                {productionOrder.quantity} unidades • Finalizado em:{" "}
-                {new Date(productionOrder.updated_at).toLocaleDateString('pt-BR')}
+                Quantidade: {productionOrder.quantity} unidades
               </p>
             </div>
 
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => setViewDetails(true)}>
-                <Eye className="h-4 w-4" />
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => setShowWorkOrder(true)}
+              >
+                <Eye className="h-4 w-4 mr-2" />
+                Ver Ordem de Serviço
               </Button>
-              
-              {!qualityCheck || qualityCheck.status === 'pending' ? (
-                <div className="flex gap-2">
-                  <Button 
-                    size="sm" 
-                    variant="destructive"
-                    onClick={() => setShowRejectDialog(true)}
-                    disabled={isPending}
-                  >
-                    <XCircle className="h-4 w-4 mr-1" />
-                    Reprovar
-                  </Button>
-                  <Button 
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setShowRevisionDialog(true)}
-                    disabled={isPending}
-                  >
-                    <AlertTriangle className="h-4 w-4 mr-1" />
-                    Revisar
-                  </Button>
-                  <Button 
-                    size="sm"
-                    onClick={() => setShowApproveDialog(true)}
-                    disabled={isPending}
-                  >
-                    <CheckCircle2 className="h-4 w-4 mr-1" />
-                    Aprovar
-                  </Button>
-                </div>
-              ) : null}
+              <Button 
+                size="sm" 
+                variant="default"
+                className="bg-green-600 hover:bg-green-700"
+                onClick={() => setShowApproveDialog(true)}
+                disabled={isPending}
+              >
+                <CheckCircle className="h-4 w-4 mr-2" />
+                Aprovar
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline"
+                className="border-amber-600 text-amber-700 hover:bg-amber-50"
+                onClick={() => setShowRevisionDialog(true)}
+                disabled={isPending}
+              >
+                <AlertTriangle className="h-4 w-4 mr-2" />
+                Revisão
+              </Button>
+              <Button 
+                size="sm" 
+                variant="destructive"
+                onClick={() => setShowRejectDialog(true)}
+                disabled={isPending}
+              >
+                <X className="h-4 w-4 mr-2" />
+                Refugar
+              </Button>
             </div>
           </div>
         </CardHeader>
-
-        {qualityCheck && qualityCheck.inspection_notes && (
-          <CardContent>
-            <div className="p-3 bg-background rounded">
-              <Label className="text-muted-foreground">Notas da Inspeção</Label>
-              <p className="text-sm mt-1">{qualityCheck.inspection_notes}</p>
-            </div>
-          </CardContent>
-        )}
-
-        {qualityCheck && qualityCheck.issues_found && (
-          <CardContent>
-            <div className="p-3 bg-destructive/10 border border-destructive/20 rounded">
-              <Label className="text-destructive">Problemas Encontrados</Label>
-              <p className="text-sm mt-1">{qualityCheck.issues_found}</p>
-            </div>
-          </CardContent>
-        )}
       </Card>
+
+      {/* Ordem de Serviço */}
+      <WorkOrderDialog 
+        order={productionOrder}
+        open={showWorkOrder}
+        onOpenChange={setShowWorkOrder}
+      />
 
       {/* Dialog de Aprovação */}
       <Dialog open={showApproveDialog} onOpenChange={setShowApproveDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-green-600">
-              <CheckCircle2 className="h-5 w-5" />
-              Aprovar Controle de Qualidade
+            <DialogTitle className="flex items-center gap-2 text-green-700">
+              <CheckCircle className="h-5 w-5" />
+              Aprovar Produto
             </DialogTitle>
+            <DialogDescription>
+              ✅ Ao aprovar, o produto será <strong>enviado automaticamente para a logística</strong> para agendamento de carregamento e entrega.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
               <Label>Notas da Inspeção (opcional)</Label>
               <Textarea
-                value={inspectionNotes}
-                onChange={(e) => setInspectionNotes(e.target.value)}
-                placeholder="Produto conforme especificações..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Produto conforme especificações, pronto para entrega..."
                 rows={3}
               />
             </div>
@@ -164,29 +139,83 @@ export function QualityControlCard({
               <Button variant="outline" onClick={() => setShowApproveDialog(false)}>
                 Cancelar
               </Button>
-              <Button onClick={handleApprove} disabled={isPending}>
-                Confirmar Aprovação
+              <Button 
+                onClick={handleApprove} 
+                disabled={isPending}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                ✅ Aprovar e Enviar para Logística
               </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Dialog de Reprovação */}
+      {/* Dialog de Revisão */}
+      <Dialog open={showRevisionDialog} onOpenChange={setShowRevisionDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-700">
+              <AlertTriangle className="h-5 w-5" />
+              Solicitar Revisão
+            </DialogTitle>
+            <DialogDescription>
+              ⚠️ O produto retornará para a produção para ajustes.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Pontos para Revisão *</Label>
+              <Textarea
+                value={issues}
+                onChange={(e) => setIssues(e.target.value)}
+                placeholder="Descreva os pontos que precisam ser revisados..."
+                rows={3}
+              />
+            </div>
+            <div>
+              <Label>Notas Adicionais</Label>
+              <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Orientações para a equipe de produção..."
+                rows={2}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShowRevisionDialog(false)}>
+                Cancelar
+              </Button>
+              <Button 
+                className="bg-amber-600 hover:bg-amber-700"
+                onClick={handleRevision} 
+                disabled={!issues.trim() || isPending}
+              >
+                Enviar para Revisão
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de Reprovação/Refugar */}
       <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
-              <XCircle className="h-5 w-5" />
-              Reprovar Controle de Qualidade
+            <DialogTitle className="flex items-center gap-2 text-red-700">
+              <X className="h-5 w-5" />
+              Refugar Produto
             </DialogTitle>
+            <DialogDescription>
+              ❌ O produto retornará para a produção com os problemas identificados.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
               <Label>Problemas Encontrados *</Label>
               <Textarea
-                value={issuesFound}
-                onChange={(e) => setIssuesFound(e.target.value)}
+                value={issues}
+                onChange={(e) => setIssues(e.target.value)}
                 placeholder="Descreva os problemas de qualidade encontrados..."
                 rows={3}
               />
@@ -194,8 +223,8 @@ export function QualityControlCard({
             <div>
               <Label>Notas Adicionais</Label>
               <Textarea
-                value={inspectionNotes}
-                onChange={(e) => setInspectionNotes(e.target.value)}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
                 placeholder="Observações adicionais..."
                 rows={2}
               />
@@ -207,90 +236,11 @@ export function QualityControlCard({
               <Button 
                 variant="destructive" 
                 onClick={handleReject} 
-                disabled={!issuesFound.trim() || isPending}
+                disabled={!issues.trim() || isPending}
               >
-                Confirmar Reprovação
+                Confirmar Refugo
               </Button>
             </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Dialog de Revisão */}
-      <Dialog open={showRevisionDialog} onOpenChange={setShowRevisionDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-orange-600">
-              <AlertTriangle className="h-5 w-5" />
-              Solicitar Revisão
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Pontos para Revisão *</Label>
-              <Textarea
-                value={issuesFound}
-                onChange={(e) => setIssuesFound(e.target.value)}
-                placeholder="Descreva os pontos que precisam ser revisados..."
-                rows={3}
-              />
-            </div>
-            <div>
-              <Label>Notas Adicionais</Label>
-              <Textarea
-                value={inspectionNotes}
-                onChange={(e) => setInspectionNotes(e.target.value)}
-                placeholder="Orientações adicionais..."
-                rows={2}
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setShowRevisionDialog(false)}>
-                Cancelar
-              </Button>
-              <Button 
-                className="bg-orange-600 hover:bg-orange-700"
-                onClick={handleRevision} 
-                disabled={!issuesFound.trim() || isPending}
-              >
-                Enviar para Revisão
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Dialog de Detalhes */}
-      <Dialog open={viewDetails} onOpenChange={setViewDetails}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Detalhes da Ordem</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="text-muted-foreground">Produto</Label>
-                <p className="font-medium">{productionOrder.product_name}</p>
-              </div>
-              <div>
-                <Label className="text-muted-foreground">Quantidade</Label>
-                <p className="font-medium">{productionOrder.quantity} unidades</p>
-              </div>
-            </div>
-
-            {productionOrder.execution_process && (
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded">
-                <Label className="text-blue-800">Processo de Execução</Label>
-                <p className="mt-1 text-sm whitespace-pre-wrap">{productionOrder.execution_process}</p>
-              </div>
-            )}
-
-            {productionOrder.quality_notes && (
-              <div className="p-3 bg-muted rounded">
-                <Label className="text-muted-foreground">Requisitos de Qualidade</Label>
-                <p className="mt-1 text-sm">{productionOrder.quality_notes}</p>
-              </div>
-            )}
           </div>
         </DialogContent>
       </Dialog>
