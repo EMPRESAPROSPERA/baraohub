@@ -901,7 +901,7 @@ const Financeiro = () => {
         </TabsContent>
 
         <TabsContent value="contas" className="space-y-4">
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-3 gap-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -964,6 +964,44 @@ const Financeiro = () => {
                           </div>
                           <div className="text-right">
                             <p className="font-bold text-red-600">{formatCurrency(parseFloat(entry.amount.toString()))}</p>
+                          </div>
+                        </div>
+                      ))
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <DollarSign className="h-5 w-5 text-primary" />
+                  Contas Pagas
+                </CardTitle>
+                <CardDescription>Valores já quitados - {currentCompany?.name}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {cashEntries.filter(e => e.status === 'pago').length === 0 ? (
+                    <p className="text-center text-muted-foreground py-8">
+                      Nenhuma conta paga registrada
+                    </p>
+                  ) : (
+                    cashEntries
+                      .filter(e => e.status === 'pago')
+                      .slice(0, 5)
+                      .map(entry => (
+                        <div key={entry.id} className="flex justify-between items-center p-3 border rounded-lg">
+                          <div>
+                            <p className="font-medium">{entry.description}</p>
+                            <p className="text-sm text-muted-foreground">
+                              Pago em: {entry.payment_date ? new Date(entry.payment_date).toLocaleDateString('pt-BR') : 'N/A'}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className={`font-bold ${entry.type === 'in' ? 'text-green-600' : 'text-red-600'}`}>
+                              {formatCurrency(parseFloat(entry.amount.toString()))}
+                            </p>
                           </div>
                         </div>
                       ))
