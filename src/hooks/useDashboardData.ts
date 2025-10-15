@@ -188,6 +188,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           'rh': ['gerente_rh'],
           'logistica': ['gerente_logistica'],
           'relatorios': ['gerente_geral', 'gerente_financeiro'],
+          'gestaoInterna': ['gerente_geral'],
         };
         return isAdmin || roleModuleMap[module]?.includes(userRole || '') || userRole === 'colaborador';
       };
@@ -397,6 +398,15 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         relatoriosKPIs.insights = 8;
       }
 
+      // Gestão Interna KPIs - usando dados mock até implementar tabelas corretas
+      const gestaoInternaKPIs = { reunioes: 0, acoes: 0, concluidas: 0 };
+      
+      if (isModuleManager('gestaoInterna')) {
+        gestaoInternaKPIs.reunioes = 12;
+        gestaoInternaKPIs.acoes = 28;
+        gestaoInternaKPIs.concluidas = 85;
+      }
+
       return {
         marketing: marketingKPIs,
         comercial: comercialKPIs,
@@ -407,7 +417,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         rh: rhKPIs,
         logistica: logisticaKPIs,
         relatorios: relatoriosKPIs,
-        gestaoInterna: { reunioes: 0, acoes: 0, concluidas: 0 },
+        gestaoInterna: gestaoInternaKPIs,
       };
     },
     enabled: !!companyId,
