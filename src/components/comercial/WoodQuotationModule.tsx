@@ -635,7 +635,7 @@ export function WoodQuotationModule() {
                               title="Marcar como Ganho"
                               disabled={quote.status === "approved" || quote.status === "rejected"}
                             >
-                              <ThumbsUp className="h-4 w-4 text-green-600" />
+                              <ThumbsUp className="h-4 w-4 text-blue-600" />
                             </Button>
                             <Button
                               size="sm"
@@ -924,7 +924,7 @@ export function WoodQuotationModule() {
                                       </Badge>
                                     )}
                                     {item.hasStock && (
-                                      <span className="text-xs text-green-600 font-medium">
+                                      <span className="text-xs text-blue-600 font-medium">
                                         {item.stockQuantity} un
                                       </span>
                                     )}
