@@ -8,10 +8,10 @@ import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 const Index = () => {
   const navigate = useNavigate();
 
-  useEffect(() => {
-    // Redirect to auth page
+  const handleCompanySelect = (companyCode: string) => {
+    localStorage.setItem('selected_company', companyCode);
     navigate("/auth");
-  }, [navigate]);
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background relative overflow-hidden">
@@ -60,8 +60,8 @@ const Index = () => {
             </CardHeader>
             <CardContent className="text-center">
               <Button 
-                onClick={() => navigate("/auth")} 
-                className="w-full gradient-primary hover:scale-105 transition-all duration-300"
+                onClick={() => handleCompanySelect('MOVEIS')} 
+                className="w-full bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white hover:scale-105 transition-all duration-300"
               >
                 Acessar Sistema
                 <ArrowRight className="w-4 h-4 ml-2" />
@@ -72,7 +72,7 @@ const Index = () => {
           <Card className="glass-card border-2 hover:scale-105 transition-all duration-300">
             <CardHeader className="text-center">
               <div className="flex justify-center mb-4">
-                <div className="w-16 h-16 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 flex items-center justify-center">
+                <div className="w-16 h-16 rounded-lg bg-gradient-to-r from-green-600 to-emerald-600 flex items-center justify-center">
                   <Factory className="w-8 h-8 text-white" />
                 </div>
               </div>
@@ -83,8 +83,8 @@ const Index = () => {
             </CardHeader>
             <CardContent className="text-center">
               <Button 
-                onClick={() => navigate("/auth")} 
-                className="w-full gradient-primary hover:scale-105 transition-all duration-300"
+                onClick={() => handleCompanySelect('MADEIRAS')} 
+                className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white hover:scale-105 transition-all duration-300"
               >
                 Acessar Sistema
                 <ArrowRight className="w-4 h-4 ml-2" />

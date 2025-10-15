@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Eye, EyeOff, Shield, Sparkles, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -14,12 +15,20 @@ const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [selectedCompany, setSelectedCompany] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  useEffect(() => {
+    const preSelectedCompany = localStorage.getItem('selected_company');
+    if (preSelectedCompany) {
+      setSelectedCompany(preSelectedCompany);
+    }
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,15 +90,36 @@ const Auth = () => {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!selectedCompany) {
+      toast({
+        title: "Selecione uma empresa",
+        description: "Por favor, selecione a empresa que você deseja acessar.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     try {
+      // Get company ID from code
+      const { data: companyData, error: companyError } = await supabase
+        .from('companies')
+        .select('id')
+        .eq('code', selectedCompany)
+        .single();
+
+      if (companyError) throw companyError;
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             name: name,
+            company_code: selectedCompany,
+            company_id: companyData.id
           },
           emailRedirectTo: `${window.location.origin}/dashboard`
         }
@@ -97,6 +127,8 @@ const Auth = () => {
 
       if (error) throw error;
 
+      localStorage.removeItem('selected_company');
+      
       if (data.user && !data.session) {
         toast({
           title: "Cadastro realizado!",
@@ -107,7 +139,6 @@ const Auth = () => {
           title: "Cadastro realizado!",
           description: "Sua conta foi criada e está aguardando aprovação do administrador.",
         });
-        // Don't navigate to dashboard - user needs approval first
         await supabase.auth.signOut();
       }
     } catch (error: any) {
@@ -331,6 +362,29 @@ const Auth = () => {
                       required
                       className="glass-button h-12"
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-company">Empresa</Label>
+                    <Select value={selectedCompany} onValueChange={setSelectedCompany} required>
+                      <SelectTrigger className="glass-button h-12">
+                        <SelectValue placeholder="Selecione sua empresa" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="MOVEIS">
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-gradient-to-r from-blue-600 to-cyan-600" />
+                            <span>Barão dos Móveis</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="MADEIRAS">
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-gradient-to-r from-green-600 to-emerald-600" />
+                            <span>Barão das Madeiras</span>
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="space-y-2">
