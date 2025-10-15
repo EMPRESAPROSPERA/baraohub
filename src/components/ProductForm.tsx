@@ -885,11 +885,11 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                   <Input
                     id="wood_length"
                     type="number"
-                    step="0.1"
+                    step="0.01"
                     min="0"
                     value={formData.wood_length}
                     onChange={(e) => handleInputChange("wood_length", e.target.value)}
-                    placeholder="Ex: 2.5, 3.0, 5.0"
+                    placeholder="Ex: 2.50, 3.00, 5.25"
                   />
                 </div>
 
