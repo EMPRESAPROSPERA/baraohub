@@ -672,10 +672,9 @@ const Financeiro = () => {
                     </Label>
                     <Select onValueChange={(value) => setValue("customer_supplier_id", value)} value={watch("customer_supplier_id")}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
+                        <SelectValue placeholder="Selecione (opcional)" />
                       </SelectTrigger>
                       <SelectContent className="bg-background z-50">
-                        <SelectItem value="">Nenhum</SelectItem>
                         {suppliers.map((supplier) => (
                           <SelectItem key={supplier.id} value={supplier.id}>
                             {supplier.name}
