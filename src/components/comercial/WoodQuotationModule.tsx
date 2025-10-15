@@ -670,7 +670,7 @@ export function WoodQuotationModule() {
                               title="Marcar como Ganho"
                               disabled={quote.status === "approved" || quote.status === "rejected"}
                             >
-                              <ThumbsUp className="h-4 w-4 text-blue-600" />
+                              <ThumbsUp className="h-4 w-4 text-green-600" />
                             </Button>
                             <Button
                               size="sm"
@@ -967,7 +967,7 @@ export function WoodQuotationModule() {
                                       </Badge>
                                     )}
                                     {item.hasStock && (
-                                      <span className="text-xs text-blue-600 font-medium">
+                                      <span className="text-xs text-green-600 font-medium">
                                         {item.stockQuantity} un
                                       </span>
                                     )}
@@ -1065,7 +1065,7 @@ export function WoodQuotationModule() {
                           <div className="mt-2 space-y-2">
                             <p className="font-semibold">Sugestões de peças alternativas (podem ser cortadas):</p>
                             {alternatives.map((alt, idx) => (
-                              <div key={idx} className="p-3 bg-blue-50 dark:bg-blue-950 rounded border border-blue-200 dark:border-blue-800">
+                              <div key={idx} className="p-3 bg-green-50 dark:bg-green-950 rounded border border-green-200 dark:border-green-800">
                                 <p className="text-sm font-medium">
                                   ✅ Usar <strong>{alt.piecesNeeded} peça(s)</strong> de{" "}
                                   <strong>{alt.alternativeProduct.wood_length}m</strong>
