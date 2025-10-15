@@ -29,13 +29,13 @@ const Logistica = () => {
     }
   });
 
-  // Buscar entregas
+  // Buscar entregas e enriquecer com dados da ordem de produção
   const { data: deliveries, isLoading } = useQuery({
     queryKey: ['deliveries', userCompany],
     queryFn: async () => {
       console.log('🚚 Buscando entregas para company:', userCompany);
       
-      const { data, error } = await supabase
+      const { data: deliveriesData, error } = await supabase
         .from('deliveries')
         .select('*')
         .eq('company_id', userCompany)
@@ -45,9 +45,30 @@ const Logistica = () => {
         console.error('❌ Erro ao buscar entregas:', error);
         throw error;
       }
+
+      // Enriquecer com dados da ordem de produção
+      const enrichedDeliveries = await Promise.all(
+        (deliveriesData || []).map(async (delivery) => {
+          // Extrair production_order_id das notes
+          const match = delivery.notes?.match(/ID OP: ([a-f0-9-]+)/);
+          if (match) {
+            const { data: productionOrder } = await supabase
+              .from('production_orders')
+              .select('*')
+              .eq('id', match[1])
+              .single();
+            
+            return {
+              ...delivery,
+              production_order: productionOrder
+            };
+          }
+          return delivery;
+        })
+      );
       
-      console.log('✅ Entregas encontradas:', data);
-      return data;
+      console.log('✅ Entregas encontradas:', enrichedDeliveries);
+      return enrichedDeliveries;
     },
     enabled: !!userCompany
   });

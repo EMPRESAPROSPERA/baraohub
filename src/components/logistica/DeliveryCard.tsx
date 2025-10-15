@@ -182,13 +182,15 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
         </div>
 
         <div className="flex gap-2 flex-wrap">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setShowWorkOrder(true)}
-          >
-            Ver Ordem
-          </Button>
+          {delivery.production_order && (
+            <Button
+              size="sm"
+              onClick={() => setShowWorkOrder(true)}
+              className="bg-green-600 hover:bg-green-700 text-white"
+            >
+              Ver Ordem
+            </Button>
+          )}
           
           {delivery.status === 'scheduled' && !delivery.tracking_code && (
             <Button
