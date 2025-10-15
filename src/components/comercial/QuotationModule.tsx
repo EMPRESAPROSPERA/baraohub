@@ -33,14 +33,15 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { cn } from '@/lib/utils';
 
-interface QuotationItem {
+interface FurnitureItem {
   id: string;
-  product_id: string;
-  product_name: string;
-  product_sku: string;
-  quantity: number;
+  furniture_type: string; // Tipo de móvel (ex: Guarda-roupa, Cozinha, etc)
+  dimensions: string; // Dimensões (ex: 2.50m x 2.20m)
+  finish: string; // Acabamento (ex: MDF Branco, Madeira Natural)
+  doors: number; // Número de portas/gavetas
+  accessories: string; // Acessórios (ex: Puxadores cromados, dobradiças)
   unit_price: number;
-  discount_percent: number;
+  quantity: number;
   total: number;
 }
 
@@ -52,7 +53,7 @@ interface Quotation {
   customer_phone: string;
   customer_email?: string;
   status: 'draft' | 'sent' | 'approved' | 'rejected';
-  items: QuotationItem[];
+  items: FurnitureItem[];
   subtotal: number;
   discount: number;
   total: number;
@@ -84,8 +85,16 @@ const QuotationModule: React.FC = () => {
     email: '',
     customer_type: 'PF' as 'PF' | 'PJ'
   });
-  const [items, setItems] = useState<QuotationItem[]>([]);
-  const [selectedProduct, setSelectedProduct] = useState<string>('');
+  const [items, setItems] = useState<FurnitureItem[]>([]);
+  const [currentFurniture, setCurrentFurniture] = useState<Partial<FurnitureItem>>({
+    furniture_type: '',
+    dimensions: '',
+    finish: '',
+    doors: 1,
+    accessories: '',
+    unit_price: 0,
+    quantity: 1
+  });
   const [openCustomerCombo, setOpenCustomerCombo] = useState(false);
 
   const { data: companyData } = useCompanyScope();
@@ -233,12 +242,12 @@ const QuotationModule: React.FC = () => {
       }
       
       // Preparar itens no formato correto
-      const itemsData = quotationData.items.map((item: QuotationItem) => ({
-        product_name: item.product_name,
+      const itemsData = quotationData.items.map((item: FurnitureItem) => ({
+        product_name: `${item.furniture_type} - ${item.dimensions}`,
         quantity: item.quantity,
         unit_price: item.unit_price,
         total_price: item.total,
-        description: item.product_sku || ''
+        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`
       }));
 
       // Chamar RPC para criar orçamento com itens transacionalmente
@@ -274,47 +283,48 @@ const QuotationModule: React.FC = () => {
     }
   });
 
-  const addProductToQuote = () => {
-    if (!selectedProduct) return;
-
-    const product = products.find(p => p.id === selectedProduct);
-    if (!product) return;
-
-    // Verificar se produto já está na lista
-    if (items.some(item => item.product_id === product.id)) {
+  const addFurnitureItem = () => {
+    if (!currentFurniture.furniture_type || !currentFurniture.dimensions || !currentFurniture.finish) {
       toast({
-        title: "Produto já adicionado",
-        description: "Este produto já está no orçamento.",
+        title: "Campos obrigatórios",
+        description: "Preencha tipo, dimensões e acabamento.",
         variant: "destructive"
       });
       return;
     }
 
-    const newItem: QuotationItem = {
+    const newItem: FurnitureItem = {
       id: Date.now().toString(),
-      product_id: product.id,
-      product_name: product.name,
-      product_sku: product.sku || '',
-      quantity: 1,
-      unit_price: product.price || 0,
-      discount_percent: 0,
-      total: product.price || 0
+      furniture_type: currentFurniture.furniture_type!,
+      dimensions: currentFurniture.dimensions!,
+      finish: currentFurniture.finish!,
+      doors: currentFurniture.doors || 1,
+      accessories: currentFurniture.accessories || '',
+      unit_price: currentFurniture.unit_price || 0,
+      quantity: currentFurniture.quantity || 1,
+      total: (currentFurniture.unit_price || 0) * (currentFurniture.quantity || 1)
     };
 
     setItems([...items, newItem]);
-    setSelectedProduct('');
+    setCurrentFurniture({
+      furniture_type: '',
+      dimensions: '',
+      finish: '',
+      doors: 1,
+      accessories: '',
+      unit_price: 0,
+      quantity: 1
+    });
   };
 
-  const updateItem = (id: string, field: keyof QuotationItem, value: any) => {
+  const updateItem = (id: string, field: keyof FurnitureItem, value: any) => {
     setItems(items.map(item => {
       if (item.id === id) {
         const updatedItem = { ...item, [field]: value };
         
-        // Recalcular total considerando desconto
-        if (field === 'quantity' || field === 'unit_price' || field === 'discount_percent') {
-          const subtotal = updatedItem.quantity * updatedItem.unit_price;
-          const discountAmount = subtotal * (updatedItem.discount_percent / 100);
-          updatedItem.total = subtotal - discountAmount;
+        // Recalcular total
+        if (field === 'quantity' || field === 'unit_price') {
+          updatedItem.total = updatedItem.quantity * updatedItem.unit_price;
         }
         
         return updatedItem;
@@ -348,7 +358,15 @@ const QuotationModule: React.FC = () => {
       discount: 0
     });
     setItems([]);
-    setSelectedProduct('');
+    setCurrentFurniture({
+      furniture_type: '',
+      dimensions: '',
+      finish: '',
+      doors: 1,
+      accessories: '',
+      unit_price: 0,
+      quantity: 1
+    });
   };
 
   const handleCreateQuotation = () => {
@@ -400,20 +418,20 @@ const QuotationModule: React.FC = () => {
 
     // Itens
     const tableData = items.map(item => [
-      item.product_sku,
-      item.product_name,
+      item.furniture_type,
+      item.dimensions,
+      item.finish,
       item.quantity.toString(),
       `R$ ${item.unit_price.toFixed(2)}`,
-      `${item.discount_percent}%`,
       `R$ ${item.total.toFixed(2)}`
     ]);
 
     autoTable(doc, {
       startY: 95,
-      head: [['SKU', 'Produto', 'Qtd', 'Valor Unit.', 'Desc.', 'Total']],
+      head: [['Tipo', 'Dimensões', 'Acabamento', 'Qtd', 'Valor Unit.', 'Total']],
       body: tableData,
       theme: 'grid',
-      headStyles: { fillColor: [66, 139, 202] }
+      headStyles: { fillColor: [34, 139, 34] }
     });
 
     // Totais
@@ -678,33 +696,86 @@ const QuotationModule: React.FC = () => {
                 </CardContent>
               </Card>
 
-              {/* Adicionar Produtos */}
-              <Card>
+              {/* Adicionar Móveis */}
+              <Card className="bg-green-50/50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
                     <Package className="h-5 w-5" />
-                    Adicionar Produtos
+                    Adicionar Móvel ao Orçamento
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex gap-2">
-                    <Select value={selectedProduct} onValueChange={setSelectedProduct}>
-                      <SelectTrigger className="flex-1">
-                        <SelectValue placeholder="Selecione um produto" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {products.map((product) => (
-                          <SelectItem key={product.id} value={product.id}>
-                            {product.name} - {product.sku} - R$ {product.price?.toFixed(2)}
-                            {!isVendedor && ` (Custo: R$ ${product.cost?.toFixed(2)})`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button onClick={addProductToQuote} disabled={!selectedProduct}>
-                      <Plus className="h-4 w-4 mr-1" />
-                      Adicionar
-                    </Button>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <Label>Tipo de Móvel *</Label>
+                      <Input
+                        placeholder="Ex: Guarda-roupa, Cozinha Planejada"
+                        value={currentFurniture.furniture_type}
+                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, furniture_type: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label>Dimensões *</Label>
+                      <Input
+                        placeholder="Ex: 2.50m x 2.20m x 0.60m"
+                        value={currentFurniture.dimensions}
+                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, dimensions: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label>Acabamento *</Label>
+                      <Input
+                        placeholder="Ex: MDF Branco, Madeira Natural"
+                        value={currentFurniture.finish}
+                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, finish: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label>Portas/Gavetas</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={currentFurniture.doors}
+                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, doors: Number(e.target.value) })}
+                      />
+                    </div>
+                    <div>
+                      <Label>Acessórios</Label>
+                      <Input
+                        placeholder="Ex: Puxadores cromados, LED interno"
+                        value={currentFurniture.accessories}
+                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, accessories: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label>Valor Unitário (R$)</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={currentFurniture.unit_price}
+                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, unit_price: Number(e.target.value) })}
+                      />
+                    </div>
+                    <div>
+                      <Label>Quantidade</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={currentFurniture.quantity}
+                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, quantity: Number(e.target.value) })}
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <Button 
+                        onClick={addFurnitureItem} 
+                        className="w-full bg-green-600 hover:bg-green-700 text-white"
+                        disabled={!currentFurniture.furniture_type || !currentFurniture.dimensions || !currentFurniture.finish}
+                      >
+                        <Plus className="h-4 w-4 mr-1" />
+                        Adicionar Móvel
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -719,13 +790,18 @@ const QuotationModule: React.FC = () => {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-4">
+                     <div className="space-y-4">
                       {items.map((item) => (
-                        <div key={item.id} className="grid grid-cols-12 gap-2 items-end p-3 border rounded-lg">
-                          <div className="col-span-4">
-                            <Label className="text-xs">Produto</Label>
-                            <p className="font-medium">{item.product_name}</p>
-                            <p className="text-xs text-muted-foreground">SKU: {item.product_sku}</p>
+                        <div key={item.id} className="grid grid-cols-12 gap-2 items-end p-3 border border-green-200 dark:border-green-800 rounded-lg bg-green-50/30 dark:bg-green-950/10">
+                          <div className="col-span-5">
+                            <Label className="text-xs">Móvel</Label>
+                            <p className="font-medium text-green-700 dark:text-green-400">{item.furniture_type}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {item.dimensions} • {item.finish} • {item.doors} portas/gavetas
+                            </p>
+                            {item.accessories && (
+                              <p className="text-xs text-muted-foreground">Acessórios: {item.accessories}</p>
+                            )}
                           </div>
                           <div className="col-span-2">
                             <Label>Qtd</Label>
@@ -744,17 +820,6 @@ const QuotationModule: React.FC = () => {
                               step="0.01"
                               value={item.unit_price}
                               onChange={(e) => updateItem(item.id, 'unit_price', Number(e.target.value))}
-                            />
-                          </div>
-                          <div className="col-span-1">
-                            <Label>Desc. %</Label>
-                            <Input
-                              type="number"
-                              min="0"
-                              max="100"
-                              step="0.01"
-                              value={item.discount_percent}
-                              onChange={(e) => updateItem(item.id, 'discount_percent', Number(e.target.value))}
                             />
                           </div>
                           <div className="col-span-2">
