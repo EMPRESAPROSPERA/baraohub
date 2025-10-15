@@ -830,24 +830,30 @@ export type Database = {
           company_id: string
           created_at: string
           id: string
+          reference_links: string[] | null
           results: Json
           search_term: string
+          tools: string[] | null
           user_id: string
         }
         Insert: {
           company_id: string
           created_at?: string
           id?: string
+          reference_links?: string[] | null
           results?: Json
           search_term: string
+          tools?: string[] | null
           user_id: string
         }
         Update: {
           company_id?: string
           created_at?: string
           id?: string
+          reference_links?: string[] | null
           results?: Json
           search_term?: string
+          tools?: string[] | null
           user_id?: string
         }
         Relationships: []
@@ -1310,6 +1316,7 @@ export type Database = {
       }
       generated_creatives: {
         Row: {
+          carousel_images: string[] | null
           company_id: string
           created_at: string
           creative_type: string
@@ -1317,10 +1324,13 @@ export type Database = {
           format: string
           id: string
           image_url: string | null
+          modification_request: string | null
           style: string | null
           user_id: string
+          video_url: string | null
         }
         Insert: {
+          carousel_images?: string[] | null
           company_id: string
           created_at?: string
           creative_type: string
@@ -1328,10 +1338,13 @@ export type Database = {
           format: string
           id?: string
           image_url?: string | null
+          modification_request?: string | null
           style?: string | null
           user_id: string
+          video_url?: string | null
         }
         Update: {
+          carousel_images?: string[] | null
           company_id?: string
           created_at?: string
           creative_type?: string
@@ -1339,8 +1352,10 @@ export type Database = {
           format?: string
           id?: string
           image_url?: string | null
+          modification_request?: string | null
           style?: string | null
           user_id?: string
+          video_url?: string | null
         }
         Relationships: []
       }

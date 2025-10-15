@@ -2,7 +2,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { SearchCheck, TrendingUp, Copy, ExternalLink, Loader2 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { SearchCheck, TrendingUp, Copy, ExternalLink, Loader2, Link, Wrench } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback, useMemo } from "react";
@@ -10,6 +11,8 @@ import { useState, useCallback, useMemo } from "react";
 const ContentMiningAI = () => {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
+  const [referenceLinks, setReferenceLinks] = useState("");
+  const [tools, setTools] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [trendingContent, setTrendingContent] = useState<any[]>([]);
   
@@ -72,25 +75,55 @@ const ContentMiningAI = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-2">
-            <Input 
-              placeholder="Ex: fitness, moda feminina, alimentação saudável..." 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-            />
-            <Button onClick={handleSearch} disabled={isSearching}>
-              {isSearching ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <SearchCheck className="h-4 w-4 mr-2" />
-              )}
-              Buscar
-            </Button>
-          </div>
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <Input 
+                placeholder="Ex: fitness, moda feminina, alimentação saudável..." 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+              />
+              <Button onClick={handleSearch} disabled={isSearching}>
+                {isSearching ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <SearchCheck className="h-4 w-4 mr-2" />
+                )}
+                Buscar
+              </Button>
+            </div>
 
-          <div className="text-sm text-muted-foreground">
-            A IA irá buscar criativos virais, copies de alta conversão e campanhas de sucesso no seu mercado.
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium flex items-center gap-2">
+                  <Link className="h-4 w-4" />
+                  Links de Referência (opcional)
+                </label>
+                <Textarea 
+                  placeholder="Cole links de referência, um por linha..."
+                  value={referenceLinks}
+                  onChange={(e) => setReferenceLinks(e.target.value)}
+                  className="min-h-[80px]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium flex items-center gap-2">
+                  <Wrench className="h-4 w-4" />
+                  Ferramentas (opcional)
+                </label>
+                <Textarea 
+                  placeholder="Liste ferramentas que deseja usar, uma por linha..."
+                  value={tools}
+                  onChange={(e) => setTools(e.target.value)}
+                  className="min-h-[80px]"
+                />
+              </div>
+            </div>
+
+            <div className="text-sm text-muted-foreground">
+              A IA irá buscar criativos virais, copies de alta conversão e campanhas de sucesso no seu mercado.
+            </div>
           </div>
         </CardContent>
       </Card>

@@ -1,8 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ImagePlus, Download, RefreshCw, Loader2 } from "lucide-react";
+import { ImagePlus, Download, RefreshCw, Loader2, Edit } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback } from "react";
@@ -12,6 +13,7 @@ const AICreatives = () => {
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedCreatives, setGeneratedCreatives] = useState<any[]>([]);
+  const [modificationRequests, setModificationRequests] = useState<{[key: string]: string}>({});
   const [formData, setFormData] = useState({
     creativeType: 'image',
     format: 'feed',
@@ -63,6 +65,53 @@ const AICreatives = () => {
   const handleDownload = useCallback((imageUrl: string) => {
     window.open(imageUrl, '_blank');
   }, []);
+
+  const handleModification = useCallback(async (creativeId: string) => {
+    const modRequest = modificationRequests[creativeId];
+    if (!modRequest?.trim()) {
+      toast({
+        title: "Campo obrigatório",
+        description: "Digite a modificação desejada",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const creative = generatedCreatives.find(c => c.id === creativeId);
+    if (!creative) return;
+
+    setIsGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('creative-generator', {
+        body: {
+          creative_type: creative.creative_type,
+          format: creative.format,
+          description: `${creative.description}. MODIFICAÇÃO: ${modRequest}`,
+          style: creative.style,
+          base_image_url: creative.image_url
+        }
+      });
+
+      if (error) throw error;
+
+      setGeneratedCreatives(prev => [...prev, data.creative]);
+      setModificationRequests(prev => ({ ...prev, [creativeId]: '' }));
+      
+      toast({
+        title: "Criativo modificado!",
+        description: "Seu criativo foi gerado com as alterações solicitadas",
+      });
+    } catch (error: any) {
+      console.error('Erro ao modificar criativo:', error);
+      toast({
+        title: "Erro ao modificar criativo",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [modificationRequests, generatedCreatives, toast]);
 
   return (
     <div className="space-y-6">
@@ -190,6 +239,29 @@ const AICreatives = () => {
                   Variação
                 </Button>
               </div>
+              
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Solicitar Alterações</label>
+                <div className="flex gap-2">
+                  <Input 
+                    placeholder="Ex: mudar cor de fundo para azul, adicionar logo..."
+                    value={modificationRequests[creative.id] || ''}
+                    onChange={(e) => setModificationRequests(prev => ({
+                      ...prev,
+                      [creative.id]: e.target.value
+                    }))}
+                  />
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleModification(creative.id)}
+                    disabled={isGenerating}
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
               <div className="text-xs text-muted-foreground">
                 <strong>Descrição:</strong> {creative.description}
               </div>
