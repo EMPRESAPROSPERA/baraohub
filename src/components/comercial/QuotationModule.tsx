@@ -141,7 +141,7 @@ const QuotationModule: React.FC = () => {
     enabled: !!companyData?.companyId
   });
 
-  // Buscar produtos reais do estoque
+  // Buscar produtos reais do estoque com TODOS os campos de móveis
   const { data: products = [] } = useQuery({
     queryKey: ['products-for-quotation', companyData?.companyId],
     queryFn: async () => {
@@ -149,7 +149,7 @@ const QuotationModule: React.FC = () => {
       
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, sku, price, cost, stock_quantity')
+        .select('id, name, sku, price, cost, stock_quantity, furniture_type, dimensions, finish, doors, accessories, image_url')
         .eq('company_id', companyData.companyId)
         .eq('is_active', true)
         .order('name');
@@ -741,7 +741,70 @@ const QuotationModule: React.FC = () => {
                     Adicionar Móvel ao Orçamento
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
+                  {/* Seletor de Produto do Estoque */}
+                  {products && products.length > 0 && (
+                    <div className="pb-4 border-b border-green-200 dark:border-green-800">
+                      <Label className="mb-2 block">Selecionar do Estoque</Label>
+                      <Select
+                        value=""
+                        onValueChange={(productId) => {
+                          const product = products.find(p => p.id === productId);
+                          if (product) {
+                            setCurrentFurniture({
+                              furniture_type: product.furniture_type || product.name,
+                              dimensions: product.dimensions || '',
+                              finish: product.finish || '',
+                              doors: product.doors || 1,
+                              accessories: product.accessories || '',
+                              unit_price: product.price || 0,
+                              quantity: 1
+                            });
+                            toast({
+                              title: "Produto carregado!",
+                              description: `${product.name} - Dados preenchidos automaticamente`
+                            });
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Selecione um móvel cadastrado no estoque..." />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-80">
+                          {products
+                            .filter(p => p.furniture_type) // Apenas móveis cadastrados
+                            .map((product) => (
+                              <SelectItem key={product.id} value={product.id}>
+                                <div className="flex items-center gap-3 py-1">
+                                  {product.image_url && (
+                                    <img
+                                      src={product.image_url}
+                                      alt={product.name}
+                                      className="h-12 w-12 rounded object-cover border"
+                                    />
+                                  )}
+                                  <div className="flex flex-col">
+                                    <span className="font-medium">{product.name}</span>
+                                    <div className="text-xs text-muted-foreground space-y-0.5">
+                                      {product.dimensions && <div>📐 {product.dimensions}</div>}
+                                      {product.finish && <div>🎨 {product.finish}</div>}
+                                      <div className="font-semibold text-green-600">
+                                        R$ {(product.price || 0).toFixed(2)}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Selecione um móvel do estoque para preencher automaticamente as informações
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Campos Manuais */}
                   <div className="grid grid-cols-3 gap-4">
                     <div>
                       <Label>Tipo de Móvel *</Label>
