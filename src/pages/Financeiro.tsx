@@ -32,6 +32,8 @@ interface CashEntryForm {
   status: "pendente" | "pago" | "cancelado";
   document_number?: string;
   customer_supplier_id?: string;
+  installments?: number;
+  installment_interval_days?: number;
 }
 
 interface BankAccountForm {
@@ -47,7 +49,23 @@ const Financeiro = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { register, handleSubmit, reset, watch, setValue } = useForm<CashEntryForm>();
+  
+  // Obter data atual no timezone local
+  const getTodayDate = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+  
+  const { register, handleSubmit, reset, watch, setValue } = useForm<CashEntryForm>({
+    defaultValues: {
+      date: getTodayDate(),
+      installments: 1,
+      installment_interval_days: 30
+    }
+  });
   const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank, control: controlBank } = useForm<BankAccountForm>({
     defaultValues: {
       account_type: "corrente",
@@ -251,22 +269,64 @@ const Financeiro = () => {
     mutationFn: async (data: CashEntryForm) => {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
+      const installments = data.installments || 1;
+      const intervalDays = data.installment_interval_days || 30;
+      const totalAmount = data.amount;
+      const installmentAmount = totalAmount / installments;
+      
+      const entries = [];
+      
+      // Criar os lançamentos parcelados
+      for (let i = 0; i < installments; i++) {
+        const entryDate = new Date(data.date);
+        const paymentDate = data.payment_date ? new Date(data.payment_date) : new Date(data.date);
+        
+        // Adicionar intervalo de dias para cada parcela
+        paymentDate.setDate(paymentDate.getDate() + (i * intervalDays));
+        
+        const description = installments > 1 
+          ? `${data.description || 'Sem descrição'} - Parcela ${i + 1}/${installments}`
+          : data.description || 'Sem descrição';
+        
+        entries.push({
+          type: data.type,
+          chart_account_id: data.chart_account_id,
+          cost_center_id: data.cost_center_id,
+          bank_account_id: data.bank_account_id,
+          payment_method_id: data.payment_method_id,
+          amount: installmentAmount,
+          description,
+          account: description,
+          date: data.date,
+          payment_date: paymentDate.toISOString().split('T')[0],
+          status: data.status,
+          document_number: data.document_number ? `${data.document_number}${installments > 1 ? `-${i + 1}` : ''}` : null,
+          customer_supplier_id: data.customer_supplier_id,
+          company_id: effectiveCompanyId
+        });
+      }
+
       const { error } = await supabase
         .from('cash_entries')
-        .insert([{
-          ...data,
-          account: data.description || 'Sem descrição', // Manter compatibilidade
-          company_id: effectiveCompanyId
-        }]);
+        .insert(entries);
 
       if (error) throw error;
+      
+      return { installments };
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      const installmentsCount = result?.installments || 1;
       toast({
         title: "Lançamento criado",
-        description: "O lançamento foi adicionado com sucesso.",
+        description: installmentsCount > 1 
+          ? `${installmentsCount} parcelas foram adicionadas com sucesso.`
+          : "O lançamento foi adicionado com sucesso.",
       });
-      reset();
+      reset({
+        date: getTodayDate(),
+        installments: 1,
+        installment_interval_days: 30
+      });
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
     },
     onError: (error: any) => {
@@ -486,7 +546,6 @@ const Financeiro = () => {
                     <Select 
                       onValueChange={(value) => {
                         setValue("type", value as "in" | "out");
-                        // Limpa a conta selecionada quando o tipo muda
                         setValue("chart_account_id", "");
                       }}
                       value={watch("type")}
@@ -504,15 +563,14 @@ const Financeiro = () => {
                     <Label htmlFor="date">Data Lançamento *</Label>
                     <Input 
                       {...register("date", { required: true })} 
-                      type="date" 
-                      defaultValue={new Date().toISOString().split('T')[0]} 
+                      type="date"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="payment_date">Data Pagamento</Label>
+                    <Label htmlFor="payment_date">Data Vencimento/Pagamento *</Label>
                     <Input 
-                      {...register("payment_date")} 
-                      type="date" 
+                      {...register("payment_date", { required: true })} 
+                      type="date"
                     />
                   </div>
                 </div>
@@ -600,7 +658,7 @@ const Financeiro = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-4 gap-4">
                   <div>
                     <Label htmlFor="status">Status *</Label>
                     <Select onValueChange={(value) => setValue("status", value as "pendente" | "pago" | "cancelado")} value={watch("status")}>
@@ -618,8 +676,23 @@ const Financeiro = () => {
                     <Label htmlFor="document_number">Nº Documento</Label>
                     <Input {...register("document_number")} placeholder="NF, boleto, etc." />
                   </div>
-                  <div className="flex items-end">
-                    {/* Espaço reservado para expansão futura */}
+                  <div>
+                    <Label htmlFor="installments">Parcelas</Label>
+                    <Input 
+                      {...register("installments", { valueAsNumber: true, min: 1 })} 
+                      type="number" 
+                      min="1"
+                      placeholder="1" 
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="installment_interval_days">Intervalo (dias)</Label>
+                    <Input 
+                      {...register("installment_interval_days", { valueAsNumber: true, min: 1 })} 
+                      type="number" 
+                      min="1"
+                      placeholder="30" 
+                    />
                   </div>
                 </div>
 
