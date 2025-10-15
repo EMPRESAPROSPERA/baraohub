@@ -42,10 +42,10 @@ serve(async (req) => {
 
     // Ajustar prompt baseado no formato
     const aspectRatioMap: Record<string, string> = {
-      'feed': 'quadrado 1:1',
-      'stories': 'vertical 9:16',
-      'reels': 'vertical 9:16',
-      'landscape': 'paisagem 16:9'
+      'feed': 'square 1:1 aspect ratio',
+      'stories': 'vertical 9:16 aspect ratio for Instagram Stories',
+      'reels': 'vertical 9:16 aspect ratio for Reels',
+      'landscape': 'landscape 16:9 aspect ratio'
     };
 
     // Ajustar lógica baseado no tipo de criativo
@@ -57,7 +57,7 @@ serve(async (req) => {
       const carouselImages: string[] = [];
       
       for (let i = 0; i < numSlides; i++) {
-        const slidePrompt = `${description}. Slide ${i + 1} de ${numSlides}. Estilo: ${style || 'moderno'}. Formato: ${aspectRatioMap[format] || '1:1'}. Alta qualidade, profissional, otimizado para redes sociais.`;
+        const slidePrompt = `Create slide ${i + 1} of ${numSlides} for a carousel post. ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, optimized for social media.`;
         
         const slideResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
           method: 'POST',
@@ -100,8 +100,10 @@ serve(async (req) => {
       responseData.carousel_images = carouselImages;
       responseData.image_url = carouselImages[0]; // Primeira imagem como thumbnail
     } else if (creative_type === 'video') {
-      // Para vídeo, gerar imagem base com prompt específico
-      const videoPrompt = `${description}. Imagem estática otimizada para conversão em vídeo animado. Estilo: ${style || 'moderno'}. Formato: ${aspectRatioMap[format] || '1:1'}. Alta qualidade, profissional, elementos visuais dinâmicos.`;
+      // Para vídeo, gerar imagem base com prompt específico para vídeo
+      const videoPrompt = `Create a professional image for video content. ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, dynamic visual elements suitable for social media video. Ultra high resolution.`;
+      
+      console.log('Gerando imagem para vídeo...');
       
       const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
@@ -129,22 +131,30 @@ serve(async (req) => {
         }),
       });
 
+      console.log('Response status da API:', response.status);
+
       if (!response.ok) {
-        throw new Error(`Erro na API: ${response.status}`);
+        const errorText = await response.text();
+        console.error('Erro na resposta da API:', errorText);
+        throw new Error(`Erro na API Lovable: ${response.status} - ${errorText}`);
       }
 
       const data = await response.json();
+      console.log('Resposta da API recebida');
+      
       const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
       
       if (!imageUrl) {
-        throw new Error('Nenhuma imagem gerada para vídeo');
+        console.error('Estrutura da resposta não contém imagem');
+        throw new Error('A API não retornou uma imagem. Por favor, tente novamente.');
       }
       
+      console.log('Imagem gerada com sucesso para vídeo');
       responseData.image_url = imageUrl;
-      responseData.video_url = imageUrl; // Placeholder - aqui poderia integrar com serviço de geração de vídeo
+      responseData.video_url = imageUrl; // Por enquanto, usando a mesma imagem
     } else {
       // Imagem única
-      const prompt = `${description}. Estilo: ${style || 'moderno'}. Formato: ${aspectRatioMap[format] || '1:1'}. Alta qualidade, profissional, otimizado para redes sociais.`;
+      const prompt = `${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, optimized for social media. Ultra high resolution.`;
 
       const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
@@ -173,6 +183,8 @@ serve(async (req) => {
       });
 
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Erro na resposta da API:', errorText);
         throw new Error(`Erro na API: ${response.status}`);
       }
 
