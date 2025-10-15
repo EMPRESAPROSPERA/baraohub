@@ -3,19 +3,56 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { SearchCheck, TrendingUp, Copy, ExternalLink, Loader2, Link, Wrench } from "lucide-react";
+import { SearchCheck, TrendingUp, Copy, ExternalLink, Loader2, Link, Wrench, Save, Bookmark, Plus, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
+import { useUserCompany } from "@/hooks/useUserCompany";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+
+interface ReferenceItem {
+  id: string;
+  name: string;
+  url: string;
+  type: 'link' | 'tool';
+  description?: string;
+}
 
 const ContentMiningAI = () => {
   const { toast } = useToast();
+  const { data: userCompany } = useUserCompany();
+  const companyId = userCompany?.companyId;
   const [searchTerm, setSearchTerm] = useState("");
-  const [referenceLinks, setReferenceLinks] = useState("");
-  const [tools, setTools] = useState("");
+  const [referenceLinks, setReferenceLinks] = useState<ReferenceItem[]>([]);
+  const [tools, setTools] = useState<ReferenceItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [trendingContent, setTrendingContent] = useState<any[]>([]);
+  const [savedReferences, setSavedReferences] = useState<ReferenceItem[]>([]);
+  const [newRefName, setNewRefName] = useState("");
+  const [newRefUrl, setNewRefUrl] = useState("");
+  const [newRefDesc, setNewRefDesc] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [showAddDialog, setShowAddDialog] = useState<'link' | 'tool' | null>(null);
   
+  // Carregar referências salvas
+  useEffect(() => {
+    const loadSavedReferences = async () => {
+      if (!companyId) return;
+      
+      const { data, error } = await supabase
+        .from('reference_library')
+        .select('*')
+        .eq('company_id', companyId)
+        .order('created_at', { ascending: false });
+      
+      if (!error && data) {
+        setSavedReferences(data as ReferenceItem[]);
+      }
+    };
+    
+    loadSavedReferences();
+  }, [companyId]);
+
   const handleSearch = useCallback(async () => {
     if (!searchTerm.trim()) {
       toast({
@@ -29,7 +66,11 @@ const ContentMiningAI = () => {
     setIsSearching(true);
     try {
       const { data, error } = await supabase.functions.invoke('content-mining-ai', {
-        body: { search_term: searchTerm }
+        body: { 
+          search_term: searchTerm,
+          reference_links: referenceLinks.map(r => r.url),
+          tools: tools.map(t => t.name)
+        }
       });
 
       if (error) throw error;
@@ -50,7 +91,78 @@ const ContentMiningAI = () => {
     } finally {
       setIsSearching(false);
     }
-  }, [searchTerm, toast]);
+  }, [searchTerm, referenceLinks, tools, toast]);
+
+  const handleSaveReference = async () => {
+    if (!newRefName.trim() || !newRefUrl.trim() || !companyId || !showAddDialog) return;
+    
+    setIsSaving(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Usuário não autenticado');
+
+      const { data, error } = await supabase
+        .from('reference_library')
+        .insert({
+          company_id: companyId,
+          user_id: user.id,
+          type: showAddDialog,
+          name: newRefName,
+          url: newRefUrl,
+          description: newRefDesc || null
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setSavedReferences([data as ReferenceItem, ...savedReferences]);
+      
+      if (showAddDialog === 'link') {
+        setReferenceLinks([...referenceLinks, data as ReferenceItem]);
+      } else {
+        setTools([...tools, data as ReferenceItem]);
+      }
+
+      toast({
+        title: "Salvo!",
+        description: `${showAddDialog === 'link' ? 'Link' : 'Ferramenta'} salvo na biblioteca`,
+      });
+
+      setNewRefName("");
+      setNewRefUrl("");
+      setNewRefDesc("");
+      setShowAddDialog(null);
+    } catch (error: any) {
+      toast({
+        title: "Erro ao salvar",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const addFromLibrary = (item: ReferenceItem) => {
+    if (item.type === 'link') {
+      if (!referenceLinks.find(r => r.id === item.id)) {
+        setReferenceLinks([...referenceLinks, item]);
+      }
+    } else {
+      if (!tools.find(t => t.id === item.id)) {
+        setTools([...tools, item]);
+      }
+    }
+  };
+
+  const removeItem = (id: string, type: 'link' | 'tool') => {
+    if (type === 'link') {
+      setReferenceLinks(referenceLinks.filter(r => r.id !== id));
+    } else {
+      setTools(tools.filter(t => t.id !== id));
+    }
+  };
 
   const handleCopy = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
@@ -95,29 +207,221 @@ const ContentMiningAI = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <Link className="h-4 w-4" />
-                  Links de Referência (opcional)
-                </label>
-                <Textarea 
-                  placeholder="Cole links de referência, um por linha..."
-                  value={referenceLinks}
-                  onChange={(e) => setReferenceLinks(e.target.value)}
-                  className="min-h-[80px]"
-                />
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium flex items-center gap-2">
+                    <Link className="h-4 w-4" />
+                    Links de Referência
+                  </label>
+                  <Dialog open={showAddDialog === 'link'} onOpenChange={(open) => setShowAddDialog(open ? 'link' : null)}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" size="sm">
+                        <Plus className="h-4 w-4 mr-1" />
+                        Adicionar
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Adicionar Link à Biblioteca</DialogTitle>
+                        <DialogDescription>
+                          Salve links para reutilizar em futuras buscas
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Nome</label>
+                          <Input 
+                            placeholder="Ex: Competitors Analysis"
+                            value={newRefName}
+                            onChange={(e) => setNewRefName(e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">URL</label>
+                          <Input 
+                            placeholder="https://..."
+                            value={newRefUrl}
+                            onChange={(e) => setNewRefUrl(e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Descrição (opcional)</label>
+                          <Textarea 
+                            placeholder="Para que serve este link..."
+                            value={newRefDesc}
+                            onChange={(e) => setNewRefDesc(e.target.value)}
+                          />
+                        </div>
+                        <Button onClick={handleSaveReference} disabled={isSaving} className="w-full">
+                          {isSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                          Salvar
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+                
+                <div className="space-y-2 p-3 border rounded-lg max-h-[200px] overflow-y-auto">
+                  {referenceLinks.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      Nenhum link selecionado
+                    </p>
+                  ) : (
+                    referenceLinks.map((link) => (
+                      <div key={link.id} className="flex items-center gap-2 p-2 bg-muted rounded">
+                        <a 
+                          href={link.url} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="flex-1 text-sm hover:underline flex items-center gap-2"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          {link.name}
+                        </a>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => removeItem(link.id, 'link')}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {savedReferences.filter(r => r.type === 'link').length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Bookmark className="h-3 w-3" />
+                      Da biblioteca:
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {savedReferences
+                        .filter(r => r.type === 'link' && !referenceLinks.find(rl => rl.id === r.id))
+                        .map((ref) => (
+                          <Button
+                            key={ref.id}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => addFromLibrary(ref)}
+                            className="text-xs"
+                          >
+                            <Plus className="h-3 w-3 mr-1" />
+                            {ref.name}
+                          </Button>
+                        ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <Wrench className="h-4 w-4" />
-                  Ferramentas (opcional)
-                </label>
-                <Textarea 
-                  placeholder="Liste ferramentas que deseja usar, uma por linha..."
-                  value={tools}
-                  onChange={(e) => setTools(e.target.value)}
-                  className="min-h-[80px]"
-                />
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium flex items-center gap-2">
+                    <Wrench className="h-4 w-4" />
+                    Ferramentas
+                  </label>
+                  <Dialog open={showAddDialog === 'tool'} onOpenChange={(open) => setShowAddDialog(open ? 'tool' : null)}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" size="sm">
+                        <Plus className="h-4 w-4 mr-1" />
+                        Adicionar
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Adicionar Ferramenta à Biblioteca</DialogTitle>
+                        <DialogDescription>
+                          Salve ferramentas para reutilizar em futuras buscas
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Nome</label>
+                          <Input 
+                            placeholder="Ex: Canva, Capcut, etc"
+                            value={newRefName}
+                            onChange={(e) => setNewRefName(e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">URL</label>
+                          <Input 
+                            placeholder="https://..."
+                            value={newRefUrl}
+                            onChange={(e) => setNewRefUrl(e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Descrição (opcional)</label>
+                          <Textarea 
+                            placeholder="Para que serve esta ferramenta..."
+                            value={newRefDesc}
+                            onChange={(e) => setNewRefDesc(e.target.value)}
+                          />
+                        </div>
+                        <Button onClick={handleSaveReference} disabled={isSaving} className="w-full">
+                          {isSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                          Salvar
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+                
+                <div className="space-y-2 p-3 border rounded-lg max-h-[200px] overflow-y-auto">
+                  {tools.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      Nenhuma ferramenta selecionada
+                    </p>
+                  ) : (
+                    tools.map((tool) => (
+                      <div key={tool.id} className="flex items-center gap-2 p-2 bg-muted rounded">
+                        <a 
+                          href={tool.url} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="flex-1 text-sm hover:underline flex items-center gap-2"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          {tool.name}
+                        </a>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => removeItem(tool.id, 'tool')}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {savedReferences.filter(r => r.type === 'tool').length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Bookmark className="h-3 w-3" />
+                      Da biblioteca:
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {savedReferences
+                        .filter(r => r.type === 'tool' && !tools.find(t => t.id === r.id))
+                        .map((ref) => (
+                          <Button
+                            key={ref.id}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => addFromLibrary(ref)}
+                            className="text-xs"
+                          >
+                            <Plus className="h-3 w-3 mr-1" />
+                            {ref.name}
+                          </Button>
+                        ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
