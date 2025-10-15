@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +61,7 @@ const Financeiro = () => {
   // SEMPRE usar companyId do hook - não permitir override local
   const effectiveCompanyId = companyData.companyId;
 
-  // Queries para dados financeiros
+  // Queries para dados financeiros com refetch automático
   const { data: chartOfAccounts = [] } = useQuery({
     queryKey: ['chart-of-accounts', effectiveCompanyId],
     queryFn: async () => {
@@ -75,7 +75,10 @@ const Financeiro = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!effectiveCompanyId
+    enabled: !!effectiveCompanyId,
+    staleTime: 0, // Sempre considerar dados como stale para refetch
+    refetchInterval: 30000, // Refetch a cada 30 segundos
+    refetchOnWindowFocus: true // Refetch quando voltar à janela
   });
 
   const { data: costCenters = [] } = useQuery({
@@ -91,7 +94,10 @@ const Financeiro = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!effectiveCompanyId
+    enabled: !!effectiveCompanyId,
+    staleTime: 0,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true
   });
 
   const { data: paymentMethods = [] } = useQuery({
@@ -107,7 +113,10 @@ const Financeiro = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!effectiveCompanyId
+    enabled: !!effectiveCompanyId,
+    staleTime: 0,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true
   });
 
   const { data: bankAccounts = [] } = useQuery({
@@ -123,7 +132,10 @@ const Financeiro = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!effectiveCompanyId
+    enabled: !!effectiveCompanyId,
+    staleTime: 0,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true
   });
 
   const { data: cashEntries = [] } = useQuery({
@@ -144,8 +156,84 @@ const Financeiro = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!effectiveCompanyId
+    enabled: !!effectiveCompanyId,
+    staleTime: 0, // Dados financeiros sempre frescos
+    refetchInterval: 10000, // Refetch a cada 10 segundos para lançamentos
+    refetchOnWindowFocus: true
   });
+
+  // Realtime subscriptions para atualizações instantâneas
+  useEffect(() => {
+    if (!effectiveCompanyId) return;
+
+    const channel = supabase
+      .channel('financial-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'cash_entries',
+          filter: `company_id=eq.${effectiveCompanyId}`
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'bank_accounts',
+          filter: `company_id=eq.${effectiveCompanyId}`
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['bank-accounts', effectiveCompanyId] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'chart_of_accounts',
+          filter: `company_id=eq.${effectiveCompanyId}`
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['chart-of-accounts', effectiveCompanyId] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'cost_centers',
+          filter: `company_id=eq.${effectiveCompanyId}`
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['cost-centers', effectiveCompanyId] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'payment_methods',
+          filter: `company_id=eq.${effectiveCompanyId}`
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['payment-methods', effectiveCompanyId] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [effectiveCompanyId, queryClient]);
 
   const calculateProgress = (current: number, target: number) => {
     return Math.min((current / target) * 100, 100);
