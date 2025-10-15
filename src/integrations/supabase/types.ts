@@ -2637,6 +2637,7 @@ export type Database = {
       }
       products: {
         Row: {
+          accessories: string | null
           category: string | null
           category_id: string | null
           company_id: string
@@ -2644,6 +2645,10 @@ export type Database = {
           cost: number | null
           created_at: string
           description: string | null
+          dimensions: string | null
+          doors: number | null
+          finish: string | null
+          furniture_type: string | null
           id: string
           image_url: string | null
           is_active: boolean
@@ -2663,6 +2668,7 @@ export type Database = {
           wood_type: string | null
         }
         Insert: {
+          accessories?: string | null
           category?: string | null
           category_id?: string | null
           company_id: string
@@ -2670,6 +2676,10 @@ export type Database = {
           cost?: number | null
           created_at?: string
           description?: string | null
+          dimensions?: string | null
+          doors?: number | null
+          finish?: string | null
+          furniture_type?: string | null
           id?: string
           image_url?: string | null
           is_active?: boolean
@@ -2689,6 +2699,7 @@ export type Database = {
           wood_type?: string | null
         }
         Update: {
+          accessories?: string | null
           category?: string | null
           category_id?: string | null
           company_id?: string
@@ -2696,6 +2707,10 @@ export type Database = {
           cost?: number | null
           created_at?: string
           description?: string | null
+          dimensions?: string | null
+          doors?: number | null
+          finish?: string | null
+          furniture_type?: string | null
           id?: string
           image_url?: string | null
           is_active?: boolean
