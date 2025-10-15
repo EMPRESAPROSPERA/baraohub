@@ -1112,6 +1112,7 @@ export type Database = {
         Row: {
           company_id: string
           created_at: string
+          customer_id: string | null
           customer_phone: string | null
           delivery_address: string
           delivery_date: string | null
@@ -1121,6 +1122,7 @@ export type Database = {
           id: string
           notes: string | null
           order_id: string | null
+          payment_terms: string | null
           scheduled_date: string | null
           signature_data: string | null
           signed_at: string | null
@@ -1134,6 +1136,7 @@ export type Database = {
         Insert: {
           company_id: string
           created_at?: string
+          customer_id?: string | null
           customer_phone?: string | null
           delivery_address: string
           delivery_date?: string | null
@@ -1143,6 +1146,7 @@ export type Database = {
           id?: string
           notes?: string | null
           order_id?: string | null
+          payment_terms?: string | null
           scheduled_date?: string | null
           signature_data?: string | null
           signed_at?: string | null
@@ -1156,6 +1160,7 @@ export type Database = {
         Update: {
           company_id?: string
           created_at?: string
+          customer_id?: string | null
           customer_phone?: string | null
           delivery_address?: string
           delivery_date?: string | null
@@ -1165,6 +1170,7 @@ export type Database = {
           id?: string
           notes?: string | null
           order_id?: string | null
+          payment_terms?: string | null
           scheduled_date?: string | null
           signature_data?: string | null
           signed_at?: string | null
@@ -1181,6 +1187,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deliveries_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
@@ -2568,12 +2581,14 @@ export type Database = {
           assigned_operator: string | null
           company_id: string
           created_at: string
+          customer_id: string | null
           execution_process: string | null
           expected_finish_date: string | null
           finish_date: string | null
           id: string
           issue_notes: string | null
           order_id: string | null
+          payment_terms: string | null
           product_name: string
           quality_notes: string | null
           quantity: number
@@ -2586,12 +2601,14 @@ export type Database = {
           assigned_operator?: string | null
           company_id: string
           created_at?: string
+          customer_id?: string | null
           execution_process?: string | null
           expected_finish_date?: string | null
           finish_date?: string | null
           id?: string
           issue_notes?: string | null
           order_id?: string | null
+          payment_terms?: string | null
           product_name: string
           quality_notes?: string | null
           quantity: number
@@ -2604,12 +2621,14 @@ export type Database = {
           assigned_operator?: string | null
           company_id?: string
           created_at?: string
+          customer_id?: string | null
           execution_process?: string | null
           expected_finish_date?: string | null
           finish_date?: string | null
           id?: string
           issue_notes?: string | null
           order_id?: string | null
+          payment_terms?: string | null
           product_name?: string
           quality_notes?: string | null
           quantity?: number
@@ -2638,6 +2657,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
@@ -2904,6 +2930,7 @@ export type Database = {
         Row: {
           company_id: string
           created_at: string | null
+          customer_id: string | null
           id: string
           inspected_at: string | null
           inspection_notes: string | null
@@ -2917,6 +2944,7 @@ export type Database = {
         Insert: {
           company_id: string
           created_at?: string | null
+          customer_id?: string | null
           id?: string
           inspected_at?: string | null
           inspection_notes?: string | null
@@ -2930,6 +2958,7 @@ export type Database = {
         Update: {
           company_id?: string
           created_at?: string | null
+          customer_id?: string | null
           id?: string
           inspected_at?: string | null
           inspection_notes?: string | null

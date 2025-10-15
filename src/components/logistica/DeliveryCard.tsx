@@ -16,7 +16,8 @@ import {
   Send,
   Camera,
   CheckCircle,
-  AlertTriangle
+  AlertTriangle,
+  User
 } from "lucide-react";
 import { SignaturePad } from "./SignaturePad";
 import { WorkOrderDialog } from "@/components/producao/WorkOrderDialog";
@@ -284,6 +285,25 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
         </div>
 
         <div className="space-y-2 text-sm mb-4">
+          {delivery.customer && (
+            <div className="flex items-start gap-2 p-2 bg-green-50 rounded border border-green-200">
+              <User className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
+              <div className="flex-1">
+                <p className="font-semibold text-green-900">{delivery.customer.name}</p>
+                {delivery.customer.phone && (
+                  <p className="text-xs text-green-700">{delivery.customer.phone}</p>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {delivery.payment_terms && (
+            <div className="flex items-center gap-2 text-green-700">
+              <span className="text-xs font-medium">💳 Pagamento:</span>
+              <span className="text-xs">{delivery.payment_terms}</span>
+            </div>
+          )}
+
           <div className="flex items-start gap-2">
             <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
             <span>{delivery.delivery_address}</span>
