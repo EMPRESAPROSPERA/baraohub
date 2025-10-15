@@ -368,30 +368,29 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
 
   const deleteBankAccountMutation = useMutation({
     mutationFn: async (id: string) => {
-      // Verificar se há lançamentos vinculados
-      const { data: entries, error: checkError } = await supabase
+      // Primeiro, remover referências da conta nos lançamentos
+      const { error: updateError } = await supabase
         .from('cash_entries')
-        .select('id')
-        .eq('bank_account_id', id)
-        .limit(1);
+        .update({ bank_account_id: null })
+        .eq('bank_account_id', id);
       
-      if (checkError) throw checkError;
+      if (updateError) throw updateError;
       
-      if (entries && entries.length > 0) {
-        throw new Error('Não é possível excluir esta conta bancária pois existem lançamentos financeiros vinculados a ela. Desative a conta ao invés de excluí-la.');
-      }
-      
-      // Se não houver lançamentos, fazer soft delete
+      // Depois excluir a conta
       const { error } = await supabase
         .from('bank_accounts')
-        .update({ is_active: false })
+        .delete()
         .eq('id', id);
       
       if (error) throw error;
     },
     onSuccess: () => {
-      toast({ title: "Conta bancária desativada com sucesso!", description: "A conta foi marcada como inativa." });
+      toast({ 
+        title: "Conta bancária excluída com sucesso!", 
+        description: "Os lançamentos vinculados foram mantidos sem vinculação de conta." 
+      });
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
     },
     onError: (error: any) => {
       toast({ 
