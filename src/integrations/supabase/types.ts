@@ -1112,45 +1112,66 @@ export type Database = {
         Row: {
           company_id: string
           created_at: string
+          customer_phone: string | null
           delivery_address: string
           delivery_date: string | null
+          delivery_photos: Json | null
           distance_km: number | null
           driver_name: string | null
           id: string
           notes: string | null
           order_id: string
           scheduled_date: string | null
+          signature_data: string | null
+          signed_at: string | null
+          signed_by_name: string | null
           status: string
+          tracking_code: string | null
+          tracking_sent_at: string | null
           updated_at: string
           vehicle_info: string | null
         }
         Insert: {
           company_id: string
           created_at?: string
+          customer_phone?: string | null
           delivery_address: string
           delivery_date?: string | null
+          delivery_photos?: Json | null
           distance_km?: number | null
           driver_name?: string | null
           id?: string
           notes?: string | null
           order_id: string
           scheduled_date?: string | null
+          signature_data?: string | null
+          signed_at?: string | null
+          signed_by_name?: string | null
           status?: string
+          tracking_code?: string | null
+          tracking_sent_at?: string | null
           updated_at?: string
           vehicle_info?: string | null
         }
         Update: {
           company_id?: string
           created_at?: string
+          customer_phone?: string | null
           delivery_address?: string
           delivery_date?: string | null
+          delivery_photos?: Json | null
           distance_km?: number | null
           driver_name?: string | null
           id?: string
           notes?: string | null
           order_id?: string
           scheduled_date?: string | null
+          signature_data?: string | null
+          signed_at?: string | null
+          signed_by_name?: string | null
           status?: string
+          tracking_code?: string | null
+          tracking_sent_at?: string | null
           updated_at?: string
           vehicle_info?: string | null
         }

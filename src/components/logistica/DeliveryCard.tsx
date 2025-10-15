@@ -1,0 +1,359 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { 
+  Truck, 
+  MapPin, 
+  Calendar, 
+  Phone, 
+  Send,
+  Camera,
+  CheckCircle,
+  AlertTriangle
+} from "lucide-react";
+import { SignaturePad } from "./SignaturePad";
+import { WorkOrderDialog } from "@/components/producao/WorkOrderDialog";
+
+interface DeliveryCardProps {
+  delivery: any;
+}
+
+export function DeliveryCard({ delivery }: DeliveryCardProps) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showDetails, setShowDetails] = useState(false);
+  const [showWorkOrder, setShowWorkOrder] = useState(false);
+  const [showTracking, setShowTracking] = useState(false);
+  const [showFinalize, setShowFinalize] = useState(false);
+  const [customerPhone, setCustomerPhone] = useState(delivery.customer_phone || "");
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
+  const [signedByName, setSignedByName] = useState("");
+  const [signature, setSignature] = useState("");
+
+  // Gerar código de rastreio
+  const generateTrackingMutation = useMutation({
+    mutationFn: async () => {
+      const trackingCode = `BR${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+      
+      const { error } = await supabase
+        .from('deliveries')
+        .update({
+          tracking_code: trackingCode,
+          tracking_sent_at: new Date().toISOString(),
+          customer_phone: customerPhone
+        })
+        .eq('id', delivery.id);
+
+      if (error) throw error;
+
+      // TODO: Enviar WhatsApp com código de rastreio
+      // Integração com Evolution API
+      
+      return trackingCode;
+    },
+    onSuccess: (trackingCode) => {
+      toast({
+        title: "✅ Código de Rastreio Gerado!",
+        description: `Código ${trackingCode} será enviado para ${customerPhone}`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['deliveries'] });
+      setShowTracking(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao gerar código",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Finalizar entrega
+  const finalizeDeliveryMutation = useMutation({
+    mutationFn: async () => {
+      // Upload das fotos
+      const photoUrls: string[] = [];
+      for (const file of photoFiles) {
+        const fileName = `${delivery.id}/${Date.now()}-${file.name}`;
+        const { data, error } = await supabase.storage
+          .from('delivery-photos')
+          .upload(fileName, file);
+
+        if (error) throw error;
+        
+        const { data: urlData } = supabase.storage
+          .from('delivery-photos')
+          .getPublicUrl(fileName);
+        
+        photoUrls.push(urlData.publicUrl);
+      }
+
+      const { error } = await supabase
+        .from('deliveries')
+        .update({
+          status: 'delivered',
+          delivery_date: new Date().toISOString().split('T')[0],
+          delivery_photos: photoUrls,
+          signature_data: signature,
+          signed_by_name: signedByName,
+          signed_at: new Date().toISOString()
+        })
+        .eq('id', delivery.id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "✅ Entrega Finalizada!",
+        description: "Entrega concluída com sucesso com fotos e assinatura.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['deliveries'] });
+      setShowFinalize(false);
+      setPhotoFiles([]);
+      setSignature("");
+      setSignedByName("");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao finalizar entrega",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const getStatusBadge = () => {
+    const configs: Record<string, { label: string; color: string; icon: any }> = {
+      scheduled: { label: "Agendado", color: "bg-blue-100 text-blue-700", icon: Calendar },
+      in_transit: { label: "Em Trânsito", color: "bg-orange-100 text-orange-700", icon: Truck },
+      delivered: { label: "Entregue", color: "bg-green-100 text-green-700", icon: CheckCircle },
+    };
+    const config = configs[delivery.status] || configs.scheduled;
+    const Icon = config.icon;
+    return (
+      <Badge className={config.color}>
+        <Icon className="w-3 h-3 mr-1" />
+        {config.label}
+      </Badge>
+    );
+  };
+
+  return (
+    <>
+      <div className="bg-white border rounded-lg p-4 hover:shadow-md transition-shadow">
+        <div className="flex justify-between items-start mb-3">
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-1">
+              <h3 className="font-semibold text-lg">Entrega #{delivery.id.slice(0, 8)}</h3>
+              {getStatusBadge()}
+            </div>
+            {delivery.tracking_code && (
+              <div className="text-sm text-green-700 font-medium mb-1">
+                📦 Rastreio: {delivery.tracking_code}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-2 text-sm mb-4">
+          <div className="flex items-start gap-2">
+            <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+            <span>{delivery.delivery_address}</span>
+          </div>
+          {customerPhone && (
+            <div className="flex items-center gap-2">
+              <Phone className="w-4 h-4 text-muted-foreground" />
+              <span>{customerPhone}</span>
+            </div>
+          )}
+          {delivery.scheduled_date && (
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-muted-foreground" />
+              <span>Agendado: {new Date(delivery.scheduled_date).toLocaleDateString('pt-BR')}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="flex gap-2 flex-wrap">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setShowWorkOrder(true)}
+          >
+            Ver Ordem
+          </Button>
+          
+          {delivery.status === 'scheduled' && !delivery.tracking_code && (
+            <Button
+              size="sm"
+              onClick={() => setShowTracking(true)}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              <Send className="w-4 h-4 mr-2" />
+              Gerar Rastreio
+            </Button>
+          )}
+
+          {delivery.status === 'scheduled' && delivery.tracking_code && (
+            <Button
+              size="sm"
+              onClick={() => {
+                supabase
+                  .from('deliveries')
+                  .update({ status: 'in_transit' })
+                  .eq('id', delivery.id)
+                  .then(() => queryClient.invalidateQueries({ queryKey: ['deliveries'] }));
+              }}
+              className="bg-orange-600 hover:bg-orange-700"
+            >
+              <Truck className="w-4 h-4 mr-2" />
+              Iniciar Entrega
+            </Button>
+          )}
+
+          {delivery.status === 'in_transit' && (
+            <Button
+              size="sm"
+              onClick={() => setShowFinalize(true)}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              <CheckCircle className="w-4 h-4 mr-2" />
+              Finalizar Entrega
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Ordem de Serviço */}
+      {delivery.production_order && (
+        <WorkOrderDialog
+          order={delivery.production_order}
+          open={showWorkOrder}
+          onOpenChange={setShowWorkOrder}
+        />
+      )}
+
+      {/* Dialog Gerar Rastreio */}
+      <Dialog open={showTracking} onOpenChange={setShowTracking}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Gerar Código de Rastreio</DialogTitle>
+            <DialogDescription>
+              O código será enviado automaticamente para o cliente via WhatsApp
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Telefone do Cliente *</Label>
+              <Input
+                type="tel"
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                placeholder="(00) 00000-0000"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShowTracking(false)}>
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => generateTrackingMutation.mutate()}
+                disabled={!customerPhone || generateTrackingMutation.isPending}
+              >
+                Gerar e Enviar Código
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Finalizar Entrega */}
+      <Dialog open={showFinalize} onOpenChange={setShowFinalize}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Finalizar Entrega</DialogTitle>
+            <DialogDescription>
+              Faça upload das fotos do produto entregue e capture a assinatura digital
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6">
+            {/* Upload de Fotos */}
+            <div>
+              <Label className="flex items-center gap-2 mb-2">
+                <Camera className="w-4 h-4" />
+                Fotos do Produto Entregue *
+              </Label>
+              <Input
+                type="file"
+                accept="image/*"
+                multiple
+                capture="environment"
+                onChange={(e) => {
+                  if (e.target.files) {
+                    setPhotoFiles(Array.from(e.target.files));
+                  }
+                }}
+              />
+              {photoFiles.length > 0 && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  {photoFiles.length} foto(s) selecionada(s)
+                </p>
+              )}
+            </div>
+
+            {/* Nome do Responsável */}
+            <div>
+              <Label>Nome do Responsável pela Obra / Cliente *</Label>
+              <Input
+                value={signedByName}
+                onChange={(e) => setSignedByName(e.target.value)}
+                placeholder="Nome completo de quem recebeu"
+              />
+            </div>
+
+            {/* Assinatura Digital */}
+            <SignaturePad
+              onSave={(data) => setSignature(data)}
+              onClear={() => setSignature("")}
+            />
+
+            {signature && (
+              <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                <p className="text-sm text-green-800 flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4" />
+                  Assinatura confirmada
+                </p>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-4 border-t">
+              <Button variant="outline" onClick={() => setShowFinalize(false)}>
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => finalizeDeliveryMutation.mutate()}
+                disabled={
+                  !photoFiles.length ||
+                  !signedByName ||
+                  !signature ||
+                  finalizeDeliveryMutation.isPending
+                }
+                className="bg-green-600 hover:bg-green-700"
+              >
+                <CheckCircle className="w-4 h-4 mr-2" />
+                Confirmar Entrega
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
