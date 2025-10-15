@@ -445,17 +445,29 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.sku) {
-      toast({
-        title: "Erro",
-        description: "Por favor, preencha todos os campos obrigatórios.",
-        variant: "destructive"
-      });
-      return;
+    // Validação específica para móveis
+    if (isMoveis) {
+      if (!formData.furniture_type || !formData.sku) {
+        toast({
+          title: "Erro",
+          description: "Por favor, preencha Tipo de Móvel e SKU.",
+          variant: "destructive"
+        });
+        return;
+      }
+    } else {
+      if (!formData.name || !formData.sku) {
+        toast({
+          title: "Erro",
+          description: "Por favor, preencha todos os campos obrigatórios.",
+          variant: "destructive"
+        });
+        return;
+      }
     }
 
     const productData = {
-      name: formData.name,
+      name: isMoveis ? formData.furniture_type : formData.name,
       sku: formData.sku,
       categoryId: formData.categoryId,
       description: formData.description,
@@ -563,94 +575,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Nome do Produto *</Label>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => handleInputChange("name", e.target.value)}
-                placeholder="Digite o nome do produto"
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="sku">SKU/Código *</Label>
-              <Input
-                id="sku"
-                value={formData.sku}
-                onChange={(e) => handleInputChange("sku", e.target.value)}
-                placeholder="Digite o SKU"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="category">Categoria</Label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowNewCategory(!showNewCategory)}
-              >
-                <Plus className="h-4 w-4 mr-1" />
-                Nova Categoria
-              </Button>
-            </div>
-            
-            {showNewCategory ? (
-              <div className="space-y-2 p-3 border rounded-md bg-muted/50">
-                <Input
-                  placeholder="Nome da categoria"
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                />
-                <Textarea
-                  placeholder="Descrição (opcional)"
-                  value={newCategoryDescription}
-                  onChange={(e) => setNewCategoryDescription(e.target.value)}
-                  rows={2}
-                />
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleCreateCategory}
-                    disabled={createCategoryMutation.isPending}
-                  >
-                    {createCategoryMutation.isPending ? "Criando..." : "Criar"}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setShowNewCategory(false)}
-                  >
-                    Cancelar
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Select value={formData.categoryId} onValueChange={(value) => handleInputChange("categoryId", value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione uma categoria" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories?.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </div>
-
-          {/* Furniture-specific fields for Móveis */}
-          {isMoveis && (
+          {/* Campos para empresa de MÓVEIS */}
+          {isMoveis ? (
             <>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -660,9 +586,96 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     value={formData.furniture_type}
                     onChange={(e) => handleInputChange("furniture_type", e.target.value)}
                     placeholder="Ex: Guarda-roupa, Cozinha Planejada"
+                    required
                   />
                 </div>
 
+                <div className="space-y-2">
+                  <Label htmlFor="sku">SKU/Código *</Label>
+                  <Input
+                    id="sku"
+                    value={formData.sku}
+                    onChange={(e) => handleInputChange("sku", e.target.value)}
+                    placeholder="Digite o SKU"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="category">Categoria</Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowNewCategory(!showNewCategory)}
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Nova Categoria
+                  </Button>
+                </div>
+                
+                {showNewCategory ? (
+                  <div className="space-y-2 p-3 border rounded-md bg-muted/50">
+                    <Input
+                      placeholder="Nome da categoria"
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                    />
+                    <Textarea
+                      placeholder="Descrição (opcional)"
+                      value={newCategoryDescription}
+                      onChange={(e) => setNewCategoryDescription(e.target.value)}
+                      rows={2}
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleCreateCategory}
+                        disabled={createCategoryMutation.isPending}
+                      >
+                        {createCategoryMutation.isPending ? "Criando..." : "Criar"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setShowNewCategory(false)}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Select value={formData.categoryId} onValueChange={(value) => handleInputChange("categoryId", value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione uma categoria" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories?.map((category) => (
+                        <SelectItem key={category.id} value={category.id}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="description">Descrição</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => handleInputChange("description", e.target.value)}
+                  placeholder="Descrição do produto (opcional)"
+                  rows={3}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="dimensions">Dimensões *</Label>
                   <Input
@@ -672,9 +685,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     placeholder="Ex: 2.50m x 2.20m x 0.60m"
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="finish">Acabamento *</Label>
                   <Input
@@ -684,7 +695,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     placeholder="Ex: MDF Branco, Madeira Natural"
                   />
                 </div>
+              </div>
 
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="doors">Portas/Gavetas</Label>
                   <Input
@@ -708,6 +721,111 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                 </div>
               </div>
             </>
+          ) : (
+            /* Campos padrão para outras empresas */
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Nome do Produto *</Label>
+                  <Input
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange("name", e.target.value)}
+                    placeholder="Digite o nome do produto"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="sku">SKU/Código *</Label>
+                  <Input
+                    id="sku"
+                    value={formData.sku}
+                    onChange={(e) => handleInputChange("sku", e.target.value)}
+                    placeholder="Digite o SKU"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="category">Categoria</Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowNewCategory(!showNewCategory)}
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Nova Categoria
+                  </Button>
+                </div>
+                
+                {showNewCategory ? (
+                  <div className="space-y-2 p-3 border rounded-md bg-muted/50">
+                    <Input
+                      placeholder="Nome da categoria"
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                    />
+                    <Textarea
+                      placeholder="Descrição (opcional)"
+                      value={newCategoryDescription}
+                      onChange={(e) => setNewCategoryDescription(e.target.value)}
+                      rows={2}
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleCreateCategory}
+                        disabled={createCategoryMutation.isPending}
+                      >
+                        {createCategoryMutation.isPending ? "Criando..." : "Criar"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setShowNewCategory(false)}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Select value={formData.categoryId} onValueChange={(value) => handleInputChange("categoryId", value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione uma categoria" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories?.map((category) => (
+                        <SelectItem key={category.id} value={category.id}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="description">Descrição</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => handleInputChange("description", e.target.value)}
+                  placeholder="Descrição do produto (opcional)"
+                  rows={3}
+                />
+              </div>
+            </>
+          )}
+
+          {/* Furniture-specific fields for Móveis */}
+          {isMoveis && (
+            <></>
           )}
 
           {/* Wood-specific fields for Madereira */}
