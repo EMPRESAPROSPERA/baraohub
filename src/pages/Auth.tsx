@@ -23,12 +23,34 @@ const Auth = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  const applyCompanyTheme = (companyCode: string) => {
+    const root = document.documentElement;
+    
+    if (companyCode === 'MADEIRAS') {
+      // Verde para Barão das Madeiras
+      root.style.setProperty('--primary', '142 71% 45%'); // green-600
+      root.style.setProperty('--primary-foreground', '0 0% 100%');
+      root.style.setProperty('--primary-glow', '142 77% 73%'); // green-300
+    } else if (companyCode === 'MOVEIS') {
+      // Azul para Barão dos Móveis
+      root.style.setProperty('--primary', '217 91% 60%'); // blue-500
+      root.style.setProperty('--primary-foreground', '0 0% 100%');
+      root.style.setProperty('--primary-glow', '199 89% 48%'); // cyan-500
+    }
+  };
+
   useEffect(() => {
     const preSelectedCompany = localStorage.getItem('selected_company');
     if (preSelectedCompany) {
       setSelectedCompany(preSelectedCompany);
+      applyCompanyTheme(preSelectedCompany);
     }
   }, []);
+
+  const handleCompanyChange = (companyCode: string) => {
+    setSelectedCompany(companyCode);
+    applyCompanyTheme(companyCode);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -366,11 +388,11 @@ const Auth = () => {
 
                   <div className="space-y-2">
                     <Label htmlFor="signup-company">Empresa</Label>
-                    <Select value={selectedCompany} onValueChange={setSelectedCompany} required>
+                    <Select value={selectedCompany} onValueChange={handleCompanyChange} required>
                       <SelectTrigger className="glass-button h-12">
                         <SelectValue placeholder="Selecione sua empresa" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-background z-50">
                         <SelectItem value="MOVEIS">
                           <div className="flex items-center gap-2">
                             <div className="w-3 h-3 rounded-full bg-gradient-to-r from-blue-600 to-cyan-600" />

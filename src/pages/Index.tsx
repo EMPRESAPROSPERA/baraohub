@@ -8,8 +8,25 @@ import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 const Index = () => {
   const navigate = useNavigate();
 
+  const applyCompanyTheme = (companyCode: string) => {
+    const root = document.documentElement;
+    
+    if (companyCode === 'MADEIRAS') {
+      // Verde para Barão das Madeiras
+      root.style.setProperty('--primary', '142 71% 45%'); // green-600
+      root.style.setProperty('--primary-foreground', '0 0% 100%');
+      root.style.setProperty('--primary-glow', '142 77% 73%'); // green-300
+    } else if (companyCode === 'MOVEIS') {
+      // Azul para Barão dos Móveis
+      root.style.setProperty('--primary', '217 91% 60%'); // blue-500
+      root.style.setProperty('--primary-foreground', '0 0% 100%');
+      root.style.setProperty('--primary-glow', '199 89% 48%'); // cyan-500
+    }
+  };
+
   const handleCompanySelect = (companyCode: string) => {
     localStorage.setItem('selected_company', companyCode);
+    applyCompanyTheme(companyCode);
     navigate("/auth");
   };
 
