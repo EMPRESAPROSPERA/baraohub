@@ -263,19 +263,27 @@ const Dashboard = () => {
             {isAdmin && (
               <div className="flex bg-muted rounded-lg p-1">
                 <Button
-                  variant={selectedCompanyType === "loja" ? "default" : "ghost"}
+                  variant="ghost"
                   size="sm"
                   onClick={() => setCompanyId("61bda08e-30cf-45f4-bce2-7484f655bf30")}
-                  className="flex items-center space-x-2"
+                  className={`flex items-center space-x-2 ${
+                    selectedCompanyType === "loja" 
+                      ? "bg-[hsl(217,91%,60%)] text-white hover:bg-[hsl(217,91%,60%)]/90" 
+                      : ""
+                  }`}
                 >
                   <Store className="w-4 h-4" />
                   <span>Barão dos Móveis</span>
                 </Button>
                 <Button
-                  variant={selectedCompanyType === "madereira" ? "default" : "ghost"}
+                  variant="ghost"
                   size="sm"
                   onClick={() => setCompanyId("ca5a72d0-55af-4367-bb99-255b2c43c580")}
-                  className="flex items-center space-x-2"
+                  className={`flex items-center space-x-2 ${
+                    selectedCompanyType === "madereira" 
+                      ? "bg-[hsl(142,76%,36%)] text-white hover:bg-[hsl(142,76%,36%)]/90" 
+                      : ""
+                  }`}
                 >
                   <Factory className="w-4 h-4" />
                   <span>Barão das Madeiras</span>
