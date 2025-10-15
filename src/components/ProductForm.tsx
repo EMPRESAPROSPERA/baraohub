@@ -1035,7 +1035,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
               <Input
                 id="minStock"
                 type="number"
-                step={formData.unit_of_measure === "m2" || formData.unit_of_measure === "m3" ? "0.1" : "1"}
+                step={formData.unit_of_measure === "m2" || formData.unit_of_measure === "m3" ? "0.01" : "1"}
                 min="0"
                 value={formData.minStock}
                 onChange={(e) => handleInputChange("minStock", e.target.value)}
@@ -1051,7 +1051,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
               <Input
                 id="currentStock"
                 type="number"
-                step={formData.unit_of_measure === "m2" || formData.unit_of_measure === "m3" ? "0.1" : "1"}
+                step={formData.unit_of_measure === "m2" || formData.unit_of_measure === "m3" ? "0.01" : "1"}
                 min="0"
                 value={formData.currentStock}
                 onChange={(e) => handleInputChange("currentStock", e.target.value)}
