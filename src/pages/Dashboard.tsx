@@ -81,26 +81,6 @@ const Dashboard = () => {
   // Memoizar módulos para evitar recriação em cada render
   const modules = useMemo(() => [
     {
-      id: "gestao-interna",
-      title: "Gestão Interna",
-      description: "Reuniões, atas e plano de ação",
-      icon: Calendar,
-      color: "from-cyan-500 to-blue-500",
-      route: "/gestao-interna",
-      kpis: [
-        `Reuniões: ${moduleKPIs?.gestaoInterna?.reunioes || 0}`,
-        `Ações: ${moduleKPIs?.gestaoInterna?.acoes || 0}`,
-        `Concluídas: ${moduleKPIs?.gestaoInterna?.concluidas || 0}%`
-      ],
-      active: true,
-      options: [
-        { name: "Reuniões", description: "Missão e one-on-one", icon: Users, connections: ["rh"] },
-        { name: "Atas", description: "Registro de reuniões", icon: FileText, connections: ["rh"] },
-        { name: "Plano de Ação", description: "5W2H e acompanhamento", icon: CheckCircle, connections: ["producao", "comercial"] },
-        { name: "Relatórios IA", description: "Insights e análises", icon: BarChart3, connections: ["relatorios"] }
-      ]
-    },
-    {
       id: "marketing",
       title: "Marketing",
       description: "Google/Meta Ads, KPIs e campanhas",
@@ -143,21 +123,80 @@ const Dashboard = () => {
     },
     {
       id: "producao",
-      title: "Produção e Logística",
-      description: "Produção, qualidade e entregas",
+      title: "Produção",
+      description: "Acabamento e controle de qualidade",
       icon: Factory,
       color: "from-orange-500 to-amber-500",
       kpis: [
         `Em Prod: ${moduleKPIs?.producao.inProduction}`,
-        `Entregues: ${moduleKPIs?.logistica.deliveries}`,
-        `Prazo: ${moduleKPIs?.logistica.onTime?.toFixed(0)}%`
+        `Entregues: ${moduleKPIs?.producao.delivered}`,
+        `Prazo: ${moduleKPIs?.producao.onTimeDelivery}%`
       ],
       active: true,
       options: [
         { name: "Controle de Produção", description: "Acompanhamento de etapas", icon: Cog, connections: ["fornecedores", "logistica"] },
         { name: "Qualidade", description: "Inspeção e testes", icon: CheckCircle, connections: ["comercial"] },
-        { name: "Entregas", description: "Roteirização e rastreamento", icon: Truck, connections: ["comercial"] },
-        { name: "Cronograma", description: "Prazos e entregas", icon: Clock, connections: ["comercial", "logistica"] }
+        { name: "Cronograma", description: "Prazos e entregas", icon: Clock, connections: ["comercial", "logistica"] },
+        { name: "Recursos", description: "Mão de obra e equipamentos", icon: Users, connections: ["rh", "fornecedores"] }
+      ]
+    },
+    {
+      id: "fornecedores",
+      title: "Fornecedores",
+      description: "Compras e gestão de fornecedores",
+      icon: Package,
+      color: "from-purple-500 to-violet-500",
+      kpis: [
+        `Ativos: ${moduleKPIs?.fornecedores.activeSuppliers}`,
+        `Pedidos: ${moduleKPIs?.fornecedores.pendingOrders}`,
+        `Prazo: ${moduleKPIs?.fornecedores.onTimeDelivery}%`
+      ],
+      active: true,
+      options: [
+        { name: "Cadastro", description: "Gestão de fornecedores", icon: Database, connections: ["estoque"] },
+        { name: "Cotações", description: "Solicitação de preços", icon: MoneyIcon, connections: ["financeiro"] },
+        { name: "Pedidos", description: "Compras e entregas", icon: Package, connections: ["estoque", "producao"] },
+        { name: "Avaliação", description: "Performance de fornecedores", icon: BarChart, connections: ["relatorios"] }
+      ]
+    },
+    {
+      id: "estoque",
+      title: "Estoque",
+      description: "Controle e alertas de estoque",
+      icon: ShoppingCart,
+      color: "from-green-500 to-emerald-500",
+      route: "/estoque",
+      kpis: [
+        `Itens: ${moduleKPIs?.estoque.totalItems?.toFixed(1)}k`,
+        `Baixo: ${moduleKPIs?.estoque.lowStock}`,
+        `Giro: ${moduleKPIs?.estoque.turnoverRate}x`
+      ],
+      active: true,
+      options: [
+        { name: "Inventário", description: "Controle de produtos", icon: Package, connections: ["fornecedores", "comercial"] },
+        { name: "Alertas", description: "Estoque mínimo/máximo", icon: AlertTriangle, connections: ["fornecedores"] },
+        { name: "Movimentações", description: "Entradas e saídas", icon: ArrowRight, connections: ["logistica", "producao"] },
+        { name: "Relatórios", description: "Giro e análises", icon: BarChart, connections: ["relatorios", "financeiro"] }
+      ]
+    },
+    {
+      id: "financeiro",
+      title: "Financeiro",
+      description: "Fluxo de caixa e DRE",
+      icon: DollarSign,
+      color: "from-green-600 to-green-500",
+      route: "/financeiro",
+      kpis: [
+        `Receita: R$ ${moduleKPIs?.financeiro.monthlyRevenue?.toFixed(0)}k`,
+        `Meta: ${moduleKPIs?.financeiro.targetProgress}%`,
+        `P.E: R$ ${moduleKPIs?.financeiro.breakEven}k`
+      ],
+      active: true,
+      options: [
+        { name: "Fluxo de Caixa", description: "Entradas e saídas", icon: MoneyIcon, connections: ["comercial", "fornecedores"] },
+        { name: "Contas a Pagar", description: "Fornecedores e despesas", icon: FileText, connections: ["fornecedores"] },
+        { name: "Contas a Receber", description: "Clientes e vendas", icon: CheckCircle, connections: ["comercial"] },
+        { name: "DRE", description: "Demonstração de resultados", icon: BarChart, connections: ["relatorios"] }
       ]
     },
     {
@@ -180,43 +219,42 @@ const Dashboard = () => {
       ]
     },
     {
-      id: "estoque",
-      title: "Estoque e Fornecedores",
-      description: "Controle de estoque e compras",
-      icon: ShoppingCart,
-      color: "from-green-500 to-emerald-500",
-      route: "/estoque",
+      id: "logistica",
+      title: "Logística",
+      description: "Entregas e roteirização",
+      icon: Truck,
+      color: "from-red-500 to-pink-500",
       kpis: [
-        `Itens: ${moduleKPIs?.estoque.totalItems?.toFixed(1)}k`,
-        `Baixo: ${moduleKPIs?.estoque.lowStock}`,
-        `Fornec: ${moduleKPIs?.fornecedores.activeSuppliers}`
+        `Entregas: ${moduleKPIs?.logistica.deliveries}`,
+        `No Prazo: ${moduleKPIs?.logistica.onTime?.toFixed(0)}%`,
+        `KM: ${moduleKPIs?.logistica.totalKm?.toFixed(1)}k`
       ],
       active: true,
       options: [
-        { name: "Inventário", description: "Controle de produtos", icon: Package, connections: ["fornecedores", "comercial"] },
-        { name: "Alertas", description: "Estoque mínimo/máximo", icon: AlertTriangle, connections: ["fornecedores"] },
-        { name: "Fornecedores", description: "Gestão de fornecedores", icon: Database, connections: ["estoque"] },
-        { name: "Cotações", description: "Solicitação de preços", icon: MoneyIcon, connections: ["financeiro"] }
+        { name: "Rotas", description: "Otimização de entregas", icon: Truck, connections: ["comercial"] },
+        { name: "Rastreamento", description: "Acompanhamento em tempo real", icon: Search, connections: ["comercial"] },
+        { name: "Frota", description: "Gestão de veículos", icon: Cog, connections: ["financeiro"] },
+        { name: "Custos", description: "Análise de frete", icon: MoneyIcon, connections: ["financeiro", "relatorios"] }
       ]
     },
     {
-      id: "financeiro",
-      title: "Financeiro",
-      description: "Fluxo de caixa e DRE",
-      icon: DollarSign,
-      color: "from-green-600 to-green-500",
-      route: "/financeiro",
+      id: "gestao-interna",
+      title: "Gestão Interna",
+      description: "Reuniões, atas e plano de ação",
+      icon: Calendar,
+      color: "from-cyan-500 to-blue-500",
+      route: "/gestao-interna",
       kpis: [
-        `Receita: R$ ${moduleKPIs?.financeiro.monthlyRevenue?.toFixed(0)}k`,
-        `Meta: ${moduleKPIs?.financeiro.targetProgress}%`,
-        `P.E: R$ ${moduleKPIs?.financeiro.breakEven}k`
+        `Reuniões: ${moduleKPIs?.gestaoInterna?.reunioes || 0}`,
+        `Ações: ${moduleKPIs?.gestaoInterna?.acoes || 0}`,
+        `Concluídas: ${moduleKPIs?.gestaoInterna?.concluidas || 0}%`
       ],
       active: true,
       options: [
-        { name: "Fluxo de Caixa", description: "Entradas e saídas", icon: MoneyIcon, connections: ["comercial", "fornecedores"] },
-        { name: "Contas a Pagar", description: "Fornecedores e despesas", icon: FileText, connections: ["fornecedores"] },
-        { name: "Contas a Receber", description: "Clientes e vendas", icon: CheckCircle, connections: ["comercial"] },
-        { name: "DRE", description: "Demonstração de resultados", icon: BarChart, connections: ["relatorios"] }
+        { name: "Reuniões", description: "Missão e one-on-one", icon: Users, connections: ["rh"] },
+        { name: "Atas", description: "Registro de reuniões", icon: FileText, connections: ["rh"] },
+        { name: "Plano de Ação", description: "5W2H e acompanhamento", icon: CheckCircle, connections: ["producao", "comercial"] },
+        { name: "Relatórios IA", description: "Insights e análises", icon: BarChart3, connections: ["relatorios"] }
       ]
     }
   ], [moduleKPIs]); // Dependência dos KPIs
