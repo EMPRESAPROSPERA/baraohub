@@ -745,7 +745,7 @@ const QuotationModule: React.FC = () => {
                   {/* Seletor de Produto do Estoque */}
                   {products && products.length > 0 && (
                     <div className="pb-4 border-b border-green-200 dark:border-green-800">
-                      <Label className="mb-2 block">Selecionar do Estoque</Label>
+                      <Label className="mb-2 block">Selecionar do Estoque (Opcional)</Label>
                       <Select
                         value=""
                         onValueChange={(productId) => {
@@ -768,38 +768,41 @@ const QuotationModule: React.FC = () => {
                         }}
                       >
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Selecione um móvel cadastrado no estoque..." />
+                          <SelectValue placeholder="Selecione um móvel cadastrado ou preencha manualmente abaixo..." />
                         </SelectTrigger>
                         <SelectContent className="max-h-80">
-                          {products
-                            .filter(p => p.furniture_type) // Apenas móveis cadastrados
-                            .map((product) => (
-                              <SelectItem key={product.id} value={product.id}>
-                                <div className="flex items-center gap-3 py-1">
-                                  {product.image_url && (
-                                    <img
-                                      src={product.image_url}
-                                      alt={product.name}
-                                      className="h-12 w-12 rounded object-cover border"
-                                    />
-                                  )}
-                                  <div className="flex flex-col">
-                                    <span className="font-medium">{product.name}</span>
-                                    <div className="text-xs text-muted-foreground space-y-0.5">
-                                      {product.dimensions && <div>📐 {product.dimensions}</div>}
-                                      {product.finish && <div>🎨 {product.finish}</div>}
-                                      <div className="font-semibold text-green-600">
-                                        R$ {(product.price || 0).toFixed(2)}
-                                      </div>
+                          {products.map((product) => (
+                            <SelectItem key={product.id} value={product.id}>
+                              <div className="flex items-center gap-3 py-1">
+                                {product.image_url && (
+                                  <img
+                                    src={product.image_url}
+                                    alt={product.name}
+                                    className="h-12 w-12 rounded object-cover border"
+                                  />
+                                )}
+                                <div className="flex flex-col">
+                                  <span className="font-medium">{product.name}</span>
+                                  <div className="text-xs text-muted-foreground space-y-0.5">
+                                    {product.dimensions && <div>📐 {product.dimensions}</div>}
+                                    {product.finish && <div>🎨 {product.finish}</div>}
+                                    <div className="font-semibold text-green-600">
+                                      R$ {(product.price || 0).toFixed(2)}
                                     </div>
+                                    {product.stock_quantity !== null && (
+                                      <div className={product.stock_quantity > 0 ? "text-green-600" : "text-red-600"}>
+                                        Estoque: {product.stock_quantity}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
-                              </SelectItem>
-                            ))}
+                              </div>
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Selecione um móvel do estoque para preencher automaticamente as informações
+                        💡 Selecione um produto para preencher automaticamente ou preencha os campos abaixo manualmente
                       </p>
                     </div>
                   )}
