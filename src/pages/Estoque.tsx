@@ -405,7 +405,7 @@ const Estoque = () => {
                         </div>
                         <div className="text-right">
                           <p className={`text-lg font-bold ${item.totalCubicMeters === 0 ? 'text-muted-foreground' : ''}`}>
-                            {item.totalCubicMeters.toFixed(3)} m³
+                            {item.totalCubicMeters.toFixed(4)} m³
                           </p>
                           {item.totalCubicMeters === 0 && (
                             <p className="text-xs text-orange-600">Sem estoque</p>
