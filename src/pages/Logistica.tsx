@@ -29,7 +29,7 @@ const Logistica = () => {
     }
   });
 
-  // Buscar entregas COM dados da ordem de produção
+  // Buscar entregas
   const { data: deliveries, isLoading } = useQuery({
     queryKey: ['deliveries', userCompany],
     queryFn: async () => {
@@ -37,20 +37,7 @@ const Logistica = () => {
       
       const { data, error } = await supabase
         .from('deliveries')
-        .select(`
-          *,
-          production_orders:order_id (
-            id,
-            product_name,
-            quantity,
-            status,
-            quote_id,
-            created_at,
-            expected_finish_date,
-            execution_process,
-            quality_notes
-          )
-        `)
+        .select('*')
         .eq('company_id', userCompany)
         .order('created_at', { ascending: false });
 
