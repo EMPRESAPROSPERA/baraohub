@@ -1120,7 +1120,7 @@ export type Database = {
           driver_name: string | null
           id: string
           notes: string | null
-          order_id: string
+          order_id: string | null
           scheduled_date: string | null
           signature_data: string | null
           signed_at: string | null
@@ -1142,7 +1142,7 @@ export type Database = {
           driver_name?: string | null
           id?: string
           notes?: string | null
-          order_id: string
+          order_id?: string | null
           scheduled_date?: string | null
           signature_data?: string | null
           signed_at?: string | null
@@ -1164,7 +1164,7 @@ export type Database = {
           driver_name?: string | null
           id?: string
           notes?: string | null
-          order_id?: string
+          order_id?: string | null
           scheduled_date?: string | null
           signature_data?: string | null
           signed_at?: string | null
