@@ -114,7 +114,7 @@ All colors MUST be HSL.
   }
 
   /* Tema Barão das Madeiras (Verde Madeira) */
-  [data-company="MADEREIRA"] {
+  [data-company="MADEIRAS"] {
     --background: 0 0% 100%;
     --foreground: 120 10% 15%;
 
@@ -210,7 +210,7 @@ All colors MUST be HSL.
   }
 
   /* Tema Dark Mode Barão das Madeiras */
-  [data-company="MADEREIRA"].dark {
+  [data-company="MADEIRAS"].dark {
     --background: 120 20% 8%;
     --foreground: 120 10% 98%;
 

@@ -25,20 +25,7 @@ const Auth = () => {
 
   const applyCompanyTheme = (companyCode: string) => {
     const root = document.documentElement;
-    
-    if (companyCode === 'MADEIRAS') {
-      // Verde para Barão das Madeiras
-      root.style.setProperty('--primary', '142 71% 45%'); // green-600
-      root.style.setProperty('--primary-foreground', '0 0% 100%');
-      root.style.setProperty('--primary-glow', '142 77% 73%'); // green-300
-      root.setAttribute('data-company', 'MADEIRAS');
-    } else if (companyCode === 'MOVEIS') {
-      // Azul para Barão dos Móveis
-      root.style.setProperty('--primary', '217 91% 60%'); // blue-500
-      root.style.setProperty('--primary-foreground', '0 0% 100%');
-      root.style.setProperty('--primary-glow', '199 89% 48%'); // cyan-500
-      root.setAttribute('data-company', 'MOVEIS');
-    }
+    root.setAttribute('data-company', companyCode);
   };
 
   useEffect(() => {
