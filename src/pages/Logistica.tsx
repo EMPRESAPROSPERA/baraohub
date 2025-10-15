@@ -107,7 +107,9 @@ const Logistica = () => {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
-            <SelectItem value="scheduled">Agendado</SelectItem>
+            <SelectItem value="pending">Aguardando Agendamento</SelectItem>
+            <SelectItem value="separacao">Em Separação</SelectItem>
+            <SelectItem value="carregado">Carregado</SelectItem>
             <SelectItem value="in_transit">Em Trânsito</SelectItem>
             <SelectItem value="delivered">Entregue</SelectItem>
           </SelectContent>

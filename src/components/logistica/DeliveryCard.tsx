@@ -30,12 +30,47 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
   const queryClient = useQueryClient();
   const [showDetails, setShowDetails] = useState(false);
   const [showWorkOrder, setShowWorkOrder] = useState(false);
+  const [showSchedule, setShowSchedule] = useState(false);
   const [showTracking, setShowTracking] = useState(false);
   const [showFinalize, setShowFinalize] = useState(false);
+  const [scheduledDate, setScheduledDate] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState(delivery.delivery_address || "");
   const [customerPhone, setCustomerPhone] = useState(delivery.customer_phone || "");
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [signedByName, setSignedByName] = useState("");
   const [signature, setSignature] = useState("");
+
+  // Agendar entrega
+  const scheduleDeliveryMutation = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from('deliveries')
+        .update({
+          status: 'separacao',
+          scheduled_date: scheduledDate,
+          delivery_address: deliveryAddress,
+          customer_phone: customerPhone
+        })
+        .eq('id', delivery.id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "✅ Entrega Agendada!",
+        description: `Entrega agendada para ${new Date(scheduledDate).toLocaleDateString('pt-BR')}`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['deliveries'] });
+      setShowSchedule(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao agendar entrega",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
 
   // Gerar código de rastreio
   const generateTrackingMutation = useMutation({
@@ -45,16 +80,15 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
       const { error } = await supabase
         .from('deliveries')
         .update({
+          status: 'carregado',
           tracking_code: trackingCode,
-          tracking_sent_at: new Date().toISOString(),
-          customer_phone: customerPhone
+          tracking_sent_at: new Date().toISOString()
         })
         .eq('id', delivery.id);
 
       if (error) throw error;
 
       // TODO: Enviar WhatsApp com código de rastreio
-      // Integração com Evolution API
       
       return trackingCode;
     },
@@ -131,11 +165,13 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 
   const getStatusBadge = () => {
     const configs: Record<string, { label: string; color: string; icon: any }> = {
-      scheduled: { label: "Agendado", color: "bg-blue-100 text-blue-700", icon: Calendar },
+      pending: { label: "Aguardando Agendamento", color: "bg-slate-100 text-slate-700", icon: AlertTriangle },
+      separacao: { label: "Em Separação", color: "bg-blue-100 text-blue-700", icon: Calendar },
+      carregado: { label: "Carregado", color: "bg-purple-100 text-purple-700", icon: Truck },
       in_transit: { label: "Em Trânsito", color: "bg-orange-100 text-orange-700", icon: Truck },
       delivered: { label: "Entregue", color: "bg-green-100 text-green-700", icon: CheckCircle },
     };
-    const config = configs[delivery.status] || configs.scheduled;
+    const config = configs[delivery.status] || configs.pending;
     const Icon = config.icon;
     return (
       <Badge className={config.color}>
@@ -192,18 +228,29 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
             </Button>
           )}
           
-          {delivery.status === 'scheduled' && !delivery.tracking_code && (
+          {delivery.status === 'pending' && (
+            <Button
+              size="sm"
+              onClick={() => setShowSchedule(true)}
+              className="bg-green-500 hover:bg-green-600 text-white"
+            >
+              <Calendar className="w-4 h-4 mr-2" />
+              Agendar Entrega
+            </Button>
+          )}
+
+          {delivery.status === 'separacao' && (
             <Button
               size="sm"
               onClick={() => setShowTracking(true)}
-              className="bg-blue-600 hover:bg-blue-700"
+              className="bg-green-600 hover:bg-green-700 text-white"
             >
               <Send className="w-4 h-4 mr-2" />
               Gerar Rastreio
             </Button>
           )}
 
-          {delivery.status === 'scheduled' && delivery.tracking_code && (
+          {delivery.status === 'carregado' && (
             <Button
               size="sm"
               onClick={() => {
@@ -242,16 +289,33 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
         />
       )}
 
-      {/* Dialog Gerar Rastreio */}
-      <Dialog open={showTracking} onOpenChange={setShowTracking}>
+      {/* Dialog Agendar Entrega */}
+      <Dialog open={showSchedule} onOpenChange={setShowSchedule}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Gerar Código de Rastreio</DialogTitle>
+            <DialogTitle>Agendar Entrega</DialogTitle>
             <DialogDescription>
-              O código será enviado automaticamente para o cliente via WhatsApp
+              Defina a data de entrega e confirme os dados do cliente
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
+            <div>
+              <Label>Data de Entrega *</Label>
+              <Input
+                type="date"
+                value={scheduledDate}
+                onChange={(e) => setScheduledDate(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label>Endereço de Entrega *</Label>
+              <Textarea
+                value={deliveryAddress}
+                onChange={(e) => setDeliveryAddress(e.target.value)}
+                placeholder="Digite o endereço completo"
+                rows={3}
+              />
+            </div>
             <div>
               <Label>Telefone do Cliente *</Label>
               <Input
@@ -262,12 +326,50 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
               />
             </div>
             <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShowSchedule(false)}>
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => scheduleDeliveryMutation.mutate()}
+                disabled={!scheduledDate || !deliveryAddress || !customerPhone || scheduleDeliveryMutation.isPending}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                Confirmar Agendamento
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Gerar Rastreio */}
+      <Dialog open={showTracking} onOpenChange={setShowTracking}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Gerar Código de Rastreio</DialogTitle>
+            <DialogDescription>
+              O código será enviado automaticamente para o cliente via WhatsApp
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <p className="text-sm text-green-800">
+                📦 Cliente: {customerPhone}
+              </p>
+              <p className="text-sm text-green-800">
+                📍 Endereço: {deliveryAddress}
+              </p>
+              <p className="text-sm text-green-800">
+                📅 Data: {scheduledDate && new Date(scheduledDate).toLocaleDateString('pt-BR')}
+              </p>
+            </div>
+            <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setShowTracking(false)}>
                 Cancelar
               </Button>
               <Button
                 onClick={() => generateTrackingMutation.mutate()}
-                disabled={!customerPhone || generateTrackingMutation.isPending}
+                disabled={generateTrackingMutation.isPending}
+                className="bg-green-600 hover:bg-green-700"
               >
                 Gerar e Enviar Código
               </Button>
