@@ -28,17 +28,62 @@ interface DeliveryCardProps {
 export function DeliveryCard({ delivery }: DeliveryCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [showDetails, setShowDetails] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
   const [showWorkOrder, setShowWorkOrder] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
   const [showTracking, setShowTracking] = useState(false);
   const [showFinalize, setShowFinalize] = useState(false);
+  
+  // Estados de edição
+  const [editStatus, setEditStatus] = useState(delivery.status);
+  const [editScheduledDate, setEditScheduledDate] = useState(delivery.scheduled_date || "");
+  const [editDeliveryAddress, setEditDeliveryAddress] = useState(delivery.delivery_address || "");
+  const [editCustomerPhone, setEditCustomerPhone] = useState(delivery.customer_phone || "");
+  const [editNotes, setEditNotes] = useState(delivery.notes || "");
+  const [editDriverName, setEditDriverName] = useState(delivery.driver_name || "");
+  const [editVehicleInfo, setEditVehicleInfo] = useState(delivery.vehicle_info || "");
+  
   const [scheduledDate, setScheduledDate] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState(delivery.delivery_address || "");
   const [customerPhone, setCustomerPhone] = useState(delivery.customer_phone || "");
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [signedByName, setSignedByName] = useState("");
   const [signature, setSignature] = useState("");
+
+  // Atualizar entrega
+  const updateDeliveryMutation = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from('deliveries')
+        .update({
+          status: editStatus,
+          scheduled_date: editScheduledDate || null,
+          delivery_address: editDeliveryAddress,
+          customer_phone: editCustomerPhone,
+          notes: editNotes,
+          driver_name: editDriverName,
+          vehicle_info: editVehicleInfo
+        })
+        .eq('id', delivery.id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "✅ Entrega Atualizada!",
+        description: "As informações foram atualizadas com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['deliveries'] });
+      setShowEdit(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao atualizar entrega",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
 
   // Agendar entrega
   const scheduleDeliveryMutation = useMutation({
@@ -183,7 +228,10 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 
   return (
     <>
-      <div className="bg-white border rounded-lg p-4 hover:shadow-md transition-shadow">
+      <div 
+        className="bg-white border rounded-lg p-4 hover:shadow-lg hover:border-green-500 transition-all cursor-pointer"
+        onClick={() => setShowEdit(true)}
+      >
         <div className="flex justify-between items-start mb-3">
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
@@ -217,7 +265,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
           )}
         </div>
 
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
           {delivery.production_order && (
             <Button
               size="sm"
@@ -279,6 +327,119 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
           )}
         </div>
       </div>
+
+      {/* Dialog Editar Entrega */}
+      <Dialog open={showEdit} onOpenChange={setShowEdit}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar Entrega</DialogTitle>
+            <DialogDescription>
+              Atualize as informações da entrega e altere o status conforme necessário
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Status */}
+            <div>
+              <Label>Status da Entrega</Label>
+              <select
+                value={editStatus}
+                onChange={(e) => setEditStatus(e.target.value)}
+                className="w-full p-2 border rounded-md"
+              >
+                <option value="pending">Aguardando Agendamento</option>
+                <option value="separacao">Em Separação</option>
+                <option value="carregado">Carregado</option>
+                <option value="in_transit">Em Trânsito</option>
+                <option value="delivered">Entregue</option>
+              </select>
+            </div>
+
+            {/* Data Agendada */}
+            <div>
+              <Label>Data de Entrega</Label>
+              <Input
+                type="date"
+                value={editScheduledDate}
+                onChange={(e) => setEditScheduledDate(e.target.value)}
+              />
+            </div>
+
+            {/* Endereço */}
+            <div>
+              <Label>Endereço de Entrega</Label>
+              <Textarea
+                value={editDeliveryAddress}
+                onChange={(e) => setEditDeliveryAddress(e.target.value)}
+                placeholder="Digite o endereço completo"
+                rows={3}
+              />
+            </div>
+
+            {/* Telefone */}
+            <div>
+              <Label>Telefone do Cliente</Label>
+              <Input
+                type="tel"
+                value={editCustomerPhone}
+                onChange={(e) => setEditCustomerPhone(e.target.value)}
+                placeholder="(00) 00000-0000"
+              />
+            </div>
+
+            {/* Motorista */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Nome do Motorista</Label>
+                <Input
+                  value={editDriverName}
+                  onChange={(e) => setEditDriverName(e.target.value)}
+                  placeholder="Nome do motorista"
+                />
+              </div>
+              <div>
+                <Label>Veículo / Placa</Label>
+                <Input
+                  value={editVehicleInfo}
+                  onChange={(e) => setEditVehicleInfo(e.target.value)}
+                  placeholder="Ex: Caminhão ABC-1234"
+                />
+              </div>
+            </div>
+
+            {/* Notas */}
+            <div>
+              <Label>Observações</Label>
+              <Textarea
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                placeholder="Observações sobre a entrega"
+                rows={3}
+              />
+            </div>
+
+            {/* Código de Rastreio (somente leitura) */}
+            {delivery.tracking_code && (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                <Label className="text-green-700">Código de Rastreio</Label>
+                <p className="font-mono font-semibold text-green-900">{delivery.tracking_code}</p>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-4 border-t">
+              <Button variant="outline" onClick={() => setShowEdit(false)}>
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => updateDeliveryMutation.mutate()}
+                disabled={updateDeliveryMutation.isPending}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                Salvar Alterações
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Ordem de Serviço */}
       {delivery.production_order && (
