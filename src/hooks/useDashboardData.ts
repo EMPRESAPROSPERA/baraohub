@@ -188,6 +188,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           'rh': ['gerente_rh'],
           'logistica': ['gerente_logistica'],
           'relatorios': ['gerente_geral', 'gerente_financeiro'],
+          'gestaoInterna': ['gerente_geral'],
         };
         return isAdmin || roleModuleMap[module]?.includes(userRole || '') || userRole === 'colaborador';
       };
@@ -209,7 +210,9 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         onTimeDeliveries,
         deliveriesWithDistance,
         monthlySales,
-        monthlyTarget
+        monthlyTarget,
+        reunioes,
+        acoes
       ] = await Promise.all([
         // Marketing
         isModuleManager('marketing') ? supabase
@@ -318,7 +321,18 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           .eq("company_id", companyId)
           .eq("year", new Date().getFullYear())
           .eq("month", new Date().getMonth() + 1)
-          .single() : Promise.resolve({ data: null })
+          .single() : Promise.resolve({ data: null }),
+        
+        // Gestão Interna
+        isModuleManager('gestaoInterna') ? supabase
+          .from("reunioes")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId) : Promise.resolve({ count: null }),
+        
+        isModuleManager('gestaoInterna') ? supabase
+          .from("atas_reuniao")
+          .select("id, proximos_passos")
+          .eq("company_id", companyId) : Promise.resolve({ data: null })
       ]);
 
       // Processar KPIs usando dados já carregados em paralelo
@@ -388,6 +402,14 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         breakEven: 320
       };
 
+      // Gestão Interna KPIs
+      const totalAcoes = acoes.data?.reduce((sum, ata) => sum + (ata.proximos_passos?.length || 0), 0) || 0;
+      const gestaoInternaKPIs = {
+        reunioes: reunioes.count || 0,
+        acoes: totalAcoes,
+        concluidas: 0 // Por enquanto mantemos em 0 até termos a tabela de ações
+      };
+
       // Relatórios KPIs - Only accessible by managers and admins
       const relatoriosKPIs = { dashboards: 0, alerts: 0, insights: 0 };
       
@@ -407,7 +429,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         rh: rhKPIs,
         logistica: logisticaKPIs,
         relatorios: relatoriosKPIs,
-        gestaoInterna: { reunioes: 0, acoes: 0, concluidas: 0 },
+        gestaoInterna: gestaoInternaKPIs,
       };
     },
     enabled: !!companyId,
