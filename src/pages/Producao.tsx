@@ -96,8 +96,8 @@ const Producao = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['production-orders'] });
-      queryClient.invalidateQueries({ queryKey: ['production-history'] });
+      queryClient.invalidateQueries({ queryKey: ['production-orders', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['production-history', companyId] });
       toast({
         title: "Status atualizado!",
         description: "A ordem de produção foi atualizada com sucesso.",
@@ -166,8 +166,8 @@ const Producao = () => {
       }
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['production-orders'] });
-      queryClient.invalidateQueries({ queryKey: ['quality-checks'] });
+      queryClient.invalidateQueries({ queryKey: ['production-orders', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['quality-checks', companyId] });
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       
       const messages = {

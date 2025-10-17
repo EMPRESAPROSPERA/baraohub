@@ -187,6 +187,9 @@ const QuotationModule: React.FC = () => {
         ...quote,
         number: `ORC-${new Date(quote.created_at).getFullYear()}-${quote.id.slice(0, 4).toUpperCase()}`,
         quote_items: quote.quote_items || [],
+        customer_name: quote.customers?.name || quote.customer_name || 'Cliente não identificado',
+        customer_phone: quote.customers?.phone || quote.customer_phone || '',
+        customer_email: quote.customers?.email || quote.customer_email || '',
         subtotal: quote.total || 0,
         discount: 0
       }));
@@ -333,7 +336,7 @@ const QuotationModule: React.FC = () => {
         customer_id: quote.customer_id,
         product_name: item.product_name,
         quantity: item.quantity,
-        status: 'pending',
+        status: 'aguardando',
         priority: 'normal',
         payment_terms: quote.payment_terms,
         observations: `${item.description || ''}\n\nCriado do orçamento ${quote.number}`
@@ -346,7 +349,8 @@ const QuotationModule: React.FC = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['production_orders'] });
+      queryClient.invalidateQueries({ queryKey: ['production-orders', companyData?.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['production-orders'] });
       toast({
         title: "Ordem de Serviço Criada!",
         description: "A ordem de serviço foi criada com sucesso a partir do orçamento.",
@@ -507,6 +511,15 @@ const QuotationModule: React.FC = () => {
   };
 
   const handleGeneratePDF = (quotation: any) => {
+    if (!quotation.quote_items || quotation.quote_items.length === 0) {
+      toast({
+        title: "Não é possível gerar PDF",
+        description: "Este orçamento não possui itens. Adicione produtos antes de gerar o PDF.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     generateQuotationPDF({
       number: quotation.number,
       created_at: quotation.created_at,
@@ -514,15 +527,31 @@ const QuotationModule: React.FC = () => {
       customer_name: quotation.customer_name,
       customer_phone: quotation.customer_phone,
       customer_email: quotation.customer_email,
-      quote_items: quotation.quote_items || [],
+      quote_items: quotation.quote_items,
       total: quotation.total,
       payment_terms: quotation.payment_terms,
       observations: quotation.notes
     });
   };
 
-  const handlePrint = () => {
-    window.print();
+  const handlePrint = (quotation: any) => {
+    if (!quotation.quote_items || quotation.quote_items.length === 0) {
+      toast({
+        title: "Não é possível imprimir",
+        description: "Este orçamento não possui itens.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Gerar PDF e abrir em nova aba para impressão
+    const doc = new (window as any).jspdf.jsPDF();
+    // ... lógica similar ao generateQuotationPDF mas abre em nova aba
+    handleGeneratePDF(quotation);
+    toast({
+      title: "PDF gerado",
+      description: "Abra o PDF baixado e use Ctrl+P para imprimir",
+    });
   };
 
   const getStatusBadge = (status: string) => {
@@ -1105,7 +1134,7 @@ const QuotationModule: React.FC = () => {
                     <Button 
                       variant="outline" 
                       size="sm"
-                      onClick={() => handleGeneratePDF(quotation)}
+                      onClick={() => handlePrint(quotation)}
                       title="Imprimir"
                     >
                       <Printer className="h-4 w-4 mr-1" />
