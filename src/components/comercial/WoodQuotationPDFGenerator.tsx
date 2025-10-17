@@ -99,16 +99,14 @@ export const generateWoodQuotationPDF = async (
   doc.setFont('helvetica', 'bold');
   doc.text('Cliente:', 20, yPosition);
   doc.setFont('helvetica', 'normal');
-  doc.text(quotation.customer_name, 37, yPosition);
+  doc.text(quotation.customer_name || 'Não informado', 37, yPosition);
   
   yPosition += 6;
   
-  if (quotation.customer_phone) {
-    doc.setFont('helvetica', 'bold');
-    doc.text('Telefone:', 20, yPosition);
-    doc.setFont('helvetica', 'normal');
-    doc.text(quotation.customer_phone, 40, yPosition);
-  }
+  doc.setFont('helvetica', 'bold');
+  doc.text('Telefone:', 20, yPosition);
+  doc.setFont('helvetica', 'normal');
+  doc.text(quotation.customer_phone || 'Não informado', 40, yPosition);
   
   if (quotation.customer_email) {
     doc.setFont('helvetica', 'bold');
@@ -123,7 +121,7 @@ export const generateWoodQuotationPDF = async (
     doc.setFont('helvetica', 'bold');
     doc.text('Endereço:', 20, yPosition);
     doc.setFont('helvetica', 'normal');
-    const addressLines = doc.splitTextToSize(quotation.customer_address, 150);
+    const addressLines = doc.splitTextToSize(quotation.customer_address || '', 150);
     doc.text(addressLines, 43, yPosition);
     yPosition += (addressLines.length * 5);
   }
@@ -166,11 +164,11 @@ export const generateWoodQuotationPDF = async (
 
   // Preparar dados da tabela
   const tableData = quotation.quote_items.map(item => [
-    item.product_name,
+    item.product_name || '-',
     item.description || '-',
-    item.quantity.toString(),
-    `R$ ${item.unit_price.toFixed(2)}`,
-    `R$ ${item.total_price.toFixed(2)}`
+    (item.quantity || 0).toString(),
+    `R$ ${(item.unit_price || 0).toFixed(2)}`,
+    `R$ ${(item.total_price || 0).toFixed(2)}`
   ]);
 
   autoTable(doc, {
@@ -237,11 +235,11 @@ export const generateWoodQuotationPDF = async (
     
     yPosition += 12;
     
-    doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    const paymentLines = doc.splitTextToSize(quotation.payment_terms, pageWidth - 40);
-    doc.text(paymentLines, 20, yPosition);
+  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  const paymentLines = doc.splitTextToSize(quotation.payment_terms || '', pageWidth - 40);
+  doc.text(paymentLines, 20, yPosition);
     
     yPosition += (paymentLines.length * 6) + 8;
   }
@@ -266,7 +264,7 @@ export const generateWoodQuotationPDF = async (
     doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    const obsLines = doc.splitTextToSize(quotation.observations, pageWidth - 40);
+    const obsLines = doc.splitTextToSize(quotation.observations || '', pageWidth - 40);
     doc.text(obsLines, 20, yPosition);
     
     yPosition += (obsLines.length * 5) + 10;
