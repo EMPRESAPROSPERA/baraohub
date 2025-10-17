@@ -61,7 +61,7 @@ export const generateWoodQuotationPDF = async (
   doc.setFont('helvetica', 'normal');
   doc.text('Madeiras de Qualidade para sua Obra', 70, yPosition + 19);
   doc.text('www.baraodasmadeiras.com.br', 70, yPosition + 24);
-  doc.text('Telefone: (XX) XXXX-XXXX', 70, yPosition + 29);
+  doc.text('Telefone: (15) 99856-4609', 70, yPosition + 29);
 
   // Número do orçamento (destaque direita)
   doc.setFillColor(primaryGreen[0], primaryGreen[1], primaryGreen[2]);
@@ -162,18 +162,18 @@ export const generateWoodQuotationPDF = async (
     throw new Error('Não é possível gerar PDF: orçamento sem itens');
   }
 
-  // Preparar dados da tabela
+  // Preparar dados da tabela (reordenado: Qtd, Código/Detalhes, Especificação, Valor Unit., Total)
   const tableData = quotation.quote_items.map(item => [
-    item.product_name || '-',
-    item.description || '-',
     (item.quantity || 0).toString(),
+    item.description || '-',
+    item.product_name || '-',
     `R$ ${(item.unit_price || 0).toFixed(2)}`,
     `R$ ${(item.total_price || 0).toFixed(2)}`
   ]);
 
   autoTable(doc, {
     startY: yPosition,
-    head: [['Especificação', 'Código/Detalhes', 'Qtd', 'Valor Unit.', 'Total']],
+    head: [['Qtd', 'Código/Detalhes', 'Especificação', 'Valor Unit.', 'Total']],
     body: tableData,
     theme: 'striped',
     headStyles: {
@@ -188,9 +188,9 @@ export const generateWoodQuotationPDF = async (
       textColor: [darkGray[0], darkGray[1], darkGray[2]]
     },
     columnStyles: {
-      0: { cellWidth: 55 },
+      0: { cellWidth: 20, halign: 'center' },
       1: { cellWidth: 50 },
-      2: { cellWidth: 20, halign: 'center' },
+      2: { cellWidth: 55 },
       3: { cellWidth: 30, halign: 'right' },
       4: { cellWidth: 30, halign: 'right', fontStyle: 'bold' }
     },
