@@ -52,7 +52,7 @@ const Dashboard = () => {
   const selectedCompanyType = useMemo(() => {
     if (!isAdmin || !companyId) return null;
     // Barão dos Móveis
-    if (companyId === "61bda08e-30cf-45f4-bce2-7484f655bf30") return "loja";
+    if (companyId === "f7e8d9c0-1234-5678-9abc-def012345678") return "loja";
     // Barão das Madeiras
     if (companyId === "ca5a72d0-55af-4367-bb99-255b2c43c580") return "madereira";
     return null;
@@ -256,7 +256,7 @@ const Dashboard = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setCompanyId("61bda08e-30cf-45f4-bce2-7484f655bf30")}
+                  onClick={() => setCompanyId("f7e8d9c0-1234-5678-9abc-def012345678")}
                   className={`flex items-center space-x-2 ${
                     selectedCompanyType === "loja" 
                       ? "bg-[hsl(217,91%,60%)] text-white hover:bg-[hsl(217,91%,60%)]/90" 
