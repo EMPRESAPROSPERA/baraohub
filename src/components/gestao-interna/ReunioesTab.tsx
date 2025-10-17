@@ -7,11 +7,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock, Plus, Users, Video } from "lucide-react";
+import { Calendar, Clock, Plus, Users, Video, Edit } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
+import { format } from "date-fns";
 
 interface Reuniao {
   id: string;
@@ -40,11 +41,21 @@ export const ReunioesTab = () => {
   const queryClient = useQueryClient();
   const { data: companyScopeData } = useCompanyScope();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedReuniao, setSelectedReuniao] = useState<Reuniao | null>(null);
+  const [editingReuniao, setEditingReuniao] = useState<Reuniao | null>(null);
   const [selectedParticipantes, setSelectedParticipantes] = useState<string[]>([]);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    titulo: string;
+    tipo: 'missao' | 'one-on-one' | 'setor' | 'daily';
+    setor: string;
+    data_hora: string;
+    duracao_minutos: number;
+    local: string;
+    pauta: string;
+  }>({
     titulo: '',
-    tipo: 'setor' as const,
+    tipo: 'setor',
     setor: '',
     data_hora: '',
     duracao_minutos: 60,
@@ -92,13 +103,16 @@ export const ReunioesTab = () => {
     mutationFn: async (reuniao: Omit<Reuniao, 'id' | 'created_at' | 'company_id'>) => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
+      // Converter datetime-local para ISO string com timezone
+      const dataHoraISO = new Date(reuniao.data_hora).toISOString();
+
       const { data, error } = await supabase
         .from('reunioes')
         .insert({
           titulo: reuniao.titulo,
           tipo: reuniao.tipo,
           setor: reuniao.setor,
-          data_hora: reuniao.data_hora,
+          data_hora: dataHoraISO,
           duracao_minutos: reuniao.duracao_minutos,
           local: reuniao.local,
           participantes: reuniao.participantes,
@@ -130,19 +144,78 @@ export const ReunioesTab = () => {
     }
   });
 
+  const updateReuniao = useMutation({
+    mutationFn: async ({ id, ...reuniao }: Partial<Reuniao> & { id: string }) => {
+      // Converter datetime-local para ISO string com timezone
+      const dataHoraISO = reuniao.data_hora ? new Date(reuniao.data_hora).toISOString() : undefined;
+
+      const { data, error } = await supabase
+        .from('reunioes')
+        .update({
+          titulo: reuniao.titulo,
+          tipo: reuniao.tipo,
+          setor: reuniao.setor,
+          data_hora: dataHoraISO,
+          duracao_minutos: reuniao.duracao_minutos,
+          local: reuniao.local,
+          participantes: reuniao.participantes,
+          pauta: reuniao.pauta,
+          status: reuniao.status,
+        })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['reunioes'] });
+      toast({
+        title: "Reunião atualizada",
+        description: "As alterações foram salvas com sucesso",
+      });
+      setIsDialogOpen(false);
+      resetForm();
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao atualizar reunião",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    createReuniao.mutate({
-      titulo: formData.titulo,
-      tipo: formData.tipo,
-      setor: formData.setor,
-      data_hora: formData.data_hora,
-      duracao_minutos: formData.duracao_minutos,
-      local: formData.local,
-      participantes: selectedParticipantes,
-      pauta: formData.pauta,
-      status: 'agendada'
-    });
+    
+    if (editingReuniao) {
+      updateReuniao.mutate({
+        id: editingReuniao.id,
+        titulo: formData.titulo,
+        tipo: formData.tipo,
+        setor: formData.setor,
+        data_hora: formData.data_hora,
+        duracao_minutos: formData.duracao_minutos,
+        local: formData.local,
+        participantes: selectedParticipantes,
+        pauta: formData.pauta,
+        status: editingReuniao.status
+      });
+    } else {
+      createReuniao.mutate({
+        titulo: formData.titulo,
+        tipo: formData.tipo,
+        setor: formData.setor,
+        data_hora: formData.data_hora,
+        duracao_minutos: formData.duracao_minutos,
+        local: formData.local,
+        participantes: selectedParticipantes,
+        pauta: formData.pauta,
+        status: 'agendada'
+      });
+    }
   };
 
   const resetForm = () => {
@@ -156,6 +229,29 @@ export const ReunioesTab = () => {
       pauta: ''
     });
     setSelectedParticipantes([]);
+    setEditingReuniao(null);
+  };
+
+  const handleEditReuniao = (reuniao: Reuniao) => {
+    setEditingReuniao(reuniao);
+    
+    // Converter data UTC para datetime-local format
+    const dataLocal = new Date(reuniao.data_hora);
+    const offset = dataLocal.getTimezoneOffset() * 60000;
+    const dataAjustada = new Date(dataLocal.getTime() - offset);
+    const dataFormatada = dataAjustada.toISOString().slice(0, 16);
+    
+    setFormData({
+      titulo: reuniao.titulo,
+      tipo: reuniao.tipo,
+      setor: reuniao.setor || '',
+      data_hora: dataFormatada,
+      duracao_minutos: reuniao.duracao_minutos,
+      local: reuniao.local,
+      pauta: reuniao.pauta
+    });
+    setSelectedParticipantes(reuniao.participantes);
+    setIsDialogOpen(true);
   };
 
   const handleParticipanteToggle = (userId: string) => {
@@ -216,7 +312,10 @@ export const ReunioesTab = () => {
               <CardTitle>Reuniões Agendadas</CardTitle>
               <CardDescription>Gerencie reuniões por setor da empresa</CardDescription>
             </div>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <Dialog open={isDialogOpen} onOpenChange={(open) => {
+              setIsDialogOpen(open);
+              if (!open) resetForm();
+            }}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />
@@ -225,7 +324,9 @@ export const ReunioesTab = () => {
               </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>Agendar Nova Reunião</DialogTitle>
+                  <DialogTitle>
+                    {editingReuniao ? 'Editar Reunião' : 'Agendar Nova Reunião'}
+                  </DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
@@ -379,11 +480,17 @@ export const ReunioesTab = () => {
                   </div>
 
                   <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                    <Button type="button" variant="outline" onClick={() => {
+                      setIsDialogOpen(false);
+                      resetForm();
+                    }}>
                       Cancelar
                     </Button>
-                    <Button type="submit" disabled={createReuniao.isPending}>
-                      {createReuniao.isPending ? 'Agendando...' : 'Agendar Reunião'}
+                    <Button type="submit" disabled={createReuniao.isPending || updateReuniao.isPending}>
+                      {editingReuniao 
+                        ? (updateReuniao.isPending ? 'Salvando...' : 'Salvar Alterações')
+                        : (createReuniao.isPending ? 'Agendando...' : 'Agendar Reunião')
+                      }
                     </Button>
                   </div>
                 </form>
@@ -434,13 +541,26 @@ export const ReunioesTab = () => {
                         </div>
                         <p className="text-sm mt-2">{reuniao.pauta}</p>
                       </div>
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => setSelectedReuniao(reuniao)}
-                      >
-                        Ver Detalhes
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => handleEditReuniao(reuniao)}
+                        >
+                          <Edit className="h-4 w-4 mr-1" />
+                          Editar
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setSelectedReuniao(reuniao);
+                            setIsDetailsDialogOpen(true);
+                          }}
+                        >
+                          Ver Detalhes
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
