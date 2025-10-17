@@ -96,9 +96,18 @@ export const useCompanyScope = () => {
   });
 
   const effectiveCompanyId = useMemo(() => {
-    if (isAdmin && overrideCompanyId) return overrideCompanyId;
+    // Sanitizar override: se o ID não existir em companies, limpar override
+    if (isAdmin && overrideCompanyId) {
+      const companyExists = companiesQuery.data?.some(c => c.id === overrideCompanyId);
+      if (!companyExists) {
+        console.warn('[useCompanyScope] Override inválido detectado:', overrideCompanyId);
+        setOverrideCompanyId(null);
+        return userQuery.data?.companyId ?? null;
+      }
+      return overrideCompanyId;
+    }
     return userQuery.data?.companyId ?? null;
-  }, [isAdmin, overrideCompanyId, userQuery.data?.companyId]);
+  }, [isAdmin, overrideCompanyId, userQuery.data?.companyId, companiesQuery.data]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

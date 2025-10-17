@@ -28,7 +28,7 @@ const ComercialNew: React.FC = () => {
   const [activeTab, setActiveTab] = useState('indicators');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: companyScopeData, isLoading: companyScopeLoading, companies } = useCompanyScope();
+  const { data: companyScopeData, isLoading: companyScopeLoading, companies, setCompanyId } = useCompanyScope();
 
   // Invalidar cache quando trocar empresa
   useEffect(() => {
@@ -77,12 +77,19 @@ const ComercialNew: React.FC = () => {
                     className="text-sm border rounded px-2 py-1"
                     value={companyScopeData.companyId || ''}
                     onChange={(e) => {
-                      console.log('🔄 Trocando empresa para:', e.target.value);
-                      const selectedCompany = companies.find(c => c.id === e.target.value);
+                      const newCompanyId = e.target.value;
+                      console.log('🔄 Trocando empresa para:', newCompanyId);
+                      const selectedCompany = companies.find(c => c.id === newCompanyId);
                       console.log('🏢 Empresa selecionada:', selectedCompany);
-                      // Força reload da página com nova empresa
-                      localStorage.setItem('currentCompanyId', e.target.value);
-                      window.location.reload();
+                      
+                      // Usar setCompanyId do hook (aplica tema e sanitiza)
+                      setCompanyId(newCompanyId);
+                      
+                      // Invalidar queries do módulo comercial
+                      queryClient.invalidateQueries({ queryKey: ['quotations', newCompanyId] });
+                      queryClient.invalidateQueries({ queryKey: ['quotes', newCompanyId] });
+                      queryClient.invalidateQueries({ queryKey: ['customers', newCompanyId] });
+                      queryClient.invalidateQueries({ queryKey: ['commercial_leads', newCompanyId] });
                     }}
                   >
                     {companies.map(company => (
