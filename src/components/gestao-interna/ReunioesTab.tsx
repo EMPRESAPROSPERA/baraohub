@@ -571,7 +571,7 @@ export const ReunioesTab = () => {
       </Card>
 
       {/* Dialog para ver detalhes da reunião */}
-      <Dialog open={!!selectedReuniao} onOpenChange={() => setSelectedReuniao(null)}>
+      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{selectedReuniao?.titulo}</DialogTitle>
