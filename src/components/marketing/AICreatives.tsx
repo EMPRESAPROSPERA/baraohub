@@ -3,12 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil } from "lucide-react";
+import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { CreativeEditor } from "./CreativeEditor";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const AICreatives = () => {
   const { toast } = useToast();
@@ -16,6 +17,8 @@ const AICreatives = () => {
   const [generatedCreatives, setGeneratedCreatives] = useState<any[]>([]);
   const [modificationRequests, setModificationRequests] = useState<{[key: string]: string}>({});
   const [editingCreative, setEditingCreative] = useState<any>(null);
+  const [aiEditingCreative, setAiEditingCreative] = useState<any>(null);
+  const [aiEditInstructions, setAiEditInstructions] = useState("");
   const [formData, setFormData] = useState({
     creativeType: 'image',
     format: 'feed',
@@ -114,6 +117,54 @@ const AICreatives = () => {
       setIsGenerating(false);
     }
   }, [modificationRequests, generatedCreatives, toast]);
+
+  const handleAiEditRequest = useCallback(async () => {
+    if (!aiEditInstructions.trim()) {
+      toast({
+        title: "Campo obrigatório",
+        description: "Digite as instruções para correção",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('creative-generator', {
+        body: {
+          creative_type: aiEditingCreative.creative_type,
+          format: aiEditingCreative.format,
+          description: `INSTRUÇÕES DE CORREÇÃO: ${aiEditInstructions}. DESCRIÇÃO ORIGINAL: ${aiEditingCreative.description}`,
+          style: aiEditingCreative.style,
+          base_image_url: aiEditingCreative.image_url
+        }
+      });
+
+      if (error) throw error;
+
+      // Substituir o criativo antigo pelo novo
+      setGeneratedCreatives(prev => 
+        prev.map(c => c.id === aiEditingCreative.id ? { ...aiEditingCreative, ...data.creative } : c)
+      );
+      
+      setAiEditingCreative(null);
+      setAiEditInstructions("");
+      
+      toast({
+        title: "Criativo corrigido!",
+        description: "Suas correções foram aplicadas com sucesso",
+      });
+    } catch (error: any) {
+      console.error('Erro ao corrigir criativo:', error);
+      toast({
+        title: "Erro ao corrigir criativo",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [aiEditingCreative, aiEditInstructions, toast]);
 
   const handleSaveEditedCreative = useCallback((updatedImageUrl: string) => {
     setGeneratedCreatives(prev => 
@@ -233,10 +284,19 @@ const AICreatives = () => {
                   variant="outline" 
                   size="sm" 
                   className="flex-1"
+                  onClick={() => setAiEditingCreative(creative)}
+                >
+                  <Wand2 className="h-4 w-4 mr-2" />
+                  Corrigir com IA
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="flex-1"
                   onClick={() => setEditingCreative(creative)}
                 >
                   <Pencil className="h-4 w-4 mr-2" />
-                  Editar
+                  Editar Manual
                 </Button>
                 <Button 
                   variant="outline" 
@@ -246,15 +306,6 @@ const AICreatives = () => {
                 >
                   <Download className="h-4 w-4 mr-2" />
                   Baixar
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="flex-1"
-                  onClick={handleGenerate}
-                >
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Variação
                 </Button>
               </div>
               
@@ -296,6 +347,74 @@ const AICreatives = () => {
           onSave={handleSaveEditedCreative}
         />
       )}
+
+      {/* Dialog para correções com IA */}
+      <Dialog open={!!aiEditingCreative} onOpenChange={() => setAiEditingCreative(null)}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Corrigir Criativo com IA</DialogTitle>
+            <DialogDescription>
+              Descreva exatamente o que precisa ser corrigido ou alterado no criativo
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {aiEditingCreative?.image_url && (
+              <div className="aspect-square bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center overflow-hidden">
+                <img 
+                  src={aiEditingCreative.image_url} 
+                  alt="Criativo atual"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Instruções de Correção</label>
+              <Textarea
+                placeholder="Exemplo: 'Corrigir o texto que está com erro de digitação no título', 'Mudar a cor do fundo de azul para verde', 'Adicionar o logo da empresa no canto superior direito', 'Melhorar a iluminação da foto principal'..."
+                value={aiEditInstructions}
+                onChange={(e) => setAiEditInstructions(e.target.value)}
+                rows={6}
+                className="resize-none"
+              />
+              <p className="text-xs text-muted-foreground">
+                💡 Dica: Seja específico sobre o que precisa mudar. A IA entenderá melhor instruções claras e objetivas.
+              </p>
+            </div>
+
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setAiEditingCreative(null);
+                  setAiEditInstructions("");
+                }}
+                className="flex-1"
+              >
+                Cancelar
+              </Button>
+              <Button 
+                onClick={handleAiEditRequest}
+                disabled={isGenerating || !aiEditInstructions.trim()}
+                className="flex-1"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Processando...
+                  </>
+                ) : (
+                  <>
+                    <Wand2 className="h-4 w-4 mr-2" />
+                    Aplicar Correções
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
