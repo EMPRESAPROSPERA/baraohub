@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Plus, Calendar, Users, CheckCircle } from "lucide-react";
+import { FileText, Plus, Calendar, Users, CheckCircle, Pencil, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
@@ -33,6 +34,8 @@ export const AtasTab = () => {
   const queryClient = useQueryClient();
   const { data: companyScopeData } = useCompanyScope();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     reuniao_id: '',
     conteudo: '',
@@ -113,6 +116,7 @@ export const AtasTab = () => {
         description: "A ata da reunião foi registrada com sucesso",
       });
       setIsDialogOpen(false);
+      setEditingId(null);
       setFormData({
         reuniao_id: '',
         conteudo: '',
@@ -129,9 +133,106 @@ export const AtasTab = () => {
     }
   });
 
+  const updateAta = useMutation({
+    mutationFn: async ({ id, ata }: { id: string; ata: typeof formData }) => {
+      const { data, error } = await supabase
+        .from('atas_reuniao')
+        .update({
+          reuniao_id: ata.reuniao_id,
+          conteudo: ata.conteudo,
+          decisoes: ata.decisoes.split('\n').filter(d => d.trim()),
+          proximos_passos: ata.proximos_passos.split('\n').filter(p => p.trim()),
+        })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['atas-reuniao'] });
+      toast({
+        title: "Ata atualizada",
+        description: "A ata da reunião foi atualizada com sucesso",
+      });
+      setIsDialogOpen(false);
+      setEditingId(null);
+      setFormData({
+        reuniao_id: '',
+        conteudo: '',
+        decisoes: '',
+        proximos_passos: ''
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao atualizar ata",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const deleteAta = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('atas_reuniao')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['atas-reuniao'] });
+      toast({
+        title: "Ata excluída",
+        description: "A ata da reunião foi excluída com sucesso",
+      });
+      setDeletingId(null);
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao excluir ata",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    createAta.mutate(formData);
+    if (editingId) {
+      updateAta.mutate({ id: editingId, ata: formData });
+    } else {
+      createAta.mutate(formData);
+    }
+  };
+
+  const handleEdit = (ata: AtaReuniao) => {
+    setEditingId(ata.id);
+    setFormData({
+      reuniao_id: ata.reuniao_id,
+      conteudo: ata.conteudo,
+      decisoes: ata.decisoes.join('\n'),
+      proximos_passos: ata.proximos_passos.join('\n')
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleDelete = (id: string) => {
+    deleteAta.mutate(id);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setEditingId(null);
+    setFormData({
+      reuniao_id: '',
+      conteudo: '',
+      decisoes: '',
+      proximos_passos: ''
+    });
   };
 
   return (
@@ -148,7 +249,7 @@ export const AtasTab = () => {
                 Registre e acompanhe as atas das reuniões realizadas
               </CardDescription>
             </div>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />
@@ -157,7 +258,7 @@ export const AtasTab = () => {
               </DialogTrigger>
               <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Registrar Ata de Reunião</DialogTitle>
+                  <DialogTitle>{editingId ? 'Editar Ata de Reunião' : 'Registrar Ata de Reunião'}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
@@ -216,11 +317,11 @@ export const AtasTab = () => {
                   </div>
 
                   <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                    <Button type="button" variant="outline" onClick={handleCloseDialog}>
                       Cancelar
                     </Button>
-                    <Button type="submit" disabled={createAta.isPending}>
-                      {createAta.isPending ? 'Salvando...' : 'Salvar Ata'}
+                    <Button type="submit" disabled={createAta.isPending || updateAta.isPending}>
+                      {createAta.isPending || updateAta.isPending ? 'Salvando...' : editingId ? 'Atualizar Ata' : 'Salvar Ata'}
                     </Button>
                   </div>
                 </form>
@@ -240,21 +341,39 @@ export const AtasTab = () => {
               {atas.map((ata) => (
                 <Card key={ata.id}>
                   <CardContent className="p-6">
-                    <div className="space-y-4">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <h4 className="font-semibold text-lg">{ata.reunioes.titulo}</h4>
-                          <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
-                            <Calendar className="h-4 w-4" />
-                            {new Date(ata.reunioes.data_hora).toLocaleString('pt-BR')}
-                           <Badge variant="outline">
-                             {ata.reunioes.tipo === 'missao' ? 'Missão' : 
-                              ata.reunioes.tipo === 'one-on-one' ? 'One-on-One' : 
-                              ata.reunioes.tipo === 'daily' ? 'Daily' : 'Setor'}
-                           </Badge>
-                          </div>
-                        </div>
-                      </div>
+                     <div className="space-y-4">
+                       <div className="flex items-start justify-between">
+                         <div>
+                           <h4 className="font-semibold text-lg">{ata.reunioes.titulo}</h4>
+                           <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+                             <Calendar className="h-4 w-4" />
+                             {new Date(ata.reunioes.data_hora).toLocaleString('pt-BR')}
+                            <Badge variant="outline">
+                              {ata.reunioes.tipo === 'missao' ? 'Missão' : 
+                               ata.reunioes.tipo === 'one-on-one' ? 'One-on-One' : 
+                               ata.reunioes.tipo === 'daily' ? 'Daily' : 'Setor'}
+                            </Badge>
+                           </div>
+                         </div>
+                         <div className="flex gap-2">
+                           <Button
+                             variant="outline"
+                             size="icon"
+                             onClick={() => handleEdit(ata)}
+                             title="Editar ata"
+                           >
+                             <Pencil className="h-4 w-4" />
+                           </Button>
+                           <Button
+                             variant="outline"
+                             size="icon"
+                             onClick={() => setDeletingId(ata.id)}
+                             title="Excluir ata"
+                           >
+                             <Trash2 className="h-4 w-4" />
+                           </Button>
+                         </div>
+                       </div>
 
                       <div>
                         <h5 className="font-medium mb-2">Conteúdo:</h5>
@@ -300,6 +419,26 @@ export const AtasTab = () => {
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir esta ata? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deletingId && handleDelete(deletingId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
