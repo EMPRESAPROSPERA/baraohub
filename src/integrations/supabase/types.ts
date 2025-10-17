@@ -3018,6 +3018,7 @@ export type Database = {
       quote_items: {
         Row: {
           created_at: string
+          description: string | null
           id: string
           product_code: string | null
           product_name: string
@@ -3029,6 +3030,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          description?: string | null
           id?: string
           product_code?: string | null
           product_name: string
@@ -3040,6 +3042,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          description?: string | null
           id?: string
           product_code?: string | null
           product_name?: string
