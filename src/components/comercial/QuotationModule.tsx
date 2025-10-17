@@ -34,6 +34,7 @@ import { useCompanyScope } from '@/hooks/useCompanyScope';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { cn } from '@/lib/utils';
+import { PaymentTermsSelect } from './PaymentTermsSelect';
 
 interface FurnitureItem {
   id: string;
@@ -722,11 +723,10 @@ const QuotationModule: React.FC = () => {
                     </div>
                     <div>
                       <Label htmlFor="payment_terms">Condições de Pagamento</Label>
-                      <Input
-                        id="payment_terms"
+                      <PaymentTermsSelect
                         value={quotationForm.payment_terms}
-                        onChange={(e) => setQuotationForm(prev => ({ ...prev, payment_terms: e.target.value }))}
-                        placeholder="Ex: À vista, 30/60 dias"
+                        onValueChange={(value) => setQuotationForm(prev => ({ ...prev, payment_terms: value }))}
+                        companyId={companyData?.companyId}
                       />
                     </div>
                   </div>
