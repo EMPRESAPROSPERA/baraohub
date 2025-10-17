@@ -302,6 +302,79 @@ const QuotationModule: React.FC = () => {
     }
   });
 
+  const updateQuotationMutation = useMutation({
+    mutationFn: async (quotationData: any) => {
+      if (!companyData?.companyId || !selectedQuotation?.id) {
+        throw new Error('Dados incompletos para atualização');
+      }
+
+      // Deletar itens antigos
+      const { error: deleteError } = await supabase
+        .from('quote_items')
+        .delete()
+        .eq('quote_id', selectedQuotation.id);
+
+      if (deleteError) throw deleteError;
+
+      // Atualizar orçamento
+      const { error: updateError } = await supabase
+        .from('quotes')
+        .update({
+          customer_id: quotationData.customer_id,
+          customer_name: quotationData.customer_name,
+          customer_phone: quotationData.customer_phone,
+          customer_email: quotationData.customer_email,
+          payment_terms: quotationData.payment_terms,
+          valid_until: quotationData.valid_until,
+          total: quotationData.total,
+          notes: quotationData.observations,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', selectedQuotation.id);
+
+      if (updateError) throw updateError;
+
+      // Inserir novos itens
+      const itemsData = quotationData.items.map((item: FurnitureItem) => ({
+        quote_id: selectedQuotation.id,
+        product_name: `${item.furniture_type} - ${item.dimensions}`,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        total_price: item.total,
+        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`
+      }));
+
+      const { error: insertError } = await supabase
+        .from('quote_items')
+        .insert(itemsData);
+
+      if (insertError) throw insertError;
+
+      return { id: selectedQuotation.id };
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ 
+        queryKey: ['quotations', companyData?.companyId],
+        refetchType: 'active'
+      });
+      
+      toast({
+        title: "Orçamento atualizado!",
+        description: "O orçamento foi atualizado com sucesso."
+      });
+      setEditDialogOpen(false);
+      setSelectedQuotation(null);
+      resetForm();
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao atualizar orçamento",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
   const updateQuotationStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
       const { error } = await supabase
@@ -513,6 +586,26 @@ const QuotationModule: React.FC = () => {
     };
 
     createQuotationMutation.mutate(quotationData);
+  };
+
+  const handleUpdateQuotation = () => {
+    if (!quotationForm.customer_name || items.length === 0) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Preencha o nome do cliente e adicione ao menos um produto.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const quotationData = {
+      ...quotationForm,
+      items,
+      subtotal: calculateSubtotal(),
+      total: calculateTotal()
+    };
+
+    updateQuotationMutation.mutate(quotationData);
   };
 
   const handleGeneratePDF = (quotation: any) => {
@@ -1286,6 +1379,173 @@ const QuotationModule: React.FC = () => {
           quote_items: selectedQuotation.quote_items || []
         } : null}
       />
+
+      {/* Dialog de Edição - Reutiliza o mesmo formulário de criação */}
+      <Dialog open={editDialogOpen} onOpenChange={(open) => {
+        setEditDialogOpen(open);
+        if (!open) {
+          setSelectedQuotation(null);
+          resetForm();
+        }
+      }}>
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar Orçamento {selectedQuotation?.number}</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Dados do Cliente */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <User className="h-5 w-5" />
+                  Dados do Cliente
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="col-span-2">
+                    <Label>Cliente *</Label>
+                    <Input
+                      value={quotationForm.customer_name}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, customer_name: e.target.value }))}
+                      placeholder="Nome do cliente"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="edit_customer_phone">Telefone</Label>
+                    <Input
+                      id="edit_customer_phone"
+                      value={quotationForm.customer_phone}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, customer_phone: e.target.value }))}
+                      placeholder="(11) 99999-9999"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="edit_customer_email">Email</Label>
+                    <Input
+                      id="edit_customer_email"
+                      type="email"
+                      value={quotationForm.customer_email}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, customer_email: e.target.value }))}
+                      placeholder="email@exemplo.com"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="edit_valid_until">Válido até</Label>
+                    <Input
+                      id="edit_valid_until"
+                      type="date"
+                      value={quotationForm.valid_until}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, valid_until: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="edit_payment_terms">Condições de Pagamento</Label>
+                    <PaymentTermsSelect
+                      value={quotationForm.payment_terms}
+                      onValueChange={(value) => setQuotationForm(prev => ({ ...prev, payment_terms: value }))}
+                      companyId={companyData?.companyId}
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Lista de Itens */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Package className="h-5 w-5" />
+                  Itens do Orçamento
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {items.map((item) => (
+                  <div key={item.id} className="p-4 border rounded-lg space-y-2 bg-muted/50">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <p className="font-medium">{item.furniture_type} - {item.dimensions}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {item.finish} | Portas: {item.doors} | {item.accessories || 'Sem acessórios'}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeItem(item.id)}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <Label className="text-xs">Quantidade</Label>
+                        <Input
+                          type="number"
+                          min="1"
+                          value={item.quantity}
+                          onChange={(e) => updateItem(item.id, 'quantity', parseInt(e.target.value) || 1)}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Valor Unitário</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={item.unit_price}
+                          onChange={(e) => updateItem(item.id, 'unit_price', parseFloat(e.target.value) || 0)}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Total</Label>
+                        <Input
+                          value={`R$ ${item.total.toFixed(2)}`}
+                          disabled
+                          className="bg-muted"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {items.length === 0 && (
+                  <p className="text-center text-muted-foreground py-8">
+                    Nenhum item adicionado
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Resumo e Ações */}
+            <div className="flex justify-between items-center pt-4 border-t">
+              <div className="text-xl font-bold">
+                Total: R$ {calculateTotal().toFixed(2)}
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setEditDialogOpen(false);
+                    setSelectedQuotation(null);
+                    resetForm();
+                  }}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  onClick={handleUpdateQuotation}
+                  disabled={updateQuotationMutation.isPending}
+                >
+                  {updateQuotationMutation.isPending ? 'Salvando...' : 'Salvar Alterações'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

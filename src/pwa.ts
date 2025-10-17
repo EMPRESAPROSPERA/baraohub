@@ -3,36 +3,54 @@ import { registerSW } from 'virtual:pwa-register'
 export function initPWA() {
   if (!('serviceWorker' in navigator)) return
 
+  let updateAvailable = false;
+
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
-      // Atualiza o SW e recarrega automaticamente para evitar versão antiga em cache
-      updateSW(true)
-      try { window.location.reload() } catch {}
+      updateAvailable = true;
+      console.log('🔄 Nova versão disponível, atualizando...');
+      // Força reload imediato
+      updateSW(true).then(() => {
+        window.location.reload();
+      });
     },
     onOfflineReady() {
-      // App pronto para uso offline (opcional)
+      console.log('📱 App pronto para uso offline');
     },
     onRegisteredSW(_swUrl, registration) {
-      if (!registration) return
-      // Força atualização quando detectado novo SW
+      if (!registration) return;
+      
+      // Força verificação de updates a cada 30 segundos
+      setInterval(() => {
+        registration.update();
+      }, 30000);
+      
+      // Listener agressivo para detectar novo SW
       registration.addEventListener('updatefound', () => {
-        const newWorker = registration.installing
-        if (!newWorker) return
+        const newWorker = registration.installing;
+        if (!newWorker) return;
+        
         newWorker.addEventListener('statechange', () => {
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            updateSW(true)
-            try { window.location.reload() } catch {}
+            updateAvailable = true;
+            console.log('🔄 Nova versão instalada, recarregando...');
+            updateSW(true).then(() => {
+              window.location.reload();
+            });
           }
-        })
-      })
+        });
+      });
     }
-  })
+  });
 
-  // Verifica periodicamente e ao voltar ao foco
-  const check = () => { try { updateSW() } catch {} }
+  // Verifica ao voltar para a aba
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') check()
-  })
-  setInterval(check, 60_000)
+    if (document.visibilityState === 'visible') {
+      updateSW();
+    }
+  });
+
+  // Força verificação ao carregar
+  setTimeout(() => updateSW(), 1000);
 }
