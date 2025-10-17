@@ -223,6 +223,7 @@ export function WoodQuotationModule() {
       const { error: updateError } = await supabase
         .from('quotes')
         .update({
+          total: total,
           total_value: total,
           customer_name: quotationForm.customer_name || null,
           customer_phone: quotationForm.customer_phone || null,
@@ -360,7 +361,7 @@ export function WoodQuotationModule() {
         customer_email: quote.customer_email,
         customer_address: quote.customer_address,
         quote_items: quote.quote_items || [],
-        total: quote.total_value,
+        total: quote.total || quote.total_value || 0,
         payment_terms: quote.payment_terms,
         observations: quote.notes,
       };
@@ -1228,7 +1229,7 @@ export function WoodQuotationModule() {
                 <div className="bg-primary/10 p-4 rounded-lg">
                   <Label className="text-muted-foreground">Valor Total</Label>
                   <p className="text-2xl font-bold text-primary">
-                    R$ {Number(viewingQuote.total_value).toFixed(2)}
+                    R$ {Number(viewingQuote.total || viewingQuote.total_value || 0).toFixed(2)}
                   </p>
                 </div>
               </div>
