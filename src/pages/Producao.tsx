@@ -112,6 +112,32 @@ const Producao = () => {
     }
   });
 
+  // Mutation para deletar ordem de produção
+  const deleteOrderMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      const { error } = await supabase
+        .from('production_orders')
+        .delete()
+        .eq('id', orderId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['production-orders', companyId] });
+      toast({
+        title: "Ordem excluída!",
+        description: "A ordem de produção foi excluída com sucesso.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao excluir",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   // Mutation para ações de qualidade
   const qualityActionMutation = useMutation({
     mutationFn: async ({ 
@@ -146,7 +172,7 @@ const Producao = () => {
       if (action === 'reject') {
         const { error: updateError } = await supabase
           .from('production_orders')
-          .update({ 
+          .update({
             status: 'produzindo',
             issue_notes: `❌ Reprovado no controle de qualidade: ${issuesFound}`
           })
@@ -283,7 +309,9 @@ const Producao = () => {
                       issuesFound: action === 'reject' ? notes : undefined
                     })
                   }
+                  onDelete={(orderId) => deleteOrderMutation.mutate(orderId)}
                   isPending={updateOrderStatusMutation.isPending}
+                  isDeleting={deleteOrderMutation.isPending}
                 />
               ))
             )}

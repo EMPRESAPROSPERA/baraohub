@@ -5,20 +5,33 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Eye, AlertTriangle, CheckCircle2, Clock, Package, Loader2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Eye, AlertTriangle, CheckCircle2, Clock, Package, Loader2, Trash2 } from "lucide-react";
 import { WorkOrderDialog } from "./WorkOrderDialog";
 
 interface ProductionOrderCardProps {
   order: any;
   onStatusUpdate: (orderId: string, status: string, notes?: string) => void;
   onQualityAction: (orderId: string, action: 'approve' | 'reject', notes: string) => void;
+  onDelete: (orderId: string) => void;
   isPending?: boolean;
+  isDeleting?: boolean;
 }
 
-export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, isPending }: ProductionOrderCardProps) {
+export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, onDelete, isPending, isDeleting }: ProductionOrderCardProps) {
   const [viewDetails, setViewDetails] = useState(false);
   const [issueNotes, setIssueNotes] = useState("");
   const [showIssueDialog, setShowIssueDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const getStatusConfig = (status: string) => {
     const configs: Record<string, { label: string; variant: any; icon: any; color: string }> = {
@@ -78,10 +91,20 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, is
             </div>
 
             <div className="flex flex-col gap-2">
-              <Button size="sm" variant="outline" onClick={() => setViewDetails(true)}>
-                <Eye className="h-4 w-4 mr-2" />
-                Ver Ordem de Serviço
-              </Button>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setViewDetails(true)}>
+                  <Eye className="h-4 w-4 mr-2" />
+                  Ver Ordem de Serviço
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="destructive" 
+                  onClick={() => setShowDeleteDialog(true)}
+                  disabled={isDeleting}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
 
               {/* Controles de Status */}
               {(order.status === 'aguardando' || order.status === 'pending') && (
@@ -156,6 +179,31 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, is
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog de Confirmação de Exclusão */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir a ordem de produção de <strong>{order.product_name}</strong>?
+              Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                onDelete(order.id);
+                setShowDeleteDialog(false);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
