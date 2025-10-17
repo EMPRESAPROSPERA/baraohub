@@ -3,11 +3,15 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { reportWebVitals, requestIdleCallback } from "./utils/performance";
+import { initPWA } from "./pwa";
 
 // OTIMIZAÇÃO FASE 3: Monitorar Web Vitals em produção
 if (import.meta.env.PROD) {
   reportWebVitals();
 }
+
+// PWA: garantir atualização automática ao publicar novas versões
+initPWA();
 
 // OTIMIZAÇÃO FASE 3: Prefetch de rotas críticas
 requestIdleCallback(() => {
