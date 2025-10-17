@@ -67,6 +67,11 @@ export const useCompanyScope = () => {
 
   const isAdmin = useMemo(
     () => {
+      // Se ainda está carregando, retornar false para evitar alternância
+      if (userRolesQuery.isLoading || !userQuery.data?.userId) {
+        return false;
+      }
+      
       const roles = userRolesQuery.data || [];
       const hasAdminRole = roles.some(role => ["superadmin", "admin_grupo"].includes(role));
       
@@ -75,12 +80,13 @@ export const useCompanyScope = () => {
         userId: userQuery.data?.userId,
         roles,
         hasAdminRole,
-        profileRole: userQuery.data?.role 
+        profileRole: userQuery.data?.role,
+        isLoadingRoles: userRolesQuery.isLoading
       });
       
       return hasAdminRole;
     },
-    [userRolesQuery.data, userQuery.data?.userId, userQuery.data?.role]
+    [userRolesQuery.data, userRolesQuery.isLoading, userQuery.data?.userId, userQuery.data?.role]
   );
 
   const companiesQuery = useQuery<{ id: string; name: string; code: string | null }[]>({
@@ -90,7 +96,8 @@ export const useCompanyScope = () => {
       if (error) throw error;
       return data;
     },
-    enabled: isAdmin,
+    // Só buscar empresas se tiver userId E roles carregadas E for admin
+    enabled: !!userQuery.data?.userId && !userRolesQuery.isLoading && isAdmin,
     staleTime: 10 * 60 * 1000, // 10 minutos de cache
     refetchOnWindowFocus: false,
   });
