@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X } from "lucide-react";
+import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X, FileDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PaymentTermsSelect } from "./PaymentTermsSelect";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useCompanyScope } from "@/hooks/useCompanyScope";
+import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
 
 interface WoodItem {
   id?: string;
@@ -333,67 +334,35 @@ export function WoodQuotationModule() {
     },
   });
 
-  const handlePrintQuote = (quote: any) => {
-    const doc = new jsPDF();
-    
-    // Cabeçalho
-    doc.setFontSize(20);
-    doc.text('ORÇAMENTO DE MADEIRA', 105, 20, { align: 'center' });
-    
-    doc.setFontSize(12);
-    doc.text(`Número: ${quote.id.slice(0, 8).toUpperCase()}`, 20, 35);
-    doc.text(`Data: ${new Date(quote.created_at).toLocaleDateString('pt-BR')}`, 20, 42);
-    if (quote.valid_until) {
-      doc.text(`Válido até: ${new Date(quote.valid_until).toLocaleDateString('pt-BR')}`, 20, 49);
+  const handleExportPDF = async (quote: any) => {
+    try {
+      const pdfData = {
+        number: quote.id.slice(0, 8).toUpperCase(),
+        created_at: quote.created_at,
+        valid_until: quote.valid_until,
+        customer_name: quote.customer_name,
+        customer_phone: quote.customer_phone,
+        customer_email: quote.customer_email,
+        customer_address: quote.customer_address,
+        quote_items: quote.quote_items || [],
+        total: quote.total_value,
+        payment_terms: quote.payment_terms,
+        observations: quote.notes,
+      };
+
+      await generateWoodQuotationPDF(pdfData, 'download');
+      
+      toast({
+        title: "PDF gerado com sucesso!",
+        description: "A proposta comercial foi baixada.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro ao gerar PDF",
+        description: error.message,
+        variant: "destructive",
+      });
     }
-
-    // Cliente
-    doc.setFontSize(14);
-    doc.text('Cliente', 20, 62);
-    doc.setFontSize(11);
-    doc.text(`Nome: ${quote.customer_name}`, 20, 70);
-    if (quote.customer_phone) doc.text(`Telefone: ${quote.customer_phone}`, 20, 77);
-
-    // Itens
-    const tableData = (quote.quote_items || []).map((item: any) => [
-      item.product_code,
-      item.product_name,
-      item.quantity.toString(),
-      `R$ ${item.unit_price.toFixed(2)}`,
-      `R$ ${item.total_price.toFixed(2)}`
-    ]);
-
-    autoTable(doc, {
-      startY: 90,
-      head: [['Código', 'Produto', 'Qtd', 'Valor Unit.', 'Total']],
-      body: tableData,
-      theme: 'grid',
-      headStyles: { fillColor: [66, 139, 202] }
-    });
-
-    // Total
-    const finalY = (doc as any).lastAutoTable.finalY + 10;
-    doc.setFontSize(14);
-    doc.setFont(undefined, 'bold');
-    doc.text(`TOTAL: R$ ${quote.total_value.toFixed(2)}`, 140, finalY);
-
-    // Condições de pagamento
-    if (quote.payment_terms) {
-      doc.setFontSize(11);
-      doc.setFont(undefined, 'normal');
-      doc.text('Condições de Pagamento:', 20, finalY + 15);
-      doc.text(quote.payment_terms, 20, finalY + 22);
-    }
-
-    // Observações
-    if (quote.notes) {
-      doc.setFontSize(11);
-      doc.text('Observações:', 20, finalY + 35);
-      const splitNotes = doc.splitTextToSize(quote.notes, 170);
-      doc.text(splitNotes, 20, finalY + 42);
-    }
-
-    doc.save(`orcamento-madeira-${quote.id.slice(0, 8)}.pdf`);
   };
 
   // Função auxiliar para extrair comprimento da bitola (ex: "5x10x300" => 3.00m)
@@ -649,10 +618,10 @@ export function WoodQuotationModule() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() => handlePrintQuote(quote)}
-                              title="Imprimir"
+                              onClick={() => handleExportPDF(quote)}
+                              title="Exportar PDF Profissional"
                             >
-                              <Printer className="h-4 w-4" />
+                              <FileDown className="h-4 w-4 text-green-600" />
                             </Button>
                             <Button
                               size="sm"
