@@ -176,7 +176,7 @@ const QuotationModule: React.FC = () => {
 
       const { data, error } = await supabase
         .from('quotes')
-        .select('*, quote_items(*)')
+        .select('*, customers(*), quote_items(*)')
         .eq('company_id', companyData.companyId)
         .eq('quote_type', 'furniture')
         .order('created_at', { ascending: false });
@@ -324,6 +324,8 @@ const QuotationModule: React.FC = () => {
     mutationFn: async (quoteId: string) => {
       const quote = quotations.find(q => q.id === quoteId);
       if (!quote || !companyData?.companyId) throw new Error('Orçamento não encontrado');
+
+      console.log('🏭 Criando ordem de produção para empresa:', companyData.companyId, companyData.companyCode);
 
       const productionItems = (quote.quote_items || []).map((item: any) => ({
         company_id: companyData.companyId,
@@ -1113,6 +1115,7 @@ const QuotationModule: React.FC = () => {
                       variant="outline" 
                       size="sm"
                       onClick={() => {
+                        console.log('📋 Visualizando orçamento:', quotation.id, 'Itens:', quotation.quote_items?.length);
                         setSelectedQuotation(quotation);
                         setViewDialogOpen(true);
                       }}
@@ -1124,12 +1127,40 @@ const QuotationModule: React.FC = () => {
                       variant="outline" 
                       size="sm"
                       onClick={() => {
-                        setSelectedQuotation(quotation);
-                        setEditDialogOpen(true);
-                        toast({
-                          title: "Em desenvolvimento",
-                          description: "Função de edição em breve!",
+                        // Preencher formulário com dados do orçamento
+                        setQuotationForm({
+                          customer_id: quotation.customer_id || '',
+                          customer_name: quotation.customer_name || '',
+                          customer_phone: quotation.customer_phone || '',
+                          customer_email: quotation.customer_email || '',
+                          observations: quotation.notes || '',
+                          payment_terms: quotation.payment_terms || '',
+                          valid_until: quotation.valid_until || '',
+                          discount: 0
                         });
+
+                        // Converter quote_items para FurnitureItem format
+                        const furnitureItems: FurnitureItem[] = (quotation.quote_items || []).map((item: any, idx: number) => {
+                          const description = item.description || '';
+                          const acabamento = description.match(/Acabamento: ([^|]+)/)?.[1]?.trim() || '';
+                          const portas = parseInt(description.match(/Portas\/Gavetas: (\d+)/)?.[1] || '1');
+                          const acessorios = description.match(/Acessórios: (.+)$/)?.[1]?.trim() || '';
+
+                          return {
+                            id: `edit-${idx}`,
+                            furniture_type: item.product_name?.split(' - ')[0] || item.product_name,
+                            dimensions: item.product_name?.split(' - ')[1] || '',
+                            finish: acabamento,
+                            doors: portas,
+                            accessories: acessorios,
+                            unit_price: item.unit_price,
+                            quantity: item.quantity,
+                            total: item.total_price
+                          };
+                        });
+
+                        setItems(furnitureItems);
+                        setEditDialogOpen(true);
                       }}
                       title="Editar"
                     >

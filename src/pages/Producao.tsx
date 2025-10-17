@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { Factory, ArrowLeft, CheckCircle, AlertTriangle } from "lucide-react";
 import { ProductionOrderCard } from "@/components/producao/ProductionOrderCard";
 import { QualityControlCard } from "@/components/producao/QualityControlCard";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 const Producao = () => {
   const navigate = useNavigate();
@@ -18,30 +19,20 @@ const Producao = () => {
   const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
 
-  // Buscar company_id do usuário
-  const { data: userCompany } = useQuery({
-    queryKey: ['userCompany'],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user?.id)
-        .single();
-      return profile?.company_id;
-    }
-  });
+  // Usar useCompanyScope para garantir consistência com resto da aplicação
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
 
   // Buscar ordens de produção COM DADOS DO CLIENTE
   const { data: productionOrders, isLoading, error } = useQuery({
-    queryKey: ['production-orders', userCompany],
+    queryKey: ['production-orders', companyId],
     queryFn: async () => {
-      console.log('🏭 Buscando ordens de produção para company:', userCompany);
+      console.log('🏭 Buscando ordens de produção para company:', companyId, companyData?.companyCode);
       
       const { data, error } = await supabase
         .from('production_orders')
         .select('*')
-        .eq('company_id', userCompany)
+        .eq('company_id', companyId)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -49,43 +40,43 @@ const Producao = () => {
         throw error;
       }
       
-      console.log('✅ Ordens encontradas:', data);
+      console.log('✅ Ordens encontradas:', data?.length || 0, 'para', companyData?.companyCode);
       return data;
     },
-    enabled: !!userCompany
+    enabled: !!companyId
   });
 
   // Buscar controles de qualidade
   const { data: qualityChecks = [] } = useQuery({
-    queryKey: ['quality-checks', userCompany],
+    queryKey: ['quality-checks', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('quality_control')
         .select('*, production_orders(*)')
-        .eq('company_id', userCompany)
+        .eq('company_id', companyId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data;
     },
-    enabled: !!userCompany
+    enabled: !!companyId
   });
 
   // Buscar histórico de produção
   const { data: productionHistory = [] } = useQuery({
-    queryKey: ['production-history', userCompany],
+    queryKey: ['production-history', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('production_history')
         .select('*, production_orders(product_name)')
-        .eq('company_id', userCompany)
+        .eq('company_id', companyId)
         .order('created_at', { ascending: false })
         .limit(50);
 
       if (error) throw error;
       return data;
     },
-    enabled: !!userCompany
+    enabled: !!companyId
   });
 
   // Mutation para atualizar status da ordem
@@ -141,7 +132,7 @@ const Producao = () => {
         .from('quality_control')
         .upsert({
           production_order_id: orderId,
-          company_id: userCompany,
+          company_id: companyId,
           inspector_id: user?.id,
           status: action === 'approve' ? 'approved' : action === 'revision' ? 'revision' : 'rejected',
           inspection_notes: inspectionNotes,

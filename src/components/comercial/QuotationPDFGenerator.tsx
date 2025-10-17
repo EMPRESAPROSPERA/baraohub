@@ -142,8 +142,14 @@ export const generateQuotationPDF = async (quotation: QuotationPDFData) => {
 
   yPosition += 12;
 
+  // Validação: verificar se há itens
+  if (!quotation.quote_items || quotation.quote_items.length === 0) {
+    console.error('❌ PDF: Orçamento sem itens!', quotation);
+    throw new Error('Não é possível gerar PDF: orçamento sem itens');
+  }
+
   // Preparar dados da tabela
-  const tableData = (quotation.quote_items || []).map(item => [
+  const tableData = quotation.quote_items.map(item => [
     item.product_name,
     item.description || '-',
     item.quantity.toString(),
