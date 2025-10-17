@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useCompany } from '@/contexts/CompanyContext';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 
 export interface Message {
   id: string;
@@ -29,15 +29,16 @@ export interface Conversation {
 }
 
 export const useRealtimeConversations = () => {
-  const { company } = useCompany();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const queryClient = useQueryClient();
   const [isConnected, setIsConnected] = useState(false);
 
   // OTIMIZAÇÃO: Remover polling duplicado - usar apenas real-time
   const conversationsQuery = useQuery({
-    queryKey: ['conversations', company?.id],
+    queryKey: ['conversations', companyId],
     queryFn: async () => {
-      if (!company?.id) return [];
+      if (!companyId) return [];
       
       const { data, error } = await supabase
         .from('conversations')
@@ -50,14 +51,14 @@ export const useRealtimeConversations = () => {
             stage
           )
         `)
-        .eq('company_id', company.id)
+        .eq('company_id', companyId)
         .eq('status', 'open')
         .order('last_message_at', { ascending: false });
       
       if (error) throw error;
       return data as Conversation[];
     },
-    enabled: !!company?.id,
+    enabled: !!companyId,
     staleTime: 5 * 60 * 1000, // 5 minutos
     gcTime: 10 * 60 * 1000, // 10 minutos - cache persiste
     refetchOnWindowFocus: false,
@@ -89,7 +90,7 @@ export const useRealtimeConversations = () => {
 
   // Configurar realtime para novas mensagens
   useEffect(() => {
-    if (!company?.id) return;
+    if (!companyId) return;
 
     const channel = supabase
       .channel('conversations-realtime')
@@ -97,7 +98,7 @@ export const useRealtimeConversations = () => {
         event: 'INSERT',
         schema: 'public',
         table: 'messages',
-        filter: `conversations.company_id=eq.${company.id}`
+        filter: `conversations.company_id=eq.${companyId}`
       }, (payload) => {
         console.log('New message received:', payload);
         
@@ -120,7 +121,7 @@ export const useRealtimeConversations = () => {
         event: 'UPDATE',
         schema: 'public',
         table: 'conversations',
-        filter: `company_id=eq.${company.id}`
+        filter: `company_id=eq.${companyId}`
       }, (payload) => {
         console.log('Conversation updated:', payload);
         queryClient.invalidateQueries({ queryKey: ['conversations'] });
@@ -129,7 +130,7 @@ export const useRealtimeConversations = () => {
         event: 'INSERT',
         schema: 'public',
         table: 'conversations',
-        filter: `company_id=eq.${company.id}`
+        filter: `company_id=eq.${companyId}`
       }, (payload) => {
         console.log('New conversation:', payload);
         queryClient.invalidateQueries({ queryKey: ['conversations'] });
@@ -143,7 +144,7 @@ export const useRealtimeConversations = () => {
       supabase.removeChannel(channel);
       setIsConnected(false);
     };
-  }, [company?.id, queryClient]);
+  }, [companyId, queryClient]);
 
   // Solicitar permissão para notificações
   useEffect(() => {

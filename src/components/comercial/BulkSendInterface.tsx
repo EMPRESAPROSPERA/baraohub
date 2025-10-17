@@ -22,7 +22,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useCompany } from '@/contexts/CompanyContext';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 
 interface BulkSendCampaign {
   id?: string;
@@ -46,25 +46,26 @@ const BulkSendInterface: React.FC = () => {
   const [selectedLeads, setSelectedLeads] = useState<string[]>([]);
   const [showPreview, setShowPreview] = useState(false);
   
-  const { company } = useCompany();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   // Buscar leads disponíveis para envio
   const { data: availableLeads = [] } = useQuery({
-    queryKey: ['commercial-leads-bulk'],
+    queryKey: ['commercial-leads-bulk', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('commercial_leads')
         .select('*')
-        .eq('company_id', company?.id)
+        .eq('company_id', companyId)
         .not('phone', 'is', null)
         .order('created_at', { ascending: false });
       
       if (error) throw error;
       return data || [];
     },
-    enabled: !!company?.id
+    enabled: !!companyId
   });
 
   // Buscar campanhas existentes
@@ -106,7 +107,7 @@ const BulkSendInterface: React.FC = () => {
           campaign_name: campaignData.name,
           message: campaignData.message,
           target_leads: selectedLeads,
-          company_id: company?.id,
+          company_id: companyId,
           scheduled_at: campaignData.scheduled_at || null
         }
       });

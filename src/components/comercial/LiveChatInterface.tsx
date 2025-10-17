@@ -21,7 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { useCompany } from '@/contexts/CompanyContext';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { useRealtimeConversations } from '@/hooks/useRealtimeConversations';
 import LeadTransferModal from './LeadTransferModal';
 

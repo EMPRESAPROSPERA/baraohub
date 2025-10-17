@@ -22,7 +22,7 @@ import CustomerManager from '@/components/comercial/CustomerManager';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { CompanyProvider } from '@/contexts/CompanyContext';
+// CompanyProvider removido - usar useCompanyScope() diretamente
 
 const ComercialNew: React.FC = () => {
   const [activeTab, setActiveTab] = useState('indicators');
@@ -43,21 +43,18 @@ const ComercialNew: React.FC = () => {
 
   if (companyScopeLoading || !companyScopeData.companyId) {
     return (
-      <CompanyProvider>
-        <PageLayout title="Comercial">
-          <div className="flex items-center justify-center h-full">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+      <PageLayout title="Comercial">
+        <div className="flex items-center justify-center h-full">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
               <p className="mt-4 text-muted-foreground">Carregando dados da empresa...</p>
             </div>
           </div>
-        </PageLayout>
-      </CompanyProvider>
+      </PageLayout>
     );
   }
 
   return (
-    <CompanyProvider>
     <PageLayout title="Comercial">
       <div className="h-full">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
@@ -167,7 +164,6 @@ const ComercialNew: React.FC = () => {
       </Tabs>
       </div>
     </PageLayout>
-    </CompanyProvider>
   );
 };
 

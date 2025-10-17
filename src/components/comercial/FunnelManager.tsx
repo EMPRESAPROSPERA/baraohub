@@ -11,7 +11,7 @@ import { Settings, ArrowLeft, Plus, Edit, Trash2, Webhook, MessageSquare, Image,
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { useCompany } from '@/contexts/CompanyContext';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 
@@ -62,25 +62,26 @@ const FunnelManager: React.FC = () => {
     ]
   });
 
-  const { company } = useCompany();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const { data: funnels, isLoading } = useQuery({
-    queryKey: ['funnels', company?.id],
+    queryKey: ['funnels', companyId],
     queryFn: async () => {
-      if (!company?.id) return [];
+      if (!companyId) return [];
       const { data, error } = await supabase
         .from('sales_funnels')
         .select('*')
-        .eq('company_id', company.id)
+        .eq('company_id', companyId)
         .order('created_at', { ascending: false });
       
       if (error) throw error;
       return data || [];
     },
-    enabled: !!company?.id
+    enabled: !!companyId
   });
 
   const createFunnelMutation = useMutation({
@@ -89,7 +90,7 @@ const FunnelManager: React.FC = () => {
         .from('sales_funnels')
         .insert({
           ...funnel,
-          company_id: company?.id,
+          company_id: companyId,
           stages: JSON.stringify(funnel.stages)
         })
         .select()

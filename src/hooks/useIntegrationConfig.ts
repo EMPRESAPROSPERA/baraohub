@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { useCompany } from '@/contexts/CompanyContext';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { z } from 'zod';
 
 // Schema de validação para Evolution API
@@ -23,33 +23,34 @@ interface IntegrationConfig {
 }
 
 export const useIntegrationConfig = (integrationType: string) => {
-  const { company } = useCompany();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   // Query para buscar configuração existente
   const { data: config, isLoading, error } = useQuery({
-    queryKey: ['integration-config', company?.id, integrationType],
+    queryKey: ['integration-config', companyId, integrationType],
     queryFn: async () => {
-      if (!company?.id) throw new Error('Company not found');
+      if (!companyId) throw new Error('Company not found');
 
-      const { data, error } = await supabase
+      const { data, error} = await supabase
         .from('integration_configs')
         .select('*')
-        .eq('company_id', company.id)
+        .eq('company_id', companyId)
         .eq('integration_type', integrationType)
         .maybeSingle();
 
       if (error) throw error;
       return data as IntegrationConfig | null;
     },
-    enabled: !!company?.id,
+    enabled: !!companyId,
   });
 
   // Mutation para salvar configuração
   const saveConfigMutation = useMutation({
     mutationFn: async (configData: Record<string, any>) => {
-      if (!company?.id) throw new Error('Company not found');
+      if (!companyId) throw new Error('Company not found');
 
       // Validação específica para Evolution API
       if (integrationType === 'evolution_api') {
@@ -57,7 +58,7 @@ export const useIntegrationConfig = (integrationType: string) => {
       }
 
       const payload = {
-        company_id: company.id,
+        company_id: companyId,
         integration_type: integrationType,
         config_data: configData,
         is_active: true,
@@ -92,7 +93,7 @@ export const useIntegrationConfig = (integrationType: string) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ 
-        queryKey: ['integration-config', company?.id, integrationType] 
+        queryKey: ['integration-config', companyId, integrationType] 
       });
       
       toast({

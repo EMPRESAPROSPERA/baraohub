@@ -3656,12 +3656,14 @@ export type Database = {
         Row: {
           access_denied: boolean | null
           action: string | null
+          company_id: string | null
           created_at: string | null
           denial_reason: string | null
           id: string | null
           ip_address: unknown | null
           table_name: string | null
           target_company: string | null
+          target_company_id: string | null
           user_company: string | null
           user_email: string | null
           user_id: string | null

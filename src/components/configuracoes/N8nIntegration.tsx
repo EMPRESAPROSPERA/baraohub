@@ -7,7 +7,7 @@ import { Save, TestTube, CheckCircle, AlertCircle, Loader2 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
-import { useCompany } from '@/contexts/CompanyContext';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 
 interface N8nConfig {
   url: string;
@@ -26,7 +26,8 @@ interface N8nConfigData {
 }
 
 const N8nIntegration: React.FC = () => {
-  const { company } = useCompany();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -41,13 +42,13 @@ const N8nIntegration: React.FC = () => {
   // Carregar configuração existente
   useEffect(() => {
     const loadConfig = async () => {
-      if (!company?.id) return;
+      if (!companyId) return;
 
       try {
         const { data, error } = await supabase
           .from('integration_configs')
           .select('*')
-          .eq('company_id', company.id)
+          .eq('company_id', companyId)
           .eq('integration_type', 'n8n')
           .maybeSingle();
 
@@ -78,7 +79,7 @@ const N8nIntegration: React.FC = () => {
     };
 
     loadConfig();
-  }, [company?.id, toast]);
+  }, [companyId, toast]);
 
   const handleInputChange = (field: keyof N8nConfig) => (
     e: React.ChangeEvent<HTMLInputElement>
@@ -121,12 +122,12 @@ const N8nIntegration: React.FC = () => {
   };
 
   const handleSave = async () => {
-    if (!company?.id || !validateForm()) return;
+    if (!companyId || !validateForm()) return;
 
     setIsSaving(true);
     try {
       const payload = {
-        company_id: company.id,
+        company_id: companyId,
         integration_type: 'n8n',
         config_data: formData as any,
         is_active: true,

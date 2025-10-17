@@ -24,7 +24,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useCompany, CompanyProvider } from '@/contexts/CompanyContext';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 import FunnelManager from '@/components/comercial/FunnelManager';
 import EvolutionApiIntegration from '@/components/configuracoes/EvolutionApiIntegration';
 import N8nIntegration from '@/components/configuracoes/N8nIntegration';
@@ -64,7 +64,8 @@ const ConfiguracoesComercialContent: React.FC = () => {
     webhook_on_stage_change: true
   });
   
-  const { company } = useCompany();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -146,7 +147,7 @@ const ConfiguracoesComercialContent: React.FC = () => {
             </Button>
             <div>
               <h1 className="text-2xl font-bold">Configurações Comerciais</h1>
-              <p className="text-muted-foreground">{company?.name}</p>
+              <p className="text-muted-foreground">Configurações</p>
             </div>
           </div>
           <Button onClick={() => saveConfigMutation.mutate({ crmSettings, webhooks: existingWebhooks })}>
@@ -395,11 +396,7 @@ const ConfiguracoesComercialContent: React.FC = () => {
 };
 
 const ConfiguracoesComercial: React.FC = () => {
-  return (
-    <CompanyProvider>
-      <ConfiguracoesComercialContent />
-    </CompanyProvider>
-  );
+  return <ConfiguracoesComercialContent />;
 };
 
 export default ConfiguracoesComercial;

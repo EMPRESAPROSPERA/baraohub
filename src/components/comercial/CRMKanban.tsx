@@ -12,7 +12,7 @@ import { Users, Download, Trash2, Plus } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { useCompany } from '@/contexts/CompanyContext';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 import LeadTransferModal from './LeadTransferModal';
 import FunnelManager from './FunnelManager';
 
@@ -49,7 +49,8 @@ const CRMKanban: React.FC = () => {
     priority: 'medium' as 'low' | 'medium' | 'high',
     notes: ''
   });
-  const { company } = useCompany();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -92,12 +93,12 @@ const CRMKanban: React.FC = () => {
   // Criar novo lead
   const createLeadMutation = useMutation({
     mutationFn: async (leadData: typeof newLeadForm & { stage: string }) => {
-      if (!company?.id) throw new Error('Empresa não encontrada');
+      if (!companyId) throw new Error('Empresa não encontrada');
 
       const { error } = await supabase
         .from('commercial_leads')
         .insert({
-          company_id: company.id,
+          company_id: companyId,
           name: leadData.name,
           phone: leadData.phone,
           email: leadData.email || null,

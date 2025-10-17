@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useCompany } from '@/contexts/CompanyContext';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -43,14 +43,15 @@ interface CommercialKPI {
 type DateFilter = 'today' | 'yesterday' | 'week' | 'month' | 'all' | 'custom';
 
 const CommercialIndicators: React.FC = () => {
-  const { company } = useCompany();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const [dateFilter, setDateFilter] = useState<DateFilter>('today');
 
   // Buscar KPIs baseados no filtro de data
   const { data: kpiData, isLoading } = useQuery({
-    queryKey: ['commercial-kpis', company?.id, dateFilter],
+    queryKey: ['commercial-kpis', companyId, dateFilter],
     queryFn: async () => {
-      if (!company?.id) return null;
+      if (!companyId) return null;
 
       const endDate = new Date();
       let startDate = new Date();
@@ -80,7 +81,7 @@ const CommercialIndicators: React.FC = () => {
       const { data: conversations } = await supabase
         .from('conversations')
         .select('id, status, created_at')
-        .eq('company_id', company.id)
+        .eq('company_id', companyId)
         .gte('created_at', startDate.toISOString())
         .lte('created_at', endDate.toISOString());
 
@@ -94,7 +95,7 @@ const CommercialIndicators: React.FC = () => {
       const { data: leads } = await supabase
         .from('commercial_leads')
         .select('id, source, stage, value, created_at')
-        .eq('company_id', company.id)
+        .eq('company_id', companyId)
         .gte('created_at', startDate.toISOString())
         .lte('created_at', endDate.toISOString());
 
@@ -153,7 +154,7 @@ const CommercialIndicators: React.FC = () => {
         lead_sources: leadSources
       } as CommercialKPI;
     },
-    enabled: !!company?.id
+    enabled: !!companyId
   });
 
   const formatTime = (minutes: number) => {
