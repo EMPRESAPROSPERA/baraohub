@@ -84,42 +84,84 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         if (data.salary) employeeData.salary = data.salary;
         if (data.hire_date) employeeData.hire_date = data.hire_date;
 
-        // If email provided, create auth user first
+        // If email provided, check if user already exists or create new one
         if (data.email) {
-          const { data: edgeData, error: edgeError } = await supabase.functions.invoke('user-management', {
-            body: {
-              action: 'create',
-              userData: {
+          // First, check if a user profile with this email already exists
+          const { data: existingProfile } = await supabase
+            .from('profiles')
+            .select('user_id, company_id, name')
+            .eq('email', data.email)
+            .maybeSingle();
+
+          if (existingProfile) {
+            // User already exists in the system
+            // Check if they're from the same company
+            if (existingProfile.company_id === currentCompanyId) {
+              // Same company - just link the employee to existing user
+              employeeData.user_id = existingProfile.user_id;
+              
+              console.log('✅ Vinculando funcionário ao usuário existente:', {
                 email: data.email,
-                name: data.name,
-                company_id: currentCompanyId,
-                role: data.role,
-                status: 'approved',
-                cpf: data.cpf,
-                phone: data.phone,
-                birth_date: data.birth_date,
-                address: data.address,
-                position: data.position,
-                department: data.department,
-                salary: data.salary,
-                hire_date: data.hire_date,
+                user_id: existingProfile.user_id,
+                name: existingProfile.name
+              });
+            } else {
+              // Different company - don't allow linking
+              throw new Error(`Este e-mail já está cadastrado em outra empresa (${existingProfile.company_id}). Use outro e-mail ou cadastre sem e-mail.`);
+            }
+          } else {
+            // User doesn't exist - create new auth user + profile
+            const { data: edgeData, error: edgeError } = await supabase.functions.invoke('user-management', {
+              body: {
+                action: 'create',
+                userData: {
+                  email: data.email,
+                  name: data.name,
+                  company_id: currentCompanyId,
+                  role: data.role,
+                  status: 'approved',
+                  cpf: data.cpf,
+                  phone: data.phone,
+                  birth_date: data.birth_date,
+                  address: data.address,
+                  position: data.position,
+                  department: data.department,
+                  salary: data.salary,
+                  hire_date: data.hire_date,
+                }
               }
-            }
-          });
+            });
 
-          if (edgeError) throw edgeError;
-          if (!edgeData?.success) {
-            const errorMsg = edgeData?.error || 'Erro ao criar usuário';
-            if (errorMsg.includes('email address has already been registered')) {
-              throw new Error('Este e-mail já está cadastrado no sistema. Use outro e-mail.');
+            if (edgeError) {
+              console.error('Edge function error:', edgeError);
+              throw new Error(`Erro ao criar usuário: ${edgeError.message}`);
             }
-            throw new Error(errorMsg);
-          }
+            
+            if (!edgeData?.success) {
+              const errorMsg = edgeData?.error || 'Erro desconhecido ao criar usuário';
+              console.error('Edge function returned error:', errorMsg);
+              
+              // Handle specific error cases
+              if (errorMsg.includes('email address has already been registered') || 
+                  errorMsg.includes('email_exists')) {
+                throw new Error('Este e-mail já existe no sistema de autenticação. Tente outro e-mail ou cadastre sem e-mail.');
+              }
+              throw new Error(errorMsg);
+            }
 
-          // Get the created user_id to link with hr_employee
-          if (edgeData?.userId) {
-            employeeData.user_id = edgeData.userId;
+            // Get the created user_id to link with hr_employee
+            if (edgeData?.userId) {
+              employeeData.user_id = edgeData.userId;
+              console.log('✅ Novo usuário criado e vinculado:', {
+                email: data.email,
+                user_id: edgeData.userId,
+                name: data.name
+              });
+            }
           }
+        } else {
+          // No email provided - employee without system access
+          console.log('ℹ️ Cadastrando funcionário SEM acesso ao sistema (sem e-mail)');
         }
 
         // Insert into hr_employees

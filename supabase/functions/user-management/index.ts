@@ -73,7 +73,17 @@ serve(async (req) => {
           }
         });
 
-        if (authError) throw authError;
+        if (authError) {
+          console.error('Auth user creation error:', authError);
+          return new Response(JSON.stringify({ 
+            success: false, 
+            error: authError.message,
+            code: authError.code || 'auth_error'
+          }), {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
 
         // Update profile with all employee data
         const { data, error } = await supabaseClient
@@ -87,10 +97,24 @@ serve(async (req) => {
           })
           .eq('user_id', authData.user.id);
 
-        if (error) throw error;
+        if (error) {
+          console.error('Profile update error:', error);
+          return new Response(JSON.stringify({ 
+            success: false, 
+            error: error.message 
+          }), {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
 
         console.log(`Employee created: ${email} with role ${role} at company ${company_id}`);
-        return new Response(JSON.stringify({ success: true, user: authData.user, profile: data }), {
+        return new Response(JSON.stringify({ 
+          success: true, 
+          userId: authData.user.id,
+          user: authData.user, 
+          profile: data 
+        }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
