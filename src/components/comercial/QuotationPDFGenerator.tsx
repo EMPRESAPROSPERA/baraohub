@@ -1,0 +1,266 @@
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import baraoMovesLogo from '@/assets/barao-moveis-logo.png';
+
+interface QuoteItem {
+  id?: string;
+  product_name: string;
+  description?: string;
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+}
+
+interface QuotationPDFData {
+  number: string;
+  created_at: string;
+  valid_until?: string;
+  customer_name: string;
+  customer_phone?: string;
+  customer_email?: string;
+  customer_address?: string;
+  quote_items: QuoteItem[];
+  total: number;
+  payment_terms?: string;
+  observations?: string;
+}
+
+export const generateQuotationPDF = async (quotation: QuotationPDFData) => {
+  const doc = new jsPDF();
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  
+  // Cores do Barão dos Móveis (baseado em padrão azul)
+  const primaryBlue = [41, 98, 255]; // RGB para azul
+  const lightBlue = [230, 240, 255];
+  const darkGray = [51, 51, 51];
+  
+  let yPosition = 20;
+
+  // ==================== CABEÇALHO COM LOGO ====================
+  try {
+    // Adicionar logo
+    const logoWidth = 45;
+    const logoHeight = 35;
+    doc.addImage(baraoMovesLogo, 'PNG', 15, yPosition, logoWidth, logoHeight);
+  } catch (error) {
+    console.error('Erro ao carregar logo:', error);
+  }
+
+  // Informações da empresa ao lado do logo
+  doc.setFontSize(18);
+  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.setFont('helvetica', 'bold');
+  doc.text('BARÃO DOS MÓVEIS', 65, yPosition + 10);
+  
+  doc.setFontSize(9);
+  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Móveis Rústicos de Qualidade', 65, yPosition + 17);
+  doc.text('www.baraodosmoveis.com.br', 65, yPosition + 22);
+
+  // Número do orçamento (destaque direita)
+  doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.rect(pageWidth - 70, yPosition, 55, 25, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.text('ORÇAMENTO', pageWidth - 42.5, yPosition + 8, { align: 'center' });
+  doc.setFontSize(14);
+  doc.text(quotation.number, pageWidth - 42.5, yPosition + 17, { align: 'center' });
+
+  yPosition = 65;
+
+  // ==================== LINHA DIVISÓRIA ====================
+  doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.setLineWidth(0.5);
+  doc.line(15, yPosition, pageWidth - 15, yPosition);
+
+  yPosition += 10;
+
+  // ==================== INFORMAÇÕES DO CLIENTE ====================
+  doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
+  doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
+  
+  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('DADOS DO CLIENTE', 20, yPosition + 5.5);
+
+  yPosition += 12;
+  
+  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Cliente:', 20, yPosition);
+  doc.setFont('helvetica', 'normal');
+  doc.text(quotation.customer_name, 37, yPosition);
+  
+  yPosition += 6;
+  
+  if (quotation.customer_phone) {
+    doc.setFont('helvetica', 'bold');
+    doc.text('Telefone:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(quotation.customer_phone, 40, yPosition);
+  }
+  
+  if (quotation.customer_email) {
+    doc.setFont('helvetica', 'bold');
+    doc.text('Email:', 90, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(quotation.customer_email, 105, yPosition);
+  }
+  
+  yPosition += 6;
+  
+  // Datas
+  const createdDate = new Date(quotation.created_at).toLocaleDateString('pt-BR');
+  doc.setFont('helvetica', 'bold');
+  doc.text('Data:', 20, yPosition);
+  doc.setFont('helvetica', 'normal');
+  doc.text(createdDate, 32, yPosition);
+  
+  if (quotation.valid_until) {
+    const validDate = new Date(quotation.valid_until).toLocaleDateString('pt-BR');
+    doc.setFont('helvetica', 'bold');
+    doc.text('Válido até:', 90, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(validDate, 112, yPosition);
+  }
+
+  yPosition += 12;
+
+  // ==================== TABELA DE PRODUTOS ====================
+  doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
+  doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
+  
+  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('PRODUTOS E SERVIÇOS', 20, yPosition + 5.5);
+
+  yPosition += 12;
+
+  // Preparar dados da tabela
+  const tableData = (quotation.quote_items || []).map(item => [
+    item.product_name,
+    item.description || '-',
+    item.quantity.toString(),
+    `R$ ${item.unit_price.toFixed(2)}`,
+    `R$ ${item.total_price.toFixed(2)}`
+  ]);
+
+  autoTable(doc, {
+    startY: yPosition,
+    head: [['Produto/Serviço', 'Descrição', 'Qtd', 'Valor Unit.', 'Total']],
+    body: tableData,
+    theme: 'striped',
+    headStyles: {
+      fillColor: [primaryBlue[0], primaryBlue[1], primaryBlue[2]],
+      textColor: [255, 255, 255],
+      fontSize: 10,
+      fontStyle: 'bold',
+      halign: 'center'
+    },
+    bodyStyles: {
+      fontSize: 9,
+      textColor: [darkGray[0], darkGray[1], darkGray[2]]
+    },
+    columnStyles: {
+      0: { cellWidth: 50 },
+      1: { cellWidth: 60 },
+      2: { cellWidth: 15, halign: 'center' },
+      3: { cellWidth: 30, halign: 'right' },
+      4: { cellWidth: 30, halign: 'right', fontStyle: 'bold' }
+    },
+    alternateRowStyles: {
+      fillColor: [245, 247, 250]
+    }
+  });
+
+  yPosition = (doc as any).lastAutoTable.finalY + 10;
+
+  // ==================== TOTAIS ====================
+  const boxWidth = 65;
+  const boxX = pageWidth - 15 - boxWidth;
+  
+  doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
+  doc.rect(boxX, yPosition, boxWidth, 20, 'F');
+  
+  doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.setLineWidth(0.3);
+  doc.rect(boxX, yPosition, boxWidth, 20);
+  
+  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('VALOR TOTAL:', boxX + 5, yPosition + 7);
+  
+  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.setFontSize(16);
+  doc.text(`R$ ${quotation.total.toFixed(2)}`, boxX + boxWidth - 5, yPosition + 14, { align: 'right' });
+
+  yPosition += 30;
+
+  // ==================== CONDIÇÕES DE PAGAMENTO ====================
+  if (quotation.payment_terms) {
+    doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
+    doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
+    
+    doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('CONDIÇÕES DE PAGAMENTO', 20, yPosition + 5.5);
+    
+    yPosition += 12;
+    
+    doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    const paymentLines = doc.splitTextToSize(quotation.payment_terms, pageWidth - 40);
+    doc.text(paymentLines, 20, yPosition);
+    
+    yPosition += (paymentLines.length * 6) + 8;
+  }
+
+  // ==================== OBSERVAÇÕES ====================
+  if (quotation.observations) {
+    if (yPosition > pageHeight - 60) {
+      doc.addPage();
+      yPosition = 20;
+    }
+    
+    doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
+    doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
+    
+    doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('OBSERVAÇÕES', 20, yPosition + 5.5);
+    
+    yPosition += 12;
+    
+    doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    const obsLines = doc.splitTextToSize(quotation.observations, pageWidth - 40);
+    doc.text(obsLines, 20, yPosition);
+    
+    yPosition += (obsLines.length * 5) + 10;
+  }
+
+  // ==================== RODAPÉ ====================
+  doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.setLineWidth(0.5);
+  doc.line(15, pageHeight - 25, pageWidth - 15, pageHeight - 25);
+  
+  doc.setTextColor(100, 100, 100);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'italic');
+  doc.text('Este orçamento tem validade conforme data especificada. Valores sujeitos a alteração sem aviso prévio.', pageWidth / 2, pageHeight - 18, { align: 'center' });
+  doc.text('Barão dos Móveis - Móveis Rústicos de Qualidade', pageWidth / 2, pageHeight - 13, { align: 'center' });
+
+  // Salvar PDF
+  doc.save(`Orcamento-${quotation.number}.pdf`);
+};

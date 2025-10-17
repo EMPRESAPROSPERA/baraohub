@@ -24,17 +24,20 @@ import {
   Check,
   ChevronsUpDown,
   UserPlus,
-  PackagePlus
+  PackagePlus,
+  ThumbsUp,
+  ThumbsDown,
+  Wrench
 } from 'lucide-react';
 import ProductForm from '@/components/ProductForm';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { cn } from '@/lib/utils';
 import { PaymentTermsSelect } from './PaymentTermsSelect';
+import { generateQuotationPDF } from './QuotationPDFGenerator';
+import { QuotationViewDialog } from './QuotationViewDialog';
 
 interface FurnitureItem {
   id: string;
@@ -55,12 +58,14 @@ interface Quotation {
   customer_name: string;
   customer_phone: string;
   customer_email?: string;
-  status: 'draft' | 'sent' | 'approved' | 'rejected';
+  status: 'draft' | 'sent' | 'approved' | 'rejected' | 'won' | 'lost';
   items: FurnitureItem[];
+  quote_items?: any[];
   subtotal: number;
   discount: number;
   total: number;
   observations: string;
+  notes?: string;
   payment_terms: string;
   valid_until: string;
   created_at: string;
@@ -72,6 +77,8 @@ const QuotationModule: React.FC = () => {
   const [isNewCustomerDialogOpen, setIsNewCustomerDialogOpen] = useState(false);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [quotationForm, setQuotationForm] = useState({
     customer_id: '',
     customer_name: '',
@@ -287,6 +294,71 @@ const QuotationModule: React.FC = () => {
     }
   });
 
+  const updateQuotationStatusMutation = useMutation({
+    mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
+      const { error } = await supabase
+        .from('quotes')
+        .update({ status })
+        .eq('id', quoteId);
+      
+      if (error) throw error;
+      return quoteId;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotations', companyData?.companyId] });
+      toast({
+        title: "Status atualizado",
+        description: "O status do orçamento foi atualizado com sucesso",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao atualizar status",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createProductionOrderMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const quote = quotations.find(q => q.id === quoteId);
+      if (!quote || !companyData?.companyId) throw new Error('Orçamento não encontrado');
+
+      const productionItems = (quote.quote_items || []).map((item: any) => ({
+        company_id: companyData.companyId,
+        quote_id: quoteId,
+        customer_id: quote.customer_id,
+        product_name: item.product_name,
+        quantity: item.quantity,
+        status: 'pending',
+        priority: 'normal',
+        payment_terms: quote.payment_terms,
+        observations: `${item.description || ''}\n\nCriado do orçamento ${quote.number}`
+      }));
+
+      const { error } = await supabase
+        .from('production_orders')
+        .insert(productionItems);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['production_orders'] });
+      toast({
+        title: "Ordem de Serviço Criada!",
+        description: "A ordem de serviço foi criada com sucesso a partir do orçamento.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao criar ordem de serviço",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const deleteQuotationMutation = useMutation({
     mutationFn: async (quoteId: string) => {
       // Primeiro deleta os itens do orçamento
@@ -432,66 +504,19 @@ const QuotationModule: React.FC = () => {
     createQuotationMutation.mutate(quotationData);
   };
 
-  const generatePDF = (quotation: any) => {
-    const doc = new jsPDF();
-    
-    // Header
-    doc.setFontSize(20);
-    doc.text('ORÇAMENTO', 105, 20, { align: 'center' });
-    
-    doc.setFontSize(12);
-    doc.text(`Número: ${quotation.number}`, 20, 35);
-    doc.text(`Data: ${new Date(quotation.created_at).toLocaleDateString('pt-BR')}`, 20, 42);
-    if (quotation.valid_until) {
-      doc.text(`Válido até: ${new Date(quotation.valid_until).toLocaleDateString('pt-BR')}`, 20, 49);
-    }
-
-    // Cliente
-    doc.setFontSize(14);
-    doc.text('Cliente', 20, 62);
-    doc.setFontSize(11);
-    doc.text(`Nome: ${quotation.customer_name}`, 20, 70);
-    if (quotation.customer_phone) doc.text(`Telefone: ${quotation.customer_phone}`, 20, 77);
-    if (quotation.customer_email) doc.text(`Email: ${quotation.customer_email}`, 20, 84);
-
-    // Itens
-    const tableData = items.map(item => [
-      item.furniture_type,
-      item.dimensions,
-      item.finish,
-      item.quantity.toString(),
-      `R$ ${item.unit_price.toFixed(2)}`,
-      `R$ ${item.total.toFixed(2)}`
-    ]);
-
-    autoTable(doc, {
-      startY: 95,
-      head: [['Tipo', 'Dimensões', 'Acabamento', 'Qtd', 'Valor Unit.', 'Total']],
-      body: tableData,
-      theme: 'grid',
-      headStyles: { fillColor: [34, 139, 34] }
+  const handleGeneratePDF = (quotation: any) => {
+    generateQuotationPDF({
+      number: quotation.number,
+      created_at: quotation.created_at,
+      valid_until: quotation.valid_until,
+      customer_name: quotation.customer_name,
+      customer_phone: quotation.customer_phone,
+      customer_email: quotation.customer_email,
+      quote_items: quotation.quote_items || [],
+      total: quotation.total,
+      payment_terms: quotation.payment_terms,
+      observations: quotation.notes
     });
-
-    // Totais
-    const finalY = (doc as any).lastAutoTable.finalY + 10;
-    doc.setFontSize(11);
-    doc.text(`Subtotal: R$ ${calculateSubtotal().toFixed(2)}`, 140, finalY);
-    doc.text(`Desconto: R$ ${quotationForm.discount.toFixed(2)}`, 140, finalY + 7);
-    doc.setFontSize(14);
-    doc.setFont(undefined, 'bold');
-    doc.text(`TOTAL: R$ ${calculateTotal().toFixed(2)}`, 140, finalY + 17);
-
-    // Observações
-    if (quotationForm.observations) {
-      doc.setFontSize(11);
-      doc.setFont(undefined, 'normal');
-      doc.text('Observações:', 20, finalY + 30);
-      const splitObs = doc.splitTextToSize(quotationForm.observations, 170);
-      doc.text(splitObs, 20, finalY + 37);
-    }
-
-    // Salvar
-    doc.save(`orcamento-${quotation.number}.pdf`);
   };
 
   const handlePrint = () => {
@@ -1069,11 +1094,8 @@ const QuotationModule: React.FC = () => {
                     <Button 
                       variant="outline" 
                       size="sm"
-                      onClick={() => {
-                        setSelectedQuotation(quotation);
-                        setItems(quotation.quote_items || []);
-                        generatePDF(quotation);
-                      }}
+                      onClick={() => handleGeneratePDF(quotation)}
+                      title="Baixar PDF"
                     >
                       <Download className="h-4 w-4 mr-1" />
                       PDF
@@ -1081,24 +1103,92 @@ const QuotationModule: React.FC = () => {
                     <Button 
                       variant="outline" 
                       size="sm"
-                      onClick={handlePrint}
+                      onClick={() => handleGeneratePDF(quotation)}
+                      title="Imprimir"
                     >
                       <Printer className="h-4 w-4 mr-1" />
                       Imprimir
                     </Button>
-                    <Button variant="outline" size="sm">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => {
+                        setSelectedQuotation(quotation);
+                        setViewDialogOpen(true);
+                      }}
+                      title="Visualizar"
+                    >
                       <Eye className="h-4 w-4" />
-                    </Button>
-                    <Button variant="outline" size="sm">
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button variant="outline" size="sm">
-                      <Send className="h-4 w-4" />
                     </Button>
                     <Button 
                       variant="outline" 
                       size="sm"
+                      onClick={() => {
+                        setSelectedQuotation(quotation);
+                        setEditDialogOpen(true);
+                        toast({
+                          title: "Em desenvolvimento",
+                          description: "Função de edição em breve!",
+                        });
+                      }}
+                      title="Editar"
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    
+                    {/* Botões de Ganho/Perdido */}
+                    {quotation.status !== 'won' && quotation.status !== 'lost' && (
+                      <>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="text-green-600 hover:bg-green-50"
+                          onClick={async () => {
+                            await updateQuotationStatusMutation.mutateAsync({ 
+                              quoteId: quotation.id, 
+                              status: 'won' 
+                            });
+                            // Perguntar se quer criar OS
+                            if (window.confirm('Orçamento ganho! Deseja criar a Ordem de Serviço agora?')) {
+                              createProductionOrderMutation.mutate(quotation.id);
+                            }
+                          }}
+                          title="Marcar como Ganho e criar OS"
+                        >
+                          <ThumbsUp className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="text-red-600 hover:bg-red-50"
+                          onClick={() => updateQuotationStatusMutation.mutate({ 
+                            quoteId: quotation.id, 
+                            status: 'lost' 
+                          })}
+                          title="Marcar como Perdido"
+                        >
+                          <ThumbsDown className="h-4 w-4" />
+                        </Button>
+                      </>
+                    )}
+                    
+                    {quotation.status === 'won' && (
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        className="text-blue-600 hover:bg-blue-50"
+                        onClick={() => createProductionOrderMutation.mutate(quotation.id)}
+                        title="Criar Ordem de Serviço"
+                      >
+                        <Wrench className="h-4 w-4" />
+                      </Button>
+                    )}
+                    
+                    <Button 
+                      variant="outline" 
+                      size="sm"
                       onClick={() => deleteQuotationMutation.mutate(quotation.id)}
+                      title="Excluir"
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
@@ -1109,6 +1199,18 @@ const QuotationModule: React.FC = () => {
           ))
         )}
       </div>
+      
+      {/* Dialog de Visualização */}
+      <QuotationViewDialog
+        open={viewDialogOpen}
+        onOpenChange={setViewDialogOpen}
+        quotation={selectedQuotation ? {
+          ...selectedQuotation,
+          number: selectedQuotation.number || `ORC-${selectedQuotation.id.slice(0, 8)}`,
+          status: selectedQuotation.status || 'draft',
+          quote_items: selectedQuotation.quote_items || []
+        } : null}
+      />
     </div>
   );
 };
