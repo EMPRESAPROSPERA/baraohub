@@ -24,24 +24,13 @@ const Login = () => {
     setIsLoading(true);
 
     try {
-      // Verificar conexão com Supabase
-      const { data: healthCheck, error: healthError } = await supabase
-        .from('profiles')
-        .select('count')
-        .limit(0)
-        .single();
-
-      if (healthError && healthError.code !== 'PGRST116') {
-        throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão.');
-      }
-
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) {
-        // Erros específicos
+        // Erros específicos de autenticação
         if (error.message.includes('Invalid login credentials')) {
           throw new Error('E-mail ou senha incorretos');
         }
@@ -66,9 +55,11 @@ const Login = () => {
       
       let errorMessage = error.message || "Erro ao fazer login";
       
-      // Traduzir mensagens de erro comuns
-      if (errorMessage.includes('fetch')) {
-        errorMessage = 'Erro de conexão. Verifique sua internet e tente novamente.';
+      // Traduzir erros de rede específicos
+      if (errorMessage.includes('fetch') || errorMessage.includes('Failed to fetch')) {
+        errorMessage = 'Erro de conexão com o servidor. Verifique sua internet e tente novamente.';
+      } else if (errorMessage.includes('NetworkError') || errorMessage.includes('network')) {
+        errorMessage = 'Problema de rede detectado. Verifique sua conexão.';
       }
       
       toast({

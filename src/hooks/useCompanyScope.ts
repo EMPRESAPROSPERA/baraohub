@@ -103,18 +103,22 @@ export const useCompanyScope = () => {
   });
 
   const effectiveCompanyId = useMemo(() => {
-    // Sanitizar override: se o ID não existir em companies, limpar override
+    // Se admin com override, verificar se a empresa existe
     if (isAdmin && overrideCompanyId) {
-      const companyExists = companiesQuery.data?.some(c => c.id === overrideCompanyId);
-      if (!companyExists) {
-        console.warn('[useCompanyScope] Override inválido detectado:', overrideCompanyId);
-        setOverrideCompanyId(null);
-        return userQuery.data?.companyId ?? null;
+      // CRÍTICO: Só validar se companies já carregou (evita limpar override prematuramente)
+      if (companiesQuery.data && companiesQuery.status === 'success') {
+        const companyExists = companiesQuery.data.some(c => c.id === overrideCompanyId);
+        if (!companyExists) {
+          console.warn('[useCompanyScope] Override inválido detectado:', overrideCompanyId);
+          setOverrideCompanyId(null);
+          return userQuery.data?.companyId ?? null;
+        }
       }
+      // Retornar override mesmo se companies ainda estiver carregando
       return overrideCompanyId;
     }
     return userQuery.data?.companyId ?? null;
-  }, [isAdmin, overrideCompanyId, userQuery.data?.companyId, companiesQuery.data]);
+  }, [isAdmin, overrideCompanyId, userQuery.data?.companyId, companiesQuery.data, companiesQuery.status]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
