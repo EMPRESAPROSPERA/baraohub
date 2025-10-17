@@ -549,13 +549,23 @@ const QuotationModule: React.FC = () => {
       return;
     }
 
-    // Gerar PDF e abrir em nova aba para impressão
-    const doc = new (window as any).jspdf.jsPDF();
-    // ... lógica similar ao generateQuotationPDF mas abre em nova aba
-    handleGeneratePDF(quotation);
+    // Gerar o MESMO documento do PDF e enviar para impressão
+    generateQuotationPDF({
+      number: quotation.number,
+      created_at: quotation.created_at,
+      valid_until: quotation.valid_until,
+      customer_name: quotation.customer_name,
+      customer_phone: quotation.customer_phone,
+      customer_email: quotation.customer_email,
+      quote_items: quotation.quote_items,
+      total: quotation.total,
+      payment_terms: quotation.payment_terms,
+      observations: quotation.notes
+    }, 'print');
+
     toast({
-      title: "PDF gerado",
-      description: "Abra o PDF baixado e use Ctrl+P para imprimir",
+      title: "Enviado para impressão",
+      description: "O documento foi aberto em uma nova aba. Se o diálogo não aparecer, use Ctrl+P.",
     });
   };
 

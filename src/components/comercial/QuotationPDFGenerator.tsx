@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import baraoMovesLogo from '@/assets/barao-moveis-logo.png';
+import movesRusticosLogo from '@/assets/barao-moveis-rusticos-logo.jpg';
 
 interface QuoteItem {
   id?: string;
@@ -25,15 +25,21 @@ interface QuotationPDFData {
   observations?: string;
 }
 
-export const generateQuotationPDF = async (quotation: QuotationPDFData) => {
+export const generateQuotationPDF = async (
+  quotation: QuotationPDFData,
+  action: 'download' | 'print' | 'open' = 'download'
+) => {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   
-  // Cores do Barão dos Móveis (baseado em padrão azul)
-  const primaryBlue = [41, 98, 255]; // RGB para azul
-  const lightBlue = [230, 240, 255];
+  // Cores do Barão dos Móveis (bordô acompanhando o novo logo)
+  const primaryBordo = [128, 0, 32]; // #800020
+  const lightBordo = [242, 228, 233];
   const darkGray = [51, 51, 51];
+  // Aliases para manter o restante do arquivo sem alterações grandes
+  const primaryBlue = primaryBordo as [number, number, number];
+  const lightBlue = lightBordo as [number, number, number];
   
   let yPosition = 20;
 
@@ -42,7 +48,7 @@ export const generateQuotationPDF = async (quotation: QuotationPDFData) => {
     // Adicionar logo
     const logoWidth = 45;
     const logoHeight = 35;
-    doc.addImage(baraoMovesLogo, 'PNG', 15, yPosition, logoWidth, logoHeight);
+    doc.addImage(movesRusticosLogo, 'JPEG', 15, yPosition, logoWidth, logoHeight);
   } catch (error) {
     console.error('Erro ao carregar logo:', error);
   }
@@ -267,6 +273,25 @@ export const generateQuotationPDF = async (quotation: QuotationPDFData) => {
   doc.text('Este orçamento tem validade conforme data especificada. Valores sujeitos a alteração sem aviso prévio.', pageWidth / 2, pageHeight - 18, { align: 'center' });
   doc.text('Barão dos Móveis - Móveis Rústicos de Qualidade', pageWidth / 2, pageHeight - 13, { align: 'center' });
 
-  // Salvar PDF
+  // Ação desejada
+  if (action === 'print') {
+    try { (doc as any).autoPrint?.(); } catch {}
+    const blobUrl = doc.output('bloburl');
+    const win = window.open(blobUrl, '_blank');
+    if (win) {
+      // Tenta abrir o diálogo de impressão quando a nova aba carregar
+      const trigger = () => { try { win.focus(); win.print(); } catch {} };
+      win.onload = trigger;
+      setTimeout(trigger, 600);
+    }
+    return;
+  }
+
+  if (action === 'open') {
+    const blobUrl = doc.output('bloburl');
+    window.open(blobUrl, '_blank');
+    return;
+  }
+
   doc.save(`Orcamento-${quotation.number}.pdf`);
 };
