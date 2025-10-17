@@ -176,7 +176,7 @@ export const PurchaseOrderForm = ({
               <SelectValue placeholder="Selecione um fornecedor" />
             </SelectTrigger>
             <SelectContent>
-              {suppliers?.filter(s => s).map((supplier) => (
+              {suppliers?.filter(s => s?.id).map((supplier) => (
                 <SelectItem key={supplier.id} value={supplier.id}>
                   {supplier.name}
                 </SelectItem>

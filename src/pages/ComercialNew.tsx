@@ -29,20 +29,6 @@ const ComercialNew: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: companyScopeData, isLoading: companyScopeLoading, companies } = useCompanyScope();
-  
-  // Obter código da empresa a partir do companyId
-  const companyCode = useMemo(() => {
-    if (!companyScopeData.companyId) return null;
-    const company = companies.find(c => c.id === companyScopeData.companyId);
-    const code = company?.code || null;
-    console.log('🏢 ComercialNew - Company Info:', {
-      companyId: companyScopeData.companyId,
-      companyName: company?.name,
-      companyCode: code,
-      allCompanies: companies
-    });
-    return code;
-  }, [companyScopeData.companyId, companies]);
 
   // Invalidar cache quando trocar empresa
   useEffect(() => {
@@ -160,15 +146,7 @@ const ComercialNew: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="quotations" className="h-full m-0">
-            {(() => {
-              console.log('📋 Renderizando formulário de orçamento:', {
-                companyCode,
-                companyId: companyScopeData.companyId,
-                shouldShowQuotationModule: companyCode === "MOVEIS",
-                shouldShowWoodModule: companyCode !== "MOVEIS"
-              });
-              return companyCode === "MOVEIS" ? <QuotationModule /> : <WoodQuotationModule />;
-            })()}
+            {companyScopeData.companyCode === "MOVEIS" ? <QuotationModule /> : <WoodQuotationModule />}
           </TabsContent>
 
           <TabsContent value="bulk-send" className="h-full m-0">
