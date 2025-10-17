@@ -55,7 +55,7 @@ const ComercialNew: React.FC = () => {
     }
   }, [companyScopeData.companyId, queryClient]);
 
-  if (companyScopeLoading || !companyCode) {
+  if (companyScopeLoading || !companyScopeData.companyId) {
     return (
       <CompanyProvider>
         <PageLayout title="Comercial">
