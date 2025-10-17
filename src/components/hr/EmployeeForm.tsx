@@ -111,24 +111,36 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
             }
           } else {
             // User doesn't exist - create new auth user + profile
+            // Sanitize data: convert empty strings to null/undefined, ensure proper types
+            const sanitizedUserData: any = {
+              email: data.email,
+              name: data.name,
+              company_id: currentCompanyId,
+              role: data.role,
+              status: 'approved',
+            };
+
+            // Only add optional fields if they have non-empty values
+            if (data.cpf?.trim()) sanitizedUserData.cpf = data.cpf.trim();
+            if (data.phone?.trim()) sanitizedUserData.phone = data.phone.trim();
+            if (data.birth_date?.trim()) sanitizedUserData.birth_date = data.birth_date.trim();
+            if (data.address?.trim()) sanitizedUserData.address = data.address.trim();
+            if (data.position?.trim()) sanitizedUserData.position = data.position.trim();
+            if (data.department?.trim()) sanitizedUserData.department = data.department.trim();
+            if (data.hire_date?.trim()) sanitizedUserData.hire_date = data.hire_date.trim();
+            
+            // Convert salary to number if present and valid
+            if (data.salary != null && String(data.salary).trim() !== '') {
+              const salaryNum = Number(data.salary);
+              if (!isNaN(salaryNum)) {
+                sanitizedUserData.salary = salaryNum;
+              }
+            }
+
             const { data: edgeData, error: edgeError } = await supabase.functions.invoke('user-management', {
               body: {
                 action: 'create',
-                userData: {
-                  email: data.email,
-                  name: data.name,
-                  company_id: currentCompanyId,
-                  role: data.role,
-                  status: 'approved',
-                  cpf: data.cpf,
-                  phone: data.phone,
-                  birth_date: data.birth_date,
-                  address: data.address,
-                  position: data.position,
-                  department: data.department,
-                  salary: data.salary,
-                  hire_date: data.hire_date,
-                }
+                userData: sanitizedUserData
               }
             });
 

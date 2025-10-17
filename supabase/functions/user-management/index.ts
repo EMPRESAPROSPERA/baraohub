@@ -85,6 +85,22 @@ serve(async (req) => {
           });
         }
 
+        // Sanitize additional data: convert empty strings to null for database compatibility
+        const sanitizedData: any = {};
+        for (const [key, value] of Object.entries(additionalData)) {
+          if (value === '' || value === null || value === undefined) {
+            sanitizedData[key] = null;
+          } else if (key === 'salary' && typeof value === 'string') {
+            // Convert salary string to number
+            const numValue = Number(value);
+            sanitizedData[key] = isNaN(numValue) ? null : numValue;
+          } else {
+            sanitizedData[key] = value;
+          }
+        }
+
+        console.log('Sanitized data for profile update:', sanitizedData);
+
         // Update profile with all employee data
         const { data, error } = await supabaseClient
           .from('profiles')
@@ -93,7 +109,7 @@ serve(async (req) => {
             company_id,
             role,
             status,
-            ...additionalData
+            ...sanitizedData
           })
           .eq('user_id', authData.user.id);
 
