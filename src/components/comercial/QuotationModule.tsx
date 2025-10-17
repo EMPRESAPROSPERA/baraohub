@@ -209,7 +209,7 @@ const QuotationModule: React.FC = () => {
       return data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      queryClient.invalidateQueries({ queryKey: ['customers', companyData?.companyId] });
       setQuotationForm({
         ...quotationForm,
         customer_id: data.id,
@@ -276,7 +276,7 @@ const QuotationModule: React.FC = () => {
       });
       setIsCreateDialogOpen(false);
       resetForm();
-      queryClient.invalidateQueries({ queryKey: ['quotations', companyData?.companyId, 'furniture'] });
+      queryClient.invalidateQueries({ queryKey: ['quotations', companyData?.companyId] });
     },
     onError: (error) => {
       toast({
@@ -306,7 +306,7 @@ const QuotationModule: React.FC = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['quotations', companyData?.companyId] });
       toast({
         title: "Orçamento excluído",
         description: "O orçamento foi excluído com sucesso",
