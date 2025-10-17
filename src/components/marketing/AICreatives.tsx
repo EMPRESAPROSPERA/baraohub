@@ -3,13 +3,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2 } from "lucide-react";
+import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2, Upload, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { CreativeEditor } from "./CreativeEditor";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 
 const AICreatives = () => {
   const { toast } = useToast();
@@ -25,6 +26,62 @@ const AICreatives = () => {
     description: '',
     style: 'Moderno'
   });
+  const [uploadedImage, setUploadedImage] = useState<File | null>(null);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Formato inválido",
+        description: "Por favor, selecione uma imagem",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Math.random()}.${fileExt}`;
+      const filePath = `${fileName}`;
+
+      const { error: uploadError, data } = await supabase.storage
+        .from('marketing-creatives')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('marketing-creatives')
+        .getPublicUrl(filePath);
+
+      setUploadedImage(file);
+      setUploadedImageUrl(publicUrl);
+      
+      toast({
+        title: "Imagem carregada!",
+        description: "Sua imagem será usada como base para o criativo",
+      });
+    } catch (error: any) {
+      console.error('Erro ao fazer upload:', error);
+      toast({
+        title: "Erro no upload",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  }, [toast]);
+
+  const handleRemoveImage = useCallback(() => {
+    setUploadedImage(null);
+    setUploadedImageUrl(null);
+  }, []);
 
   const handleGenerate = useCallback(async () => {
     if (!formData.description.trim()) {
@@ -43,7 +100,8 @@ const AICreatives = () => {
           creative_type: formData.creativeType,
           format: formData.format,
           description: formData.description,
-          style: formData.style
+          style: formData.style,
+          base_image_url: uploadedImageUrl
         }
       });
 
@@ -65,7 +123,7 @@ const AICreatives = () => {
     } finally {
       setIsGenerating(false);
     }
-  }, [formData, toast]);
+  }, [formData, uploadedImageUrl, toast]);
 
   const handleDownload = useCallback((imageUrl: string) => {
     window.open(imageUrl, '_blank');
@@ -218,9 +276,64 @@ const AICreatives = () => {
           </div>
 
           <div className="space-y-2">
+            <Label htmlFor="base-image" className="text-sm font-medium">
+              Imagem Base (Opcional)
+            </Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="base-image"
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                disabled={isUploading}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => document.getElementById('base-image')?.click()}
+                disabled={isUploading}
+                className="w-full"
+              >
+                {isUploading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Enviando...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Enviar foto do móvel
+                  </>
+                )}
+              </Button>
+            </div>
+            {uploadedImage && (
+              <div className="relative mt-2">
+                <div className="aspect-square bg-muted rounded-lg overflow-hidden">
+                  <img
+                    src={uploadedImageUrl || ''}
+                    alt="Preview"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="icon"
+                  className="absolute top-2 right-2"
+                  onClick={handleRemoveImage}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
             <label className="text-sm font-medium">Descrição do Criativo</label>
             <Input 
-              placeholder="Ex: Mulher usando produto fitness, fundo colorido, estilo moderno..." 
+              placeholder="Ex: Adicionar texto promocional, mudar fundo para ambiente externo..." 
               value={formData.description}
               onChange={(e) => setFormData({...formData, description: e.target.value})}
             />
