@@ -279,14 +279,19 @@ const QuotationModule: React.FC = () => {
       if (error) throw error;
       return { id: quoteId };
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      // Invalidar cache com refetch IMEDIATO para garantir que os itens apareçam
+      await queryClient.invalidateQueries({ 
+        queryKey: ['quotations', companyData?.companyId],
+        refetchType: 'active'
+      });
+      
       toast({
         title: "Orçamento criado!",
         description: "O orçamento foi criado com sucesso."
       });
       setIsCreateDialogOpen(false);
       resetForm();
-      queryClient.invalidateQueries({ queryKey: ['quotations', companyData?.companyId] });
     },
     onError: (error) => {
       toast({
