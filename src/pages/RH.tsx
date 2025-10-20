@@ -106,7 +106,7 @@ const RH = () => {
         title: variables.isArchived ? "Funcionário arquivado" : "Funcionário desarquivado",
         description: "A operação foi realizada com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['hr-employees'] });
+      queryClient.invalidateQueries({ queryKey: ['hr-employees', companyScope.data.companyId] });
     },
     onError: (error) => {
       toast({
@@ -153,7 +153,7 @@ const RH = () => {
         title: "Funcionário excluído",
         description: "O funcionário foi removido do sistema.",
       });
-      queryClient.invalidateQueries({ queryKey: ['hr-employees'] });
+      queryClient.invalidateQueries({ queryKey: ['hr-employees', companyScope.data.companyId] });
       setViewMode('list');
       setSelectedEmployee(null);
     },

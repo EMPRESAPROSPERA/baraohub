@@ -189,7 +189,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         title: employee ? "Funcionário atualizado" : "Funcionário cadastrado",
         description: "As informações foram salvas com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      queryClient.invalidateQueries({ queryKey: ['hr-employees', currentCompanyId] });
       onSuccess();
     },
     onError: (error) => {

@@ -124,6 +124,21 @@ serve(async (req) => {
           });
         }
 
+        // Sync role to user_roles table for RLS consistency
+        const { error: roleError } = await supabaseClient
+          .from('user_roles')
+          .upsert({
+            user_id: authData.user.id,
+            role: role
+          }, {
+            onConflict: 'user_id,role'
+          });
+
+        if (roleError) {
+          console.warn('Warning: Failed to sync role to user_roles:', roleError);
+          // Don't fail the whole operation, but log the issue
+        }
+
         console.log(`Employee created: ${email} with role ${role} at company ${company_id}`);
         return new Response(JSON.stringify({ 
           success: true, 
@@ -161,6 +176,20 @@ serve(async (req) => {
           .eq('user_id', authData.user.id);
 
         if (error) throw error;
+
+        // Sync role to user_roles table for RLS consistency
+        const { error: roleError } = await supabaseClient
+          .from('user_roles')
+          .upsert({
+            user_id: authData.user.id,
+            role: profile.role
+          }, {
+            onConflict: 'user_id,role'
+          });
+
+        if (roleError) {
+          console.warn('Warning: Failed to sync role to user_roles:', roleError);
+        }
 
         console.log(`User created: ${email} with role ${profile.role}`);
         return new Response(JSON.stringify({ success: true, user: authData.user, profile: data }), {
