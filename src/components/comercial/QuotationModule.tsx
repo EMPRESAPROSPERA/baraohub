@@ -1439,6 +1439,9 @@ const QuotationModule: React.FC = () => {
                       variant="outline" 
                       size="sm"
                       onClick={() => {
+                        // IMPORTANTE: Setar o quotation selecionado ANTES de abrir o dialog
+                        setSelectedQuotation(quotation);
+                        
                         // Preencher formulário com dados do orçamento
                         setQuotationForm({
                           customer_id: quotation.customer_id || '',
@@ -1638,6 +1641,80 @@ const QuotationModule: React.FC = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* Formulário para adicionar novo item */}
+                <div className="p-4 border rounded-lg space-y-3 bg-background">
+                  <h4 className="font-medium text-sm">Adicionar Item</h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs">Tipo de Móvel *</Label>
+                      <Input
+                        placeholder="Ex: Guarda-roupa, Cozinha..."
+                        value={currentFurniture.furniture_type}
+                        onChange={(e) => setCurrentFurniture({...currentFurniture, furniture_type: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Dimensões *</Label>
+                      <Input
+                        placeholder="Ex: 2.50m x 2.20m"
+                        value={currentFurniture.dimensions}
+                        onChange={(e) => setCurrentFurniture({...currentFurniture, dimensions: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Acabamento *</Label>
+                      <Input
+                        placeholder="Ex: MDF Branco"
+                        value={currentFurniture.finish}
+                        onChange={(e) => setCurrentFurniture({...currentFurniture, finish: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Portas/Gavetas</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={currentFurniture.doors}
+                        onChange={(e) => setCurrentFurniture({...currentFurniture, doors: parseInt(e.target.value) || 1})}
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Acessórios</Label>
+                      <Input
+                        placeholder="Ex: Puxadores cromados"
+                        value={currentFurniture.accessories}
+                        onChange={(e) => setCurrentFurniture({...currentFurniture, accessories: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Valor Unitário *</Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={currentFurniture.unit_price}
+                        onChange={(e) => setCurrentFurniture({...currentFurniture, unit_price: parseFloat(e.target.value) || 0})}
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Quantidade *</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={currentFurniture.quantity}
+                        onChange={(e) => setCurrentFurniture({...currentFurniture, quantity: parseInt(e.target.value) || 1})}
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <Button onClick={addFurnitureItem} className="w-full">
+                        <Plus className="h-4 w-4 mr-2" />
+                        Adicionar Item
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Lista de itens adicionados */}
                 {items.map((item) => (
                   <div key={item.id} className="p-4 border rounded-lg space-y-2 bg-muted/50">
                     <div className="flex justify-between items-start">
@@ -1687,8 +1764,8 @@ const QuotationModule: React.FC = () => {
                 ))}
 
                 {items.length === 0 && (
-                  <p className="text-center text-muted-foreground py-8">
-                    Nenhum item adicionado
+                  <p className="text-center text-muted-foreground py-4">
+                    Nenhum item adicionado ainda
                   </p>
                 )}
               </CardContent>
