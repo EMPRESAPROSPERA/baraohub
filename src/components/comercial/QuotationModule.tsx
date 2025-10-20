@@ -797,7 +797,7 @@ const QuotationModule: React.FC = () => {
                               </div>
                               
                               <div>
-                                <Label>{newCustomerForm.customer_type === 'PF' ? 'CPF' : 'CNPJ'} *</Label>
+                                <Label>{newCustomerForm.customer_type === 'PF' ? 'CPF' : 'CNPJ'}</Label>
                                 <Input
                                   value={newCustomerForm.document}
                                   onChange={(e) => setNewCustomerForm({ ...newCustomerForm, document: e.target.value })}
@@ -833,10 +833,10 @@ const QuotationModule: React.FC = () => {
                                 </Button>
                                 <Button
                                   onClick={() => {
-                                    if (!newCustomerForm.name || !newCustomerForm.document) {
+                                    if (!newCustomerForm.name) {
                                       toast({
-                                        title: "Campos obrigatórios",
-                                        description: "Nome e CPF/CNPJ são obrigatórios",
+                                        title: "Campo obrigatório",
+                                        description: "Nome é obrigatório",
                                         variant: "destructive"
                                       });
                                       return;
