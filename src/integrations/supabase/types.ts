@@ -1017,38 +1017,65 @@ export type Database = {
       customers: {
         Row: {
           address: string | null
+          block: string | null
+          city: string | null
           company_id: string
+          condominium: string | null
           created_at: string
           customer_type: string
           document: string | null
           email: string | null
           id: string
+          km: string | null
+          lot: string | null
           name: string
+          neighborhood: string | null
+          number: string | null
           phone: string | null
+          street_name: string | null
+          street_type: string | null
           updated_at: string
         }
         Insert: {
           address?: string | null
+          block?: string | null
+          city?: string | null
           company_id: string
+          condominium?: string | null
           created_at?: string
           customer_type?: string
           document?: string | null
           email?: string | null
           id?: string
+          km?: string | null
+          lot?: string | null
           name: string
+          neighborhood?: string | null
+          number?: string | null
           phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
           updated_at?: string
         }
         Update: {
           address?: string | null
+          block?: string | null
+          city?: string | null
           company_id?: string
+          condominium?: string | null
           created_at?: string
           customer_type?: string
           document?: string | null
           email?: string | null
           id?: string
+          km?: string | null
+          lot?: string | null
           name?: string
+          neighborhood?: string | null
+          number?: string | null
           phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
           updated_at?: string
         }
         Relationships: [

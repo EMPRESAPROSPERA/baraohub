@@ -32,6 +32,15 @@ interface Customer {
   email?: string;
   phone?: string;
   address?: string;
+  street_type?: string;
+  street_name?: string;
+  number?: string;
+  block?: string;
+  lot?: string;
+  neighborhood?: string;
+  condominium?: string;
+  km?: string;
+  city?: string;
   customer_type: 'PF' | 'PJ';
   company_id: string;
   created_at: string;
@@ -43,6 +52,15 @@ interface CustomerFormData {
   email: string;
   phone: string;
   address: string;
+  street_type: string;
+  street_name: string;
+  number: string;
+  block: string;
+  lot: string;
+  neighborhood: string;
+  condominium: string;
+  km: string;
+  city: string;
   customer_type: 'PF' | 'PJ';
 }
 
@@ -55,6 +73,15 @@ const CustomerManager: React.FC = () => {
     email: '',
     phone: '',
     address: '',
+    street_type: '',
+    street_name: '',
+    number: '',
+    block: '',
+    lot: '',
+    neighborhood: '',
+    condominium: '',
+    km: '',
+    city: '',
     customer_type: 'PF'
   });
 
@@ -99,6 +126,15 @@ const CustomerManager: React.FC = () => {
             email: data.email || null,
             phone: data.phone || null,
             address: data.address || null,
+            street_type: data.street_type || null,
+            street_name: data.street_name || null,
+            number: data.number || null,
+            block: data.block || null,
+            lot: data.lot || null,
+            neighborhood: data.neighborhood || null,
+            condominium: data.condominium || null,
+            km: data.km || null,
+            city: data.city || null,
             customer_type: data.customer_type
           })
           .eq('id', editingCustomer.id);
@@ -114,6 +150,15 @@ const CustomerManager: React.FC = () => {
             email: data.email || null,
             phone: data.phone || null,
             address: data.address || null,
+            street_type: data.street_type || null,
+            street_name: data.street_name || null,
+            number: data.number || null,
+            block: data.block || null,
+            lot: data.lot || null,
+            neighborhood: data.neighborhood || null,
+            condominium: data.condominium || null,
+            km: data.km || null,
+            city: data.city || null,
             customer_type: data.customer_type
           });
         
@@ -209,6 +254,15 @@ const CustomerManager: React.FC = () => {
         email: customer.email || '',
         phone: customer.phone || '',
         address: customer.address || '',
+        street_type: customer.street_type || '',
+        street_name: customer.street_name || '',
+        number: customer.number || '',
+        block: customer.block || '',
+        lot: customer.lot || '',
+        neighborhood: customer.neighborhood || '',
+        condominium: customer.condominium || '',
+        km: customer.km || '',
+        city: customer.city || '',
         customer_type: customer.customer_type || 'PF'
       });
     } else {
@@ -219,6 +273,15 @@ const CustomerManager: React.FC = () => {
         email: '',
         phone: '',
         address: '',
+        street_type: '',
+        street_name: '',
+        number: '',
+        block: '',
+        lot: '',
+        neighborhood: '',
+        condominium: '',
+        km: '',
+        city: '',
         customer_type: 'PF'
       });
     }
@@ -234,6 +297,15 @@ const CustomerManager: React.FC = () => {
       email: '',
       phone: '',
       address: '',
+      street_type: '',
+      street_name: '',
+      number: '',
+      block: '',
+      lot: '',
+      neighborhood: '',
+      condominium: '',
+      km: '',
+      city: '',
       customer_type: 'PF'
     });
   };
@@ -370,12 +442,89 @@ const CustomerManager: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>Endereço</Label>
-                <Textarea
-                  placeholder="Rua, número, bairro, cidade, estado"
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  rows={3}
+                <Label>Tipo de Logradouro</Label>
+                <Input
+                  placeholder="Rua, Avenida, Rodovia, etc."
+                  value={formData.street_type}
+                  onChange={(e) => setFormData({ ...formData, street_type: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Nome do Logradouro</Label>
+                  <Input
+                    placeholder="Nome da rua/avenida"
+                    value={formData.street_name}
+                    onChange={(e) => setFormData({ ...formData, street_name: e.target.value })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Número</Label>
+                  <Input
+                    placeholder="Número"
+                    value={formData.number}
+                    onChange={(e) => setFormData({ ...formData, number: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label>Quadra</Label>
+                  <Input
+                    placeholder="Quadra"
+                    value={formData.block}
+                    onChange={(e) => setFormData({ ...formData, block: e.target.value })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Lote</Label>
+                  <Input
+                    placeholder="Lote"
+                    value={formData.lot}
+                    onChange={(e) => setFormData({ ...formData, lot: e.target.value })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>KM</Label>
+                  <Input
+                    placeholder="KM"
+                    value={formData.km}
+                    onChange={(e) => setFormData({ ...formData, km: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Bairro</Label>
+                  <Input
+                    placeholder="Bairro"
+                    value={formData.neighborhood}
+                    onChange={(e) => setFormData({ ...formData, neighborhood: e.target.value })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Condomínio</Label>
+                  <Input
+                    placeholder="Condomínio"
+                    value={formData.condominium}
+                    onChange={(e) => setFormData({ ...formData, condominium: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Cidade</Label>
+                <Input
+                  placeholder="Cidade"
+                  value={formData.city}
+                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                 />
               </div>
 
