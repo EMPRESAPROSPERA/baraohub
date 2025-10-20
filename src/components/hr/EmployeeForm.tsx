@@ -187,12 +187,20 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
           console.log('ℹ️ Cadastrando funcionário SEM acesso ao sistema (sem e-mail)');
         }
 
-        // Insert into hr_employees
-        const { error: insertError } = await supabase
+        // Upsert into hr_employees to evitar duplicidade quando o trigger também insere
+        const { error: upsertError } = await supabase
           .from('hr_employees')
-          .insert([employeeData]);
+          .upsert([
+            {
+              ...employeeData,
+              is_archived: false,
+            }
+          ], {
+            onConflict: 'company_id,email',
+            ignoreDuplicates: false,
+          });
 
-        if (insertError) throw insertError;
+        if (upsertError) throw upsertError;
       }
     },
     onSuccess: () => {
