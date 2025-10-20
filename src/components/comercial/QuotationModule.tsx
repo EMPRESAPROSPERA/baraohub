@@ -94,7 +94,16 @@ const QuotationModule: React.FC = () => {
     document: '',
     phone: '',
     email: '',
-    customer_type: 'PF' as 'PF' | 'PJ'
+    customer_type: 'PF' as 'PF' | 'PJ',
+    street_type: '',
+    street_name: '',
+    number: '',
+    block: '',
+    lot: '',
+    neighborhood: '',
+    condominium: '',
+    km: '',
+    city: ''
   });
   const [items, setItems] = useState<FurnitureItem[]>([]);
   const [currentFurniture, setCurrentFurniture] = useState<Partial<FurnitureItem>>({
@@ -210,7 +219,16 @@ const QuotationModule: React.FC = () => {
           document: customerData.document,
           phone: customerData.phone || null,
           email: customerData.email || null,
-          customer_type: customerData.customer_type
+          customer_type: customerData.customer_type,
+          street_type: customerData.street_type || null,
+          street_name: customerData.street_name || null,
+          number: customerData.number || null,
+          block: customerData.block || null,
+          lot: customerData.lot || null,
+          neighborhood: customerData.neighborhood || null,
+          condominium: customerData.condominium || null,
+          km: customerData.km || null,
+          city: customerData.city || null
         })
         .select()
         .single();
@@ -233,7 +251,16 @@ const QuotationModule: React.FC = () => {
         document: '',
         phone: '',
         email: '',
-        customer_type: 'PF'
+        customer_type: 'PF',
+        street_type: '',
+        street_name: '',
+        number: '',
+        block: '',
+        lot: '',
+        neighborhood: '',
+        condominium: '',
+        km: '',
+        city: ''
       });
       toast({
         title: "Cliente cadastrado!",
@@ -608,7 +635,7 @@ const QuotationModule: React.FC = () => {
     updateQuotationMutation.mutate(quotationData);
   };
 
-  const handleGeneratePDF = (quotation: any) => {
+  const handleGeneratePDF = async (quotation: any) => {
     if (!quotation.quote_items || quotation.quote_items.length === 0) {
       toast({
         title: "Não é possível gerar PDF",
@@ -618,6 +645,32 @@ const QuotationModule: React.FC = () => {
       return;
     }
 
+    // Buscar dados completos do cliente se tiver customer_id
+    let customerAddress = '';
+    if (quotation.customer_id) {
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('id', quotation.customer_id)
+        .single();
+
+      if (customer) {
+        // Montar endereço formatado
+        const parts = [];
+        if (customer.street_type && customer.street_name) {
+          parts.push(`${customer.street_type} ${customer.street_name}`);
+        }
+        if (customer.number) parts.push(`nº ${customer.number}`);
+        if (customer.block) parts.push(`Quadra ${customer.block}`);
+        if (customer.lot) parts.push(`Lote ${customer.lot}`);
+        if (customer.km) parts.push(`KM ${customer.km}`);
+        if (customer.condominium) parts.push(`Cond. ${customer.condominium}`);
+        if (customer.neighborhood) parts.push(customer.neighborhood);
+        if (customer.city) parts.push(customer.city);
+        customerAddress = parts.join(', ');
+      }
+    }
+
     generateQuotationPDF({
       number: quotation.number,
       created_at: quotation.created_at,
@@ -625,6 +678,7 @@ const QuotationModule: React.FC = () => {
       customer_name: quotation.customer_name,
       customer_phone: quotation.customer_phone,
       customer_email: quotation.customer_email,
+      customer_address: customerAddress,
       quote_items: quotation.quote_items,
       total: quotation.total,
       payment_terms: quotation.payment_terms,
@@ -632,7 +686,7 @@ const QuotationModule: React.FC = () => {
     });
   };
 
-  const handlePrint = (quotation: any) => {
+  const handlePrint = async (quotation: any) => {
     if (!quotation.quote_items || quotation.quote_items.length === 0) {
       toast({
         title: "Não é possível imprimir",
@@ -640,6 +694,31 @@ const QuotationModule: React.FC = () => {
         variant: "destructive"
       });
       return;
+    }
+
+    // Buscar dados completos do cliente
+    let customerAddress = '';
+    if (quotation.customer_id) {
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('id', quotation.customer_id)
+        .single();
+
+      if (customer) {
+        const parts = [];
+        if (customer.street_type && customer.street_name) {
+          parts.push(`${customer.street_type} ${customer.street_name}`);
+        }
+        if (customer.number) parts.push(`nº ${customer.number}`);
+        if (customer.block) parts.push(`Quadra ${customer.block}`);
+        if (customer.lot) parts.push(`Lote ${customer.lot}`);
+        if (customer.km) parts.push(`KM ${customer.km}`);
+        if (customer.condominium) parts.push(`Cond. ${customer.condominium}`);
+        if (customer.neighborhood) parts.push(customer.neighborhood);
+        if (customer.city) parts.push(customer.city);
+        customerAddress = parts.join(', ');
+      }
     }
 
     // Gerar o MESMO documento do PDF e enviar para impressão
@@ -650,6 +729,7 @@ const QuotationModule: React.FC = () => {
       customer_name: quotation.customer_name,
       customer_phone: quotation.customer_phone,
       customer_email: quotation.customer_email,
+      customer_address: customerAddress,
       quote_items: quotation.quote_items,
       total: quotation.total,
       payment_terms: quotation.payment_terms,
@@ -821,6 +901,101 @@ const QuotationModule: React.FC = () => {
                                   value={newCustomerForm.email}
                                   onChange={(e) => setNewCustomerForm({ ...newCustomerForm, email: e.target.value })}
                                   placeholder="email@exemplo.com"
+                                />
+                              </div>
+
+                              <div className="col-span-2 text-sm font-semibold text-muted-foreground mt-4">
+                                Endereço (Opcional)
+                              </div>
+
+                              <div className="grid grid-cols-3 gap-3">
+                                <div>
+                                  <Label>Tipo</Label>
+                                  <Select
+                                    value={newCustomerForm.street_type}
+                                    onValueChange={(value) => setNewCustomerForm({ ...newCustomerForm, street_type: value })}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Selecione" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="Rua">Rua</SelectItem>
+                                      <SelectItem value="Avenida">Avenida</SelectItem>
+                                      <SelectItem value="Rodovia">Rodovia</SelectItem>
+                                      <SelectItem value="Estrada">Estrada</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div className="col-span-2">
+                                  <Label>Nome</Label>
+                                  <Input
+                                    value={newCustomerForm.street_name}
+                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, street_name: e.target.value })}
+                                    placeholder="Nome da rua/avenida"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-4 gap-3">
+                                <div>
+                                  <Label>Número</Label>
+                                  <Input
+                                    value={newCustomerForm.number}
+                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, number: e.target.value })}
+                                    placeholder="123"
+                                  />
+                                </div>
+                                <div>
+                                  <Label>Quadra</Label>
+                                  <Input
+                                    value={newCustomerForm.block}
+                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, block: e.target.value })}
+                                    placeholder="A"
+                                  />
+                                </div>
+                                <div>
+                                  <Label>Lote</Label>
+                                  <Input
+                                    value={newCustomerForm.lot}
+                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, lot: e.target.value })}
+                                    placeholder="15"
+                                  />
+                                </div>
+                                <div>
+                                  <Label>KM</Label>
+                                  <Input
+                                    value={newCustomerForm.km}
+                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, km: e.target.value })}
+                                    placeholder="12.5"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                  <Label>Bairro</Label>
+                                  <Input
+                                    value={newCustomerForm.neighborhood}
+                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, neighborhood: e.target.value })}
+                                    placeholder="Nome do bairro"
+                                  />
+                                </div>
+                                <div>
+                                  <Label>Condomínio</Label>
+                                  <Input
+                                    value={newCustomerForm.condominium}
+                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, condominium: e.target.value })}
+                                    placeholder="Nome do condomínio"
+                                  />
+                                </div>
+                              </div>
+
+                              <div>
+                                <Label>Cidade</Label>
+                                <Input
+                                  value={newCustomerForm.city}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, city: e.target.value })}
+                                  placeholder="Nome da cidade"
                                 />
                               </div>
                               

@@ -115,6 +115,17 @@ export const generateQuotationPDF = async (
   }
   
   yPosition += 6;
+
+  if (quotation.customer_address) {
+    doc.setFont('helvetica', 'bold');
+    doc.text('Endereço:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    const addressLines = doc.splitTextToSize(quotation.customer_address, pageWidth - 50);
+    doc.text(addressLines, 43, yPosition);
+    yPosition += (addressLines.length * 5);
+  }
+  
+  yPosition += 2;
   
   // Datas
   const createdDate = new Date(quotation.created_at).toLocaleDateString('pt-BR');
