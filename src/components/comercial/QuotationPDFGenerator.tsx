@@ -53,27 +53,23 @@ export const generateQuotationPDF = async (
     console.error('Erro ao carregar logo:', error);
   }
 
-  // Informações da empresa ao lado do logo
-  doc.setFontSize(18);
-  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  // Número do orçamento (destaque direita) - Título
+  doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.rect(pageWidth - 80, yPosition, 65, 10, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
-  doc.text('BARÃO DOS MÓVEIS', 65, yPosition + 10);
-  
+  doc.text('ORÇAMENTO', pageWidth - 47.5, yPosition + 7, { align: 'center' });
+
+  // Informações da empresa à direita
   doc.setFontSize(9);
   doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Móveis Rústicos de Qualidade', 65, yPosition + 17);
-  doc.text('www.baraodosmoveis.com.br', 65, yPosition + 22);
-
-  // Número do orçamento (destaque direita)
-  doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.rect(pageWidth - 70, yPosition, 55, 25, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(10);
   doc.setFont('helvetica', 'bold');
-  doc.text('ORÇAMENTO', pageWidth - 42.5, yPosition + 8, { align: 'center' });
-  doc.setFontSize(14);
-  doc.text(quotation.number, pageWidth - 42.5, yPosition + 17, { align: 'center' });
+  doc.text('Barão dos Móveis Rústicos', pageWidth - 80, yPosition + 17);
+  doc.setFont('helvetica', 'normal');
+  doc.text('CNPJ: 18.960.884/0001-91', pageWidth - 80, yPosition + 22);
+  doc.text('Telefone: (15)3232.9014', pageWidth - 80, yPosition + 27);
+  doc.text('E-mail: contato.baraodosmoveis@gmail.com', pageWidth - 80, yPosition + 32);
 
   yPosition = 65;
 
