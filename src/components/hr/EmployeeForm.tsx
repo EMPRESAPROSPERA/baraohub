@@ -146,18 +146,29 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
 
             if (edgeError) {
               console.error('Edge function error:', edgeError);
-              throw new Error(`Erro ao criar usuário: ${edgeError.message}`);
+              
+              // Try to parse error message from response body
+              let errorMessage = edgeError.message;
+              if (edgeError.context?.body) {
+                try {
+                  const errorBody = typeof edgeError.context.body === 'string' 
+                    ? JSON.parse(edgeError.context.body)
+                    : edgeError.context.body;
+                  
+                  if (errorBody.error) {
+                    errorMessage = errorBody.error;
+                  }
+                } catch (parseErr) {
+                  console.warn('Não foi possível parsear erro:', parseErr);
+                }
+              }
+              
+              throw new Error(errorMessage);
             }
             
             if (!edgeData?.success) {
               const errorMsg = edgeData?.error || 'Erro desconhecido ao criar usuário';
               console.error('Edge function returned error:', errorMsg);
-              
-              // Handle specific error cases
-              if (errorMsg.includes('email address has already been registered') || 
-                  errorMsg.includes('email_exists')) {
-                throw new Error('Este e-mail já existe no sistema de autenticação. Tente outro e-mail ou cadastre sem e-mail.');
-              }
               throw new Error(errorMsg);
             }
 

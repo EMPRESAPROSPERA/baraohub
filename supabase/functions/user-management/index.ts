@@ -93,27 +93,66 @@ serve(async (req) => {
               if (existingProfile) {
                 console.log('✅ Perfil existente encontrado:', existingProfile);
 
-                // Verify same company
-                if (existingProfile.company_id !== company_id) {
+                // Case 1: Profile exists but company_id is null (pending user without company)
+                if (!existingProfile.company_id) {
+                  console.log('🔗 Anexando usuário à empresa:', company_id);
+                  
+                  // Update profile with company and approve
+                  const { error: updateError } = await supabaseClient
+                    .from('profiles')
+                    .update({
+                      company_id: company_id,
+                      status: 'approved',
+                      role: role
+                    })
+                    .eq('user_id', existingProfile.user_id);
+
+                  if (updateError) {
+                    console.error('❌ Erro ao anexar usuário à empresa:', updateError);
+                    return new Response(JSON.stringify({
+                      success: false,
+                      error: `Erro ao vincular usuário: ${updateError.message}`
+                    }), {
+                      status: 500,
+                      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                    });
+                  }
+
+                  // Sync role to user_roles
+                  await supabaseClient
+                    .from('user_roles')
+                    .upsert({
+                      user_id: existingProfile.user_id,
+                      role: role
+                    }, {
+                      onConflict: 'user_id,role'
+                    });
+
+                  authData = { user: { id: existingProfile.user_id } };
+                  console.log('✅ Usuário anexado à empresa com sucesso');
+                  
+                } else if (existingProfile.company_id === company_id) {
+                  // Case 2: Same company - reuse
+                  authData = { user: { id: existingProfile.user_id } };
+                  console.log('✅ Reutilizando usuário da mesma empresa:', existingProfile.user_id);
+                  
+                } else {
+                  // Case 3: Different company - deny
                   return new Response(JSON.stringify({
                     success: false,
-                    error: `Este e-mail já pertence a outra empresa. Use outro e-mail.`
+                    error: `Este e-mail já pertence a outra empresa. Use outro e-mail ou cadastre sem e-mail.`
                   }), {
-                    status: 400,
+                    status: 409,
                     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
                   });
                 }
-
-                // Reuse existing user
-                authData = { user: { id: existingProfile.user_id } };
-                console.log('✅ Reutilizando usuário existente:', existingProfile.user_id);
               } else {
                 // Email exists in auth but no profile
                 return new Response(JSON.stringify({
                   success: false,
                   error: 'E-mail já registrado no sistema. Entre em contato com o suporte.'
                 }), {
-                  status: 400,
+                  status: 409,
                   headers: { ...corsHeaders, 'Content-Type': 'application/json' },
                 });
               }
