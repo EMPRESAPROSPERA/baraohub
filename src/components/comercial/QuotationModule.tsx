@@ -489,7 +489,6 @@ const QuotationModule: React.FC = () => {
         product_name: item.product_name,
         quantity: item.quantity,
         status: 'aguardando',
-        priority: 'normal',
         payment_terms: quote.payment_terms,
         quality_notes: `${item.description || ''}\n\nCriado do orçamento ${quote.number}`
       }));
