@@ -87,7 +87,16 @@ const QuotationModule: React.FC = () => {
     observations: '',
     payment_terms: '',
     valid_until: '',
-    discount: 0
+    discount: 0,
+    street_type: '',
+    street_name: '',
+    number: '',
+    block: '',
+    lot: '',
+    km: '',
+    neighborhood: '',
+    condominium: '',
+    city: ''
   });
   const [newCustomerForm, setNewCustomerForm] = useState({
     name: '',
@@ -148,7 +157,7 @@ const QuotationModule: React.FC = () => {
       
       const { data, error } = await supabase
         .from('customers')
-        .select('*')
+        .select('id, name, phone, email, document, customer_type, street_type, street_name, number, block, lot, km, neighborhood, condominium, city')
         .eq('company_id', companyData.companyId)
         .order('name');
       
@@ -243,7 +252,16 @@ const QuotationModule: React.FC = () => {
         customer_id: data.id,
         customer_name: data.name,
         customer_phone: data.phone || '',
-        customer_email: data.email || ''
+        customer_email: data.email || '',
+        street_type: data.street_type || '',
+        street_name: data.street_name || '',
+        number: data.number || '',
+        block: data.block || '',
+        lot: data.lot || '',
+        km: data.km || '',
+        neighborhood: data.neighborhood || '',
+        condominium: data.condominium || '',
+        city: data.city || ''
       });
       setIsNewCustomerDialogOpen(false);
       setNewCustomerForm({
@@ -576,7 +594,16 @@ const QuotationModule: React.FC = () => {
       observations: '',
       payment_terms: '',
       valid_until: '',
-      discount: 0
+      discount: 0,
+      street_type: '',
+      street_name: '',
+      number: '',
+      block: '',
+      lot: '',
+      km: '',
+      neighborhood: '',
+      condominium: '',
+      city: ''
     });
     setItems([]);
     setCurrentFurniture({
@@ -816,7 +843,16 @@ const QuotationModule: React.FC = () => {
                                         customer_id: customer.id,
                                         customer_name: customer.name,
                                         customer_phone: customer.phone || '',
-                                        customer_email: customer.email || ''
+                                        customer_email: customer.email || '',
+                                        street_type: customer.street_type || '',
+                                        street_name: customer.street_name || '',
+                                        number: customer.number || '',
+                                        block: customer.block || '',
+                                        lot: customer.lot || '',
+                                        km: customer.km || '',
+                                        neighborhood: customer.neighborhood || '',
+                                        condominium: customer.condominium || '',
+                                        city: customer.city || ''
                                       });
                                       setOpenCustomerCombo(false);
                                     }}
@@ -1050,6 +1086,112 @@ const QuotationModule: React.FC = () => {
                       />
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* Seção de Endereço de Entrega */}
+              <Card className="bg-blue-50/30 dark:bg-blue-950/10 border-blue-200 dark:border-blue-800">
+                <CardHeader>
+                  <CardTitle className="text-sm text-blue-700 dark:text-blue-400">
+                    📍 Endereço de Entrega (Opcional)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <Label className="text-xs">Tipo</Label>
+                      <Input
+                        value={quotationForm.street_type}
+                        onChange={(e) => setQuotationForm(prev => ({ ...prev, street_type: e.target.value }))}
+                        placeholder="Rua, Avenida..."
+                        className="text-sm"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <Label className="text-xs">Nome do Logradouro</Label>
+                      <Input
+                        value={quotationForm.street_name}
+                        onChange={(e) => setQuotationForm(prev => ({ ...prev, street_name: e.target.value }))}
+                        placeholder="Nome da rua/avenida"
+                        className="text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-3">
+                    <div>
+                      <Label className="text-xs">Número</Label>
+                      <Input
+                        value={quotationForm.number}
+                        onChange={(e) => setQuotationForm(prev => ({ ...prev, number: e.target.value }))}
+                        placeholder="123"
+                        className="text-sm"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Quadra</Label>
+                      <Input
+                        value={quotationForm.block}
+                        onChange={(e) => setQuotationForm(prev => ({ ...prev, block: e.target.value }))}
+                        placeholder="A"
+                        className="text-sm"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Lote</Label>
+                      <Input
+                        value={quotationForm.lot}
+                        onChange={(e) => setQuotationForm(prev => ({ ...prev, lot: e.target.value }))}
+                        placeholder="15"
+                        className="text-sm"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">KM</Label>
+                      <Input
+                        value={quotationForm.km}
+                        onChange={(e) => setQuotationForm(prev => ({ ...prev, km: e.target.value }))}
+                        placeholder="12.5"
+                        className="text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs">Bairro</Label>
+                      <Input
+                        value={quotationForm.neighborhood}
+                        onChange={(e) => setQuotationForm(prev => ({ ...prev, neighborhood: e.target.value }))}
+                        placeholder="Nome do bairro"
+                        className="text-sm"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Condomínio</Label>
+                      <Input
+                        value={quotationForm.condominium}
+                        onChange={(e) => setQuotationForm(prev => ({ ...prev, condominium: e.target.value }))}
+                        placeholder="Nome do condomínio"
+                        className="text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-xs">Cidade</Label>
+                    <Input
+                      value={quotationForm.city}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, city: e.target.value }))}
+                      placeholder="Nome da cidade"
+                      className="text-sm"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="pt-6">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="valid_until">Válido até</Label>
@@ -1451,7 +1593,16 @@ const QuotationModule: React.FC = () => {
                           observations: quotation.notes || '',
                           payment_terms: quotation.payment_terms || '',
                           valid_until: quotation.valid_until || '',
-                          discount: 0
+                          discount: 0,
+                          street_type: '',
+                          street_name: '',
+                          number: '',
+                          block: '',
+                          lot: '',
+                          km: '',
+                          neighborhood: '',
+                          condominium: '',
+                          city: ''
                         });
 
                         // Converter quote_items para FurnitureItem format
@@ -1610,6 +1761,112 @@ const QuotationModule: React.FC = () => {
                     />
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Seção de Endereço de Entrega - Edição */}
+            <Card className="bg-blue-50/30 dark:bg-blue-950/10 border-blue-200 dark:border-blue-800">
+              <CardHeader>
+                <CardTitle className="text-sm text-blue-700 dark:text-blue-400">
+                  📍 Endereço de Entrega (Opcional)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <Label className="text-xs">Tipo</Label>
+                    <Input
+                      value={quotationForm.street_type}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, street_type: e.target.value }))}
+                      placeholder="Rua, Avenida..."
+                      className="text-sm"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <Label className="text-xs">Nome do Logradouro</Label>
+                    <Input
+                      value={quotationForm.street_name}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, street_name: e.target.value }))}
+                      placeholder="Nome da rua/avenida"
+                      className="text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 gap-3">
+                  <div>
+                    <Label className="text-xs">Número</Label>
+                    <Input
+                      value={quotationForm.number}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, number: e.target.value }))}
+                      placeholder="123"
+                      className="text-sm"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Quadra</Label>
+                    <Input
+                      value={quotationForm.block}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, block: e.target.value }))}
+                      placeholder="A"
+                      className="text-sm"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Lote</Label>
+                    <Input
+                      value={quotationForm.lot}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, lot: e.target.value }))}
+                      placeholder="15"
+                      className="text-sm"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">KM</Label>
+                    <Input
+                      value={quotationForm.km}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, km: e.target.value }))}
+                      placeholder="12.5"
+                      className="text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-xs">Bairro</Label>
+                    <Input
+                      value={quotationForm.neighborhood}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, neighborhood: e.target.value }))}
+                      placeholder="Nome do bairro"
+                      className="text-sm"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Condomínio</Label>
+                    <Input
+                      value={quotationForm.condominium}
+                      onChange={(e) => setQuotationForm(prev => ({ ...prev, condominium: e.target.value }))}
+                      placeholder="Nome do condomínio"
+                      className="text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-xs">Cidade</Label>
+                  <Input
+                    value={quotationForm.city}
+                    onChange={(e) => setQuotationForm(prev => ({ ...prev, city: e.target.value }))}
+                    placeholder="Nome da cidade"
+                    className="text-sm"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="edit_valid_until">Válido até</Label>
