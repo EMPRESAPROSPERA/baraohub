@@ -82,18 +82,30 @@ const Producao = () => {
   // Mutation para atualizar status da ordem
   const updateOrderStatusMutation = useMutation({
     mutationFn: async ({ orderId, status, notes }: { orderId: string; status: string; notes?: string }) => {
-      const updateData: any = { status };
+      const updateData: any = { 
+        status,
+        updated_at: new Date().toISOString()
+      };
       
       if (notes) {
         updateData.issue_notes = notes;
       }
 
-      const { error } = await supabase
+      console.log('🔄 Atualizando ordem:', orderId, 'para status:', status);
+      
+      const { data, error } = await supabase
         .from('production_orders')
         .update(updateData)
-        .eq('id', orderId);
+        .eq('id', orderId)
+        .select();
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Erro ao atualizar ordem:', error);
+        throw error;
+      }
+      
+      console.log('✅ Ordem atualizada:', data);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['production-orders', companyId] });

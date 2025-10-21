@@ -9,36 +9,27 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Truck, ArrowLeft, Package } from "lucide-react";
 import { DeliveryCard } from "@/components/logistica/DeliveryCard";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 const Logistica = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
 
-  // Buscar company_id do usuário
-  const { data: userCompany } = useQuery({
-    queryKey: ['userCompany'],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('user_id', user?.id)
-        .single();
-      return profile?.company_id;
-    }
-  });
+  // Usar useCompanyScope para garantir consistência com resto da aplicação
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
 
   // Buscar entregas e enriquecer com dados completos
   const { data: deliveries, isLoading } = useQuery({
-    queryKey: ['deliveries', userCompany],
+    queryKey: ['deliveries', companyId],
     queryFn: async () => {
-      console.log('🚚 Buscando entregas para company:', userCompany);
+      console.log('🚚 Buscando entregas para company:', companyId, companyData?.companyCode);
       
       const { data: deliveriesData, error } = await supabase
         .from('deliveries')
         .select('*')
-        .eq('company_id', userCompany)
+        .eq('company_id', companyId)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -78,10 +69,10 @@ const Logistica = () => {
         })
       );
       
-      console.log('✅ Entregas enriquecidas:', enrichedDeliveries);
+      console.log('✅ Entregas enriquecidas:', enrichedDeliveries, 'para', companyData?.companyCode);
       return enrichedDeliveries;
     },
-    enabled: !!userCompany
+    enabled: !!companyId
   });
 
   const filteredDeliveries = deliveries?.filter(delivery => 
