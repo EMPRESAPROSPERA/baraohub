@@ -2618,6 +2618,57 @@ export type Database = {
           },
         ]
       }
+      production_order_history: {
+        Row: {
+          action_description: string
+          action_details: Json | null
+          action_type: string
+          company_id: string
+          created_at: string | null
+          id: string
+          performed_by: string | null
+          performed_by_name: string | null
+          production_order_id: string
+        }
+        Insert: {
+          action_description: string
+          action_details?: Json | null
+          action_type: string
+          company_id: string
+          created_at?: string | null
+          id?: string
+          performed_by?: string | null
+          performed_by_name?: string | null
+          production_order_id: string
+        }
+        Update: {
+          action_description?: string
+          action_details?: Json | null
+          action_type?: string
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          performed_by?: string | null
+          performed_by_name?: string | null
+          production_order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_order_history_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_order_history_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: false
+            referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       production_order_steps: {
         Row: {
           company_id: string
@@ -4022,6 +4073,15 @@ export type Database = {
       is_financial_manager: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      log_production_order_action: {
+        Args: {
+          p_action_description: string
+          p_action_details?: Json
+          p_action_type: string
+          p_production_order_id: string
+        }
+        Returns: string
       }
       user_has_role: {
         Args: { required_roles: string[] }

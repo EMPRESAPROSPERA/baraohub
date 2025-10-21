@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Factory, 
   User, 
@@ -19,13 +20,15 @@ import {
   Package,
   Plus,
   Save,
-  Clock
+  Clock,
+  History
 } from "lucide-react";
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { ProductionHistoryTimeline } from "./ProductionHistoryTimeline";
  
 interface WorkOrderDialogProps {
   order: any;
@@ -530,6 +533,16 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         </DialogHeader>
 
         <div className="space-y-6 pt-4">
+          <Tabs defaultValue="details" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="details">Detalhes da OS</TabsTrigger>
+              <TabsTrigger value="history" className="flex items-center gap-2">
+                <History className="w-4 h-4" />
+                Histórico
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="details" className="space-y-6 mt-4">
           {/* DADOS DO CLIENTE */}
           <div>
             <div className="bg-green-50 border-l-4 border-green-600 px-4 py-2 mb-3">
@@ -828,6 +841,15 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
               Imprimir Ordem de Serviço
             </Button>
           </div>
+        </TabsContent>
+
+        {/* ABA DE HISTÓRICO */}
+        <TabsContent value="history" className="mt-4">
+          <div className="bg-muted/30 rounded-lg p-4">
+            <ProductionHistoryTimeline productionOrderId={order.id} />
+          </div>
+        </TabsContent>
+      </Tabs>
         </div>
       </DialogContent>
     </Dialog>

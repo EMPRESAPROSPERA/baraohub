@@ -15,11 +15,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Eye, AlertTriangle, CheckCircle2, Clock, Package, Loader2, Trash2, Play, Pause, StopCircle } from "lucide-react";
+import { 
+  Eye, 
+  AlertTriangle, 
+  CheckCircle2, 
+  Clock, 
+  Package, 
+  Loader2, 
+  Trash2, 
+  Play, 
+  Pause, 
+  StopCircle,
+  History
+} from "lucide-react";
 import { WorkOrderDialog } from "./WorkOrderDialog";
 import { ProductionPauseDialog } from "./ProductionPauseDialog";
+import { ProductionHistoryTimeline } from "./ProductionHistoryTimeline";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface ProductionOrderCardProps {
   order: any;
@@ -37,6 +51,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
   const [showIssueDialog, setShowIssueDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showPauseDialog, setShowPauseDialog] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const { toast } = useToast();
 
   const getStatusConfig = (status: string) => {
@@ -388,6 +403,36 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
             </div>
           </div>
         </CardHeader>
+
+        {/* Histórico Compacto - Expansível */}
+        <Collapsible open={showHistory} onOpenChange={setShowHistory}>
+          <CardContent className="pt-0">
+            <CollapsibleTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="w-full flex items-center justify-between text-muted-foreground hover:text-foreground"
+              >
+                <div className="flex items-center gap-2">
+                  <History className="w-4 h-4" />
+                  <span className="text-xs">Histórico de Ações</span>
+                </div>
+                <span className="text-xs">
+                  {showHistory ? '▼' : '▶'}
+                </span>
+              </Button>
+            </CollapsibleTrigger>
+            
+            <CollapsibleContent className="mt-2">
+              <div className="bg-muted/30 rounded-lg p-3">
+                <ProductionHistoryTimeline 
+                  productionOrderId={order.id} 
+                  compact={true}
+                />
+              </div>
+            </CollapsibleContent>
+          </CardContent>
+        </Collapsible>
       </Card>
 
       {/* Dialog de Ordem de Serviço Profissional */}
