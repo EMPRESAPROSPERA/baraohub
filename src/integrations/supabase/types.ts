@@ -2695,11 +2695,15 @@ export type Database = {
           order_id: string | null
           payment_terms: string | null
           product_name: string
+          production_finished_at: string | null
+          production_paused_at: string | null
+          production_started_at: string | null
           quality_notes: string | null
           quantity: number
           quote_id: string | null
           start_date: string | null
           status: string
+          total_pause_time_minutes: number | null
           updated_at: string
         }
         Insert: {
@@ -2715,11 +2719,15 @@ export type Database = {
           order_id?: string | null
           payment_terms?: string | null
           product_name: string
+          production_finished_at?: string | null
+          production_paused_at?: string | null
+          production_started_at?: string | null
           quality_notes?: string | null
           quantity: number
           quote_id?: string | null
           start_date?: string | null
           status?: string
+          total_pause_time_minutes?: number | null
           updated_at?: string
         }
         Update: {
@@ -2735,11 +2743,15 @@ export type Database = {
           order_id?: string | null
           payment_terms?: string | null
           product_name?: string
+          production_finished_at?: string | null
+          production_paused_at?: string | null
+          production_started_at?: string | null
           quality_notes?: string | null
           quantity?: number
           quote_id?: string | null
           start_date?: string | null
           status?: string
+          total_pause_time_minutes?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -2783,6 +2795,92 @@ export type Database = {
             columns: ["quote_id"]
             isOneToOne: false
             referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      production_pause_reasons: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          is_default: boolean | null
+          reason_text: string
+          usage_count: number | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          reason_text: string
+          usage_count?: number | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          reason_text?: string
+          usage_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_pause_reasons_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      production_pauses: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          pause_duration_minutes: number | null
+          pause_reason: string
+          paused_at: string
+          paused_by: string | null
+          production_order_id: string
+          resumed_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          pause_duration_minutes?: number | null
+          pause_reason: string
+          paused_at?: string
+          paused_by?: string | null
+          production_order_id: string
+          resumed_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          pause_duration_minutes?: number | null
+          pause_reason?: string
+          paused_at?: string
+          paused_by?: string | null
+          production_order_id?: string
+          resumed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_pauses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_pauses_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: false
+            referencedRelation: "production_orders"
             referencedColumns: ["id"]
           },
         ]

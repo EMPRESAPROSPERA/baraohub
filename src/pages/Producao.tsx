@@ -322,6 +322,7 @@ const Producao = () => {
                     })
                   }
                   onDelete={(orderId) => deleteOrderMutation.mutate(orderId)}
+                  onRefresh={() => queryClient.invalidateQueries({ queryKey: ['production-orders'] })}
                   isPending={updateOrderStatusMutation.isPending}
                   isDeleting={deleteOrderMutation.isPending}
                 />
