@@ -223,24 +223,31 @@ export const generateQuotationPDF = async (
   yPosition += 30;
 
   // ==================== CONDIÇÕES DE PAGAMENTO ====================
-  if (quotation.payment_terms) {
-    doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
-    doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
-    
-    doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.text('CONDIÇÕES DE PAGAMENTO', 20, yPosition + 5.5);
-    
-    yPosition += 12;
-    
-    doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
+  // SEMPRE mostrar, mesmo se vazio (para preencher manualmente se necessário)
+  doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
+  doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
+  
+  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('CONDIÇÕES DE PAGAMENTO', 20, yPosition + 5.5);
+  
+  yPosition += 12;
+  
+  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  
+  if (quotation.payment_terms && quotation.payment_terms.trim()) {
     const paymentLines = doc.splitTextToSize(quotation.payment_terms, pageWidth - 40);
     doc.text(paymentLines, 20, yPosition);
-    
     yPosition += (paymentLines.length * 6) + 8;
+  } else {
+    // Mostrar campo vazio para preenchimento manual
+    doc.setTextColor(150, 150, 150);
+    doc.setFont('helvetica', 'italic');
+    doc.text('A combinar', 20, yPosition);
+    yPosition += 14;
   }
 
   // ==================== OBSERVAÇÕES ====================
