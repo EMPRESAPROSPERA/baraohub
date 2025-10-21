@@ -1458,7 +1458,7 @@ const QuotationModule: React.FC = () => {
                         const furnitureItems: FurnitureItem[] = (quotation.quote_items || []).map((item: any, idx: number) => {
                           const description = item.description || '';
                           const acabamento = description.match(/Acabamento: ([^|]+)/)?.[1]?.trim() || '';
-                          const portas = parseInt(description.match(/Portas\/Gavetas: (\d+)/)?.[1] || '1');
+                          const portas = parseInt(description.match(/Portas\/Gavetas: (\d+)/)?.[1] || '0');
                           const acessorios = description.match(/Acessórios: (.+)$/)?.[1]?.trim() || '';
 
                           return {
@@ -1673,9 +1673,9 @@ const QuotationModule: React.FC = () => {
                       <Label className="text-xs">Portas/Gavetas</Label>
                       <Input
                         type="number"
-                        min="1"
+                        min="0"
                         value={currentFurniture.doors}
-                        onChange={(e) => setCurrentFurniture({...currentFurniture, doors: parseInt(e.target.value) || 1})}
+                        onChange={(e) => setCurrentFurniture({...currentFurniture, doors: e.target.value === '' ? 0 : parseInt(e.target.value)})}
                       />
                     </div>
                     <div>
