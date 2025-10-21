@@ -67,7 +67,6 @@ export function WoodQuotationModule() {
     customer_id: "",
     customer_name: "",
     customer_phone: "",
-    customer_email: "",
     valid_until: "",
     payment_terms: "",
     notes: "",
@@ -245,7 +244,7 @@ export function WoodQuotationModule() {
 
       if (error) throw error;
 
-      // Atualizar o orçamento com dados adicionais - converter strings vazias para null
+      // Atualizar o orçamento com dados adicionais
       const { error: updateError } = await supabase
         .from('quotes')
         .update({
@@ -253,7 +252,6 @@ export function WoodQuotationModule() {
           total_value: total,
           customer_name: quotationForm.customer_name || null,
           customer_phone: quotationForm.customer_phone || null,
-          customer_email: quotationForm.customer_email || null,
           payment_terms: quotationForm.payment_terms || null,
           valid_until: quotationForm.valid_until || null,
         })
@@ -270,7 +268,6 @@ export function WoodQuotationModule() {
         customer_id: "",
         customer_name: "",
         customer_phone: "",
-        customer_email: "",
         valid_until: "",
         payment_terms: "",
         notes: "",
