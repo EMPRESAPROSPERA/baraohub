@@ -449,11 +449,19 @@ const QuotationModule: React.FC = () => {
   const createProductionOrderMutation = useMutation({
     mutationFn: async (quoteId: string) => {
       const quote = quotations.find(q => q.id === quoteId);
-      if (!quote || !companyData?.companyId) throw new Error('Orçamento não encontrado');
+      if (!quote || !companyData?.companyId) {
+        throw new Error('Orçamento não encontrado');
+      }
+
+      // VALIDAÇÃO DEFENSIVA: Verificar se o orçamento tem itens
+      if (!quote.quote_items || quote.quote_items.length === 0) {
+        throw new Error('Este orçamento não possui itens. Adicione produtos antes de criar a ordem de serviço.');
+      }
 
       console.log('🏭 Criando ordem de produção para empresa:', companyData.companyId, companyData.companyCode);
+      console.log('📦 Itens do orçamento:', quote.quote_items.length);
 
-      const productionItems = (quote.quote_items || []).map((item: any) => ({
+      const productionItems = quote.quote_items.map((item: any) => ({
         company_id: companyData.companyId,
         quote_id: quoteId,
         customer_id: quote.customer_id,
@@ -465,18 +473,22 @@ const QuotationModule: React.FC = () => {
         observations: `${item.description || ''}\n\nCriado do orçamento ${quote.number}`
       }));
 
+      console.log('✅ Criando', productionItems.length, 'ordem(ns) de serviço');
+
       const { error } = await supabase
         .from('production_orders')
         .insert(productionItems);
 
       if (error) throw error;
+      
+      return productionItems.length;
     },
-    onSuccess: () => {
+    onSuccess: (itemCount) => {
       queryClient.invalidateQueries({ queryKey: ['production-orders', companyData?.companyId] });
       queryClient.invalidateQueries({ queryKey: ['production-orders'] });
       toast({
         title: "Ordem de Serviço Criada!",
-        description: "A ordem de serviço foi criada com sucesso a partir do orçamento.",
+        description: `${itemCount} ${itemCount === 1 ? 'ordem de serviço foi criada' : 'ordens de serviço foram criadas'} com sucesso.`,
       });
     },
     onError: (error: any) => {
@@ -1640,17 +1652,32 @@ const QuotationModule: React.FC = () => {
                           variant="outline" 
                           size="sm"
                           className="text-green-600 hover:bg-green-50"
+                          disabled={!quotation.quote_items || quotation.quote_items.length === 0}
                           onClick={async () => {
+                            // VALIDAÇÃO PREVENTIVA: Verificar novamente antes de prosseguir
+                            if (!quotation.quote_items || quotation.quote_items.length === 0) {
+                              toast({
+                                title: "Orçamento sem itens",
+                                description: "Este orçamento não possui produtos. Adicione itens antes de marcar como ganho.",
+                                variant: "destructive"
+                              });
+                              return;
+                            }
+
                             await updateQuotationStatusMutation.mutateAsync({ 
                               quoteId: quotation.id, 
                               status: 'won' 
                             });
                             // Perguntar se quer criar OS
-                            if (window.confirm('Orçamento ganho! Deseja criar a Ordem de Serviço agora?')) {
+                            if (window.confirm(`Orçamento ganho! Deseja criar ${quotation.quote_items.length} ordem(ns) de serviço agora?`)) {
                               createProductionOrderMutation.mutate(quotation.id);
                             }
                           }}
-                          title="Marcar como Ganho e criar OS"
+                          title={
+                            !quotation.quote_items || quotation.quote_items.length === 0
+                              ? "Adicione itens ao orçamento primeiro"
+                              : "Marcar como Ganho e criar OS"
+                          }
                         >
                           <ThumbsUp className="h-4 w-4" />
                         </Button>
@@ -1674,8 +1701,24 @@ const QuotationModule: React.FC = () => {
                         variant="outline" 
                         size="sm"
                         className="text-blue-600 hover:bg-blue-50"
-                        onClick={() => createProductionOrderMutation.mutate(quotation.id)}
-                        title="Criar Ordem de Serviço"
+                        disabled={!quotation.quote_items || quotation.quote_items.length === 0}
+                        onClick={() => {
+                          // VALIDAÇÃO PREVENTIVA
+                          if (!quotation.quote_items || quotation.quote_items.length === 0) {
+                            toast({
+                              title: "Orçamento sem itens",
+                              description: "Este orçamento não possui produtos. Adicione itens antes de criar a ordem de serviço.",
+                              variant: "destructive"
+                            });
+                            return;
+                          }
+                          createProductionOrderMutation.mutate(quotation.id);
+                        }}
+                        title={
+                          !quotation.quote_items || quotation.quote_items.length === 0
+                            ? "Adicione itens ao orçamento primeiro"
+                            : `Criar ${quotation.quote_items.length} ordem(ns) de serviço`
+                        }
                       >
                         <Wrench className="h-4 w-4" />
                       </Button>
