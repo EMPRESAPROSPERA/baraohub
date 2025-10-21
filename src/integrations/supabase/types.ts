@@ -2885,6 +2885,47 @@ export type Database = {
           },
         ]
       }
+      production_step_templates: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          is_default: boolean | null
+          step_description: string | null
+          step_name: string
+          updated_at: string | null
+          usage_count: number | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          step_description?: string | null
+          step_name: string
+          updated_at?: string | null
+          usage_count?: number | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          step_description?: string | null
+          step_name?: string
+          updated_at?: string | null
+          usage_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_step_templates_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           accessories: string | null

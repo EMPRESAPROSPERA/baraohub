@@ -51,9 +51,33 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
   const [newStepName, setNewStepName] = useState("");
   const [newStepDescription, setNewStepDescription] = useState("");
   const [showAddStep, setShowAddStep] = useState(false);
+  const [stepTemplates, setStepTemplates] = useState<Array<{ id: string; step_name: string; step_description: string; is_default: boolean; usage_count: number }>>([]);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Carregar templates de etapas
+  useEffect(() => {
+    if (!open || !order) return;
+    
+    const loadTemplates = async () => {
+      const { data, error } = await supabase
+        .from('production_step_templates')
+        .select('*')
+        .eq('company_id', order.company_id)
+        .order('is_default', { ascending: false })
+        .order('usage_count', { ascending: false });
+      
+      if (error) {
+        console.error('Erro ao carregar templates:', error);
+        return;
+      }
+      
+      setStepTemplates(data || []);
+    };
+
+    loadTemplates();
+  }, [open, order?.company_id]);
   // Carregar etapas da OS
   useEffect(() => {
     if (!open || !order) return;
@@ -195,10 +219,28 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
   };
 
   const handleAddStep = async () => {
-    if (!newStepName.trim()) {
+    let stepName = newStepName.trim();
+    let stepDescription = newStepDescription.trim();
+
+    // Se selecionou um template, usar os dados dele
+    if (selectedTemplate) {
+      const template = stepTemplates.find(t => t.id === selectedTemplate);
+      if (template) {
+        stepName = template.step_name;
+        stepDescription = template.step_description || "";
+        
+        // Incrementar contador de uso do template
+        await supabase
+          .from('production_step_templates')
+          .update({ usage_count: (template.usage_count || 0) + 1 })
+          .eq('id', template.id);
+      }
+    }
+
+    if (!stepName) {
       toast({
         title: "Nome obrigatório",
-        description: "Digite um nome para a etapa",
+        description: "Digite um nome para a etapa ou selecione um template",
         variant: "destructive"
       });
       return;
@@ -211,8 +253,8 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
       .insert({
         production_order_id: order.id,
         company_id: order.company_id,
-        step_name: newStepName,
-        step_description: newStepDescription,
+        step_name: stepName,
+        step_description: stepDescription,
         step_order: maxOrder + 1
       })
       .select()
@@ -227,14 +269,35 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
       return;
     }
 
+    // Se foi criada uma etapa nova (não template), salvar como template
+    if (!selectedTemplate && stepName) {
+      await supabase
+        .from('production_step_templates')
+        .insert({
+          company_id: order.company_id,
+          step_name: stepName,
+          step_description: stepDescription,
+          is_default: false,
+          usage_count: 1
+        })
+        .select()
+        .single()
+        .then(({ data: newTemplate }) => {
+          if (newTemplate) {
+            setStepTemplates(prev => [...prev, newTemplate]);
+          }
+        });
+    }
+
     setSteps(prev => [...prev, data]);
     setNewStepName("");
     setNewStepDescription("");
+    setSelectedTemplate("");
     setShowAddStep(false);
 
     toast({
       title: "Etapa criada",
-      description: "Nova etapa adicionada com sucesso"
+      description: "Nova etapa adicionada com sucesso e salva para uso futuro"
     });
   };
 
@@ -582,11 +645,41 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
             {/* Formulário para adicionar nova etapa */}
             {showAddStep && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4 space-y-3">
+                {/* Selecionar template ou criar nova */}
+                <div>
+                  <Label>Usar etapa existente</Label>
+                  <select
+                    className="w-full mt-1 p-2 border rounded-md"
+                    value={selectedTemplate}
+                    onChange={(e) => {
+                      setSelectedTemplate(e.target.value);
+                      if (e.target.value) {
+                        const template = stepTemplates.find(t => t.id === e.target.value);
+                        if (template) {
+                          setNewStepName(template.step_name);
+                          setNewStepDescription(template.step_description || "");
+                        }
+                      }
+                    }}
+                  >
+                    <option value="">-- Criar nova etapa --</option>
+                    {stepTemplates.map((template) => (
+                      <option key={template.id} value={template.id}>
+                        {template.step_name}
+                        {template.is_default && ' (Padrão)'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <Label>Nome da Etapa</Label>
                   <Input
                     value={newStepName}
-                    onChange={(e) => setNewStepName(e.target.value)}
+                    onChange={(e) => {
+                      setNewStepName(e.target.value);
+                      setSelectedTemplate(""); // Limpar template se editar manualmente
+                    }}
                     placeholder="Ex: Acabamento especial"
                   />
                 </div>
@@ -600,7 +693,12 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
                   />
                 </div>
                 <div className="flex gap-2 justify-end">
-                  <Button variant="outline" size="sm" onClick={() => setShowAddStep(false)}>
+                  <Button variant="outline" size="sm" onClick={() => {
+                    setShowAddStep(false);
+                    setNewStepName("");
+                    setNewStepDescription("");
+                    setSelectedTemplate("");
+                  }}>
                     Cancelar
                   </Button>
                   <Button size="sm" onClick={handleAddStep} className="bg-green-600 hover:bg-green-700">
