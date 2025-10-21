@@ -304,6 +304,21 @@ const QuotationModule: React.FC = () => {
         });
 
       if (error) throw error;
+
+      // Atualizar campos adicionais (valid_until, payment_terms, customer info)
+      const { error: updateError } = await supabase
+        .from('quotes')
+        .update({
+          customer_name: quotationData.customer_name || null,
+          customer_phone: quotationData.customer_phone || null,
+          customer_email: quotationData.customer_email || null,
+          payment_terms: quotationData.payment_terms || null,
+          valid_until: quotationData.valid_until || null,
+        })
+        .eq('id', quoteId);
+
+      if (updateError) throw updateError;
+
       return { id: quoteId };
     },
     onSuccess: async () => {
@@ -343,7 +358,7 @@ const QuotationModule: React.FC = () => {
 
       if (deleteError) throw deleteError;
 
-      // Atualizar orçamento
+      // Atualizar orçamento - converter strings vazias para null
       const { error: updateError } = await supabase
         .from('quotes')
         .update({
@@ -351,8 +366,8 @@ const QuotationModule: React.FC = () => {
           customer_name: quotationData.customer_name,
           customer_phone: quotationData.customer_phone,
           customer_email: quotationData.customer_email,
-          payment_terms: quotationData.payment_terms,
-          valid_until: quotationData.valid_until,
+          payment_terms: quotationData.payment_terms || null,
+          valid_until: quotationData.valid_until || null,
           total: quotationData.total,
           notes: quotationData.observations,
           updated_at: new Date().toISOString()
