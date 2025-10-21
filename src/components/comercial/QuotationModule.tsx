@@ -186,7 +186,7 @@ const QuotationModule: React.FC = () => {
     enabled: !!companyData?.companyId
   });
 
-  // Buscar orçamentos reais com JOIN em payment_terms
+  // Buscar orçamentos reais
   const { data: quotations = [] } = useQuery({
     queryKey: ['quotations', companyData?.companyId],
     queryFn: async () => {
@@ -194,17 +194,32 @@ const QuotationModule: React.FC = () => {
 
       const { data, error } = await supabase
         .from('quotes')
-        .select(`
-          *, 
-          customers(*), 
-          quote_items(*),
-          payment_terms:payment_terms(id, name, description)
-        `)
+        .select('*, customers(*), quote_items(*)')
         .eq('company_id', companyData.companyId)
         .eq('quote_type', 'furniture')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
+
+      // Buscar payment_terms separadamente se houver IDs
+      const paymentTermsIds = (data || [])
+        .map(q => q.payment_terms)
+        .filter(Boolean);
+
+      let paymentTermsMap = new Map();
+      
+      if (paymentTermsIds.length > 0) {
+        const { data: paymentTermsData } = await supabase
+          .from('payment_terms')
+          .select('id, name, description')
+          .in('id', paymentTermsIds);
+        
+        if (paymentTermsData) {
+          paymentTermsData.forEach(pt => {
+            paymentTermsMap.set(pt.id, pt.description || pt.name);
+          });
+        }
+      }
 
       return (data || []).map((quote: any) => ({
         ...quote,
@@ -213,7 +228,7 @@ const QuotationModule: React.FC = () => {
         customer_name: quote.customers?.name || quote.customer_name || 'Cliente não identificado',
         customer_phone: quote.customers?.phone || quote.customer_phone || '',
         customer_email: quote.customers?.email || quote.customer_email || '',
-        payment_terms_description: quote.payment_terms?.description || quote.payment_terms?.name || 'A combinar',
+        payment_terms_description: paymentTermsMap.get(quote.payment_terms) || 'A combinar',
         subtotal: quote.total || 0,
         discount: 0
       }));
