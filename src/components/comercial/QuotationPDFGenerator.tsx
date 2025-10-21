@@ -238,8 +238,11 @@ export const generateQuotationPDF = async (
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
   
-  if (quotation.payment_terms && quotation.payment_terms.trim()) {
-    const paymentLines = doc.splitTextToSize(quotation.payment_terms, pageWidth - 40);
+  // Usar payment_terms_description se disponível, senão usar payment_terms direto
+  const paymentText = (quotation as any).payment_terms_description || quotation.payment_terms || 'A combinar';
+  
+  if (paymentText && paymentText.trim() && paymentText !== 'A combinar') {
+    const paymentLines = doc.splitTextToSize(paymentText, pageWidth - 40);
     doc.text(paymentLines, 20, yPosition);
     yPosition += (paymentLines.length * 6) + 8;
   } else {

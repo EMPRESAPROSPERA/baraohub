@@ -186,7 +186,7 @@ const QuotationModule: React.FC = () => {
     enabled: !!companyData?.companyId
   });
 
-  // Buscar orçamentos reais
+  // Buscar orçamentos reais com JOIN em payment_terms
   const { data: quotations = [] } = useQuery({
     queryKey: ['quotations', companyData?.companyId],
     queryFn: async () => {
@@ -194,7 +194,12 @@ const QuotationModule: React.FC = () => {
 
       const { data, error } = await supabase
         .from('quotes')
-        .select('*, customers(*), quote_items(*)')
+        .select(`
+          *, 
+          customers(*), 
+          quote_items(*),
+          payment_terms:payment_terms(id, name, description)
+        `)
         .eq('company_id', companyData.companyId)
         .eq('quote_type', 'furniture')
         .order('created_at', { ascending: false });
@@ -208,6 +213,7 @@ const QuotationModule: React.FC = () => {
         customer_name: quote.customers?.name || quote.customer_name || 'Cliente não identificado',
         customer_phone: quote.customers?.phone || quote.customer_phone || '',
         customer_email: quote.customers?.email || quote.customer_email || '',
+        payment_terms_description: quote.payment_terms?.description || quote.payment_terms?.name || 'A combinar',
         subtotal: quote.total || 0,
         discount: 0
       }));
@@ -470,7 +476,7 @@ const QuotationModule: React.FC = () => {
         status: 'aguardando',
         priority: 'normal',
         payment_terms: quote.payment_terms,
-        observations: `${item.description || ''}\n\nCriado do orçamento ${quote.number}`
+        quality_notes: `${item.description || ''}\n\nCriado do orçamento ${quote.number}`
       }));
 
       console.log('✅ Criando', productionItems.length, 'ordem(ns) de serviço');
