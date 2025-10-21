@@ -2618,6 +2618,69 @@ export type Database = {
           },
         ]
       }
+      production_order_steps: {
+        Row: {
+          company_id: string
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string | null
+          executor_observation: string | null
+          id: string
+          is_completed: boolean | null
+          production_order_id: string
+          step_description: string | null
+          step_name: string
+          step_order: number
+          updated_at: string | null
+          vendor_observation: string | null
+        }
+        Insert: {
+          company_id: string
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string | null
+          executor_observation?: string | null
+          id?: string
+          is_completed?: boolean | null
+          production_order_id: string
+          step_description?: string | null
+          step_name: string
+          step_order?: number
+          updated_at?: string | null
+          vendor_observation?: string | null
+        }
+        Update: {
+          company_id?: string
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string | null
+          executor_observation?: string | null
+          id?: string
+          is_completed?: boolean | null
+          production_order_id?: string
+          step_description?: string | null
+          step_name?: string
+          step_order?: number
+          updated_at?: string | null
+          vendor_observation?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_order_steps_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_order_steps_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: false
+            referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       production_orders: {
         Row: {
           assigned_operator: string | null
