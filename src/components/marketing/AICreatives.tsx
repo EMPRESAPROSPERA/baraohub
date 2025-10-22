@@ -26,18 +26,31 @@ const AICreatives = () => {
     description: '',
     style: 'Moderno'
   });
-  const [uploadedImage, setUploadedImage] = useState<File | null>(null);
-  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
+  const [uploadedImages, setUploadedImages] = useState<File[]>([]);
+  const [uploadedImageUrls, setUploadedImageUrls] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
 
-  const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const MAX_IMAGES = 5;
 
-    if (!file.type.startsWith('image/')) {
+  const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const totalImages = uploadedImages.length + files.length;
+    if (totalImages > MAX_IMAGES) {
+      toast({
+        title: "Limite excedido",
+        description: `Você pode adicionar no máximo ${MAX_IMAGES} imagens`,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const invalidFiles = files.filter(file => !file.type.startsWith('image/'));
+    if (invalidFiles.length > 0) {
       toast({
         title: "Formato inválido",
-        description: "Por favor, selecione uma imagem",
+        description: "Por favor, selecione apenas imagens",
         variant: "destructive"
       });
       return;
@@ -45,26 +58,32 @@ const AICreatives = () => {
 
     setIsUploading(true);
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}.${fileExt}`;
-      const filePath = `${fileName}`;
+      const uploadPromises = files.map(async (file) => {
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${Math.random()}.${fileExt}`;
+        const filePath = `${fileName}`;
 
-      const { error: uploadError, data } = await supabase.storage
-        .from('marketing-creatives')
-        .upload(filePath, file);
+        const { error: uploadError } = await supabase.storage
+          .from('marketing-creatives')
+          .upload(filePath, file);
 
-      if (uploadError) throw uploadError;
+        if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('marketing-creatives')
-        .getPublicUrl(filePath);
+        const { data: { publicUrl } } = supabase.storage
+          .from('marketing-creatives')
+          .getPublicUrl(filePath);
 
-      setUploadedImage(file);
-      setUploadedImageUrl(publicUrl);
+        return { file, publicUrl };
+      });
+
+      const results = await Promise.all(uploadPromises);
+
+      setUploadedImages(prev => [...prev, ...results.map(r => r.file)]);
+      setUploadedImageUrls(prev => [...prev, ...results.map(r => r.publicUrl)]);
       
       toast({
-        title: "Imagem carregada!",
-        description: "Sua imagem será usada como base para o criativo",
+        title: `${files.length} ${files.length === 1 ? 'imagem carregada' : 'imagens carregadas'}!`,
+        description: "Suas imagens serão usadas como base para o criativo",
       });
     } catch (error: any) {
       console.error('Erro ao fazer upload:', error);
@@ -75,12 +94,14 @@ const AICreatives = () => {
       });
     } finally {
       setIsUploading(false);
+      // Resetar o input para permitir selecionar os mesmos arquivos novamente
+      e.target.value = '';
     }
-  }, [toast]);
+  }, [uploadedImages.length, toast]);
 
-  const handleRemoveImage = useCallback(() => {
-    setUploadedImage(null);
-    setUploadedImageUrl(null);
+  const handleRemoveImage = useCallback((index: number) => {
+    setUploadedImages(prev => prev.filter((_, i) => i !== index));
+    setUploadedImageUrls(prev => prev.filter((_, i) => i !== index));
   }, []);
 
   const handleGenerate = useCallback(async () => {
@@ -101,7 +122,7 @@ const AICreatives = () => {
           format: formData.format,
           description: formData.description,
           style: formData.style,
-          base_image_url: uploadedImageUrl
+          base_image_urls: uploadedImageUrls
         }
       });
 
@@ -123,7 +144,7 @@ const AICreatives = () => {
     } finally {
       setIsGenerating(false);
     }
-  }, [formData, uploadedImageUrl, toast]);
+  }, [formData, uploadedImageUrls, toast]);
 
   const handleDownload = useCallback((imageUrl: string) => {
     window.open(imageUrl, '_blank');
@@ -276,23 +297,24 @@ const AICreatives = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="base-image" className="text-sm font-medium">
-              Imagem Base (Opcional)
+            <Label htmlFor="base-images" className="text-sm font-medium">
+              Imagens Base (Opcional - máximo {MAX_IMAGES})
             </Label>
             <div className="flex items-center gap-2">
               <Input
-                id="base-image"
+                id="base-images"
                 type="file"
                 accept="image/*"
+                multiple
                 onChange={handleImageUpload}
-                disabled={isUploading}
+                disabled={isUploading || uploadedImages.length >= MAX_IMAGES}
                 className="hidden"
               />
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => document.getElementById('base-image')?.click()}
-                disabled={isUploading}
+                onClick={() => document.getElementById('base-images')?.click()}
+                disabled={isUploading || uploadedImages.length >= MAX_IMAGES}
                 className="w-full"
               >
                 {isUploading ? (
@@ -303,29 +325,36 @@ const AICreatives = () => {
                 ) : (
                   <>
                     <Upload className="h-4 w-4 mr-2" />
-                    Enviar foto do móvel
+                    {uploadedImages.length === 0 
+                      ? 'Adicionar imagens dos móveis'
+                      : `Adicionar mais imagens (${uploadedImages.length}/${MAX_IMAGES})`
+                    }
                   </>
                 )}
               </Button>
             </div>
-            {uploadedImage && (
-              <div className="relative mt-2">
-                <div className="aspect-square bg-muted rounded-lg overflow-hidden">
-                  <img
-                    src={uploadedImageUrl || ''}
-                    alt="Preview"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="icon"
-                  className="absolute top-2 right-2"
-                  onClick={handleRemoveImage}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
+            {uploadedImages.length > 0 && (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                {uploadedImages.map((_, index) => (
+                  <div key={index} className="relative">
+                    <div className="aspect-square bg-muted rounded-lg overflow-hidden">
+                      <img
+                        src={uploadedImageUrls[index]}
+                        alt={`Preview ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-1 right-1 h-6 w-6"
+                      onClick={() => handleRemoveImage(index)}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ))}
               </div>
             )}
           </div>

@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { creative_type, format, description, style, base_image_url } = await req.json();
+    const { creative_type, format, description, style, base_image_urls } = await req.json();
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -59,6 +59,9 @@ serve(async (req) => {
       for (let i = 0; i < numSlides; i++) {
         const slidePrompt = `Create slide ${i + 1} of ${numSlides} for a carousel post. ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, optimized for social media.`;
         
+        // Usar diferentes imagens base para cada slide se disponível
+        const currentBaseImage = base_image_urls && base_image_urls[i % base_image_urls.length];
+        
         const slideResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
           method: 'POST',
           headers: {
@@ -67,12 +70,12 @@ serve(async (req) => {
           },
           body: JSON.stringify({
             model: 'google/gemini-2.5-flash-image-preview',
-            messages: base_image_url ? [
+            messages: currentBaseImage ? [
               {
                 role: 'user',
                 content: [
                   { type: 'text', text: slidePrompt },
-                  { type: 'image_url', image_url: { url: base_image_url } }
+                  { type: 'image_url', image_url: { url: currentBaseImage } }
                 ]
               }
             ] : [
@@ -113,12 +116,15 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           model: 'google/gemini-2.5-flash-image-preview',
-          messages: base_image_url ? [
+          messages: base_image_urls && base_image_urls.length > 0 ? [
             {
               role: 'user',
               content: [
                 { type: 'text', text: videoPrompt },
-                { type: 'image_url', image_url: { url: base_image_url } }
+                ...base_image_urls.map((url: string) => ({ 
+                  type: 'image_url', 
+                  image_url: { url } 
+                }))
               ]
             }
           ] : [
@@ -164,12 +170,15 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           model: 'google/gemini-2.5-flash-image-preview',
-          messages: base_image_url ? [
+          messages: base_image_urls && base_image_urls.length > 0 ? [
             {
               role: 'user',
               content: [
                 { type: 'text', text: prompt },
-                { type: 'image_url', image_url: { url: base_image_url } }
+                ...base_image_urls.map((url: string) => ({ 
+                  type: 'image_url', 
+                  image_url: { url } 
+                }))
               ]
             }
           ] : [
