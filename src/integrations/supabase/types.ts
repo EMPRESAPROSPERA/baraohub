@@ -278,7 +278,7 @@ export type Database = {
           created_at: string
           denial_reason: string | null
           id: string
-          ip_address: unknown | null
+          ip_address: unknown
           new_values: Json | null
           old_values: Json | null
           record_id: string | null
@@ -295,7 +295,7 @@ export type Database = {
           created_at?: string
           denial_reason?: string | null
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           new_values?: Json | null
           old_values?: Json | null
           record_id?: string | null
@@ -312,7 +312,7 @@ export type Database = {
           created_at?: string
           denial_reason?: string | null
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           new_values?: Json | null
           old_values?: Json | null
           record_id?: string | null
@@ -2684,7 +2684,7 @@ export type Database = {
           created_at: string
           event_type: string
           id: string
-          ip_address: unknown | null
+          ip_address: unknown
           lead_id: string | null
           metadata: Json | null
           page_url: string | null
@@ -2705,7 +2705,7 @@ export type Database = {
           created_at?: string
           event_type: string
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           lead_id?: string | null
           metadata?: Json | null
           page_url?: string | null
@@ -2726,7 +2726,7 @@ export type Database = {
           created_at?: string
           event_type?: string
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           lead_id?: string | null
           metadata?: Json | null
           page_url?: string | null
@@ -5161,7 +5161,7 @@ export type Database = {
           created_at: string | null
           denial_reason: string | null
           id: string | null
-          ip_address: unknown | null
+          ip_address: unknown
           table_name: string | null
           target_company: string | null
           target_company_id: string | null
@@ -5210,10 +5210,7 @@ export type Database = {
       }
     }
     Functions: {
-      can_manage_user_roles: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
+      can_manage_user_roles: { Args: never; Returns: boolean }
       can_view_profile: {
         Args: { _profile_company_id: string; _profile_user_id: string }
         Returns: boolean
@@ -5242,12 +5239,9 @@ export type Database = {
           violation_date: string
         }[]
       }
-      get_current_user_company_id: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
+      get_current_user_company_id: { Args: never; Returns: string }
       get_current_user_role: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: Database["public"]["Enums"]["user_role"]
       }
       get_dashboard_metrics: {
@@ -5263,14 +5257,14 @@ export type Database = {
         }[]
       }
       get_user_company_info: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           company_id: string
           role: Database["public"]["Enums"]["user_role"]
         }[]
       }
       get_user_roles: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           role_label: string
           role_value: Database["public"]["Enums"]["user_role"]
@@ -5283,18 +5277,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_admin_user: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
-      is_admin_user_v2: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
-      is_financial_manager: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
+      is_admin_user: { Args: never; Returns: boolean }
+      is_admin_user_v2: { Args: never; Returns: boolean }
+      is_financial_manager: { Args: never; Returns: boolean }
+      is_manager_user: { Args: never; Returns: boolean }
       log_production_order_action: {
         Args: {
           p_action_description: string
@@ -5304,10 +5290,7 @@ export type Database = {
         }
         Returns: string
       }
-      user_has_role: {
-        Args: { required_roles: string[] }
-        Returns: boolean
-      }
+      user_has_role: { Args: { required_roles: string[] }; Returns: boolean }
       validate_company_access: {
         Args: {
           target_company_id: string
