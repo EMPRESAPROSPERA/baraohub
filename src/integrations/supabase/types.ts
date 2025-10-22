@@ -1370,6 +1370,570 @@ export type Database = {
           },
         ]
       }
+      furniture_bom_items: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          formula: string | null
+          id: string
+          material_id: string | null
+          model_id: string | null
+          notes: string | null
+          qty: number
+          unit: string
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          formula?: string | null
+          id?: string
+          material_id?: string | null
+          model_id?: string | null
+          notes?: string | null
+          qty: number
+          unit: string
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          formula?: string | null
+          id?: string
+          material_id?: string | null
+          model_id?: string | null
+          notes?: string | null
+          qty?: number
+          unit?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_bom_items_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_bom_items_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_bom_items_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_bom_items_unit_fkey"
+            columns: ["unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      furniture_materials: {
+        Row: {
+          active: boolean | null
+          category: string | null
+          code: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          name: string
+          unit: string
+          unit_cost: number
+          updated_at: string | null
+          wastage_percent: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          category?: string | null
+          code?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+          unit: string
+          unit_cost: number
+          updated_at?: string | null
+          wastage_percent?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          category?: string | null
+          code?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          unit?: string
+          unit_cost?: number
+          updated_at?: string | null
+          wastage_percent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_materials_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_materials_unit_fkey"
+            columns: ["unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      furniture_models: {
+        Row: {
+          active: boolean | null
+          base_unit: string | null
+          code: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          name: string
+          notes: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          base_unit?: string | null
+          code?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          base_unit?: string | null
+          code?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_models_base_unit_fkey"
+            columns: ["base_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "furniture_models_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_operations: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          name: string
+          notes: string | null
+          setup_min: number | null
+          std_time_min: number
+          updated_at: string | null
+          work_center_id: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          setup_min?: number | null
+          std_time_min: number
+          updated_at?: string | null
+          work_center_id?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          setup_min?: number | null
+          std_time_min?: number
+          updated_at?: string | null
+          work_center_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_operations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_operations_work_center_id_fkey"
+            columns: ["work_center_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_work_centers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_price_list_items: {
+        Row: {
+          calc_snapshot: Json | null
+          created_at: string | null
+          id: string
+          model_id: string | null
+          price_list_id: string | null
+          sell_unit: string | null
+          suggested_price: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          id?: string
+          model_id?: string | null
+          price_list_id?: string | null
+          sell_unit?: string | null
+          suggested_price?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          id?: string
+          model_id?: string | null
+          price_list_id?: string | null
+          sell_unit?: string | null
+          suggested_price?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_price_list_items_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_price_list_items_price_list_id_fkey"
+            columns: ["price_list_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_price_lists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_price_list_items_sell_unit_fkey"
+            columns: ["sell_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      furniture_price_lists: {
+        Row: {
+          channel: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          channel?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          channel?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_price_lists_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_pricing_policies: {
+        Row: {
+          card_fee_percent: number | null
+          channel: string | null
+          commission_percent: number | null
+          company_id: string
+          created_at: string | null
+          id: string
+          logistics_out_cost: number | null
+          marketplace_fee_percent: number | null
+          min_mc_percent: number | null
+          model_id: string | null
+          rounding_rule: string | null
+          target_margin_percent: number | null
+          tax_out_percent: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          card_fee_percent?: number | null
+          channel?: string | null
+          commission_percent?: number | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          logistics_out_cost?: number | null
+          marketplace_fee_percent?: number | null
+          min_mc_percent?: number | null
+          model_id?: string | null
+          rounding_rule?: string | null
+          target_margin_percent?: number | null
+          tax_out_percent?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          card_fee_percent?: number | null
+          channel?: string | null
+          commission_percent?: number | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          logistics_out_cost?: number | null
+          marketplace_fee_percent?: number | null
+          min_mc_percent?: number | null
+          model_id?: string | null
+          rounding_rule?: string | null
+          target_margin_percent?: number | null
+          tax_out_percent?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_pricing_policies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_pricing_policies_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_models"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_routings: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          model_id: string | null
+          notes: string | null
+          operation_id: string | null
+          sequence: number
+          setup_min_override: number | null
+          std_time_min_override: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          model_id?: string | null
+          notes?: string | null
+          operation_id?: string | null
+          sequence: number
+          setup_min_override?: number | null
+          std_time_min_override?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          model_id?: string | null
+          notes?: string | null
+          operation_id?: string | null
+          sequence?: number
+          setup_min_override?: number | null
+          std_time_min_override?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_routings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_routings_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_routings_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_operations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_service_catalog: {
+        Row: {
+          active: boolean | null
+          base_unit: string | null
+          code: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          material_package_id: string | null
+          material_package_qty: number | null
+          name: string
+          notes: string | null
+          std_time_min: number
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          base_unit?: string | null
+          code?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          material_package_id?: string | null
+          material_package_qty?: number | null
+          name: string
+          notes?: string | null
+          std_time_min: number
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          base_unit?: string | null
+          code?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          material_package_id?: string | null
+          material_package_qty?: number | null
+          name?: string
+          notes?: string | null
+          std_time_min?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_service_catalog_base_unit_fkey"
+            columns: ["base_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "furniture_service_catalog_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_service_catalog_material_package_id_fkey"
+            columns: ["material_package_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_materials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_work_centers: {
+        Row: {
+          active: boolean | null
+          company_id: string
+          cost_center: string | null
+          created_at: string | null
+          hourly_rate_labor: number
+          hourly_rate_machine: number | null
+          id: string
+          name: string
+          oee_efficiency: number | null
+          overhead_mode: string | null
+          overhead_value: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          company_id: string
+          cost_center?: string | null
+          created_at?: string | null
+          hourly_rate_labor: number
+          hourly_rate_machine?: number | null
+          id?: string
+          name: string
+          oee_efficiency?: number | null
+          overhead_mode?: string | null
+          overhead_value?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          company_id?: string
+          cost_center?: string | null
+          created_at?: string | null
+          hourly_rate_labor?: number
+          hourly_rate_machine?: number | null
+          id?: string
+          name?: string
+          oee_efficiency?: number | null
+          overhead_mode?: string | null
+          overhead_value?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_work_centers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       generated_copies: {
         Row: {
           company_id: string

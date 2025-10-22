@@ -17,3 +17,4 @@ export { default as Logistica } from './Logistica';
 export { default as Relatorios } from './Relatorios';
 export { default as Configuracoes } from './Configuracoes';
 export { default as Precificacao } from './Precificacao';
+export { default as PrecificacaoMoveis } from './PrecificacaoMoveis';

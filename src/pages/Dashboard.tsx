@@ -35,7 +35,8 @@ import {
   Clock,
   CheckCircle,
   AlertTriangle,
-  Calculator
+  Calculator,
+  Sofa
 } from "lucide-react";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserProfile } from "@/hooks/useDashboardData";
@@ -255,6 +256,27 @@ const Dashboard = () => {
         { name: "Simulador", description: "Cálculo de preços", icon: Calculator, connections: ["comercial", "financeiro"] },
         { name: "Cadastros", description: "Espécies, grades e produtos", icon: Database, connections: ["estoque"] },
         { name: "Custos", description: "Perfis e operações", icon: MoneyIcon, connections: ["financeiro", "producao"] },
+        { name: "Listas de Preços", description: "Precificação por canal", icon: FileText, connections: ["comercial"] }
+      ],
+      badge: "Admin"
+    }] : []),
+    // Módulo exclusivo para admins do Barão dos Móveis
+    ...(isAdmin && companyId === "f7e8d9c0-1234-5678-9abc-def012345678" ? [{
+      id: "precificacao-moveis",
+      title: "Precificação - Móveis",
+      description: "BOM, processos e manutenção",
+      icon: Sofa,
+      route: "/precificacao-moveis",
+      kpis: [
+        `Modelos: 0`,
+        `Serviços: 0`,
+        `MC Média: 0%`
+      ],
+      active: true,
+      options: [
+        { name: "Simulador Móveis", description: "Preço por BOM e processos", icon: Calculator, connections: ["comercial", "financeiro"] },
+        { name: "Simulador Manutenção", description: "Serviços de pós-venda", icon: Cog, connections: ["comercial"] },
+        { name: "Cadastros", description: "Materiais, modelos e BOM", icon: Database, connections: ["estoque", "producao"] },
         { name: "Listas de Preços", description: "Precificação por canal", icon: FileText, connections: ["comercial"] }
       ],
       badge: "Admin"
