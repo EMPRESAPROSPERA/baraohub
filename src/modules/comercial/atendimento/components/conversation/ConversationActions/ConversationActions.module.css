@@ -1,0 +1,57 @@
+/**
+ * CSS Module para ConversationActions
+ * Ações de conversa (fechar, mover para CRM)
+ */
+
+/* ===== CONTAINER ===== */
+.container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ===== BUTTONS ===== */
+.viewButton {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.moreButton {
+  height: 1rem;
+  width: 1rem;
+  padding: 0;
+}
+
+.moreButton:hover {
+  background-color: transparent;
+}
+
+/* ===== DROPDOWN MENU ===== */
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.menuItemDanger {
+  color: rgb(220, 38, 38);
+}
+
+/* ===== DIALOG ===== */
+.dialogTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: rgb(17, 24, 39);
+}
+
+.dialogDescription {
+  color: rgb(var(--muted-foreground));
+}
+
+.clientName {
+  font-weight: 600;
+  color: rgb(17, 24, 39);
+}
+

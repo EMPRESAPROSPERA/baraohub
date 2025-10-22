@@ -1,0 +1,657 @@
+/**
+ * CSS Module para SellerSelect
+ * Filtro de vendedores/atendentes
+ */
+
+/* ===== TRIGGER ===== */
+.trigger {
+  height: 2.5rem; /* Altura aumentada para melhor acomodar o conteúdo */
+  font-size: 0.875rem;
+  background: rgba(248, 250, 252, 0.95) !important; /* Fundo cinza claro igual ao dropdown */
+  border-color: rgb(191, 219, 254) !important; /* Borda azul igual ao dropdown */
+  border-radius: 0.5rem !important; /* Bordas arredondadas */
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06) !important; /* Sombra sutil */
+  transition: all 0.2s ease !important;
+  padding: 0.5rem 0.75rem !important; /* Padding ajustado para melhor espaçamento */
+}
+
+.trigger:hover {
+  background: rgba(219, 234, 254, 0.3) !important; /* Fundo azul claro no hover */
+  border-color: rgb(147, 197, 253) !important; /* Borda mais forte no hover */
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important; /* Sombra mais forte no hover */
+}
+
+.trigger:focus {
+  outline: 2px solid rgb(191, 219, 254) !important;
+  outline-offset: 2px !important;
+  border-color: rgb(147, 197, 253) !important;
+}
+
+/* ===== CONTENT ===== */
+.content {
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 0 !important; /* Remove padding do Radix UI que está empurrando para a direita */
+  background: rgba(248, 250, 252, 0.95) !important; /* Fundo cinza mais claro */
+  border: 1px solid rgb(191, 219, 254) !important; /* Borda azul igual ao botão */
+  border-radius: 0.5rem !important;
+}
+
+/* ===== SCROLL BUTTONS ===== */
+/* Botão de scroll para baixo - com sombra superior destacada */
+.content [data-radix-select-scroll-down-button] {
+  background: linear-gradient(to bottom, rgba(248, 250, 252, 0), rgba(248, 250, 252, 0.95), rgba(248, 250, 252, 1)) !important;
+  border-top: 1px solid rgba(191, 219, 254, 0.5) !important;
+  color: rgb(59, 130, 246) !important;
+  padding: 0.75rem !important;
+  box-shadow: 0 -8px 16px -4px rgba(0, 0, 0, 0.15), 0 -4px 8px -2px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Botão de scroll para cima - com sombra inferior destacada */
+.content [data-radix-select-scroll-up-button] {
+  background: linear-gradient(to top, rgba(248, 250, 252, 0), rgba(248, 250, 252, 0.95), rgba(248, 250, 252, 1)) !important;
+  border-bottom: 1px solid rgba(191, 219, 254, 0.5) !important;
+  color: rgb(59, 130, 246) !important;
+  padding: 0.75rem !important;
+  box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.15), 0 4px 8px -2px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* ===== RENDER SELECT VALUE ===== */
+.selectValueContainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.selectValueGrid {
+  display: grid;
+  grid-template-columns: 1fr 50px;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0; /* Permite que o conteúdo seja truncado */
+}
+
+.selectValueGrid > span:first-child {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(31, 41, 55);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.selectValueBadge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  min-width: 40px;
+  text-align: center;
+  justify-self: end; /* Alinha o badge à direita da coluna */
+}
+
+.selectValueBadgeBlue {
+  color: rgb(29, 78, 216);
+  background: rgb(219, 234, 254);
+}
+
+.selectValueBadgeRed {
+  color: rgb(185, 28, 28);
+  background: rgb(254, 226, 226);
+}
+
+.selectValueBadgeAmber {
+  color: rgb(180, 83, 9);
+  background: rgb(254, 243, 199);
+}
+
+.selectValueBadgeGreen {
+  color: rgb(21, 128, 61);
+  background: rgb(220, 252, 231);
+}
+
+/* ===== FILTROS GERAIS ===== */
+.filtrosContainer {
+  padding: 0.5rem;
+  border-bottom: 1px solid rgb(243, 244, 246);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.filtroButton {
+  padding: 0.5rem 0.5rem;
+  border-radius: 0.5rem;
+  border-width: 1px;
+  cursor: pointer;
+  transition: all 150ms;
+  width: 100%;
+  text-align: left;
+}
+
+.filtroButtonBlue {
+  background: linear-gradient(to right, rgb(240, 249, 255), rgb(219, 234, 254));
+  border-color: rgb(191, 219, 254);
+}
+
+.filtroButtonBlue:hover {
+  background: linear-gradient(to right, rgb(219, 234, 254), rgb(191, 219, 254));
+}
+
+.filtroButtonRed {
+  background: linear-gradient(to right, rgb(254, 242, 242), rgb(254, 226, 226));
+  border-color: rgb(252, 165, 165);
+}
+
+.filtroButtonRed:hover {
+  background: linear-gradient(to right, rgb(254, 226, 226), rgb(254, 202, 202));
+}
+
+.filtroGrid {
+  display: grid;
+  grid-template-columns: 1fr 60px;
+  gap: 0.5rem;
+  width: 100%;
+  align-items: center;
+}
+
+.filtroLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.filtroCheck {
+  width: 1rem;
+  height: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.875rem;
+  flex-shrink: 0;
+}
+
+.filtroCheckBlue {
+  color: rgb(37, 99, 235);
+}
+
+.filtroCheckRed {
+  color: rgb(220, 38, 38);
+}
+
+.filtroCheckPlaceholder {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.filtroAvatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.filtroAvatarBlue {
+  background: rgb(219, 234, 254);
+}
+
+.filtroAvatarRed {
+  background: rgb(254, 226, 226);
+}
+
+.filtroIcon {
+  font-size: 0.75rem;
+}
+
+.filtroIconBlue {
+  color: rgb(37, 99, 235);
+}
+
+.filtroIconRed {
+  color: rgb(220, 38, 38);
+}
+
+.filtroName {
+  font-weight: 600;
+  color: rgb(31, 41, 55);
+  font-size: 0.875rem;
+}
+
+.filtroBadgeWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 60px;
+  flex-shrink: 0;
+}
+
+.filtroBadgeLeft {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px 0 0 9999px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.filtroBadgeLeftBlue {
+  color: rgb(29, 78, 216);
+  background: rgb(191, 219, 254);
+  border-right: 1px solid rgb(147, 197, 253);
+}
+
+.filtroBadgeLeftRed {
+  color: rgb(185, 28, 28);
+  background: rgb(254, 202, 202);
+  border-right: 1px solid rgb(252, 165, 165);
+}
+
+.filtroBadgeRight {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0 9999px 9999px 0;
+  min-width: 28px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.filtroBadgeRightBlue {
+  color: rgb(29, 78, 216);
+  background: rgb(219, 234, 254);
+}
+
+.filtroBadgeRightRed {
+  color: rgb(185, 28, 28);
+  background: rgb(254, 226, 226);
+}
+
+/* ===== CATEGORIA (ADMINS/VENDEDORES) ===== */
+.categoriaContainer {
+  padding: 0.25rem 0.5rem 0.25rem 0.5rem; /* Padding simétrico: vertical reduzido, lateral mantido */
+  display: flex;
+  flex-direction: column;
+  gap: 0; /* Sem espaço entre botão pai e accordion */
+}
+
+.categoriaButton {
+  padding: 0.5rem 0.5rem;
+  border-radius: 0.5rem;
+  border-width: 1px;
+  cursor: pointer;
+  transition: all 150ms;
+  width: 100%;
+  border-bottom-width: 1px;
+}
+
+/* Remove o border-radius inferior quando o accordion está aberto */
+.categoriaContainer:has(.accordionContainer) .categoriaButton {
+  border-radius: 0.5rem 0.5rem 0 0;
+  border-bottom-width: 0;
+}
+
+.categoriaButtonAmber {
+  background: linear-gradient(to right, rgb(254, 252, 232), rgb(254, 249, 195));
+  border-color: rgb(252, 211, 77);
+}
+
+.categoriaButtonAmber:hover {
+  background: linear-gradient(to right, rgb(254, 243, 199), rgb(253, 230, 138));
+}
+
+.categoriaButtonBlue {
+  background: linear-gradient(to right, rgb(240, 249, 255), rgb(207, 250, 254));
+  border-color: rgb(191, 219, 254);
+}
+
+.categoriaButtonBlue:hover {
+  background: linear-gradient(to right, rgb(219, 234, 254), rgb(165, 243, 252));
+}
+
+.categoriaGrid {
+  display: grid;
+  grid-template-columns: 1fr 60px;
+  gap: 0.5rem;
+  width: 100%;
+  align-items: center;
+  justify-items: stretch;
+}
+
+.categoriaLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.categoriaChevron {
+  height: 1rem;
+  width: 1rem;
+  flex-shrink: 0;
+}
+
+.categoriaChevronAmber {
+  color: rgb(217, 119, 6);
+}
+
+.categoriaChevronBlue {
+  color: rgb(37, 99, 235);
+}
+
+.categoriaAvatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.categoriaAvatarAmber {
+  background: rgb(254, 243, 199);
+}
+
+.categoriaAvatarBlue {
+  background: rgb(219, 234, 254);
+}
+
+.categoriaIcon {
+  font-size: 0.75rem;
+}
+
+.categoriaIconAmber {
+  color: rgb(180, 83, 9);
+}
+
+.categoriaIconBlue {
+  color: rgb(29, 78, 216);
+}
+
+.categoriaName {
+  font-weight: 600;
+  color: rgb(31, 41, 55);
+  font-size: 0.875rem;
+}
+
+.categoriaBadgeWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 60px;
+  flex-shrink: 0;
+}
+
+.categoriaBadgeLeft {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px 0 0 9999px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.categoriaBadgeLeftAmber {
+  color: rgb(180, 83, 9);
+  background: rgb(252, 211, 77);
+  border-right: 1px solid rgb(251, 191, 36);
+}
+
+.categoriaBadgeLeftBlue {
+  color: rgb(29, 78, 216);
+  background: rgb(191, 219, 254);
+  border-right: 1px solid rgb(147, 197, 253);
+}
+
+.categoriaBadgeRight {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0 9999px 9999px 0;
+  min-width: 28px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.categoriaBadgeRightAmber {
+  color: rgb(180, 83, 9);
+  background: rgb(254, 243, 199);
+}
+
+.categoriaBadgeRightBlue {
+  color: rgb(29, 78, 216);
+  background: rgb(219, 234, 254);
+}
+
+/* ===== ITEMS INDIVIDUAIS (ACCORDION) ===== */
+.accordionContainer {
+  margin-top: 0;
+  margin-left: 0;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  background: rgba(248, 250, 252, 0.8); /* Cinza mais claro */
+  border-radius: 0 0 0.5rem 0.5rem;
+  border-top: 2px solid transparent;
+  border-left: 1px solid transparent;
+  border-right: 1px solid transparent;
+  border-bottom: 1px solid transparent;
+}
+
+/* Fundo e borda específica para Administradores - Especificidade máxima para sobrepor CSS global */
+.categoriaContainer .accordionContainer:has(.itemIndividualAmber) {
+  background: rgba(248, 250, 252, 0.8) !important; /* Cinza mais claro - forçar */
+}
+
+.categoriaContainer .accordionContainer:has(.itemIndividualAmber) {
+  border-top: 2px solid rgb(252, 211, 77) !important; /* Mesmo laranja do botão pai */
+  border-left: 1px solid rgb(252, 211, 77) !important;
+  border-right: 1px solid rgb(252, 211, 77) !important;
+  border-bottom: 1px solid rgb(252, 211, 77) !important;
+}
+
+/* Fundo e borda específica para Vendedores - Especificidade máxima para sobrepor CSS global */
+.categoriaContainer .accordionContainer:has(.itemIndividualBlue) {
+  background: rgba(248, 250, 252, 0.8) !important; /* Cinza mais claro - forçar */
+}
+
+.categoriaContainer .accordionContainer:has(.itemIndividualBlue) {
+  border-top: 2px solid rgb(191, 219, 254) !important; /* Mesmo azul do botão pai */
+  border-left: 1px solid rgb(191, 219, 254) !important;
+  border-right: 1px solid rgb(191, 219, 254) !important;
+  border-bottom: 1px solid rgb(191, 219, 254) !important;
+}
+
+.itemIndividual {
+  border-radius: 0.5rem;
+  padding: 0.375rem 0.5rem 0.375rem 0.5rem !important;
+  border-left-width: 2px;
+  background: transparent !important; /* Deixa o fundo do accordion aparecer */
+}
+
+/* Resetar o layout do SelectItem para remover o flex padrão */
+.itemIndividual {
+  display: block !important;
+}
+
+/* Esconder o check padrão do Radix UI - Todas as variações */
+.itemIndividual span[class*="absolute"],
+.itemIndividual > span:first-child,
+.itemIndividualAmber span[class*="absolute"],
+.itemIndividualAmber > span:first-child,
+.itemIndividualBlue span[class*="absolute"],
+.itemIndividualBlue > span:first-child {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  position: absolute !important;
+  left: -9999px !important;
+}
+
+.itemIndividualAmber {
+  border-left-color: rgb(252, 211, 77);
+}
+
+.itemIndividualAmber:hover {
+  background: rgb(254, 252, 232) !important;
+}
+
+/* Estilo quando selecionado - Amber */
+.itemIndividualAmber[data-state="checked"],
+.itemIndividualAmber[aria-selected="true"] {
+  background: linear-gradient(to right, rgb(254, 243, 199), rgb(254, 249, 195)) !important;
+  border-left-color: rgb(245, 158, 11) !important;
+  border-left-width: 3px !important;
+}
+
+.itemIndividualBlue {
+  border-left-color: rgb(191, 219, 254);
+}
+
+.itemIndividualBlue:hover {
+  background: rgb(240, 249, 255) !important;
+}
+
+/* Estilo quando selecionado - Blue */
+.itemIndividualBlue[data-state="checked"],
+.itemIndividualBlue[aria-selected="true"] {
+  background: linear-gradient(to right, rgb(219, 234, 254), rgb(191, 219, 254)) !important;
+  border-left-color: rgb(59, 130, 246) !important;
+  border-left-width: 3px !important;
+}
+
+.itemIndividualWrapper {
+  display: grid;
+  grid-template-columns: 1rem 1.5rem 1fr 40px;
+  gap: 0.5rem;
+  width: 100%;
+  align-items: center;
+}
+
+.itemIndividualCheck {
+  width: 1rem;
+  height: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.itemIndividualCheckAmber {
+  color: rgb(180, 83, 9);
+}
+
+.itemIndividualCheckBlue {
+  color: rgb(37, 99, 235);
+}
+
+.itemIndividualCheckPlaceholder {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.itemIndividualAvatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.itemIndividualAvatarAmber {
+  background: rgb(254, 243, 199);
+}
+
+.itemIndividualAvatarBlue {
+  background: rgb(219, 234, 254);
+}
+
+.itemIndividualIcon {
+  font-size: 0.875rem;
+}
+
+.itemIndividualIconAmber {
+  color: rgb(217, 119, 6);
+}
+
+.itemIndividualIconBlue {
+  color: rgb(37, 99, 235);
+}
+
+.itemIndividualInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.itemIndividualName {
+  font-weight: 600;
+  color: rgb(31, 41, 55);
+  font-size: 0.875rem;
+}
+
+.itemIndividualNameWrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.itemIndividualSupBadge {
+  font-size: 0.625rem;
+  background: rgb(243, 232, 255);
+  color: rgb(126, 34, 206);
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  font-weight: 500;
+}
+
+.itemIndividualRole {
+  font-size: 0.75rem;
+  text-transform: capitalize;
+}
+
+.itemIndividualRoleAmber {
+  color: rgb(217, 119, 6);
+}
+
+.itemIndividualRoleBlue {
+  color: rgb(37, 99, 235);
+}
+
+.itemIndividualBadge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  min-width: 32px;
+  width: 40px;
+  text-align: center;
+  flex-shrink: 0;
+  justify-self: end;
+}
+
+.itemIndividualBadgeGreen {
+  color: rgb(21, 128, 61);
+  background: rgb(220, 252, 231);
+}
+
+.itemIndividualBadgeGray {
+  color: rgb(255, 255, 255);
+  background: rgb(156, 163, 175);
+}

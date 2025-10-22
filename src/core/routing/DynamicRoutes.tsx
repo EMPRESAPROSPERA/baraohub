@@ -1,0 +1,85 @@
+/**
+ * Sistema de Rotas Dinâmicas
+ * Registra rotas automaticamente com base nos módulos descobertos
+ */
+
+import React, { Suspense } from 'react';
+import { Route } from 'react-router-dom';
+import { useModules } from '@/core/module-loader/hooks/useModules';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { LoadingSpinner } from '@/components/LoadingSpinner';
+import type { RouteConfig, ModuleConfig } from '@/core/module-loader/types';
+
+/**
+ * Hook que retorna rotas dinâmicas com base nos módulos
+ * Usado diretamente dentro de <Routes>
+ */
+export function useDynamicRoutes() {
+  const modules = useModules(); // Reativo - atualiza quando módulos são carregados
+  
+  console.log('[DynamicRoutes] 🎯 Registrando rotas de', modules.length, 'módulos');
+  
+  // useMemo para evitar re-renderizar rotas desnecessariamente
+  return React.useMemo(() => {
+    const routes: React.ReactNode[] = [];
+    
+    modules.forEach((module) => {
+      if (!module.routes || module.routes.length === 0) {
+        return;
+      }
+      
+      console.log(`[DynamicRoutes] 📍 Módulo ${module.name}: ${module.routes.length} rota(s)`);
+      
+      module.routes.forEach((route) => {
+        routes.push(renderRoute(route, module));
+      });
+    });
+    
+    console.log('[DynamicRoutes] ✅ Total de rotas geradas:', routes.length);
+    return routes;
+  }, [modules]); // Re-executa quando módulos mudarem
+}
+
+/**
+ * Componente auxiliar que renderiza rotas dinamicamente
+ * @deprecated Use useDynamicRoutes() diretamente
+ */
+export function DynamicRoutes() {
+  return <>{useDynamicRoutes()}</>;
+}
+
+/**
+ * Renderiza uma rota individual com proteção e lazy loading
+ */
+function renderRoute(route: RouteConfig, module: ModuleConfig): React.ReactNode {
+  const key = `${module.id}-${route.path}`;
+  
+  // Componente já vem lazy do módulo
+  const Component = route.component;
+  
+  // Determina se precisa de autenticação (default é true)
+  const requiresAuth = route.requiresAuth !== false;
+  
+  console.log(`[DynamicRoutes] 📍 Registrando rota: ${route.path} (módulo: ${module.name})`);
+  
+  return (
+    <Route
+      key={key}
+      path={route.path}
+      element={
+        requiresAuth ? (
+          <ProtectedRoute moduleId={module.id}>
+            <Suspense fallback={<LoadingSpinner />}>
+              <Component />
+            </Suspense>
+          </ProtectedRoute>
+        ) : (
+          <Suspense fallback={<LoadingSpinner />}>
+            <Component />
+          </Suspense>
+        )
+      }
+    />
+  );
+}
+

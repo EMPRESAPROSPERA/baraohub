@@ -1,0 +1,95 @@
+/**
+ * Sistema de Auto-Discovery de Módulos
+ * 
+ * Este arquivo permite que módulos sejam descobertos e registrados automaticamente,
+ * sem necessidade de importação manual.
+ */
+
+import { registerModule, initializeModuleSystem, getModule } from '../module-loader';
+
+/**
+ * Registra módulos automaticamente usando Vite's import.meta.glob
+ * 
+ * Busca todos os arquivos module.config.ts dentro de src/modules/
+ * e registra automaticamente no sistema.
+ */
+export async function autoRegisterModules(): Promise<void> {
+  console.log('[Bootstrap] 🔍 Buscando módulos...');
+  
+  try {
+    // Vite's import.meta.glob para descobrir módulos automaticamente
+    const moduleConfigs = import.meta.glob<{ default: any }>(
+      '/src/modules/*/config/module.config.ts',
+      { eager: true }
+    );
+
+    const moduleCount = Object.keys(moduleConfigs).length;
+    console.log(`[Bootstrap] 📦 Encontrados ${moduleCount} módulos`);
+
+    // Registrar cada módulo encontrado
+    for (const [path, module] of Object.entries(moduleConfigs)) {
+      try {
+        const config = module.default;
+        
+        if (!config || !config.id) {
+          console.warn(`[Bootstrap] ⚠️ Módulo em ${path} não tem configuração válida`);
+          continue;
+        }
+
+        if (getModule(config.id)) {
+          console.log(`[Bootstrap] ⚠️ Módulo ${config.id} já registrado. Mantendo configuração existente.`);
+          continue;
+        }
+
+        console.log(`[Bootstrap] ✅ Registrando módulo: ${config.name} (${config.id})`);
+        registerModule(config);
+      } catch (error) {
+        console.error(`[Bootstrap] ❌ Erro ao registrar módulo em ${path}:`, error);
+      }
+    }
+
+    console.log('[Bootstrap] 🎉 Todos os módulos registrados!');
+  } catch (error) {
+    console.error('[Bootstrap] ❌ Erro no auto-discovery:', error);
+  }
+}
+
+/**
+ * Registra módulos manualmente (fallback ou para casos específicos)
+ */
+export function registerModulesManually(configs: any[]): void {
+  console.log(`[Bootstrap] 📝 Registrando ${configs.length} módulos manualmente...`);
+  
+  configs.forEach(config => {
+    try {
+      if (!config || !config.id) {
+        console.warn('[Bootstrap] ⚠️ Configuração de módulo inválida');
+        return;
+      }
+
+      console.log(`[Bootstrap] ✅ Registrando: ${config.name}`);
+      registerModule(config);
+    } catch (error) {
+      console.error(`[Bootstrap] ❌ Erro ao registrar ${config?.id}:`, error);
+    }
+  });
+}
+
+/**
+ * Inicializa o sistema de módulos completo
+ * Deve ser chamado uma vez no início da aplicação
+ */
+export async function initializeModules(): Promise<void> {
+  console.log('[Bootstrap] 🚀 Iniciando sistema de módulos...');
+  
+  // Inicializar sistema
+  initializeModuleSystem();
+  
+  // Auto-descobrir e registrar módulos
+  await autoRegisterModules();
+  
+  console.log('[Bootstrap] ✅ Sistema de módulos pronto!');
+}
+
+
+

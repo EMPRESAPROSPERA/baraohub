@@ -1,0 +1,38 @@
+/**
+ * Hook para Verificação de Acesso a Rotas/Módulos
+ * Uso interno em componentes de página
+ */
+
+import { useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useUserPermissions } from '@/core/users/hooks/useUserPermissions';
+import { ModuleAccessService } from '@/core/users/services/moduleAccessService';
+
+export function useRouteAccess(moduleId: string) {
+  const { data: permissions, isLoading } = useUserPermissions();
+  const navigate = useNavigate();
+
+  const canAccess = useMemo(() => {
+    if (isLoading || !permissions) return false;
+    return ModuleAccessService.canAccessSync(moduleId, permissions);
+  }, [moduleId, permissions, isLoading]);
+
+  const redirectIfNoAccess = useCallback(() => {
+    if (!isLoading && !canAccess) {
+      navigate('/sem-permissao', {
+        replace: true,
+        state: { 
+          moduleId, 
+          from: window.location.pathname 
+        }
+      });
+    }
+  }, [canAccess, isLoading, moduleId, navigate]);
+
+  return { 
+    canAccess, 
+    isLoading, 
+    redirectIfNoAccess 
+  };
+}
+

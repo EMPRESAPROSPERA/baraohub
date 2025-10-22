@@ -1,0 +1,55 @@
+/**
+ * Inicialização Antecipada de Módulos
+ * 
+ * Registra módulos de forma síncrona ANTES do React renderizar.
+ * Isso garante que os módulos estarão disponíveis no primeiro render.
+ */
+
+import { registerModule, initializeModuleSystem } from '../module-loader';
+
+/**
+ * Inicializa e registra módulos de forma síncrona
+ * Deve ser chamado ANTES do React renderizar (no nível do módulo)
+ */
+export function earlyInitializeModules(): void {
+  console.log('[EarlyInit] 🚀 Inicializando módulos de forma síncrona...');
+  
+  // Inicializar sistema
+  initializeModuleSystem();
+  
+  try {
+    // Vite's import.meta.glob com eager: true para carregar síncronamente
+    const moduleConfigs = import.meta.glob<{ default: any }>(
+      '/src/modules/*/config/module.config.ts',
+      { eager: true } // IMPORTANTE: eager = síncrono
+    );
+
+    const moduleCount = Object.keys(moduleConfigs).length;
+    console.log(`[EarlyInit] 📦 Encontrados ${moduleCount} módulos`);
+
+    // Registrar cada módulo
+    for (const [path, module] of Object.entries(moduleConfigs)) {
+      try {
+        const config = module.default;
+        
+        if (!config || !config.id) {
+          console.warn(`[EarlyInit] ⚠️ Módulo em ${path} não tem configuração válida`);
+          continue;
+        }
+
+        console.log(`[EarlyInit] ✅ Registrando módulo: ${config.name} (${config.id})`);
+        registerModule(config);
+      } catch (error) {
+        console.error(`[EarlyInit] ❌ Erro ao registrar módulo em ${path}:`, error);
+      }
+    }
+
+    console.log('[EarlyInit] 🎉 Todos os módulos registrados!');
+  } catch (error) {
+    console.error('[EarlyInit] ❌ Erro no registro de módulos:', error);
+  }
+}
+
+// Executar imediatamente ao importar este módulo
+earlyInitializeModules();
+

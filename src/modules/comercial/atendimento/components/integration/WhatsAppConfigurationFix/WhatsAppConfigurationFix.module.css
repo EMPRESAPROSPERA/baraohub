@@ -1,0 +1,189 @@
+/**
+ * CSS Module para WhatsAppConfigurationFix
+ * Componente de configuração e correção de webhook
+ */
+
+/* ===== CARD ===== */
+.card {
+  width: 100%;
+}
+
+/* ===== HEADER ===== */
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.titleIcon {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+/* ===== CONTENT ===== */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* ===== INSTANCE SELECT ===== */
+.selectGroup {
+  margin-bottom: 1rem;
+}
+
+.selectLabel {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.select {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid rgb(var(--border));
+  border-radius: 0.375rem;
+}
+
+/* ===== DETAILS SECTION ===== */
+.detailsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .detailsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.fieldLabel {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+/* ===== STATUS BOX ===== */
+.statusBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem;
+  border: 1px solid rgb(var(--border));
+  border-radius: 0.5rem;
+}
+
+.statusBoxInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.statusBoxTitle {
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.statusBoxValue {
+  font-size: 0.875rem;
+  color: rgb(75, 85, 99);
+  word-break: break-all;
+}
+
+.statusBadge {
+  flex-shrink: 0;
+}
+
+/* ===== WEBHOOK URL BOX ===== */
+.webhookBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background-color: rgb(239, 246, 255);
+  border-radius: 0.5rem;
+}
+
+.webhookBoxTitle {
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.webhookInputGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.webhookInput {
+  font-family: monospace;
+  font-size: 0.75rem;
+  flex: 1;
+}
+
+/* ===== INSTRUCTIONS BOX ===== */
+.instructionsBox {
+  padding: 1rem;
+  border: 1px solid rgb(var(--border));
+  border-radius: 0.5rem;
+  background-color: rgb(254, 252, 232);
+}
+
+.instructionsTitle {
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.instructionsTitleIcon {
+  height: 1rem;
+  width: 1rem;
+}
+
+.instructionsContent {
+  font-size: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.instructionsList {
+  list-style: decimal;
+  list-style-position: inside;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-left: 0.5rem;
+}
+
+.instructionsCode {
+  background: rgb(var(--background));
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+}
+
+/* ===== FIX BUTTON ===== */
+.fixButton {
+  width: 100%;
+}
+
+/* ===== COPY BUTTON ===== */
+.copyButton {
+  flex-shrink: 0;
+}
+

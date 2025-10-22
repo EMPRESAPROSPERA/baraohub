@@ -1,0 +1,91 @@
+# Database - Módulo {Nome do Módulo}
+
+## Visão Geral
+
+[Descreva brevemente o que este módulo armazena no banco de dados]
+
+## Tabelas Criadas
+
+- `{tabela1}` - [Descrição breve]
+- `{tabela2}` - [Descrição breve]
+
+## Tabelas Usadas (de outros módulos)
+
+- `profiles` (Core) - Para user_id, created_by, assigned_to
+- `{outra_tabela}` ({Módulo}) - [Por que usa]
+
+## Dependências
+
+Este módulo requer que os seguintes módulos estejam instalados primeiro:
+
+1. ✅ **Core** - Autenticação e usuários
+2. ✅ **{Outro Módulo}** - [Se aplicável]
+
+## Instalação
+
+Execute os scripts na seguinte ordem:
+
+1. `schema.sql` - Criar tabelas e índices
+2. `triggers.sql` - Criar functions e triggers (se existir)
+3. `rls-policies.sql` - Aplicar Row Level Security
+4. `seed.sql` - Inserir dados iniciais (opcional)
+
+## Validação
+
+Após instalação, execute para validar:
+
+```sql
+-- Verificar que tabelas existem
+SELECT tablename FROM pg_tables 
+WHERE schemaname = 'public' 
+AND tablename IN ('{tabela1}', '{tabela2}');
+
+-- Verificar RLS está habilitado
+SELECT tablename, rowsecurity 
+FROM pg_tables 
+WHERE tablename IN ('{tabela1}', '{tabela2}');
+
+-- Verificar triggers
+SELECT trigger_name, event_object_table
+FROM information_schema.triggers
+WHERE event_object_table IN ('{tabela1}', '{tabela2}');
+```
+
+## Referências no Código
+
+### Hooks que Usam Este BD
+- `src/modules/{modulo}/hooks/use{Nome}.ts`
+
+### Services que Usam Este BD
+- `src/modules/{modulo}/services/{nome}Service.ts`
+
+### Types Relacionados
+- `src/modules/{modulo}/types/{nome}.ts`
+
+## Migração de Dados
+
+[Se aplicável, documentar como migrar dados de sistemas legados]
+
+## Performance
+
+### Índices Criados
+- `idx_{tabela}_{campo}` - Para queries por {campo}
+
+### Recomendações
+- [Adicionar recomendações de performance]
+
+## Segurança
+
+### RLS Policies
+- Usuários veem apenas próprios dados
+- Admins têm acesso total
+- [Outras policies aplicadas]
+
+### Audit Logging
+[Se o módulo faz audit logging, documentar aqui]
+
+---
+
+**Versão**: 1.0  
+**Última Atualização**: [Data]
+

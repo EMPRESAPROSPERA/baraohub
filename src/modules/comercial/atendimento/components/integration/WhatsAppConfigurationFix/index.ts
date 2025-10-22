@@ -1,0 +1,2 @@
+export { WhatsAppConfigurationFix } from './WhatsAppConfigurationFix';
+

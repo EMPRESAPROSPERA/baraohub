@@ -1,0 +1,49 @@
+-- ==========================================
+-- MÓDULO: {NOME DO MÓDULO}
+-- Descrição: {Descrição breve do módulo}
+-- Dependências: Core (profiles)
+-- ==========================================
+
+-- ==========================================
+-- 1. CRIAR TABELAS
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS minha_tabela (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  
+  -- Campos do negócio
+  name TEXT NOT NULL,
+  description TEXT,
+  status TEXT DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  
+  -- Metadados
+  metadata JSONB DEFAULT '{}'::jsonb,
+  tags TEXT[] DEFAULT '{}',
+  
+  -- Timestamps
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ==========================================
+-- 2. CRIAR ÍNDICES
+-- ==========================================
+
+CREATE INDEX IF NOT EXISTS idx_minha_tabela_user_id ON minha_tabela(user_id);
+CREATE INDEX IF NOT EXISTS idx_minha_tabela_status ON minha_tabela(status);
+CREATE INDEX IF NOT EXISTS idx_minha_tabela_created_at ON minha_tabela(created_at);
+
+-- ==========================================
+-- 3. COMENTÁRIOS
+-- ==========================================
+
+COMMENT ON TABLE minha_tabela IS 'Descrição completa do propósito desta tabela';
+COMMENT ON COLUMN minha_tabela.user_id IS 'Usuário proprietário do registro';
+COMMENT ON COLUMN minha_tabela.status IS 'Status do registro (active, inactive)';
+COMMENT ON COLUMN minha_tabela.metadata IS 'Dados adicionais em formato JSON';
+
+-- ==========================================
+-- FIM DO SCHEMA
+-- ==========================================
+

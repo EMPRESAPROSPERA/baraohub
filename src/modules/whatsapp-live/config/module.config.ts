@@ -1,0 +1,28 @@
+/**
+ * Configuração do Módulo WhatsApp Live
+ * 
+ * Módulo responsável pelo sistema de chat ao vivo do WhatsApp
+ */
+
+import { ModuleConfig } from '@/core/module-loader';
+import { whatsappLiveSettingsConfig } from './settings.config';
+
+export const whatsappLiveModuleConfig: ModuleConfig = {
+  id: 'whatsapp-live',
+  name: 'WhatsApp Live',
+  version: '2.0.0',
+  description: 'Sistema de chat ao vivo com WhatsApp via Evolution API',
+  
+  menu: [], // Menus definidos em outros lugares por enquanto
+  
+  // Settings que aparecem no DynamicSettingsPage
+  settings: whatsappLiveSettingsConfig,
+  
+  enabled: true,
+  order: 5,
+};
+
+export default whatsappLiveModuleConfig;
+
+
+

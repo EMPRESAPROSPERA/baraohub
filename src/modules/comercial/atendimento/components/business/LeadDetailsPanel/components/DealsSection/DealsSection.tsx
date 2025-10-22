@@ -1,0 +1,227 @@
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
+import { Card, CardContent } from '@/components/ui/card';
+import { DollarSign, Search } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import styles from './DealsSection.module.css';
+
+export interface DealsSectionProps {
+  conversationId: string;
+  negocioId: string | null;
+  onCreate: () => void;
+}
+
+export const DealsSection: React.FC<DealsSectionProps> = ({ 
+  conversationId, 
+  negocioId, 
+  onCreate 
+}) => {
+  const [linkedDeals, setLinkedDeals] = useState<any[]>([]);
+  const [searchMode, setSearchMode] = useState(false);
+  const [term, setTerm] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [results, setResults] = useState<any[]>([]);
+  const [usedDealIds, setUsedDealIds] = useState<string[]>([]);
+
+  // Carregar negócios vinculados
+  useEffect(() => {
+    async function loadLinked() {
+      try {
+        if (!negocioId) {
+          setLinkedDeals([]);
+          return;
+        }
+        const { data, error } = await supabase
+          .from('negocios')
+          .select('id, title, stage, created_at')
+          .eq('id', negocioId)
+          .limit(1);
+          
+        if (error) return;
+        setLinkedDeals(data || []);
+      } catch (err) {
+        console.error('Erro ao carregar negócios:', err);
+      }
+    }
+    loadLinked();
+  }, [negocioId]);
+
+  const toggleSearchMode = async () => {
+    const next = !searchMode;
+    setSearchMode(next);
+    
+    if (next) {
+      // Buscar IDs de deals já usados
+      const { data } = await supabase
+        .from('chat_conversations')
+        .select('negocio_id')
+        .not('negocio_id', 'is', null);
+        
+      setUsedDealIds((data || []).map((r: any) => r.crm_deal_id).filter(Boolean));
+    }
+  };
+
+  const handleSearch = async () => {
+    setSearching(true);
+    
+    try {
+      let query = supabase
+        .from('negocios')
+        .select('id, title, stage, created_at')
+        .order('created_at', { ascending: false })
+        .limit(25);
+        
+      if (term && term.trim()) {
+        query = query.ilike('title', `%${term.trim()}%`);
+      }
+      
+      const { data, error } = await query;
+      
+      if (!error) {
+        const filtered = (data || []).filter((n: any) => !usedDealIds.includes(n.id));
+        setResults(filtered);
+      }
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleLinkDeal = async (dealId: string) => {
+    const { error } = await supabase
+      .from('chat_conversations')
+      .update({ negocio_id: dealId, updated_at: new Date().toISOString() })
+      .eq('id', conversationId);
+      
+    if (!error) {
+      const linkedDeal = results.find((d) => d.id === dealId);
+      if (linkedDeal) {
+        setLinkedDeals((prev) => [...prev, linkedDeal]);
+      }
+      setSearchMode(false);
+      toast.success('Negócio vinculado com sucesso!');
+    } else {
+      toast.error('Não foi possível vincular o negócio.');
+    }
+  };
+
+  return (
+    <div className={styles.container}>
+      {/* Header com ações */}
+      <div className={styles.header}>
+        <div className={styles.title}>
+          <div className={styles.titleIcon}>
+            <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
+          </div>
+          Negócios
+        </div>
+        
+        {searchMode ? (
+          <div className={styles.searchContainer}>
+            <Input
+              placeholder="Buscar para vincular (título)"
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(); }}
+              className={styles.searchInput}
+            />
+            <Button 
+              size="sm" 
+              onClick={handleSearch} 
+              disabled={searching} 
+              className={styles.searchButton}
+              variant="secondary"
+            >
+              <Search className="h-4 w-4" />
+            </Button>
+            <Button size="sm" variant="ghost" className={styles.cancelButton} onClick={toggleSearchMode}>
+              Cancelar
+            </Button>
+          </div>
+        ) : (
+          <div className={styles.actionButtons}>
+            <Button size="sm" variant="outline" className={styles.createButton} onClick={onCreate}>
+              Criar
+            </Button>
+            <Button size="sm" className={styles.linkButton} onClick={toggleSearchMode}>
+              Vincular
+            </Button>
+          </div>
+        )}
+      </div>
+      
+      <Separator />
+      
+      {/* Lista de negócios */}
+      <div className={styles.content}>
+        {linkedDeals.length === 0 ? (
+          <div className={styles.emptyState}>
+            Nenhum negócio vinculado.
+          </div>
+        ) : (
+          <Accordion type="single" collapsible className="w-full">
+            {linkedDeals.map((deal) => (
+              <AccordionItem key={deal.id} value={deal.id}>
+                <AccordionTrigger className="text-sm font-medium px-3 py-2 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800">
+                  <div className="flex items-center gap-2">
+                    <span>{deal.title || deal.id}</span>
+                    <span className="text-xs text-gray-500">{deal.stage || '-'}</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <Card className="border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30 rounded-md">
+                    <CardContent className="pt-4 pb-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                        <div><span className="font-medium">Título:</span> {deal.title || '-'}</div>
+                        <div><span className="font-medium">Etapa:</span> {deal.stage || '-'}</div>
+                        <div className="md:col-span-2">
+                          <span className="font-medium">Criado em:</span>{' '}
+                          {deal.conv_created_at ? new Date(deal.conv_created_at).toLocaleDateString('pt-BR') : '-'}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        )}
+
+        {/* Resultados da busca */}
+        {searchMode && (
+          <div className={styles.searchResults}>
+            {results.length === 0 ? (
+              <div className={styles.emptyState}>
+                {term ? 'Nenhum negócio encontrado.' : 'Digite para buscar negócios disponíveis.'}
+              </div>
+            ) : (
+              results.map((d) => (
+                <div key={d.id} className={styles.searchResult}>
+                  <div className={styles.searchResultInfo}>
+                    <div className={styles.searchResultTitle}>{d.title || d.id}</div>
+                    <div className={styles.searchResultDetails}>
+                      Etapa: {d.stage || '-'} • Criado em{' '}
+                      {d.conv_created_at ? new Date(d.conv_created_at).toLocaleDateString('pt-BR') : '-'}
+                    </div>
+                  </div>
+                  <Button 
+                    size="sm" 
+                    variant="secondary" 
+                    className={styles.searchResultButton}
+                    onClick={() => handleLinkDeal(d.id)}
+                  >
+                    Vincular
+                  </Button>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+

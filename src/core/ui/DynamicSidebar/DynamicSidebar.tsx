@@ -1,0 +1,202 @@
+/**
+ * Dynamic Sidebar - 100% Genérico e Portável
+ * 
+ * Sidebar completamente dinâmico que carrega itens de menu automaticamente
+ * dos módulos registrados. Zero hardcoding, 100% reutilizável.
+ */
+
+import React, { useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  useSidebar,
+} from '@/components/ui/sidebar';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ChevronRight, Loader2 } from 'lucide-react';
+import { useModuleMenu } from '@/core/module-loader';
+import { initializeApp } from '@/core/bootstrap';
+
+export interface DynamicSidebarProps {
+  /** Label do grupo de menu */
+  groupLabel?: string;
+  /** Auto-inicializar módulos */
+  autoInit?: boolean;
+  /** Mostrar loading state */
+  showLoading?: boolean;
+  /** Classe CSS adicional */
+  className?: string;
+}
+
+/**
+ * Sidebar 100% Dinâmico
+ * 
+ * Carrega automaticamente os itens de menu de todos os módulos registrados.
+ * Não precisa de configuração manual.
+ * 
+ * @example
+ * ```tsx
+ * // Uso básico
+ * <DynamicSidebar />
+ * 
+ * // Com customização
+ * <DynamicSidebar 
+ *   groupLabel="Meu Menu"
+ *   autoInit={true}
+ * />
+ * ```
+ */
+export function DynamicSidebar({
+  groupLabel = 'Menu Principal',
+  autoInit = true,
+  showLoading = true,
+  className
+}: DynamicSidebarProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { menuItems, isLoading } = useModuleMenu();
+  const { setOpenMobile } = useSidebar();
+
+  // Auto-inicializar se solicitado
+  useEffect(() => {
+    if (autoInit) {
+      initializeApp();
+    }
+  }, [autoInit]);
+
+  // Função para verificar se rota está ativa
+  const isActive = (path: string) => location.pathname === path;
+  
+  // Função para navegar e fechar sidebar em mobile
+  const handleNavigation = (path: string) => {
+    navigate(path);
+    setOpenMobile(false);
+  };
+
+  // Loading state
+  if (isLoading && showLoading) {
+    return (
+      <Sidebar className={className}>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Carregando...</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <div className="flex items-center justify-center p-4">
+                <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
+              </div>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+    );
+  }
+
+  // Sem items
+  if (!menuItems || menuItems.length === 0) {
+    return (
+      <Sidebar className={className}>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>{groupLabel}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <div className="p-4 text-sm text-muted-foreground">
+                Nenhum módulo registrado
+              </div>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+    );
+  }
+
+  return (
+    <Sidebar className={className}>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>{groupLabel}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {menuItems.map((item) => {
+                const Icon = item.icon;
+                const hasChildren = item.children && item.children.length > 0;
+
+                return (
+                  <SidebarMenuItem key={item.id}>
+                    {hasChildren ? (
+                      // Item com submenu
+                      <Collapsible>
+                        <CollapsibleTrigger asChild>
+                          <SidebarMenuButton className="w-full">
+                            {Icon && <Icon className="h-4 w-4" />}
+                            <span>{item.label}</span>
+                            {item.badge && (
+                              <span className="ml-auto mr-2 px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
+                                {item.badge}
+                              </span>
+                            )}
+                            <ChevronRight className="ml-auto h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90" />
+                          </SidebarMenuButton>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <SidebarMenuSub>
+                            {item.children!.map((child) => {
+                              const ChildIcon = child.icon;
+                              return (
+                                <SidebarMenuSubItem key={child.id}>
+                                  <SidebarMenuSubButton 
+                                    isActive={child.path ? isActive(child.path) : false}
+                                    onClick={() => child.path && handleNavigation(child.path)}
+                                  >
+                                    {ChildIcon && <ChildIcon className="h-4 w-4 mr-2" />}
+                                    {child.label}
+                                    {child.badge && (
+                                      <span className="ml-auto px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
+                                        {child.badge}
+                                      </span>
+                                    )}
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              );
+                            })}
+                          </SidebarMenuSub>
+                        </CollapsibleContent>
+                      </Collapsible>
+                    ) : (
+                      // Item simples
+                      <SidebarMenuButton 
+                        isActive={item.path ? isActive(item.path) : false}
+                        onClick={() => item.path && handleNavigation(item.path)}
+                      >
+                        {Icon && <Icon className="h-4 w-4" />}
+                        <span>{item.label}</span>
+                        {item.badge && (
+                          <span className="ml-auto px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
+                            {item.badge}
+                          </span>
+                        )}
+                      </SidebarMenuButton>
+                    )}
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  );
+}
+
+export default DynamicSidebar;
+
+
+

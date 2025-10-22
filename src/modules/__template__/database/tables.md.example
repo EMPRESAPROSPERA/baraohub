@@ -1,0 +1,81 @@
+# Tabelas - Módulo {Nome}
+
+## `minha_tabela`
+
+**Descrição**: Armazena dados de [descrever o propósito].
+
+### Campos
+
+| Campo | Tipo | Nullable | Default | Descrição |
+|-------|------|----------|---------|-----------|
+| id | UUID | NOT NULL | gen_random_uuid() | Identificador único do registro |
+| user_id | UUID | NOT NULL | - | Usuário proprietário (FK para auth.users) |
+| name | TEXT | NOT NULL | - | Nome ou título do registro |
+| description | TEXT | NULL | - | Descrição detalhada |
+| status | TEXT | NULL | 'active' | Status do registro (active, inactive) |
+| metadata | JSONB | NULL | '{}' | Dados adicionais em formato JSON |
+| tags | TEXT[] | NULL | '{}' | Tags para categorização |
+| created_at | TIMESTAMPTZ | NOT NULL | NOW() | Data e hora de criação |
+| updated_at | TIMESTAMPTZ | NOT NULL | NOW() | Data e hora da última atualização |
+
+### Chaves Primárias
+- `id` - UUID único
+
+### Chaves Estrangeiras
+
+| Campo | Referencia | On Delete | Descrição |
+|-------|------------|-----------|-----------|
+| user_id | auth.users(id) | CASCADE | Usuário proprietário - deleta registros se usuário for deletado |
+
+### Índices
+
+| Nome | Campos | Tipo | Propósito |
+|------|--------|------|-----------|
+| idx_minha_tabela_user_id | user_id | B-tree | Performance em queries por usuário |
+| idx_minha_tabela_status | status | B-tree | Filtros por status |
+| idx_minha_tabela_created_at | created_at | B-tree | Ordenação por data |
+
+### Constraints
+
+- `status CHECK` - Valores permitidos: 'active', 'inactive'
+
+### Triggers
+
+- `update_minha_tabela_updated_at` - Atualiza `updated_at` automaticamente
+
+### RLS Policies
+
+- `"Users view own records"` - Usuários veem apenas próprios registros
+- `"Admins view all"` - Administradores veem todos os registros
+
+### Uso no Código
+
+**Hooks:**
+- `src/modules/{modulo}/hooks/useMinhaTabela.ts` - CRUD operations
+
+**Services:**
+- `src/modules/{modulo}/services/minhaTabelaService.ts` - Business logic
+
+**Types:**
+- `src/modules/{modulo}/types/minhaTabela.ts` - TypeScript types
+
+### Exemplos de Queries
+
+```sql
+-- Buscar registros do usuário atual
+SELECT * FROM minha_tabela
+WHERE user_id = auth.uid()
+ORDER BY created_at DESC;
+
+-- Buscar por status
+SELECT * FROM minha_tabela
+WHERE user_id = auth.uid()
+AND status = 'active';
+```
+
+---
+
+## Adicionar Mais Tabelas
+
+Documente cada tabela usando o mesmo formato acima.
+

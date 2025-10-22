@@ -1,0 +1,83 @@
+# Core Database
+
+## Visão Geral
+
+Este diretório contém a documentação e scripts SQL para as tabelas fundamentais do sistema que são gerenciadas pelo CORE. Estas tabelas devem ser criadas primeiro antes de qualquer módulo.
+
+## Tabelas do Core
+
+### 1. Autenticação (Supabase Auth)
+
+- `auth.users` - Tabela gerenciada pelo Supabase Auth
+- `profiles` - Perfis de usuários e permissões
+
+### 2. Configurações
+
+- `settings` - Configurações por usuário
+
+## Ordem de Instalação
+
+1. **Setup do Supabase** - Criar projeto no Supabase
+2. **Auth Setup** - Configurar autenticação (automático no Supabase)
+3. **Core Schema** - Executar `core-schema.sql`
+4. **Auth Functions** - Executar `auth-setup.sql`
+5. **Permissions** - Executar `permissions-setup.sql`
+6. **Validar** - Verificar que tudo foi criado
+
+## Arquivos
+
+- `README.md` - Este arquivo
+- `core-schema.sql` - Tabelas fundamentais (profiles, settings)
+- `auth-setup.sql` - Functions de autenticação segura
+- `permissions-setup.sql` - RLS policies e permissões
+- `GUIDELINES.md` - Diretrizes para módulos
+
+## Dependências
+
+**O Core NÃO depende de nenhum módulo** - ele fornece as tabelas base que outros módulos usam.
+
+## Módulos que Dependem do Core
+
+Praticamente todos os módulos dependem do Core para:
+
+- Autenticação de usuários (`auth.users`)
+- Perfis e permissões (`profiles`)
+- Configurações (`settings`)
+
+## Princípios de Design
+
+### 1. Minimalismo
+
+O Core deve conter **apenas** as tabelas absolutamente essenciais:
+
+- Autenticação e usuários
+- Configurações básicas
+- Nada mais
+
+### 2. Extensibilidade
+
+Módulos podem:
+
+- ✅ Fazer FK para `profiles` (user_id, created_by, assigned_to, etc)
+- ✅ Fazer FK para `auth.users`
+- ❌ NUNCA modificar tabelas do core
+- ❌ NUNCA adicionar campos em profiles (usar tabelas próprias)
+
+### 3. Segurança
+
+- Todas as tabelas do core usam RLS
+- Functions seguras para operações críticas
+- Audit logging de ações administrativas
+
+## Como Usar em Novos Projetos
+
+1. Copiar `src/core/database/` para o novo projeto
+2. Executar scripts na ordem especificada
+3. Validar que tudo foi criado
+4. Instalar módulos adicionais conforme necessário
+
+## Referências
+
+- [Supabase Auth Documentation](https://supabase.com/docs/guides/auth)
+- [Row Level Security](https://supabase.com/docs/guides/auth/row-level-security)
+- [Database Functions](https://supabase.com/docs/guides/database/functions)

@@ -1,13 +1,18 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { QueryCacheProvider } from "./contexts/QueryCacheContext";
+
+// 🎯 SISTEMA CORE - Integração Modular
+import { initializeApp } from "@/core/bootstrap";
+import { ModularLayout } from "@/core/ui";
+import { AuthProvider } from "@/core/auth";
 
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
@@ -26,23 +31,30 @@ const ROUTES = {
 } as const;
 
 // Lazy load pages for better performance
-const Index = lazy(() => import("./pages/Index"));
-const Auth = lazy(() => import("./pages/Auth"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Marketing = lazy(() => import("./pages/Marketing"));
-const Comercial = lazy(() => import("./pages/ComercialNew"));
-const ConfiguracoesComercial = lazy(() => import("./pages/ConfiguracoesComercial"));
-const Financeiro = lazy(() => import("./pages/Financeiro"));
-const Estoque = lazy(() => import("./pages/Estoque"));
-const Producao = lazy(() => import("./pages/Producao"));
-const Fornecedores = lazy(() => import("./pages/Fornecedores"));
-const RH = lazy(() => import("./pages/RH"));
-const Logistica = lazy(() => import("./pages/Logistica"));
-const Relatorios = lazy(() => import("./pages/Relatorios"));
-const GestaoInterna = lazy(() => import("./pages/GestaoInterna"));
-const Configuracoes = lazy(() => import("./pages/Configuracoes"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const Index = lazy(() => import("./pages/Index.tsx"));
+const Auth = lazy(() => import("./pages/Auth.tsx"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
+const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
+const Marketing = lazy(() => import("./pages/Marketing.tsx"));
+const Comercial = lazy(() => import("./pages/ComercialNew.tsx"));
+const ConfiguracoesComercial = lazy(() => import("./pages/ConfiguracoesComercial.tsx"));
+const Financeiro = lazy(() => import("./pages/Financeiro.tsx"));
+const Estoque = lazy(() => import("./pages/Estoque.tsx"));
+const Producao = lazy(() => import("./pages/Producao.tsx"));
+const Fornecedores = lazy(() => import("./pages/Fornecedores.tsx"));
+const RH = lazy(() => import("./pages/RH.tsx"));
+const Logistica = lazy(() => import("./pages/Logistica.tsx"));
+const Relatorios = lazy(() => import("./pages/Relatorios.tsx"));
+const GestaoInterna = lazy(() => import("./pages/GestaoInterna.tsx"));
+const Configuracoes = lazy(() => import("./pages/Configuracoes.tsx"));
+const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+
+// 🎯 Módulos do Core - Comercial
+const CRMPage = lazy(() => import("./modules/comercial/crm/pages/CRMPage"));
+const AtendimentoLive = lazy(() => import("./modules/comercial/atendimento/pages/AtendimentoLive"));
+const VendasPage = lazy(() => import("./modules/comercial/vendas/pages/Vendas"));
+const DisparoPage = lazy(() => import("./modules/comercial/disparo/pages/Disparo"));
+const IndicadoresPage = lazy(() => import("./modules/comercial/indicadores/pages/Indicadores"));
 
 // Loading component
 const PageLoader = () => (
@@ -71,51 +83,185 @@ const queryClient = new QueryClient({
   },
 });
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <QueryCacheProvider>
-      <ThemeProvider
-        attribute="class"
-        defaultTheme="system"
-        enableSystem
-        disableTransitionOnChange
-      >
-        <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter
-          future={{
-            v7_startTransition: true,
-            v7_relativeSplatPath: true,
-          }}
-        >
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path={ROUTES.HOME} element={<Index />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/login" element={<Auth />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path={ROUTES.DASHBOARD} element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-              <Route path={ROUTES.MARKETING} element={<ProtectedRoute><Marketing /></ProtectedRoute>} />
-              <Route path={ROUTES.COMERCIAL} element={<ProtectedRoute><Comercial /></ProtectedRoute>} />
-              <Route path="/comercial/configuracoes" element={<ProtectedRoute><ConfiguracoesComercial /></ProtectedRoute>} />
-              <Route path={ROUTES.FINANCEIRO} element={<ProtectedRoute><Financeiro /></ProtectedRoute>} />
-              <Route path={ROUTES.ESTOQUE} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-              <Route path={ROUTES.PRODUCAO} element={<ProtectedRoute><Producao /></ProtectedRoute>} />
-              <Route path={ROUTES.FORNECEDORES} element={<ProtectedRoute><Fornecedores /></ProtectedRoute>} />
-              <Route path={ROUTES.RH} element={<ProtectedRoute><RH /></ProtectedRoute>} />
-              <Route path={ROUTES.LOGISTICA} element={<ProtectedRoute><Logistica /></ProtectedRoute>} />
-              <Route path={ROUTES.RELATORIOS} element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />
-              <Route path="/gestao-interna" element={<ProtectedRoute><GestaoInterna /></ProtectedRoute>} />
-              <Route path={ROUTES.CONFIGURACOES} element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </BrowserRouter>
-        </TooltipProvider>
-      </ThemeProvider>
+const App = () => {
+  // 🚀 Inicializar Sistema Core
+  useEffect(() => {
+    initializeApp({
+      debug: import.meta.env.DEV, // Debug apenas em desenvolvimento
+      autoDiscovery: true, // Auto-descoberta de módulos
+      onInitialized: () => {
+        console.log('✅ Barão Hub inicializado com Sistema Core');
+      }
+    });
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <QueryCacheProvider>
+        <AuthProvider>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <TooltipProvider>
+              <Toaster />
+              <Sonner />
+            <BrowserRouter
+              future={{
+                v7_startTransition: true,
+                v7_relativeSplatPath: true,
+              }}
+            >
+                <Suspense fallback={<PageLoader />}>
+                  <Routes>
+                    {/* Rotas públicas (sem layout) */}
+                    <Route path={ROUTES.HOME} element={<Index />} />
+                    <Route path="/auth" element={<Auth />} />
+                    <Route path="/login" element={<Auth />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
+                    
+                    {/* Rotas protegidas (com ModularLayout do Core) */}
+                    <Route path={ROUTES.DASHBOARD} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Dashboard />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={ROUTES.MARKETING} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Marketing />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={ROUTES.COMERCIAL} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/configuracoes" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <ConfiguracoesComercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={ROUTES.FINANCEIRO} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Financeiro />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={ROUTES.ESTOQUE} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Estoque />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={ROUTES.PRODUCAO} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Producao />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={ROUTES.FORNECEDORES} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Fornecedores />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={ROUTES.RH} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <RH />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={ROUTES.LOGISTICA} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Logistica />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={ROUTES.RELATORIOS} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Relatorios />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/gestao-interna" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <GestaoInterna />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={ROUTES.CONFIGURACOES} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Configuracoes />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    
+                    {/* 🎯 Módulos Core - Comercial */}
+                    <Route path="/comercial/crm" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <CRMPage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/atendimento-live" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <AtendimentoLive />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/vendas" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <VendasPage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/disparo" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <DisparoPage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/indicadores" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <IndicadoresPage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </Suspense>
+              </BrowserRouter>
+          </TooltipProvider>
+        </ThemeProvider>
+      </AuthProvider>
     </QueryCacheProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;
