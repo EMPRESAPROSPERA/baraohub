@@ -33,25 +33,25 @@ const ROUTES = {
 } as const;
 
 // Lazy load pages for better performance
-const Index = lazy(() => import("./pages/Index"));
-const Auth = lazy(() => import("./pages/Auth"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Marketing = lazy(() => import("./pages/Marketing"));
-const Comercial = lazy(() => import("./pages/ComercialNew"));
-const ConfiguracoesComercial = lazy(() => import("./pages/ConfiguracoesComercial"));
-const Financeiro = lazy(() => import("./pages/Financeiro"));
-const Estoque = lazy(() => import("./pages/Estoque"));
-const Producao = lazy(() => import("./pages/Producao"));
-const Fornecedores = lazy(() => import("./pages/Fornecedores"));
-const RH = lazy(() => import("./pages/RH"));
-const Logistica = lazy(() => import("./pages/Logistica"));
-const Relatorios = lazy(() => import("./pages/Relatorios"));
-const GestaoInterna = lazy(() => import("./pages/GestaoInterna"));
-const Configuracoes = lazy(() => import("./pages/Configuracoes"));
-const Precificacao = lazy(() => import("./pages/Precificacao"));
-const PrecificacaoMoveis = lazy(() => import("./pages/PrecificacaoMoveis"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const Index = lazy(() => import("./pages/Index.tsx"));
+const Auth = lazy(() => import("./pages/Auth.tsx"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
+const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
+const Marketing = lazy(() => import("./pages/Marketing.tsx"));
+const Comercial = lazy(() => import("./pages/ComercialNew.tsx"));
+const ConfiguracoesComercial = lazy(() => import("./pages/ConfiguracoesComercial.tsx"));
+const Financeiro = lazy(() => import("./pages/Financeiro.tsx"));
+const Estoque = lazy(() => import("./pages/Estoque.tsx"));
+const Producao = lazy(() => import("./pages/Producao.tsx"));
+const Fornecedores = lazy(() => import("./pages/Fornecedores.tsx"));
+const RH = lazy(() => import("./pages/RH.tsx"));
+const Logistica = lazy(() => import("./pages/Logistica.tsx"));
+const Relatorios = lazy(() => import("./pages/Relatorios.tsx"));
+const GestaoInterna = lazy(() => import("./pages/GestaoInterna.tsx"));
+const Configuracoes = lazy(() => import("./pages/Configuracoes.tsx"));
+const Precificacao = lazy(() => import("./pages/Precificacao.tsx"));
+const PrecificacaoMoveis = lazy(() => import("./pages/PrecificacaoMoveis.tsx"));
+const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 // 🎯 Módulos do Core - Comercial
 const CRMPage = lazy(() => import("./modules/comercial/crm/pages/CRMPage"));
@@ -94,7 +94,10 @@ const App = () => {
       debug: import.meta.env.DEV, // Debug apenas em desenvolvimento
       autoDiscovery: true, // Auto-descoberta de módulos
       onInitialized: () => {
-        console.log('✅ Barão Hub inicializado com Sistema Core');
+        if (import.meta.env.DEV) {
+          // eslint-disable-next-line no-console
+          console.log('✅ Barão Hub inicializado com Sistema Core');
+        }
       }
     });
   }, []);
@@ -112,12 +115,12 @@ const App = () => {
             <TooltipProvider>
               <Toaster />
               <Sonner />
-            <BrowserRouter
-              future={{
-                v7_startTransition: true,
-                v7_relativeSplatPath: true,
-              }}
-            >
+              <BrowserRouter
+                future={{
+                  v7_startTransition: true,
+                  v7_relativeSplatPath: true,
+                }}
+              >
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
                     {/* Rotas públicas (sem layout) */}
@@ -274,10 +277,11 @@ const App = () => {
                   </Routes>
                 </Suspense>
               </BrowserRouter>
-          </TooltipProvider>
-        </ThemeProvider>
-      </AuthProvider>
-    </QueryCacheProvider>
+            </TooltipProvider>
+          </ThemeProvider>
+        </AuthProvider>
+      </QueryCacheProvider>
+    </QueryClientProvider>
   );
 };
 
