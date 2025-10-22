@@ -34,7 +34,8 @@ import {
   Cog,
   Clock,
   CheckCircle,
-  AlertTriangle
+  AlertTriangle,
+  Calculator
 } from "lucide-react";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserProfile } from "@/hooks/useDashboardData";
@@ -236,8 +237,29 @@ const Dashboard = () => {
         { name: "Contas a Receber", description: "Clientes e vendas", icon: CheckCircle, connections: ["comercial"] },
         { name: "DRE", description: "Demonstração de resultados", icon: BarChart, connections: ["relatorios"] }
       ]
-    }
-  ], [moduleKPIs]); // Dependência dos KPIs
+    },
+    // Módulo exclusivo para admins do Barão das Madeiras
+    ...(isAdmin && companyId === "ca5a72d0-55af-4367-bb99-255b2c43c580" ? [{
+      id: "precificacao",
+      title: "Precificação Inteligente",
+      description: "Custos e precificação de madeiras",
+      icon: Calculator,
+      route: "/precificacao",
+      kpis: [
+        `Produtos: 0`,
+        `Listas: 0`,
+        `MC Média: 0%`
+      ],
+      active: true,
+      options: [
+        { name: "Simulador", description: "Cálculo de preços", icon: Calculator, connections: ["comercial", "financeiro"] },
+        { name: "Cadastros", description: "Espécies, grades e produtos", icon: Database, connections: ["estoque"] },
+        { name: "Custos", description: "Perfis e operações", icon: MoneyIcon, connections: ["financeiro", "producao"] },
+        { name: "Listas de Preços", description: "Precificação por canal", icon: FileText, connections: ["comercial"] }
+      ],
+      badge: "Admin"
+    }] : [])
+  ], [moduleKPIs, isAdmin, companyId]); // Dependência dos KPIs, status admin e companyId
 
   return (
     <div className="min-h-screen bg-background">
