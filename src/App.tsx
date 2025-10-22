@@ -23,6 +23,7 @@ const ROUTES = {
   LOGISTICA: '/logistica',
   RELATORIOS: '/relatorios',
   CONFIGURACOES: '/configuracoes',
+  PRECIFICACAO: '/precificacao',
 } as const;
 
 // Lazy load pages for better performance
@@ -42,6 +43,7 @@ const Logistica = lazy(() => import("./pages/Logistica"));
 const Relatorios = lazy(() => import("./pages/Relatorios"));
 const GestaoInterna = lazy(() => import("./pages/GestaoInterna"));
 const Configuracoes = lazy(() => import("./pages/Configuracoes"));
+const Precificacao = lazy(() => import("./pages/Precificacao"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Loading component
@@ -108,6 +110,7 @@ const App = () => (
               <Route path={ROUTES.RELATORIOS} element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />
               <Route path="/gestao-interna" element={<ProtectedRoute><GestaoInterna /></ProtectedRoute>} />
               <Route path={ROUTES.CONFIGURACOES} element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
+              <Route path={ROUTES.PRECIFICACAO} element={<ProtectedRoute><Precificacao /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
