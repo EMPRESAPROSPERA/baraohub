@@ -78,6 +78,15 @@ export function WoodQuotationModule() {
     phone: "",
     email: "",
     customer_type: "PF" as "PF" | "PJ",
+    street_type: "",
+    street_name: "",
+    number: "",
+    block: "",
+    lot: "",
+    neighborhood: "",
+    condominium: "",
+    km: "",
+    city: ""
   });
 
   const [items, setItems] = useState<WoodItem[]>([]);
@@ -172,7 +181,23 @@ export function WoodQuotationModule() {
     mutationFn: async (customerData: typeof newCustomerForm) => {
       const { data, error } = await supabase
         .from("customers")
-        .insert([{ ...customerData, company_id: userCompany }])
+        .insert([{
+          company_id: userCompany,
+          name: customerData.name,
+          document: customerData.document,
+          phone: customerData.phone || null,
+          email: customerData.email || null,
+          customer_type: customerData.customer_type,
+          street_type: customerData.street_type || null,
+          street_name: customerData.street_name || null,
+          number: customerData.number || null,
+          block: customerData.block || null,
+          lot: customerData.lot || null,
+          neighborhood: customerData.neighborhood || null,
+          condominium: customerData.condominium || null,
+          km: customerData.km || null,
+          city: customerData.city || null
+        }])
         .select()
         .single();
       if (error) throw error;
@@ -352,6 +377,31 @@ export function WoodQuotationModule() {
 
   const handleExportPDF = async (quote: any) => {
     try {
+      // Buscar dados completos do cliente
+      let customerAddress = '';
+      if (quote.customer_id) {
+        const { data: customer } = await supabase
+          .from('customers')
+          .select('*')
+          .eq('id', quote.customer_id)
+          .single();
+
+        if (customer) {
+          const parts = [];
+          if (customer.street_type && customer.street_name) {
+            parts.push(`${customer.street_type} ${customer.street_name}`);
+          }
+          if (customer.number) parts.push(`nº ${customer.number}`);
+          if (customer.block) parts.push(`Quadra ${customer.block}`);
+          if (customer.lot) parts.push(`Lote ${customer.lot}`);
+          if (customer.km) parts.push(`KM ${customer.km}`);
+          if (customer.condominium) parts.push(`Cond. ${customer.condominium}`);
+          if (customer.neighborhood) parts.push(customer.neighborhood);
+          if (customer.city) parts.push(customer.city);
+          customerAddress = parts.join(', ');
+        }
+      }
+
       const pdfData = {
         number: quote.id.slice(0, 8).toUpperCase(),
         created_at: quote.created_at,
@@ -359,7 +409,7 @@ export function WoodQuotationModule() {
         customer_name: quote.customer_name,
         customer_phone: quote.customer_phone,
         customer_email: quote.customer_email,
-        customer_address: quote.customer_address,
+        customer_address: customerAddress,
         quote_items: quote.quote_items || [],
         total: quote.total || quote.total_value || 0,
         payment_terms: quote.payment_terms,
@@ -812,6 +862,102 @@ export function WoodQuotationModule() {
                                 }
                               />
                             </div>
+
+                            <div className="text-sm font-semibold text-muted-foreground mt-4">
+                              Endereço (Opcional)
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-2">
+                              <div className="space-y-2">
+                                <Label>Tipo</Label>
+                                <Select
+                                  value={newCustomerForm.street_type}
+                                  onValueChange={(value) => setNewCustomerForm({ ...newCustomerForm, street_type: value })}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Tipo" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="Rua">Rua</SelectItem>
+                                    <SelectItem value="Avenida">Avenida</SelectItem>
+                                    <SelectItem value="Rodovia">Rodovia</SelectItem>
+                                    <SelectItem value="Estrada">Estrada</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="col-span-2 space-y-2">
+                                <Label>Nome</Label>
+                                <Input
+                                  value={newCustomerForm.street_name}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, street_name: e.target.value })}
+                                  placeholder="Nome da rua/avenida"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-4 gap-2">
+                              <div className="space-y-2">
+                                <Label>Número</Label>
+                                <Input
+                                  value={newCustomerForm.number}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, number: e.target.value })}
+                                  placeholder="123"
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Quadra</Label>
+                                <Input
+                                  value={newCustomerForm.block}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, block: e.target.value })}
+                                  placeholder="A"
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Lote</Label>
+                                <Input
+                                  value={newCustomerForm.lot}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, lot: e.target.value })}
+                                  placeholder="15"
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>KM</Label>
+                                <Input
+                                  value={newCustomerForm.km}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, km: e.target.value })}
+                                  placeholder="12.5"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="space-y-2">
+                                <Label>Bairro</Label>
+                                <Input
+                                  value={newCustomerForm.neighborhood}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, neighborhood: e.target.value })}
+                                  placeholder="Nome do bairro"
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Condomínio</Label>
+                                <Input
+                                  value={newCustomerForm.condominium}
+                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, condominium: e.target.value })}
+                                  placeholder="Nome do condomínio"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="space-y-2">
+                              <Label>Cidade</Label>
+                              <Input
+                                value={newCustomerForm.city}
+                                onChange={(e) => setNewCustomerForm({ ...newCustomerForm, city: e.target.value })}
+                                placeholder="Nome da cidade"
+                              />
+                            </div>
+
                             <Button onClick={handleCreateCustomer} className="w-full">
                               Cadastrar Cliente
                             </Button>

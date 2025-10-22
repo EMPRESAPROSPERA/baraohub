@@ -53,27 +53,23 @@ export const generateQuotationPDF = async (
     console.error('Erro ao carregar logo:', error);
   }
 
-  // Informações da empresa ao lado do logo
-  doc.setFontSize(18);
-  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  // Número do orçamento (destaque direita) - Título
+  doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.rect(pageWidth - 80, yPosition, 65, 10, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
-  doc.text('BARÃO DOS MÓVEIS', 65, yPosition + 10);
-  
+  doc.text('ORÇAMENTO', pageWidth - 47.5, yPosition + 7, { align: 'center' });
+
+  // Informações da empresa à direita
   doc.setFontSize(9);
   doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Móveis Rústicos de Qualidade', 65, yPosition + 17);
-  doc.text('www.baraodosmoveis.com.br', 65, yPosition + 22);
-
-  // Número do orçamento (destaque direita)
-  doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.rect(pageWidth - 70, yPosition, 55, 25, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(10);
   doc.setFont('helvetica', 'bold');
-  doc.text('ORÇAMENTO', pageWidth - 42.5, yPosition + 8, { align: 'center' });
-  doc.setFontSize(14);
-  doc.text(quotation.number, pageWidth - 42.5, yPosition + 17, { align: 'center' });
+  doc.text('Barão dos Móveis Rústicos', pageWidth - 80, yPosition + 17);
+  doc.setFont('helvetica', 'normal');
+  doc.text('CNPJ: 18.960.884/0001-91', pageWidth - 80, yPosition + 22);
+  doc.text('Telefone: (15)3232.9014', pageWidth - 80, yPosition + 27);
+  doc.text('E-mail: contato.baraodosmoveis@gmail.com', pageWidth - 80, yPosition + 32);
 
   yPosition = 65;
 
@@ -119,6 +115,17 @@ export const generateQuotationPDF = async (
   }
   
   yPosition += 6;
+
+  if (quotation.customer_address) {
+    doc.setFont('helvetica', 'bold');
+    doc.text('Endereço:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    const addressLines = doc.splitTextToSize(quotation.customer_address, pageWidth - 50);
+    doc.text(addressLines, 43, yPosition);
+    yPosition += (addressLines.length * 5);
+  }
+  
+  yPosition += 2;
   
   // Datas
   const createdDate = new Date(quotation.created_at).toLocaleDateString('pt-BR');
@@ -216,24 +223,34 @@ export const generateQuotationPDF = async (
   yPosition += 30;
 
   // ==================== CONDIÇÕES DE PAGAMENTO ====================
-  if (quotation.payment_terms) {
-    doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
-    doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
-    
-    doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.text('CONDIÇÕES DE PAGAMENTO', 20, yPosition + 5.5);
-    
-    yPosition += 12;
-    
-    doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    const paymentLines = doc.splitTextToSize(quotation.payment_terms, pageWidth - 40);
+  // SEMPRE mostrar, mesmo se vazio (para preencher manualmente se necessário)
+  doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
+  doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
+  
+  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('CONDIÇÕES DE PAGAMENTO', 20, yPosition + 5.5);
+  
+  yPosition += 12;
+  
+  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  
+  // Usar payment_terms_description se disponível, senão usar payment_terms direto
+  const paymentText = (quotation as any).payment_terms_description || quotation.payment_terms || 'A combinar';
+  
+  if (paymentText && paymentText.trim() && paymentText !== 'A combinar') {
+    const paymentLines = doc.splitTextToSize(paymentText, pageWidth - 40);
     doc.text(paymentLines, 20, yPosition);
-    
     yPosition += (paymentLines.length * 6) + 8;
+  } else {
+    // Mostrar campo vazio para preenchimento manual
+    doc.setTextColor(150, 150, 150);
+    doc.setFont('helvetica', 'italic');
+    doc.text('A combinar', 20, yPosition);
+    yPosition += 14;
   }
 
   // ==================== OBSERVAÇÕES ====================

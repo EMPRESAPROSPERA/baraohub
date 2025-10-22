@@ -3,12 +3,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil } from "lucide-react";
+import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2, Upload, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { CreativeEditor } from "./CreativeEditor";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 
 const AICreatives = () => {
   const { toast } = useToast();
@@ -16,12 +18,91 @@ const AICreatives = () => {
   const [generatedCreatives, setGeneratedCreatives] = useState<any[]>([]);
   const [modificationRequests, setModificationRequests] = useState<{[key: string]: string}>({});
   const [editingCreative, setEditingCreative] = useState<any>(null);
+  const [aiEditingCreative, setAiEditingCreative] = useState<any>(null);
+  const [aiEditInstructions, setAiEditInstructions] = useState("");
   const [formData, setFormData] = useState({
     creativeType: 'image',
     format: 'feed',
     description: '',
     style: 'Moderno'
   });
+  const [uploadedImages, setUploadedImages] = useState<File[]>([]);
+  const [uploadedImageUrls, setUploadedImageUrls] = useState<string[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const MAX_IMAGES = 5;
+
+  const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const totalImages = uploadedImages.length + files.length;
+    if (totalImages > MAX_IMAGES) {
+      toast({
+        title: "Limite excedido",
+        description: `Você pode adicionar no máximo ${MAX_IMAGES} imagens`,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const invalidFiles = files.filter(file => !file.type.startsWith('image/'));
+    if (invalidFiles.length > 0) {
+      toast({
+        title: "Formato inválido",
+        description: "Por favor, selecione apenas imagens",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const uploadPromises = files.map(async (file) => {
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${Math.random()}.${fileExt}`;
+        const filePath = `${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('marketing-creatives')
+          .upload(filePath, file);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('marketing-creatives')
+          .getPublicUrl(filePath);
+
+        return { file, publicUrl };
+      });
+
+      const results = await Promise.all(uploadPromises);
+
+      setUploadedImages(prev => [...prev, ...results.map(r => r.file)]);
+      setUploadedImageUrls(prev => [...prev, ...results.map(r => r.publicUrl)]);
+      
+      toast({
+        title: `${files.length} ${files.length === 1 ? 'imagem carregada' : 'imagens carregadas'}!`,
+        description: "Suas imagens serão usadas como base para o criativo",
+      });
+    } catch (error: any) {
+      console.error('Erro ao fazer upload:', error);
+      toast({
+        title: "Erro no upload",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploading(false);
+      // Resetar o input para permitir selecionar os mesmos arquivos novamente
+      e.target.value = '';
+    }
+  }, [uploadedImages.length, toast]);
+
+  const handleRemoveImage = useCallback((index: number) => {
+    setUploadedImages(prev => prev.filter((_, i) => i !== index));
+    setUploadedImageUrls(prev => prev.filter((_, i) => i !== index));
+  }, []);
 
   const handleGenerate = useCallback(async () => {
     if (!formData.description.trim()) {
@@ -40,7 +121,8 @@ const AICreatives = () => {
           creative_type: formData.creativeType,
           format: formData.format,
           description: formData.description,
-          style: formData.style
+          style: formData.style,
+          base_image_urls: uploadedImageUrls
         }
       });
 
@@ -62,7 +144,7 @@ const AICreatives = () => {
     } finally {
       setIsGenerating(false);
     }
-  }, [formData, toast]);
+  }, [formData, uploadedImageUrls, toast]);
 
   const handleDownload = useCallback((imageUrl: string) => {
     window.open(imageUrl, '_blank');
@@ -114,6 +196,54 @@ const AICreatives = () => {
       setIsGenerating(false);
     }
   }, [modificationRequests, generatedCreatives, toast]);
+
+  const handleAiEditRequest = useCallback(async () => {
+    if (!aiEditInstructions.trim()) {
+      toast({
+        title: "Campo obrigatório",
+        description: "Digite as instruções para correção",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('creative-generator', {
+        body: {
+          creative_type: aiEditingCreative.creative_type,
+          format: aiEditingCreative.format,
+          description: `INSTRUÇÕES DE CORREÇÃO: ${aiEditInstructions}. DESCRIÇÃO ORIGINAL: ${aiEditingCreative.description}`,
+          style: aiEditingCreative.style,
+          base_image_url: aiEditingCreative.image_url
+        }
+      });
+
+      if (error) throw error;
+
+      // Substituir o criativo antigo pelo novo
+      setGeneratedCreatives(prev => 
+        prev.map(c => c.id === aiEditingCreative.id ? { ...aiEditingCreative, ...data.creative } : c)
+      );
+      
+      setAiEditingCreative(null);
+      setAiEditInstructions("");
+      
+      toast({
+        title: "Criativo corrigido!",
+        description: "Suas correções foram aplicadas com sucesso",
+      });
+    } catch (error: any) {
+      console.error('Erro ao corrigir criativo:', error);
+      toast({
+        title: "Erro ao corrigir criativo",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [aiEditingCreative, aiEditInstructions, toast]);
 
   const handleSaveEditedCreative = useCallback((updatedImageUrl: string) => {
     setGeneratedCreatives(prev => 
@@ -167,9 +297,72 @@ const AICreatives = () => {
           </div>
 
           <div className="space-y-2">
+            <Label htmlFor="base-images" className="text-sm font-medium">
+              Imagens Base (Opcional - máximo {MAX_IMAGES})
+            </Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="base-images"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleImageUpload}
+                disabled={isUploading || uploadedImages.length >= MAX_IMAGES}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => document.getElementById('base-images')?.click()}
+                disabled={isUploading || uploadedImages.length >= MAX_IMAGES}
+                className="w-full"
+              >
+                {isUploading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Enviando...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4 mr-2" />
+                    {uploadedImages.length === 0 
+                      ? 'Adicionar imagens dos móveis'
+                      : `Adicionar mais imagens (${uploadedImages.length}/${MAX_IMAGES})`
+                    }
+                  </>
+                )}
+              </Button>
+            </div>
+            {uploadedImages.length > 0 && (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                {uploadedImages.map((_, index) => (
+                  <div key={index} className="relative">
+                    <div className="aspect-square bg-muted rounded-lg overflow-hidden">
+                      <img
+                        src={uploadedImageUrls[index]}
+                        alt={`Preview ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-1 right-1 h-6 w-6"
+                      onClick={() => handleRemoveImage(index)}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
             <label className="text-sm font-medium">Descrição do Criativo</label>
             <Input 
-              placeholder="Ex: Mulher usando produto fitness, fundo colorido, estilo moderno..." 
+              placeholder="Ex: Adicionar texto promocional, mudar fundo para ambiente externo..." 
               value={formData.description}
               onChange={(e) => setFormData({...formData, description: e.target.value})}
             />
@@ -233,10 +426,19 @@ const AICreatives = () => {
                   variant="outline" 
                   size="sm" 
                   className="flex-1"
+                  onClick={() => setAiEditingCreative(creative)}
+                >
+                  <Wand2 className="h-4 w-4 mr-2" />
+                  Corrigir com IA
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="flex-1"
                   onClick={() => setEditingCreative(creative)}
                 >
                   <Pencil className="h-4 w-4 mr-2" />
-                  Editar
+                  Editar Manual
                 </Button>
                 <Button 
                   variant="outline" 
@@ -246,15 +448,6 @@ const AICreatives = () => {
                 >
                   <Download className="h-4 w-4 mr-2" />
                   Baixar
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="flex-1"
-                  onClick={handleGenerate}
-                >
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Variação
                 </Button>
               </div>
               
@@ -296,6 +489,74 @@ const AICreatives = () => {
           onSave={handleSaveEditedCreative}
         />
       )}
+
+      {/* Dialog para correções com IA */}
+      <Dialog open={!!aiEditingCreative} onOpenChange={() => setAiEditingCreative(null)}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Corrigir Criativo com IA</DialogTitle>
+            <DialogDescription>
+              Descreva exatamente o que precisa ser corrigido ou alterado no criativo
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {aiEditingCreative?.image_url && (
+              <div className="aspect-square bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center overflow-hidden">
+                <img 
+                  src={aiEditingCreative.image_url} 
+                  alt="Criativo atual"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Instruções de Correção</label>
+              <Textarea
+                placeholder="Exemplo: 'Corrigir o texto que está com erro de digitação no título', 'Mudar a cor do fundo de azul para verde', 'Adicionar o logo da empresa no canto superior direito', 'Melhorar a iluminação da foto principal'..."
+                value={aiEditInstructions}
+                onChange={(e) => setAiEditInstructions(e.target.value)}
+                rows={6}
+                className="resize-none"
+              />
+              <p className="text-xs text-muted-foreground">
+                💡 Dica: Seja específico sobre o que precisa mudar. A IA entenderá melhor instruções claras e objetivas.
+              </p>
+            </div>
+
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setAiEditingCreative(null);
+                  setAiEditInstructions("");
+                }}
+                className="flex-1"
+              >
+                Cancelar
+              </Button>
+              <Button 
+                onClick={handleAiEditRequest}
+                disabled={isGenerating || !aiEditInstructions.trim()}
+                className="flex-1"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Processando...
+                  </>
+                ) : (
+                  <>
+                    <Wand2 className="h-4 w-4 mr-2" />
+                    Aplicar Correções
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

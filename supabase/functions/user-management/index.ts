@@ -63,24 +63,131 @@ serve(async (req) => {
         // Generate a temporary password
         const tempPassword = `temp${Math.random().toString(36).slice(-8)}`;
 
-        // Create auth user
-        const { data: authData, error: authError } = await supabaseClient.auth.admin.createUser({
-          email,
-          password: tempPassword,
-          email_confirm: true,
-          user_metadata: {
-            name
-          }
-        });
+        let authData: any = null;
 
-        if (authError) {
-          console.error('Auth user creation error:', authError);
-          return new Response(JSON.stringify({ 
-            success: false, 
-            error: authError.message,
-            code: authError.code || 'auth_error'
+        // Create auth user with email_exists handling
+        try {
+          const { data, error: authError } = await supabaseClient.auth.admin.createUser({
+            email,
+            password: tempPassword,
+            email_confirm: true,
+            user_metadata: {
+              name
+            }
+          });
+
+          if (authError) {
+            // Handle email_exists gracefully
+            if (authError.message?.includes('email address has already been registered') ||
+                authError.message?.includes('email_exists') ||
+                authError.status === 422) {
+              console.log('⚠️ Email já existe, buscando usuário existente:', email);
+
+              // Fetch existing profile by email
+              const { data: existingProfile } = await supabaseClient
+                .from('profiles')
+                .select('user_id, company_id, status')
+                .eq('email', email)
+                .maybeSingle();
+
+              if (existingProfile) {
+                console.log('✅ Perfil existente encontrado:', existingProfile);
+
+                // Case 1: Profile exists but company_id is null (pending user without company)
+                if (!existingProfile.company_id) {
+                  console.log('🔗 Anexando usuário à empresa:', company_id);
+                  
+                  // Update profile with company and approve
+                  const { error: updateError } = await supabaseClient
+                    .from('profiles')
+                    .update({
+                      company_id: company_id,
+                      status: 'approved',
+                      role: role
+                    })
+                    .eq('user_id', existingProfile.user_id);
+
+                  if (updateError) {
+                    console.error('❌ Erro ao anexar usuário à empresa:', updateError);
+                    return new Response(JSON.stringify({
+                      success: false,
+                      error: `Erro ao vincular usuário: ${updateError.message}`
+                    }), {
+                      status: 500,
+                      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                    });
+                  }
+
+                  // Sync role to user_roles
+                  await supabaseClient
+                    .from('user_roles')
+                    .upsert({
+                      user_id: existingProfile.user_id,
+                      role: role
+                    }, {
+                      onConflict: 'user_id,role'
+                    });
+
+                  authData = { user: { id: existingProfile.user_id } };
+                  console.log('✅ Usuário anexado à empresa com sucesso');
+                  
+                } else if (existingProfile.company_id === company_id) {
+                  // Case 2: Same company - reuse
+                  authData = { user: { id: existingProfile.user_id } };
+                  console.log('✅ Reutilizando usuário da mesma empresa:', existingProfile.user_id);
+                  
+                } else {
+                  // Case 3: Different company - deny
+                  return new Response(JSON.stringify({
+                    success: false,
+                    error: `Este e-mail já pertence a outra empresa. Use outro e-mail ou cadastre sem e-mail.`
+                  }), {
+                    status: 409,
+                    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                  });
+                }
+              } else {
+                // Email exists in auth but no profile
+                return new Response(JSON.stringify({
+                  success: false,
+                  error: 'E-mail já registrado no sistema. Entre em contato com o suporte.'
+                }), {
+                  status: 409,
+                  headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                });
+              }
+            } else {
+              // Other auth errors
+              console.error('❌ Erro na criação do usuário (auth):', authError);
+              return new Response(JSON.stringify({
+                success: false,
+                error: authError.message,
+                code: authError.code || 'auth_error'
+              }), {
+                status: 400,
+                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+              });
+            }
+          } else {
+            authData = data;
+          }
+        } catch (authErr: any) {
+          console.error('❌ Exceção ao criar usuário:', authErr);
+          return new Response(JSON.stringify({
+            success: false,
+            error: authErr.message || 'Erro ao criar usuário'
           }), {
-            status: 400,
+            status: 500,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+
+        if (!authData?.user?.id) {
+          return new Response(JSON.stringify({
+            success: false,
+            error: 'Falha ao obter ID do usuário'
+          }), {
+            status: 500,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
         }
@@ -124,6 +231,21 @@ serve(async (req) => {
           });
         }
 
+        // Sync role to user_roles table for RLS consistency
+        const { error: roleError } = await supabaseClient
+          .from('user_roles')
+          .upsert({
+            user_id: authData.user.id,
+            role: role
+          }, {
+            onConflict: 'user_id,role'
+          });
+
+        if (roleError) {
+          console.warn('Warning: Failed to sync role to user_roles:', roleError);
+          // Don't fail the whole operation, but log the issue
+        }
+
         console.log(`Employee created: ${email} with role ${role} at company ${company_id}`);
         return new Response(JSON.stringify({ 
           success: true, 
@@ -161,6 +283,20 @@ serve(async (req) => {
           .eq('user_id', authData.user.id);
 
         if (error) throw error;
+
+        // Sync role to user_roles table for RLS consistency
+        const { error: roleError } = await supabaseClient
+          .from('user_roles')
+          .upsert({
+            user_id: authData.user.id,
+            role: profile.role
+          }, {
+            onConflict: 'user_id,role'
+          });
+
+        if (roleError) {
+          console.warn('Warning: Failed to sync role to user_roles:', roleError);
+        }
 
         console.log(`User created: ${email} with role ${profile.role}`);
         return new Response(JSON.stringify({ success: true, user: authData.user, profile: data }), {

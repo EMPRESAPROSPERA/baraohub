@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -91,6 +91,32 @@ const RH = () => {
     enabled: !!companyScope.data.companyId
   });
 
+  // Realtime subscription for hr_employees
+  useEffect(() => {
+    if (!companyScope.data.companyId) return;
+
+    const channel = supabase
+      .channel('hr-employees-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'hr_employees',
+          filter: `company_id=eq.${companyScope.data.companyId}`
+        },
+        (payload) => {
+          console.log('📡 Realtime hr_employees:', payload);
+          queryClient.invalidateQueries({ queryKey: ['hr-employees', companyScope.data.companyId] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [companyScope.data.companyId, queryClient]);
+
   // Archive/Unarchive employee mutation
   const archiveEmployeeMutation = useMutation({
     mutationFn: async ({ employeeId, isArchived }: { employeeId: string; isArchived: boolean }) => {
@@ -106,7 +132,7 @@ const RH = () => {
         title: variables.isArchived ? "Funcionário arquivado" : "Funcionário desarquivado",
         description: "A operação foi realizada com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['hr-employees'] });
+      queryClient.invalidateQueries({ queryKey: ['hr-employees', companyScope.data.companyId] });
     },
     onError: (error) => {
       toast({
@@ -153,7 +179,7 @@ const RH = () => {
         title: "Funcionário excluído",
         description: "O funcionário foi removido do sistema.",
       });
-      queryClient.invalidateQueries({ queryKey: ['hr-employees'] });
+      queryClient.invalidateQueries({ queryKey: ['hr-employees', companyScope.data.companyId] });
       setViewMode('list');
       setSelectedEmployee(null);
     },

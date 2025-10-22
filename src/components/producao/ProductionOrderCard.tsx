@@ -15,23 +15,44 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Eye, AlertTriangle, CheckCircle2, Clock, Package, Loader2, Trash2 } from "lucide-react";
+import { 
+  Eye, 
+  AlertTriangle, 
+  CheckCircle2, 
+  Clock, 
+  Package, 
+  Loader2, 
+  Trash2, 
+  Play, 
+  Pause, 
+  StopCircle,
+  History
+} from "lucide-react";
 import { WorkOrderDialog } from "./WorkOrderDialog";
+import { ProductionPauseDialog } from "./ProductionPauseDialog";
+import { ProductionHistoryTimeline } from "./ProductionHistoryTimeline";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface ProductionOrderCardProps {
   order: any;
   onStatusUpdate: (orderId: string, status: string, notes?: string) => void;
   onQualityAction: (orderId: string, action: 'approve' | 'reject', notes: string) => void;
   onDelete: (orderId: string) => void;
+  onRefresh?: () => void;
   isPending?: boolean;
   isDeleting?: boolean;
 }
 
-export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, onDelete, isPending, isDeleting }: ProductionOrderCardProps) {
+export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, onDelete, onRefresh, isPending, isDeleting }: ProductionOrderCardProps) {
   const [viewDetails, setViewDetails] = useState(false);
   const [issueNotes, setIssueNotes] = useState("");
   const [showIssueDialog, setShowIssueDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showPauseDialog, setShowPauseDialog] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const { toast } = useToast();
 
   const getStatusConfig = (status: string) => {
     const configs: Record<string, { label: string; variant: any; icon: any; color: string }> = {
@@ -63,6 +84,169 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
       setShowIssueDialog(false);
     }
   };
+
+  // Controle de produção com timestamps
+  const handleStartProduction = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    const { error } = await supabase
+      .from('production_orders')
+      .update({
+        status: 'produzindo',
+        production_started_at: new Date().toISOString()
+      })
+      .eq('id', order.id);
+
+    if (error) {
+      toast({
+        title: "Erro ao iniciar produção",
+        description: error.message,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    toast({
+      title: "Produção iniciada",
+      description: "O cronômetro de produção foi iniciado"
+    });
+    
+    onRefresh?.();
+  };
+
+  const handlePauseProduction = async (reason: string) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    // Registrar pausa
+    const { error: pauseError } = await supabase
+      .from('production_pauses')
+      .insert({
+        production_order_id: order.id,
+        company_id: order.company_id,
+        pause_reason: reason,
+        paused_by: user?.id,
+        paused_at: new Date().toISOString()
+      });
+
+    if (pauseError) {
+      toast({
+        title: "Erro ao pausar produção",
+        description: pauseError.message,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Atualizar ordem de produção
+    const { error } = await supabase
+      .from('production_orders')
+      .update({
+        production_paused_at: new Date().toISOString()
+      })
+      .eq('id', order.id);
+
+    if (error) {
+      toast({
+        title: "Erro ao pausar produção",
+        description: error.message,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    toast({
+      title: "Produção pausada",
+      description: `Motivo: ${reason}`
+    });
+
+    setShowPauseDialog(false);
+    onRefresh?.();
+  };
+
+  const handleResumeProduction = async () => {
+    // Buscar última pausa não finalizada
+    const { data: lastPause } = await supabase
+      .from('production_pauses')
+      .select('*')
+      .eq('production_order_id', order.id)
+      .is('resumed_at', null)
+      .order('paused_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (lastPause) {
+      // Calcular duração da pausa
+      const pausedAt = new Date(lastPause.paused_at);
+      const resumedAt = new Date();
+      const durationMinutes = Math.round((resumedAt.getTime() - pausedAt.getTime()) / 60000);
+
+      // Atualizar registro de pausa
+      await supabase
+        .from('production_pauses')
+        .update({
+          resumed_at: resumedAt.toISOString(),
+          pause_duration_minutes: durationMinutes
+        })
+        .eq('id', lastPause.id);
+
+      // Atualizar tempo total de pausa na ordem
+      const { error } = await supabase
+        .from('production_orders')
+        .update({
+          production_paused_at: null,
+          total_pause_time_minutes: (order.total_pause_time_minutes || 0) + durationMinutes
+        })
+        .eq('id', order.id);
+
+      if (error) {
+        toast({
+          title: "Erro ao retomar produção",
+          description: error.message,
+          variant: "destructive"
+        });
+        return;
+      }
+    }
+
+    toast({
+      title: "Produção retomada",
+      description: "O cronômetro de produção foi retomado"
+    });
+
+    onRefresh?.();
+  };
+
+  const handleFinishProduction = async () => {
+    const { error } = await supabase
+      .from('production_orders')
+      .update({
+        status: 'finalizado',
+        production_finished_at: new Date().toISOString()
+      })
+      .eq('id', order.id);
+
+    if (error) {
+      toast({
+        title: "Erro ao finalizar produção",
+        description: error.message,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    toast({
+      title: "Produção finalizada",
+      description: "A ordem de produção foi concluída"
+    });
+
+    onRefresh?.();
+  };
+
+  // Determinar estado da produção
+  const isProductionNotStarted = !order.production_started_at;
+  const isProductionPaused = order.production_paused_at && !order.production_finished_at;
+  const isProductionActive = order.production_started_at && !order.production_paused_at && !order.production_finished_at;
+  const isProductionFinished = order.production_finished_at;
 
 
   return (
@@ -112,26 +296,105 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
                   Iniciar Separação
                 </Button>
               )}
+              
               {order.status === 'separacao' && (
-                <div className="flex gap-2">
-                  <Button size="sm" onClick={() => handleStatusChange('produzindo')} disabled={isPending}>
-                    Produzir
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => handleStatusChange('issue')}>
-                    <AlertTriangle className="h-4 w-4" />
-                  </Button>
+                <div className="flex flex-col gap-2">
+                  {isProductionNotStarted && (
+                    <Button 
+                      size="sm" 
+                      onClick={handleStartProduction} 
+                      disabled={isPending}
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      <Play className="h-4 w-4 mr-2" />
+                      Iniciar Preparação
+                    </Button>
+                  )}
+                  
+                  {isProductionActive && (
+                    <Button 
+                      size="sm" 
+                      onClick={() => setShowPauseDialog(true)}
+                      disabled={isPending}
+                      variant="outline"
+                      className="border-orange-500 text-orange-700 hover:bg-orange-50"
+                    >
+                      <Pause className="h-4 w-4 mr-2" />
+                      Pausar
+                    </Button>
+                  )}
+
+                  {isProductionPaused && (
+                    <Button 
+                      size="sm" 
+                      onClick={handleResumeProduction}
+                      disabled={isPending}
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      <Play className="h-4 w-4 mr-2" />
+                      Retomar
+                    </Button>
+                  )}
+
+                  <div className="flex gap-2">
+                    <Button 
+                      size="sm" 
+                      onClick={() => handleStatusChange('produzindo')} 
+                      disabled={isPending || !isProductionNotStarted}
+                    >
+                      Produzir
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => handleStatusChange('issue')}>
+                      <AlertTriangle className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               )}
+              
               {order.status === 'produzindo' && (
-                <div className="flex gap-2">
-                  <Button size="sm" onClick={() => handleStatusChange('finalizado')} disabled={isPending}>
-                    Finalizar
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => handleStatusChange('issue')}>
-                    <AlertTriangle className="h-4 w-4" />
-                  </Button>
+                <div className="flex flex-col gap-2">
+                  {isProductionActive && (
+                    <Button 
+                      size="sm" 
+                      onClick={() => setShowPauseDialog(true)}
+                      disabled={isPending}
+                      variant="outline"
+                      className="border-orange-500 text-orange-700 hover:bg-orange-50"
+                    >
+                      <Pause className="h-4 w-4 mr-2" />
+                      Pausar
+                    </Button>
+                  )}
+
+                  {isProductionPaused && (
+                    <Button 
+                      size="sm" 
+                      onClick={handleResumeProduction}
+                      disabled={isPending}
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      <Play className="h-4 w-4 mr-2" />
+                      Retomar
+                    </Button>
+                  )}
+
+                  <div className="flex gap-2">
+                    <Button 
+                      size="sm" 
+                      onClick={handleFinishProduction} 
+                      disabled={isPending || isProductionPaused}
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      <StopCircle className="h-4 w-4 mr-2" />
+                      Finalizar
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => handleStatusChange('issue')}>
+                      <AlertTriangle className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               )}
+              
               {order.status === 'finalizado' && (
                 <Button size="sm" onClick={() => handleStatusChange('quality_check')} disabled={isPending}>
                   Enviar para Qualidade
@@ -140,6 +403,36 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
             </div>
           </div>
         </CardHeader>
+
+        {/* Histórico Compacto - Expansível */}
+        <Collapsible open={showHistory} onOpenChange={setShowHistory}>
+          <CardContent className="pt-0">
+            <CollapsibleTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="w-full flex items-center justify-between text-muted-foreground hover:text-foreground"
+              >
+                <div className="flex items-center gap-2">
+                  <History className="w-4 h-4" />
+                  <span className="text-xs">Histórico de Ações</span>
+                </div>
+                <span className="text-xs">
+                  {showHistory ? '▼' : '▶'}
+                </span>
+              </Button>
+            </CollapsibleTrigger>
+            
+            <CollapsibleContent className="mt-2">
+              <div className="bg-muted/30 rounded-lg p-3">
+                <ProductionHistoryTimeline 
+                  productionOrderId={order.id} 
+                  compact={true}
+                />
+              </div>
+            </CollapsibleContent>
+          </CardContent>
+        </Collapsible>
       </Card>
 
       {/* Dialog de Ordem de Serviço Profissional */}
@@ -147,6 +440,14 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
         order={order}
         open={viewDetails}
         onOpenChange={setViewDetails}
+      />
+
+      {/* Dialog de Pausa de Produção */}
+      <ProductionPauseDialog
+        open={showPauseDialog}
+        onOpenChange={setShowPauseDialog}
+        onConfirm={handlePauseProduction}
+        companyId={order.company_id}
       />
 
       {/* Dialog para Relatar Intercorrência */}

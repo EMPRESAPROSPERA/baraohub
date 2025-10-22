@@ -91,7 +91,9 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
   // Atualizar entrega
   const updateDeliveryMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase
+      console.log('🚚 Atualizando entrega:', delivery.id);
+      
+      const { data, error } = await supabase
         .from('deliveries')
         .update({
           status: editStatus,
@@ -100,11 +102,19 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
           customer_phone: editCustomerPhone,
           notes: editNotes,
           driver_name: editDriverName,
-          vehicle_info: editVehicleInfo
+          vehicle_info: editVehicleInfo,
+          updated_at: new Date().toISOString()
         })
-        .eq('id', delivery.id);
+        .eq('id', delivery.id)
+        .select();
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Erro ao atualizar entrega:', error);
+        throw error;
+      }
+      
+      console.log('✅ Entrega atualizada:', data);
+      return data;
     },
     onSuccess: () => {
       toast({

@@ -278,7 +278,7 @@ export type Database = {
           created_at: string
           denial_reason: string | null
           id: string
-          ip_address: unknown | null
+          ip_address: unknown
           new_values: Json | null
           old_values: Json | null
           record_id: string | null
@@ -295,7 +295,7 @@ export type Database = {
           created_at?: string
           denial_reason?: string | null
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           new_values?: Json | null
           old_values?: Json | null
           record_id?: string | null
@@ -312,7 +312,7 @@ export type Database = {
           created_at?: string
           denial_reason?: string | null
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           new_values?: Json | null
           old_values?: Json | null
           record_id?: string | null
@@ -958,6 +958,82 @@ export type Database = {
           },
         ]
       }
+      cost_profiles: {
+        Row: {
+          card_fee_percent: number | null
+          channel: string | null
+          commission_percent: number | null
+          company_id: string
+          created_at: string | null
+          freight_cost: number | null
+          id: string
+          logistics_out_cost: number | null
+          loss_percent: number | null
+          marketplace_fee_percent: number | null
+          product_id: string | null
+          purchase_cost: number
+          purchase_unit: string
+          tax_out_percent: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          card_fee_percent?: number | null
+          channel?: string | null
+          commission_percent?: number | null
+          company_id: string
+          created_at?: string | null
+          freight_cost?: number | null
+          id?: string
+          logistics_out_cost?: number | null
+          loss_percent?: number | null
+          marketplace_fee_percent?: number | null
+          product_id?: string | null
+          purchase_cost: number
+          purchase_unit: string
+          tax_out_percent?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          card_fee_percent?: number | null
+          channel?: string | null
+          commission_percent?: number | null
+          company_id?: string
+          created_at?: string | null
+          freight_cost?: number | null
+          id?: string
+          logistics_out_cost?: number | null
+          loss_percent?: number | null
+          marketplace_fee_percent?: number | null
+          product_id?: string | null
+          purchase_cost?: number
+          purchase_unit?: string
+          tax_out_percent?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cost_profiles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cost_profiles_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cost_profiles_purchase_unit_fkey"
+            columns: ["purchase_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       customer_interactions: {
         Row: {
           company_id: string
@@ -1017,38 +1093,65 @@ export type Database = {
       customers: {
         Row: {
           address: string | null
+          block: string | null
+          city: string | null
           company_id: string
+          condominium: string | null
           created_at: string
           customer_type: string
           document: string | null
           email: string | null
           id: string
+          km: string | null
+          lot: string | null
           name: string
+          neighborhood: string | null
+          number: string | null
           phone: string | null
+          street_name: string | null
+          street_type: string | null
           updated_at: string
         }
         Insert: {
           address?: string | null
+          block?: string | null
+          city?: string | null
           company_id: string
+          condominium?: string | null
           created_at?: string
           customer_type?: string
           document?: string | null
           email?: string | null
           id?: string
+          km?: string | null
+          lot?: string | null
           name: string
+          neighborhood?: string | null
+          number?: string | null
           phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
           updated_at?: string
         }
         Update: {
           address?: string | null
+          block?: string | null
+          city?: string | null
           company_id?: string
+          condominium?: string | null
           created_at?: string
           customer_type?: string
           document?: string | null
           email?: string | null
           id?: string
+          km?: string | null
+          lot?: string | null
           name?: string
+          neighborhood?: string | null
+          number?: string | null
           phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1267,6 +1370,570 @@ export type Database = {
           },
         ]
       }
+      furniture_bom_items: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          formula: string | null
+          id: string
+          material_id: string | null
+          model_id: string | null
+          notes: string | null
+          qty: number
+          unit: string
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          formula?: string | null
+          id?: string
+          material_id?: string | null
+          model_id?: string | null
+          notes?: string | null
+          qty: number
+          unit: string
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          formula?: string | null
+          id?: string
+          material_id?: string | null
+          model_id?: string | null
+          notes?: string | null
+          qty?: number
+          unit?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_bom_items_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_bom_items_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_bom_items_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_bom_items_unit_fkey"
+            columns: ["unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      furniture_materials: {
+        Row: {
+          active: boolean | null
+          category: string | null
+          code: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          name: string
+          unit: string
+          unit_cost: number
+          updated_at: string | null
+          wastage_percent: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          category?: string | null
+          code?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+          unit: string
+          unit_cost: number
+          updated_at?: string | null
+          wastage_percent?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          category?: string | null
+          code?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          unit?: string
+          unit_cost?: number
+          updated_at?: string | null
+          wastage_percent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_materials_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_materials_unit_fkey"
+            columns: ["unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      furniture_models: {
+        Row: {
+          active: boolean | null
+          base_unit: string | null
+          code: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          name: string
+          notes: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          base_unit?: string | null
+          code?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          base_unit?: string | null
+          code?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_models_base_unit_fkey"
+            columns: ["base_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "furniture_models_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_operations: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          name: string
+          notes: string | null
+          setup_min: number | null
+          std_time_min: number
+          updated_at: string | null
+          work_center_id: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          setup_min?: number | null
+          std_time_min: number
+          updated_at?: string | null
+          work_center_id?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          setup_min?: number | null
+          std_time_min?: number
+          updated_at?: string | null
+          work_center_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_operations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_operations_work_center_id_fkey"
+            columns: ["work_center_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_work_centers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_price_list_items: {
+        Row: {
+          calc_snapshot: Json | null
+          created_at: string | null
+          id: string
+          model_id: string | null
+          price_list_id: string | null
+          sell_unit: string | null
+          suggested_price: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          id?: string
+          model_id?: string | null
+          price_list_id?: string | null
+          sell_unit?: string | null
+          suggested_price?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          id?: string
+          model_id?: string | null
+          price_list_id?: string | null
+          sell_unit?: string | null
+          suggested_price?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_price_list_items_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_price_list_items_price_list_id_fkey"
+            columns: ["price_list_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_price_lists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_price_list_items_sell_unit_fkey"
+            columns: ["sell_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      furniture_price_lists: {
+        Row: {
+          channel: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          channel?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          channel?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_price_lists_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_pricing_policies: {
+        Row: {
+          card_fee_percent: number | null
+          channel: string | null
+          commission_percent: number | null
+          company_id: string
+          created_at: string | null
+          id: string
+          logistics_out_cost: number | null
+          marketplace_fee_percent: number | null
+          min_mc_percent: number | null
+          model_id: string | null
+          rounding_rule: string | null
+          target_margin_percent: number | null
+          tax_out_percent: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          card_fee_percent?: number | null
+          channel?: string | null
+          commission_percent?: number | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          logistics_out_cost?: number | null
+          marketplace_fee_percent?: number | null
+          min_mc_percent?: number | null
+          model_id?: string | null
+          rounding_rule?: string | null
+          target_margin_percent?: number | null
+          tax_out_percent?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          card_fee_percent?: number | null
+          channel?: string | null
+          commission_percent?: number | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          logistics_out_cost?: number | null
+          marketplace_fee_percent?: number | null
+          min_mc_percent?: number | null
+          model_id?: string | null
+          rounding_rule?: string | null
+          target_margin_percent?: number | null
+          tax_out_percent?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_pricing_policies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_pricing_policies_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_models"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_routings: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          model_id: string | null
+          notes: string | null
+          operation_id: string | null
+          sequence: number
+          setup_min_override: number | null
+          std_time_min_override: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          model_id?: string | null
+          notes?: string | null
+          operation_id?: string | null
+          sequence: number
+          setup_min_override?: number | null
+          std_time_min_override?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          model_id?: string | null
+          notes?: string | null
+          operation_id?: string | null
+          sequence?: number
+          setup_min_override?: number | null
+          std_time_min_override?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_routings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_routings_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_routings_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_operations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_service_catalog: {
+        Row: {
+          active: boolean | null
+          base_unit: string | null
+          code: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          material_package_id: string | null
+          material_package_qty: number | null
+          name: string
+          notes: string | null
+          std_time_min: number
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          base_unit?: string | null
+          code?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          material_package_id?: string | null
+          material_package_qty?: number | null
+          name: string
+          notes?: string | null
+          std_time_min: number
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          base_unit?: string | null
+          code?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          material_package_id?: string | null
+          material_package_qty?: number | null
+          name?: string
+          notes?: string | null
+          std_time_min?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_service_catalog_base_unit_fkey"
+            columns: ["base_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "furniture_service_catalog_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_service_catalog_material_package_id_fkey"
+            columns: ["material_package_id"]
+            isOneToOne: false
+            referencedRelation: "furniture_materials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      furniture_work_centers: {
+        Row: {
+          active: boolean | null
+          company_id: string
+          cost_center: string | null
+          created_at: string | null
+          hourly_rate_labor: number
+          hourly_rate_machine: number | null
+          id: string
+          name: string
+          oee_efficiency: number | null
+          overhead_mode: string | null
+          overhead_value: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          company_id: string
+          cost_center?: string | null
+          created_at?: string | null
+          hourly_rate_labor: number
+          hourly_rate_machine?: number | null
+          id?: string
+          name: string
+          oee_efficiency?: number | null
+          overhead_mode?: string | null
+          overhead_value?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          company_id?: string
+          cost_center?: string | null
+          created_at?: string | null
+          hourly_rate_labor?: number
+          hourly_rate_machine?: number | null
+          id?: string
+          name?: string
+          oee_efficiency?: number | null
+          overhead_mode?: string | null
+          overhead_value?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_work_centers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       generated_copies: {
         Row: {
           company_id: string
@@ -1358,6 +2025,44 @@ export type Database = {
           video_url?: string | null
         }
         Relationships: []
+      }
+      grades: {
+        Row: {
+          active: boolean | null
+          company_id: string
+          created_at: string | null
+          description: string | null
+          id: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          company_id: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          company_id?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grades_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hr_employees: {
         Row: {
@@ -1979,7 +2684,7 @@ export type Database = {
           created_at: string
           event_type: string
           id: string
-          ip_address: unknown | null
+          ip_address: unknown
           lead_id: string | null
           metadata: Json | null
           page_url: string | null
@@ -2000,7 +2705,7 @@ export type Database = {
           created_at?: string
           event_type: string
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           lead_id?: string | null
           metadata?: Json | null
           page_url?: string | null
@@ -2021,7 +2726,7 @@ export type Database = {
           created_at?: string
           event_type?: string
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           lead_id?: string | null
           metadata?: Json | null
           page_url?: string | null
@@ -2264,6 +2969,80 @@ export type Database = {
           },
         ]
       }
+      operations: {
+        Row: {
+          base_unit: string
+          company_id: string
+          created_at: string | null
+          id: string
+          labor_center_id: string | null
+          machine_center_id: string | null
+          name: string
+          overhead_mode: string | null
+          overhead_value: number | null
+          setup_min: number | null
+          std_time_min_per_base: number
+          updated_at: string | null
+        }
+        Insert: {
+          base_unit: string
+          company_id: string
+          created_at?: string | null
+          id?: string
+          labor_center_id?: string | null
+          machine_center_id?: string | null
+          name: string
+          overhead_mode?: string | null
+          overhead_value?: number | null
+          setup_min?: number | null
+          std_time_min_per_base: number
+          updated_at?: string | null
+        }
+        Update: {
+          base_unit?: string
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          labor_center_id?: string | null
+          machine_center_id?: string | null
+          name?: string
+          overhead_mode?: string | null
+          overhead_value?: number | null
+          setup_min?: number | null
+          std_time_min_per_base?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operations_base_unit_fkey"
+            columns: ["base_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "operations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operations_labor_center_id_fkey"
+            columns: ["labor_center_id"]
+            isOneToOne: false
+            referencedRelation: "work_centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operations_machine_center_id_fkey"
+            columns: ["machine_center_id"]
+            isOneToOne: false
+            referencedRelation: "work_centers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string
@@ -2499,6 +3278,233 @@ export type Database = {
           },
         ]
       }
+      price_list_items: {
+        Row: {
+          calc_snapshot: Json | null
+          created_at: string | null
+          id: string
+          price_list_id: string | null
+          product_id: string | null
+          sell_unit: string
+          suggested_price: number | null
+          target_margin_percent: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          id?: string
+          price_list_id?: string | null
+          product_id?: string | null
+          sell_unit: string
+          suggested_price?: number | null
+          target_margin_percent?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          id?: string
+          price_list_id?: string | null
+          product_id?: string | null
+          sell_unit?: string
+          suggested_price?: number | null
+          target_margin_percent?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_list_items_price_list_id_fkey"
+            columns: ["price_list_id"]
+            isOneToOne: false
+            referencedRelation: "price_lists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_list_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_list_items_sell_unit_fkey"
+            columns: ["sell_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      price_lists: {
+        Row: {
+          channel: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          min_mc_percent: number | null
+          name: string
+          rounding_rule: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          channel?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          min_mc_percent?: number | null
+          name: string
+          rounding_rule?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          channel?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          min_mc_percent?: number | null
+          name?: string
+          rounding_rule?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_lists_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pricing_products: {
+        Row: {
+          active: boolean | null
+          base_unit: string | null
+          code: string | null
+          company_id: string
+          coverage_width_mm: number | null
+          created_at: string | null
+          grade_id: string | null
+          id: string
+          length_m: number | null
+          name: string
+          species_id: string | null
+          thickness_mm: number | null
+          updated_at: string | null
+          use_coverage_width: boolean | null
+          width_mm: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          base_unit?: string | null
+          code?: string | null
+          company_id: string
+          coverage_width_mm?: number | null
+          created_at?: string | null
+          grade_id?: string | null
+          id?: string
+          length_m?: number | null
+          name: string
+          species_id?: string | null
+          thickness_mm?: number | null
+          updated_at?: string | null
+          use_coverage_width?: boolean | null
+          width_mm?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          base_unit?: string | null
+          code?: string | null
+          company_id?: string
+          coverage_width_mm?: number | null
+          created_at?: string | null
+          grade_id?: string | null
+          id?: string
+          length_m?: number | null
+          name?: string
+          species_id?: string | null
+          thickness_mm?: number | null
+          updated_at?: string | null
+          use_coverage_width?: boolean | null
+          width_mm?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_products_base_unit_fkey"
+            columns: ["base_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "pricing_products_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pricing_products_grade_id_fkey"
+            columns: ["grade_id"]
+            isOneToOne: false
+            referencedRelation: "grades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pricing_products_species_id_fkey"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "species"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      process_policies: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          mode: string | null
+          percent_fallback: number | null
+          product_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          mode?: string | null
+          percent_fallback?: number | null
+          product_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          mode?: string | null
+          percent_fallback?: number | null
+          product_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "process_policies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "process_policies_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_categories: {
         Row: {
           company_id: string
@@ -2591,6 +3597,120 @@ export type Database = {
           },
         ]
       }
+      production_order_history: {
+        Row: {
+          action_description: string
+          action_details: Json | null
+          action_type: string
+          company_id: string
+          created_at: string | null
+          id: string
+          performed_by: string | null
+          performed_by_name: string | null
+          production_order_id: string
+        }
+        Insert: {
+          action_description: string
+          action_details?: Json | null
+          action_type: string
+          company_id: string
+          created_at?: string | null
+          id?: string
+          performed_by?: string | null
+          performed_by_name?: string | null
+          production_order_id: string
+        }
+        Update: {
+          action_description?: string
+          action_details?: Json | null
+          action_type?: string
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          performed_by?: string | null
+          performed_by_name?: string | null
+          production_order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_order_history_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_order_history_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: false
+            referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      production_order_steps: {
+        Row: {
+          company_id: string
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string | null
+          executor_observation: string | null
+          id: string
+          is_completed: boolean | null
+          production_order_id: string
+          step_description: string | null
+          step_name: string
+          step_order: number
+          updated_at: string | null
+          vendor_observation: string | null
+        }
+        Insert: {
+          company_id: string
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string | null
+          executor_observation?: string | null
+          id?: string
+          is_completed?: boolean | null
+          production_order_id: string
+          step_description?: string | null
+          step_name: string
+          step_order?: number
+          updated_at?: string | null
+          vendor_observation?: string | null
+        }
+        Update: {
+          company_id?: string
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string | null
+          executor_observation?: string | null
+          id?: string
+          is_completed?: boolean | null
+          production_order_id?: string
+          step_description?: string | null
+          step_name?: string
+          step_order?: number
+          updated_at?: string | null
+          vendor_observation?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_order_steps_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_order_steps_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: false
+            referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       production_orders: {
         Row: {
           assigned_operator: string | null
@@ -2605,11 +3725,15 @@ export type Database = {
           order_id: string | null
           payment_terms: string | null
           product_name: string
+          production_finished_at: string | null
+          production_paused_at: string | null
+          production_started_at: string | null
           quality_notes: string | null
           quantity: number
           quote_id: string | null
           start_date: string | null
           status: string
+          total_pause_time_minutes: number | null
           updated_at: string
         }
         Insert: {
@@ -2625,11 +3749,15 @@ export type Database = {
           order_id?: string | null
           payment_terms?: string | null
           product_name: string
+          production_finished_at?: string | null
+          production_paused_at?: string | null
+          production_started_at?: string | null
           quality_notes?: string | null
           quantity: number
           quote_id?: string | null
           start_date?: string | null
           status?: string
+          total_pause_time_minutes?: number | null
           updated_at?: string
         }
         Update: {
@@ -2645,11 +3773,15 @@ export type Database = {
           order_id?: string | null
           payment_terms?: string | null
           product_name?: string
+          production_finished_at?: string | null
+          production_paused_at?: string | null
+          production_started_at?: string | null
           quality_notes?: string | null
           quantity?: number
           quote_id?: string | null
           start_date?: string | null
           status?: string
+          total_pause_time_minutes?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -2693,6 +3825,133 @@ export type Database = {
             columns: ["quote_id"]
             isOneToOne: false
             referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      production_pause_reasons: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          is_default: boolean | null
+          reason_text: string
+          usage_count: number | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          reason_text: string
+          usage_count?: number | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          reason_text?: string
+          usage_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_pause_reasons_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      production_pauses: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          pause_duration_minutes: number | null
+          pause_reason: string
+          paused_at: string
+          paused_by: string | null
+          production_order_id: string
+          resumed_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          pause_duration_minutes?: number | null
+          pause_reason: string
+          paused_at?: string
+          paused_by?: string | null
+          production_order_id: string
+          resumed_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          pause_duration_minutes?: number | null
+          pause_reason?: string
+          paused_at?: string
+          paused_by?: string | null
+          production_order_id?: string
+          resumed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_pauses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_pauses_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: false
+            referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      production_step_templates: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          is_default: boolean | null
+          step_description: string | null
+          step_name: string
+          updated_at: string | null
+          usage_count: number | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          step_description?: string | null
+          step_name: string
+          updated_at?: string | null
+          usage_count?: number | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          step_description?: string | null
+          step_name?: string
+          updated_at?: string | null
+          usage_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_step_templates_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -3240,6 +4499,77 @@ export type Database = {
           },
         ]
       }
+      routings: {
+        Row: {
+          base_override: string | null
+          company_id: string
+          created_at: string | null
+          id: string
+          notes: string | null
+          operation_id: string | null
+          product_id: string | null
+          sequence: number
+          setup_min_override: number | null
+          time_min_per_base_override: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          base_override?: string | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          operation_id?: string | null
+          product_id?: string | null
+          sequence: number
+          setup_min_override?: number | null
+          time_min_per_base_override?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          base_override?: string | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          operation_id?: string | null
+          product_id?: string | null
+          sequence?: number
+          setup_min_override?: number | null
+          time_min_per_base_override?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routings_base_override_fkey"
+            columns: ["base_override"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "routings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routings_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routings_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sales: {
         Row: {
           amount: number
@@ -3382,6 +4712,44 @@ export type Database = {
           },
           {
             foreignKeyName: "scheduled_posts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      species: {
+        Row: {
+          active: boolean | null
+          company_id: string
+          created_at: string | null
+          id: string
+          name: string
+          notes: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          company_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "species_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -3549,6 +4917,92 @@ export type Database = {
           },
         ]
       }
+      unit_conversions: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          formula: string
+          from_unit: string
+          id: string
+          notes: string | null
+          product_id: string | null
+          to_unit: string
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          formula: string
+          from_unit: string
+          id?: string
+          notes?: string | null
+          product_id?: string | null
+          to_unit: string
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          formula?: string
+          from_unit?: string
+          id?: string
+          notes?: string | null
+          product_id?: string | null
+          to_unit?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_conversions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unit_conversions_from_unit_fkey"
+            columns: ["from_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "unit_conversions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unit_conversions_to_unit_fkey"
+            columns: ["to_unit"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      units: {
+        Row: {
+          code: string
+          created_at: string | null
+          label: string
+          updated_at: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          label: string
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          label?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -3650,6 +5104,53 @@ export type Database = {
         }
         Relationships: []
       }
+      work_centers: {
+        Row: {
+          active: boolean | null
+          company_id: string
+          cost_center: string | null
+          created_at: string | null
+          hourly_rate: number
+          id: string
+          name: string
+          oee_efficiency: number | null
+          type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          company_id: string
+          cost_center?: string | null
+          created_at?: string | null
+          hourly_rate: number
+          id?: string
+          name: string
+          oee_efficiency?: number | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          company_id?: string
+          cost_center?: string | null
+          created_at?: string | null
+          hourly_rate?: number
+          id?: string
+          name?: string
+          oee_efficiency?: number | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_centers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       company_access_audit: {
@@ -3660,7 +5161,7 @@ export type Database = {
           created_at: string | null
           denial_reason: string | null
           id: string | null
-          ip_address: unknown | null
+          ip_address: unknown
           table_name: string | null
           target_company: string | null
           target_company_id: string | null
@@ -3709,10 +5210,7 @@ export type Database = {
       }
     }
     Functions: {
-      can_manage_user_roles: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
+      can_manage_user_roles: { Args: never; Returns: boolean }
       can_view_profile: {
         Args: { _profile_company_id: string; _profile_user_id: string }
         Returns: boolean
@@ -3741,12 +5239,9 @@ export type Database = {
           violation_date: string
         }[]
       }
-      get_current_user_company_id: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
+      get_current_user_company_id: { Args: never; Returns: string }
       get_current_user_role: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: Database["public"]["Enums"]["user_role"]
       }
       get_dashboard_metrics: {
@@ -3762,14 +5257,14 @@ export type Database = {
         }[]
       }
       get_user_company_info: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           company_id: string
           role: Database["public"]["Enums"]["user_role"]
         }[]
       }
       get_user_roles: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           role_label: string
           role_value: Database["public"]["Enums"]["user_role"]
@@ -3782,22 +5277,20 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_admin_user: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
+      is_admin_user: { Args: never; Returns: boolean }
+      is_admin_user_v2: { Args: never; Returns: boolean }
+      is_financial_manager: { Args: never; Returns: boolean }
+      is_manager_user: { Args: never; Returns: boolean }
+      log_production_order_action: {
+        Args: {
+          p_action_description: string
+          p_action_details?: Json
+          p_action_type: string
+          p_production_order_id: string
+        }
+        Returns: string
       }
-      is_admin_user_v2: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
-      is_financial_manager: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
-      user_has_role: {
-        Args: { required_roles: string[] }
-        Returns: boolean
-      }
+      user_has_role: { Args: { required_roles: string[] }; Returns: boolean }
       validate_company_access: {
         Args: {
           target_company_id: string
