@@ -57,7 +57,7 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
     const stockData = products.map(product => ({
       'Nome': product.name || '',
       'Essência': product.wood_essence || '',
-      'Tipo': product.wood_type || '',
+      'Unidade': product.unit_of_measure || '',
       'Bitola': product.wood_caliber || '',
       'Categoria': product.category || '',
       'Preço de Custo': product.cost || '0',
@@ -123,7 +123,7 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
             sku: row['SKU'] ? String(row['SKU']) : generateSKU(productName),
             name: productName,
             wood_essence: String(row['Essência'] || ''),
-            wood_type: String(row['Tipo'] || ''),
+            unit_of_measure: String(row['Unidade'] || 'un'),
             wood_caliber: String(row['Bitola'] || ''),
             category: String(row['Categoria'] || ''),
             cost: parseFloat(costPriceStr.replace(',', '.')),

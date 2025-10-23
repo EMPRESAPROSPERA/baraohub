@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { WOOD_ESSENCES, WOOD_TYPES, WOOD_CALIBERS } from "@/lib/constants/wood";
+import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/lib/constants/wood";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";

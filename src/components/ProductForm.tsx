@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { WOOD_ESSENCES, WOOD_TYPES, WOOD_CALIBERS } from "@/lib/constants/wood";
+import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/lib/constants/wood";
 import { UNITS_OF_MEASURE, UNIT_LABELS, type UnitOfMeasure } from "@/lib/constants/units";
 import { COMPANY_CODES } from "@/lib/constants/companies";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -50,9 +50,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     minStock: "",
     currentStock: "",
     qr_code: "",
-    woodEssence: "",
-    woodType: "",
-    woodCaliber: "",
+        woodEssence: "",
+        woodCaliber: "",
     wood_length: "",
     unit_of_measure: "un", // un (peça), m2 (metro quadrado), m3 (metro cúbico), m (metro linear)
     // Campos específicos para móveis
@@ -91,7 +90,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         currentStock: editingProduct.currentStock?.toString() || "",
         qr_code: qrCode,
         woodEssence: editingProduct.woodEssence || "",
-        woodType: editingProduct.woodType || "",
         woodCaliber: editingProduct.woodCaliber || "",
         wood_length: editingProduct.wood_length?.toString() || "",
         unit_of_measure: unitOfMeasure,
@@ -209,7 +207,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           stock_quantity: productData.currentStock,
           image_url: imageUrl,
           wood_essence: productData.woodEssence || null,
-          wood_type: productData.woodType || null,
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
           unit_of_measure: productData.unit_of_measure,
@@ -250,7 +247,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         currentStock: "",
         qr_code: "",
         woodEssence: "",
-        woodType: "",
         woodCaliber: "",
         wood_length: "",
         unit_of_measure: "un",
@@ -319,7 +315,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           is_active: true,
           company_id: currentCompanyId,
           wood_essence: productData.woodEssence || null,
-          wood_type: productData.woodType || null,
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
           unit_of_measure: productData.unit_of_measure,
@@ -375,7 +370,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         currentStock: "",
         qr_code: "",
         woodEssence: "",
-        woodType: "",
         woodCaliber: "",
         wood_length: "",
         unit_of_measure: "un",
@@ -483,7 +477,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       currentStock: parseFloat(formData.currentStock) || 0,
       qr_code: formData.qr_code,
       woodEssence: formData.woodEssence,
-      woodType: formData.woodType,
       woodCaliber: formData.woodCaliber,
       wood_length: formData.wood_length,
       unit_of_measure: formData.unit_of_measure,
@@ -830,7 +823,48 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           {/* Wood-specific fields for Madereira */}
           {isMadereira && (
             <>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="unit_of_measure">Unidade de Medida *</Label>
+                  <Select 
+                    value={formData.unit_of_measure} 
+                    onValueChange={(value) => handleInputChange("unit_of_measure", value)}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione a unidade" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="un">Unidade/Peça (un)</SelectItem>
+                      <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
+                      <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
+                      <SelectItem value="m">Metro Linear (m)</SelectItem>
+                      <SelectItem value="kg">Quilograma (kg)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Os preços serão baseados nesta unidade
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="wood_length">Comprimento (metros)</Label>
+                  <Input
+                    id="wood_length"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={formData.wood_length}
+                    onChange={(e) => handleInputChange("wood_length", e.target.value)}
+                    placeholder="Ex: 2.5"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Comprimento padrão da peça (opcional)
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="woodEssence">Essência *</Label>
                   <Input
@@ -847,7 +881,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                   </datalist>
                 </div>
 
-
                 <div className="space-y-2">
                   <Label htmlFor="woodCaliber">Bitola *</Label>
                   <Input
@@ -862,45 +895,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                       <option key={caliber} value={caliber} />
                     ))}
                   </datalist>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="wood_length">Comprimento (metros) *</Label>
-                  <Select 
-                    value={formData.wood_length} 
-                    onValueChange={(value) => handleInputChange("wood_length", value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o comprimento" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9].map((length) => (
-                        <SelectItem key={length} value={length.toString()}>
-                          {length}m
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="unit_of_measure">Unidade de Medida *</Label>
-                  <Select 
-                    value={formData.unit_of_measure} 
-                    onValueChange={(value) => handleInputChange("unit_of_measure", value)}
-                    required
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione a unidade" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(UNIT_LABELS).map(([value, label]) => (
-                        <SelectItem key={value} value={value}>
-                          {label} ({value})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
                 </div>
               </div>
             </>
@@ -956,7 +950,14 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="costPrice">Preço de Custo *</Label>
+              <Label htmlFor="costPrice">
+                Preço de Custo * 
+                {formData.unit_of_measure && (
+                  <span className="text-xs font-normal text-muted-foreground ml-1">
+                    (por {formData.unit_of_measure})
+                  </span>
+                )}
+              </Label>
               <Input
                 id="costPrice"
                 type="number"
@@ -968,7 +969,14 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="sellPrice">Preço de Venda *</Label>
+              <Label htmlFor="sellPrice">
+                Preço de Venda * 
+                {formData.unit_of_measure && (
+                  <span className="text-xs font-normal text-muted-foreground ml-1">
+                    (por {formData.unit_of_measure})
+                  </span>
+                )}
+              </Label>
               <Input
                 id="sellPrice"
                 type="number"

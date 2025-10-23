@@ -50,7 +50,6 @@ const Estoque = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [search, setSearch] = useState('');
   const [essence, setEssence] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
   const [caliber, setCaliber] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [unitFilter, setUnitFilter] = useState(''); // Filtro por unidade
@@ -66,7 +65,7 @@ const Estoque = () => {
 
   // OTIMIZAÇÃO: Usar valores debounced para evitar queries enquanto usuário digita
   const { data: productsResult = { items: [], count: 0 }, isLoading } = useQuery({
-    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, typeFilter, debouncedCaliber, categoryFilter],
+    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, debouncedCaliber, categoryFilter],
     queryFn: async () => {
       if (!effectiveCompanyId) return { items: [], count: 0 };
 
@@ -83,7 +82,6 @@ const Estoque = () => {
         query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%`);
       }
       if (essence) query = query.ilike('wood_essence', `%${essence}%`);
-      if (typeFilter) query = query.ilike('wood_type', `%${typeFilter}%`);
       if (debouncedCaliber) query = query.ilike('wood_caliber', `%${debouncedCaliber}%`);
       if (categoryFilter) query = query.eq('category_id', categoryFilter);
       if (unitFilter) query = query.eq('unit_of_measure', unitFilter);
@@ -112,7 +110,6 @@ const Estoque = () => {
         companyName: p.companies?.name || '',
         companyCode: p.companies?.code || '',
         woodEssence: p.wood_essence || '',
-        woodType: p.wood_type || '',
         woodCaliber: p.wood_caliber || '',
         wood_length: p.wood_length || 0,
         qr_code: p.qr_code || '',
@@ -588,17 +585,6 @@ const Estoque = () => {
                         <SelectItem value="PEROBA">PEROBA</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Select value={typeFilter} onValueChange={(value) => { setTypeFilter(value); setPage(1); }}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Tipo" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todos os Tipos</SelectItem>
-                        <SelectItem value="ROLIÇO">ROLIÇO</SelectItem>
-                        <SelectItem value="SERRADO">SERRADO</SelectItem>
-                        <SelectItem value="BENEFICIADO">BENEFICIADO</SelectItem>
-                      </SelectContent>
-                    </Select>
                     <Input
                       placeholder="Bitola..."
                       value={caliber}
@@ -610,7 +596,7 @@ const Estoque = () => {
                   </>
                 )}
               </div>
-              {(search || essence || typeFilter || caliber || categoryFilter || unitFilter) && (
+              {(search || essence || caliber || categoryFilter || unitFilter) && (
                 <div className="mt-4">
                   <Button
                     variant="outline"
@@ -618,7 +604,6 @@ const Estoque = () => {
                     onClick={() => {
                       setSearch('');
                       setEssence('');
-                      setTypeFilter('');
                       setCaliber('');
                       setCategoryFilter('');
                       setUnitFilter('');
@@ -660,8 +645,8 @@ const Estoque = () => {
                       {isMadereira && (
                         <>
                           <TableHead>Essência</TableHead>
-                          <TableHead>Tipo</TableHead>
                           <TableHead>Bitola</TableHead>
+                          <TableHead>Unidade</TableHead>
                         </>
                       )}
                       <TableHead className="text-right">Estoque</TableHead>
@@ -682,8 +667,8 @@ const Estoque = () => {
                           {isMadereira && (
                             <>
                               <TableCell>{product.woodEssence || '-'}</TableCell>
-                              <TableCell>{product.woodType || '-'}</TableCell>
                               <TableCell>{product.woodCaliber || '-'}</TableCell>
+                              <TableCell>{product.unit_of_measure || 'un'}</TableCell>
                             </>
                           )}
                           <TableCell className="text-right">
@@ -779,16 +764,16 @@ const Estoque = () => {
                               <span className="font-medium">{product.woodEssence}</span>
                             </div>
                           )}
-                          {product.woodType && (
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Tipo:</span>
-                              <span className="font-medium">{product.woodType}</span>
-                            </div>
-                          )}
                           {product.woodCaliber && (
                             <div className="flex justify-between text-sm">
                               <span className="text-muted-foreground">Bitola:</span>
                               <span className="font-medium">{product.woodCaliber}</span>
+                            </div>
+                          )}
+                          {product.unit_of_measure && (
+                            <div className="flex justify-between text-sm">
+                              <span className="text-muted-foreground">Unidade:</span>
+                              <span className="font-medium">{product.unit_of_measure}</span>
                             </div>
                           )}
                           <div className="flex justify-between text-sm">
