@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -108,12 +108,9 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
   const [chartAccounts, setChartAccounts] = useState<any[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
 
-  // Carregar dados necessários
-  useEffect(() => {
-    loadRequiredData();
-  }, [companyId]);
-
-  async function loadRequiredData() {
+  const loadRequiredData = useCallback(async () => {
+    if (!companyId) return;
+    
     // Carregar contas bancárias
     const { data: banks } = await supabase
       .from('bank_accounts')
@@ -137,7 +134,12 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
       .eq('company_id', companyId)
       .eq('is_active', true);
     setPaymentMethods(methods || []);
-  }
+  }, [companyId]);
+
+  // Carregar dados necessários
+  useEffect(() => {
+    loadRequiredData();
+  }, [loadRequiredData]);
 
   function detectCategory(description: string, specification: string): string {
     const text = (description + ' ' + specification).toLowerCase();
