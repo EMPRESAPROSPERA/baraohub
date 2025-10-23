@@ -15,23 +15,35 @@ const Precificacao = () => {
   return (
     <PageLayout title="Precificação Inteligente">
       <Tabs defaultValue="calculator" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 lg:grid-cols-3 mb-6">
+        <TabsList className="grid w-full grid-cols-3 lg:grid-cols-4 mb-6">
           <TabsTrigger value="calculator" className="flex items-center gap-2">
             <Calculator className="h-4 w-4" />
             Simulador
           </TabsTrigger>
-          <TabsTrigger value="cadastros" className="flex items-center gap-2">
+          <TabsTrigger value="custos" className="flex items-center gap-2">
             <Database className="h-4 w-4" />
-            Cadastros
+            Custos
           </TabsTrigger>
           <TabsTrigger value="listas" className="flex items-center gap-2">
             <Database className="h-4 w-4" />
             Listas de Preços
           </TabsTrigger>
+          <TabsTrigger value="cadastros" className="flex items-center gap-2">
+            <Database className="h-4 w-4" />
+            Cadastros Base
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="calculator" className="space-y-4">
           <PricingCalculator />
+        </TabsContent>
+
+        <TabsContent value="custos" className="space-y-4">
+          <CostProfilesManager />
+        </TabsContent>
+
+        <TabsContent value="listas" className="space-y-4">
+          <PriceListsManager />
         </TabsContent>
 
         <TabsContent value="cadastros" className="space-y-4">
@@ -74,10 +86,6 @@ const Precificacao = () => {
               <RoutingsManager />
             </TabsContent>
           </Tabs>
-        </TabsContent>
-
-        <TabsContent value="listas" className="space-y-4">
-          <PriceListsManager />
         </TabsContent>
       </Tabs>
     </PageLayout>
