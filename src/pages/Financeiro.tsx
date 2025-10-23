@@ -18,6 +18,7 @@ import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/components/financeiro/DashboardGerencial";
 import { ConfiguracoesFinanceiras } from "@/components/financeiro/ConfiguracoesFinanceiras";
 import { PlanejamentoFinanceiro } from "@/components/financeiro/PlanejamentoFinanceiro";
+import { FinancialImporter } from "@/components/financeiro/FinancialImporter";
 
 interface CashEntryForm {
   type: "in" | "out";
@@ -900,7 +901,7 @@ const Financeiro = () => {
       </div>
 
       <Tabs defaultValue="dashboard" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="dashboard">
             <BarChart3 className="h-4 w-4 mr-2" />
             Dashboard
@@ -908,6 +909,10 @@ const Financeiro = () => {
           <TabsTrigger value="planejamento">
             <Target className="h-4 w-4 mr-2" />
             Planejamento
+          </TabsTrigger>
+          <TabsTrigger value="importar">
+            <FileText className="h-4 w-4 mr-2" />
+            Importar
           </TabsTrigger>
           <TabsTrigger value="fluxo-caixa">
             <DollarSign className="h-4 w-4 mr-2" />
@@ -934,6 +939,19 @@ const Financeiro = () => {
           <PlanejamentoFinanceiro 
             companyId={effectiveCompanyId || ''} 
             companyName={currentCompany?.name}
+          />
+        </TabsContent>
+
+        <TabsContent value="importar" className="space-y-4">
+          <FinancialImporter 
+            companyId={effectiveCompanyId || ''}
+            onImportComplete={() => {
+              queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+              toast({
+                title: 'Importação concluída',
+                description: 'As transações foram importadas com sucesso',
+              });
+            }}
           />
         </TabsContent>
 
