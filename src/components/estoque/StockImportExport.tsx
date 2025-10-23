@@ -63,20 +63,26 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
       // Buscar TODOS os produtos da empresa sem paginação
       const { data: allProducts, error } = await supabase
         .from('products')
-        .select(`
-          *,
-          product_categories:category_id(name)
-        `)
+        .select('*')
         .eq('company_id', companyId)
         .eq('is_active', true)
         .order('name');
 
       if (error) throw error;
 
+      // Buscar categorias separadamente
+      const { data: categories } = await supabase
+        .from('product_categories')
+        .select('id, name');
+
+      const categoriesMap = new Map(
+        (categories || []).map(cat => [cat.id, cat.name])
+      );
+
       const stockData = (allProducts || []).map(product => ({
         'SKU': product.sku || '',
         'Nome': product.name || '',
-        'Categoria': (product.product_categories as any)?.name || product.category || '',
+        'Categoria': categoriesMap.get(product.category_id) || product.category || '',
         'Descrição': product.description || '',
         'Essência': product.wood_essence || '',
         'Bitola': product.wood_caliber || '',
