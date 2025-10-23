@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils';
 import { PaymentTermsSelect } from './PaymentTermsSelect';
 import { generateQuotationPDF } from './QuotationPDFGenerator';
 import { QuotationViewDialog } from './QuotationViewDialog';
+import { useFinancialIntegration } from '@/hooks/useFinancialIntegration';
 
 interface FurnitureItem {
   id: string;
@@ -441,6 +442,8 @@ const QuotationModule: React.FC = () => {
     }
   });
 
+  const { approveQuoteWithFinancialIntegration } = useFinancialIntegration();
+
   const updateQuotationStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
       const { error } = await supabase
@@ -449,6 +452,22 @@ const QuotationModule: React.FC = () => {
         .eq('id', quoteId);
       
       if (error) throw error;
+
+      // Se o status mudou para 'won', integrar com financeiro
+      if (status === 'won' && companyData?.companyId) {
+        const quote = quotations.find(q => q.id === quoteId);
+        if (quote) {
+          await approveQuoteWithFinancialIntegration.mutateAsync({
+            quoteId,
+            amount: quote.total || 0,
+            customerName: quote.customer_name || 'Cliente não identificado',
+            companyId: companyData.companyId,
+            customerId: quote.customer_id,
+            quoteItems: quote.quote_items
+          });
+        }
+      }
+      
       return quoteId;
     },
     onSuccess: () => {
