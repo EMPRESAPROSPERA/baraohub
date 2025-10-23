@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Save } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Save, ChevronDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -27,6 +28,7 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
   // Carregar dados existentes
   useEffect(() => {
@@ -131,51 +133,58 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold">Estoque por Tamanho (metros)</h4>
-        <div className="text-sm">
-          <span className="text-muted-foreground">Total: </span>
-          <span className="font-semibold">{getTotalStock()} peças</span>
+      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+        <div className="flex items-center justify-between">
+          <CollapsibleTrigger className="flex items-center gap-2 hover:opacity-70 transition-opacity">
+            <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? 'transform rotate-180' : ''}`} />
+            <h4 className="text-sm font-semibold">Estoque por Tamanho (metros)</h4>
+          </CollapsibleTrigger>
+          <div className="text-sm">
+            <span className="text-muted-foreground">Total: </span>
+            <span className="font-semibold">{getTotalStock()} peças</span>
+          </div>
         </div>
-      </div>
 
-      <div className="border rounded-lg overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[100px]">Tamanho</TableHead>
-              <TableHead className="text-right">Quantidade</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {stockData.map((item) => (
-              <TableRow key={item.length}>
-                <TableCell className="font-medium">{item.length.toFixed(1)}m</TableCell>
-                <TableCell className="text-right">
-                  {readonly ? (
-                    <span className="font-medium">{item.quantity}</span>
-                  ) : (
-                    <Input
-                      type="number"
-                      min="0"
-                      value={item.quantity}
-                      onChange={(e) => handleQuantityChange(item.length, e.target.value)}
-                      className="w-24 text-right ml-auto"
-                    />
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+        <CollapsibleContent>
+          <div className="border rounded-lg overflow-hidden mt-4">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[100px]">Tamanho</TableHead>
+                  <TableHead className="text-right">Quantidade</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {stockData.map((item) => (
+                  <TableRow key={item.length}>
+                    <TableCell className="font-medium">{item.length.toFixed(1)}m</TableCell>
+                    <TableCell className="text-right">
+                      {readonly ? (
+                        <span className="font-medium">{item.quantity}</span>
+                      ) : (
+                        <Input
+                          type="number"
+                          min="0"
+                          value={item.quantity}
+                          onChange={(e) => handleQuantityChange(item.length, e.target.value)}
+                          className="w-24 text-right ml-auto"
+                        />
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
 
-      {!readonly && (
-        <Button onClick={handleSave} disabled={saving} className="w-full">
-          <Save className="h-4 w-4 mr-2" />
-          {saving ? "Salvando..." : "Salvar Estoque"}
-        </Button>
-      )}
+          {!readonly && (
+            <Button onClick={handleSave} disabled={saving} className="w-full mt-4">
+              <Save className="h-4 w-4 mr-2" />
+              {saving ? "Salvando..." : "Salvar Estoque"}
+            </Button>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   );
 };

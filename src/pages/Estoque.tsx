@@ -776,7 +776,17 @@ const Estoque = () => {
                            product.name?.toLowerCase().includes('tábua') ||
                            product.name?.toLowerCase().includes('sarrafo') ||
                            product.name?.toLowerCase().includes('caibro') ||
-                           product.name?.toLowerCase().includes('ripa')
+                           product.name?.toLowerCase().includes('ripa') ||
+                           product.name?.toLowerCase().includes('coluna') ||
+                           product.name?.toLowerCase().includes('cordao') ||
+                           product.name?.toLowerCase().includes('cordão') ||
+                           product.name?.toLowerCase().includes('deck') ||
+                           product.name?.toLowerCase().includes('forro') ||
+                           product.name?.toLowerCase().includes('prancha') ||
+                           product.name?.toLowerCase().includes('ripao') ||
+                           product.name?.toLowerCase().includes('ripão') ||
+                           product.name?.toLowerCase().includes('rodape') ||
+                           product.name?.toLowerCase().includes('rodapé')
                          ) ? (
                            <WoodStockByLengthTable 
                              productId={product.id}

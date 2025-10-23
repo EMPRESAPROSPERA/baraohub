@@ -908,7 +908,17 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
             formData.name?.toLowerCase().includes('tábua') ||
             formData.name?.toLowerCase().includes('sarrafo') ||
             formData.name?.toLowerCase().includes('caibro') ||
-            formData.name?.toLowerCase().includes('ripa')
+            formData.name?.toLowerCase().includes('ripa') ||
+            formData.name?.toLowerCase().includes('coluna') ||
+            formData.name?.toLowerCase().includes('cordao') ||
+            formData.name?.toLowerCase().includes('cordão') ||
+            formData.name?.toLowerCase().includes('deck') ||
+            formData.name?.toLowerCase().includes('forro') ||
+            formData.name?.toLowerCase().includes('prancha') ||
+            formData.name?.toLowerCase().includes('ripao') ||
+            formData.name?.toLowerCase().includes('ripão') ||
+            formData.name?.toLowerCase().includes('rodape') ||
+            formData.name?.toLowerCase().includes('rodapé')
           ) ? (
             <div className="space-y-2">
               <Label>Estoque por Tamanho (substituindo descrição)</Label>
