@@ -5230,6 +5230,19 @@ export type Database = {
         }
         Returns: string
       }
+      fn_attach_snapshot_to_quote_item: {
+        Args: { p_quote_item: string; p_snapshot: Json }
+        Returns: undefined
+      }
+      fn_save_price_snapshot: {
+        Args: {
+          p_price_list: string
+          p_product: string
+          p_sell_unit: string
+          p_snapshot: Json
+        }
+        Returns: string
+      }
       get_access_violations: {
         Args: { days_back?: number }
         Returns: {
