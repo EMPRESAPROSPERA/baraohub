@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -109,9 +109,9 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
   const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
 
   // Carregar dados necessários
-  useState(() => {
+  useEffect(() => {
     loadRequiredData();
-  });
+  }, [companyId]);
 
   async function loadRequiredData() {
     // Carregar contas bancárias
