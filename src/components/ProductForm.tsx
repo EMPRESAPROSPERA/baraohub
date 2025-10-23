@@ -847,29 +847,29 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="wood_length">Comprimento (metros)</Label>
-                  <Input
-                    id="wood_length"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={formData.wood_length}
-                    onChange={(e) => handleInputChange("wood_length", e.target.value)}
-                    placeholder="Ex: 2.50, 3.00, 5.25"
-                  />
+                  <Label htmlFor="wood_length">Comprimento (metros) *</Label>
+                  <Select 
+                    value={formData.wood_length} 
+                    onValueChange={(value) => handleInputChange("wood_length", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o comprimento" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9].map((length) => (
+                        <SelectItem key={length} value={length.toString()}>
+                          {length}m
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="unit_of_measure">Unidade de Medida *</Label>
                   <Select 
                     value={formData.unit_of_measure} 
-                    onValueChange={(value) => {
-                      handleInputChange("unit_of_measure", value);
-                      // Auto-ajustar baseado no tipo de madeira
-                      if (formData.woodType === "Deck" || formData.woodType === "Forro") {
-                        handleInputChange("unit_of_measure", "m2");
-                      }
-                    }}
+                    onValueChange={(value) => handleInputChange("unit_of_measure", value)}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione a unidade" />

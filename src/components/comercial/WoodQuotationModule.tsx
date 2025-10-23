@@ -486,87 +486,27 @@ export function WoodQuotationModule() {
     setCurrentItem({ ...currentItem, quantity, total });
   };
 
-  // Função para encontrar alternativas de peças maiores
-  const findAlternatives = (
-    essence: string,
-    type: string,
-    caliber: string,
-    requestedLength: number,
-    requestedQuantity: number
-  ): AlternativeSuggestion[] => {
-    if (!requestedLength || requestedLength <= 0) return [];
-
-    const alternatives = inStockProducts
-      .filter((p) => 
-        p.wood_essence === essence &&
-        p.wood_type === type &&
-        p.wood_caliber === caliber &&
-        (p.wood_length || 0) > requestedLength &&
-        (p.stock_quantity || 0) > 0
-      )
-      .map((p) => {
-        const productLength = p.wood_length || 0;
-        const piecesPerAlternative = Math.floor(productLength / requestedLength);
-        const piecesNeeded = Math.ceil(requestedQuantity / piecesPerAlternative);
-        const waste = (productLength % requestedLength) / productLength;
-        
-        return {
-          originalLength: requestedLength,
-          alternativeProduct: p,
-          piecesNeeded,
-          wastePercentage: waste * 100,
-          rendimento: piecesPerAlternative,
-        };
-      })
-      .filter((alt) => (alt.alternativeProduct.stock_quantity || 0) >= alt.piecesNeeded)
-      .sort((a, b) => a.wastePercentage - b.wastePercentage);
-    
-    return alternatives.slice(0, 3); // Máximo 3 sugestões
-  };
-
-  // Verificar se a bitola selecionada tem estoque
-  const selectedCaliberHasStock = selectedCaliberInfo?.hasStock || false;
-  
-  // Calcular alternativas se não houver estoque E houver comprimento definido
-  const effectiveLength = currentItem.requestedLength || selectedCaliberInfo?.length || 0;
-  const alternatives = !selectedCaliberHasStock && currentItem.caliber && currentItem.essence && currentItem.type && effectiveLength > 0
-    ? findAlternatives(currentItem.essence, currentItem.type, currentItem.caliber, effectiveLength, currentItem.quantity)
-    : [];
-
-  // Função para usar alternativa
-  const useAlternative = (alternative: AlternativeSuggestion) => {
-    setCurrentItem({
-      ...currentItem,
-      code: alternative.alternativeProduct.sku || alternative.alternativeProduct.id,
-      price: alternative.alternativeProduct.price || 0,
-      quantity: alternative.piecesNeeded,
-      requestedLength: alternative.alternativeProduct.wood_length,
-      total: (alternative.alternativeProduct.price || 0) * alternative.piecesNeeded,
-    });
-    
-    toast({
-      title: "Alternativa aplicada!",
-      description: `Usando ${alternative.piecesNeeded} peça(s) de ${alternative.alternativeProduct.wood_length}m para corte`,
-    });
-  };
-
   const addItem = () => {
-    if (!currentItem.code || !currentItem.essence || !currentItem.type || !currentItem.caliber || currentItem.price <= 0) {
-      toast({ title: "Preencha todos os campos do item", variant: "destructive" });
+    if (!currentItem.productName || currentItem.quantity <= 0) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Selecione um produto e quantidade.",
+        variant: "destructive",
+      });
       return;
     }
-
-    const total = currentItem.price * currentItem.quantity;
-    setItems([...items, { ...currentItem, total }]);
+    setItems([...items, { ...currentItem }]);
     setCurrentItem({
       code: "",
+      productName: "",
+      categoryName: "",
       essence: "",
-      type: "",
       caliber: "",
       price: 0,
       quantity: 1,
       total: 0,
     });
+    setSelectedProductId("");
   };
 
   const removeItem = (index: number) => {
