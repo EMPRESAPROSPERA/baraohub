@@ -73,8 +73,7 @@ const Estoque = () => {
         .from('products')
         .select(`
           *,
-          companies:company_id(name, code),
-          category:product_categories!category_id(name)
+          companies:company_id(name, code)
         `, { count: 'exact' })
         .eq('company_id', effectiveCompanyId);
 
@@ -99,7 +98,7 @@ const Estoque = () => {
         name: p.name,
         sku: p.sku,
         category: p.category_id,
-        categoryName: (p.category as any)?.name || '',
+        categoryName: '', // Será preenchido depois
         description: p.description,
         costPrice: p.cost || 0,
         sellPrice: p.price || 0,
@@ -124,9 +123,6 @@ const Estoque = () => {
     gcTime: 5 * 60 * 1000, // 5 minutos
     refetchOnWindowFocus: false,
   });
-  const products = productsResult.items as any[];
-  const totalProducts = productsResult.count as number;
-  const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
 
   // Buscar categorias
   const { data: categories = [] } = useQuery({
@@ -146,6 +142,20 @@ const Estoque = () => {
     },
     enabled: !!effectiveCompanyId
   });
+  
+  // Merge manual de categorias com produtos
+  const products = useMemo(() => {
+    if (!categories || categories.length === 0) return productsResult.items as any[];
+    
+    const categoryMap = new Map(categories.map(cat => [cat.id, cat.name]));
+    
+    return (productsResult.items as any[]).map(product => ({
+      ...product,
+      categoryName: product.category ? categoryMap.get(product.category) || '' : ''
+    }));
+  }, [productsResult.items, categories]);
+  const totalProducts = productsResult.count as number;
+  const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
 
   // Mostrar painel de essências quando for a Madereira ou existir ao menos um produto com essência
   const showEssenceDashboard = isMadereira || products.some(p => !!p.woodEssence);
