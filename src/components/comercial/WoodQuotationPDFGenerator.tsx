@@ -164,7 +164,7 @@ export const generateWoodQuotationPDF = async (
 
   // Preparar dados da tabela (reordenado: Qtd, Código/Detalhes, Especificação, Valor Unit., Total)
   const tableData = quotation.quote_items.map(item => [
-    (item.quantity || 0).toString(),
+    `${(item.quantity || 0).toString()} ${(item as any).unit || 'un'}`, // Quantidade com unidade
     item.description || '-',
     item.product_name || '-',
     `R$ ${(item.unit_price || 0).toFixed(2)}`,

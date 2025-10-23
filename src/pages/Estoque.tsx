@@ -53,6 +53,7 @@ const Estoque = () => {
   const [typeFilter, setTypeFilter] = useState('');
   const [caliber, setCaliber] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [unitFilter, setUnitFilter] = useState(''); // Filtro por unidade
   const [page, setPage] = useState(1);
   const pageSize = 50;
 
@@ -85,6 +86,7 @@ const Estoque = () => {
       if (typeFilter) query = query.ilike('wood_type', `%${typeFilter}%`);
       if (debouncedCaliber) query = query.ilike('wood_caliber', `%${debouncedCaliber}%`);
       if (categoryFilter) query = query.eq('category_id', categoryFilter);
+      if (unitFilter) query = query.eq('unit_of_measure', unitFilter);
 
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
@@ -535,7 +537,7 @@ const Estoque = () => {
           {/* Filtros */}
           <Card>
             <CardContent className="pt-6">
-              <div className={`grid grid-cols-1 gap-4 ${isMadereira ? 'md:grid-cols-5' : 'md:grid-cols-2'}`}>
+              <div className={`grid grid-cols-1 gap-4 ${isMadereira ? 'md:grid-cols-5' : 'md:grid-cols-3'}`}>
                 <div className={isMadereira ? 'md:col-span-2' : ''}>
                   <Input
                     placeholder="Buscar por nome ou SKU..."
@@ -561,6 +563,30 @@ const Estoque = () => {
                     </SelectContent>
                   </Select>
                 )}
+                {/* Filtro por Unidade - Sempre visível */}
+                <Select value={unitFilter} onValueChange={(value) => { setUnitFilter(value); setPage(1); }}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Todas Unidades" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Todas Unidades</SelectItem>
+                    <SelectItem value="un">Unidade (un)</SelectItem>
+                    <SelectItem value="kg">Quilograma (kg)</SelectItem>
+                    <SelectItem value="g">Grama (g)</SelectItem>
+                    <SelectItem value="t">Tonelada (t)</SelectItem>
+                    <SelectItem value="m">Metro Linear (m)</SelectItem>
+                    <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
+                    <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
+                    <SelectItem value="cm">Centímetro (cm)</SelectItem>
+                    <SelectItem value="l">Litro (l)</SelectItem>
+                    <SelectItem value="ml">Mililitro (ml)</SelectItem>
+                    <SelectItem value="rolo">Rolo</SelectItem>
+                    <SelectItem value="caixa">Caixa</SelectItem>
+                    <SelectItem value="pacote">Pacote</SelectItem>
+                    <SelectItem value="barra">Barra</SelectItem>
+                    <SelectItem value="saco">Saco</SelectItem>
+                  </SelectContent>
+                </Select>
                 {isMadereira && (
                   <>
                     <Select value={essence} onValueChange={(value) => { setEssence(value); setPage(1); }}>
@@ -596,7 +622,7 @@ const Estoque = () => {
                   </>
                 )}
               </div>
-              {(search || essence || typeFilter || caliber) && (
+              {(search || essence || typeFilter || caliber || categoryFilter || unitFilter) && (
                 <div className="mt-4">
                   <Button
                     variant="outline"
@@ -606,6 +632,8 @@ const Estoque = () => {
                       setEssence('');
                       setTypeFilter('');
                       setCaliber('');
+                      setCategoryFilter('');
+                      setUnitFilter('');
                       setPage(1);
                     }}
                   >
