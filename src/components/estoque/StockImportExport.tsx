@@ -53,41 +53,97 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
     });
   };
 
-  const handleDownloadCurrentStock = () => {
-    const stockData = products.map(product => ({
-      'Nome': product.name || '',
-      'Essência': product.wood_essence || '',
-      'Unidade': product.unit_of_measure || '',
-      'Bitola': product.wood_caliber || '',
-      'Categoria': product.category || '',
-      'Preço de Custo': product.cost || '0',
-      'Preço de Venda': product.price || '0',
-      'Estoque Mínimo': product.min_stock_quantity || '0',
-      'Estoque Atual': product.stock_quantity || '0'
-    }));
+  const handleDownloadCurrentStock = async () => {
+    try {
+      toast({
+        title: "Exportando...",
+        description: "Buscando todos os produtos da empresa",
+      });
 
-    const worksheet = XLSX.utils.json_to_sheet(stockData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Estoque Atual');
+      // Buscar TODOS os produtos da empresa sem paginação
+      const { data: allProducts, error } = await supabase
+        .from('products')
+        .select(`
+          *,
+          product_categories:category_id(name)
+        `)
+        .eq('company_id', companyId)
+        .eq('is_active', true)
+        .order('name');
 
-    // Ajustar largura das colunas
-    worksheet['!cols'] = [
-      { wch: 25 }, // Nome
-      { wch: 15 }, // Essência
-      { wch: 15 }, // Tipo
-      { wch: 20 }, // Bitola
-      { wch: 15 }, // Categoria
-      { wch: 15 }, // Preço Custo
-      { wch: 15 }, // Preço Venda
-      { wch: 15 }, // Estoque Mín
-      { wch: 15 }  // Estoque Atual
-    ];
+      if (error) throw error;
 
-    XLSX.writeFile(workbook, `estoque_madereira_${new Date().toISOString().split('T')[0]}.xlsx`);
-    toast({
-      title: "Estoque exportado",
-      description: `${stockData.length} produtos exportados com sucesso`,
-    });
+      const stockData = (allProducts || []).map(product => ({
+        'SKU': product.sku || '',
+        'Nome': product.name || '',
+        'Categoria': (product.product_categories as any)?.name || product.category || '',
+        'Descrição': product.description || '',
+        'Essência': product.wood_essence || '',
+        'Bitola': product.wood_caliber || '',
+        'Comprimento (m)': product.wood_length || '',
+        'Unidade de Medida': product.unit_of_measure || '',
+        'Tipo de Móvel': product.furniture_type || '',
+        'Dimensões': product.dimensions || '',
+        'Acabamento': product.finish || '',
+        'Portas/Gavetas': product.doors || '',
+        'Acessórios': product.accessories || '',
+        'Preço de Custo': product.cost || '0',
+        'Preço de Venda': product.price || '0',
+        'Margem Contribuição (%)': product.contribution_margin || '0',
+        'Margem Lucro (%)': product.profit_margin || '0',
+        'Estoque Mínimo': product.min_stock_quantity || '0',
+        'Estoque Atual': product.stock_quantity || '0',
+        'QR Code': product.qr_code || '',
+        'Data Criação': product.created_at ? new Date(product.created_at).toLocaleDateString('pt-BR') : '',
+        'Data Atualização': product.updated_at ? new Date(product.updated_at).toLocaleDateString('pt-BR') : '',
+        'Status': product.is_active ? 'Ativo' : 'Inativo'
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(stockData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Estoque Completo');
+
+      // Ajustar largura das colunas
+      worksheet['!cols'] = [
+        { wch: 15 }, // SKU
+        { wch: 30 }, // Nome
+        { wch: 20 }, // Categoria
+        { wch: 40 }, // Descrição
+        { wch: 15 }, // Essência
+        { wch: 20 }, // Bitola
+        { wch: 12 }, // Comprimento
+        { wch: 15 }, // Unidade
+        { wch: 25 }, // Tipo Móvel
+        { wch: 25 }, // Dimensões
+        { wch: 20 }, // Acabamento
+        { wch: 15 }, // Portas
+        { wch: 30 }, // Acessórios
+        { wch: 15 }, // Custo
+        { wch: 15 }, // Venda
+        { wch: 15 }, // MC%
+        { wch: 15 }, // ML%
+        { wch: 15 }, // Est. Mín
+        { wch: 15 }, // Est. Atual
+        { wch: 30 }, // QR Code
+        { wch: 15 }, // Data Criação
+        { wch: 15 }, // Data Atualização
+        { wch: 10 }  // Status
+      ];
+
+      XLSX.writeFile(workbook, `estoque_completo_${new Date().toISOString().split('T')[0]}.xlsx`);
+      
+      toast({
+        title: "Estoque exportado com sucesso!",
+        description: `${stockData.length} produtos exportados com todos os campos`,
+      });
+    } catch (error) {
+      console.error('Erro ao exportar estoque:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao exportar",
+        description: "Não foi possível exportar o estoque completo",
+      });
+    }
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
