@@ -291,25 +291,6 @@ const Estoque = () => {
     setScannedQRCode(null);
   };
 
-  const handleClearStock = async () => {
-    if (!effectiveCompanyId) return;
-
-    try {
-      const { error } = await supabase
-        .from('products')
-        .delete()
-        .eq('company_id', effectiveCompanyId);
-
-      if (error) throw error;
-
-      toast.success('Estoque limpo com sucesso!');
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-    } catch (error) {
-      console.error('Erro ao limpar estoque:', error);
-      toast.error('Erro ao limpar estoque. Tente novamente.');
-    }
-  };
-
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
@@ -357,36 +338,6 @@ const Estoque = () => {
             <BarChart3 className="h-4 w-4 mr-2" />
             Inventário
           </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive">
-                <Trash2 className="h-4 w-4 mr-2" />
-                Limpar Estoque
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>⚠️ Atenção! Esta ação é irreversível</AlertDialogTitle>
-                <AlertDialogDescription className="space-y-2">
-                  <p className="font-semibold text-destructive">
-                    Você está prestes a APAGAR TODOS OS PRODUTOS do estoque desta empresa!
-                  </p>
-                  <p>
-                    Isso irá remover permanentemente {totalProducts} produto(s) no valor total de {formatCurrency(totalSellValue)}.
-                  </p>
-                  <p className="text-sm">
-                    Esta ação não pode ser desfeita. Certifique-se de que realmente deseja continuar.
-                  </p>
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={handleClearStock} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                  Sim, Limpar Tudo
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
           <Button onClick={() => setIsProductFormOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Novo Produto

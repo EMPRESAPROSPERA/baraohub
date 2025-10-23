@@ -46,7 +46,7 @@ export const CostProfilesManager = () => {
       if (!companyData?.companyId) return [];
       const { data } = await supabase
         .from('products')
-        .select('id, name, sku')
+        .select('id, name, sku, cost')
         .eq('company_id', companyData.companyId)
         .order('name');
       return data || [];
@@ -141,7 +141,17 @@ export const CostProfilesManager = () => {
                       Produto *
                       <span className="text-xs text-muted-foreground font-normal">(Qual produto)</span>
                     </Label>
-                    <Select value={formData.product_id} onValueChange={(v) => setFormData({ ...formData, product_id: v })}>
+                    <Select 
+                      value={formData.product_id} 
+                      onValueChange={(v) => {
+                        const selectedProduct = products?.find((p: any) => p.id === v);
+                        setFormData({ 
+                          ...formData, 
+                          product_id: v,
+                          purchase_cost: selectedProduct?.cost || 0
+                        });
+                      }}
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione..." />
                       </SelectTrigger>
