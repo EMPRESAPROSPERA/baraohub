@@ -137,7 +137,10 @@ export const CostProfilesManager = () => {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Produto *</Label>
+                    <Label className="flex items-center gap-2">
+                      Produto *
+                      <span className="text-xs text-muted-foreground font-normal">(Qual produto)</span>
+                    </Label>
                     <Select value={formData.product_id} onValueChange={(v) => setFormData({ ...formData, product_id: v })}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione..." />
@@ -153,7 +156,10 @@ export const CostProfilesManager = () => {
                   </div>
                   
                   <div className="space-y-2">
-                    <Label>Canal *</Label>
+                    <Label className="flex items-center gap-2">
+                      Canal *
+                      <span className="text-xs text-muted-foreground font-normal">(Onde vender)</span>
+                    </Label>
                     <Select value={formData.channel} onValueChange={(v) => setFormData({ ...formData, channel: v })}>
                       <SelectTrigger>
                         <SelectValue />
@@ -167,42 +173,66 @@ export const CostProfilesManager = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Custo de Compra (R$) *</Label>
+                    <Label className="flex items-center gap-2">
+                      Custo de Compra (R$) *
+                      <span className="text-xs text-muted-foreground font-normal">(Preço do fornecedor)</span>
+                    </Label>
                     <Input type="number" step="0.01" value={formData.purchase_cost} onChange={(e) => setFormData({ ...formData, purchase_cost: parseFloat(e.target.value) || 0 })} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Frete (R$)</Label>
+                    <Label className="flex items-center gap-2">
+                      Frete (R$)
+                      <span className="text-xs text-muted-foreground font-normal">(Transporte entrada)</span>
+                    </Label>
                     <Input type="number" step="0.01" value={formData.freight_cost} onChange={(e) => setFormData({ ...formData, freight_cost: parseFloat(e.target.value) || 0 })} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Perda (%)</Label>
+                    <Label className="flex items-center gap-2">
+                      Perda (%)
+                      <span className="text-xs text-muted-foreground font-normal">(Quebra/desperdício)</span>
+                    </Label>
                     <Input type="number" step="0.01" value={formData.loss_percent} onChange={(e) => setFormData({ ...formData, loss_percent: parseFloat(e.target.value) || 0 })} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Impostos Saída (%)</Label>
+                    <Label className="flex items-center gap-2">
+                      Impostos Saída (%)
+                      <span className="text-xs text-muted-foreground font-normal">(ICMS, PIS, COFINS)</span>
+                    </Label>
                     <Input type="number" step="0.01" value={formData.tax_out_percent} onChange={(e) => setFormData({ ...formData, tax_out_percent: parseFloat(e.target.value) || 0 })} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Taxa Cartão (%)</Label>
+                    <Label className="flex items-center gap-2">
+                      Taxa Cartão (%)
+                      <span className="text-xs text-muted-foreground font-normal">(Máquina/adquirente)</span>
+                    </Label>
                     <Input type="number" step="0.01" value={formData.card_fee_percent} onChange={(e) => setFormData({ ...formData, card_fee_percent: parseFloat(e.target.value) || 0 })} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Taxa Marketplace (%)</Label>
+                    <Label className="flex items-center gap-2">
+                      Taxa Marketplace (%)
+                      <span className="text-xs text-muted-foreground font-normal">(Comissão plataforma)</span>
+                    </Label>
                     <Input type="number" step="0.01" value={formData.marketplace_fee_percent} onChange={(e) => setFormData({ ...formData, marketplace_fee_percent: parseFloat(e.target.value) || 0 })} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Comissão (%)</Label>
+                    <Label className="flex items-center gap-2">
+                      Comissão (%)
+                      <span className="text-xs text-muted-foreground font-normal">(Vendedor/representante)</span>
+                    </Label>
                     <Input type="number" step="0.01" value={formData.commission_percent} onChange={(e) => setFormData({ ...formData, commission_percent: parseFloat(e.target.value) || 0 })} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Logística Saída (R$)</Label>
+                    <Label className="flex items-center gap-2">
+                      Logística Saída (R$)
+                      <span className="text-xs text-muted-foreground font-normal">(Entrega ao cliente)</span>
+                    </Label>
                     <Input type="number" step="0.01" value={formData.logistics_out_cost} onChange={(e) => setFormData({ ...formData, logistics_out_cost: parseFloat(e.target.value) || 0 })} />
                   </div>
                 </div>

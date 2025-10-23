@@ -4,7 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Calculator, AlertCircle } from "lucide-react";
+import { Calculator, AlertCircle, Sparkles, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
@@ -12,11 +12,14 @@ import { usePricingCalculation } from "@/hooks/usePricingCalculation";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { PricingGuide } from "./PricingGuide";
 
 export const PricingCalculator = () => {
   const { data: companyData } = useCompanyScope();
   const { toast } = useToast();
   const { calculation, calculatePrice } = usePricingCalculation(companyData?.companyId || '');
+  const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   
   const [formData, setFormData] = useState({
     productId: '',
@@ -57,6 +60,7 @@ export const PricingCalculator = () => {
     }
 
     try {
+      setAiAnalysis(null);
       await calculatePrice({
         productId: formData.productId,
         quantity: formData.quantity,
@@ -79,6 +83,46 @@ export const PricingCalculator = () => {
     }
   };
 
+  const handleAIAnalysis = async () => {
+    if (!calculation) {
+      toast({
+        title: "Erro",
+        description: "Calcule o preço primeiro para obter análise de IA",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsAnalyzing(true);
+    try {
+      const selectedProduct = products?.find(p => p.id === formData.productId);
+      
+      const { data, error } = await supabase.functions.invoke('pricing-ai-analysis', {
+        body: { 
+          calculation,
+          productName: selectedProduct?.name || 'Produto',
+          channel: formData.channel
+        }
+      });
+
+      if (error) throw error;
+
+      setAiAnalysis(data.analysis);
+      toast({
+        title: "Análise concluída",
+        description: "IA analisou sua precificação"
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro na análise",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
@@ -87,8 +131,11 @@ export const PricingCalculator = () => {
   };
 
   return (
-    <div className="grid gap-6 md:grid-cols-2">
-      <Card className="border-green-200 dark:border-green-900">
+    <div className="space-y-6">
+      <PricingGuide />
+      
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="border-green-200 dark:border-green-900">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calculator className="h-5 w-5 text-green-600" />
@@ -289,9 +336,45 @@ export const PricingCalculator = () => {
                 </AlertDescription>
               </Alert>
             )}
+
+            <Button 
+              onClick={handleAIAnalysis} 
+              disabled={isAnalyzing}
+              className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Analisando...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  Análise Inteligente de IA
+                </>
+              )}
+            </Button>
           </CardContent>
         </Card>
       )}
+
+      {aiAnalysis && (
+        <Card className="md:col-span-2 border-purple-200 dark:border-purple-900 bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-950 dark:to-blue-950">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-purple-700 dark:text-purple-300">
+              <Sparkles className="h-5 w-5" />
+              Análise Inteligente de Precificação
+            </CardTitle>
+            <CardDescription>Insights gerados por IA para otimizar sua precificação</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="prose prose-sm dark:prose-invert max-w-none">
+              <p className="whitespace-pre-wrap text-foreground">{aiAnalysis}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      </div>
     </div>
   );
 };
