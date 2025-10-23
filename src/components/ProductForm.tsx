@@ -11,9 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Upload, X, Download, QrCode as QrCodeIcon } from "lucide-react";
+import { Plus, Upload, X, Download, QrCode as QrCodeIcon, Settings } from "lucide-react";
 import { QRCodeSVG } from 'qrcode.react';
 import { useUserCompany } from "@/hooks/useUserCompany";
+import { CategoryManager } from "./CategoryManager";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -64,6 +65,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showNewCategory, setShowNewCategory] = useState(false);
+  const [showCategoryManager, setShowCategoryManager] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryDescription, setNewCategoryDescription] = useState("");
 
@@ -607,15 +609,26 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="category">Categoria</Label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowNewCategory(!showNewCategory)}
-                  >
-                    <Plus className="h-4 w-4 mr-1" />
-                    Nova Categoria
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowCategoryManager(true)}
+                    >
+                      <Settings className="h-4 w-4 mr-1" />
+                      Gerenciar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowNewCategory(!showNewCategory)}
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Nova
+                    </Button>
+                  </div>
                 </div>
                 
                 {showNewCategory ? (
@@ -742,15 +755,26 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="category">Categoria</Label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowNewCategory(!showNewCategory)}
-                  >
-                    <Plus className="h-4 w-4 mr-1" />
-                    Nova Categoria
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowCategoryManager(true)}
+                    >
+                      <Settings className="h-4 w-4 mr-1" />
+                      Gerenciar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowNewCategory(!showNewCategory)}
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Nova
+                    </Button>
+                  </div>
                 </div>
                 
                 {showNewCategory ? (
@@ -1081,21 +1105,33 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                 {deleteProductMutation.isPending ? "Excluindo..." : "Excluir Produto"}
               </Button>
             )}
+            
             <div className="flex gap-2 ml-auto">
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancelar
               </Button>
               <Button 
-                type="submit" 
-                disabled={editingProduct ? updateProductMutation.isPending : createProductMutation.isPending}
+                type="submit"
+                disabled={updateProductMutation.isPending || createProductMutation.isPending}
               >
                 {editingProduct 
                   ? (updateProductMutation.isPending ? "Atualizando..." : "Atualizar Produto")
-                  : (createProductMutation.isPending ? "Cadastrando..." : "Cadastrar Produto")}
+                  : (createProductMutation.isPending ? "Cadastrando..." : "Cadastrar Produto")
+                }
               </Button>
             </div>
           </div>
         </form>
+
+        {/* Category Manager Dialog */}
+        {currentCompanyId && (
+          <CategoryManager
+            isOpen={showCategoryManager}
+            onClose={() => setShowCategoryManager(false)}
+            categories={categories || []}
+            companyId={currentCompanyId}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

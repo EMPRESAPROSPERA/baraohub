@@ -568,21 +568,11 @@ const Estoque = () => {
                     <SelectValue placeholder="Todas Unidades" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="un">Unidade (un)</SelectItem>
+                    <SelectItem value="un">Unidade/Peça (un)</SelectItem>
                     <SelectItem value="kg">Quilograma (kg)</SelectItem>
-                    <SelectItem value="g">Grama (g)</SelectItem>
-                    <SelectItem value="t">Tonelada (t)</SelectItem>
                     <SelectItem value="m">Metro Linear (m)</SelectItem>
                     <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
                     <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
-                    <SelectItem value="cm">Centímetro (cm)</SelectItem>
-                    <SelectItem value="l">Litro (l)</SelectItem>
-                    <SelectItem value="ml">Mililitro (ml)</SelectItem>
-                    <SelectItem value="rolo">Rolo</SelectItem>
-                    <SelectItem value="caixa">Caixa</SelectItem>
-                    <SelectItem value="pacote">Pacote</SelectItem>
-                    <SelectItem value="barra">Barra</SelectItem>
-                    <SelectItem value="saco">Saco</SelectItem>
                   </SelectContent>
                 </Select>
                 {isMadereira && (
