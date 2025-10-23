@@ -22,6 +22,7 @@ import autoTable from 'jspdf-autotable';
 import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
 import { useWoodStockByLength, isWoodProductWithLengthStock, calculateLengthSuggestions, deductStockByLength } from "./hooks/useWoodStockByLength";
+import type { StockByLength } from "./hooks/useWoodStockByLength";
 
 interface WoodItem {
   id?: string;
@@ -60,6 +61,8 @@ interface Customer {
 }
 
 // Constantes movidas para src/lib/constants/wood.ts
+
+const EMPTY_STOCK: StockByLength[] = [];
 
 export function WoodQuotationModule() {
   const queryClient = useQueryClient();
@@ -510,18 +513,27 @@ export function WoodQuotationModule() {
     return null;
   };
 
-  // Hook para buscar estoque por tamanho do produto selecionado
-  const { data: stockByLength = [] } = useWoodStockByLength(
+  // Hook para buscar estoque por tamanho do produto selecionado (usar default estável)
+  const stockByLengthQuery = useWoodStockByLength(
     selectedProductId,
     userCompany || ''
   );
+  const stockByLength: StockByLength[] = stockByLengthQuery.data ?? EMPTY_STOCK;
 
-  // Atualizar tamanhos disponíveis quando produto mudar
+  // Atualizar tamanhos disponíveis quando produto mudar (evita loops de setState)
   useEffect(() => {
     if (selectedProductId && stockByLength.length > 0) {
-      setAvailableLengths(stockByLength);
+      setAvailableLengths(prev => {
+        if (prev.length !== stockByLength.length) return stockByLength;
+        for (let i = 0; i < prev.length; i++) {
+          if (prev[i].length !== stockByLength[i].length || prev[i].quantity !== stockByLength[i].quantity) {
+            return stockByLength;
+          }
+        }
+        return prev;
+      });
     } else {
-      setAvailableLengths([]);
+      setAvailableLengths(prev => (prev.length > 0 ? EMPTY_STOCK : prev));
     }
   }, [selectedProductId, stockByLength]);
 
