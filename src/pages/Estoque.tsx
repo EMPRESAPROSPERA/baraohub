@@ -554,7 +554,6 @@ const Estoque = () => {
                       <SelectValue placeholder="Todas Categorias" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Todas Categorias</SelectItem>
                       {categories.map((cat) => (
                         <SelectItem key={cat.id} value={cat.id}>
                           {cat.name}
@@ -569,7 +568,6 @@ const Estoque = () => {
                     <SelectValue placeholder="Todas Unidades" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todas Unidades</SelectItem>
                     <SelectItem value="un">Unidade (un)</SelectItem>
                     <SelectItem value="kg">Quilograma (kg)</SelectItem>
                     <SelectItem value="g">Grama (g)</SelectItem>
