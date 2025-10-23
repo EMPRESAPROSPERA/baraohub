@@ -1,17 +1,18 @@
 import { useUserCompany } from '@/hooks/useUserCompany';
 import { useFinancialExpenses } from '@/hooks/useFinancialExpenses';
+import { useSalesMetrics } from '@/hooks/useSalesMetrics';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Info, TrendingUp, DollarSign, Target, Loader2 } from 'lucide-react';
+import { Info, TrendingUp, DollarSign, Target, Loader2, AlertTriangle } from 'lucide-react';
 
-interface BreakEvenAnalysisProps {
-  averageMC?: number;
-  averageTicket?: number;
-}
-
-export const BreakEvenAnalysis = ({ averageMC = 25, averageTicket = 1000 }: BreakEvenAnalysisProps) => {
+export const BreakEvenAnalysis = () => {
   const { data: userData } = useUserCompany();
-  const { totalMonthly, byCategory, isLoading } = useFinancialExpenses(userData?.companyId || '');
+  const { totalMonthly, byCategory, isLoading: loadingExpenses } = useFinancialExpenses(userData?.companyId || '');
+  const { data: salesMetrics, isLoading: loadingSales } = useSalesMetrics(userData?.companyId || '');
+
+  const isLoading = loadingExpenses || loadingSales;
+  const averageMC = salesMetrics?.averageMC || 25;
+  const averageTicket = salesMetrics?.averageTicket || 1000;
 
   const totalFixedExpenses = totalMonthly;
   const breakEvenRevenue = totalFixedExpenses / (averageMC / 100);
@@ -51,6 +52,29 @@ export const BreakEvenAnalysis = ({ averageMC = 25, averageTicket = 1000 }: Brea
         </AlertDescription>
       </Alert>
 
+      {/* Alerta se não houver dados de vendas */}
+      {salesMetrics && salesMetrics.salesCount === 0 && (
+        <Alert className="border-amber-500 bg-amber-50 dark:bg-amber-950/20">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          <AlertDescription className="text-amber-800 dark:text-amber-300">
+            <strong>Atenção:</strong> Não foram encontradas vendas finalizadas neste mês. 
+            Os valores de MC e Ticket Médio estão usando estimativas padrão. 
+            Finalize orçamentos ou registre vendas para ter cálculos mais precisos.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Badge informativo sobre fonte dos dados */}
+      {salesMetrics && salesMetrics.salesCount > 0 && (
+        <Alert className="border-green-500 bg-green-50 dark:bg-green-950/20">
+          <Info className="h-4 w-4 text-green-600" />
+          <AlertDescription className="text-green-800 dark:text-green-300">
+            <strong>Dados Reais:</strong> Calculado com base em {salesMetrics.salesCount} {salesMetrics.salesCount === 1 ? 'venda finalizada' : 'vendas finalizadas'} neste mês.
+            Total: {formatCurrency(salesMetrics.totalSales)}
+          </AlertDescription>
+        </Alert>
+      )}
+
       <Card>
         <div className="p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -63,22 +87,26 @@ export const BreakEvenAnalysis = ({ averageMC = 25, averageTicket = 1000 }: Brea
               <p className="text-xs text-muted-foreground mt-1">Dados reais do financeiro</p>
             </Card>
 
-            <Card className="p-4">
+            <Card className="p-4 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
               <div className="flex items-center gap-2 mb-2">
-                <Target className="h-5 w-5" />
+                <Target className="h-5 w-5 text-blue-600" />
                 <h3 className="font-semibold text-sm">MC Média Atual</h3>
               </div>
-              <p className="text-2xl font-bold">{averageMC.toFixed(1)}%</p>
-              <p className="text-xs text-muted-foreground mt-1">Margem de Contribuição</p>
+              <p className="text-2xl font-bold text-blue-600">{averageMC.toFixed(1)}%</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {salesMetrics?.salesCount ? 'Calculada de vendas reais' : 'Estimativa padrão'}
+              </p>
             </Card>
 
-            <Card className="p-4">
+            <Card className="p-4 bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
               <div className="flex items-center gap-2 mb-2">
-                <TrendingUp className="h-5 w-5" />
+                <TrendingUp className="h-5 w-5 text-green-600" />
                 <h3 className="font-semibold text-sm">Ticket Médio</h3>
               </div>
-              <p className="text-2xl font-bold">{formatCurrency(averageTicket)}</p>
-              <p className="text-xs text-muted-foreground mt-1">Valor médio por venda</p>
+              <p className="text-2xl font-bold text-green-600">{formatCurrency(averageTicket)}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {salesMetrics?.salesCount ? `Média de ${salesMetrics.salesCount} vendas` : 'Estimativa padrão'}
+              </p>
             </Card>
           </div>
 
