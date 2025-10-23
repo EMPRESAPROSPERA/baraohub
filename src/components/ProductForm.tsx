@@ -829,21 +829,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                   </datalist>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="woodType">Tipo *</Label>
-                  <Input
-                    id="woodType"
-                    value={formData.woodType}
-                    onChange={(e) => handleInputChange("woodType", e.target.value)}
-                    placeholder="Digite o tipo"
-                    list="type-options"
-                  />
-                  <datalist id="type-options">
-                    {WOOD_TYPES.map(type => (
-                      <option key={type} value={type} />
-                    ))}
-                  </datalist>
-                </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="woodCaliber">Bitola *</Label>
