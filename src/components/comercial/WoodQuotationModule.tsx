@@ -102,6 +102,7 @@ export function WoodQuotationModule() {
     total: 0,
   });
   const [selectedProductId, setSelectedProductId] = useState<string>("");
+  const [productSearchOpen, setProductSearchOpen] = useState(false);
   const [viewingQuote, setViewingQuote] = useState<any>(null);
 
   const { data: customers = [] } = useQuery({
@@ -473,6 +474,7 @@ export function WoodQuotationModule() {
         price: product.price || 0,
         total,
       });
+      setProductSearchOpen(false);
     }
   };
 
@@ -934,43 +936,67 @@ export function WoodQuotationModule() {
                   <div className="grid grid-cols-3 gap-4">
                     <div className="col-span-2 space-y-2">
                       <Label>Nome do Produto *</Label>
-                      <Select
-                        value={selectedProductId}
-                        onValueChange={handleProductSelect}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione o produto" />
-                        </SelectTrigger>
-                        <SelectContent className="z-[100] bg-background">
-                          {productOptions.map((product) => (
-                            <SelectItem key={product.id} value={product.id}>
-                              <div className="flex items-center justify-between w-full gap-2">
-                                <div className="flex flex-col items-start">
-                                  <span className="font-medium">{product.name}</span>
-                                  <span className="text-xs text-muted-foreground">
-                                    {product.categoryName} | {product.essence} - {product.caliber}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  {!product.hasStock && (
-                                    <Badge variant="destructive" className="text-xs">
-                                      SEM ESTOQUE
-                                    </Badge>
-                                  )}
-                                  {product.hasStock && (
-                                    <span className="text-xs text-green-600 font-medium">
-                                      {product.stockQuantity} un
-                                    </span>
-                                  )}
-                                  <span className="text-xs text-muted-foreground">
-                                    R$ {product.price.toFixed(2)}
-                                  </span>
-                                </div>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Popover open={productSearchOpen} onOpenChange={setProductSearchOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={productSearchOpen}
+                            className="w-full justify-between"
+                          >
+                            {selectedProductId
+                              ? productOptions.find((p) => p.id === selectedProductId)?.name
+                              : "Digite ou selecione o produto..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[600px] p-0">
+                          <Command>
+                            <CommandInput placeholder="Buscar produto por nome..." />
+                            <CommandEmpty>Nenhum produto encontrado.</CommandEmpty>
+                            <CommandGroup className="max-h-[300px] overflow-auto">
+                              {productOptions.map((product) => (
+                                <CommandItem
+                                  key={product.id}
+                                  value={`${product.name} ${product.categoryName} ${product.essence} ${product.caliber}`}
+                                  onSelect={() => handleProductSelect(product.id)}
+                                  className="cursor-pointer"
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      selectedProductId === product.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  <div className="flex items-center justify-between w-full gap-2">
+                                    <div className="flex flex-col items-start">
+                                      <span className="font-medium">{product.name}</span>
+                                      <span className="text-xs text-muted-foreground">
+                                        {product.categoryName} | {product.essence} - {product.caliber}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      {!product.hasStock && (
+                                        <Badge variant="destructive" className="text-xs">
+                                          SEM ESTOQUE
+                                        </Badge>
+                                      )}
+                                      {product.hasStock && (
+                                        <span className="text-xs text-green-600 font-medium">
+                                          {product.stockQuantity} un
+                                        </span>
+                                      )}
+                                      <span className="text-xs text-muted-foreground">
+                                        R$ {product.price.toFixed(2)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </div>
 
                     <div className="space-y-2">
