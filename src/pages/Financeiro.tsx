@@ -18,7 +18,7 @@ import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/components/financeiro/DashboardGerencial";
 import { ConfiguracoesFinanceiras } from "@/components/financeiro/ConfiguracoesFinanceiras";
 import { PlanejamentoFinanceiro } from "@/components/financeiro/PlanejamentoFinanceiro";
-import { FinancialImporter } from "@/components/financeiro/FinancialImporter";
+// import { FinancialImporter } from "@/components/financeiro/FinancialImporter";
 
 interface CashEntryForm {
   type: "in" | "out";
