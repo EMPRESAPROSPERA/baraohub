@@ -73,7 +73,8 @@ const Estoque = () => {
         .from('products')
         .select(`
           *,
-          companies:company_id(name, code)
+          companies:company_id(name, code),
+          category:product_categories!category_id(name)
         `, { count: 'exact' })
         .eq('company_id', effectiveCompanyId);
 
@@ -98,7 +99,7 @@ const Estoque = () => {
         name: p.name,
         sku: p.sku,
         category: p.category_id,
-        categoryName: '',
+        categoryName: (p.category as any)?.name || '',
         description: p.description,
         costPrice: p.cost || 0,
         sellPrice: p.price || 0,
@@ -756,20 +757,26 @@ const Estoque = () => {
                           <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
                         </div>
                       </CardHeader>
-                      <CardContent className="space-y-3">
-                        <div className="space-y-2">
-                          {product.woodEssence && (
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Essência:</span>
-                              <span className="font-medium">{product.woodEssence}</span>
-                            </div>
-                          )}
-                          {product.woodCaliber && (
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Bitola:</span>
-                              <span className="font-medium">{product.woodCaliber}</span>
-                            </div>
-                          )}
+                       <CardContent className="space-y-3">
+                         <div className="space-y-2">
+                           {product.categoryName && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Categoria:</span>
+                               <span className="font-medium">{product.categoryName}</span>
+                             </div>
+                           )}
+                           {product.woodEssence && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Essência:</span>
+                               <span className="font-medium">{product.woodEssence}</span>
+                             </div>
+                           )}
+                           {product.woodCaliber && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Bitola:</span>
+                               <span className="font-medium">{product.woodCaliber}</span>
+                             </div>
+                           )}
                           {product.unit_of_measure && (
                             <div className="flex justify-between text-sm">
                               <span className="text-muted-foreground">Unidade:</span>
