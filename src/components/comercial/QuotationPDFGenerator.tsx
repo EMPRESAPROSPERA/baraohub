@@ -165,7 +165,7 @@ export const generateQuotationPDF = async (
   const tableData = quotation.quote_items.map(item => [
     item.product_name,
     item.description || '-',
-    item.quantity.toString(),
+    `${item.quantity.toString()} ${(item as any).unit || 'un'}`, // Incluir unidade
     `R$ ${item.unit_price.toFixed(2)}`,
     `R$ ${item.total_price.toFixed(2)}`
   ]);

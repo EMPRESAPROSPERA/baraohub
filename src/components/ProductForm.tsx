@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { WOOD_ESSENCES, WOOD_TYPES, WOOD_CALIBERS } from "@/lib/constants/wood";
+import { UNITS_OF_MEASURE, UNIT_LABELS, type UnitOfMeasure } from "@/lib/constants/units";
 import { COMPANY_CODES } from "@/lib/constants/companies";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -72,15 +73,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       // Gerar QR code se não existir
       const qrCode = editingProduct.qr_code || `PROD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       
-      // Determinar unidade de medida automaticamente baseado no tipo
+      // Unidade de medida do produto
       let unitOfMeasure = editingProduct.unit_of_measure || "un";
-      if (!editingProduct.unit_of_measure) {
-        if (editingProduct.woodType === "Deck" || editingProduct.woodType === "Forro") {
-          unitOfMeasure = "m2";
-        } else if (editingProduct.woodType === "Prancha" || editingProduct.woodType === "Viga" || editingProduct.woodType === "Caibro") {
-          unitOfMeasure = "m3";
-        }
-      }
       
       setFormData({
         name: editingProduct.name || "",
@@ -870,23 +864,19 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                   <Select 
                     value={formData.unit_of_measure} 
                     onValueChange={(value) => handleInputChange("unit_of_measure", value)}
+                    required
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione a unidade" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="un">Peça (un)</SelectItem>
-                      <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
-                      <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
-                      <SelectItem value="m">Metro Linear (m)</SelectItem>
+                      {Object.entries(UNIT_LABELS).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label} ({value})
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground">
-                    {formData.unit_of_measure === "m2" && "Deck e Forro são vendidos por m²"}
-                    {formData.unit_of_measure === "m3" && "Vigas e Caibros são vendidos por m³"}
-                    {formData.unit_of_measure === "un" && "Peças individuais"}
-                    {formData.unit_of_measure === "m" && "Comprimento em metros"}
-                  </p>
                 </div>
               </div>
             </>

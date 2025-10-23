@@ -32,6 +32,7 @@ interface WoodItem {
   price: number;
   quantity: number;
   total: number;
+  unit: string; // Unidade de medida
   requestedLength?: number;
 }
 
@@ -100,6 +101,7 @@ export function WoodQuotationModule() {
     price: 0,
     quantity: 1,
     total: 0,
+    unit: "un", // Unidade padrão
   });
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [productSearchOpen, setProductSearchOpen] = useState(false);
@@ -140,7 +142,7 @@ export function WoodQuotationModule() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("*")
+        .select("*, unit_of_measure")
         .eq("company_id", userCompany)
         .or("wood_essence.not.is.null,wood_caliber.not.is.null");
       if (error) throw error;
@@ -472,6 +474,7 @@ export function WoodQuotationModule() {
         essence: product.wood_essence || "",
         caliber: product.wood_caliber || "",
         price: product.price || 0,
+        unit: product.unit_of_measure || "un", // Capturar unidade
         total,
       });
       setProductSearchOpen(false);
@@ -507,6 +510,7 @@ export function WoodQuotationModule() {
       price: 0,
       quantity: 1,
       total: 0,
+      unit: "un", // Unidade padrão
     });
     setSelectedProductId("");
   };

@@ -51,6 +51,7 @@ interface FurnitureItem {
   unit_price: number;
   quantity: number;
   total: number;
+  unit: string; // Unidade de medida do produto
   product_id?: string; // ID do produto no estoque (se selecionado)
   calc_snapshot?: {
     price: number;
@@ -210,7 +211,7 @@ const QuotationModule: React.FC = () => {
       
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, sku, price, cost, stock_quantity, furniture_type, dimensions, finish, doors, accessories, image_url, category_id')
+        .select('id, name, sku, price, cost, stock_quantity, furniture_type, dimensions, finish, doors, accessories, image_url, category_id, unit_of_measure')
         .eq('company_id', companyData.companyId)
         .eq('is_active', true)
         .order('name');
@@ -683,6 +684,7 @@ const QuotationModule: React.FC = () => {
       unit_price: currentFurniture.unit_price || 0,
       quantity: currentFurniture.quantity || 1,
       total: (currentFurniture.unit_price || 0) * (currentFurniture.quantity || 1),
+      unit: (currentFurniture as any).unit || 'un', // Unidade do produto selecionado ou padrão
       product_id: (currentFurniture as any).product_id,
       calc_snapshot: calcSnapshot || undefined
     };
@@ -1412,6 +1414,7 @@ const QuotationModule: React.FC = () => {
                                   accessories: product.accessories || '',
                                   unit_price: product.price || 0,
                                   quantity: 1,
+                                  unit: product.unit_of_measure || 'un', // Capturar unidade
                                   product_id: product.id
                                 } as any);
                                 toast({
