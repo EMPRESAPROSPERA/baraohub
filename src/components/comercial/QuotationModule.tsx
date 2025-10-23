@@ -39,6 +39,7 @@ import { PaymentTermsSelect } from './PaymentTermsSelect';
 import { generateQuotationPDF } from './QuotationPDFGenerator';
 import { QuotationViewDialog } from './QuotationViewDialog';
 import { useFinancialIntegration } from '@/hooks/useFinancialIntegration';
+import { usePricingCalculation } from '@/hooks/usePricingCalculation';
 
 interface FurnitureItem {
   id: string;
@@ -50,6 +51,18 @@ interface FurnitureItem {
   unit_price: number;
   quantity: number;
   total: number;
+  product_id?: string; // ID do produto no estoque (se selecionado)
+  calc_snapshot?: {
+    price: number;
+    direct_cost: number;
+    var_costs: number;
+    mc_value: number;
+    mc_percent: number;
+    markup: number;
+    taxes: number;
+    fees: number;
+    commission: number;
+  };
 }
 
 interface Quotation {
@@ -130,6 +143,7 @@ const QuotationModule: React.FC = () => {
   const { data: companyData } = useCompanyScope();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { calculatePrice } = usePricingCalculation(companyData?.companyId || '');
 
   // Buscar role do usuário
   const { data: userRole } = useQuery({
@@ -322,29 +336,47 @@ const QuotationModule: React.FC = () => {
         throw new Error('Company ID não encontrado');
       }
       
-      // Preparar itens no formato correto
+      // Criar orçamento
+      const { data: quote, error: quoteError } = await supabase
+        .from('quotes')
+        .insert([{
+          company_id: companyData.companyId,
+          customer_id: quotationData.customer_id,
+          customer_name: quotationData.customer_name,
+          customer_phone: quotationData.customer_phone,
+          customer_email: quotationData.customer_email,
+          payment_terms: quotationData.payment_terms,
+          valid_until: quotationData.valid_until,
+          total: quotationData.total,
+          notes: quotationData.observations,
+          quote_type: 'furniture',
+          status: 'draft',
+          number: quotationData.number
+        }])
+        .select()
+        .single();
+
+      if (quoteError) throw quoteError;
+
+      // Inserir itens com calc_snapshot
       const itemsData = quotationData.items.map((item: FurnitureItem) => ({
+        quote_id: quote.id,
+        product_code: item.product_id || null,
         product_name: `${item.furniture_type} - ${item.dimensions}`,
         quantity: item.quantity,
         unit_price: item.unit_price,
         total_price: item.total,
-        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`
+        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
+        calc_snapshot: item.calc_snapshot || null
       }));
 
-      // Chamar RPC para criar orçamento com itens transacionalmente
-      const { data: quoteId, error } = await supabase
-        .rpc('create_quote_with_items', {
-          p_company_id: companyData.companyId,
-          p_customer_id: quotationData.customer_id,
-          p_quote_type: 'furniture',
-          p_total: quotationData.total,
-          p_status: 'draft',
-          p_notes: quotationData.observations || '',
-          p_items: itemsData
-        });
+      const { error: itemsError } = await supabase
+        .from('quote_items')
+        .insert(itemsData);
 
-      if (error) throw error;
-      return { id: quoteId };
+      if (itemsError) throw itemsError;
+
+      return { id: quote.id };
     },
     onSuccess: async () => {
       // Invalidar cache com refetch IMEDIATO para garantir que os itens apareçam
@@ -401,14 +433,16 @@ const QuotationModule: React.FC = () => {
 
       if (updateError) throw updateError;
 
-      // Inserir novos itens
+      // Inserir novos itens com calc_snapshot
       const itemsData = quotationData.items.map((item: FurnitureItem) => ({
         quote_id: selectedQuotation.id,
+        product_code: item.product_id || null,
         product_name: `${item.furniture_type} - ${item.dimensions}`,
         quantity: item.quantity,
         unit_price: item.unit_price,
         total_price: item.total,
-        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`
+        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
+        calc_snapshot: item.calc_snapshot || null
       }));
 
       const { error: insertError } = await supabase
@@ -573,7 +607,7 @@ const QuotationModule: React.FC = () => {
     },
   });
 
-  const addFurnitureItem = () => {
+  const addFurnitureItem = async () => {
     if (!currentFurniture.furniture_type || !currentFurniture.dimensions || !currentFurniture.finish) {
       toast({
         title: "Campos obrigatórios",
@@ -581,6 +615,37 @@ const QuotationModule: React.FC = () => {
         variant: "destructive"
       });
       return;
+    }
+
+    // Calcular snapshot de precificação se tiver produto vinculado
+    let calcSnapshot = null;
+    if (currentFurniture.unit_price && currentFurniture.unit_price > 0) {
+      try {
+        // Usar product_id se disponível, senão calcular manualmente
+        if ((currentFurniture as any).product_id) {
+          const pricingResult = await calculatePrice({
+            productId: (currentFurniture as any).product_id,
+            quantity: currentFurniture.quantity || 1,
+            sellUnit: 'pc',
+            channel: 'balcao',
+            targetMargin: 25
+          });
+
+          calcSnapshot = {
+            price: pricingResult.price,
+            direct_cost: pricingResult.directCost,
+            var_costs: pricingResult.varCosts,
+            mc_value: pricingResult.mcValue,
+            mc_percent: pricingResult.mcPercent,
+            markup: pricingResult.markup,
+            taxes: pricingResult.taxes,
+            fees: pricingResult.fees,
+            commission: pricingResult.commission
+          };
+        }
+      } catch (error) {
+        console.warn('Erro ao calcular snapshot de precificação:', error);
+      }
     }
 
     const newItem: FurnitureItem = {
@@ -592,7 +657,9 @@ const QuotationModule: React.FC = () => {
       accessories: currentFurniture.accessories || '',
       unit_price: currentFurniture.unit_price || 0,
       quantity: currentFurniture.quantity || 1,
-      total: (currentFurniture.unit_price || 0) * (currentFurniture.quantity || 1)
+      total: (currentFurniture.unit_price || 0) * (currentFurniture.quantity || 1),
+      product_id: (currentFurniture as any).product_id,
+      calc_snapshot: calcSnapshot || undefined
     };
 
     setItems([...items, newItem]);
