@@ -139,6 +139,7 @@ const QuotationModule: React.FC = () => {
     quantity: 1
   });
   const [openCustomerCombo, setOpenCustomerCombo] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
 
   const { data: companyData } = useCompanyScope();
   const { toast } = useToast();
@@ -182,15 +183,34 @@ const QuotationModule: React.FC = () => {
     enabled: !!companyData?.companyId
   });
 
+  // Buscar categorias
+  const { data: categories = [] } = useQuery({
+    queryKey: ['product-categories', companyData?.companyId],
+    queryFn: async () => {
+      if (!companyData?.companyId) return [];
+      
+      const { data, error } = await supabase
+        .from('product_categories')
+        .select('*')
+        .eq('company_id', companyData.companyId)
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!companyData?.companyId
+  });
+
   // Buscar produtos reais do estoque com TODOS os campos de móveis
-  const { data: products = [] } = useQuery({
+  const { data: allProducts = [] } = useQuery({
     queryKey: ['products-for-quotation', companyData?.companyId],
     queryFn: async () => {
       if (!companyData?.companyId) return [];
       
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, sku, price, cost, stock_quantity, furniture_type, dimensions, finish, doors, accessories, image_url')
+        .select('id, name, sku, price, cost, stock_quantity, furniture_type, dimensions, finish, doors, accessories, image_url, category_id')
         .eq('company_id', companyData.companyId)
         .eq('is_active', true)
         .order('name');
@@ -200,6 +220,11 @@ const QuotationModule: React.FC = () => {
     },
     enabled: !!companyData?.companyId
   });
+
+  // Filtrar produtos por categoria selecionada
+  const products = selectedCategory 
+    ? allProducts.filter(p => p.category_id === selectedCategory)
+    : allProducts;
 
   // Buscar orçamentos reais
   const { data: quotations = [] } = useQuery({
@@ -1341,69 +1366,103 @@ const QuotationModule: React.FC = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Seletor de Produto do Estoque */}
-                  {products && products.length > 0 && (
-                    <div className="pb-4 border-b border-green-200 dark:border-green-800">
-                      <Label className="mb-2 block">Selecionar do Estoque (Opcional)</Label>
+                  {/* Filtro por Categoria */}
+                  {categories && categories.length > 0 && (
+                    <div className="pb-4">
+                      <Label className="mb-2 block">📂 Filtrar por Categoria</Label>
                       <Select
-                        value=""
-                        onValueChange={(productId) => {
-                          const product = products.find(p => p.id === productId);
-                          if (product) {
-                            setCurrentFurniture({
-                              furniture_type: product.furniture_type || product.name,
-                              dimensions: product.dimensions || '',
-                              finish: product.finish || '',
-                              doors: product.doors || 1,
-                              accessories: product.accessories || '',
-                              unit_price: product.price || 0,
-                              quantity: 1,
-                              product_id: product.id // Armazenar ID do produto para cálculo de precificação
-                            } as any);
-                            toast({
-                              title: "Produto carregado!",
-                              description: `${product.name} - Dados preenchidos automaticamente`
-                            });
-                          }
-                        }}
+                        value={selectedCategory}
+                        onValueChange={setSelectedCategory}
                       >
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Selecione um móvel cadastrado ou preencha manualmente abaixo..." />
+                          <SelectValue placeholder="Todas as categorias" />
                         </SelectTrigger>
-                        <SelectContent className="max-h-80">
-                          {products.map((product) => (
-                            <SelectItem key={product.id} value={product.id}>
-                              <div className="flex items-center gap-3 py-1">
-                                {product.image_url && (
-                                  <img
-                                    src={product.image_url}
-                                    alt={product.name}
-                                    className="h-12 w-12 rounded object-cover border"
-                                  />
-                                )}
-                                <div className="flex flex-col">
-                                  <span className="font-medium">{product.name}</span>
-                                  <div className="text-xs text-muted-foreground space-y-0.5">
-                                    {product.dimensions && <div>📐 {product.dimensions}</div>}
-                                    {product.finish && <div>🎨 {product.finish}</div>}
-                                    <div className="font-semibold text-green-600">
-                                      R$ {(product.price || 0).toFixed(2)}
-                                    </div>
-                                    {product.stock_quantity !== null && (
-                                      <div className={product.stock_quantity > 0 ? "text-green-600" : "text-red-600"}>
-                                        Estoque: {product.stock_quantity}
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
+                        <SelectContent>
+                          <SelectItem value="">Todas as categorias</SelectItem>
+                          {categories.map((cat) => (
+                            <SelectItem key={cat.id} value={cat.id}>
+                              {cat.name}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        💡 Selecione um produto para preencher automaticamente ou preencha os campos abaixo manualmente
-                      </p>
+                    </div>
+                  )}
+
+                  {/* Seletor de Produto do Estoque */}
+                  {allProducts && allProducts.length > 0 && (
+                    <div className="pb-4 border-b border-green-200 dark:border-green-800">
+                      <Label className="mb-2 block">Selecionar do Estoque (Opcional)</Label>
+                      {selectedCategory && products.length === 0 ? (
+                        <p className="text-sm text-muted-foreground py-2">
+                          Nenhum produto encontrado nesta categoria
+                        </p>
+                      ) : (
+                        <>
+                          <Select
+                            value=""
+                            onValueChange={(productId) => {
+                              const product = allProducts.find(p => p.id === productId);
+                              if (product) {
+                                setCurrentFurniture({
+                                  furniture_type: product.furniture_type || product.name,
+                                  dimensions: product.dimensions || '',
+                                  finish: product.finish || '',
+                                  doors: product.doors || 1,
+                                  accessories: product.accessories || '',
+                                  unit_price: product.price || 0,
+                                  quantity: 1,
+                                  product_id: product.id
+                                } as any);
+                                toast({
+                                  title: "Produto carregado!",
+                                  description: `${product.name} - Dados preenchidos automaticamente`
+                                });
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder={`Selecione um móvel${selectedCategory ? ' da categoria' : ' ou preencha manualmente'}...`} />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-80">
+                              {products.map((product) => (
+                                <SelectItem key={product.id} value={product.id}>
+                                  <div className="flex items-center gap-3 py-1">
+                                    {product.image_url && (
+                                      <img
+                                        src={product.image_url}
+                                        alt={product.name}
+                                        className="h-12 w-12 rounded object-cover border"
+                                      />
+                                    )}
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">{product.name}</span>
+                                      <div className="text-xs text-muted-foreground space-y-0.5">
+                                        {product.dimensions && <div>📐 {product.dimensions}</div>}
+                                        {product.finish && <div>🎨 {product.finish}</div>}
+                                        <div className="font-semibold text-green-600">
+                                          R$ {(product.price || 0).toFixed(2)}
+                                        </div>
+                                        {product.stock_quantity !== null && (
+                                          <div className={product.stock_quantity > 0 ? "text-green-600" : "text-red-600"}>
+                                            Estoque: {product.stock_quantity}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            💡 {selectedCategory 
+                              ? `Mostrando ${products.length} produto(s) desta categoria`
+                              : 'Selecione uma categoria para filtrar ou escolha um produto'
+                            }
+                          </p>
+                        </>
+                      )}
                     </div>
                   )}
 

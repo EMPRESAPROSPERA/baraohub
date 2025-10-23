@@ -52,6 +52,7 @@ const Estoque = () => {
   const [essence, setEssence] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [caliber, setCaliber] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [page, setPage] = useState(1);
   const pageSize = 50;
 
@@ -64,7 +65,7 @@ const Estoque = () => {
 
   // OTIMIZAÇÃO: Usar valores debounced para evitar queries enquanto usuário digita
   const { data: productsResult = { items: [], count: 0 }, isLoading } = useQuery({
-    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, typeFilter, debouncedCaliber],
+    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, typeFilter, debouncedCaliber, categoryFilter],
     queryFn: async () => {
       if (!effectiveCompanyId) return { items: [], count: 0 };
 
@@ -83,6 +84,7 @@ const Estoque = () => {
       if (essence) query = query.ilike('wood_essence', `%${essence}%`);
       if (typeFilter) query = query.ilike('wood_type', `%${typeFilter}%`);
       if (debouncedCaliber) query = query.ilike('wood_caliber', `%${debouncedCaliber}%`);
+      if (categoryFilter) query = query.eq('category_id', categoryFilter);
 
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
@@ -96,6 +98,7 @@ const Estoque = () => {
         name: p.name,
         sku: p.sku,
         category: p.category_id,
+        categoryName: '',
         description: p.description,
         costPrice: p.cost || 0,
         sellPrice: p.price || 0,
@@ -124,6 +127,25 @@ const Estoque = () => {
   const products = productsResult.items as any[];
   const totalProducts = productsResult.count as number;
   const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
+
+  // Buscar categorias
+  const { data: categories = [] } = useQuery({
+    queryKey: ['product-categories', effectiveCompanyId],
+    queryFn: async () => {
+      if (!effectiveCompanyId) return [];
+
+      const { data, error } = await supabase
+        .from('product_categories')
+        .select('*')
+        .eq('company_id', effectiveCompanyId)
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!effectiveCompanyId
+  });
 
   // Mostrar painel de essências quando for a Madereira ou existir ao menos um produto com essência
   const showEssenceDashboard = isMadereira || products.some(p => !!p.woodEssence);
@@ -513,7 +535,7 @@ const Estoque = () => {
           {/* Filtros */}
           <Card>
             <CardContent className="pt-6">
-              <div className={`grid grid-cols-1 gap-4 ${isMadereira ? 'md:grid-cols-5' : 'md:grid-cols-1'}`}>
+              <div className={`grid grid-cols-1 gap-4 ${isMadereira ? 'md:grid-cols-5' : 'md:grid-cols-2'}`}>
                 <div className={isMadereira ? 'md:col-span-2' : ''}>
                   <Input
                     placeholder="Buscar por nome ou SKU..."
@@ -524,6 +546,21 @@ const Estoque = () => {
                     }}
                   />
                 </div>
+                {!isMadereira && categories.length > 0 && (
+                  <Select value={categoryFilter} onValueChange={(value) => { setCategoryFilter(value); setPage(1); }}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Todas Categorias" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">Todas Categorias</SelectItem>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 {isMadereira && (
                   <>
                     <Select value={essence} onValueChange={(value) => { setEssence(value); setPage(1); }}>
