@@ -4276,6 +4276,7 @@ export type Database = {
       }
       quote_items: {
         Row: {
+          calc_snapshot: Json | null
           created_at: string
           description: string | null
           id: string
@@ -4288,6 +4289,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          calc_snapshot?: Json | null
           created_at?: string
           description?: string | null
           id?: string
@@ -4300,6 +4302,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          calc_snapshot?: Json | null
           created_at?: string
           description?: string | null
           id?: string

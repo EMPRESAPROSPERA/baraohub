@@ -1357,8 +1357,9 @@ const QuotationModule: React.FC = () => {
                               doors: product.doors || 1,
                               accessories: product.accessories || '',
                               unit_price: product.price || 0,
-                              quantity: 1
-                            });
+                              quantity: 1,
+                              product_id: product.id // Armazenar ID do produto para cálculo de precificação
+                            } as any);
                             toast({
                               title: "Produto carregado!",
                               description: `${product.name} - Dados preenchidos automaticamente`
