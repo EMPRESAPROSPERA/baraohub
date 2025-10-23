@@ -769,14 +769,21 @@ const Estoque = () => {
                         </div>
                       </CardHeader>
                        <CardContent className="space-y-3">
-                          {/* Se for produto de madeira com categoria Viga, Tábua, etc, mostrar tabela de estoque */}
-                          {product.categoryName && ['Viga', 'Tábua', 'Sarrafo', 'Caibro', 'Ripa'].includes(product.categoryName) ? (
-                            <WoodStockByLengthTable 
-                              productId={product.id}
-                              companyId={effectiveCompanyId || ''}
-                              readonly={true}
-                            />
-                          ) : (
+                         {/* Se for produto de madeira (verifica nome do produto) */}
+                         {isMadereira && (
+                           product.name?.toLowerCase().includes('viga') ||
+                           product.name?.toLowerCase().includes('tabua') ||
+                           product.name?.toLowerCase().includes('tábua') ||
+                           product.name?.toLowerCase().includes('sarrafo') ||
+                           product.name?.toLowerCase().includes('caibro') ||
+                           product.name?.toLowerCase().includes('ripa')
+                         ) ? (
+                           <WoodStockByLengthTable 
+                             productId={product.id}
+                             companyId={effectiveCompanyId || ''}
+                             readonly={true}
+                           />
+                         ) : (
                            <div className="space-y-2">
                              {product.categoryName && (
                                <div className="flex justify-between text-sm">

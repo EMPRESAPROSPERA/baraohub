@@ -901,11 +901,17 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
             </>
           )}
 
-          {/* Tabela de estoque por tamanho - SOMENTE para produtos de madeira (Viga, Tábua, etc) */}
-          {isMadereira && editingProduct && categories && categories.find(c => c.id === formData.categoryId)?.name && 
-           ['Viga', 'Tábua', 'Sarrafo', 'Caibro', 'Ripa'].includes(categories.find(c => c.id === formData.categoryId)?.name || '') ? (
+          {/* Tabela de estoque por tamanho - SOMENTE para produtos de madeira */}
+          {isMadereira && editingProduct && (
+            formData.name?.toLowerCase().includes('viga') ||
+            formData.name?.toLowerCase().includes('tabua') ||
+            formData.name?.toLowerCase().includes('tábua') ||
+            formData.name?.toLowerCase().includes('sarrafo') ||
+            formData.name?.toLowerCase().includes('caibro') ||
+            formData.name?.toLowerCase().includes('ripa')
+          ) ? (
             <div className="space-y-2">
-              <Label>Estoque por Tamanho</Label>
+              <Label>Estoque por Tamanho (substituindo descrição)</Label>
               <WoodStockByLengthTable 
                 productId={editingProduct.id}
                 companyId={currentCompanyId!}
