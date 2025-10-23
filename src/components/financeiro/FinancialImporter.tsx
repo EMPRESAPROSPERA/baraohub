@@ -21,11 +21,12 @@ interface ParsedEntry {
   entrada: number;
   saida: number;
   especificacao: string;
-  tipo: 'receita' | 'despesa';
+  tipo: 'in' | 'out';
   categoria_sugerida: string;
   forma_pagamento: string;
   status: 'valido' | 'aviso' | 'erro';
   mensagem?: string;
+  error?: string;
 }
 
 interface ImporterProps {
@@ -219,12 +220,12 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
         
         if (entrada === 0 && saida === 0) continue;
         
-        const tipo = entrada > 0 ? 'receita' : 'despesa';
+        const tipo = entrada > 0 ? 'in' : 'out';
         const amount = entrada > 0 ? entrada : saida;
         const specification = row[6] || '';
         const description = row[1] || '';
         
-        const categoria = tipo === 'receita' 
+        const categoria = tipo === 'in' 
           ? 'Vendas' 
           : detectCategory(description, specification);
           
@@ -285,6 +286,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
     const validEntries = parsedData.filter(e => e.status === 'valido');
     const batchId = crypto.randomUUID();
     let imported = 0;
+    const errors: Array<{ entry: ParsedEntry; error: string }> = [];
 
     try {
       for (const entry of validEntries) {
@@ -302,11 +304,11 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
         const cashEntry = {
           company_id: companyId,
           type: entry.tipo,
-          account: entry.tipo === 'receita' ? 'Receitas' : 'Despesas',
+          account: entry.tipo === 'in' ? 'Receitas' : 'Despesas',
           chart_account_id: chartAccount?.id,
           bank_account_id: bankAccountId,
           payment_method_id: paymentMethod?.id,
-          amount: entry.tipo === 'receita' ? entry.entrada : entry.saida,
+          amount: entry.tipo === 'in' ? entry.entrada : entry.saida,
           description: `${entry.descricao} ${entry.especificacao ? '- ' + entry.especificacao : ''}`.trim(),
           date: entry.data,
           payment_date: entry.data,
@@ -319,26 +321,64 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
           .from('cash_entries')
           .insert([cashEntry]);
 
-        if (error) throw error;
-
-        imported++;
-        setProgress(Math.round((imported / validEntries.length) * 100));
+        if (error) {
+          console.error('Erro ao importar entrada:', entry, error);
+          errors.push({ 
+            entry, 
+            error: error.message 
+          });
+        } else {
+          imported++;
+        }
+        
+        setProgress(Math.round(((imported + errors.length) / validEntries.length) * 100));
       }
 
-      toast({
-        title: 'Importação concluída',
-        description: `${imported} transações importadas com sucesso`,
-      });
+      if (errors.length > 0) {
+        console.error('Erros na importação:', errors);
+        
+        // Atualizar dados com erros
+        const updatedData = parsedData.map(entry => {
+          const errorInfo = errors.find(e => 
+            e.entry.descricao === entry.descricao && 
+            e.entry.data === entry.data &&
+            e.entry.entrada === entry.entrada &&
+            e.entry.saida === entry.saida
+          );
+          if (errorInfo) {
+            return {
+              ...entry,
+              status: 'erro' as const,
+              mensagem: errorInfo.error,
+              error: errorInfo.error
+            };
+          }
+          return entry;
+        });
+        
+        setParsedData(updatedData);
+        
+        toast({
+          title: 'Importação parcial',
+          description: `${imported} importadas com sucesso, ${errors.length} falharam`,
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Importação concluída',
+          description: `${imported} transações importadas com sucesso`,
+        });
+        
+        // Limpar dados apenas se tudo deu certo
+        setFile(null);
+        setParsedData([]);
+        setProgress(0);
+      }
 
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
       onImportComplete();
-      
-      // Limpar dados
-      setFile(null);
-      setParsedData([]);
-      setProgress(0);
     } catch (error) {
-      console.error('Erro na importação:', error);
+      console.error('Erro fatal na importação:', error);
       toast({
         title: 'Erro na importação',
         description: 'Ocorreu um erro ao importar as transações',
@@ -353,8 +393,9 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
     total: parsedData.length,
     validos: parsedData.filter(e => e.status === 'valido').length,
     avisos: parsedData.filter(e => e.status === 'aviso').length,
-    receitas: parsedData.filter(e => e.tipo === 'receita').reduce((sum, e) => sum + e.entrada, 0),
-    despesas: parsedData.filter(e => e.tipo === 'despesa').reduce((sum, e) => sum + e.saida, 0),
+    erros: parsedData.filter(e => e.status === 'erro').length,
+    receitas: parsedData.filter(e => e.tipo === 'in').reduce((sum, e) => sum + e.entrada, 0),
+    despesas: parsedData.filter(e => e.tipo === 'out').reduce((sum, e) => sum + e.saida, 0),
   };
 
   return (
@@ -412,7 +453,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
 
         {/* Estatísticas */}
         {parsedData.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <Card>
               <CardContent className="pt-6">
                 <div className="text-2xl font-bold">{stats.total}</div>
@@ -429,6 +470,12 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
               <CardContent className="pt-6">
                 <div className="text-2xl font-bold text-yellow-600">{stats.avisos}</div>
                 <p className="text-xs text-muted-foreground">Avisos</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold text-red-600">{stats.erros}</div>
+                <p className="text-xs text-muted-foreground">Erros</p>
               </CardContent>
             </Card>
             <Card>
@@ -468,13 +515,18 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
                       <TableCell>{new Date(entry.data).toLocaleDateString('pt-BR')}</TableCell>
                       <TableCell className="max-w-xs truncate">{entry.descricao}</TableCell>
                       <TableCell>
-                        <Badge variant={entry.tipo === 'receita' ? 'default' : 'destructive'}>
-                          {entry.tipo}
+                        <Badge variant={entry.tipo === 'in' ? 'default' : 'destructive'}>
+                          {entry.tipo === 'in' ? 'receita' : 'despesa'}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm">{entry.categoria_sugerida}</TableCell>
+                      <TableCell className="text-sm">
+                        {entry.categoria_sugerida}
+                        {entry.error && (
+                          <div className="text-xs text-red-600 mt-1">{entry.error}</div>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right font-medium">
-                        R$ {(entry.tipo === 'receita' ? entry.entrada : entry.saida).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        R$ {(entry.tipo === 'in' ? entry.entrada : entry.saida).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -491,12 +543,21 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
           </div>
         )}
 
-        {/* Avisos */}
+        {/* Avisos e Erros */}
         {stats.avisos > 0 && (
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
               {stats.avisos} transações com avisos serão ignoradas. Verifique se as categorias existem no seu plano de contas.
+            </AlertDescription>
+          </Alert>
+        )}
+        
+        {stats.erros > 0 && (
+          <Alert variant="destructive">
+            <XCircle className="h-4 w-4" />
+            <AlertDescription>
+              {stats.erros} transações falharam na importação. Verifique os detalhes na tabela acima.
             </AlertDescription>
           </Alert>
         )}
