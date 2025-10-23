@@ -9,4 +9,3 @@ export * from './useCompanyProducts';
 export * from './useCostProfiles';
 export * from './usePriceLists';
 export * from './usePricingCalculation';
-export * from './useFixedExpenses';
