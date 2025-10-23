@@ -12,6 +12,8 @@ interface PricingCalculationInput {
   discount?: number;
   monthlyExpenses?: number;
   expectedMonthlyVolume?: number;
+  requestedLength?: number; // Tamanho solicitado para madeiras
+  availableLength?: number; // Tamanho disponível em estoque
 }
 
 interface PricingResult {
@@ -89,8 +91,17 @@ export const usePricingCalculation = (companyId: string) => {
     const freightCost = costProfile?.freight_cost || 0;
     const lossPercent = (costProfile?.loss_percent || 0) / 100;
 
-    // Custo direto = custo de compra + frete + perdas
-    const directCost = purchaseCost + freightCost + (purchaseCost * lossPercent);
+    // Calcular desperdício adicional se usar tamanho maior que o solicitado
+    let additionalWaste = 0;
+    if (input.requestedLength && input.availableLength && input.availableLength > input.requestedLength) {
+      const piecesPerStock = Math.floor(input.availableLength / input.requestedLength);
+      const wastePerPiece = input.availableLength - (piecesPerStock * input.requestedLength);
+      additionalWaste = (wastePerPiece / input.availableLength);
+    }
+
+    // Custo direto = custo de compra + frete + perdas + desperdício de corte
+    const totalWaste = lossPercent + additionalWaste;
+    const directCost = purchaseCost + freightCost + (purchaseCost * totalWaste);
 
     // Custos variáveis (taxas, impostos, comissão)
     const taxOutPercent = (costProfile?.tax_out_percent || 0) / 100;

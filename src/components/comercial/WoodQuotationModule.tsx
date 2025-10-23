@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/lib/constants/wood";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X, FileDown } from "lucide-react";
+import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X, FileDown, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PaymentTermsSelect } from "./PaymentTermsSelect";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
+import { useWoodStockByLength, isWoodProductWithLengthStock, calculateLengthSuggestions, deductStockByLength } from "./hooks/useWoodStockByLength";
 
 interface WoodItem {
   id?: string;
@@ -33,7 +34,12 @@ interface WoodItem {
   quantity: number;
   total: number;
   unit: string; // Unidade de medida
-  requestedLength?: number;
+  requestedLength?: number; // Tamanho solicitado
+  selectedLength?: number; // Tamanho selecionado do estoque
+  productId?: string; // ID do produto para verificação de estoque
+  hasStockByLength?: boolean; // Se produto usa sistema de estoque por tamanho
+  availableStock?: number; // Estoque disponível do tamanho selecionado
+  wastePercent?: number; // Percentual de desperdício caso use tamanho maior
 }
 
 interface AlternativeSuggestion {
@@ -106,6 +112,8 @@ export function WoodQuotationModule() {
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [productSearchOpen, setProductSearchOpen] = useState(false);
   const [viewingQuote, setViewingQuote] = useState<any>(null);
+  const [availableLengths, setAvailableLengths] = useState<{ length: number; quantity: number }[]>([]);
+  const [lengthSuggestions, setLengthSuggestions] = useState<AlternativeSuggestion[]>([]);
 
   const { data: customers = [] } = useQuery({
     queryKey: ["customers", userCompany],
@@ -239,13 +247,36 @@ export function WoodQuotationModule() {
       const total = items.reduce((sum, item) => sum + item.total, 0);
       
       // Preparar itens no formato correto
-      const quoteItems = items.map((item) => ({
-        product_name: item.productName || `${item.essence} - ${item.caliber}`,
-        quantity: item.quantity,
-        unit_price: item.price,
-        total_price: item.total,
-        description: item.code || ''
-      }));
+      const quoteItems = items.map((item) => {
+        // Armazenar dados de tamanho no campo description como JSON
+        const itemData: any = {
+          code: item.code || '',
+          productId: item.productId,
+          hasStockByLength: item.hasStockByLength,
+          requestedLength: item.requestedLength,
+          selectedLength: item.selectedLength,
+          wastePercent: item.wastePercent
+        };
+
+        // Se usa estoque por tamanho, calcular quantas peças deduzir do estoque
+        if (item.hasStockByLength && item.selectedLength && item.requestedLength) {
+          const piecesPerStock = Math.floor(item.selectedLength / item.requestedLength);
+          const stockPiecesNeeded = Math.ceil(item.quantity / piecesPerStock);
+          itemData.quantityToDeduct = stockPiecesNeeded;
+          itemData.piecesPerStock = piecesPerStock;
+        }
+
+        return {
+          product_name: item.productName || `${item.essence} - ${item.caliber}`,
+          quantity: item.quantity,
+          unit_price: item.price,
+          total_price: item.total,
+          description: JSON.stringify(itemData),
+          observations: item.selectedLength 
+            ? `Tamanho: ${item.requestedLength}m (usando ${item.selectedLength}m${item.wastePercent ? `, ${item.wastePercent.toFixed(1)}% desperdício` : ''})`
+            : undefined
+        };
+      });
 
       // Chamar RPC para criar orçamento com itens transacionalmente
       const { data: quoteId, error } = await supabase
@@ -303,7 +334,7 @@ export function WoodQuotationModule() {
         .eq("id", quoteId);
       if (error) throw error;
 
-      // Se ganho, criar itens de produção baseado nos itens do orçamento
+      // Se ganho, criar itens de produção E deduzir estoque por tamanho
       if (status === "approved") {
         const quote = quotes.find(q => q.id === quoteId);
         if (quote && quote.quote_items) {
@@ -319,6 +350,25 @@ export function WoodQuotationModule() {
             .from("production_orders")
             .insert(productionItems);
           if (prodError) throw prodError;
+
+          // Deduzir estoque por tamanho para produtos que usam esse sistema
+          for (const item of quote.quote_items) {
+            // Verificar se o item tem informações de tamanho no description (JSON)
+            try {
+              const itemData = JSON.parse(item.description || '{}');
+              if (itemData.productId && itemData.selectedLength && itemData.quantityToDeduct) {
+                await deductStockByLength(
+                  itemData.productId,
+                  userCompany!,
+                  itemData.selectedLength,
+                  itemData.quantityToDeduct
+                );
+              }
+            } catch (e) {
+              // Item não tem dados de tamanho, pular
+              console.log('Item sem dados de tamanho:', item.product_name);
+            }
+          }
         }
       }
     },
@@ -460,11 +510,28 @@ export function WoodQuotationModule() {
     return null;
   };
 
+  // Hook para buscar estoque por tamanho do produto selecionado
+  const { data: stockByLength = [] } = useWoodStockByLength(
+    selectedProductId,
+    userCompany || ''
+  );
+
+  // Atualizar tamanhos disponíveis quando produto mudar
+  useEffect(() => {
+    if (selectedProductId && stockByLength.length > 0) {
+      setAvailableLengths(stockByLength);
+    } else {
+      setAvailableLengths([]);
+    }
+  }, [selectedProductId, stockByLength]);
+
   // Handler para quando selecionar um produto
   const handleProductSelect = (productId: string) => {
     const product = allWoodProducts.find(p => p.id === productId);
     if (product) {
       const total = (product.price || 0) * currentItem.quantity;
+      const hasLengthStock = isWoodProductWithLengthStock(product.name);
+      
       setSelectedProductId(productId);
       setCurrentItem({
         ...currentItem,
@@ -474,10 +541,43 @@ export function WoodQuotationModule() {
         essence: product.wood_essence || "",
         caliber: product.wood_caliber || "",
         price: product.price || 0,
-        unit: product.unit_of_measure || "un", // Capturar unidade
+        unit: product.unit_of_measure || "un",
+        productId: product.id,
+        hasStockByLength: hasLengthStock,
         total,
       });
       setProductSearchOpen(false);
+      setLengthSuggestions([]);
+    }
+  };
+
+  // Handler para quando selecionar tamanho solicitado
+  const handleRequestedLengthChange = (length: number) => {
+    if (!currentItem.hasStockByLength || availableLengths.length === 0) {
+      setCurrentItem({ ...currentItem, requestedLength: length });
+      return;
+    }
+
+    const suggestions = calculateLengthSuggestions(
+      length,
+      availableLengths,
+      currentItem.quantity
+    );
+
+    setCurrentItem({
+      ...currentItem,
+      requestedLength: length,
+      selectedLength: suggestions.exactMatch?.length || suggestions.alternatives[0]?.stock.length,
+      availableStock: suggestions.exactMatch?.quantity || suggestions.alternatives[0]?.stock.quantity,
+      wastePercent: suggestions.exactMatch ? 0 : suggestions.alternatives[0]?.wastePercent
+    });
+
+    // Mostrar sugestões se não houver match exato
+    if (!suggestions.exactMatch && suggestions.alternatives.length > 0) {
+      toast({
+        title: "Tamanho não disponível",
+        description: `Sugerimos usar ${suggestions.alternatives[0].stock.length}m (${suggestions.alternatives[0].wastePercent.toFixed(1)}% desperdício)`,
+      });
     }
   };
 
@@ -1023,6 +1123,102 @@ export function WoodQuotationModule() {
                       />
                     </div>
 
+                    {/* Seleção de tamanho - apenas para produtos com estoque por tamanho */}
+                    {currentItem.hasStockByLength && (
+                      <>
+                        <div className="space-y-2">
+                          <Label>Tamanho Solicitado (metros) *</Label>
+                          <Input
+                            type="number"
+                            min="0.5"
+                            step="0.5"
+                            value={currentItem.requestedLength || ''}
+                            onChange={(e) => handleRequestedLengthChange(parseFloat(e.target.value))}
+                            placeholder="Ex: 3.0"
+                          />
+                        </div>
+
+                        {availableLengths.length > 0 && currentItem.requestedLength && (
+                          <div className="col-span-3 space-y-2">
+                            <Label>Tamanho Disponível em Estoque</Label>
+                            <Select
+                              value={currentItem.selectedLength?.toString()}
+                              onValueChange={(value) => {
+                                const length = parseFloat(value);
+                                const stock = availableLengths.find(s => s.length === length);
+                                if (stock && currentItem.requestedLength) {
+                                  const piecesPerStock = Math.floor(length / currentItem.requestedLength);
+                                  const wastePercent = ((length - (piecesPerStock * currentItem.requestedLength)) / length) * 100;
+                                  setCurrentItem({
+                                    ...currentItem,
+                                    selectedLength: length,
+                                    availableStock: stock.quantity,
+                                    wastePercent
+                                  });
+                                }
+                              }}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione o tamanho do estoque" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availableLengths.map((stock) => {
+                                  const piecesPerStock = Math.floor(stock.length / (currentItem.requestedLength || 1));
+                                  const wastePercent = ((stock.length - (piecesPerStock * (currentItem.requestedLength || 1))) / stock.length) * 100;
+                                  const isExactMatch = Math.abs(stock.length - (currentItem.requestedLength || 0)) < 0.01;
+                                  
+                                  return (
+                                    <SelectItem key={stock.length} value={stock.length.toString()}>
+                                      <div className="flex items-center justify-between w-full">
+                                        <span>{stock.length}m</span>
+                                        <div className="flex gap-2 items-center ml-4">
+                                          <Badge variant={isExactMatch ? "default" : "secondary"} className="text-xs">
+                                            {isExactMatch ? "Exato" : `${wastePercent.toFixed(1)}% desperdício`}
+                                          </Badge>
+                                          <span className="text-xs text-muted-foreground">
+                                            {stock.quantity} peças
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </SelectItem>
+                                  );
+                                })}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
+
+                        {currentItem.selectedLength && currentItem.availableStock !== undefined && (
+                          <div className="col-span-3">
+                            <Alert>
+                              <Info className="h-4 w-4" />
+                              <AlertTitle>Informações de Estoque</AlertTitle>
+                              <AlertDescription>
+                                <div className="space-y-1 text-sm mt-2">
+                                  <p>
+                                    <strong>Estoque disponível:</strong> {currentItem.availableStock} peças de {currentItem.selectedLength}m
+                                  </p>
+                                  {currentItem.requestedLength && currentItem.selectedLength !== currentItem.requestedLength && (
+                                    <>
+                                      <p>
+                                        <strong>Rendimento:</strong> {Math.floor(currentItem.selectedLength / currentItem.requestedLength)} peças de {currentItem.requestedLength}m por peça de estoque
+                                      </p>
+                                      <p>
+                                        <strong>Desperdício:</strong> {currentItem.wastePercent?.toFixed(1)}%
+                                      </p>
+                                      <p>
+                                        <strong>Peças necessárias do estoque:</strong> {Math.ceil(currentItem.quantity / Math.floor(currentItem.selectedLength / currentItem.requestedLength))} peças de {currentItem.selectedLength}m
+                                      </p>
+                                    </>
+                                  )}
+                                </div>
+                              </AlertDescription>
+                            </Alert>
+                          </div>
+                        )}
+                      </>
+                    )}
+
                     <div className="space-y-2">
                       <Label>Preço Unitário (R$) *</Label>
                       <Input
@@ -1075,6 +1271,7 @@ export function WoodQuotationModule() {
                           <TableHead>Categoria</TableHead>
                           <TableHead>Essência</TableHead>
                           <TableHead>Bitola</TableHead>
+                          <TableHead>Tamanho</TableHead>
                           <TableHead>Qtd</TableHead>
                           <TableHead>Preço Unit.</TableHead>
                           <TableHead>Total</TableHead>
@@ -1088,6 +1285,18 @@ export function WoodQuotationModule() {
                             <TableCell>{item.categoryName}</TableCell>
                             <TableCell>{item.essence}</TableCell>
                             <TableCell>{item.caliber}</TableCell>
+                            <TableCell>
+                              {item.requestedLength ? (
+                                <div className="text-xs">
+                                  <div>{item.requestedLength}m</div>
+                                  {item.selectedLength && item.selectedLength !== item.requestedLength && (
+                                    <div className="text-muted-foreground">
+                                      (de {item.selectedLength}m)
+                                    </div>
+                                  )}
+                                </div>
+                              ) : '-'}
+                            </TableCell>
                             <TableCell>{item.quantity}</TableCell>
                             <TableCell>R$ {item.price.toFixed(2)}</TableCell>
                             <TableCell>R$ {item.total.toFixed(2)}</TableCell>
