@@ -75,18 +75,9 @@ export const useCompanyScope = () => {
       const roles = userRolesQuery.data || [];
       const hasAdminRole = roles.some(role => ["superadmin", "admin_grupo"].includes(role));
       
-      // Debug log
-      console.log('[useCompanyScope] Admin status:', { 
-        userId: userQuery.data?.userId,
-        roles,
-        hasAdminRole,
-        profileRole: userQuery.data?.role,
-        isLoadingRoles: userRolesQuery.isLoading
-      });
-      
       return hasAdminRole;
     },
-    [userRolesQuery.data, userRolesQuery.isLoading, userQuery.data?.userId, userQuery.data?.role]
+    [userRolesQuery.data, userRolesQuery.isLoading, userQuery.data?.userId]
   );
 
   const companiesQuery = useQuery<{ id: string; name: string; code: string | null }[]>({
@@ -128,25 +119,18 @@ export const useCompanyScope = () => {
 
   // Estabilizar setCompanyId com useCallback para evitar re-renders
   const setCompanyId = useCallback((id: string | null) => {
-    console.log('[useCompanyScope] setCompanyId chamado:', { 
-      newId: id, 
-      currentOverride: overrideCompanyId,
-      isAdmin 
-    });
-    
     setOverrideCompanyId(id);
     
     // Aplicar tema em tempo real ao trocar empresa (para admins)
     if (id) {
       const selectedCompany = companiesQuery.data?.find((c) => c.id === id);
       if (selectedCompany?.code) {
-        console.log('[useCompanyScope] Aplicando tema empresa:', selectedCompany.code);
         document.documentElement.setAttribute('data-company', selectedCompany.code);
       }
     } else {
       document.documentElement.removeAttribute('data-company');
     }
-  }, [companiesQuery.data, overrideCompanyId, isAdmin]);
+  }, [companiesQuery.data]);
 
   // Get company code for effective company
   const effectiveCompanyCode = useMemo(() => {
@@ -158,14 +142,12 @@ export const useCompanyScope = () => {
 
   // Aplicar tema automaticamente quando o código da empresa mudar
   useEffect(() => {
-    console.log('[useCompanyScope] Tema da empresa:', { effectiveCompanyCode, effectiveCompanyId });
-    
     if (effectiveCompanyCode) {
       document.documentElement.setAttribute('data-company', effectiveCompanyCode);
     } else {
       document.documentElement.removeAttribute('data-company');
     }
-  }, [effectiveCompanyCode, effectiveCompanyId]);
+  }, [effectiveCompanyCode]);
 
   return {
     data: {
