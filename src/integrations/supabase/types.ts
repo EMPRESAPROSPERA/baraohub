@@ -5148,6 +5148,51 @@ export type Database = {
         }
         Relationships: []
       }
+      wood_stock_by_length: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          length: number
+          product_id: string
+          quantity: number
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          length: number
+          product_id: string
+          quantity?: number
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          length?: number
+          product_id?: string
+          quantity?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wood_stock_by_length_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wood_stock_by_length_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       work_centers: {
         Row: {
           active: boolean | null

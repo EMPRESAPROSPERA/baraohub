@@ -15,6 +15,7 @@ import { Plus, Upload, X, Download, QrCode as QrCodeIcon, Settings } from "lucid
 import { QRCodeSVG } from 'qrcode.react';
 import { useUserCompany } from "@/hooks/useUserCompany";
 import { CategoryManager } from "./CategoryManager";
+import { WoodStockByLengthTable } from "./estoque/WoodStockByLengthTable";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -900,17 +901,30 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
             </>
           )}
 
-          {/* Campo de descrição - comum para todos */}
-          <div className="space-y-2">
-            <Label htmlFor="description">Descrição</Label>
-            <Textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) => handleInputChange("description", e.target.value)}
-              placeholder="Descrição do produto (opcional)"
-              rows={3}
-            />
-          </div>
+          {/* Tabela de estoque por tamanho - SOMENTE para produtos de madeira (Viga, Tábua, etc) */}
+          {isMadereira && editingProduct && categories && categories.find(c => c.id === formData.categoryId)?.name && 
+           ['Viga', 'Tábua', 'Sarrafo', 'Caibro', 'Ripa'].includes(categories.find(c => c.id === formData.categoryId)?.name || '') ? (
+            <div className="space-y-2">
+              <Label>Estoque por Tamanho</Label>
+              <WoodStockByLengthTable 
+                productId={editingProduct.id}
+                companyId={currentCompanyId!}
+                readonly={false}
+              />
+            </div>
+          ) : (
+            /* Campo de descrição - para produtos que NÃO usam tabela de tamanho */
+            <div className="space-y-2">
+              <Label htmlFor="description">Descrição</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => handleInputChange("description", e.target.value)}
+                placeholder="Descrição do produto (opcional)"
+                rows={3}
+              />
+            </div>
+          )}
 
           {/* Foto do Produto - comum para todos */}
           <div className="space-y-2">
