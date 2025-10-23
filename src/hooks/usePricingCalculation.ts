@@ -69,15 +69,27 @@ export const usePricingCalculation = (companyId: string) => {
 
   const calculatePrice = async (input: PricingCalculationInput): Promise<PricingResult> => {
     // Buscar produto
-    const { data: product, error: productError } = await supabase
+    let query = supabase
       .from('products')
       .select('*')
-      .eq('company_id', companyId)
-      .or(`id.eq.${input.productId},sku.eq.${input.productCode}`)
-      .single();
+      .eq('company_id', companyId);
 
-    if (productError || !product) {
-      throw new Error('Produto não encontrado');
+    if (input.productId) {
+      query = query.eq('id', input.productId);
+    } else if (input.productCode) {
+      query = query.eq('sku', input.productCode);
+    } else {
+      throw new Error('É necessário informar o produto');
+    }
+
+    const { data: product, error: productError } = await query.maybeSingle();
+
+    if (productError) {
+      throw new Error(`Erro ao buscar produto: ${productError.message}`);
+    }
+
+    if (!product) {
+      throw new Error('Produto não cadastrado. Por favor, cadastre o produto no Estoque primeiro.');
     }
 
     // Buscar política de custos para este produto/canal
