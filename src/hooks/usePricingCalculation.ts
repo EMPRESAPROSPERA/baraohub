@@ -23,6 +23,15 @@ interface PricingResult {
   taxes: number;
   fees: number;
   commission: number;
+  // Percentuais em relação ao faturamento
+  percentages: {
+    directCostPercent: number;
+    taxesPercent: number;
+    feesPercent: number;
+    commissionPercent: number;
+    logisticsPercent: number;
+    mcPercent: number;
+  };
 }
 
 export const usePricingCalculation = (companyId: string) => {
@@ -123,7 +132,15 @@ export const usePricingCalculation = (companyId: string) => {
       priceFloor: priceFloor * input.quantity,
       taxes: taxes * input.quantity,
       fees: fees * input.quantity,
-      commission: commission * input.quantity
+      commission: commission * input.quantity,
+      percentages: {
+        directCostPercent: (directCost / calculatedPrice) * 100,
+        taxesPercent: (taxes / calculatedPrice) * 100,
+        feesPercent: (fees / calculatedPrice) * 100,
+        commissionPercent: (commission / calculatedPrice) * 100,
+        logisticsPercent: (logisticsOutCost / calculatedPrice) * 100,
+        mcPercent: (mcValue / calculatedPrice) * 100
+      }
     };
 
     setCalculation(result);

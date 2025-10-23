@@ -1370,6 +1370,47 @@ export type Database = {
           },
         ]
       }
+      fixed_expenses: {
+        Row: {
+          category: string
+          company_id: string
+          created_at: string | null
+          description: string
+          id: string
+          is_active: boolean | null
+          monthly_amount: number
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          company_id: string
+          created_at?: string | null
+          description: string
+          id?: string
+          is_active?: boolean | null
+          monthly_amount?: number
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          company_id?: string
+          created_at?: string | null
+          description?: string
+          id?: string
+          is_active?: boolean | null
+          monthly_amount?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fixed_expenses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       furniture_bom_items: {
         Row: {
           company_id: string

@@ -328,13 +328,59 @@ export const PricingCalculator = () => {
               </div>
             </div>
 
-            {calculation.mcPercent < 18 && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>
-                  Atenção: A margem de contribuição está abaixo do mínimo recomendado de 18%
-                </AlertDescription>
-              </Alert>
+            {calculation && (
+              <>
+                <Alert variant={calculation.mcPercent < 18 ? "destructive" : "default"}>
+                  <AlertDescription>
+                    {calculation.mcPercent < 18 
+                      ? `⚠️ ATENÇÃO: MC de ${calculation.mcPercent.toFixed(1)}% está abaixo do mínimo recomendado de 18%`
+                      : `✅ MC de ${calculation.mcPercent.toFixed(1)}% está dentro do esperado`
+                    }
+                  </AlertDescription>
+                </Alert>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Representatividade em Relação ao Faturamento</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm">Custo Direto</span>
+                        <span className="font-semibold">{calculation.percentages.directCostPercent.toFixed(2)}%</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm">Impostos sobre Vendas</span>
+                        <span className="font-semibold">{calculation.percentages.taxesPercent.toFixed(2)}%</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm">Taxas (Cartão/Marketplace)</span>
+                        <span className="font-semibold">{calculation.percentages.feesPercent.toFixed(2)}%</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm">Comissão</span>
+                        <span className="font-semibold">{calculation.percentages.commissionPercent.toFixed(2)}%</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm">Logística de Saída</span>
+                        <span className="font-semibold">{calculation.percentages.logisticsPercent.toFixed(2)}%</span>
+                      </div>
+                      <div className="h-px bg-border my-2" />
+                      <div className="flex justify-between items-center">
+                        <span className="font-semibold text-primary">Margem de Contribuição</span>
+                        <span className="font-bold text-primary text-lg">{calculation.percentages.mcPercent.toFixed(2)}%</span>
+                      </div>
+                      <Alert>
+                        <AlertDescription className="text-xs">
+                          A Margem de Contribuição ({calculation.percentages.mcPercent.toFixed(2)}%) é o que sobra 
+                          para cobrir despesas fixas e gerar lucro. Ela representa quanto cada venda contribui para 
+                          pagar aluguel, salários e outros custos fixos.
+                        </AlertDescription>
+                      </Alert>
+                    </div>
+                  </CardContent>
+                </Card>
+              </>
             )}
 
             <Button 
