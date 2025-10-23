@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2 } from "lucide-react";
 import ProductForm from "@/components/ProductForm";
 import QRCodeScanner from "@/components/estoque/QRCodeScanner";
 import StockDeductionForm from "@/components/estoque/StockDeductionForm";
@@ -19,6 +19,8 @@ import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
 
 const Estoque = () => {
   const navigate = useNavigate();
@@ -256,6 +258,25 @@ const Estoque = () => {
     setScannedQRCode(null);
   };
 
+  const handleClearStock = async () => {
+    if (!effectiveCompanyId) return;
+
+    try {
+      const { error } = await supabase
+        .from('products')
+        .delete()
+        .eq('company_id', effectiveCompanyId);
+
+      if (error) throw error;
+
+      toast.success('Estoque limpo com sucesso!');
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    } catch (error) {
+      console.error('Erro ao limpar estoque:', error);
+      toast.error('Erro ao limpar estoque. Tente novamente.');
+    }
+  };
+
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
@@ -303,6 +324,36 @@ const Estoque = () => {
             <BarChart3 className="h-4 w-4 mr-2" />
             Inventário
           </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive">
+                <Trash2 className="h-4 w-4 mr-2" />
+                Limpar Estoque
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>⚠️ Atenção! Esta ação é irreversível</AlertDialogTitle>
+                <AlertDialogDescription className="space-y-2">
+                  <p className="font-semibold text-destructive">
+                    Você está prestes a APAGAR TODOS OS PRODUTOS do estoque desta empresa!
+                  </p>
+                  <p>
+                    Isso irá remover permanentemente {totalProducts} produto(s) no valor total de {formatCurrency(totalSellValue)}.
+                  </p>
+                  <p className="text-sm">
+                    Esta ação não pode ser desfeita. Certifique-se de que realmente deseja continuar.
+                  </p>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleClearStock} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                  Sim, Limpar Tudo
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <Button onClick={() => setIsProductFormOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Novo Produto
