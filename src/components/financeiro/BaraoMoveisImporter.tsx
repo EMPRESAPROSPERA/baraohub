@@ -142,40 +142,82 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
       const data = await uploadedFile.arrayBuffer();
       const workbook = XLSX.read(data);
       
+      console.log('📊 Abas encontradas:', workbook.SheetNames);
+      
       // Processar cada aba de mês
       const salesData: ParsedSale[] = [];
       
       for (const sheetName of workbook.SheetNames) {
+        console.log(`🔍 Processando aba: "${sheetName}"`);
+        
         // Ignorar abas de categorias e comissões
-        if (sheetName.includes('Categoria') || sheetName.includes('Comissão')) continue;
+        if (sheetName.includes('Categoria') || sheetName.includes('Comissão')) {
+          console.log(`⏭️ Pulando aba "${sheetName}" (categoria/comissão)`);
+          continue;
+        }
         
         const worksheet = workbook.Sheets[sheetName];
         const jsonData: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        
+        console.log(`📋 Aba "${sheetName}": ${jsonData.length} linhas encontradas`);
         
         // Encontrar linha de cabeçalho (contém "Data", "Tipo", "Cliente", etc.)
         let headerRowIndex = -1;
         for (let i = 0; i < Math.min(50, jsonData.length); i++) {
           const row = jsonData[i];
-          if (row && row.some((cell: any) => 
-            cell && typeof cell === 'string' && 
-            (cell.toLowerCase().includes('data') || cell.toLowerCase().includes('tipo') || cell.toLowerCase().includes('cliente'))
-          )) {
+          if (row && row.some((cell: any) => {
+            if (!cell || typeof cell !== 'string') return false;
+            const cellLower = cell.toLowerCase();
+            return cellLower.includes('data') || 
+                   cellLower.includes('tipo') || 
+                   cellLower.includes('cliente') ||
+                   cellLower.includes('vendedor') ||
+                   cellLower.includes('valor') ||
+                   cellLower.includes('pagamento') ||
+                   cellLower.includes('vencimento') ||
+                   cellLower.includes('documento') ||
+                   cellLower.includes('nº');
+          })) {
             headerRowIndex = i;
+            console.log(`📍 Cabeçalho encontrado na linha ${i}:`, row);
             break;
           }
         }
 
-        if (headerRowIndex === -1) continue;
+        if (headerRowIndex === -1) {
+          console.log(`❌ Cabeçalho não encontrado na aba "${sheetName}"`);
+          console.log('🔍 Primeiras 5 linhas da aba:', jsonData.slice(0, 5));
+          continue;
+        }
 
         // Processar linhas de dados
+        let validRowsInSheet = 0;
         for (let i = headerRowIndex + 1; i < jsonData.length; i++) {
           const row = jsonData[i];
           if (!row || row.length < 5) continue;
 
           const [date, type, docNum, customer, salesperson, grossAmt, disc, netAmt, pmtMethod, dueDate, toReceive, cardFee, received] = row;
 
-          // Verificar se é uma linha de venda válida
-          if (!date || !customer || !netAmt) continue;
+          // Log primeira linha de dados para debug
+          if (i === headerRowIndex + 1) {
+            console.log(`📝 Primeira linha de dados (linha ${i}):`, { date, type, docNum, customer, salesperson, grossAmt, disc, netAmt, pmtMethod, dueDate, toReceive, cardFee, received });
+          }
+
+          // Verificar se é uma linha de venda válida - ser mais flexível
+          if (!date && !customer && !netAmt && !grossAmt) {
+            if (i <= headerRowIndex + 5) { // Log apenas primeiras linhas para debug
+              console.log(`⚠️ Linha ${i} ignorada: completamente vazia`);
+            }
+            continue;
+          }
+
+          // Se tiver pelo menos customer e algum valor, tentar processar
+          if (!customer || (parseAmount(netAmt) === 0 && parseAmount(grossAmt) === 0)) {
+            if (i <= headerRowIndex + 5) { // Log apenas primeiras linhas para debug
+              console.log(`⚠️ Linha ${i} ignorada: customer=${customer}, netAmt=${netAmt}, grossAmt=${grossAmt}`);
+            }
+            continue;
+          }
           
           // Pular linhas de resumo/totais
           const customerStr = String(customer).toLowerCase();
@@ -189,8 +231,16 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
           const parsedDate = parseDate(date);
           const parsedDueDate = parseDate(dueDate);
 
-          if (!parsedDate) errors.push('Data inválida');
-          if (!customer || customer === '') errors.push('Cliente não informado');
+          // Ser mais flexível com validações - permitir warning em vez de erro
+          if (!parsedDate && date) {
+            errors.push('Data em formato não reconhecido');
+          } else if (!date) {
+            errors.push('Data não informada');
+          }
+          
+          if (!customer || customer === '') {
+            errors.push('Cliente não informado');
+          }
 
           const grossAmount = parseAmount(grossAmt);
           const discountAmount = parseAmount(disc);
@@ -199,8 +249,9 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
           const cardFeeAmount = parseAmount(cardFee);
           const receivedAmount = parseAmount(received);
 
-          // Validar valores
-          if (netAmount === 0 && grossAmount === 0) {
+          // Validar valores - usar gross se net for zero
+          const finalNetAmount = netAmount > 0 ? netAmount : grossAmount;
+          if (finalNetAmount === 0) {
             errors.push('Valor de venda zerado');
           }
 
@@ -222,30 +273,30 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
             }
           }
 
-          // Determinar status
+          // Determinar status - ser menos rigoroso para permitir importação com warnings
           let status: 'valid' | 'error' | 'warning' = 'valid';
           if (errors.length > 0) {
-            status = 'error';
-          } else if (!salesperson || salesperson === '') {
-            errors.push('Vendedor não informado');
-            status = 'warning';
-          } else if (!parsedDueDate && installments > 1) {
-            errors.push('Data de vencimento ausente para venda parcelada');
-            status = 'warning';
+            // Se são apenas problemas de data ou vendedor, marcar como warning
+            const criticalErrors = errors.filter(e => 
+              !e.includes('Data') && 
+              !e.includes('Vendedor') && 
+              !e.includes('vencimento')
+            );
+            status = criticalErrors.length > 0 ? 'error' : 'warning';
           }
 
           const sale: ParsedSale = {
-            date: parsedDate || '',
+            date: parsedDate || new Date().toISOString().split('T')[0], // usar data atual se não tiver
             type: String(type || 'PED'),
-            documentNumber: String(docNum || '').trim(),
+            documentNumber: String(docNum || `AUTO-${Date.now()}-${i}`).trim(), // gerar número se não tiver
             customerName: String(customer || '').trim(),
             salesperson: String(salesperson || '').trim(),
             grossAmount,
             discount: discountAmount,
-            netAmount,
+            netAmount: finalNetAmount, // usar o valor calculado
             paymentMethod: normalizedPaymentMethod,
-            dueDate: parsedDueDate || parsedDate || '',
-            amountToReceive,
+            dueDate: parsedDueDate || parsedDate || new Date().toISOString().split('T')[0],
+            amountToReceive: amountToReceive > 0 ? amountToReceive : finalNetAmount,
             cardFee: cardFeeAmount,
             receivedAmount,
             status,
@@ -254,15 +305,21 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
           };
 
           salesData.push(sale);
+          validRowsInSheet++;
         }
+        
+        console.log(`✅ Aba "${sheetName}": ${validRowsInSheet} vendas válidas processadas`);
       }
 
+      console.log(`🎯 Total de vendas processadas: ${salesData.length}`);
       setParsedData(salesData);
 
       // Calcular estatísticas
       const validCount = salesData.filter(s => s.status === 'valid').length;
       const errorCount = salesData.filter(s => s.status === 'error').length;
       const warningCount = salesData.filter(s => s.status === 'warning').length;
+
+      console.log(`📊 Estatísticas finais: ${validCount} válidas, ${errorCount} com erro, ${warningCount} com aviso`);
 
       setStats({
         total: salesData.length,
@@ -271,7 +328,13 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
         warnings: warningCount
       });
 
-      toast.success(`${salesData.length} vendas identificadas na planilha`);
+      if (salesData.length === 0) {
+        toast.error('Nenhuma venda foi encontrada na planilha. Verifique o formato do arquivo.');
+      } else if (validCount === 0) {
+        toast.error(`${salesData.length} vendas encontradas, mas nenhuma válida. Verifique os dados.`);
+      } else {
+        toast.success(`${salesData.length} vendas identificadas (${validCount} válidas, ${errorCount} com erro, ${warningCount} com aviso)`);
+      }
     } catch (error: any) {
       console.error('Erro ao processar arquivo:', error);
       toast.error(`Erro ao processar arquivo: ${error.message}`);
