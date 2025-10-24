@@ -302,6 +302,66 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
     const customerCache = new Map<string, string>();
     const salespersonCache = new Map<string, string | null>();
 
+    // Pré-carregar formas de pagamento, plano de contas e regras de comissão
+    const { data: paymentMethods } = await supabase
+      .from('payment_methods')
+      .select('id,name')
+      .eq('company_id', companyId)
+      .eq('is_active', true);
+
+    const { data: chartAccounts } = await supabase
+      .from('chart_of_accounts')
+      .select('id,name,category,account_type')
+      .eq('company_id', companyId)
+      .eq('is_active', true);
+
+    const { data: commissionRules } = await supabase
+      .from('commission_rules')
+      .select('*')
+      .eq('company_id', companyId)
+      .eq('is_active', true);
+
+    const findPaymentMethodId = (normalized: string): string | null => {
+      if (!paymentMethods) return null;
+      const norm = normalized.toLowerCase();
+      // Tentar matching direto
+      let found = paymentMethods.find(pm => pm.name.toLowerCase() === norm);
+      if (found) return found.id;
+      // Heurísticas comuns
+      if (norm.startsWith('dé') || norm.startsWith('deb')) {
+        found = paymentMethods.find(pm => pm.name.toLowerCase().includes('déb') || pm.name.toLowerCase().includes('deb'));
+        if (found) return found.id;
+      }
+      if (norm.startsWith('cr') || norm.includes('crédit') || norm.includes('cred')) {
+        found = paymentMethods.find(pm => pm.name.toLowerCase().includes('créd') || pm.name.toLowerCase().includes('cred'));
+        if (found) return found.id;
+      }
+      if (norm.includes('pix')) {
+        found = paymentMethods.find(pm => pm.name.toLowerCase().includes('pix'));
+        if (found) return found.id;
+      }
+      if (norm.includes('boleto')) {
+        found = paymentMethods.find(pm => pm.name.toLowerCase().includes('boleto'));
+        if (found) return found.id;
+      }
+      if (norm.includes('dinhe')) {
+        found = paymentMethods.find(pm => pm.name.toLowerCase().includes('dinhe'));
+        if (found) return found.id;
+      }
+      return null;
+    };
+
+    const revenueAccountId = chartAccounts?.find(
+      (a: any) => a.name.toLowerCase().includes('venda') || a.account_type?.toLowerCase() === 'receita' || a.category?.toLowerCase().includes('receita')
+    )?.id || null;
+
+    const cardFeeAccountId = chartAccounts?.find(
+      (a: any) => a.name.toLowerCase().includes('taxa') || a.name.toLowerCase().includes('tarifa') || a.category?.toLowerCase().includes('financeira')
+    )?.id || null;
+
+    const commissionAccountId = chartAccounts?.find(
+      (a: any) => a.name.toLowerCase().includes('comiss') || a.category?.toLowerCase().includes('vendas') || a.category?.toLowerCase().includes('pessoal')
+    )?.id || null;
     for (let i = 0; i < validSales.length; i++) {
       const sale = validSales[i];
 
@@ -421,6 +481,95 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
             .insert(installments);
 
           if (installmentsError) console.error('Erro ao criar parcelas:', installmentsError);
+        }
+
+        // 6. Lançamentos financeiros (receitas e despesas)
+        const entries: any[] = [];
+
+        // Receita das parcelas ou à vista
+        if ((sale.installments.length > 0 && sale.amountToReceive > 0) || sale.amountToReceive > 0 || sale.netAmount > 0) {
+          const baseAmount = sale.amountToReceive > 0 ? sale.amountToReceive : sale.netAmount;
+          if (sale.installments.length > 0 && sale.amountToReceive > 0) {
+            for (const inst of sale.installments) {
+              entries.push({
+                company_id: companyId,
+                type: 'in',
+                account: 'Vendas',
+                chart_account_id: revenueAccountId,
+                payment_method_id: findPaymentMethodId(sale.paymentMethod),
+                amount: inst.amount,
+                description: `Venda móveis ${sale.documentNumber} - Parcela ${inst.number}/${sale.installments.length} - ${sale.customerName}`,
+                date: sale.date,
+                payment_date: inst.dueDate || sale.date,
+                status: sale.receivedAmount >= sale.amountToReceive ? 'pago' : 'pendente',
+                document_number: `${sale.documentNumber}-${inst.number}`,
+                customer_supplier_id: customerId
+              });
+            }
+          } else {
+            entries.push({
+              company_id: companyId,
+              type: 'in',
+              account: 'Vendas',
+              chart_account_id: revenueAccountId,
+              payment_method_id: findPaymentMethodId(sale.paymentMethod),
+              amount: baseAmount,
+              description: `Venda móveis ${sale.documentNumber} - ${sale.customerName}`,
+              date: sale.date,
+              payment_date: sale.dueDate || sale.date,
+              status: sale.receivedAmount >= baseAmount && baseAmount > 0 ? 'pago' : 'pendente',
+              document_number: sale.documentNumber,
+              customer_supplier_id: customerId
+            });
+          }
+        }
+
+        // Despesa: taxa de cartão
+        if (sale.cardFee && sale.cardFee > 0) {
+          entries.push({
+            company_id: companyId,
+            type: 'out',
+            account: 'Taxas de Cartão',
+            chart_account_id: cardFeeAccountId,
+            amount: sale.cardFee,
+            description: `Taxa de cartão ref. venda ${sale.documentNumber}`,
+            date: sale.date,
+            payment_date: sale.date,
+            status: 'pago',
+            document_number: `${sale.documentNumber}-TAXA`
+          });
+        }
+
+        // Despesa: comissão do vendedor
+        if (salespersonId && commissionRules && commissionRules.length > 0) {
+          const rule = commissionRules.find((r: any) =>
+            sale.netAmount >= Number(r.min_sales_amount || 0) &&
+            (r.max_sales_amount == null || sale.netAmount <= Number(r.max_sales_amount))
+          );
+          const percent = rule ? Number(rule.effective_commission_percent || rule.base_commission_percent || 0) : 0;
+          const bonus = rule ? Number(rule.bonus_amount || 0) : 0;
+          const commissionAmount = Math.max(0, (sale.netAmount * (percent / 100)) + bonus);
+          if (commissionAmount > 0) {
+            entries.push({
+              company_id: companyId,
+              type: 'out',
+              account: 'Comissões de Vendas',
+              chart_account_id: commissionAccountId,
+              amount: commissionAmount,
+              description: `Comissão ${percent.toFixed(2)}% ${bonus > 0 ? '+ bônus' : ''} - ${sale.salesperson} - ${sale.documentNumber}`,
+              date: sale.date,
+              payment_date: sale.dueDate || sale.date,
+              status: 'pendente',
+              document_number: `${sale.documentNumber}-COM`
+            });
+          }
+        }
+
+        if (entries.length > 0) {
+          const { error: cashErr } = await supabase.from('cash_entries').insert(entries);
+          if (cashErr) {
+            console.error('Erro ao criar lançamentos financeiros da venda:', cashErr);
+          }
         }
 
         imported++;
