@@ -22,7 +22,7 @@ export const useFinancialExpenses = (companyId: string): FinancialExpensesResult
       const startDate = startOfMonth(now).toISOString();
       const endDate = endOfMonth(now).toISOString();
 
-      // Buscar despesas do mês atual
+      // Buscar despesas do mês atual (aceita 'despesa' ou 'out')
       const { data: entries, error: entriesError } = await supabase
         .from('cash_entries')
         .select(`
@@ -33,7 +33,7 @@ export const useFinancialExpenses = (companyId: string): FinancialExpensesResult
           )
         `)
         .eq('company_id', companyId)
-        .eq('type', 'despesa')
+        .in('type', ['despesa', 'out'])
         .gte('date', startDate)
         .lte('date', endDate);
 

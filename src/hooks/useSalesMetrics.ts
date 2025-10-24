@@ -32,13 +32,13 @@ export const useSalesMetrics = (companyId: string) => {
       if (error) throw error;
 
       if (!wonQuotes || wonQuotes.length === 0) {
-        // Se não houver orçamentos ganhos no mês, tentar buscar do financeiro
+        // Se não houver orçamentos ganhos no mês, tentar buscar do financeiro (aceita 'receita'/'in' e 'efetivado'/'pago')
         const { data: cashEntries } = await supabase
           .from('cash_entries')
           .select('amount')
           .eq('company_id', companyId)
-          .eq('type', 'receita')
-          .eq('status', 'efetivado')
+          .in('type', ['receita', 'in'])
+          .in('status', ['efetivado', 'pago'])
           .gte('date', monthStart);
 
         if (cashEntries && cashEntries.length > 0) {
