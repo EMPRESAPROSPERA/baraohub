@@ -311,7 +311,7 @@ const Financeiro = () => {
           : data.description || 'Sem descrição';
         
         entries.push({
-          type: data.type,
+          type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
           chart_account_id: data.chart_account_id,
           cost_center_id: data.cost_center_id,
           bank_account_id: data.bank_account_id,
@@ -399,6 +399,7 @@ const Financeiro = () => {
         .from('cash_entries')
         .update({
           ...data,
+          type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
           account: data.description || 'Sem descrição'
         })
         .eq('id', id);
@@ -536,8 +537,8 @@ const Financeiro = () => {
   const handleEditEntry = (entry: any) => {
     setEditingEntry(entry);
     
-    // Preenche o formulário com os dados existentes
-    setValue("type", entry.type);
+    // Preenche o formulário com os dados existentes, convertendo de receita/despesa para in/out
+    setValue("type", (entry.type === 'receita' ? 'in' : 'out') as "in" | "out");
     setValue("chart_account_id", entry.chart_account_id);
     setValue("cost_center_id", entry.cost_center_id);
     setValue("bank_account_id", entry.bank_account_id);
@@ -573,9 +574,10 @@ const Financeiro = () => {
   // Calcular totais
   const totals = cashEntries.reduce((acc, entry) => {
     const amount = parseFloat(entry.amount.toString()) || 0;
-    if (entry.type === 'in') {
+    // Suportar ambos os formatos: in/out e receita/despesa
+    if (entry.type === 'in' || entry.type === 'receita') {
       acc.receitas += amount;
-    } else {
+    } else if (entry.type === 'out' || entry.type === 'despesa') {
       acc.despesas += amount;
     }
     acc.saldo = acc.receitas - acc.despesas;
@@ -692,7 +694,7 @@ const Financeiro = () => {
                         <SelectValue placeholder="Selecione a conta" />
                       </SelectTrigger>
                       <SelectContent>
-                        {chartOfAccounts
+                      {chartOfAccounts
                           .filter((account) => {
                             const entryType = watch("type");
                             if (!entryType) return true;
@@ -1070,7 +1072,7 @@ const Financeiro = () => {
                     <div className="flex justify-between items-start">
                       <div className="flex-1 space-y-2">
                         <div className="flex items-center gap-3">
-                          <div className={`w-3 h-3 rounded-full ${entry.type === 'in' ? 'bg-green-500' : 'bg-red-500'}`} />
+                          <div className={`w-3 h-3 rounded-full ${(entry.type === 'in' || entry.type === 'receita') ? 'bg-green-500' : 'bg-red-500'}`} />
                           <h4 className="font-semibold">{entry.description || 'Sem descrição'}</h4>
                           <Badge variant={entry.status === 'pago' ? 'default' : entry.status === 'pendente' ? 'secondary' : 'destructive'}>
                             {entry.status === 'pago' ? '✅ Pago' : entry.status === 'pendente' ? '🕐 Pendente' : '❌ Cancelado'}
@@ -1128,8 +1130,8 @@ const Financeiro = () => {
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         </div>
-                        <div className={`text-2xl font-bold ${entry.type === 'in' ? 'text-green-600' : 'text-red-600'}`}>
-                          {entry.type === 'in' ? '+' : '-'}{formatCurrency(Math.abs(parseFloat(entry.amount.toString())))}
+                        <div className={`text-2xl font-bold ${(entry.type === 'in' || entry.type === 'receita') ? 'text-green-600' : 'text-red-600'}`}>
+                          {(entry.type === 'in' || entry.type === 'receita') ? '+' : '-'}{formatCurrency(Math.abs(parseFloat(entry.amount.toString())))}
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {formatISODate(entry.date)}
@@ -1160,13 +1162,13 @@ const Financeiro = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {cashEntries.filter(e => e.type === 'in' && e.status === 'pendente').length === 0 ? (
+                  {cashEntries.filter(e => (e.type === 'in' || e.type === 'receita') && e.status === 'pendente').length === 0 ? (
                     <p className="text-center text-muted-foreground py-8">
                       Nenhuma conta a receber pendente
                     </p>
                   ) : (
                     cashEntries
-                      .filter(e => e.type === 'in' && e.status === 'pendente')
+                      .filter(e => (e.type === 'in' || e.type === 'receita') && e.status === 'pendente')
                       .map(entry => (
                         <div key={entry.id} className="flex justify-between items-center p-3 border rounded-lg">
                           <div className="flex-1">
@@ -1204,13 +1206,13 @@ const Financeiro = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {cashEntries.filter(e => e.type === 'out' && e.status === 'pendente').length === 0 ? (
+                  {cashEntries.filter(e => (e.type === 'out' || e.type === 'despesa') && e.status === 'pendente').length === 0 ? (
                     <p className="text-center text-muted-foreground py-8">
                       Nenhuma conta a pagar pendente
                     </p>
                   ) : (
                     cashEntries
-                      .filter(e => e.type === 'out' && e.status === 'pendente')
+                      .filter(e => (e.type === 'out' || e.type === 'despesa') && e.status === 'pendente')
                       .map(entry => (
                         <div key={entry.id} className="flex justify-between items-center p-3 border rounded-lg">
                           <div className="flex-1">
@@ -1265,7 +1267,7 @@ const Financeiro = () => {
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className={`font-bold ${entry.type === 'in' ? 'text-green-600' : 'text-red-600'}`}>
+                            <p className={`font-bold ${(entry.type === 'in' || entry.type === 'receita') ? 'text-green-600' : 'text-red-600'}`}>
                               {formatCurrency(parseFloat(entry.amount.toString()))}
                             </p>
                           </div>

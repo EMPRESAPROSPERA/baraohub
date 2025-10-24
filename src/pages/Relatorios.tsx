@@ -116,11 +116,11 @@ const Relatorios = () => {
     const roas = totalSpent > 0 ? totalRevenue / totalSpent : 0;
 
     const cashIn = analytics.cashEntries
-      .filter(entry => entry.type === 'in')
+      .filter(entry => entry.type === 'in' || entry.type === 'receita')
       .reduce((acc, entry) => acc + Number(entry.amount), 0);
     
     const cashOut = analytics.cashEntries
-      .filter(entry => entry.type === 'out')
+      .filter(entry => entry.type === 'out' || entry.type === 'despesa')
       .reduce((acc, entry) => acc + Math.abs(Number(entry.amount)), 0);
 
     const deliveredOrders = analytics.deliveries.filter(d => d.status === 'delivered').length;
