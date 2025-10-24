@@ -7,6 +7,7 @@ export const WOOD_ESSENCES = [
   "EUCALIPTO",
   "EUCALIPTO TRATADO",
   "GARAPEIRA",
+  "ANGELIM",
   "PINUS"
 ] as const;
 
