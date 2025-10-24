@@ -607,6 +607,7 @@ const Estoque = () => {
                       <TableHead>Nome</TableHead>
                       {isMadereira && (
                         <>
+                          <TableHead>Categoria</TableHead>
                           <TableHead>Essência</TableHead>
                           <TableHead>Bitola</TableHead>
                           <TableHead>Unidade</TableHead>
@@ -629,6 +630,7 @@ const Estoque = () => {
                           <TableCell className="font-medium">{product.name}</TableCell>
                           {isMadereira && (
                             <>
+                              <TableCell>{product.categoryName || '-'}</TableCell>
                               <TableCell>{product.woodEssence || '-'}</TableCell>
                               <TableCell>{product.woodCaliber || '-'}</TableCell>
                               <TableCell>{product.unit_of_measure || 'un'}</TableCell>
