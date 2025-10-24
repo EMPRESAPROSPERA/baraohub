@@ -217,8 +217,17 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
         .eq('is_active', true);
 
       if (!accounts || accounts.length === 0) {
-        throw new Error("Plano de contas não encontrado");
+        throw new Error("Plano de contas não encontrado. Configure o plano de contas antes de importar.");
       }
+
+      // Buscar conta fallback (Outras Despesas)
+      const fallbackAccount = accounts.find(acc => 
+        acc.dre_classification === 'OUTRAS_DESPESAS' || 
+        acc.name?.toLowerCase().includes('outras despesas') ||
+        acc.name?.toLowerCase().includes('diversos')
+      ) || accounts.find(acc => acc.account_type === 'despesa') || accounts[0];
+
+      console.log('💡 Conta fallback definida:', fallbackAccount?.name);
 
       // Buscar conta padrão do centro de custo
       const { data: costCenters } = await supabase
@@ -241,20 +250,65 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
 
       const updatedRows = [...rows];
       let successCount = 0;
+      let warningCount = 0;
+
+      // Helper para encontrar conta com heurísticas melhoradas
+      const findAccount = (row: ImportedRow) => {
+        // 1. Tentar por classificação DRE exata
+        let account = accounts.find(acc => 
+          acc.dre_classification === row.dreClassification
+        );
+        if (account) return { account, matched: 'DRE exata' };
+
+        // 2. Tentar por categoria (normalizar texto)
+        const categoriaNorm = row.categoria.toLowerCase()
+          .replace(/[áàâã]/g, 'a')
+          .replace(/[éèê]/g, 'e')
+          .replace(/[íì]/g, 'i')
+          .replace(/[óòô]/g, 'o')
+          .replace(/[úù]/g, 'u');
+
+        account = accounts.find(acc => {
+          const categoryNorm = (acc.category || '').toLowerCase()
+            .replace(/[áàâã]/g, 'a')
+            .replace(/[éèê]/g, 'e')
+            .replace(/[íì]/g, 'i')
+            .replace(/[óòô]/g, 'o')
+            .replace(/[úù]/g, 'u');
+          return categoryNorm.includes(categoriaNorm) || categoriaNorm.includes(categoryNorm);
+        });
+        if (account) return { account, matched: 'Categoria' };
+
+        // 3. Tentar por descrição (keywords)
+        const descricaoNorm = row.descricao.toLowerCase();
+        account = accounts.find(acc => {
+          const nameNorm = (acc.name || '').toLowerCase();
+          const keywords = nameNorm.split(' ');
+          return keywords.some(kw => kw.length > 3 && descricaoNorm.includes(kw));
+        });
+        if (account) return { account, matched: 'Palavra-chave' };
+
+        // 4. Fallback
+        return { account: fallbackAccount, matched: 'Fallback (outras despesas)' };
+      };
 
       for (let i = 0; i < updatedRows.length; i++) {
         const row = updatedRows[i];
         
         try {
-          // Encontrar conta contábil baseada na classificação DRE
-          const account = accounts.find(acc => 
-            acc.dre_classification === row.dreClassification
-          ) || accounts.find(acc => 
-            acc.category?.toLowerCase().includes(row.categoria.toLowerCase())
-          );
+          // Encontrar conta contábil com fallback
+          const { account, matched } = findAccount(row);
 
           if (!account) {
-            throw new Error(`Conta não encontrada para categoria: ${row.categoria}`);
+            throw new Error(`Nenhuma conta disponível no sistema`);
+          }
+
+          // Log do matching para debug
+          if (matched.includes('Fallback')) {
+            console.log(`⚠️ Linha ${i}: usando fallback para "${row.categoria}" -> ${account.name}`);
+            warningCount++;
+          } else {
+            console.log(`✅ Linha ${i}: ${matched} -> ${account.name}`);
           }
 
           // Converter nome do mês para data
@@ -267,26 +321,27 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
           const mesNumero = mesMap[row.mes.toLowerCase()];
           const dataLancamento = `2025-${mesNumero}-01`;
 
-          // Inserir lançamento
+          // Inserir lançamento com type padronizado para "despesa"
           const { error } = await supabase
             .from('cash_entries')
             .insert({
               company_id: companyId,
-              type: 'out', // despesa
+              type: 'despesa',
               chart_account_id: account.id,
               cost_center_id: costCenterId,
               payment_method_id: paymentMethodId,
               amount: row.valor,
-              description: row.descricao,
+              description: `${row.descricao} (${row.categoria})`,
               account: row.descricao,
               date: dataLancamento,
               status: 'pago',
-              document_number: `IMP-${row.mes.substring(0,3).toUpperCase()}`
+              document_number: `IMP-${row.mes.substring(0,3).toUpperCase()}-${i}`
             });
 
           if (error) throw error;
 
           updatedRows[i].status = 'sucesso';
+          updatedRows[i].chartAccountId = account.id;
           successCount++;
 
         } catch (error: any) {
@@ -298,9 +353,14 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
 
       setRows(updatedRows);
 
+      const message = warningCount > 0 
+        ? `${successCount} importados (${warningCount} com conta fallback)`
+        : `${successCount} de ${rows.length} lançamentos importados`;
+
       toast({
         title: "Importação concluída",
-        description: `${successCount} de ${rows.length} lançamentos importados com sucesso`
+        description: message,
+        variant: warningCount > 0 ? "default" : "default"
       });
 
     } catch (error: any) {
@@ -401,7 +461,14 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
                     <tr key={idx} className="border-t hover:bg-muted/50">
                       <td className="p-2">{row.mes}</td>
                       <td className="p-2">{row.categoria}</td>
-                      <td className="p-2">{row.descricao}</td>
+                      <td className="p-2">
+                        <div>{row.descricao}</div>
+                        {row.erro && (
+                          <div className="text-xs text-red-600 mt-1">
+                            ⚠️ {row.erro}
+                          </div>
+                        )}
+                      </td>
                       <td className="p-2 text-right font-mono">
                         R$ {row.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                       </td>
@@ -415,6 +482,13 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
                       </td>
                     </tr>
                   ))}
+                  {rows.length > 50 && (
+                    <tr>
+                      <td colSpan={6} className="p-4 text-center text-muted-foreground">
+                        ... e mais {rows.length - 50} linhas
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
