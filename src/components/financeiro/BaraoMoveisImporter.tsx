@@ -98,7 +98,13 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
   const parseAmount = (value: any): number => {
     if (typeof value === 'number') return value;
     if (typeof value === 'string') {
-      const cleaned = value.replace(/[^\d,.]/g, '').replace(',', '.');
+      // Formato brasileiro: 1.790,00 (ponto = milhares, vírgula = decimal)
+      // 1. Remove tudo exceto dígitos, vírgula e ponto
+      let cleaned = value.replace(/[^\d,.]/g, '');
+      // 2. Remove pontos (separador de milhares)
+      cleaned = cleaned.replace(/\./g, '');
+      // 3. Substitui vírgula por ponto (separador decimal)
+      cleaned = cleaned.replace(',', '.');
       return parseFloat(cleaned) || 0;
     }
     return 0;
