@@ -868,18 +868,21 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="woodEssence">Essência *</Label>
-                  <Input
-                    id="woodEssence"
-                    value={formData.woodEssence}
-                    onChange={(e) => handleInputChange("woodEssence", e.target.value)}
-                    placeholder="Digite a essência"
-                    list="essence-options"
-                  />
-                  <datalist id="essence-options">
-                    {WOOD_ESSENCES.map(essence => (
-                      <option key={essence} value={essence} />
-                    ))}
-                  </datalist>
+                  <Select 
+                    value={formData.woodEssence} 
+                    onValueChange={(value) => handleInputChange("woodEssence", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione a essência" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {WOOD_ESSENCES.map(essence => (
+                        <SelectItem key={essence} value={essence}>
+                          {essence}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-2">

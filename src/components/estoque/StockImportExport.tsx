@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
+import { WOOD_ESSENCES } from "@/lib/constants/wood";
 
 interface StockImportExportProps {
   companyId: string;
@@ -176,15 +177,43 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
             return `${namePart}${timestamp}`;
           };
 
+          // Normalizar essência da planilha para as essências padronizadas
+          const normalizeEssence = (essence: string): string | null => {
+            if (!essence) return null;
+            
+            const normalized = essence.trim().toUpperCase();
+            
+            // Mapeamento de variações para essências padronizadas
+            const essenceMap: Record<string, string> = {
+              'TRATADO': 'EUCALIPTO TRATADO',
+              'PINUS TRATADO': 'PINUS',
+              'PINUS COM NO': 'PINUS',
+              'PINUS COM NÓ': 'PINUS',
+              'PINUS SEM NO': 'PINUS',
+              'PINUS SEM NÓ': 'PINUS',
+              'CAMBARA': 'CAMBARA ROSA',
+            };
+            
+            // Verificar se existe mapeamento
+            if (essenceMap[normalized]) {
+              return essenceMap[normalized];
+            }
+            
+            // Verificar se é uma essência válida
+            const validEssence = WOOD_ESSENCES.find(e => e === normalized);
+            return validEssence || null;
+          };
+
           const productName = String(row['Nome'] || '');
           const costPriceStr = String(row['Preço de Custo'] || '0');
           const salePriceStr = String(row['Preço de Venda'] || '0');
+          const rawEssence = String(row['Essência'] || '');
           
           const productData = {
             company_id: companyId,
             sku: row['SKU'] ? String(row['SKU']) : generateSKU(productName),
             name: productName,
-            wood_essence: String(row['Essência'] || ''),
+            wood_essence: normalizeEssence(rawEssence),
             unit_of_measure: String(row['Unidade'] || 'un'),
             wood_caliber: String(row['Bitola'] || ''),
             category: String(row['Categoria'] || ''),
