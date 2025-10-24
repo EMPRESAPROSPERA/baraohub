@@ -70,19 +70,29 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData: any[] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+      // Usar defval para preencher células vazias e evitar sparse arrays
+      const jsonData: any[] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
 
       const parsedRows: ImportedRow[] = [];
       let headerRowIndex = -1;
 
-      // Encontrar linha de cabeçalho
+      // Encontrar linha de cabeçalho com validação robusta
       for (let i = 0; i < Math.min(10, jsonData.length); i++) {
         const row = jsonData[i];
-        if (row && Array.isArray(row) && 
-            row.some((cell: any) => String(cell).toLowerCase().includes('categoria')) &&
-            row.some((cell: any) => String(cell).toLowerCase().includes('descri'))) {
-          headerRowIndex = i;
-          break;
+        if (row && Array.isArray(row)) {
+          const hasCategoria = row.some((cell: any) => {
+            const cellStr = String(cell ?? '').toLowerCase();
+            return cellStr.includes('categoria');
+          });
+          const hasDescricao = row.some((cell: any) => {
+            const cellStr = String(cell ?? '').toLowerCase();
+            return cellStr.includes('descri');
+          });
+          
+          if (hasCategoria && hasDescricao) {
+            headerRowIndex = i;
+            break;
+          }
         }
       }
 
@@ -90,22 +100,50 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
         throw new Error("Cabeçalho não encontrado. Verifique se a planilha tem as colunas 'Categoria' e 'Descrição'");
       }
 
-      const headers = jsonData[headerRowIndex].map((h: any) => String(h).trim().toLowerCase());
-      const categoriaIdx = headers.findIndex((h: string) => h.includes('categoria'));
-      const descricaoIdx = headers.findIndex((h: string) => h.includes('descri'));
+      // Usar Array.from para garantir array denso sem buracos
+      const headers = Array.from(jsonData[headerRowIndex], (h: any) => 
+        String(h ?? '').trim().toLowerCase()
+      );
       
-      // Encontrar colunas de meses
+      console.log('🔍 Headers processados:', headers.length, 'colunas');
+      console.log('📋 Primeiros 10 headers:', headers.slice(0, 10));
+      
+      const categoriaIdx = headers.findIndex((h: string) => 
+        h && typeof h === 'string' && h.includes('categoria')
+      );
+      const descricaoIdx = headers.findIndex((h: string) => 
+        h && typeof h === 'string' && h.includes('descri')
+      );
+      
+      if (categoriaIdx === -1 || descricaoIdx === -1) {
+        throw new Error(`Colunas não encontradas. Categoria: ${categoriaIdx}, Descrição: ${descricaoIdx}`);
+      }
+      
+      // Encontrar colunas de meses (incluir variações com/sem acento)
       const mesColumns: { nome: string; index: number }[] = [];
-      const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+      const meses = [
+        'janeiro', 'fevereiro', 'fevereiro', 'março', 'marco', 
+        'abril', 'maio', 'junho', 'julho', 
+        'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+      ];
       
       headers.forEach((header, idx) => {
+        if (!header || typeof header !== 'string') return;
+        
         const mesEncontrado = meses.find(m => header.toLowerCase().includes(m));
         if (mesEncontrado) {
-          mesColumns.push({ nome: mesEncontrado, index: idx });
+          // Normalizar nome do mês
+          const mesNormalizado = mesEncontrado === 'marco' ? 'março' : mesEncontrado;
+          mesColumns.push({ nome: mesNormalizado, index: idx });
         }
       });
 
-      console.log('📊 Estrutura detectada:', { categoriaIdx, descricaoIdx, mesColumns: mesColumns.length });
+      console.log('📊 Estrutura detectada:', { 
+        categoriaIdx, 
+        descricaoIdx, 
+        totalMeses: mesColumns.length,
+        mesesEncontrados: mesColumns.map(m => m.nome) 
+      });
 
       // Processar linhas
       for (let i = headerRowIndex + 1; i < jsonData.length; i++) {
