@@ -144,35 +144,6 @@ const Estoque = () => {
     enabled: !!effectiveCompanyId
   });
 
-  // Buscar essências únicas do banco dinamicamente
-  const { data: availableEssences = [] } = useQuery({
-    queryKey: ['wood-essences', effectiveCompanyId],
-    queryFn: async () => {
-      if (!effectiveCompanyId) return [];
-
-      const { data, error } = await supabase
-        .from('products')
-        .select('wood_essence')
-        .eq('company_id', effectiveCompanyId)
-        .not('wood_essence', 'is', null)
-        .neq('wood_essence', '');
-
-      if (error) throw error;
-      
-      // Extrair essências únicas, normalizar e ordenar
-      const uniqueEssences = Array.from(
-        new Set(
-          (data || [])
-            .map(p => p.wood_essence?.trim().toUpperCase())
-            .filter(e => e && e.length > 0)
-        )
-      ).sort();
-      
-      return uniqueEssences;
-    },
-    enabled: !!effectiveCompanyId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-  });
   
   // Merge manual de categorias com produtos
   const products = useMemo(() => {
@@ -573,9 +544,9 @@ const Estoque = () => {
                       </SelectTrigger>
                       <SelectContent className="bg-background z-50">
                         <SelectItem value="all">Todas Essências</SelectItem>
-                        {availableEssences.map((ess) => (
-                          <SelectItem key={ess} value={ess}>
-                            {ess}
+                        {WOOD_ESSENCES.map((essence) => (
+                          <SelectItem key={essence} value={essence}>
+                            {essence}
                           </SelectItem>
                         ))}
                       </SelectContent>
