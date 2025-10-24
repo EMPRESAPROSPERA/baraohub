@@ -19,6 +19,9 @@ import { DashboardGerencial } from "@/components/financeiro/DashboardGerencial";
 import { ConfiguracoesFinanceiras } from "@/components/financeiro/ConfiguracoesFinanceiras";
 import { PlanejamentoFinanceiro } from "@/components/financeiro/PlanejamentoFinanceiro";
 import { BaraoMoveisImporter } from "@/components/financeiro/BaraoMoveisImporter";
+import { DREGerencial } from "@/components/financeiro/DREGerencial";
+import { DREProjetada } from "@/components/financeiro/DREProjetada";
+import { FluxoCaixaVisualizado } from "@/components/financeiro/FluxoCaixaVisualizado";
 
 interface CashEntryForm {
   type: "in" | "out";
@@ -938,10 +941,22 @@ const Financeiro = () => {
       </div>
 
       <Tabs defaultValue="dashboard" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="dashboard">
             <BarChart3 className="h-4 w-4 mr-2" />
             Dashboard
+          </TabsTrigger>
+          <TabsTrigger value="dre-gerencial">
+            <FileText className="h-4 w-4 mr-2" />
+            DRE Gerencial
+          </TabsTrigger>
+          <TabsTrigger value="dre-projetada">
+            <Target className="h-4 w-4 mr-2" />
+            DRE Projetada
+          </TabsTrigger>
+          <TabsTrigger value="fluxo-visualizado">
+            <DollarSign className="h-4 w-4 mr-2" />
+            Fluxo de Caixa
           </TabsTrigger>
           <TabsTrigger value="planejamento">
             <Target className="h-4 w-4 mr-2" />
@@ -953,7 +968,7 @@ const Financeiro = () => {
           </TabsTrigger>
           <TabsTrigger value="fluxo-caixa">
             <DollarSign className="h-4 w-4 mr-2" />
-            Fluxo de Caixa
+            Lançamentos
           </TabsTrigger>
           <TabsTrigger value="contas">
             <FileText className="h-4 w-4 mr-2" />
@@ -970,6 +985,18 @@ const Financeiro = () => {
             companyId={effectiveCompanyId || ''} 
             companyName={currentCompany?.name}
           />
+        </TabsContent>
+
+        <TabsContent value="dre-gerencial" className="space-y-4">
+          <DREGerencial />
+        </TabsContent>
+
+        <TabsContent value="dre-projetada" className="space-y-4">
+          <DREProjetada />
+        </TabsContent>
+
+        <TabsContent value="fluxo-visualizado" className="space-y-4">
+          <FluxoCaixaVisualizado />
         </TabsContent>
 
         <TabsContent value="planejamento" className="space-y-4">
