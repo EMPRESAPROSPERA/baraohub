@@ -30,6 +30,26 @@
 - ✅ Preview dos dados antes da importação
 - ✅ Validação de dados
 
+## ✅ OTIMIZAÇÕES IMPLEMENTADAS (v1.1)
+
+### Melhorias de Performance:
+- ✅ **Cache de clientes e vendedores** - Reduz consultas repetidas ao banco
+- ✅ **Detecção de duplicatas** - Evita importar vendas já existentes
+- ✅ **Processamento em batch** - Importação mais rápida
+
+### Melhorias de Parsing:
+- ✅ **Detecção avançada de datas** - Suporta DD/MM/YYYY, DD/MM/YY e formatos Excel
+- ✅ **Normalização de formas de pagamento** - Padroniza PIX, Crédito, Débito, etc.
+- ✅ **Validação de anos** - Corrige automaticamente anos de 2 dígitos
+- ✅ **Detecção de linhas de resumo** - Ignora totais e cabeçalhos
+
+### Melhorias de Interface:
+- ✅ **Estatísticas visuais** - Cards coloridos com números grandes
+- ✅ **Preview aprimorado** - Destaque de erros com cores
+- ✅ **Indicador de parcelas** - Mostra quantas parcelas cada venda tem
+- ✅ **Status de recebimento** - Verde para pago, laranja para pendente
+- ✅ **Truncamento de texto** - Nomes longos com tooltip
+
 ---
 
 ## 📋 COMO USAR O IMPORTADOR
@@ -94,9 +114,22 @@ O sistema reconhece automaticamente:
 - "1x crédito" → 1 parcela
 - "10x crédito" → 10 parcelas
 - "5X crédito" → 5 parcelas
+- Ignora espaços e maiúsculas
 - Cria registro de cada parcela na tabela `order_installments`
 
-### 4. Cálculo de Taxas
+### 4. Normalização de Pagamentos
+Reconhece e padroniza:
+- PIX (Itaú, Sicredi, etc.) → "PIX"
+- Crédito/Credito → "Crédito"
+- Débito/Debito → "Débito"
+- Dinheiro/Espécie → "Dinheiro"
+- Cheque → "Cheque"
+- Boleto → "Boleto"
+- Permuta → "Permuta"
+- Vale Troca → "Vale Troca"
+- Em Aberto → "Em Aberto"
+
+### 5. Cálculo de Taxas
 - Extrai taxa de cartão da coluna "Tx Cartão"
 - Calcula valor líquido recebido
 - Registra na venda
@@ -256,6 +289,14 @@ Em desenvolvimento:
 
 ---
 
-**Versão:** 1.0  
+**Versão:** 1.1 (Otimizada)  
 **Data:** 2025-01-22  
 **Sistema:** Barão Hub - Módulo Financeiro
+
+### Changelog v1.1:
+- ✅ Performance: Cache de clientes/vendedores
+- ✅ Prevenção de duplicatas
+- ✅ Parsing avançado de datas
+- ✅ Normalização de formas de pagamento
+- ✅ UI aprimorada com cards visuais
+- ✅ Melhor feedback de progresso

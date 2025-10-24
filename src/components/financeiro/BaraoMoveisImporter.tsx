@@ -63,10 +63,29 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
       
       // Se for string
       if (typeof dateValue === 'string') {
-        // Tentar formato DD/MM/YYYY
-        if (dateValue.includes('/')) {
-          const [day, month, year] = dateValue.split('/');
-          return format(new Date(parseInt(year), parseInt(month) - 1, parseInt(day)), 'yyyy-MM-dd');
+        const cleanDate = dateValue.trim();
+        
+        // Formato DD/MM/YYYY ou DD/MM/YY
+        if (cleanDate.includes('/')) {
+          const parts = cleanDate.split('/');
+          if (parts.length === 3) {
+            let [day, month, year] = parts.map(p => parseInt(p));
+            
+            // Converter ano de 2 dígitos
+            if (year < 100) {
+              year += year < 50 ? 2000 : 1900;
+            }
+            
+            // Validar data
+            if (day >= 1 && day <= 31 && month >= 1 && month <= 12 && year >= 2000) {
+              return format(new Date(year, month - 1, day), 'yyyy-MM-dd');
+            }
+          }
+        }
+        
+        // Formato YYYY-MM-DD
+        if (cleanDate.includes('-') && cleanDate.length === 10) {
+          return cleanDate;
         }
       }
       
@@ -87,8 +106,28 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
 
   const detectPaymentInstallments = (paymentText: string): number => {
     if (!paymentText) return 1;
-    const match = paymentText.match(/(\d+)x/i);
+    const text = String(paymentText).toLowerCase();
+    const match = text.match(/(\d+)\s*x/i);
     return match ? parseInt(match[1]) : 1;
+  };
+
+  const normalizePaymentMethod = (paymentText: string): string => {
+    if (!paymentText) return 'Outros';
+    
+    const text = String(paymentText).toLowerCase().trim();
+    
+    // Mapeamento de formas de pagamento
+    if (text.includes('pix')) return 'PIX';
+    if (text.includes('dinheiro')) return 'Dinheiro';
+    if (text.includes('débito') || text.includes('debito')) return 'Débito';
+    if (text.includes('crédito') || text.includes('credito')) return 'Crédito';
+    if (text.includes('cheque')) return 'Cheque';
+    if (text.includes('boleto')) return 'Boleto';
+    if (text.includes('permuta')) return 'Permuta';
+    if (text.includes('vale') || text.includes('troca')) return 'Vale Troca';
+    if (text.includes('aberto')) return 'Em Aberto';
+    
+    return 'Outros';
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -137,8 +176,14 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
 
           // Verificar se é uma linha de venda válida
           if (!date || !customer || !netAmt) continue;
-          if (String(customer).toLowerCase().includes('ainda em aberto')) continue;
-          if (String(customer).toLowerCase().includes('valor bruto')) continue;
+          
+          // Pular linhas de resumo/totais
+          const customerStr = String(customer).toLowerCase();
+          if (customerStr.includes('ainda em aberto')) continue;
+          if (customerStr.includes('valor bruto')) continue;
+          if (customerStr.includes('total')) continue;
+          if (customerStr.includes('tx máquina')) continue;
+          if (customerStr.includes('valor líquido')) continue;
 
           const errors: string[] = [];
           const parsedDate = parseDate(date);
@@ -154,37 +199,56 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
           const cardFeeAmount = parseAmount(cardFee);
           const receivedAmount = parseAmount(received);
 
+          // Validar valores
+          if (netAmount === 0 && grossAmount === 0) {
+            errors.push('Valor de venda zerado');
+          }
+
           // Detectar parcelas
           const paymentMethodStr = String(pmtMethod || '');
+          const normalizedPaymentMethod = normalizePaymentMethod(paymentMethodStr);
           const installments = detectPaymentInstallments(paymentMethodStr);
           const installmentsList: Array<{number: number; paymentMethod: string; dueDate: string; amount: number}> = [];
 
-          if (installments > 1) {
+          if (installments > 1 && amountToReceive > 0) {
+            const installmentAmount = amountToReceive / installments;
             for (let inst = 1; inst <= installments; inst++) {
               installmentsList.push({
                 number: inst,
-                paymentMethod: paymentMethodStr,
+                paymentMethod: normalizedPaymentMethod,
                 dueDate: parsedDueDate || parsedDate || '',
-                amount: amountToReceive / installments
+                amount: installmentAmount
               });
             }
+          }
+
+          // Determinar status
+          let status: 'valid' | 'error' | 'warning' = 'valid';
+          if (errors.length > 0) {
+            status = 'error';
+          } else if (!salesperson || salesperson === '') {
+            errors.push('Vendedor não informado');
+            status = 'warning';
+          } else if (!parsedDueDate && installments > 1) {
+            errors.push('Data de vencimento ausente para venda parcelada');
+            status = 'warning';
           }
 
           const sale: ParsedSale = {
             date: parsedDate || '',
             type: String(type || 'PED'),
-            documentNumber: String(docNum || ''),
-            customerName: String(customer || ''),
-            salesperson: String(salesperson || ''),
+            documentNumber: String(docNum || '').trim(),
+            customerName: String(customer || '').trim(),
+            salesperson: String(salesperson || '').trim(),
             grossAmount,
             discount: discountAmount,
             netAmount,
-            paymentMethod: paymentMethodStr,
-            dueDate: parsedDueDate || '',
+            paymentMethod: normalizedPaymentMethod,
+            dueDate: parsedDueDate || parsedDate || '',
             amountToReceive,
             cardFee: cardFeeAmount,
             receivedAmount,
-            status: errors.length > 0 ? 'error' : 'valid',
+            status,
             errors,
             installments: installmentsList
           };
@@ -234,51 +298,86 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
     let imported = 0;
     let errors = 0;
 
+    // Cache de clientes e vendedores para performance
+    const customerCache = new Map<string, string>();
+    const salespersonCache = new Map<string, string | null>();
+
     for (let i = 0; i < validSales.length; i++) {
       const sale = validSales[i];
 
       try {
-        // 1. Criar/buscar cliente
+        // 1. Criar/buscar cliente com cache
         let customerId: string | null = null;
+        const customerKey = sale.customerName.toLowerCase().trim();
         
-        const { data: existingCustomer } = await supabase
-          .from('customers')
-          .select('id')
-          .eq('company_id', companyId)
-          .ilike('name', sale.customerName)
-          .maybeSingle();
-
-        if (existingCustomer) {
-          customerId = existingCustomer.id;
+        if (customerCache.has(customerKey)) {
+          customerId = customerCache.get(customerKey)!;
         } else {
-          const { data: newCustomer, error: customerError } = await supabase
+          const { data: existingCustomer } = await supabase
             .from('customers')
-            .insert({
-              company_id: companyId,
-              name: sale.customerName,
-              customer_type: 'PF'
-            })
             .select('id')
-            .single();
-
-          if (customerError) throw customerError;
-          customerId = newCustomer.id;
-        }
-
-        // 2. Buscar vendedor
-        let salespersonId: string | null = null;
-        if (sale.salesperson) {
-          const { data: salesperson } = await supabase
-            .from('profiles')
-            .select('user_id')
             .eq('company_id', companyId)
-            .ilike('name', sale.salesperson)
+            .ilike('name', sale.customerName)
             .maybeSingle();
 
-          salespersonId = salesperson?.user_id || null;
+          if (existingCustomer) {
+            customerId = existingCustomer.id;
+          } else {
+            // Verificar se é "Venda Balcão"
+            const isBalcao = sale.customerName.toLowerCase().includes('balc') || 
+                            sale.customerName.toLowerCase().includes('venda balcão');
+            
+            const { data: newCustomer, error: customerError } = await supabase
+              .from('customers')
+              .insert({
+                company_id: companyId,
+                name: sale.customerName,
+                customer_type: isBalcao ? 'PF' : 'PF'
+              })
+              .select('id')
+              .single();
+
+            if (customerError) throw customerError;
+            customerId = newCustomer.id;
+          }
+          
+          customerCache.set(customerKey, customerId);
         }
 
-        // 3. Criar orçamento/venda
+        // 2. Buscar vendedor com cache
+        let salespersonId: string | null = null;
+        if (sale.salesperson) {
+          const salespersonKey = sale.salesperson.toLowerCase().trim();
+          
+          if (salespersonCache.has(salespersonKey)) {
+            salespersonId = salespersonCache.get(salespersonKey)!;
+          } else {
+            const { data: salesperson } = await supabase
+              .from('profiles')
+              .select('user_id')
+              .eq('company_id', companyId)
+              .ilike('name', sale.salesperson)
+              .maybeSingle();
+
+            salespersonId = salesperson?.user_id || null;
+            salespersonCache.set(salespersonKey, salespersonId);
+          }
+        }
+
+        // 3. Verificar se venda já existe
+        const { data: existingQuote } = await supabase
+          .from('quotes')
+          .select('id')
+          .eq('company_id', companyId)
+          .eq('document_number', sale.documentNumber)
+          .maybeSingle();
+
+        if (existingQuote) {
+          console.log(`Venda ${sale.documentNumber} já existe, pulando...`);
+          continue;
+        }
+
+        // 4. Criar orçamento/venda
         const { data: quote, error: quoteError } = await supabase
           .from('quotes')
           .insert({
@@ -305,7 +404,7 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
 
         if (quoteError) throw quoteError;
 
-        // 4. Criar parcelas se houver
+        // 5. Criar parcelas se houver
         if (sale.installments.length > 0) {
           const installments = sale.installments.map(inst => ({
             company_id: companyId,
@@ -381,23 +480,35 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
 
         {/* Estatísticas */}
         {parsedData.length > 0 && (
-          <Alert>
+          <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-950/20">
             <AlertDescription>
-              <div className="grid grid-cols-4 gap-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-green-500" />
-                  <span>{stats.valid} válidas</span>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div className="flex flex-col items-center gap-2 p-3 bg-white dark:bg-gray-900 rounded-lg">
+                  <CheckCircle2 className="h-5 w-5 text-green-500" />
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-green-600">{stats.valid}</p>
+                    <p className="text-xs text-muted-foreground">Válidas</p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <XCircle className="h-4 w-4 text-red-500" />
-                  <span>{stats.errors} com erro</span>
+                <div className="flex flex-col items-center gap-2 p-3 bg-white dark:bg-gray-900 rounded-lg">
+                  <XCircle className="h-5 w-5 text-red-500" />
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-red-600">{stats.errors}</p>
+                    <p className="text-xs text-muted-foreground">Com erro</p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                  <span>{stats.warnings} avisos</span>
+                <div className="flex flex-col items-center gap-2 p-3 bg-white dark:bg-gray-900 rounded-lg">
+                  <AlertTriangle className="h-5 w-5 text-yellow-500" />
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-yellow-600">{stats.warnings}</p>
+                    <p className="text-xs text-muted-foreground">Avisos</p>
+                  </div>
                 </div>
-                <div>
-                  <strong>{stats.total} total</strong>
+                <div className="flex flex-col items-center gap-2 p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-blue-600">{stats.total}</p>
+                    <p className="text-xs text-muted-foreground">Total</p>
+                  </div>
                 </div>
               </div>
             </AlertDescription>
@@ -406,53 +517,78 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
 
         {/* Preview dos dados */}
         {parsedData.length > 0 && !isImporting && (
-          <div className="border rounded-lg max-h-96 overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Data</TableHead>
-                  <TableHead>Doc</TableHead>
-                  <TableHead>Cliente</TableHead>
-                  <TableHead>Vendedor</TableHead>
-                  <TableHead>Valor Líq.</TableHead>
-                  <TableHead>Forma Pgto</TableHead>
-                  <TableHead>Recebido</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {parsedData.slice(0, 50).map((sale, idx) => (
-                  <TableRow key={idx}>
-                    <TableCell>
-                      {sale.status === 'valid' && <CheckCircle2 className="h-4 w-4 text-green-500" />}
-                      {sale.status === 'error' && <XCircle className="h-4 w-4 text-red-500" />}
-                      {sale.status === 'warning' && <AlertTriangle className="h-4 w-4 text-yellow-500" />}
-                    </TableCell>
-                    <TableCell className="text-xs">{sale.date}</TableCell>
-                    <TableCell className="text-xs">{sale.documentNumber}</TableCell>
-                    <TableCell className="text-xs">{sale.customerName}</TableCell>
-                    <TableCell className="text-xs">{sale.salesperson}</TableCell>
-                    <TableCell className="text-xs">R$ {sale.netAmount.toFixed(2)}</TableCell>
-                    <TableCell className="text-xs">{sale.paymentMethod}</TableCell>
-                    <TableCell className="text-xs">R$ {sale.receivedAmount.toFixed(2)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            {parsedData.length > 50 && (
-              <p className="text-center text-sm text-muted-foreground p-2">
-                Mostrando 50 de {parsedData.length} vendas
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold">Preview das Vendas</h3>
+              <p className="text-xs text-muted-foreground">
+                Mostrando {Math.min(50, parsedData.length)} de {parsedData.length} vendas
               </p>
-            )}
+            </div>
+            <div className="border rounded-lg max-h-96 overflow-auto">
+              <Table>
+                <TableHeader className="sticky top-0 bg-background">
+                  <TableRow>
+                    <TableHead className="w-12">Status</TableHead>
+                    <TableHead>Data</TableHead>
+                    <TableHead>Doc</TableHead>
+                    <TableHead>Cliente</TableHead>
+                    <TableHead>Vendedor</TableHead>
+                    <TableHead className="text-right">Valor Líq.</TableHead>
+                    <TableHead>Forma Pgto</TableHead>
+                    <TableHead className="text-right">Recebido</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {parsedData.slice(0, 50).map((sale, idx) => (
+                    <TableRow key={idx} className={
+                      sale.status === 'error' ? 'bg-red-50 dark:bg-red-950/20' :
+                      sale.status === 'warning' ? 'bg-yellow-50 dark:bg-yellow-950/20' :
+                      'hover:bg-muted/50'
+                    }>
+                      <TableCell>
+                        {sale.status === 'valid' && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                        {sale.status === 'error' && <XCircle className="h-4 w-4 text-red-500" />}
+                        {sale.status === 'warning' && <AlertTriangle className="h-4 w-4 text-yellow-500" />}
+                      </TableCell>
+                      <TableCell className="text-xs">{sale.date}</TableCell>
+                      <TableCell className="text-xs font-mono">{sale.documentNumber}</TableCell>
+                      <TableCell className="text-xs max-w-[200px] truncate" title={sale.customerName}>
+                        {sale.customerName}
+                      </TableCell>
+                      <TableCell className="text-xs">{sale.salesperson}</TableCell>
+                      <TableCell className="text-xs text-right font-medium">
+                        R$ {sale.netAmount.toFixed(2)}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {sale.paymentMethod}
+                        {sale.installments.length > 0 && (
+                          <span className="ml-1 text-blue-600">({sale.installments.length}x)</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs text-right">
+                        <span className={sale.receivedAmount >= sale.amountToReceive ? 'text-green-600 font-medium' : 'text-orange-600'}>
+                          R$ {sale.receivedAmount.toFixed(2)}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         )}
 
         {/* Progresso da importação */}
         {isImporting && (
-          <div className="space-y-2">
-            <Label>Importando vendas...</Label>
-            <Progress value={importProgress} />
-            <p className="text-sm text-muted-foreground text-center">{importProgress}%</p>
+          <div className="space-y-3 p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200">
+            <div className="flex items-center justify-between">
+              <Label className="text-base font-semibold">Importando vendas...</Label>
+              <span className="text-sm font-medium text-blue-600">{importProgress}%</span>
+            </div>
+            <Progress value={importProgress} className="h-3" />
+            <p className="text-sm text-muted-foreground text-center">
+              Criando clientes, vendas e parcelas. Aguarde...
+            </p>
           </div>
         )}
 
