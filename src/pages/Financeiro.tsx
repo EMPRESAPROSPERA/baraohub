@@ -18,7 +18,6 @@ import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/components/financeiro/DashboardGerencial";
 import { ConfiguracoesFinanceiras } from "@/components/financeiro/ConfiguracoesFinanceiras";
 import { PlanejamentoFinanceiro } from "@/components/financeiro/PlanejamentoFinanceiro";
-import { BaraoMoveisImporter } from "@/components/financeiro/BaraoMoveisImporter";
 import { DREGerencial } from "@/components/financeiro/DREGerencial";
 import { DREProjetada } from "@/components/financeiro/DREProjetada";
 import { FluxoCaixaVisualizado } from "@/components/financeiro/FluxoCaixaVisualizado";
@@ -480,6 +479,41 @@ const Financeiro = () => {
     }
   });
 
+  const clearFinancialDataMutation = useMutation({
+    mutationFn: async () => {
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
+
+      // Deletar lançamentos financeiros
+      const { error } = await supabase
+        .from('cash_entries')
+        .delete()
+        .eq('company_id', effectiveCompanyId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Dados limpos",
+        description: "Todos os lançamentos financeiros foram removidos com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao limpar dados",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleClearFinancialData = () => {
+    if (confirm('⚠️ ATENÇÃO: Esta ação irá excluir TODOS os lançamentos financeiros desta empresa. Esta ação não pode ser desfeita. Deseja continuar?')) {
+      clearFinancialDataMutation.mutate();
+    }
+  };
+
   // Helper para formatar data ISO sem conversão de timezone
   const formatISODate = (dateString: string): string => {
     if (!dateString) return 'N/A';
@@ -587,6 +621,14 @@ const Financeiro = () => {
               </SelectContent>
             </Select>
           )}
+          <Button 
+            variant="destructive" 
+            onClick={handleClearFinancialData}
+            disabled={clearFinancialDataMutation.isPending || !effectiveCompanyId}
+          >
+            <Trash2 className="h-4 w-4 mr-2" />
+            {clearFinancialDataMutation.isPending ? "Limpando..." : "Limpar Financeiro"}
+          </Button>
           <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={() => setEditingEntry(null)}>
@@ -942,7 +984,7 @@ const Financeiro = () => {
       </div>
 
       <Tabs defaultValue="dashboard" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-10">
+        <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="dashboard">
             <BarChart3 className="h-4 w-4 mr-2" />
             Dashboard
@@ -966,10 +1008,6 @@ const Financeiro = () => {
           <TabsTrigger value="importar-completo">
             <FileText className="h-4 w-4 mr-2" />
             Importar Completo
-          </TabsTrigger>
-          <TabsTrigger value="importar-moveis">
-            <FileText className="h-4 w-4 mr-2" />
-            Importar Móveis
           </TabsTrigger>
           <TabsTrigger value="fluxo-caixa">
             <DollarSign className="h-4 w-4 mr-2" />
@@ -1009,10 +1047,6 @@ const Financeiro = () => {
             companyId={effectiveCompanyId || ''} 
             companyName={currentCompany?.name}
           />
-        </TabsContent>
-
-        <TabsContent value="importar-moveis" className="space-y-4">
-          <BaraoMoveisImporter companyId={effectiveCompanyId || ''} />
         </TabsContent>
 
         <TabsContent value="importar-completo" className="space-y-4">
