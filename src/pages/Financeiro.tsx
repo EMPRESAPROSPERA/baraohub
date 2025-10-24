@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3, Edit, Trash2 } from "lucide-react";
+import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3, Edit, Trash2, CheckCircle2 } from "lucide-react";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/components/financeiro/DashboardGerencial";
 import { ConfiguracoesFinanceiras } from "@/components/financeiro/ConfiguracoesFinanceiras";
@@ -445,6 +445,37 @@ const Financeiro = () => {
     }
   });
 
+  const settleCashEntryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
+
+      const { error } = await supabase
+        .from('cash_entries')
+        .update({
+          status: 'pago',
+          payment_date: getTodayDate()
+        })
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Baixa realizada",
+        description: "O lançamento foi marcado como pago com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao dar baixa",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   // Helper para formatar data ISO sem conversão de timezone
   const formatISODate = (dateString: string): string => {
     if (!dateString) return 'N/A';
@@ -487,6 +518,12 @@ const Financeiro = () => {
   const handleDeleteEntry = (id: string) => {
     if (confirm('Tem certeza que deseja excluir este lançamento?')) {
       deleteCashEntryMutation.mutate(id);
+    }
+  };
+
+  const handleSettleEntry = (id: string) => {
+    if (confirm('Confirma a baixa deste lançamento?')) {
+      settleCashEntryMutation.mutate(id);
     }
   };
 
@@ -995,6 +1032,17 @@ const Financeiro = () => {
                       </div>
                       <div className="text-right space-y-1">
                         <div className="flex items-center gap-2 justify-end mb-2">
+                          {entry.status === 'pendente' && (
+                            <Button
+                              size="sm"
+                              variant="default"
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={() => handleSettleEntry(entry.id)}
+                              disabled={settleCashEntryMutation.isPending}
+                            >
+                              <CheckCircle2 className="h-3 w-3" />
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="outline"
@@ -1051,14 +1099,23 @@ const Financeiro = () => {
                       .filter(e => e.type === 'in' && e.status === 'pendente')
                       .map(entry => (
                         <div key={entry.id} className="flex justify-between items-center p-3 border rounded-lg">
-                          <div>
+                          <div className="flex-1">
                             <p className="font-medium">{entry.description}</p>
                             <p className="text-sm text-muted-foreground">
                               Venc: {entry.payment_date ? formatISODate(entry.payment_date) : 'N/A'}
                             </p>
                           </div>
-                          <div className="text-right">
+                          <div className="flex items-center gap-3">
                             <p className="font-bold text-green-600">{formatCurrency(parseFloat(entry.amount.toString()))}</p>
+                            <Button
+                              size="sm"
+                              variant="default"
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={() => handleSettleEntry(entry.id)}
+                              disabled={settleCashEntryMutation.isPending}
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </div>
                       ))
@@ -1086,14 +1143,23 @@ const Financeiro = () => {
                       .filter(e => e.type === 'out' && e.status === 'pendente')
                       .map(entry => (
                         <div key={entry.id} className="flex justify-between items-center p-3 border rounded-lg">
-                          <div>
+                          <div className="flex-1">
                             <p className="font-medium">{entry.description}</p>
                             <p className="text-sm text-muted-foreground">
                               Venc: {entry.payment_date ? formatISODate(entry.payment_date) : 'N/A'}
                             </p>
                           </div>
-                          <div className="text-right">
+                          <div className="flex items-center gap-3">
                             <p className="font-bold text-red-600">{formatCurrency(parseFloat(entry.amount.toString()))}</p>
+                            <Button
+                              size="sm"
+                              variant="default"
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={() => handleSettleEntry(entry.id)}
+                              disabled={settleCashEntryMutation.isPending}
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </div>
                       ))
