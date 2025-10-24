@@ -425,6 +425,19 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
     const commissionAccountId = chartAccounts?.find(
       (a: any) => a.name.toLowerCase().includes('comiss') || a.category?.toLowerCase().includes('vendas') || a.category?.toLowerCase().includes('pessoal')
     )?.id || null;
+
+    console.log('💰 Contas encontradas:', {
+      receita: revenueAccountId ? '✅' : '❌',
+      taxaCartao: cardFeeAccountId ? '✅' : '❌',
+      comissao: commissionAccountId ? '✅' : '❌',
+      metodosDeP: paymentMethods?.length || 0
+    });
+
+    if (!revenueAccountId) {
+      toast.error('Conta de receita não encontrada no plano de contas. Crie uma conta com "Venda" no nome.');
+      setIsImporting(false);
+      return;
+    }
     for (let i = 0; i < validSales.length; i++) {
       const sale = validSales[i];
 
@@ -550,37 +563,44 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
         const entries: any[] = [];
 
         // Receita das parcelas ou à vista
-        if ((sale.installments.length > 0 && sale.amountToReceive > 0) || sale.amountToReceive > 0 || sale.netAmount > 0) {
-          const baseAmount = sale.amountToReceive > 0 ? sale.amountToReceive : sale.netAmount;
-          if (sale.installments.length > 0 && sale.amountToReceive > 0) {
+        const baseAmount = sale.amountToReceive > 0 ? sale.amountToReceive : sale.netAmount;
+        
+        if (baseAmount > 0) {
+          if (sale.installments.length > 0) {
+            // Criar uma entrada para cada parcela
             for (const inst of sale.installments) {
+              const paymentMethodId = findPaymentMethodId(inst.paymentMethod || sale.paymentMethod);
+              
               entries.push({
                 company_id: companyId,
                 type: 'in',
-                account: 'Vendas',
+                account: 'Receita de Vendas',
                 chart_account_id: revenueAccountId,
-                payment_method_id: findPaymentMethodId(sale.paymentMethod),
+                payment_method_id: paymentMethodId,
                 amount: inst.amount,
-                description: `Venda móveis ${sale.documentNumber} - Parcela ${inst.number}/${sale.installments.length} - ${sale.customerName}`,
+                description: `Venda ${sale.documentNumber} - Parcela ${inst.number}/${sale.installments.length} - ${sale.customerName}`,
                 date: sale.date,
                 payment_date: inst.dueDate || sale.date,
-                status: sale.receivedAmount >= sale.amountToReceive ? 'pago' : 'pendente',
-                document_number: `${sale.documentNumber}-${inst.number}`,
+                status: 'pendente',
+                document_number: `${sale.documentNumber}-P${inst.number}`,
                 customer_supplier_id: customerId
               });
             }
           } else {
+            // Venda à vista
+            const paymentMethodId = findPaymentMethodId(sale.paymentMethod);
+            
             entries.push({
               company_id: companyId,
               type: 'in',
-              account: 'Vendas',
+              account: 'Receita de Vendas',
               chart_account_id: revenueAccountId,
-              payment_method_id: findPaymentMethodId(sale.paymentMethod),
+              payment_method_id: paymentMethodId,
               amount: baseAmount,
-              description: `Venda móveis ${sale.documentNumber} - ${sale.customerName}`,
+              description: `Venda ${sale.documentNumber} - ${sale.customerName}`,
               date: sale.date,
               payment_date: sale.dueDate || sale.date,
-              status: sale.receivedAmount >= baseAmount && baseAmount > 0 ? 'pago' : 'pendente',
+              status: sale.receivedAmount >= baseAmount ? 'pago' : 'pendente',
               document_number: sale.documentNumber,
               customer_supplier_id: customerId
             });
@@ -588,14 +608,14 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
         }
 
         // Despesa: taxa de cartão
-        if (sale.cardFee && sale.cardFee > 0) {
+        if (sale.cardFee && sale.cardFee > 0 && cardFeeAccountId) {
           entries.push({
             company_id: companyId,
             type: 'out',
-            account: 'Taxas de Cartão',
+            account: 'Taxa de Cartão',
             chart_account_id: cardFeeAccountId,
             amount: sale.cardFee,
-            description: `Taxa de cartão ref. venda ${sale.documentNumber}`,
+            description: `Taxa de cartão - venda ${sale.documentNumber}`,
             date: sale.date,
             payment_date: sale.date,
             status: 'pago',
@@ -604,22 +624,32 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
         }
 
         // Despesa: comissão do vendedor
-        if (salespersonId && commissionRules && commissionRules.length > 0) {
-          const rule = commissionRules.find((r: any) =>
-            sale.netAmount >= Number(r.min_sales_amount || 0) &&
-            (r.max_sales_amount == null || sale.netAmount <= Number(r.max_sales_amount))
-          );
-          const percent = rule ? Number(rule.effective_commission_percent || rule.base_commission_percent || 0) : 0;
-          const bonus = rule ? Number(rule.bonus_amount || 0) : 0;
-          const commissionAmount = Math.max(0, (sale.netAmount * (percent / 100)) + bonus);
+        if (salespersonId && sale.netAmount > 0 && commissionAccountId) {
+          let commissionAmount = 0;
+          let percent = 0;
+          let bonus = 0;
+
+          if (commissionRules && commissionRules.length > 0) {
+            const rule = commissionRules.find((r: any) =>
+              sale.netAmount >= Number(r.min_sales_amount || 0) &&
+              (r.max_sales_amount == null || sale.netAmount <= Number(r.max_sales_amount))
+            );
+            
+            if (rule) {
+              percent = Number(rule.effective_commission_percent || rule.base_commission_percent || 0);
+              bonus = Number(rule.bonus_amount || 0);
+              commissionAmount = (sale.netAmount * (percent / 100)) + bonus;
+            }
+          }
+
           if (commissionAmount > 0) {
             entries.push({
               company_id: companyId,
               type: 'out',
-              account: 'Comissões de Vendas',
+              account: 'Comissão de Vendas',
               chart_account_id: commissionAccountId,
               amount: commissionAmount,
-              description: `Comissão ${percent.toFixed(2)}% ${bonus > 0 ? '+ bônus' : ''} - ${sale.salesperson} - ${sale.documentNumber}`,
+              description: `Comissão ${percent.toFixed(1)}%${bonus > 0 ? ' + bônus' : ''} - ${sale.salesperson || 'Vendedor'} - ${sale.documentNumber}`,
               date: sale.date,
               payment_date: sale.dueDate || sale.date,
               status: 'pendente',
@@ -628,11 +658,23 @@ export const BaraoMoveisImporter = ({ companyId }: { companyId: string }) => {
           }
         }
 
+        // Inserir todos os lançamentos financeiros
+        console.log(`📝 Criando ${entries.length} lançamentos para venda ${sale.documentNumber}`);
+        
         if (entries.length > 0) {
-          const { error: cashErr } = await supabase.from('cash_entries').insert(entries);
+          const { data: insertedEntries, error: cashErr } = await supabase
+            .from('cash_entries')
+            .insert(entries)
+            .select('id, type, amount, document_number');
+          
           if (cashErr) {
-            console.error('Erro ao criar lançamentos financeiros da venda:', cashErr);
+            console.error('❌ Erro ao criar lançamentos financeiros:', cashErr);
+            throw new Error(`Falha ao criar lançamentos: ${cashErr.message}`);
           }
+          
+          console.log(`✅ ${insertedEntries?.length || 0} lançamentos criados:`, insertedEntries);
+        } else {
+          console.warn(`⚠️ Nenhum lançamento criado para venda ${sale.documentNumber}`);
         }
 
         imported++;
