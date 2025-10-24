@@ -658,6 +658,8 @@ export type Database = {
           company_id: string
           created_at: string
           description: string | null
+          dre_classification: string | null
+          dre_order: number | null
           id: string
           is_active: boolean
           name: string
@@ -672,6 +674,8 @@ export type Database = {
           company_id: string
           created_at?: string
           description?: string | null
+          dre_classification?: string | null
+          dre_order?: number | null
           id?: string
           is_active?: boolean
           name: string
@@ -686,6 +690,8 @@ export type Database = {
           company_id?: string
           created_at?: string
           description?: string | null
+          dre_classification?: string | null
+          dre_order?: number | null
           id?: string
           is_active?: boolean
           name?: string
@@ -5467,6 +5473,31 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "profiles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_dre_consolidada: {
+        Row: {
+          ano: number | null
+          category: string | null
+          company_id: string | null
+          conta_nome: string | null
+          date: string | null
+          dre_classification: string | null
+          dre_order: number | null
+          mes: number | null
+          status: string | null
+          subcategory: string | null
+          type: string | null
+          valor_total: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_entries_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"

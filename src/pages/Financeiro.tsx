@@ -22,6 +22,7 @@ import { BaraoMoveisImporter } from "@/components/financeiro/BaraoMoveisImporter
 import { DREGerencial } from "@/components/financeiro/DREGerencial";
 import { DREProjetada } from "@/components/financeiro/DREProjetada";
 import { FluxoCaixaVisualizado } from "@/components/financeiro/FluxoCaixaVisualizado";
+import { ImportadorFinanceiroCompleto } from "@/components/financeiro/ImportadorFinanceiroCompleto";
 
 interface CashEntryForm {
   type: "in" | "out";
@@ -941,7 +942,7 @@ const Financeiro = () => {
       </div>
 
       <Tabs defaultValue="dashboard" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-9">
+        <TabsList className="grid w-full grid-cols-10">
           <TabsTrigger value="dashboard">
             <BarChart3 className="h-4 w-4 mr-2" />
             Dashboard
@@ -961,6 +962,10 @@ const Financeiro = () => {
           <TabsTrigger value="planejamento">
             <Target className="h-4 w-4 mr-2" />
             Planejamento
+          </TabsTrigger>
+          <TabsTrigger value="importar-completo">
+            <FileText className="h-4 w-4 mr-2" />
+            Importar Completo
           </TabsTrigger>
           <TabsTrigger value="importar-moveis">
             <FileText className="h-4 w-4 mr-2" />
@@ -1008,6 +1013,10 @@ const Financeiro = () => {
 
         <TabsContent value="importar-moveis" className="space-y-4">
           <BaraoMoveisImporter companyId={effectiveCompanyId || ''} />
+        </TabsContent>
+
+        <TabsContent value="importar-completo" className="space-y-4">
+          <ImportadorFinanceiroCompleto companyId={effectiveCompanyId || ''} />
         </TabsContent>
 
         <TabsContent value="fluxo-caixa" className="space-y-4">

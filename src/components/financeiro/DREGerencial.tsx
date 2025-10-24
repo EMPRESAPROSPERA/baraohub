@@ -20,80 +20,108 @@ export const DREGerencial = () => {
     queryFn: async () => {
       if (!effectiveCompanyId) return null;
 
-      const monthStart = startOfMonth(selectedMonth).toISOString();
-      const monthEnd = endOfMonth(selectedMonth).toISOString();
+      const monthStart = startOfMonth(selectedMonth).toISOString().split('T')[0];
+      const monthEnd = endOfMonth(selectedMonth).toISOString().split('T')[0];
 
-      // Buscar receitas
-      const { data: receitas } = await supabase
-        .from('cash_entries')
-        .select('amount, chart_of_accounts(name, category, subcategory)')
+      // Usar view consolidada para evitar duplicação
+      const { data: entries, error } = await supabase
+        .from('v_dre_consolidada')
+        .select('*')
         .eq('company_id', effectiveCompanyId)
-        .in('type', ['in', 'receita'])
-        .eq('status', 'pago')
         .gte('date', monthStart)
         .lte('date', monthEnd);
 
-      // Buscar despesas
-      const { data: despesas } = await supabase
-        .from('cash_entries')
-        .select('amount, chart_of_accounts(name, category, subcategory), cost_centers(name)')
-        .eq('company_id', effectiveCompanyId)
-        .in('type', ['out', 'despesa'])
-        .eq('status', 'pago')
-        .gte('date', monthStart)
-        .lte('date', monthEnd);
+      if (error) {
+        console.error('Erro ao buscar DRE:', error);
+        throw error;
+      }
 
-      // Calcular totais
-      const receitaBruta = receitas?.reduce((sum, r) => sum + parseFloat(r.amount.toString()), 0) || 0;
-      
-      // Categorizar despesas
-      const custosMercadoria = despesas?.filter(d => 
-        d.chart_of_accounts?.category?.toLowerCase().includes('custo') ||
-        d.chart_of_accounts?.subcategory?.toLowerCase().includes('mercadoria')
-      ).reduce((sum, d) => sum + parseFloat(d.amount.toString()), 0) || 0;
+      // Agrupar por classificação DRE
+      const receitaBruta = entries
+        ?.filter(e => e.dre_classification === 'RECEITA_BRUTA')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
 
-      const despesasOperacionais = despesas?.filter(d => 
-        d.chart_of_accounts?.category?.toLowerCase().includes('operacional') ||
-        d.chart_of_accounts?.category?.toLowerCase().includes('administrativa')
-      ).reduce((sum, d) => sum + parseFloat(d.amount.toString()), 0) || 0;
+      const deducoesReceita = entries
+        ?.filter(e => e.dre_classification === 'DEDUCOES_RECEITA')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
 
-      const despesasVendas = despesas?.filter(d => 
-        d.chart_of_accounts?.category?.toLowerCase().includes('venda') ||
-        d.chart_of_accounts?.category?.toLowerCase().includes('comercial')
-      ).reduce((sum, d) => sum + parseFloat(d.amount.toString()), 0) || 0;
+      const custosMercadoria = entries
+        ?.filter(e => e.dre_classification === 'CUSTOS_MERCADORIA')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
 
-      const despesasFinanceiras = despesas?.filter(d => 
-        d.chart_of_accounts?.category?.toLowerCase().includes('financeira') ||
-        d.chart_of_accounts?.subcategory?.toLowerCase().includes('juros') ||
-        d.chart_of_accounts?.subcategory?.toLowerCase().includes('taxa')
-      ).reduce((sum, d) => sum + parseFloat(d.amount.toString()), 0) || 0;
+      const custosMOD = entries
+        ?.filter(e => e.dre_classification === 'CUSTOS_MOD')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
 
-      const outrasDespesas = despesas?.reduce((sum, d) => sum + parseFloat(d.amount.toString()), 0) || 0;
-      const despesasNaoCategorizadas = outrasDespesas - (custosMercadoria + despesasOperacionais + despesasVendas + despesasFinanceiras);
+      const despesasAdministrativas = entries
+        ?.filter(e => e.dre_classification === 'DESPESAS_ADMINISTRATIVAS')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
 
-      const lucroLiquido = receitaBruta - (custosMercadoria + despesasOperacionais + despesasVendas + despesasFinanceiras + despesasNaoCategorizadas);
+      const despesasPessoalAdm = entries
+        ?.filter(e => e.dre_classification === 'DESPESAS_PESSOAL_ADM')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
 
-      // Análise por centro de custo
-      const porCentroCusto = despesas?.reduce((acc: any, d) => {
-        const centro = d.cost_centers?.name || 'Sem Centro';
+      const despesasVendas = entries
+        ?.filter(e => e.dre_classification === 'DESPESAS_VENDAS')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
+
+      const receitasFinanceiras = entries
+        ?.filter(e => e.dre_classification === 'RECEITAS_FINANCEIRAS')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
+
+      const despesasFinanceiras = entries
+        ?.filter(e => e.dre_classification === 'DESPESAS_FINANCEIRAS')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
+
+      const impostos = entries
+        ?.filter(e => e.dre_classification === 'IMPOSTOS')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
+
+      const outrasDespesas = entries
+        ?.filter(e => e.dre_classification === 'OUTRAS_DESPESAS')
+        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
+
+      const receitaLiquida = receitaBruta - deducoesReceita;
+      const custosTotais = custosMercadoria + custosMOD;
+      const lucroBruto = receitaLiquida - custosTotais;
+      const despesasOperacionais = despesasAdministrativas + despesasPessoalAdm + despesasVendas;
+      const lucroOperacional = lucroBruto - despesasOperacionais;
+      const resultadoFinanceiro = receitasFinanceiras - despesasFinanceiras;
+      const lucroAntesImpostos = lucroOperacional + resultadoFinanceiro;
+      const lucroLiquido = lucroAntesImpostos - impostos - outrasDespesas;
+
+      // Análise por centro de custo (usar category como substituto temporário)
+      const porCentroCusto = entries?.reduce((acc: any, e) => {
+        const centro = e.category || 'Sem Centro';
         if (!acc[centro]) acc[centro] = 0;
-        acc[centro] += parseFloat(d.amount.toString());
+        acc[centro] += parseFloat(e.valor_total.toString());
         return acc;
       }, {});
 
       return {
         receitaBruta,
+        deducoesReceita,
+        receitaLiquida,
         custosMercadoria,
-        lucroBruto: receitaBruta - custosMercadoria,
-        despesasOperacionais,
+        custosMOD,
+        custosTotais,
+        lucroBruto,
+        despesasAdministrativas,
+        despesasPessoalAdm,
         despesasVendas,
+        despesasOperacionais,
+        lucroOperacional,
+        receitasFinanceiras,
         despesasFinanceiras,
-        despesasNaoCategorizadas,
-        lucroOperacional: receitaBruta - custosMercadoria - despesasOperacionais - despesasVendas,
+        resultadoFinanceiro,
+        lucroAntesImpostos,
+        impostos,
+        outrasDespesas,
+        despesasNaoCategorizadas: outrasDespesas,
         lucroLiquido,
-        margemBruta: receitaBruta > 0 ? ((receitaBruta - custosMercadoria) / receitaBruta) * 100 : 0,
-        margemOperacional: receitaBruta > 0 ? ((receitaBruta - custosMercadoria - despesasOperacionais - despesasVendas) / receitaBruta) * 100 : 0,
-        margemLiquida: receitaBruta > 0 ? (lucroLiquido / receitaBruta) * 100 : 0,
+        margemBruta: receitaLiquida > 0 ? (lucroBruto / receitaLiquida) * 100 : 0,
+        margemOperacional: receitaLiquida > 0 ? (lucroOperacional / receitaLiquida) * 100 : 0,
+        margemLiquida: receitaLiquida > 0 ? (lucroLiquido / receitaLiquida) * 100 : 0,
         porCentroCusto
       };
     },
