@@ -722,7 +722,55 @@ const Estoque = () => {
                         </div>
                       </CardHeader>
                        <CardContent className="space-y-3">
-                         {/* Se for produto de madeira (verifica nome do produto) */}
+                         {/* Sempre mostrar campos básicos */}
+                         <div className="space-y-2">
+                           {product.categoryName && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Categoria:</span>
+                               <span className="font-medium">{product.categoryName}</span>
+                             </div>
+                           )}
+                           {product.woodEssence && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Essência:</span>
+                               <span className="font-medium">{product.woodEssence}</span>
+                             </div>
+                           )}
+                           {product.woodCaliber && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Bitola:</span>
+                               <span className="font-medium">{product.woodCaliber}</span>
+                             </div>
+                           )}
+                           {product.unit_of_measure && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Unidade:</span>
+                               <span className="font-medium">{product.unit_of_measure}</span>
+                             </div>
+                           )}
+                           <div className="flex justify-between text-sm">
+                             <span className="text-muted-foreground">Estoque Atual:</span>
+                             <span className="font-medium">
+                               {product.currentStock} {product.unit_of_measure || 'un'}
+                             </span>
+                           </div>
+                           <div className="flex justify-between text-sm">
+                             <span className="text-muted-foreground">Estoque Mínimo:</span>
+                             <span className="font-medium">
+                               {product.minStock} {product.unit_of_measure || 'un'}
+                             </span>
+                           </div>
+                           <div className="flex justify-between text-sm">
+                             <span className="text-muted-foreground">Preço Custo:</span>
+                             <span className="font-medium">{formatCurrency(product.costPrice)}</span>
+                           </div>
+                           <div className="flex justify-between text-sm">
+                             <span className="text-muted-foreground">Preço Venda:</span>
+                             <span className="font-medium">{formatCurrency(product.sellPrice)}</span>
+                           </div>
+                         </div>
+
+                         {/* Adicionar estoque por tamanho se for produto de madeira */}
                          {isMadereira && (
                            product.name?.toLowerCase().includes('viga') ||
                            product.name?.toLowerCase().includes('tabua') ||
@@ -740,60 +788,16 @@ const Estoque = () => {
                            product.name?.toLowerCase().includes('ripão') ||
                            product.name?.toLowerCase().includes('rodape') ||
                            product.name?.toLowerCase().includes('rodapé')
-                         ) ? (
-                           <WoodStockByLengthTable 
-                             productId={product.id}
-                             companyId={effectiveCompanyId || ''}
-                             readonly={true}
-                           />
-                         ) : (
-                           <div className="space-y-2">
-                             {product.categoryName && (
-                               <div className="flex justify-between text-sm">
-                                 <span className="text-muted-foreground">Categoria:</span>
-                                 <span className="font-medium">{product.categoryName}</span>
-                               </div>
-                             )}
-                             {product.woodEssence && (
-                               <div className="flex justify-between text-sm">
-                                 <span className="text-muted-foreground">Essência:</span>
-                                 <span className="font-medium">{product.woodEssence}</span>
-                               </div>
-                             )}
-                             {product.woodCaliber && (
-                               <div className="flex justify-between text-sm">
-                                 <span className="text-muted-foreground">Bitola:</span>
-                                 <span className="font-medium">{product.woodCaliber}</span>
-                               </div>
-                             )}
-                            {product.unit_of_measure && (
-                              <div className="flex justify-between text-sm">
-                                <span className="text-muted-foreground">Unidade:</span>
-                                <span className="font-medium">{product.unit_of_measure}</span>
-                              </div>
-                            )}
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Estoque Atual:</span>
-                              <span className="font-medium">
-                                {product.currentStock} {product.unit_of_measure || 'un'}
-                              </span>
-                            </div>
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Estoque Mínimo:</span>
-                              <span className="font-medium">
-                                {product.minStock} {product.unit_of_measure || 'un'}
-                              </span>
-                            </div>
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Preço Custo:</span>
-                              <span className="font-medium">{formatCurrency(product.costPrice)}</span>
-                            </div>
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Preço Venda:</span>
-                              <span className="font-medium">{formatCurrency(product.sellPrice)}</span>
-                            </div>
-                          </div>
+                         ) && (
+                           <div className="pt-2 border-t">
+                             <WoodStockByLengthTable 
+                               productId={product.id}
+                               companyId={effectiveCompanyId || ''}
+                               readonly={true}
+                             />
+                           </div>
                          )}
+
                         <Button 
                           variant="outline" 
                           className="w-full mt-2"
