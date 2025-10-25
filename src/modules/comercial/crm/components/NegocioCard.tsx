@@ -1,10 +1,10 @@
 
 import React from 'react';
 import { Calendar, DollarSign, User, Check, Square, Share2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Negocio } from '@/modules/comercial/crm/hooks/useNegocios';
-import { formatCurrency } from '@/utils/formatters';
+import { Badge } from '@/core/ui/library/badge';
+import { Button } from '@/core/ui/library/button';
+import { Negocio } from '../hooks/useNegocios';
+import { formatCurrency } from '../utils/formatters';
 
 interface NegocioCardProps {
   negocio: Negocio;

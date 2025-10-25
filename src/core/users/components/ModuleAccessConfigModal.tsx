@@ -10,12 +10,12 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
+} from '@/core/ui/library/dialog';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
+import { Switch } from '@/core/ui/library/switch';
+import { Label } from '@/core/ui/library/label';
+import { Separator } from '@/core/ui/library/separator';
 import { Save, X, Users, Shield, Eye } from 'lucide-react';
 import type { ModuleInfo } from '../hooks/useModuleAccessManagement';
 import { 

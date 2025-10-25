@@ -14,7 +14,7 @@ import posVendaConfig from '@/modules/pos-venda/config';
 import financeiroConfig from '@/modules/financeiro/config';
 import marketingConfig from '@/modules/marketing/config';
 import integracoesConfig from '@/modules/integracoes/config';
-import whatsappLiveConfig from '@/modules/whatsapp-live/config';
+// whatsappLiveConfig removido - agora é submódulo de atendimento
 import sistemaConfig from '@/modules/sistema/config';
 import parceirosConfig from '@/modules/parceiros/config';
 import indicacoesConfig from '@/modules/indicacoes/config';
@@ -53,8 +53,8 @@ export function initializeModules(): void {
   console.log('[ModuleRegistry] Registrando módulo: Integrações');
   registerModule(integracoesConfig);
   
-  console.log('[ModuleRegistry] Registrando módulo: WhatsApp Live');
-  registerModule(whatsappLiveConfig);
+  // WhatsApp Live agora é submódulo de atendimento
+  console.log('[ModuleRegistry] WhatsApp Live agora é submódulo de Atendimento');
   
   console.log('[ModuleRegistry] Registrando módulo: Sistema');
   registerModule(sistemaConfig);

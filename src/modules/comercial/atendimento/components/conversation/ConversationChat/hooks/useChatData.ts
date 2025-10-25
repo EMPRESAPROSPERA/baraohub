@@ -3,7 +3,7 @@
  */
 import { useConversationMessages } from '@/modules/comercial/atendimento/hooks/useConversationMessages';
 import { useAvailableFunnels } from '@/modules/comercial/crm/hooks/useAvailableFunnels';
-import { useWhatsAppIntegration } from '@/services/api/evolution';
+import { useWhatsAppIntegration } from '@/integrations/evolution';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 
 export const useChatData = (conversation: ChatConversation | null) => {

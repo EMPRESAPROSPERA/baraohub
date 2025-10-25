@@ -1,12 +1,12 @@
 import React from "react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/core/ui/library/dropdown-menu";
 import { 
   Users, 
   User, 
@@ -23,8 +23,8 @@ import {
   getAvatarInitials, 
   isGroupJid 
 } from "../../utils";
-import { formatPhone } from "@/utils/formatters";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { formatPhone } from "../../../../utils/formatters";
+import { SafeImage } from "@/core/ui/library/SafeImage";
 
 interface ChatHeaderProps {
   selection: ConversationSelection;

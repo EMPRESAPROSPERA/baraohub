@@ -1,7 +1,7 @@
-import { DealService } from '@/domain/services/DealService';
-import { DealType } from '@/domain/models/Deal';
-import { StandardDeal } from '@/domain/models/StandardDeal';
-import { ProposalDeal } from '@/domain/models/ProposalDeal';
+import { DealService } from '../domain/services/DealService';
+import { DealType } from '../domain/models/Deal';
+import { StandardDeal } from '../domain/models/StandardDeal';
+import { ProposalDeal } from '../domain/models/ProposalDeal';
 import { debug } from '@/core/debug-control';
 
 // 🔄 ADAPTER PARA TRANSIÇÃO SUAVE

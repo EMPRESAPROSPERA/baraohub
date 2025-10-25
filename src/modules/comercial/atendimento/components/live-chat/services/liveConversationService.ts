@@ -1,6 +1,6 @@
-import { LiveMsg } from "@/lib/types";
-import { getByJidDesc, putMany } from "@/lib/idb";
-import { findMessages, mapToLiveMsgs } from "@/lib/bootstrap";
+import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
+import { getByJidDesc, putMany } from "../services/idb";
+import { findMessages, mapToLiveMsgs } from "../services/bootstrap";
 import { ConversationSelection, LiveConversationState } from "../types";
 import { sortMessagesChronologically, filterMessagesByJid } from "../utils";
 import { debug } from "@/core/debug-control";
@@ -528,7 +528,7 @@ export class LiveConversationService {
       const jid = parts.slice(1).join(':'); // Reconstrói o JID que pode conter ':'
       
       // Limpar mensagens do IndexedDB para este JID específico
-      const { clearByJid } = await import('@/lib/idb');
+      const { clearByJid } = await import('../../../whatsapp-live/services/idb');
       await clearByJid(jid);
     }
     
@@ -541,7 +541,7 @@ export class LiveConversationService {
    */
   private static async clearCacheByInstance(instance: string): Promise<void> {
     // Limpar todo o IndexedDB (já que não temos separação por instância ainda)
-    const { clearAll } = await import('@/lib/idb');
+    const { clearAll } = await import('../../../whatsapp-live/services/idb');
     await clearAll();
     
     // Limpar localStorage relacionado à instância
@@ -787,11 +787,11 @@ export class LiveConversationService {
          debug.liveConversationService('🧹 Iniciando limpeza periódica automática');
          
          // 1. Limpar mensagens antigas do IndexedDB (mais de 7 dias)
-         const { clearOldMessages } = await import('@/lib/idb');
+         const { clearOldMessages } = await import('../../../whatsapp-live/services/idb');
          await clearOldMessages(7);
          
          // 2. Limpar mídia descriptografada antiga
-         const { clearOldDecryptedMedia } = await import('@/lib/idb');
+         const { clearOldDecryptedMedia } = await import('../../../whatsapp-live/services/idb');
          await clearOldDecryptedMedia(3, 50);
          
          // 3. Limpar metadados antigos do localStorage

@@ -1,13 +1,13 @@
 
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/core/ui/library/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
 import { Plus, ExternalLink, Edit, FileText } from 'lucide-react';
-import { useProposals } from '@/modules/comercial/crm/hooks/useProposals';
+import { useProposals } from '../hooks/useProposals';
 import { CreateProposalModal } from './CreateProposalModal';
-import { formatCurrency } from '@/utils/formatters';
-import { getStatusColorClass } from '@/utils/stageUtils';
+import { formatCurrency } from '../utils/formatters';
+import { getStatusColorClass } from '../utils/stageUtils';
 
 export const ProposalsManager = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);

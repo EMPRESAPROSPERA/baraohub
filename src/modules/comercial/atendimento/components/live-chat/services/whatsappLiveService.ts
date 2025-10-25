@@ -5,7 +5,7 @@
  * integrando com a Evolution API v2 para funcionalidades completas.
  */
 
-import { evo } from '@/services/api/base';
+import { evo } from '@/integrations/api/base';
 import type {
   EvolutionResponse,
   InstanceStatus,
@@ -25,7 +25,7 @@ import type {
   CreateInstanceRequest,
   InstanceSettings,
   InstanceWebhook
-} from '@/services/api/evolution/types/evolution-v2';
+} from '@/integrations/evolution/types/evolution-v2';
 
 import type {
   WhatsAppInstance,

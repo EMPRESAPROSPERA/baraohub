@@ -1,13 +1,13 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Card } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
+import { Button } from '@/core/ui/library/button';
 import { DollarSign, User, Loader2, Tag, Trash2, Check, Phone } from 'lucide-react';
-import { Negocio } from '@/modules/comercial/crm/hooks/useNegocios';
-import { formatCurrency } from '@/utils/formatters';
-import { getStageColor, getStatusColor, getStageLabel } from '@/utils/stageUtils';
+import { Negocio } from '../../hooks/useNegocios';
+import { formatCurrency } from '../../utils/formatters';
+import { getStageColor, getStatusColor, getStageLabel } from '../../utils/stageUtils';
 
 interface NegocioCardProps {
   negocio: Negocio;

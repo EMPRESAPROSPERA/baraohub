@@ -1,24 +1,24 @@
 
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { Plus, Users, X, Trash2, MoreVertical, ChevronDown, Download, Trash2 as TrashIcon, Zap } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/core/ui/library/dropdown-menu';
 import { ExcelUploadDownload } from '@/components/ExcelUploadDownload';
-import { LeadConversionModal } from '@/modules/comercial/crm/components/LeadConversionModal';
-import { LeadImportModal } from '@/modules/comercial/crm/components/LeadImportModal';
+import { LeadConversionModal } from '../LeadConversionModal';
+import { LeadImportModal } from '../LeadImportModal';
 import { FunnelTypeIndicator } from '../settings/FunnelTypeIndicator';
-import { useExcelExport } from '@/shared/hooks/useExcelExport';
-import { useCleanupNegocios } from '@/modules/comercial/crm/hooks/useCleanupNegocios';
-import { useOptimizedImportNegocios } from '@/modules/comercial/crm/hooks/useOptimizedImportNegocios';
-import { OptimizedImportPreview } from '@/shared/components/OptimizedImportPreview';
-import { useImportedLeads } from '@/shared/hooks/useImportedLeads';
-import { useAutoConvertLeadsAfterImport } from '@/shared/hooks/useImportedLeadsToNegocios';
-import { useToast } from '@/hooks/use-toast';
+import { useExcelExport } from '../../hooks/useExcelExport';
+import { useCleanupNegocios } from '../../hooks/useCleanupNegocios';
+import { useOptimizedImportNegocios } from '../../hooks/useOptimizedImportNegocios';
+import { OptimizedImportPreview } from '../shared/OptimizedImportPreview';
+import { useImportedLeads } from '../../hooks/useImportedLeads';
+import { useAutoConvertLeadsAfterImport } from '../../hooks/useImportedLeadsToNegocios';
+import { useToast } from "@/core/ui/hooks/useToast";
 import { useQueryClient } from '@tanstack/react-query';
-import { AvailableFunnel } from '@/modules/comercial/crm/hooks/useAvailableFunnels';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AvailableFunnel } from '../../hooks/useAvailableFunnels';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 
 interface KanbanHeaderProps {
   selectedFunnelId: string;
@@ -100,27 +100,27 @@ export const KanbanHeader = ({
   return (
     <>
       {/* Header Principal com Design Moderno */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-slate-50 via-white to-slate-50 rounded-2xl shadow-lg border border-slate-200/60 backdrop-blur-sm">
+      <div className="relative overflow-hidden bg-gradient-to-r from-blue-50/80 via-white to-purple-50/80 rounded-xl shadow-lg border border-slate-200/60 backdrop-blur-sm">
         {/* Decoração de fundo */}
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5"></div>
-        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-400/10 to-purple-600/10 rounded-full -translate-y-16 translate-x-16"></div>
-        <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-green-400/10 to-blue-600/10 rounded-full translate-y-12 -translate-x-12"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/8 via-purple-500/8 to-pink-500/8"></div>
+        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-400/15 to-purple-600/15 rounded-full -translate-y-12 translate-x-12"></div>
+        <div className="absolute bottom-0 left-0 w-20 h-20 bg-gradient-to-tr from-green-400/15 to-blue-600/15 rounded-full translate-y-10 -translate-x-10"></div>
         
-        <div className="relative z-10 p-6">
+        <div className="relative z-10 px-3 py-2">
           {/* Layout Principal */}
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-1.5">
             
             {/* Seção Esquerda - Seleção de Funil */}
-            <div className="flex flex-col lg:flex-row items-start lg:items-center gap-4 min-w-0 flex-1">
+            <div className="flex flex-col lg:flex-row items-start lg:items-center gap-2 min-w-0 flex-1">
               {/* Título e Seletor */}
-              <div className="flex items-center gap-3 min-w-0 w-full lg:w-auto">
-                <div className="flex items-center gap-2 px-3 py-2 bg-white/80 rounded-xl border border-slate-200/60 shadow-sm">
+              <div className="flex items-center gap-2 min-w-0 w-full lg:w-auto">
+                <div className="flex items-center gap-1.5 px-2 py-1 bg-white/90 rounded-lg border border-slate-200/60 shadow-sm">
                   <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full"></div>
-                  <span className="text-sm font-semibold text-slate-700">Funil Ativo</span>
+                  <span className="text-xs font-semibold text-slate-700">Funil</span>
                 </div>
                 
                 <Select value={selectedFunnelId} onValueChange={onFunnelChange}>
-                  <SelectTrigger className="w-full sm:w-80 lg:w-72 h-11 bg-white/90 border-slate-200/60 shadow-sm hover:shadow-md transition-all duration-200 rounded-xl min-w-0">
+                  <SelectTrigger className="w-full sm:w-80 lg:w-72 h-8 text-xs bg-white/95 border-slate-200/60 shadow-sm hover:shadow-md transition-all duration-200 rounded-lg min-w-0">
                     <SelectValue placeholder="Selecione um funil" className="truncate text-left" />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-slate-200/60 shadow-xl">
@@ -208,17 +208,17 @@ export const KanbanHeader = ({
               ) : (
                 <>
                   {/* Modo Normal */}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-10 px-4 rounded-xl border-slate-200/60 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 bg-white/80"
-                      >
-                        <Users className="h-4 w-4 mr-2" />
-                        <span className="font-medium">Selecionar</span>
-                        <ChevronDown className="h-4 w-4 ml-2" />
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            className="h-7 px-3 rounded-lg border-slate-200/60 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 bg-white/90 text-xs font-medium"
+                          >
+                            <Users className="h-3 w-3 mr-1.5" />
+                            <span className="font-medium">Selecionar</span>
+                            <ChevronDown className="h-3 w-3 ml-1.5" />
+                          </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56">
                       <DropdownMenuItem onClick={onToggleSelectionMode}>
@@ -251,14 +251,14 @@ export const KanbanHeader = ({
                       variant="outline"
                       size="sm"
                       onClick={onToggleColumnEditMode}
-                      className={`h-10 px-3 rounded-xl border-slate-200/60 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 ${
+                      className={`h-7 px-2 rounded-lg border-slate-200/60 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 ${
                         isColumnEditMode 
-                          ? 'bg-blue-50 border-blue-200 text-blue-700' 
-                          : 'bg-white/80'
+                          ? 'bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 text-blue-700' 
+                          : 'bg-white/90'
                       }`}
                       title={isColumnEditMode ? 'Sair do modo de edição de colunas' : 'Editar colunas'}
                     >
-                      <MoreVertical className="h-4 w-4" />
+                      <MoreVertical className="h-3 w-3" />
                     </Button>
                   )}
                 </>

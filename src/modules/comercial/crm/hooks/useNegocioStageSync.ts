@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from "@/core/ui/hooks/useToast";
 
 /**
  * Hook para sincronizar negócios tagados pelos vendedores 

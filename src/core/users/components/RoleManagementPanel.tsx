@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
 import { Plus, Search, Shield, Grid3x3, Columns } from 'lucide-react';
 import { RoleCard } from './RoleCard';
 import { RoleFormDialog } from './RoleFormDialog';
 import { RoleKanbanView } from './RoleKanbanView';
 import { useAllRoles, useDeleteRole, useUpdateRole, CustomRole } from '../hooks/useRoleManagement';
 import { useAllUsers } from '../hooks/useUserPermissions';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton } from '@/core/ui/library/skeleton';
 import { DropResult } from '@hello-pangea/dnd';
 import { toast } from 'sonner';
 

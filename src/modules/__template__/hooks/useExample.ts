@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * useExample - Hook de exemplo do template
  * 

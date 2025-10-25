@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useSupabase } from '@/hooks/useSupabase';
+import { supabase } from '@/integrations/supabase/client';
 import { useActiveInstance } from '@/modules/configuracoes/hooks/useActiveInstance';
 import { debug } from '@/core/debug-control';
 
@@ -9,7 +9,6 @@ interface LiveClientState {
 }
 
 export const useLiveClient = (): LiveClientState => {
-  const { supabase } = useSupabase();
   const { instance } = useActiveInstance();
   const [isConnected, setIsConnected] = useState(false);
   const [channel, setChannel] = useState<any>(null);

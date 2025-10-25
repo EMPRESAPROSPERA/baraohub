@@ -24,7 +24,12 @@ export type {
   MenuSectionConfig,
   SettingsPageConfig,
   LoadedModules,
-  ModuleLoaderOptions
+  ModuleLoaderOptions,
+  ModuleInfo,
+  ModuleColorScheme,
+  SettingSourceInfo,
+  SettingsByCategory,
+  RouteConfig
 } from './types';
 
 // Hooks

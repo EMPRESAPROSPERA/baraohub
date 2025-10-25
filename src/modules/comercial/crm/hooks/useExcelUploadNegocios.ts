@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import * as XLSX from 'xlsx';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from "@/core/ui/hooks/useToast";
 
 export interface ExcelNegocioData {
   NOME_CLIENTE: string;

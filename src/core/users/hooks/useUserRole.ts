@@ -3,6 +3,9 @@
  */
 
 import { useUserPermissions } from './useUserPermissions';
+import { UserRole } from '../types';
+
+export type { UserRole };
 
 /**
  * Hook para obter o role do usuário atual
@@ -12,7 +15,7 @@ export function useUserRole() {
   const { data: permissions, isLoading } = useUserPermissions();
   
   return {
-    role: permissions?.role || 'vendedor',
+    role: (permissions?.role || 'vendedor') as UserRole,
     isLoading,
   };
 }

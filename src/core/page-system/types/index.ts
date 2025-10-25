@@ -54,7 +54,8 @@ export type PageVariant =
   | 'form' 
   | 'table' 
   | 'chat' 
-  | 'reports';
+  | 'reports'
+  | 'compact';
 
 export interface StandardPageProps {
   /** Props do header da página */

@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { 
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/core/ui/library/select";
 import { RefreshCw, Wifi, WifiOff, AlertCircle, Database } from "lucide-react";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 

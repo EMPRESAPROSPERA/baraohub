@@ -1,13 +1,13 @@
 
 import React, { useState, useCallback, useMemo, useRef } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
+import { Label } from '@/core/ui/library/label';
+import { Textarea } from '@/core/ui/library/textarea';
 import { Upload, X, ArrowRight } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { logWithTimestamp } from '@/utils/objectUtils';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { logWithTimestamp } from '../../utils/objectUtils';
 
 interface CopyTabProps {
   campaignData: any;

@@ -17,9 +17,9 @@ export * from './module-loader';
 // Bootstrap
 export * from './bootstrap';
 
-// Users & Permissions
-export * from './users/types';
-export * from './users/services';
+// Users & Permissions - Export specific types to avoid conflicts
+export type { UserRole, UserStatus, UserPermissions } from './users/types';
+export { AccessLevelService, ModuleAccessService } from './users/services';
 
 // UI Hooks
 export * from './ui/hooks';
@@ -30,9 +30,21 @@ export * from './page-system/hooks';
 // UI Components
 export * from './ui';
 
-// Auth & Users
-export * from './auth';
-export * from './users';
+// Auth
+export { useAuth, AuthProvider, LoginPage, AtivacaoParceiroPage } from './auth';
+
+// Users - Export pages and components, hooks separately to avoid conflicts
+export * from './users/pages';
+export * from './users/components';
+export { 
+  useUserPermissions, 
+  useAllUsers, 
+  usePendingUsers,
+  useIsAdmin,
+  useIsSuperAdmin,
+  useCanAccessModule,
+  useUpdateUserPermissions
+} from './users/hooks';
 
 // Permissions
 export * from './permissions';

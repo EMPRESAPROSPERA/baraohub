@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/core/ui/library/button';
+import { Textarea } from '@/core/ui/library/textarea';
 import { 
   Send, 
   Paperclip, 
@@ -10,9 +10,9 @@ import {
   X,
   Square
 } from 'lucide-react';
-import { useAudioRecorder } from '@/hooks/useAudioRecorder';
+import { useAudioRecorder } from '../../../../hooks/useAudioRecorder';
 import { toast } from 'sonner';
-import { isWhatsAppCompatible } from '@/modules/whatsapp-live/utils/audio-converter';
+import { isWhatsAppCompatible } from '../../../../whatsapp-live/utils/audio-converter';
 import { MessageInputProps } from '../../utils/types';
 import styles from './MessageInput.module.css';
 

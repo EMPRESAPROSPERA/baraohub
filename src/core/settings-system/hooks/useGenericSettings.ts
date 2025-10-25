@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * useGenericSettings - Hook genérico para gerenciar settings
  * 

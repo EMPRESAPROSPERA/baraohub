@@ -1,5 +1,5 @@
 import React from 'react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/core/ui/library/avatar';
 import { Phone } from 'lucide-react';
 import { getDisplayName } from '../../utils/formatters';
 import styles from './LeadHeader.module.css';

@@ -1,291 +1,315 @@
 /**
- * Página de Configurações Dinâmica
+ * Página de Configurações Dinâmica - Layout 3 Colunas Minimalista
  * 
- * Carrega e renderiza páginas de configuração automaticamente dos módulos registrados
+ * Design limpo e profissional com foco no conteúdo
  */
 
-import React, { Suspense, useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useModuleSettings } from '@/core/module-loader';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent } from '@/core/ui/library/tabs';
+import { Badge } from '@/core/ui/library/badge';
+import { Button } from '@/core/ui/library/button';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { 
   Loader2, 
-  Settings as SettingsIcon, 
-  Search,
-  Sparkles,
-  Info
+  Settings as SettingsIcon
 } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export function DynamicSettingsPage() {
-  // Os módulos já foram inicializados pelo App.tsx
-  const { settingsPages, settingsByCategory, categories, isLoading } = useModuleSettings();
-  const [searchTerm, setSearchTerm] = useState('');
+  const { settingsPages, isLoading } = useModuleSettings();
+  
+  // Estado para controlar módulo selecionado
+  const [selectedModule, setSelectedModule] = useState<string | null>(null);
+  const [selectedTab, setSelectedTab] = useState<string | null>(null);
 
-  // Filtrar settings por busca
-  const filteredSettings = useMemo(() => {
-    if (!searchTerm) return settingsPages;
-    
-    const search = searchTerm.toLowerCase();
-    return settingsPages.filter(page => 
-      page.label?.toLowerCase().includes(search) ||
-      page.description?.toLowerCase().includes(search) ||
-      page.category?.toLowerCase().includes(search)
-    );
-  }, [settingsPages, searchTerm]);
+  // Agrupar settings por módulo (category)
+  const settingsByModule = useMemo(() => {
+    const grouped = settingsPages.reduce((acc, page) => {
+      const category = page.category || 'Outros';
+      if (!acc[category]) acc[category] = [];
+      acc[category].push(page);
+      return acc;
+    }, {} as Record<string, typeof settingsPages>);
 
+    // Ordenar cada grupo internamente
+    Object.keys(grouped).forEach(key => {
+      grouped[key].sort((a, b) => (a.order || 0) - (b.order || 0));
+    });
+
+    return grouped;
+  }, [settingsPages]);
+
+  // Ordenar módulos: primeiro 'core' (Sistema), depois alfabético
+  const sortedModules = useMemo(() => {
+    return Object.keys(settingsByModule).sort((a, b) => {
+      if (a === 'Sistema') return -1;
+      if (b === 'Sistema') return 1;
+      return a.localeCompare(b);
+    });
+  }, [settingsByModule]);
+
+  // Definir módulo e aba inicial
+  React.useEffect(() => {
+    if (!selectedModule && sortedModules.length > 0) {
+      const firstModule = sortedModules[0];
+      setSelectedModule(firstModule);
+      const firstSettings = settingsByModule[firstModule];
+      if (firstSettings?.length > 0) {
+        // Se primeiro item tem children, selecionar o primeiro child
+        const firstPage = firstSettings[0];
+        if (firstPage.children && firstPage.children.length > 0) {
+          setSelectedTab(firstPage.children[0].id);
+        } else {
+          setSelectedTab(firstPage.id);
+        }
+      }
+    }
+  }, [sortedModules, settingsByModule, selectedModule]);
+
+  // Loading state
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen gap-4">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Carregando configurações...</p>
+      <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden shadow-lg border border-slate-200/60 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <p className="text-sm text-muted-foreground">Carregando configurações...</p>
+        </div>
       </div>
     );
   }
 
-  if (settingsPages.length === 0) {
-    return (
-      <div className="container mx-auto py-8 max-w-4xl">
-        <Card className="border-2 border-dashed">
-          <CardHeader className="text-center py-12">
-            <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center mb-4">
-              <SettingsIcon className="h-6 w-6 text-muted-foreground" />
-            </div>
-            <CardTitle className="text-xl">Nenhuma Configuração Disponível</CardTitle>
-            <CardDescription className="mt-2">
-              Não há módulos com configurações registradas no momento
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
-    );
-  }
+  const currentSettings = selectedModule ? settingsByModule[selectedModule] || [] : [];
+  
+  // Buscar página atual (pode estar em children)
+  const currentPage = React.useMemo(() => {
+    for (const page of currentSettings) {
+      if (page.id === selectedTab) return page;
+      if (page.children) {
+        const child = page.children.find(c => c.id === selectedTab);
+        if (child) return child;
+      }
+    }
+    return undefined;
+  }, [currentSettings, selectedTab]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
-      <div className="container mx-auto py-8 space-y-8 max-w-7xl">
-        {/* Header com gradiente */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="w-1 h-12 bg-gradient-to-b from-primary to-primary/50 rounded-full" />
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-                  Configurações
-                </h1>
-                <Sparkles className="h-6 w-6 text-primary animate-pulse" />
-              </div>
-              <p className="text-muted-foreground mt-1">
-                Gerencie as configurações e integrações dos módulos do sistema
-              </p>
+    <div className="flex flex-col h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden shadow-lg border border-slate-200/60">
+      {/* Header */}
+      <div className="border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50 px-6 py-4 flex-shrink-0">
+        <div className="flex items-center gap-3">
+          <SettingsIcon className="h-6 w-6 text-blue-600" />
+          <div>
+            <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              Configurações
+            </h1>
+            <p className="text-sm text-slate-600">
+              Gerencie as configurações e integrações do sistema
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Layout de 3 Colunas */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* COLUNA 1: Módulos - 200px */}
+        <div className="w-[200px] border-r border-slate-200/60 flex-shrink-0 bg-white/50">
+          <ScrollArea className="h-full">
+            <div className="p-3 space-y-1">
+              {/* Botão para cada módulo */}
+              {sortedModules.map((moduleName) => {
+                const moduleSettings = settingsByModule[moduleName];
+                const isActive = selectedModule === moduleName;
+                
+                // Contar settings (incluindo children)
+                const settingsCount = moduleSettings.reduce((count, page) => {
+                  return count + (page.children ? page.children.length : 1);
+                }, 0);
+                
+                return (
+                  <Button
+                    key={moduleName}
+                    variant="ghost"
+                    className={`
+                      w-full justify-start h-auto py-2 px-3 text-sm rounded-lg transition-all
+                      ${isActive
+                        ? 'bg-primary/10 text-primary font-medium hover:bg-primary/20'
+                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                      }
+                    `}
+                    onClick={() => {
+                      setSelectedModule(moduleName);
+                      if (moduleSettings.length > 0) {
+                        const firstPage = moduleSettings[0];
+                        // Se tem children, selecionar primeiro child
+                        if (firstPage.children && firstPage.children.length > 0) {
+                          setSelectedTab(firstPage.children[0].id);
+                        } else {
+                          setSelectedTab(firstPage.id);
+                        }
+                      }
+                    }}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <span className="truncate">{moduleName}</span>
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 text-primary' : ''}`}
+                      >
+                        {settingsCount}
+                      </Badge>
+                    </div>
+                  </Button>
+                );
+              })}
             </div>
-          </div>
-
-          {/* Estatísticas */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card className="border-l-4 border-l-primary bg-gradient-to-br from-primary/5 to-transparent">
-              <CardContent className="py-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Total de Configurações</p>
-                    <p className="text-3xl font-bold text-primary">{settingsPages.length}</p>
-                  </div>
-                  <SettingsIcon className="h-8 w-8 text-primary/30" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-500/5 to-transparent">
-              <CardContent className="py-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Categorias</p>
-                    <p className="text-3xl font-bold text-blue-600">{categories.length}</p>
-                  </div>
-                  <Sparkles className="h-8 w-8 text-blue-500/30" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-500/5 to-transparent">
-              <CardContent className="py-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Módulos Ativos</p>
-                    <p className="text-3xl font-bold text-green-600">
-                      {Object.keys(settingsByCategory).length}
-                    </p>
-                  </div>
-                  <Info className="h-8 w-8 text-green-500/30" />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Barra de busca */}
-          <Card className="shadow-lg border-primary/20">
-            <CardContent className="py-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="text"
-                  placeholder="Buscar configurações... (ex: WhatsApp, Supabase, Permissões)"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 h-12 text-base"
-                />
-              </div>
-              {searchTerm && (
-                <p className="text-sm text-muted-foreground mt-2">
-                  {filteredSettings.length} resultado(s) encontrado(s)
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          </ScrollArea>
         </div>
 
-        {/* Alerta informativo */}
-        {!searchTerm && (
-          <Alert className="border-primary/20 bg-primary/5">
-            <Info className="h-4 w-4 text-primary" />
-            <AlertDescription className="text-sm">
-              Use as abas abaixo para navegar entre as diferentes configurações. 
-              Cada aba representa um módulo ou categoria de configuração do sistema.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Tabs de configurações */}
-        <Card className="shadow-xl border-2">
-          <Tabs defaultValue={filteredSettings[0]?.id} className="w-full">
-            {/* Tab List com scroll horizontal em mobile */}
-            <CardHeader className="border-b bg-muted/30">
-              <div className="overflow-x-auto pb-2 -mb-2">
-                <TabsList className="inline-flex w-auto min-w-full justify-start bg-transparent gap-2 p-1">
-                  {filteredSettings.map((page) => {
-                    const Icon = page.icon;
-                    return (
-                      <TabsTrigger 
-                        key={page.id} 
-                        value={page.id}
-                        className="
-                          flex items-center gap-2 px-6 py-3 
-                          data-[state=active]:bg-primary 
-                          data-[state=active]:text-primary-foreground
-                          data-[state=active]:shadow-lg
-                          data-[state=inactive]:hover:bg-muted
-                          transition-all duration-200
-                          rounded-lg font-medium
-                          whitespace-nowrap
-                        "
-                      >
-                        {Icon && <Icon className="h-4 w-4" />}
-                        <span>{page.label}</span>
-                        {page.badge && (
-                          <Badge variant="secondary" className="ml-2 text-xs">
-                            {page.badge}
-                          </Badge>
-                        )}
-                      </TabsTrigger>
-                    );
-                  })}
-                </TabsList>
-              </div>
-            </CardHeader>
-
-            {/* Tab Content */}
-            {filteredSettings.map((page) => {
-              const Component = page.component;
-              const Icon = page.icon;
-              
-              return (
-                <TabsContent key={page.id} value={page.id} className="m-0">
-                  <div className="p-6 space-y-6">
-                    {/* Header da aba com informações */}
-                    <div className="space-y-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-4">
-                          {Icon && (
-                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg">
-                              <Icon className="h-6 w-6 text-primary-foreground" />
-                            </div>
-                          )}
-                          <div>
-                            <h2 className="text-2xl font-bold flex items-center gap-2">
-                              {page.label}
-                              {page.badge && (
-                                <Badge variant="outline" className="font-normal">
-                                  {page.badge}
-                                </Badge>
-                              )}
-                            </h2>
-                            {page.description && (
-                              <p className="text-muted-foreground mt-1">{page.description}</p>
-                            )}
-                            {page.category && (
-                              <div className="flex items-center gap-2 mt-2">
-                                <Badge variant="secondary" className="text-xs">
-                                  {page.category}
-                                </Badge>
-                              </div>
-                            )}
-                          </div>
+        {/* COLUNA 2: Configurações do Módulo - 240px */}
+        <div className="w-[240px] border-r border-slate-200/60 flex-shrink-0 bg-white/50">
+          <ScrollArea className="h-full">
+            <div className="p-2 space-y-0.5">
+              {/* Configurações do módulo selecionado */}
+              {currentSettings.map((page) => {
+                const Icon = page.icon;
+                const hasChildren = page.children && page.children.length > 0;
+                
+                // Se tem children, renderizar com subitems
+                if (hasChildren) {
+                  return (
+                    <div key={page.id} className="space-y-0.5">
+                      {/* Item pai (não clicável, apenas label) */}
+                      <div className="px-3 py-2">
+                        <div className="flex items-center gap-2.5 text-sm text-foreground font-medium">
+                          {Icon && <Icon className="h-4 w-4 flex-shrink-0 text-primary" />}
+                          <span className="flex-1 truncate">{page.label}</span>
                         </div>
                       </div>
-
-                      <Separator />
+                      
+                      {/* Subitems (indentados) */}
+                      {page.children!.map((child) => {
+                        const ChildIcon = child.icon;
+                        const isActive = selectedTab === child.id;
+                        
+                        return (
+                          <Button
+                            key={child.id}
+                            variant="ghost"
+                            className={`
+                              w-full justify-start gap-2.5 h-auto py-2 px-3 pl-6 text-sm rounded-lg transition-all
+                              ${isActive
+                                ? 'bg-primary/10 text-primary font-medium'
+                                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                              }
+                            `}
+                            onClick={() => setSelectedTab(child.id)}
+                          >
+                            {ChildIcon && (
+                              <ChildIcon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-primary' : ''}`} />
+                            )}
+                            <span className="text-left truncate flex-1">
+                              {child.label}
+                            </span>
+                            {child.badge && (
+                              <Badge 
+                                variant="outline" 
+                                className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 text-primary' : ''}`}
+                              >
+                                {child.badge}
+                              </Badge>
+                            )}
+                          </Button>
+                        );
+                      })}
                     </div>
-
-                    {/* Conteúdo da configuração */}
-                    <Suspense
-                      fallback={
-                        <div className="flex flex-col items-center justify-center py-24 gap-4">
-                          <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                          <div className="text-center">
-                            <p className="text-sm font-medium">Carregando configuração...</p>
-                            <p className="text-xs text-muted-foreground mt-1">{page.label}</p>
-                          </div>
-                        </div>
+                  );
+                }
+                
+                // Item normal (sem children)
+                const isActive = selectedTab === page.id;
+                return (
+                  <Button
+                    key={page.id}
+                    variant="ghost"
+                    className={`
+                      w-full justify-start gap-2.5 h-auto py-2 px-3 text-sm rounded-lg transition-all
+                      ${isActive
+                        ? 'bg-primary/10 text-primary font-medium'
+                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                       }
-                    >
-                      <Component />
-                    </Suspense>
-                  </div>
-                </TabsContent>
-              );
-            })}
-          </Tabs>
-        </Card>
+                    `}
+                    onClick={() => setSelectedTab(page.id)}
+                  >
+                    {Icon && (
+                      <Icon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-primary' : ''}`} />
+                    )}
+                    <span className="text-left truncate flex-1">
+                      {page.label}
+                    </span>
+                    {page.badge && (
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 text-primary' : ''}`}
+                      >
+                        {page.badge}
+                      </Badge>
+                    )}
+                  </Button>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        </div>
 
-        {/* Footer informativo */}
-        {!searchTerm && (
-          <Card className="border-dashed bg-muted/30">
-            <CardContent className="py-6">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <Info className="h-5 w-5 text-primary" />
+        {/* COLUNA 3: Conteúdo - flex-1 */}
+        <div className="flex-1 flex flex-col overflow-hidden bg-white/50">
+          {currentPage ? (
+            <Tabs value={selectedTab || ''} className="w-full h-full flex flex-col">
+              <TabsContent value={currentPage.id} className="mt-0 flex-1 overflow-auto">
+                <div className="p-6 max-w-5xl mx-auto space-y-4 min-h-full">
+                  {/* Header integrado ao conteúdo - mais discreto */}
+                  {currentPage.description && (
+                    <div className="flex items-start gap-2.5 pb-4 border-b">
+                      {currentPage.icon && (
+                        <div className="mt-1">
+                          {React.createElement(currentPage.icon, { 
+                            className: "h-4 w-4 text-primary" 
+                          })}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-muted-foreground leading-relaxed">
+                          {currentPage.description}
+                        </p>
+                      </div>
+                      {currentPage.badge && (
+                        <Badge variant="secondary" className="flex-shrink-0 text-xs">
+                          {currentPage.badge}
+                        </Badge>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Componente da integração */}
+                  <div className="animate-fade-in">
+                    {currentPage.component && React.createElement(currentPage.component)}
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <h3 className="font-semibold text-sm">Dica de Uso</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    As configurações são organizadas por módulos e categorias. Use a barra de busca acima 
-                    para encontrar rapidamente uma configuração específica. Algumas configurações podem 
-                    exigir permissões especiais de administrador para serem visualizadas ou editadas.
-                  </p>
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center">
+                <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mx-auto mb-4">
+                  <SettingsIcon className="h-8 w-8 text-muted-foreground/50" />
                 </div>
+                <p className="text-sm text-muted-foreground font-medium">Selecione uma configuração</p>
+                <p className="text-xs text-muted-foreground/70 mt-1">Escolha uma opção no menu lateral</p>
               </div>
-            </CardContent>
-          </Card>
-        )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
-
-export default DynamicSettingsPage;
-
-
-

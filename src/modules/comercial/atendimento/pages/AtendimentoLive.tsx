@@ -3,7 +3,6 @@ import { useConversations } from '@/modules/comercial/atendimento/hooks/useConve
 import { AtendimentoLiveLayout } from '@/modules/comercial/atendimento/components/layout/AtendimentoLiveLayout';
 import { DebugLogControl } from '@/core/debug-control/components/DebugLogControl';
 import { useLogControl } from '@/core/debug-control/hooks/useLogControl';
-import { StandardPage } from '@/core/page-system';
 
 export default function AtendimentoLive() {
   const { data: allConversations = [], isLoading, refetch } = useConversations();
@@ -25,19 +24,24 @@ export default function AtendimentoLive() {
   }
 
   return (
-    <StandardPage
-      header={{
-        title: "Atendimento Live",
-        description: "Estrutura do atendimento com mensageria WhatsApp Live",
-        actions: <DebugLogControl />
-      }}
-      variant="live"
-      content={{ 
-        padding: false,
-        className: "overflow-hidden min-h-0"
-      }}
-    >
-      <div className="h-full w-full">
+    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+      {/* Header */}
+      <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              Atendimento Live
+            </h1>
+            <p className="text-sm text-slate-600">
+              Estrutura do atendimento com mensageria WhatsApp Live
+            </p>
+          </div>
+          <DebugLogControl />
+        </div>
+      </div>
+      
+      {/* Content */}
+      <div className="flex-1 min-h-0 overflow-hidden">
         <AtendimentoLiveLayout
           allConversations={allConversations}
           queueConversations={queueConversations}
@@ -54,7 +58,7 @@ export default function AtendimentoLive() {
           }}
         />
       </div>
-    </StandardPage>
+    </div>
   );
 }
 

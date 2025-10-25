@@ -3,7 +3,7 @@ import {
   ChatHeader,
   MessageList,
   MessageSender,
-} from '@/modules/whatsapp-live';
+} from '../../../../../whatsapp-live';
 import { debug } from '@/core/debug-control';
 import { AssignmentControls } from '../AssignmentControls';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';

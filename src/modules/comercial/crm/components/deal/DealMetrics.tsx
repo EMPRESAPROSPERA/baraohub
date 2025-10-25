@@ -1,7 +1,7 @@
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
 import { 
   CheckSquare, 
   Calendar, 
@@ -10,9 +10,9 @@ import {
   Target,
   Activity
 } from 'lucide-react';
-import { useTasks } from '@/modules/comercial/crm/hooks/useTasks';
-import { useScheduledContacts } from '@/modules/comercial/crm/hooks/useScheduledContacts';
-import { useActivityLog } from '@/modules/comercial/crm/hooks/useActivityLog';
+import { useTasks } from '../../hooks/useTasks';
+import { useScheduledContacts } from '../../hooks/useScheduledContacts';
+import { useActivityLog } from '../../hooks/useActivityLog';
 
 interface DealMetricsProps {
   dealId: string;

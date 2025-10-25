@@ -5,6 +5,7 @@ import { PageContent } from './PageContent';
 import { LoadingState } from './LoadingStates';
 import { ErrorState } from './ErrorStates';
 import { EmptyState } from './EmptyStates';
+import { CompactPage } from './CompactPage';
 import type { StandardPageProps } from '../types';
 
 // Tipos movidos para ../types/index.ts
@@ -44,6 +45,23 @@ export const StandardPage: React.FC<StandardPageProps> = ({
   emptyProps = {},
   children
 }) => {
+  // Se variant for "compact", usar CompactPage
+  if (variant === 'compact') {
+    return (
+      <CompactPage
+        header={showHeader ? header : undefined}
+        content={content}
+        loading={loading}
+        error={error}
+        empty={empty}
+        className={content.className}
+        containerClassName={container.className}
+      >
+        {children}
+      </CompactPage>
+    );
+  }
+  
   // Configurações específicas por variant
   const variantConfig = getVariantConfig(variant);
   

@@ -4,13 +4,12 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Save, TestTube, Settings, Eye, EyeOff, CheckCircle, XCircle } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { Card, CardContent } from '@/core/ui/library/card';
+import { Input } from '@/core/ui/library/input';
+import { Button } from '@/core/ui/library/button';
+import { Label } from '@/core/ui/library/label';
+import { Save, TestTube, Eye, EyeOff, CheckCircle, XCircle } from 'lucide-react';
+import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '../../services/database';
 
 interface EvolutionConfig {
@@ -158,24 +157,8 @@ export function EvolutionAPISettings() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h3 className="text-lg font-medium">Evolution API</h3>
-        <p className="text-sm text-muted-foreground">
-          Configure a conexão com a Evolution API para integração WhatsApp
-        </p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Settings className="h-5 w-5" />
-            Configurações de Conexão
-          </CardTitle>
-          <CardDescription>
-            Configure a URL e chave de API para conectar ao servidor Evolution
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <Card className="border-l-4 border-l-green-500">
+        <CardContent className="p-6 space-y-4">
           {/* URL da API */}
           <div className="space-y-2">
             <Label htmlFor="api_url">URL da API</Label>
@@ -258,13 +241,15 @@ export function EvolutionAPISettings() {
       </Card>
 
       {/* Alerta informativo */}
-      <Alert>
-        <AlertDescription>
-          <strong>Importante:</strong> As configurações da Evolution API são compartilhadas
-          entre todas as instâncias do WhatsApp. Configure a URL e chave de API corretamente
-          para garantir a comunicação com o servidor.
-        </AlertDescription>
-      </Alert>
+      <Card className="border-dashed bg-muted/30">
+        <CardContent className="p-5">
+          <p className="text-sm text-muted-foreground">
+            <strong className="text-foreground">Importante:</strong> As configurações da Evolution API são compartilhadas
+            entre todas as instâncias do WhatsApp. Configure a URL e chave de API corretamente
+            para garantir a comunicação com o servidor.
+          </p>
+        </CardContent>
+      </Card>
     </div>
   );
 }

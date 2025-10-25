@@ -28,5 +28,5 @@ export {
   putDecryptedMedia, 
   clearOldDecryptedMedia, 
   getMediaStorageStats 
-} from '@/lib/idb';
+} from "../../whatsapp-live/services/idb";
 

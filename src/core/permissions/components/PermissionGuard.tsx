@@ -1,12 +1,11 @@
 import React from 'react';
 import { useUserPermissions } from '@/core/users/hooks/useUserPermissions';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/core/ui/library/card';
 import { Shield, Clock, XCircle } from 'lucide-react';
-import { UserPermissions, UserRole } from '@/core/users/types';
 
 interface PermissionGuardProps {
   children: React.ReactNode;
-  requiredPermission?: keyof UserPermissions;
+  requiredPermission?: string;
   requiredRole?: 'superadmin' | 'admin' | 'supervisor' | 'vendedor' | 'parceiro' | 'indicador';
   fallback?: React.ReactNode;
   showMessage?: boolean;
@@ -26,8 +25,8 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
     if (permissions) {
       console.log('🔐 PermissionGuard - Permissões carregadas:', {
         role: permissions.role,
-        status: permissions.status,
-        is_active: permissions.is_active,
+        access_level: permissions.access_level,
+        isAdmin: permissions.isAdmin,
         requiredRole,
         timestamp: new Date().toISOString()
       });
@@ -57,53 +56,9 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
     ));
   }
 
-  // Check user status
-  if (permissions.status === 'pending') {
-    return fallback || (showMessage && (
-      <Card className="border-yellow-200">
-        <CardContent className="flex items-center gap-3 p-6">
-          <Clock className="h-6 w-6 text-yellow-600" />
-          <div>
-            <h3 className="font-medium text-yellow-800">Aguardando Aprovação</h3>
-            <p className="text-sm text-yellow-600">Sua conta está pendente de aprovação por um administrador</p>
-          </div>
-        </CardContent>
-      </Card>
-    ));
-  }
-
-  if (permissions.status === 'rejected') {
-    return fallback || (showMessage && (
-      <Card className="border-red-200">
-        <CardContent className="flex items-center gap-3 p-6">
-          <XCircle className="h-6 w-6 text-red-600" />
-          <div>
-            <h3 className="font-medium text-red-800">Acesso Negado</h3>
-            <p className="text-sm text-red-600">Sua conta foi rejeitada</p>
-          </div>
-        </CardContent>
-      </Card>
-    ));
-  }
-
-  // SuperAdmin sempre tem acesso, mesmo se is_active for undefined
+  // SuperAdmin sempre tem acesso
   const isSuperAdmin = permissions.access_level === 0;
   
-  // Só verifica is_active se NÃO for SuperAdmin e se o campo existir
-  if (!isSuperAdmin && permissions.is_active === false) {
-    return fallback || (showMessage && (
-      <Card className="border-gray-200">
-        <CardContent className="flex items-center gap-3 p-6">
-          <XCircle className="h-6 w-6 text-gray-600" />
-          <div>
-            <h3 className="font-medium text-gray-800">Conta Inativa</h3>
-            <p className="text-sm text-gray-600">Sua conta está desativada</p>
-          </div>
-        </CardContent>
-      </Card>
-    ));
-  }
-
   // Check required role
   // SuperAdmin tem acesso a tudo
   // Admin tem acesso a tudo exceto recursos exclusivos de superadmin
@@ -141,7 +96,7 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
   }
 
   // Check specific permission
-  if (requiredPermission && !permissions[requiredPermission]) {
+  if (requiredPermission && !(permissions as any)[requiredPermission]) {
     return fallback || (showMessage && (
       <Card className="border-orange-200">
         <CardContent className="flex items-center gap-3 p-6">

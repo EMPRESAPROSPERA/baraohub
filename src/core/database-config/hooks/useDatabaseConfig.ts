@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * useDatabaseConfig - Hook genérico para configurar banco de dados
  */

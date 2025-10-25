@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/core/ui/library/button';
 import { Settings, Users, FileText, BarChart3 } from 'lucide-react';
 import { Sidebar, SidebarContainer, SimpleSidebar, useSidebar } from '../index';
 

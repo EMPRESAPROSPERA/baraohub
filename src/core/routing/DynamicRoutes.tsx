@@ -7,7 +7,8 @@ import React, { Suspense } from 'react';
 import { Route } from 'react-router-dom';
 import { useModules } from '@/core/module-loader/hooks/useModules';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { LoadingSpinner } from '@/core/ui/components/LoadingSpinner';
+import { ModularLayout } from '@/core/ui/Layout/ModularLayout';
 import type { RouteConfig, ModuleConfig } from '@/core/module-loader/types';
 
 /**
@@ -60,7 +61,24 @@ function renderRoute(route: RouteConfig, module: ModuleConfig): React.ReactNode 
   // Determina se precisa de autenticação (default é true)
   const requiresAuth = route.requiresAuth !== false;
   
+  // Determina se precisa de layout (default é true)
+  const useLayout = route.useLayout !== false;
+  
   console.log(`[DynamicRoutes] 📍 Registrando rota: ${route.path} (módulo: ${module.name})`);
+  
+  // Componente com suspense
+  const componentWithSuspense = (
+    <Suspense fallback={<LoadingSpinner />}>
+      <Component />
+    </Suspense>
+  );
+  
+  // Componente com layout (se necessário)
+  const componentWithLayout = useLayout ? (
+    <ModularLayout>
+      {componentWithSuspense}
+    </ModularLayout>
+  ) : componentWithSuspense;
   
   return (
     <Route
@@ -69,14 +87,10 @@ function renderRoute(route: RouteConfig, module: ModuleConfig): React.ReactNode 
       element={
         requiresAuth ? (
           <ProtectedRoute moduleId={module.id}>
-            <Suspense fallback={<LoadingSpinner />}>
-              <Component />
-            </Suspense>
+            {componentWithLayout}
           </ProtectedRoute>
         ) : (
-          <Suspense fallback={<LoadingSpinner />}>
-            <Component />
-          </Suspense>
+          componentWithLayout
         )
       }
     />

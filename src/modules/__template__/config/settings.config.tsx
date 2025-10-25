@@ -4,19 +4,20 @@
  * Define as páginas de configuração que aparecem em /dynamic-settings
  */
 
-import { lazy } from 'react';
 import { SettingsPageConfig } from '@/core/module-loader';
 import { Settings, Database, Users } from 'lucide-react';
 
 /**
- * Lazy loading dos componentes de settings
- * IMPORTANTE: Use lazy() para otimizar bundle
+ * Import direto dos componentes de settings
+ * 
+ * IMPORTANTE: NÃO use lazy() em settings.config.tsx
+ * - Componentes pequenos têm impacto mínimo no bundle
+ * - Lazy causa erro no console em React 18 dev mode
+ * - Use lazy apenas em module.config.ts (rotas)
+ * 
+ * Veja: docs/LAZY_LOADING_GUIDELINES.md
  */
-const TemplateSettings = lazy(() =>
-  import('../settings/components/TemplateSettings').then(m => ({
-    default: m.TemplateSettings
-  }))
-);
+import { TemplateSettings } from '../settings/components/TemplateSettings';
 
 export const templateSettingsConfig: SettingsPageConfig[] = [
   /**

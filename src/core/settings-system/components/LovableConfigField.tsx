@@ -6,9 +6,9 @@
  */
 
 import React, { useState } from 'react';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Label } from '@/core/ui/library/label';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
 import { Eye, EyeOff, Copy, Check, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -16,7 +16,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@/components/ui/tooltip';
+} from '@/core/ui/library/tooltip';
 
 interface LovableConfigFieldProps {
   /** Nome do campo */

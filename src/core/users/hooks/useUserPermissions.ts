@@ -10,7 +10,7 @@ import { AccessLevelService } from '../services/accessLevelService';
 import { ModuleAccessService } from '../services/moduleAccessService';
 import { toast } from 'sonner';
 
-export interface UserPermissions {
+export interface UserPermissionsData {
   user_id: string;
   access_level: number;
   accessLevelName: string;
@@ -78,7 +78,7 @@ export function useUserPermissions() {
 
   return useQuery({
     queryKey: ['user-permissions', user?.id],
-    queryFn: async (): Promise<UserPermissions | null> => {
+    queryFn: async (): Promise<UserPermissionsData | null> => {
       if (!user) return null;
 
       // Buscar perfil do usuário com access_level

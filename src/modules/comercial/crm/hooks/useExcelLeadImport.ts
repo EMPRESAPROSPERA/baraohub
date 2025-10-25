@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import * as XLSX from 'xlsx';
-import { useToast } from '@/hooks/use-toast';
-import { useStageMapping } from '@/modules/comercial/crm/hooks/useStageMapping';
-import { mapStageToFunnel, validateStageMapping, processStageBatch } from '@/utils/stageNormalizer';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { useStageMapping } from './useStageMapping';
+import { mapStageToFunnel, validateStageMapping, processStageBatch } from '../utils/stageNormalizer';
 
 export interface ExcelLeadData {
   NOME_CLIENTE: string;

@@ -1,6 +1,6 @@
-import { LiveMsg } from "@/lib/types";
+import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
 import { ConversationListItem } from "../types";
-import { formatPhone } from "@/utils/formatters";
+import { formatPhone } from "../../../utils/formatters";
 
 /**
  * Formatar timestamp para exibição no chat

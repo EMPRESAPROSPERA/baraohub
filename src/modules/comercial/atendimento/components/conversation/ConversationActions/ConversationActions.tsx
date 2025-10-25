@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button } from "@/components/ui/button";
+import { Button } from "@/core/ui/library/button";
 import { MoreVertical, X, Eye, Trash2, ArrowRight } from 'lucide-react';
 import {
   DropdownMenu,
@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+} from "@/core/ui/library/dropdown-menu";
 import { useCloseConversation, useMoveConversationToCRM } from '@/modules/comercial/atendimento/hooks/useConversations';
 import type { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
 import {
@@ -19,7 +19,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@/core/ui/library/alert-dialog";
 import styles from './ConversationActions.module.css';
 
 interface ConversationActionsProps {

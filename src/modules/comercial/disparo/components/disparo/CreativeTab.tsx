@@ -1,13 +1,13 @@
 
 import React, { useState, useCallback } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Button } from '@/core/ui/library/button';
+import { Textarea } from '@/core/ui/library/textarea';
+import { Input } from '@/core/ui/library/input';
+import { Label } from '@/core/ui/library/label';
 import { ArrowLeft, ArrowRight, Upload, X, Image, Video, Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { useFileUpload } from '@/shared/hooks/useFileUpload';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { useFileUpload } from '../../hooks/useFileUpload';
 
 interface CreativeTabProps {
   campaignData: any;

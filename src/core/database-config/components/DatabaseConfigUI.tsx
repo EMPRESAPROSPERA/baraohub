@@ -7,14 +7,14 @@
 import React, { useState } from 'react';
 import { DatabaseConfig, DatabaseCredentials, ConnectionTestResult } from '../types';
 import { useDatabaseConfig } from '../hooks/useDatabaseConfig';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Separator } from '@/components/ui/separator';
-import { Switch } from '@/components/ui/switch';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Input } from '@/core/ui/library/input';
+import { Button } from '@/core/ui/library/button';
+import { Label } from '@/core/ui/library/label';
+import { Badge } from '@/core/ui/library/badge';
+import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Separator } from '@/core/ui/library/separator';
+import { Switch } from '@/core/ui/library/switch';
 import { 
   Database, 
   CheckCircle, 

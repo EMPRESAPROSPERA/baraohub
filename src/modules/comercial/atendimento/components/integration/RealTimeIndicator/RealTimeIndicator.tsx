@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/core/ui/library/badge";
 import { Wifi, WifiOff } from 'lucide-react';
 import styles from './RealTimeIndicator.module.css';
 

@@ -1,9 +1,9 @@
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Button } from '@/core/ui/library/button';
+import { Label } from '@/core/ui/library/label';
+import { RadioGroup, RadioGroupItem } from '@/core/ui/library/radio-group';
 import { Send, Loader2, MessageSquare, Mail, ArrowLeft } from 'lucide-react';
 import { CampaignData, ProcessedLead } from '@/types';
 

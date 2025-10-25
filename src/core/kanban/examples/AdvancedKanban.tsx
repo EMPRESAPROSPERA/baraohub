@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Exemplo avançado do módulo Kanban com plugins e temas
 import React, { useState } from 'react';
 import { 

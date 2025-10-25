@@ -1,22 +1,22 @@
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Badge } from "@/core/ui/library/badge";
 import { Plus, Trash2, UserPlus, User, Building, CreditCard, X } from 'lucide-react';
-import { cn } from "@/lib/utils";
-import { validateCPF, validateCNPJ, validateEmail } from '@/utils/validationUtils';
-import { MaskedInput } from "@/components/ui/masked-input";
-import { CEPInput } from "@/components/ui/cep-input";
-import { DatePicker } from "@/components/ui/date-picker";
-import { removeFormatting, parseDate, formatDateDisplay, stringToDate, dateToString } from "@/utils/formatUtils";
+import { cn } from "@/core/ui/utils";
+import { validateCPF, validateCNPJ, validateEmail } from '../../utils/validationUtils';
+import { MaskedInput } from "@/core/ui/library/masked-input";
+import { CEPInput } from "@/core/ui/library/cep-input";
+import { DatePicker } from "@/core/ui/library/date-picker";
+import { removeFormatting, parseDate, formatDateDisplay, stringToDate, dateToString } from "../../utils/formatUtils";
 import { toast } from 'sonner';
-import { useCreatePropostaCliente } from '@/modules/comercial/crm/hooks/usePropostaCliente';
-import { PropostaClienteData } from '@/types/PropostaClienteData';
+import { useCreatePropostaCliente } from '../../hooks/usePropostaCliente';
+import { PropostaClienteData } from '../../types/PropostaClienteData';
 
 interface CreateComercialClientModalProps {
   onClientCreated?: (client: any) => void;

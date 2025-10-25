@@ -10,7 +10,7 @@
 import React, { Suspense, useEffect } from 'react';
 import { useModuleSettings } from '@/core/module-loader';
 import { initializeApp } from '@/core/bootstrap';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Loader2, Settings as SettingsIcon, Package } from 'lucide-react';
 import { SettingsCategory } from './SettingsCategory';
 import { ModuleSummary } from './ModuleSummary';

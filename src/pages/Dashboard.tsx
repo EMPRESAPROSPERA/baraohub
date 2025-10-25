@@ -50,13 +50,35 @@ const Dashboard = () => {
   // Memoizar company ID do scope global
   const companyId = companyScope.companyId;
   
+  console.log('[Dashboard] 🎯 RENDER - companyScope COMPLETO:', {
+    'companyScope.companyId': companyScope.companyId,
+    'companyId (local)': companyId,
+    isAdmin,
+    'localStorage': localStorage.getItem("currentCompanyId"),
+  });
+  
   // Determinar empresa selecionada para admins (para UI)
   const selectedCompanyType = useMemo(() => {
-    if (!isAdmin || !companyId) return null;
+    console.log('[Dashboard] 🔄 useMemo EXECUTOU - companyId:', companyId);
+    
+    if (!isAdmin || !companyId) {
+      console.log('[Dashboard] ❌ useMemo - Sem admin ou companyId');
+      return null;
+    }
+    
     // Barão dos Móveis
-    if (companyId === "f7e8d9c0-1234-5678-9abc-def012345678") return "loja";
+    if (companyId === "f7e8d9c0-1234-5678-9abc-def012345678") {
+      console.log('[Dashboard] ✅ useMemo - BARÃO DOS MÓVEIS detectado');
+      return "loja";
+    }
+    
     // Barão das Madeiras
-    if (companyId === "ca5a72d0-55af-4367-bb99-255b2c43c580") return "madereira";
+    if (companyId === "ca5a72d0-55af-4367-bb99-255b2c43c580") {
+      console.log('[Dashboard] ✅ useMemo - BARÃO DAS MADEIRAS detectado');
+      return "madereira";
+    }
+    
+    console.log('[Dashboard] ⚠️ useMemo - Nenhuma empresa reconhecida, companyId:', companyId);
     return null;
   }, [isAdmin, companyId]);
   
@@ -289,7 +311,7 @@ const Dashboard = () => {
       <header className="border-b border-border bg-card/50 backdrop-blur-optimized sticky top-0 z-40">
         <div className="flex h-16 items-center justify-between px-6">
           <div className="flex items-center space-x-4">
-            <img src={grupoBaraoLogo} alt="Grupo Barão" className="w-8 h-8 logo-glow" />
+            <img src={grupoBaraoLogo} alt="Grupo Barão" className="w-8 h-8 logo-glow rounded-lg" />
             <h1 className="text-xl font-bold text-gradient-primary">Barão Hub</h1>
           </div>
 
@@ -300,7 +322,10 @@ const Dashboard = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setCompanyId("f7e8d9c0-1234-5678-9abc-def012345678")}
+                  onClick={() => {
+                    console.log('[Dashboard] 🔥 CLICOU MÓVEIS - Mudando para:', "f7e8d9c0-1234-5678-9abc-def012345678");
+                    setCompanyId("f7e8d9c0-1234-5678-9abc-def012345678");
+                  }}
                   className={`flex items-center space-x-2 ${
                     selectedCompanyType === "loja" 
                       ? "bg-[hsl(217,91%,60%)] text-white hover:bg-[hsl(217,91%,60%)]/90" 
@@ -313,7 +338,10 @@ const Dashboard = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setCompanyId("ca5a72d0-55af-4367-bb99-255b2c43c580")}
+                  onClick={() => {
+                    console.log('[Dashboard] 🔥 CLICOU MADEIRAS - Mudando para:', "ca5a72d0-55af-4367-bb99-255b2c43c580");
+                    setCompanyId("ca5a72d0-55af-4367-bb99-255b2c43c580");
+                  }}
                   className={`flex items-center space-x-2 ${
                     selectedCompanyType === "madereira" 
                       ? "bg-[hsl(142,76%,36%)] text-white hover:bg-[hsl(142,76%,36%)]/90" 
@@ -326,18 +354,28 @@ const Dashboard = () => {
               </div>
             )}
 
-            <Button variant="ghost" size="sm" onClick={() => {
-              // Funcionalidade de busca será implementada
-            }}>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105"
+              onClick={() => {
+                // Funcionalidade de busca será implementada
+              }}
+            >
               <Search className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="relative" onClick={() => {
-              // Funcionalidade de notificações será implementada
-            }}>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="relative hover:bg-primary/10 hover:text-primary transition-all hover:scale-105" 
+              onClick={() => {
+                // Funcionalidade de notificações será implementada
+              }}
+            >
               <Bell className="w-4 h-4" />
-              <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500" />
+              <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500 animate-pulse" />
             </Button>
-            <Button variant="ghost" size="sm" asChild>
+            <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105" asChild>
               <Link to="/configuracoes">
                 <Settings className="w-4 h-4" />
               </Link>

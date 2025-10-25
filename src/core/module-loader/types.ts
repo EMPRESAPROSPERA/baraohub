@@ -19,6 +19,12 @@ export interface MenuItemConfig {
   children?: MenuItemConfig[];
   show?: boolean | ((permissions: any) => boolean);
   order?: number;
+  
+  /**
+   * Grupo ao qual este item pertence (para separação visual em submenus)
+   * Exemplo: 'core', 'modulo', 'comercial', etc.
+   */
+  group?: string;
 }
 
 /**
@@ -69,6 +75,13 @@ export interface SettingsPageConfig {
   order?: number;
   children?: SettingsPageConfig[];
   source?: SettingSourceInfo; // NOVO: Metadados de origem (core vs módulo)
+  
+  /**
+   * Grupo ao qual este settings pertence (para separação visual nas abas)
+   * 'core' = Configurações do sistema base
+   * 'modulo' = Configurações de módulos específicos
+   */
+  group?: 'core' | 'modulo' | string;
 }
 
 /**
@@ -79,7 +92,38 @@ export interface RouteConfig {
   component: ComponentType<any> | LazyExoticComponent<ComponentType<any>>; // Componente React (pode ser lazy)
   isIndex?: boolean; // Se é rota index (/)
   requiresAuth?: boolean; // Default true
+  useLayout?: boolean; // Se deve usar ModularLayout (default true)
   children?: RouteConfig[];
+}
+
+/**
+ * Configuração de uma migration de banco de dados
+ */
+export interface MigrationConfig {
+  id: string;
+  name: string;
+  description: string;
+  sqlContent: string; // Conteúdo SQL da migration
+  category: 'schema' | 'security' | 'storage' | 'seeds';
+  dependencies?: string[]; // IDs de migrations que devem rodar antes
+}
+
+/**
+ * Configuração de banco de dados de um módulo
+ */
+export interface DatabaseConfig {
+  migrations: MigrationConfig[];
+  hasMigrations: boolean;
+  requiresCore: boolean; // Se requer Core Database instalado primeiro
+  description?: string;
+  tables?: string[]; // Lista de tabelas que este módulo cria (para verificação)
+  
+  // Suporte a submódulos (para super módulos como Comercial)
+  submodules?: Array<{
+    id: string;
+    name: string;
+    config: DatabaseConfig;
+  }>;
 }
 
 /**
@@ -108,6 +152,9 @@ export interface ModuleConfig {
   
   // Se o módulo está ativo
   enabled?: boolean;
+  
+  // Configuração de banco de dados (se o módulo usa database)
+  database?: DatabaseConfig;
 }
 
 /**

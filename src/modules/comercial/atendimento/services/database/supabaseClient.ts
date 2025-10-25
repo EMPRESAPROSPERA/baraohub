@@ -32,7 +32,7 @@ export const supabase = baseSupabase;
 /**
  * Tipo helper para conversas
  */
-export type { Database } from '@/types/database';
+export type { Database } from "@/integrations/supabase/types/database";
 
 /**
  * Exemplos de uso:

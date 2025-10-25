@@ -27,6 +27,14 @@ export type {
 export { createKanbanConfig } from './utils/config';
 export { defaultKanbanTheme } from './themes/default';
 
+// Presets
+export { 
+  KANBAN_COMPACT_CONFIG, 
+  KANBAN_DEFAULT_CONFIG,
+  COMPACT_KANBAN_CLASSES,
+  getKanbanPreset 
+} from './config/compact-preset';
+
 // Plugins
 export { SelectionPlugin } from './plugins/SelectionPlugin';
 export { ColumnEditPlugin } from './plugins/ColumnEditPlugin';

@@ -1,0 +1,213 @@
+import { ReactNode, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { DynamicSidebar } from "@/core/ui/DynamicSidebar/DynamicSidebar";
+import { SidebarProvider, SidebarTrigger } from "@/core/ui/library/sidebar";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
+import { Store, Factory, Search, Bell, Settings, LogOut } from "lucide-react";
+import { useAuth } from '@/core/auth/hooks/useAuth';
+import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
+import grupoBaraoLogo from '@/assets/grupo-barao-logo.png';
+
+interface LayoutProps {
+  children: ReactNode;
+}
+
+const Layout = ({ children }: LayoutProps) => {
+  const { signOut, user } = useAuth();
+  const { isAdmin, companies, setCompanyId, data: companyScope } = useCompanyScope();
+
+  // Debug
+  console.log('[Layout] useCompanyScope data:', {
+    isAdmin,
+    companies,
+    companyScope,
+    companiesLength: companies?.length
+  });
+
+  const handleLogout = async () => {
+    await signOut();
+  };
+
+  // Determinar empresa selecionada - usando useMemo para garantir reatividade
+  const companyId = companyScope?.companyId;
+  
+  const selectedCompanyType = useMemo(() => {
+    if (!companyId || companies.length === 0) return null;
+    
+    const currentCompany = companies.find((c: any) => c.id === companyId);
+    const code = currentCompany?.code;
+    
+    console.log('[Layout] useMemo - selectedCompanyType calculado:', {
+      companyId,
+      currentCompany,
+      code,
+      result: code === 'MOVEIS' ? 'moveis' : code === 'MADEIRAS' ? 'madeiras' : null
+    });
+    
+    if (code === 'MOVEIS') return 'moveis';
+    if (code === 'MADEIRAS') return 'madeiras';
+    return null;
+  }, [companyId, companies]);
+  
+  console.log('[Layout] Render - Estado atual:', {
+    companyId,
+    selectedCompanyType,
+    companiesCount: companies.length
+  });
+
+  return (
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full mp-premium-bg">
+        <DynamicSidebar autoInit={false} groupLabel="Menu Principal" />
+        <div className="flex-1 flex flex-col">
+          <header className="h-16 flex items-center border-b border-border/40 bg-gradient-to-r from-primary/5 via-background to-primary/5 backdrop-blur-sm mx-4 mt-2 mb-2 px-6 rounded-2xl shadow-lg sticky top-0 z-40">
+            <div className="flex h-full w-full items-center justify-between">
+              {/* Left Side - Logo e Título */}
+              <div className="flex items-center space-x-4">
+                <SidebarTrigger 
+                  className="p-2 hover:bg-accent rounded-lg transition-colors"
+                  aria-label="Alternar menu lateral"
+                />
+                <img 
+                  src={grupoBaraoLogo} 
+                  alt="Grupo Barão" 
+                  className="w-8 h-8 logo-glow" 
+                />
+                <h1 className="text-xl font-bold text-gradient-primary">Barão Hub</h1>
+              </div>
+
+              {/* Right Side - Funcionalidades */}
+              <div className="flex items-center space-x-3">
+                {/* Company Selector - apenas para admin/superadmin */}
+                {isAdmin && companies.length > 0 && (
+                  <div className="flex bg-muted/50 rounded-lg p-1 shadow-sm border border-border/30">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        console.log('[CLICK] Barão dos Móveis clicado');
+                        console.log('[CLICK] Companies disponíveis:', companies);
+                        console.log('[CLICK] setCompanyId function:', typeof setCompanyId);
+                        
+                        const baraoDosMoveis = companies.find((c: any) => c.code === 'MOVEIS');
+                        console.log('[CLICK] Empresa encontrada:', baraoDosMoveis);
+                        
+                        if (baraoDosMoveis) {
+                          console.log('[CLICK] Chamando setCompanyId com:', baraoDosMoveis.id);
+                          setCompanyId(baraoDosMoveis.id);
+                          console.log('[CLICK] setCompanyId chamado com sucesso!');
+                        } else {
+                          console.error('[CLICK] ❌ Empresa Barão dos Móveis (loja) não encontrada!');
+                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: any) => c.code));
+                        }
+                      }}
+                      className={`flex items-center space-x-2 transition-all ${
+                        selectedCompanyType === "moveis" 
+                          ? "bg-[hsl(217,91%,60%)] text-white hover:bg-[hsl(217,91%,60%)]/90 shadow-md" 
+                          : "hover:bg-accent"
+                      }`}
+                    >
+                      <Store className="w-4 h-4" />
+                      <span className="hidden lg:inline">Barão dos Móveis</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        console.log('[CLICK] Barão das Madeiras clicado');
+                        console.log('[CLICK] Companies disponíveis:', companies);
+                        
+                        const baraoDasMadeiras = companies.find((c: any) => c.code === 'MADEIRAS');
+                        console.log('[CLICK] Empresa encontrada:', baraoDasMadeiras);
+                        
+                        if (baraoDasMadeiras) {
+                          console.log('[CLICK] Chamando setCompanyId com:', baraoDasMadeiras.id);
+                          setCompanyId(baraoDasMadeiras.id);
+                          console.log('[CLICK] setCompanyId chamado com sucesso!');
+                        } else {
+                          console.error('[CLICK] ❌ Empresa Barão das Madeiras (madereira) não encontrada!');
+                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: any) => c.code));
+                        }
+                      }}
+                      className={`flex items-center space-x-2 transition-all ${
+                        selectedCompanyType === "madeiras" 
+                          ? "bg-[hsl(142,76%,36%)] text-white hover:bg-[hsl(142,76%,36%)]/90 shadow-md" 
+                          : "hover:bg-accent"
+                      }`}
+                    >
+                      <Factory className="w-4 h-4" />
+                      <span className="hidden lg:inline">Barão das Madeiras</span>
+                    </Button>
+                  </div>
+                )}
+
+                {/* Theme Toggle */}
+                <ThemeToggle />
+
+                {/* Search Button */}
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="hover:bg-accent"
+                  onClick={() => {
+                    console.log('Busca clicada');
+                  }}
+                >
+                  <Search className="w-4 h-4" />
+                </Button>
+
+                {/* Notifications Button */}
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="relative hover:bg-accent" 
+                  onClick={() => {
+                    console.log('Notificações clicada');
+                  }}
+                >
+                  <Bell className="w-4 h-4" />
+                  <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500" />
+                </Button>
+
+                {/* Settings Button */}
+                <Link to="/configuracoes">
+                  <Button variant="ghost" size="sm" className="hover:bg-accent">
+                    <Settings className="w-4 h-4" />
+                  </Button>
+                </Link>
+
+                {/* User Info & Logout */}
+                <div className="hidden md:flex items-center space-x-3 border-l border-border/30 pl-4 ml-2">
+                  <span className="text-sm text-muted-foreground">
+                    {user?.email}
+                  </span>
+                  <Button
+                    onClick={handleLogout}
+                    variant="ghost"
+                    size="sm"
+                    className="hover:bg-accent"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </header>
+          <main 
+            className="flex-1 overflow-hidden"
+            role="main"
+            aria-label="Conteúdo principal"
+          >
+            <div className="animate-fade-in">
+              {children}
+            </div>
+          </main>
+        </div>
+      </div>
+    </SidebarProvider>
+  );
+};
+
+export default Layout;

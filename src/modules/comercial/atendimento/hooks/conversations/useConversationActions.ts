@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useCallback } from 'react';
-import { useEvolutionAPI } from '@/services/api/evolution';
+import { useEvolutionAPI } from '@/integrations/evolution';
 
 export const useAssignConversation = () => {
   const queryClient = useQueryClient();

@@ -1,6 +1,6 @@
 import React from 'react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
 import type { FilterType } from '../../hooks/useSidebarState';
 
 export interface FilterButtonsProps {

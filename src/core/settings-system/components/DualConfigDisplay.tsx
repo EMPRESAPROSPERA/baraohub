@@ -5,9 +5,9 @@
  */
 
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
+import { Separator } from '@/core/ui/library/separator';
 import { SettingField } from '../types';
 import { GenericSettingsForm } from './GenericSettingsForm';
 import { LovableConfigField } from './LovableConfigField';

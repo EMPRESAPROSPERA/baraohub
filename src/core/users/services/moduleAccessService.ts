@@ -123,6 +123,40 @@ export class ModuleAccessService {
   }
 
   /**
+   * Versão síncrona simplificada que aceita apenas access_level
+   * Usa para routing onde só temos UserPermissionsData
+   */
+  static canAccessByLevel(
+    moduleId: string,
+    accessLevel: number | undefined | null
+  ): boolean {
+    // Sem nível = sem acesso
+    if (accessLevel === undefined || accessLevel === null) {
+      return false;
+    }
+
+    // SuperAdmin (nível 0) sempre tem acesso
+    if (accessLevel === 0) {
+      return true;
+    }
+
+    // Se não há regras em cache, assume acesso livre (padrão seguro)
+    if (!rulesCache) {
+      return true;
+    }
+
+    const rule = rulesCache.find(r => r.module_id === moduleId);
+
+    // Sem regra ou regra inativa = acesso livre
+    if (!rule || !rule.is_active) {
+      return true;
+    }
+
+    // Verifica se nível está na lista de permitidos
+    return rule.allowed_levels.includes(accessLevel);
+  }
+
+  /**
    * Versão síncrona (usa apenas cache, para menus)
    * @param moduleId - ID do módulo
    * @param permissions - Permissões do usuário

@@ -1,12 +1,12 @@
 
 import React, { useState } from 'react';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card } from '@/core/ui/library/card';
+import { Button } from '@/core/ui/library/button';
 import { Phone, DollarSign, User } from 'lucide-react';
-import { Negocio } from '@/modules/comercial/crm/hooks/useNegocios';
-import { useCreateConversationFromNegocio } from '@/modules/comercial/crm/hooks/useCRMIntegration';
-import { formatCurrency, formatDate } from '@/utils/formatters';
-import { getStageColor, getStatusColor, getStageLabel } from '@/utils/stageUtils';
+import { Negocio } from '../hooks/useNegocios';
+import { useCreateConversationFromNegocio } from '../hooks/useCRMIntegration';
+import { formatCurrency, formatDate } from '../utils/formatters';
+import { getStageColor, getStatusColor, getStageLabel } from '../utils/stageUtils';
 
 interface CRMDealCardKommoProps {
   negocio: Negocio;

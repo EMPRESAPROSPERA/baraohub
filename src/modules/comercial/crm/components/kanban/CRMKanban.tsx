@@ -1,14 +1,14 @@
 
 import React, { useState, useEffect } from 'react';
 import { RefactoredKanban } from './RefactoredKanban';
-import { useAvailableFunnels } from '@/modules/comercial/crm/hooks/useAvailableFunnels';
+import { useAvailableFunnels } from '../../hooks/useAvailableFunnels';
 import { useUserRole } from '@/core/users/hooks/useUserRole';
-import { Negocio } from '@/modules/comercial/crm/hooks/useNegocios';
-import { useToast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
+import { Negocio } from '../../hooks/useNegocios';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { Button } from '@/core/ui/library/button';
 import { Plus } from 'lucide-react';
 import { CreateFunnelForm } from '../settings/CreateFunnelForm';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 
 export const CRMKanban = () => {
   const [selectedFunnelId, setSelectedFunnelId] = useState('');
@@ -126,12 +126,14 @@ export const CRMKanban = () => {
   }
 
   return (
-    <RefactoredKanban
-      selectedFunnelId={selectedFunnelId}
-      onNegocioClick={handleNegocioClick}
-      onCreateNegocio={handleCreateNegocio}
-      onFunnelChange={handleFunnelChange}
-    />
+    <div className="h-full">
+      <RefactoredKanban
+        selectedFunnelId={selectedFunnelId}
+        onNegocioClick={handleNegocioClick}
+        onCreateNegocio={handleCreateNegocio}
+        onFunnelChange={handleFunnelChange}
+      />
+    </div>
   );
 };
 

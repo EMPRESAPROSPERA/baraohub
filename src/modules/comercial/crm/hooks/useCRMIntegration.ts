@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
-import { ATENDIMENTO_LIVE_PATH } from '@/routes/paths';
-import type { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
+import { ATENDIMENTO_LIVE_PATH } from '@/modules/comercial/atendimento/constants/routes';
+import type { ChatConversation } from '../types/conversations';
 
 export const useCreateConversationFromNegocio = () => {
   const queryClient = useQueryClient();

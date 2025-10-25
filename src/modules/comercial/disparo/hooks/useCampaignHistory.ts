@@ -1,8 +1,8 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { logWithTimestamp } from '@/utils/objectUtils';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { logWithTimestamp } from '../utils/objectUtils';
 
 export interface CampaignDispatchHistory {
   id: string;

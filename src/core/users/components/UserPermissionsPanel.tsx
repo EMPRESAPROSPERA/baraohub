@@ -1,16 +1,16 @@
 import React, { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Switch } from '@/core/ui/library/switch';
+import { Badge } from '@/core/ui/library/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
 import { useAllUsers, usePendingUsers, useUpdateUserPermissions, useUserPermissions } from '../hooks/useUserPermissions';
 import { useUpdateUserProfile } from '../hooks/useUserProfileManagement';
 import { PendingUsersPanel } from './PendingUsersPanel';
 import { UserEditModal } from './UserEditModal';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton } from '@/core/ui/library/skeleton';
 import { Users, Shield, Eye, FileText, DollarSign, Megaphone, Import, UserCheck, Activity, UserPlus, UserX, Edit, Loader2, Search, Filter, SortAsc, SortDesc, Grid3x3, List, ChevronDown, ChevronUp, X } from 'lucide-react';
 import type { UserRole } from '../hooks/useUserRole';
 

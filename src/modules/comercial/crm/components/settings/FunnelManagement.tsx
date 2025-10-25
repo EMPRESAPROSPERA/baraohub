@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Plus, Edit, Trash2, GripVertical, Save, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
+import { Label } from '@/core/ui/library/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { useFunnels, useDeleteFunnel, Funnel } from '../../hooks/useFunnels';
 import { useFunnelStages, useCreateFunnelStage, useUpdateFunnelStage, useDeleteFunnelStage } from '../../hooks/useFunnelStages';
 import { EditFunnelModal } from './EditFunnelModal';

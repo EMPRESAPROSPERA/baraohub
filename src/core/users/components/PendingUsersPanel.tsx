@@ -1,11 +1,11 @@
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
 import { usePendingUsers } from '../hooks/useUserPermissions';
 import { UserApprovalModal } from './UserApprovalModal';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton } from '@/core/ui/library/skeleton';
 import { Users, Clock, CheckCircle, XCircle } from 'lucide-react';
 
 export const PendingUsersPanel = () => {

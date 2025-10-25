@@ -1,8 +1,8 @@
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
+import { Skeleton } from '@/core/ui/library/skeleton';
 import { useUserHistory, formatHistoryEntry } from '../hooks/useUserHistory';
 import { Clock, User, FileEdit } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';

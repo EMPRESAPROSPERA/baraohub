@@ -1,9 +1,9 @@
 
 import React, { useEffect, useState } from 'react';
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Card, CardContent } from "@/core/ui/library/card";
 import { Wifi, WifiOff, Activity, Database, Webhook } from 'lucide-react';
-import { useWhatsAppRealtime } from '@/services/api/evolution';
+import { useWhatsAppRealtime } from '@/integrations/evolution';
 import { supabase } from '@/integrations/supabase/client';
 import styles from './RealTimeConnectionStatus.module.css';
 

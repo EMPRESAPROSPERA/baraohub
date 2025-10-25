@@ -1,7 +1,7 @@
-import React from 'react';
-import { StandardPage, ContentWithMenu, ContentMenuItem } from '@/core/page-system';
+import React, { useState } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { DebugLogControl } from '@/core/debug-control';
-import { Bug, Settings, Database, Activity, Shield, Zap } from 'lucide-react';
+import { Bug, Settings, Database, Activity, Zap } from 'lucide-react';
 
 // Componente para a aba de Logs de Debug
 const DebugLogsContent: React.FC = () => (
@@ -243,62 +243,86 @@ const AutomationContent: React.FC = () => (
   </div>
 );
 
-// Definição dos itens do menu (abas)
-const tabItems: ContentMenuItem[] = [
-  {
-    id: 'debug-logs',
-    label: 'Logs de Debug',
-    icon: <Bug className="h-4 w-4" />,
-    component: DebugLogsContent,
-    description: 'Visualize e gerencie logs de debug do sistema',
-  },
-  {
-    id: 'system-settings',
-    label: 'Configurações',
-    icon: <Settings className="h-4 w-4" />,
-    component: SystemSettingsContent,
-    description: 'Configure parâmetros do sistema',
-  },
-  {
-    id: 'monitoring',
-    label: 'Monitoramento',
-    icon: <Activity className="h-4 w-4" />,
-    component: MonitoringContent,
-    description: 'Monitore performance e status em tempo real',
-  },
-  {
-    id: 'database',
-    label: 'Banco de Dados',
-    icon: <Database className="h-4 w-4" />,
-    component: DatabaseContent,
-    description: 'Estatísticas e operações do banco',
-  },
-  {
-    id: 'automation',
-    label: 'Automações',
-    icon: <Zap className="h-4 w-4" />,
-    component: AutomationContent,
-    description: 'Workflows e automações do sistema',
-  },
-];
-
 export const DebugAndSettingsPage: React.FC = () => {
+  const [activeTab, setActiveTab] = useState('debug-logs');
+
   return (
-    <StandardPage
-      header={{
-        title: "Debug e Configurações",
-        description: "Gerencie logs de debug, configurações do sistema e monitore performance."
-      }}
-      content={{ padding: false }}
-    >
-      <ContentWithMenu
-        items={tabItems}
-        defaultSelected="debug-logs"
-        menuVariant="tabs"
-        layout="vertical"
-        className="p-6"
-      />
-    </StandardPage>
+    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+      {/* Header */}
+      <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+        <div>
+          <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            Debug e Configurações
+          </h1>
+          <p className="text-sm text-slate-600">
+            Gerencie logs de debug, configurações do sistema e monitore performance
+          </p>
+        </div>
+      </div>
+      
+      {/* Content */}
+      <div className="flex-1 min-h-0 bg-white/50 p-4">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
+          <TabsList className="grid w-full grid-cols-5 bg-gradient-to-r from-slate-100 to-slate-200 border border-slate-300/60 shadow-sm flex-shrink-0 mb-3 h-9 rounded-xl">
+            <TabsTrigger 
+              value="debug-logs" 
+              className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+            >
+              <Bug className="h-3 w-3" />
+              Logs
+            </TabsTrigger>
+            <TabsTrigger 
+              value="system-settings" 
+              className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+            >
+              <Settings className="h-3 w-3" />
+              Config
+            </TabsTrigger>
+            <TabsTrigger 
+              value="monitoring" 
+              className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+            >
+              <Activity className="h-3 w-3" />
+              Monitor
+            </TabsTrigger>
+            <TabsTrigger 
+              value="database" 
+              className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+            >
+              <Database className="h-3 w-3" />
+              Database
+            </TabsTrigger>
+            <TabsTrigger 
+              value="automation" 
+              className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+            >
+              <Zap className="h-3 w-3" />
+              Automações
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="debug-logs" className="mt-0 flex-1 min-h-0 overflow-auto">
+            <DebugLogsContent />
+          </TabsContent>
+
+          <TabsContent value="system-settings" className="mt-0 flex-1 min-h-0 overflow-auto">
+            <SystemSettingsContent />
+          </TabsContent>
+
+          <TabsContent value="monitoring" className="mt-0 flex-1 min-h-0 overflow-auto">
+            <MonitoringContent />
+          </TabsContent>
+
+          <TabsContent value="database" className="mt-0 flex-1 min-h-0 overflow-auto">
+            <DatabaseContent />
+          </TabsContent>
+
+          <TabsContent value="automation" className="mt-0 flex-1 min-h-0 overflow-auto">
+            <AutomationContent />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
   );
 };
 

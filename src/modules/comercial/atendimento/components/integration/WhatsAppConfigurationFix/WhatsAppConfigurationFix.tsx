@@ -1,11 +1,11 @@
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { useWhatsAppIntegration } from '@/services/api/evolution';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Badge } from "@/core/ui/library/badge";
+import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { CheckCircle, AlertTriangle, Settings, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import styles from './WhatsAppConfigurationFix.module.css';

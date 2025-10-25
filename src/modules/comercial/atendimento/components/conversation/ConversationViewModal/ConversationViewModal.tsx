@@ -1,12 +1,12 @@
 
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
 import { User, Phone, MessageCircle, Clock, Tag, Bot, Briefcase, Plus } from 'lucide-react';
 import type { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversationsSegmented';
-import { getStatusColorClass } from '@/utils/stageUtils';
+import { getStatusColorClass } from '../utils/stageUtils';
 import { ConversationChat } from '../ConversationChat';
 import { CreateNegocioForm } from '../../business/CreateNegocioForm';
 import styles from './ConversationViewModal.module.css';

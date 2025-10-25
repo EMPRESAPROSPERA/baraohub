@@ -2,7 +2,50 @@
 
 Este módulo fornece componentes padronizados para criar páginas com diferentes layouts e navegações, incluindo um sistema de abas hierárquico com design moderno.
 
-## ✨ Novos Recursos de Design
+## 🎯 Compact Variant - NOVO
+
+O Page System agora suporta **variant="compact"** para páginas otimizadas:
+
+```tsx
+import { StandardPage, CompactPage } from '@/core/page-system';
+
+// Opção 1: Usar StandardPage com variant
+<StandardPage 
+  variant="compact"
+  header={{
+    title: "CRM Settings",
+    subtitle: "Gerencie seus funis"
+  }}
+>
+  <YourContent />
+</StandardPage>
+
+// Opção 2: Usar CompactPage diretamente
+<CompactPage
+  header={{
+    title: "CRM Settings",
+    subtitle: "Gerencie seus funis",
+    actions: <Button>Salvar</Button>
+  }}
+>
+  <YourContent />
+</CompactPage>
+```
+
+### Benefícios do Compact
+
+- ✅ Fontes menores (~30% menor)
+- ✅ Espaçamentos reduzidos (~160px economizados)
+- ✅ Mais conteúdo visível sem scroll
+- ✅ Design moderno com gradientes
+- ✅ Ideal para Kanbans, Dashboards densos, Configurações
+
+### Consulte
+
+- `/src/core/ui/design-tokens/STYLE_GUIDE.md` - Guia completo de tokens
+- Exemplos de uso abaixo
+
+## ✨ Recursos de Design
 
 ### 🎯 Headers Elegantes
 

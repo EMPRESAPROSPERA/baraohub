@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
+import { Textarea } from '@/core/ui/library/textarea';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/core/ui/library/dialog';
+import { Label } from '@/core/ui/library/label';
+import { Badge } from '@/core/ui/library/badge';
+import { Switch } from '@/core/ui/library/switch';
 import { Trash2, Copy, Plus, Eye, EyeOff } from 'lucide-react';
 import { useApiKeys, useCreateApiKey, useToggleApiKey, useDeleteApiKey } from '../hooks/useApiKeys';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from "@/core/ui/hooks/useToast";
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 

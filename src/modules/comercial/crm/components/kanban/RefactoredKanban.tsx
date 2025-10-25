@@ -1,18 +1,18 @@
 
 import React, { useEffect, useState } from 'react';
 import { DropResult } from '@hello-pangea/dnd';
-import { useFunnelStages, useReorderFunnelStages } from '@/modules/comercial/crm/hooks/useFunnelStages';
-import { useCRMKanban } from '@/features/crm/hooks/useCRMKanban';
-import { KanbanContainer } from '@/features/crm/components/KanbanContainer';
-import { CRMModals } from '@/features/crm/components/CRMModals';
+import { useFunnelStages, useReorderFunnelStages } from '../../hooks/useFunnelStages';
+import { useCRMKanban } from '../../hooks/useCRMKanban';
+import { KanbanContainer } from '../KanbanContainer';
+import { CRMModals } from '../CRMModals';
 import { KanbanHeader } from './KanbanHeader';
-import { CreateComercialClientModal } from '@/modules/comercial/crm/components/comercial/CreateComercialClientModal';
-import { UnifiedClientDetailsModal } from '@/shared/components/UnifiedClientDetailsModal';
-import { PropostaClienteData } from '@/types/PropostaClienteData';
+import { CreateComercialClientModal } from '../comercial/CreateComercialClientModal';
+import { UnifiedClientDetailsModal } from '../shared/UnifiedClientDetailsModal';
+import { PropostaClienteData } from '../../types/PropostaClienteData';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@/hooks/use-toast';
-import { useCreateConversationFromNegocio } from '@/modules/comercial/crm/hooks/useCRMIntegration';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { useCreateConversationFromNegocio } from '../../hooks/useCRMIntegration';
 import { Negocio } from '@/types';
 
 interface RefactoredKanbanProps {
@@ -313,10 +313,10 @@ export const RefactoredKanban = ({
   }
 
   return (
-    <>
+    <div className="h-full flex flex-col min-h-0">
       <div className="flex flex-col h-full w-full overflow-hidden">
         {/* Header fixo */}
-        <div className="flex-shrink-0 mb-4">
+        <div className="flex-shrink-0 mb-2">
           <KanbanHeader
             selectedFunnelId={selectedFunnelId}
             funnels={funnels || []}
@@ -334,7 +334,7 @@ export const RefactoredKanban = ({
         </div>
 
         {/* Container do Kanban com scroll */}
-        <div className="flex-1 min-h-0 w-full overflow-hidden">
+        <div className="flex-1 min-h-0 w-full">
           <KanbanContainer
             mappedStages={mappedStages}
             isSelectionMode={isSelectionMode}
@@ -390,6 +390,6 @@ export const RefactoredKanban = ({
         onEdit={handleEditFromModal}
         onDelete={handleDeleteFromModal}
       />
-    </>
+    </div>
   );
 };

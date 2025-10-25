@@ -1,9 +1,9 @@
 
 import { useState, useCallback } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { DispatchService } from '@/services/api/evolution';
+import { DispatchService } from '@/integrations/evolution';
 import { ProcessedLead } from '@/types';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from "@/core/ui/hooks/useToast";
 
 export const useDispatch = () => {
   const [dispatchChannel, setDispatchChannel] = useState<'whatsapp' | 'email' | 'both'>('whatsapp');

@@ -1,0 +1,128 @@
+/* Estilos customizados para scroll do Kanban */
+
+.kanban-scroll-container {
+  /* Scrollbar para Webkit (Chrome, Safari, Edge) */
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f4f6;
+  
+  /* Garantir que o container não expanda além do pai */
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: auto !important;
+  position: relative !important;
+  
+  /* Altura dinâmica e controle de largura */
+  height: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+
+.kanban-scroll-container::-webkit-scrollbar {
+  width: 8px;  /* Largura para scroll vertical */
+  height: 8px; /* Altura para scroll horizontal */
+}
+
+.kanban-scroll-container::-webkit-scrollbar-track {
+  background: #f3f4f6;
+  border-radius: 4px;
+}
+
+.kanban-scroll-container::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.kanban-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+/* Scrollbar para Firefox */
+.kanban-scroll-container {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f4f6;
+}
+
+/* Garantir que as colunas não encolham mas não expandam o container */
+.kanban-column {
+  min-width: 280px; /* Largura menor para evitar overflow */
+  max-width: 280px; /* Largura fixa para evitar expansão */
+  flex-shrink: 0;
+  width: 280px; /* Largura exata */
+}
+
+/* Smooth scrolling */
+.kanban-scroll-container {
+  scroll-behavior: smooth;
+}
+
+/* Garantir que o conteúdo seja acessível sem expandir o pai */
+.kanban-scroll-container {
+  overflow: auto;
+  contain: layout; /* CSS containment para evitar expansão */
+}
+
+/* Prevenir que elementos filhos expandam o container pai */
+.kanban-scroll-container * {
+  max-width: none; /* Permitir que elementos internos sejam maiores que o container */
+  box-sizing: border-box;
+}
+
+/* Garantir que o flex container não expanda */
+.kanban-scroll-container.flex {
+  flex-wrap: nowrap !important; /* Não quebrar linha */
+  flex-shrink: 1 !important; /* Permitir encolher */
+  min-width: 0 !important; /* Permitir encolher abaixo do conteúdo */
+  width: 100% !important; /* Largura total do container pai */
+  max-width: 100% !important; /* Não ultrapassar o pai */
+}
+
+/* Garantir que o container pai também não expanda */
+.kanban-scroll-container {
+  contain: layout size !important; /* CSS containment para evitar expansão */
+}
+
+/* Scrollbar customizada para as colunas do Kanban - Especificidade máxima */
+.kanban-column-scroll::-webkit-scrollbar {
+  width: 16px !important;
+}
+
+.kanban-column-scroll::-webkit-scrollbar-track {
+  background: transparent !important;
+  margin: 4px 0;
+}
+
+.kanban-column-scroll::-webkit-scrollbar-thumb {
+  background: #d1d5db !important;
+  border-radius: 8px !important;
+  transition: background-color 0.2s ease;
+}
+
+.kanban-column-scroll::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af !important;
+}
+
+/* Remover setas da scrollbar - Especificidade máxima */
+.kanban-column-scroll::-webkit-scrollbar-button:start:decrement,
+.kanban-column-scroll::-webkit-scrollbar-button:end:increment {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.kanban-column-scroll::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.kanban-column-scroll::-webkit-scrollbar-corner {
+  display: none !important;
+}
+
+/* Firefox scrollbar para colunas */
+.kanban-column-scroll {
+  scrollbar-width: auto !important;
+  scrollbar-color: #d1d5db transparent !important;
+}

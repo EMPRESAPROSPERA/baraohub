@@ -1,15 +1,15 @@
 
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Checkbox } from '@/components/ui/checkbox';
-import { useImportedLeads } from '@/shared/hooks/useImportedLeads';
-import { useConvertLeadsToNegocios } from '@/shared/hooks/useImportedLeadsToNegocios';
-import { useFunnelStages } from '@/modules/comercial/crm/hooks/useFunnelStages';
-import { ImportedLead } from '@/shared/hooks/useImportedLeads';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Button } from '@/core/ui/library/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Badge } from '@/core/ui/library/badge';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
+import { Checkbox } from '@/core/ui/library/checkbox';
+import { useImportedLeads } from '../hooks/useImportedLeads';
+import { useConvertLeadsToNegocios } from '../hooks/useImportedLeadsToNegocios';
+import { useFunnelStages } from '../hooks/useFunnelStages';
+import { ImportedLead } from '../hooks/useImportedLeads';
 
 interface LeadConversionModalProps {
   isOpen: boolean;

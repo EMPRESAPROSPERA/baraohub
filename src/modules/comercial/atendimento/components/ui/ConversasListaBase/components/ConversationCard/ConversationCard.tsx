@@ -1,6 +1,6 @@
 import React from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/core/ui/library/badge';
+import { Button } from '@/core/ui/library/button';
 import { Eye, Clock, ArrowRightLeft } from 'lucide-react';
 import type { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
 import type { ConversationListConfig } from '../../ConversationListConfig';

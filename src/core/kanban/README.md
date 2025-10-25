@@ -2,6 +2,41 @@
 
 Um módulo completo e reutilizável para implementar boards Kanban em React, com suporte a drag & drop, seleção múltipla, edição de colunas e sistema de plugins.
 
+## 🎯 Compact Preset - NOVO
+
+O Kanban agora oferece um **preset compacto otimizado** para máximo aproveitamento de espaço:
+
+```tsx
+import { KanbanBoard, KANBAN_COMPACT_CONFIG, COMPACT_KANBAN_CLASSES } from '@/core/kanban';
+
+// Usar preset completo
+<KanbanBoard
+  columns={columns}
+  items={items}
+  config={KANBAN_COMPACT_CONFIG}
+/>
+
+// Ou usar classes individuais
+import { COMPACT_STYLES } from '@/core/ui/design-tokens';
+<div className={COMPACT_STYLES.kanban.header}>
+  {/* Header otimizado */}
+</div>
+```
+
+### Benefícios do Compact Preset
+
+- ✅ Altura dinâmica 100% (sem scroll de página)
+- ✅ Fontes menores (text-xs, text-[10px])
+- ✅ Espaçamentos reduzidos (~160px economizados)
+- ✅ Design moderno com gradientes azul-roxo-verde
+- ✅ Mais colunas visíveis (2-3 colunas extras)
+- ✅ Mais cards por coluna (3-5 cards extras)
+
+### Consulte
+
+- `/src/core/ui/design-tokens/STYLE_GUIDE.md` - Guia completo
+- Exemplos abaixo
+
 ## 🚀 Características
 
 - **Drag & Drop**: Arraste e solte itens entre colunas
@@ -9,6 +44,7 @@ Um módulo completo e reutilizável para implementar boards Kanban em React, com
 - **Edição de Colunas**: Reordene colunas e altere cores
 - **Sistema de Plugins**: Extensível com plugins customizados
 - **Temas**: Suporte a temas customizáveis
+- **Presets**: Compact e Default para diferentes necessidades
 - **TypeScript**: Totalmente tipado
 - **Responsivo**: Funciona em desktop e mobile
 

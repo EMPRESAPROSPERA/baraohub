@@ -14,10 +14,10 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import { useActivityLog } from '@/modules/comercial/crm/hooks/useActivityLog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useActivityLog } from '../../hooks/useActivityLog';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/core/ui/library/collapsible';
 
 interface ActivityTimelineProps {
   dealId: string;

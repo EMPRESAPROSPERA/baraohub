@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
+import { Badge } from '@/core/ui/library/badge';
 import { 
   FileText, 
   Image, 
@@ -18,7 +18,7 @@ import {
   File,
   Eye
 } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import styles from './SupportMaterialsPanel.module.css';
 
 export interface SupportMaterial {

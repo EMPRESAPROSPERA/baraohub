@@ -1,0 +1,24 @@
+/**
+ * Configuração de Menu - Módulo Marketing
+ * 
+ * Define os itens de menu que este módulo contribui para o sistema
+ */
+
+import { MenuItemConfig } from '@/core/module-loader';
+import { ModuleAccessService } from '@/core/users/services/moduleAccessService';
+import { Megaphone } from 'lucide-react';
+
+export const marketingMenuConfig: MenuItemConfig[] = [
+  {
+    id: 'marketing',
+    label: 'Marketing',
+    path: '/marketing',
+    icon: Megaphone,
+    description: 'Gestão de marketing e campanhas',
+    show: (permissions) => {
+      return ModuleAccessService.canAccessSync('marketing', permissions);
+    },
+    order: 5
+  }
+];
+

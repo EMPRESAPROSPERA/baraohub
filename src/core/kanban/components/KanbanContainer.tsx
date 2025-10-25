@@ -122,10 +122,9 @@ export const KanbanContainer: React.FC<KanbanContainerProps> = ({
           <div
             {...provided.droppableProps}
             ref={provided.innerRef}
-            className="kanban-scroll-container flex gap-4 overflow-x-auto overflow-y-hidden h-full pb-4 px-4"
+            className="kanban-scroll-container flex gap-3 overflow-x-auto overflow-y-hidden h-full pb-1 px-2"
             style={{
-              height: config.height || '600px',
-              maxHeight: config.maxHeight || '600px',
+              height: config.height || '100%',
               width: config.width || '100%',
               maxWidth: config.maxWidth || '100%',
               position: 'relative',

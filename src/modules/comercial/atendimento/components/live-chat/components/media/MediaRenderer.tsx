@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/core/ui/library/button";
 import { Eye, Download, FileText, Image, Video, Music, Loader2, Play } from "lucide-react";
-import { LiveMsg } from "@/lib/types";
+import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
 import { getMediaType } from "../../utils";
 import { MediaDecryptionService } from "../../services/mediaDecryptionService";
-import { fetchObjectUrl, revokeObjectUrl } from "@/shared/utils/fetchObjectUrl";
+import { fetchObjectUrl, revokeObjectUrl } from "../../../../utils/fetchObjectUrl";
 import { mediaCache } from "../../utils/mediaCache";
 import { debug } from '@/core/debug-control';
 

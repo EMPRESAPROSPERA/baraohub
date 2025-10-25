@@ -49,8 +49,11 @@ export const templateModuleConfig: ModuleConfig = {
   /**
    * Se o módulo está ativo
    * false = não será carregado
+   * 
+   * TEMPLATE: Mantido desabilitado por padrão
+   * Este é apenas um exemplo para copiar ao criar novos módulos
    */
-  enabled: true,
+  enabled: false,
   
   /**
    * Ordem de carregamento

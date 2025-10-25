@@ -7,8 +7,8 @@ import type {
   MessageType,
   PresenceType,
   ReactionType
-} from '@/services/api/evolution/types/evolution-v2';
-import type { LiveMsg } from '@/lib/types';
+} from '@/integrations/evolution/types/evolution-v2';
+import type { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
 
 // ===== TIPOS BASE =====
 

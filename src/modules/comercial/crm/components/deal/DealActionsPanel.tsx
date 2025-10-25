@@ -1,9 +1,9 @@
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
 import { 
   CheckSquare, 
   Calendar, 
@@ -16,11 +16,11 @@ import {
 } from 'lucide-react';
 import { QuickActionsBar } from './QuickActionsBar';
 import { ActivityTimeline } from '../timeline/ActivityTimeline';
-import { CreateTaskModal } from '@/modules/comercial/crm/components/CreateTaskModal';
-import { ScheduleContactModal } from '@/modules/comercial/crm/components/ScheduleContactModal';
-import { TagManager } from '@/shared/components/TagManager';
-import { useTasks } from '@/modules/comercial/crm/hooks/useTasks';
-import { useScheduledContacts } from '@/modules/comercial/crm/hooks/useScheduledContacts';
+import { CreateTaskModal } from '../CreateTaskModal';
+import { ScheduleContactModal } from '../ScheduleContactModal';
+import { TagManager } from '../shared/TagManager';
+import { useTasks } from '../../hooks/useTasks';
+import { useScheduledContacts } from '../../hooks/useScheduledContacts';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 

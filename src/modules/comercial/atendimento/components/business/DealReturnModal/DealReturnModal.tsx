@@ -1,10 +1,10 @@
 
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Button } from '@/core/ui/library/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Textarea } from '@/core/ui/library/textarea';
+import { Label } from '@/core/ui/library/label';
 import { useAvailableFunnels } from '@/modules/comercial/crm/hooks/useAvailableFunnels';
 import { useFunnelStages } from '@/modules/comercial/crm/hooks/useFunnelStages';
 import { useUpdateNegocioFromConversation } from '@/modules/comercial/crm/hooks/useCRMIntegration';

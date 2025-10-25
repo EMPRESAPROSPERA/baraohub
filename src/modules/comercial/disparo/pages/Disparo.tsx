@@ -1,13 +1,11 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { StandardPage } from '@/core/page-system';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { PenTool, Image, Send } from 'lucide-react';
 import { CopyTab } from '../components/disparo/CopyTab';
 import { CreativeTab } from '../components/disparo/CreativeTab';
 import { SendTab } from '../components/disparo/SendTab';
 import { ErrorBoundary } from '../components/disparo/ErrorBoundary';
-import { shallowEqual, debounce, logWithTimestamp } from '@/utils/objectUtils';
+import { shallowEqual, debounce, logWithTimestamp } from '../utils/objectUtils';
 import { CampaignData } from '@/types';
 
 const ComercialDisparo = () => {
@@ -61,40 +59,45 @@ const ComercialDisparo = () => {
 
   return (
     <ErrorBoundary fallbackMessage="Erro no módulo de Disparo em Massa. Tente recarregar a página.">
-      <StandardPage
-        header={{
-          title: '📤 Disparo em Massa',
-          description: 'Crie campanhas de disparo segmentadas por etapa de funil',
-        }}
-        variant="default"
-      >
-        <Card className="bg-white/80 backdrop-blur-sm border border-white/20 shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">
-              Nova Campanha de Disparo
-            </CardTitle>
-            <CardDescription>
-              Configure sua mensagem, criativo e segmentação para disparos em massa
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs value={currentTab} onValueChange={handleTabChange} className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="copy" className="flex items-center gap-2">
-                  <PenTool className="h-4 w-4" />
-                  ✍️ Copy
-                </TabsTrigger>
-                <TabsTrigger value="creative" className="flex items-center gap-2">
-                  <Image className="h-4 w-4" />
-                  🖼️ Criativo
-                </TabsTrigger>
-                <TabsTrigger value="send" className="flex items-center gap-2">
-                  <Send className="h-4 w-4" />
-                  📈 Envio
-                </TabsTrigger>
-              </TabsList>
+      <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+        {/* Header */}
+        <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+          <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            📤 Disparo em Massa
+          </h1>
+          <p className="text-sm text-slate-600">
+            Crie campanhas de disparo segmentadas por etapa de funil
+          </p>
+        </div>
+        
+        {/* Content */}
+        <div className="flex-1 min-h-0 bg-white/50 p-4">
+          <Tabs value={currentTab} onValueChange={handleTabChange} className="h-full flex flex-col">
+            <TabsList className="grid w-full grid-cols-3 bg-gradient-to-r from-slate-100 to-slate-200 border border-slate-300/60 shadow-sm flex-shrink-0 mb-3 h-9 rounded-xl">
+              <TabsTrigger 
+                value="copy" 
+                className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+              >
+                <PenTool className="h-3 w-3" />
+                ✍️ Copy
+              </TabsTrigger>
+              <TabsTrigger 
+                value="creative" 
+                className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+              >
+                <Image className="h-3 w-3" />
+                🖼️ Criativo
+              </TabsTrigger>
+              <TabsTrigger 
+                value="send" 
+                className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+              >
+                <Send className="h-3 w-3" />
+                📈 Envio
+              </TabsTrigger>
+            </TabsList>
 
-              <TabsContent value="copy" className="mt-6">
+            <TabsContent value="copy" className="mt-0 flex-1 min-h-0 overflow-auto">
                 <ErrorBoundary fallbackMessage="Erro na aba de Copy. Tente trocar de aba e voltar.">
                   <CopyTab 
                     campaignData={memoizedCampaignData}
@@ -104,30 +107,29 @@ const ComercialDisparo = () => {
                 </ErrorBoundary>
               </TabsContent>
 
-              <TabsContent value="creative" className="mt-6">
-                <ErrorBoundary fallbackMessage="Erro na aba de Criativo. Tente trocar de aba e voltar.">
-                  <CreativeTab 
-                    campaignData={memoizedCampaignData}
-                    updateCampaignData={updateCampaignData}
-                    onNext={() => handleTabChange('send')}
-                    onBack={() => handleTabChange('copy')}
-                  />
-                </ErrorBoundary>
-              </TabsContent>
+            <TabsContent value="creative" className="mt-0 flex-1 min-h-0 overflow-auto">
+              <ErrorBoundary fallbackMessage="Erro na aba de Criativo. Tente trocar de aba e voltar.">
+                <CreativeTab 
+                  campaignData={memoizedCampaignData}
+                  updateCampaignData={updateCampaignData}
+                  onNext={() => handleTabChange('send')}
+                  onBack={() => handleTabChange('copy')}
+                />
+              </ErrorBoundary>
+            </TabsContent>
 
-              <TabsContent value="send" className="mt-6">
-                <ErrorBoundary fallbackMessage="Erro na aba de Envio. Tente trocar de aba e voltar.">
-                  <SendTab 
-                    campaignData={memoizedCampaignData}
-                    updateCampaignData={updateCampaignData}
-                    onBack={() => handleTabChange('creative')}
-                  />
-                </ErrorBoundary>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-      </StandardPage>
+            <TabsContent value="send" className="mt-0 flex-1 min-h-0 overflow-auto">
+              <ErrorBoundary fallbackMessage="Erro na aba de Envio. Tente trocar de aba e voltar.">
+                <SendTab 
+                  campaignData={memoizedCampaignData}
+                  updateCampaignData={updateCampaignData}
+                  onBack={() => handleTabChange('creative')}
+                />
+              </ErrorBoundary>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
     </ErrorBoundary>
   );
 };

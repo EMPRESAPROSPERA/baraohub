@@ -55,8 +55,8 @@ All colors MUST be HSL.
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 217 91% 60%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-accent: 217 91% 95%;
+    --sidebar-accent-foreground: 217 91% 35%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217 91% 60%;
   }
@@ -107,8 +107,8 @@ All colors MUST be HSL.
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 217 91% 60%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-accent: 217 91% 95%;
+    --sidebar-accent-foreground: 217 91% 35%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217 91% 60%;
   }
@@ -159,8 +159,8 @@ All colors MUST be HSL.
     --sidebar-foreground: 120 10% 15%;
     --sidebar-primary: 142 76% 36%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 120 10% 95%;
-    --sidebar-accent-foreground: 120 10% 15%;
+    --sidebar-accent: 142 76% 95%;
+    --sidebar-accent-foreground: 142 76% 25%;
     --sidebar-border: 120 10% 88%;
     --sidebar-ring: 142 76% 36%;
   }
@@ -203,8 +203,8 @@ All colors MUST be HSL.
     --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 217 91% 60%;
     --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 217 33% 17%;
-    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-accent: 217 91% 25%;
+    --sidebar-accent-foreground: 217 91% 90%;
     --sidebar-border: 217 33% 17%;
     --sidebar-ring: 217 91% 60%;
   }
@@ -247,8 +247,8 @@ All colors MUST be HSL.
     --sidebar-foreground: 120 10% 98%;
     --sidebar-primary: 142 76% 36%;
     --sidebar-primary-foreground: 120 10% 98%;
-    --sidebar-accent: 120 20% 15%;
-    --sidebar-accent-foreground: 120 10% 98%;
+    --sidebar-accent: 142 76% 20%;
+    --sidebar-accent-foreground: 142 76% 90%;
     --sidebar-border: 120 20% 15%;
     --sidebar-ring: 142 76% 36%;
   }
@@ -292,8 +292,8 @@ All colors MUST be HSL.
     --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 217 91% 60%;
     --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 217 33% 17%;
-    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-accent: 217 91% 25%;
+    --sidebar-accent-foreground: 217 91% 90%;
     --sidebar-border: 217 33% 17%;
     --sidebar-ring: 217 91% 60%;
   }

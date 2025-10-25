@@ -13,8 +13,8 @@ import {
   Target,
   TrendingUp
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/core/ui/library/button';
+import { Card, CardContent } from '@/core/ui/library/card';
 import type { EmptyStateProps } from '../types';
 
 // Re-export do tipo para componentes externos

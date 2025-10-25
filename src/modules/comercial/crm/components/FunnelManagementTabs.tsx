@@ -5,6 +5,6 @@
  * Este arquivo será removido em breve. Atualize seus imports.
  */
 
-export { default } from '@/modules/comercial/crm/components/settings/FunnelManagementTabs';
+export { default } from './settings/FunnelManagementTabs';
 
 

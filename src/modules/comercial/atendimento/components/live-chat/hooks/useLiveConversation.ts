@@ -1,11 +1,11 @@
 import React, { useState, useCallback, useRef, useEffect } from "react";
-import { LiveMsg } from "@/lib/types";
+import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
 import { ConversationSelection, LiveConversationState } from "../types";
 import { LiveConversationService, MediaDecryptionService } from "../services";
 import { scheduleIdle } from "../utils/idle";
 import { metricsFirstPaint, metricsRecordCacheHit, metricsRecordNetworkFetch, metricsStartSelection } from "../utils/metrics";
-import { subscribeLive } from "@/lib/liveClient";
-import { putMany } from "@/lib/idb";
+import { subscribeLive } from "../services/liveClient";
+import { putMany } from "../services/idb";
 import { compareIdentifiers, getBestIdentifier, generateLID, debugIdentifiers } from "../utils/identifierUtils";
 import { debug } from "@/core/debug-control";
 import { 

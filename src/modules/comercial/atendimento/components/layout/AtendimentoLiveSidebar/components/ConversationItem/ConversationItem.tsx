@@ -1,9 +1,10 @@
 import React from 'react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
 import { Users, User } from 'lucide-react';
-import { getDisplayName, getAvatarInitials, isGroupJid, formatMessageTime, truncateText } from '@/modules/whatsapp-live/utils';
-import type { ConversationSelection } from '@/modules/whatsapp-live/types';
+import { getDisplayName, getAvatarInitials, isGroupJid, truncateText } from '../../../../../whatsapp-live/utils';
+import { formatMessageTime } from '../../../../../utils/messageUtils';
+import type { ConversationSelection } from '../../../../../whatsapp-live/types';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import { getCardStyle, formatName } from '../../utils/formatters';
 import { debug } from '@/core/debug-control';

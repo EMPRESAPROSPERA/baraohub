@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Card } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
+import { Button } from '@/core/ui/library/button';
 import { DollarSign, Loader2, Check, Trash2, Calendar } from 'lucide-react';
-import { Negocio } from '@/modules/comercial/crm/hooks/useNegocios';
-import { formatCurrency } from '@/utils/formatters';
-import { getStageColor, getStageLabel } from '@/utils/stageUtils';
+import { Negocio } from '../../hooks/useNegocios';
+import { formatCurrency } from '../../utils/formatters';
+import { getStageColor, getStageLabel } from '../../utils/stageUtils';
 
 interface ModernNegocioCardProps {
   negocio: Negocio;

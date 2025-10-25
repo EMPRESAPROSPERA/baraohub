@@ -1,10 +1,10 @@
 
 import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
+import { Button } from '@/core/ui/library/button';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { Clock, Users, Send, AlertCircle, CheckCircle, RefreshCw, Eye } from 'lucide-react';
 import { useCampaignHistory } from '../../hooks/useCampaignHistory';
 import { useMassCampaigns } from '../../hooks/useMassCampaigns';

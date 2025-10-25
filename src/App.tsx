@@ -13,6 +13,7 @@ import { QueryCacheProvider } from "./contexts/QueryCacheContext";
 import { initializeApp } from "@/core/bootstrap";
 import { ModularLayout } from "@/core/ui";
 import { AuthProvider } from "@/core/auth";
+import { useDynamicRoutes } from "@/core/routing/DynamicRoutes";
 
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
@@ -101,6 +102,9 @@ const App = () => {
       }
     });
   }, []);
+
+  // 🎯 Carregar rotas dinâmicas dos módulos
+  const dynamicRoutes = useDynamicRoutes();
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -272,6 +276,9 @@ const App = () => {
                         </ModularLayout>
                       </ProtectedRoute>
                     } />
+                    
+                    {/* 🎯 Rotas Dinâmicas dos Módulos */}
+                    {dynamicRoutes}
                     
                     <Route path="*" element={<NotFound />} />
                   </Routes>

@@ -1,15 +1,15 @@
 
 import React, { useState, useRef } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Button } from '@/core/ui/library/button';
+import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Badge } from '@/core/ui/library/badge';
+import { Progress } from '@/core/ui/library/progress';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { Upload, Download, CheckCircle, AlertTriangle, XCircle, Building, Users } from 'lucide-react';
-import { useExcelLeadImport } from '@/modules/comercial/crm/hooks/useExcelLeadImport';
-import { useLeadImport } from '@/modules/comercial/crm/hooks/useLeadImport';
-import { StageSuggestionModal } from '@/shared/components/StageSuggestionModal';
+import { useExcelLeadImport } from '../hooks/useExcelLeadImport';
+import { useLeadImport } from '../hooks/useLeadImport';
+import { StageSuggestionModal } from '../components/shared/StageSuggestionModal';
 
 interface LeadImportModalProps {
   isOpen: boolean;

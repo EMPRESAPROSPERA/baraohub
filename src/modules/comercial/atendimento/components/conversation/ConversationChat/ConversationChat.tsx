@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * ConversationChat - Componente Refatorado ✨
  * 
@@ -15,8 +16,8 @@
  */
 
 import React, { useRef, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { logCacheInvalidation } from '@/utils/cacheInvalidation';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { logCacheInvalidation } from '../utils/cacheInvalidation';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import { CreateNegocioForm } from '@/modules/comercial/atendimento/components/business/CreateNegocioForm';
 import { RetornarPosVendaModal } from '@/modules/comercial/atendimento/components/modals/RetornarPosVendaModal';

@@ -4,8 +4,8 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useLiveConversations } from '@/modules/whatsapp-live/hooks/useLiveConversations';
-import { useConversationCount } from '@/modules/whatsapp-live/hooks/useConversationCount';
+import { useLiveConversations } from '../../../../whatsapp-live/hooks/useLiveConversations';
+import { useConversationCount } from '../../../../whatsapp-live/hooks/useConversationCount';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import { formatName, getConversationIdentifier } from '../utils/formatters';
 

@@ -5,7 +5,7 @@
  */
 
 export * from './pages';
-export * from './hooks';
-export * from './context';
+export { useAuth } from './hooks/useAuth';
+export { AuthProvider } from './context/AuthContext';
 export * from './types';
 

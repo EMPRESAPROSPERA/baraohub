@@ -45,7 +45,7 @@ import { ContextFilters } from './ContextFilters';
 import { LOG_CONTEXTS, searchLogControls } from '../config/logContexts';
 import { useAutoDebugMapping } from '../hooks/useAutoDebugMapping';
 import { usePageContext } from '../hooks/usePageContext';
-import { cn } from '@/lib/utils';
+import { cn } from "@/core/ui/utils";
 
 /**
  * =============================================================================

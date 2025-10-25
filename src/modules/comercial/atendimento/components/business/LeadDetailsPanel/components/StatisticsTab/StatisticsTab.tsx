@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { BarChart3, Clock } from 'lucide-react';
 import { formatDate } from '../../utils/formatters';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';

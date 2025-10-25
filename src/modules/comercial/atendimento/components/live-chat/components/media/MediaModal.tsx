@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
 import { Download, X, RefreshCw } from "lucide-react";
 import { MediaModalState } from "../../types";
 import { useMediaDecryption } from "../../hooks";
-import { fetchObjectUrl, revokeObjectUrl } from "@/shared/utils/fetchObjectUrl";
+import { fetchObjectUrl, revokeObjectUrl } from "../../../../utils/fetchObjectUrl";
 
 interface MediaModalProps {
   modalState: MediaModalState;

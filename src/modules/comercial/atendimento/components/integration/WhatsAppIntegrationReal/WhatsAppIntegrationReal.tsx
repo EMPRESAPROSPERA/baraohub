@@ -1,10 +1,10 @@
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { MessageCircle, CheckCircle, AlertCircle, Activity } from 'lucide-react';
-import { useWhatsAppIntegration } from '@/services/api/evolution';
+import { useWhatsAppIntegration } from '@/integrations/evolution';
 import styles from './WhatsAppIntegrationReal.module.css';
 
 export const WhatsAppIntegrationReal = () => {

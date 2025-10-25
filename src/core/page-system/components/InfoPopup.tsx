@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { Info, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from "@/core/ui/utils";
 
 export interface InfoPopupProps {
   /** Título que aparece no popup */

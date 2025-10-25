@@ -1,7 +1,5 @@
 import React from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { StandardPage } from '@/core/page-system';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { CRMKanban } from '@/modules/comercial/crm/components/kanban/CRMKanban';
 import { ProposalsManager } from '@/modules/comercial/crm/components/ProposalsManager';
 import { GoalsManager } from '../components/GoalsManager';
@@ -11,84 +9,158 @@ import { BarChart3, Target, FileText, Kanban, Users } from 'lucide-react';
 
 const Vendas = () => {
   return (
-    <StandardPage
-      header={{
-        title: 'Módulo de Vendas',
-        description: 'Gerencie seu processo comercial completo - CRM, Propostas, Metas e Relatórios',
-      }}
-      variant="default"
-    >
-      <Tabs defaultValue="crm" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:grid-cols-5">
-          <TabsTrigger value="crm" className="flex items-center gap-2">
-            <Kanban className="w-4 h-4" />
+    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+      {/* Header */}
+      <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+        <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          Módulo de Vendas
+        </h1>
+        <p className="text-sm text-slate-600">
+          Gerencie seu processo comercial completo - CRM, Propostas, Metas e Relatórios
+        </p>
+      </div>
+      
+      {/* Content */}
+      <div className="flex-1 min-h-0 bg-white/50 p-4">
+        <Tabs defaultValue="crm" className="h-full flex flex-col">
+        <TabsList className="grid w-full grid-cols-5 bg-gradient-to-r from-slate-100 to-slate-200 border border-slate-300/60 shadow-sm flex-shrink-0 mb-3 h-9 rounded-xl">
+          <TabsTrigger 
+            value="crm" 
+            className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+          >
+            <Kanban className="w-3 h-3" />
             CRM - Funis
           </TabsTrigger>
-          <TabsTrigger value="propostas" className="flex items-center gap-2">
-            <Users className="w-4 h-4" />
+          <TabsTrigger 
+            value="propostas" 
+            className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+          >
+            <Users className="w-3 h-3" />
             Propostas
           </TabsTrigger>
-          <TabsTrigger value="proposals" className="flex items-center gap-2">
-            <FileText className="w-4 h-4" />
+          <TabsTrigger 
+            value="proposals" 
+            className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+          >
+            <FileText className="w-3 h-3" />
             Contratos
           </TabsTrigger>
-          <TabsTrigger value="goals" className="flex items-center gap-2">
-            <Target className="w-4 h-4" />
+          <TabsTrigger 
+            value="goals" 
+            className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+          >
+            <Target className="w-3 h-3" />
             Metas
           </TabsTrigger>
-          <TabsTrigger value="reports" className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4" />
+          <TabsTrigger 
+            value="reports" 
+            className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+          >
+            <BarChart3 className="w-3 h-3" />
             Relatórios
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="crm">
-          <Card className="mp-glass-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Kanban className="w-5 h-5" />
-                CRM - Múltiplos Funis
-              </CardTitle>
-              <CardDescription>
-                Visualize e gerencie seus negócios em múltiplos funis de vendas
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CRMKanban />
-            </CardContent>
-          </Card>
+        <TabsContent value="crm" className="mt-0 flex-1 min-h-0">
+          <div className="h-full bg-gradient-to-br from-slate-50/50 to-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden flex flex-col">
+            {/* Header */}
+            <div className="flex-shrink-0 px-6 py-3 border-b border-slate-200/60 bg-gradient-to-r from-slate-50/50 to-white">
+              <div className="flex items-center gap-2">
+                <Kanban className="w-5 h-5 text-blue-600" />
+                <div>
+                  <h3 className="text-base font-bold text-slate-800">CRM - Múltiplos Funis</h3>
+                  <p className="text-xs text-slate-600">Visualize e gerencie seus negócios em múltiplos funis de vendas</p>
+                </div>
+              </div>
+            </div>
+            
+            {/* Content */}
+            <div className="flex-1 min-h-0 overflow-hidden p-4">
+              <div className="h-full">
+                <CRMKanban />
+              </div>
+            </div>
+          </div>
         </TabsContent>
 
-        <TabsContent value="propostas">
-          <Card className="mp-glass-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="w-5 h-5" />
-                Propostas de Cliente
-              </CardTitle>
-              <CardDescription>
-                Gerencie propostas de cadastro de clientes em tempo real
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+        <TabsContent value="propostas" className="mt-0 flex-1 min-h-0">
+          <div className="h-full bg-gradient-to-br from-slate-50/50 to-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden flex flex-col">
+            {/* Header interno */}
+            <div className="flex-shrink-0 px-6 py-3 border-b border-slate-200/60 bg-gradient-to-r from-slate-50/50 to-white">
+              <div className="flex items-center gap-2">
+                <Users className="w-5 h-5 text-blue-600" />
+                <div>
+                  <h3 className="text-base font-bold text-slate-800">Propostas de Cliente</h3>
+                  <p className="text-xs text-slate-600">Gerencie propostas de cadastro de clientes em tempo real</p>
+                </div>
+              </div>
+            </div>
+            {/* Content */}
+            <div className="flex-1 min-h-0 overflow-auto p-4">
               <PropostasManager />
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </TabsContent>
 
-        <TabsContent value="proposals">
-          <ProposalsManager />
+        <TabsContent value="proposals" className="mt-0 flex-1 min-h-0">
+          <div className="h-full bg-gradient-to-br from-slate-50/50 to-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden flex flex-col">
+            {/* Header interno */}
+            <div className="flex-shrink-0 px-6 py-3 border-b border-slate-200/60 bg-gradient-to-r from-slate-50/50 to-white">
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-green-600" />
+                <div>
+                  <h3 className="text-base font-bold text-slate-800">Contratos e Propostas</h3>
+                  <p className="text-xs text-slate-600">Gerencie contratos e propostas comerciais</p>
+                </div>
+              </div>
+            </div>
+            {/* Content */}
+            <div className="flex-1 min-h-0 overflow-auto p-4">
+              <ProposalsManager />
+            </div>
+          </div>
         </TabsContent>
 
-        <TabsContent value="goals">
-          <GoalsManager />
+        <TabsContent value="goals" className="mt-0 flex-1 min-h-0">
+          <div className="h-full bg-gradient-to-br from-slate-50/50 to-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden flex flex-col">
+            {/* Header interno */}
+            <div className="flex-shrink-0 px-6 py-3 border-b border-slate-200/60 bg-gradient-to-r from-slate-50/50 to-white">
+              <div className="flex items-center gap-2">
+                <Target className="w-5 h-5 text-purple-600" />
+                <div>
+                  <h3 className="text-base font-bold text-slate-800">Metas de Vendas</h3>
+                  <p className="text-xs text-slate-600">Defina e acompanhe suas metas comerciais</p>
+                </div>
+              </div>
+            </div>
+            {/* Content */}
+            <div className="flex-1 min-h-0 overflow-auto p-4">
+              <GoalsManager />
+            </div>
+          </div>
         </TabsContent>
 
-        <TabsContent value="reports">
-          <SalesReports />
+        <TabsContent value="reports" className="mt-0 flex-1 min-h-0">
+          <div className="h-full bg-gradient-to-br from-slate-50/50 to-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden flex flex-col">
+            {/* Header interno */}
+            <div className="flex-shrink-0 px-6 py-3 border-b border-slate-200/60 bg-gradient-to-r from-slate-50/50 to-white">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-orange-600" />
+                <div>
+                  <h3 className="text-base font-bold text-slate-800">Relatórios de Vendas</h3>
+                  <p className="text-xs text-slate-600">Análise completa do desempenho comercial</p>
+                </div>
+              </div>
+            </div>
+            {/* Content */}
+            <div className="flex-1 min-h-0 overflow-auto p-4">
+              <SalesReports />
+            </div>
+          </div>
         </TabsContent>
       </Tabs>
-    </StandardPage>
+      </div>
+    </div>
   );
 };
 

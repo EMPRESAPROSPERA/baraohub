@@ -1,11 +1,11 @@
 
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/core/ui/library/button';
 import { Plus, Calendar, Tag, ArrowLeft, CheckSquare, Phone, Mail, FileText } from 'lucide-react';
-import { CreateTaskModal } from '@/modules/comercial/crm/components/CreateTaskModal';
-import { ScheduleContactModal } from '@/modules/comercial/crm/components/ScheduleContactModal';
-import { DealReturnModal } from '@/modules/comercial/atendimento/components/business/DealReturnModal';
-import { cn } from '@/lib/utils';
+import { CreateTaskModal } from '../CreateTaskModal';
+import { ScheduleContactModal } from '../ScheduleContactModal';
+import { DealReturnModal } from '../modals/DealReturnModal';
+import { cn } from "@/core/ui/utils";
 import { debug } from '@/core/debug-control';
 
 interface QuickActionsBarProps {

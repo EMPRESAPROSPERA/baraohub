@@ -1,7 +1,7 @@
 import React from 'react';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/core/ui/library/badge';
 import { Building2 } from 'lucide-react';
-import { AvailableFunnel } from '@/modules/comercial/crm/hooks/useAvailableFunnels';
+import { AvailableFunnel } from '../../hooks/useAvailableFunnels';
 
 interface FunnelTypeIndicatorProps {
   funnel: AvailableFunnel;

@@ -1,15 +1,15 @@
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
+import { Button } from '@/core/ui/library/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { TrendingUp, TrendingDown, Target, Users, FileText, Calendar } from 'lucide-react';
 import { useNegocios } from '@/modules/comercial/crm/hooks/useNegocios';
 import { useAvailableFunnels } from '@/modules/comercial/crm/hooks/useAvailableFunnels';
 import { useSalesGoals } from '../hooks/useSalesGoals';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency } from "@/core/ui/utils";
 
 export const SalesReports = () => {
   const [selectedPeriod, setSelectedPeriod] = useState('current-month');

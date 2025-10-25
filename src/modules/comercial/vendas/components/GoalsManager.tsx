@@ -1,14 +1,14 @@
 
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
+import { Button } from '@/core/ui/library/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
+import { Progress } from '@/core/ui/library/progress';
 import { Plus, Target, TrendingUp, Calendar } from 'lucide-react';
 import { useSalesGoals } from '@/modules/comercial/vendas/hooks/useSalesGoals';
 import { CreateGoalModal } from './CreateGoalModal';
-import { formatCurrency } from '@/utils/formatters';
-import { getStatusColorClass } from '@/utils/stageUtils';
+import { formatCurrency } from '../utils/formatters';
+import { getStatusColorClass } from '../utils/stageUtils';
 
 export const GoalsManager = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);

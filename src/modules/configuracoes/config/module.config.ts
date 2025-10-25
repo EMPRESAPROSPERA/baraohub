@@ -8,17 +8,25 @@ import { lazy } from 'react';
 import { ModuleConfig } from '@/core/module-loader';
 import { configuracoesMenuConfig } from './menu.config';
 
-// Páginas do CORE (infraestrutura)
-const ModulesOverview = lazy(() => import('@/core/module-loader/pages/ModulesOverview'));
-const DynamicSettingsPage = lazy(() => import('@/core/settings-system/pages/DynamicSettingsPage'));
-const DebugAndSettingsPage = lazy(() => import('@/core/debug-control/pages/DebugAndSettingsPage'));
-const MediaDebugPage = lazy(() => import('@/core/debug-control/pages/MediaDebug'));
+/**
+ * Páginas do CORE (infraestrutura)
+ * 
+ * NOTA: DynamicSettingsPage e DebugAndSettingsPage NÃO usam lazy
+ * pois são páginas que RENDERIZAM outros componentes lazy
+ * (causaria erro "Cannot convert object to primitive value" em dev mode)
+ * 
+ * Outras páginas mantêm lazy para performance.
+ * Veja: docs/DEV_MODE_KNOWN_ISSUES.md
+ */
+// Páginas sem lazy (renderizam outros componentes)
+import { DynamicSettingsPage } from '@/core/settings-system/pages/DynamicSettingsPage';
+import DebugAndSettingsPage from '@/core/debug-control/pages/DebugAndSettingsPage';
+import InstallationPage from '@/core/installation/pages/InstallationPage';
 
-// Páginas de usuários (core/users)
-const UserPermissionsPage = lazy(() => import('@/core/users/pages/UserPermissionsPage'));
-const RoleManagementPage = lazy(() => import('@/core/users/pages/RoleManagementPage'));
+// Páginas com lazy (performance)
+const ModulesOverview = lazy(() => import('@/core/module-loader/pages/ModulesOverview'));
+const MediaDebugPage = lazy(() => import('@/core/debug-control/pages/MediaDebug'));
 const UserManagementPage = lazy(() => import('@/core/users/pages/UserManagementPage'));
-const ApiKeysPage = lazy(() => import('@/core/users/pages/ApiKeysPage'));
 
 export const configuracoesModuleConfig: ModuleConfig = {
   id: 'configuracoes',
@@ -43,6 +51,13 @@ export const configuracoesModuleConfig: ModuleConfig = {
       requiresAuth: true
     },
     
+    // Rotas do core/installation
+    {
+      path: '/configuracoes/instalacao',
+      component: InstallationPage,
+      requiresAuth: true
+    },
+    
     // Rotas do core/debug-control
     {
       path: '/configuracoes/debug',
@@ -57,25 +72,13 @@ export const configuracoesModuleConfig: ModuleConfig = {
     
     // Rotas do core/users
     {
-      path: '/configuracoes/permissoes',
-      component: UserPermissionsPage,
-      requiresAuth: true
-    },
-    {
-      path: '/configuracoes/roles',
-      component: RoleManagementPage,
-      requiresAuth: true
-    },
-    {
       path: '/configuracoes/usuarios',
       component: UserManagementPage,
       requiresAuth: true
-    },
-    {
-      path: '/configuracoes/api-keys',
-      component: ApiKeysPage,
-      requiresAuth: true
     }
+    // REMOVIDO: /configuracoes/permissoes (duplicado - está em /usuarios aba "Usuários")
+    // REMOVIDO: /configuracoes/roles (duplicado - está em /usuarios aba "Roles")
+    // REMOVIDO: /configuracoes/api-keys (movido para /integracoes como aba)
   ],
   
   // Menu que agrupa configs de diferentes módulos

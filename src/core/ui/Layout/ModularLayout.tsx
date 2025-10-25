@@ -5,9 +5,25 @@
  * Totalmente configurável e reutilizável.
  */
 
-import React, { ReactNode } from 'react';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import React, { ReactNode, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { SidebarProvider, SidebarTrigger } from '@/core/ui/library/sidebar';
 import { DynamicSidebar } from '../DynamicSidebar';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
+import { Store, Factory, Search, Bell, Settings, LogOut, X } from 'lucide-react';
+import { useAuth } from '@/core/auth/hooks/useAuth';
+import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
+import grupoBaraoLogo from '@/assets/grupo-barao-logo.png';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/core/ui/library/dialog';
+import { Input } from '@/core/ui/library/input';
 
 export interface ModularLayoutProps {
   /** Conteúdo principal */
@@ -22,6 +38,10 @@ export interface ModularLayoutProps {
   className?: string;
   /** Classe CSS do conteúdo */
   contentClassName?: string;
+  /** Mostrar header (default: true) */
+  showHeader?: boolean;
+  /** Componente de header customizado */
+  headerComponent?: ReactNode;
 }
 
 /**
@@ -54,8 +74,47 @@ export function ModularLayout({
   sidebarComponent,
   sidebarLabel,
   className,
-  contentClassName
+  contentClassName,
+  showHeader = true,
+  headerComponent
 }: ModularLayoutProps) {
+  const { signOut, user } = useAuth();
+  const { isAdmin, companies, setCompanyId, data: companyScope } = useCompanyScope();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  
+  // Simulação de notificações não lidas (substituir por API real)
+  const [unreadNotifications, setUnreadNotifications] = useState(3);
+
+  const handleLogout = async () => {
+    await signOut();
+  };
+
+  // Determinar empresa selecionada - IGUAL AO DASHBOARD
+  const companyId = companyScope?.companyId;
+  
+  const selectedCompanyType = useMemo(() => {
+    if (!isAdmin || !companyId) return null;
+    
+    // Barão dos Móveis (IGUAL AO DASHBOARD - retorna "loja")
+    if (companyId === "f7e8d9c0-1234-5678-9abc-def012345678") return "loja";
+    
+    // Barão das Madeiras (IGUAL AO DASHBOARD - retorna "madereira")
+    if (companyId === "ca5a72d0-55af-4367-bb99-255b2c43c580") return "madereira";
+    
+    return null;
+  }, [isAdmin, companyId]);
+
+  // Debug crítico
+  console.log('[ModularLayout] 🔍 Estado completo:', {
+    'companyScope.companyId': companyScope?.companyId,
+    companyId,
+    isAdmin,
+    selectedCompanyType,
+    'localStorage': localStorage.getItem("currentCompanyId"),
+    'companies': companies.length
+  });
+
   // Se não usar sidebar, renderizar apenas o conteúdo
   if (!useDynamicSidebar && !sidebarComponent) {
     return (
@@ -69,25 +128,250 @@ export function ModularLayout({
 
   return (
     <SidebarProvider>
-      <div className={`flex h-screen w-full ${className || ''}`}>
+      <div className={`min-h-screen flex w-full mp-premium-bg ${className || ''}`}>
         {/* Sidebar */}
         {sidebarComponent || (
           <DynamicSidebar 
-            groupLabel={sidebarLabel}
+            groupLabel={sidebarLabel || 'Menu Principal'}
             autoInit={true}
           />
         )}
 
-        {/* Main Content */}
-        <main className={`flex-1 overflow-auto ${contentClassName || ''}`}>
-          {/* Trigger para abrir/fechar sidebar em mobile */}
-          <div className="sticky top-0 z-10 bg-background border-b p-2 md:hidden">
-            <SidebarTrigger />
-          </div>
+        {/* Main Content Area */}
+        <div className="flex-1 flex flex-col">
+          {/* Header */}
+          {showHeader && (
+            headerComponent || (
+              <header className="h-16 flex items-center border-b border-border/40 bg-gradient-to-r from-primary/5 via-primary/3 to-primary/5 backdrop-blur-sm mx-4 mt-2 mb-2 px-6 rounded-2xl shadow-lg sticky top-0 z-40">
+                <div className="flex h-full w-full items-center justify-between">
+                  {/* Left Side - Logo e Título */}
+                  <div className="flex items-center space-x-4">
+                    <SidebarTrigger 
+                      className="p-2 hover:bg-primary/10 hover:text-primary rounded-lg transition-all hover:scale-105"
+                      aria-label="Alternar menu lateral"
+                    />
+                    <img 
+                      src={grupoBaraoLogo} 
+                      alt="Grupo Barão" 
+                      className="w-8 h-8 logo-glow rounded-lg" 
+                    />
+                    <h1 className="text-xl font-bold text-gradient-primary">Barão Hub</h1>
+                  </div>
 
-          {/* Conteúdo */}
-          {children}
-        </main>
+                  {/* Right Side - Funcionalidades */}
+                  <div className="flex items-center space-x-3">
+                    {/* Company Selector - apenas para admin/superadmin */}
+                    {isAdmin && companies.length > 0 && (
+                      <div className="flex bg-muted/50 rounded-lg p-1 shadow-sm border border-border/30">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            console.log('[ModularLayout] 🔥 CLICOU MÓVEIS - Mudando para:', "f7e8d9c0-1234-5678-9abc-def012345678");
+                            setCompanyId("f7e8d9c0-1234-5678-9abc-def012345678");
+                          }}
+                          className={`flex items-center space-x-2 transition-all ${
+                            selectedCompanyType === "loja" 
+                              ? "bg-[hsl(217,91%,60%)] text-white hover:bg-[hsl(217,91%,60%)]/90 shadow-md" 
+                              : "hover:bg-accent"
+                          }`}
+                        >
+                          <Store className="w-4 h-4" />
+                          <span className="hidden lg:inline">Barão dos Móveis</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            console.log('[ModularLayout] 🔥 CLICOU MADEIRAS - Mudando para:', "ca5a72d0-55af-4367-bb99-255b2c43c580");
+                            setCompanyId("ca5a72d0-55af-4367-bb99-255b2c43c580");
+                          }}
+                          className={`flex items-center space-x-2 transition-all ${
+                            selectedCompanyType === "madereira" 
+                              ? "bg-[hsl(142,76%,36%)] text-white hover:bg-[hsl(142,76%,36%)]/90 shadow-md" 
+                              : "hover:bg-accent"
+                          }`}
+                        >
+                          <Factory className="w-4 h-4" />
+                          <span className="hidden lg:inline">Barão das Madeiras</span>
+                        </Button>
+                      </div>
+                    )}
+
+                    {/* Theme Toggle */}
+                    <div className="flex items-center">
+                      <ThemeToggle />
+                    </div>
+
+                    {/* Search Button */}
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105"
+                      onClick={() => setSearchOpen(true)}
+                    >
+                      <Search className="w-4 h-4" />
+                    </Button>
+
+                    {/* Notifications Button */}
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="relative hover:bg-primary/10 hover:text-primary transition-all hover:scale-105" 
+                      onClick={() => setNotificationsOpen(true)}
+                    >
+                      <Bell className="w-4 h-4" />
+                      {unreadNotifications > 0 && (
+                        <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500 animate-pulse" />
+                      )}
+                    </Button>
+
+                    {/* Settings Button */}
+                    <Link to="/configuracoes">
+                      <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105">
+                        <Settings className="w-4 h-4" />
+                      </Button>
+                    </Link>
+
+                    {/* User Info & Logout */}
+                    <div className="hidden md:flex items-center space-x-3 border-l border-border/30 pl-4 ml-2">
+                      <span className="text-sm text-muted-foreground">
+                        {user?.email}
+                      </span>
+                      <Button
+                        onClick={handleLogout}
+                        variant="ghost"
+                        size="sm"
+                        className="hover:bg-destructive/10 hover:text-destructive transition-all hover:scale-105"
+                      >
+                        <LogOut className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </header>
+            )
+          )}
+
+          {/* Main Content */}
+          <main 
+            className={`flex-1 overflow-hidden ${contentClassName || ''}`}
+            role="main"
+            aria-label="Conteúdo principal"
+          >
+            <div className="animate-fade-in">
+              {children}
+            </div>
+          </main>
+        </div>
+
+        {/* Search Dialog */}
+        <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+          <DialogContent className="sm:max-w-[600px]">
+            <DialogHeader>
+              <DialogTitle>Buscar</DialogTitle>
+              <DialogDescription>
+                Busque por módulos, páginas, clientes, produtos...
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <Input 
+                placeholder="Digite para buscar..." 
+                className="w-full"
+                autoFocus
+              />
+              <div className="text-sm text-muted-foreground">
+                💡 Dica: Use atalhos como "@cliente", "#produto", "mod:comercial"
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Notifications Dialog */}
+        <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>Notificações</DialogTitle>
+              <DialogDescription>
+                {unreadNotifications > 0 
+                  ? `Você tem ${unreadNotifications} notificação${unreadNotifications > 1 ? 'ões' : ''} não lida${unreadNotifications > 1 ? 's' : ''}`
+                  : 'Você não tem notificações não lidas'
+                }
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3 py-4 max-h-[400px] overflow-y-auto">
+              {unreadNotifications > 0 ? (
+                <>
+                  {/* Exemplo de notificações */}
+                  <div 
+                    className="p-3 border border-border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
+                    onClick={() => {
+                      // Marca como lida
+                      setUnreadNotifications(prev => Math.max(0, prev - 1));
+                    }}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">Nova venda registrada</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Pedido #1234 - R$ 5.400,00
+                        </p>
+                      </div>
+                      <Badge className="ml-2 bg-primary/10 text-primary hover:bg-primary/20">Nova</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-2">Há 5 minutos</p>
+                  </div>
+
+                  <div 
+                    className="p-3 border border-border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
+                    onClick={() => {
+                      setUnreadNotifications(prev => Math.max(0, prev - 1));
+                    }}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">Produto em estoque baixo</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Mesa Colonial - Apenas 2 unidades
+                        </p>
+                      </div>
+                      <Badge className="ml-2 bg-yellow-500/10 text-yellow-600 hover:bg-yellow-500/20">Alerta</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-2">Há 1 hora</p>
+                  </div>
+
+                  <div 
+                    className="p-3 border border-border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
+                    onClick={() => {
+                      setUnreadNotifications(prev => Math.max(0, prev - 1));
+                    }}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">Reunião agendada</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Planejamento semanal - Amanhã às 14h
+                        </p>
+                      </div>
+                      <Badge className="ml-2 bg-primary/10 text-primary hover:bg-primary/20">Nova</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-2">Há 2 horas</p>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center py-8">
+                  <Bell className="w-12 h-12 mx-auto text-muted-foreground/50 mb-3" />
+                  <p className="text-sm text-muted-foreground">
+                    Nenhuma notificação nova
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Você está em dia! 🎉
+                  </p>
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </SidebarProvider>
   );

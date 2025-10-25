@@ -1,6 +1,6 @@
 import React from "react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { Users, User } from "lucide-react";
 import { ConversationListItem, ConversationSelection } from "../../types";
 import { 
@@ -10,7 +10,7 @@ import {
   formatMessageTime,
   truncateText 
 } from "../../utils";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { SafeImage } from "@/core/ui/library/SafeImage";
 
 interface ConversationListProps {
   conversations: ConversationListItem[];

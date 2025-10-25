@@ -1,6 +1,6 @@
 import React from 'react';
 import { Users } from 'lucide-react';
-import type { ConversationSelection } from '@/modules/whatsapp-live/types';
+import type { ConversationSelection } from '../../../../whatsapp-live/types';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import { ConversationItem } from '../ConversationItem';
 

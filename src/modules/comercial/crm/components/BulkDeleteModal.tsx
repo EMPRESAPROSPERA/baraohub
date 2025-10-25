@@ -1,7 +1,7 @@
 
 import React from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog"
+import { Button } from "@/core/ui/library/button"
 import { Trash2, AlertTriangle } from "lucide-react"
 
 interface BulkDeleteModalProps {

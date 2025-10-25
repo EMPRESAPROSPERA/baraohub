@@ -2,7 +2,7 @@
 import React from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import { ModernNegocioCard } from './ModernNegocioCard';
-import { Negocio } from '@/modules/comercial/crm/hooks/useNegocios';
+import { Negocio } from '../../hooks/useNegocios';
 
 interface KanbanCardListProps {
   negocios: Negocio[];

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/core/ui/library/card';
 import { WhatsAppSyncButton } from '@/modules/comercial/atendimento/components/integration/WhatsAppSyncButton';
 import styles from './LoadingState.module.css';
 

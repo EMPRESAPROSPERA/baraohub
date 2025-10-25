@@ -113,8 +113,39 @@ export const useCompanyScope = () => {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (overrideCompanyId) localStorage.setItem("currentCompanyId", overrideCompanyId);
-    else localStorage.removeItem("currentCompanyId");
+    
+    if (overrideCompanyId) {
+      localStorage.setItem("currentCompanyId", overrideCompanyId);
+      console.log('[useCompanyScope] 💾 localStorage atualizado:', overrideCompanyId);
+      
+      // Disparar evento customizado para sincronizar outros componentes
+      window.dispatchEvent(new CustomEvent('companyChanged', { 
+        detail: { companyId: overrideCompanyId } 
+      }));
+    } else {
+      localStorage.removeItem("currentCompanyId");
+    }
+  }, [overrideCompanyId]);
+
+  // Escutar mudanças de empresa de outros componentes
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    
+    const handleCompanyChange = (event: CustomEvent) => {
+      const newCompanyId = event.detail.companyId;
+      console.log('[useCompanyScope] 📡 Recebeu mudança de empresa:', newCompanyId);
+      
+      // Só atualizar se for diferente
+      if (newCompanyId !== overrideCompanyId) {
+        setOverrideCompanyId(newCompanyId);
+      }
+    };
+    
+    window.addEventListener('companyChanged', handleCompanyChange as EventListener);
+    
+    return () => {
+      window.removeEventListener('companyChanged', handleCompanyChange as EventListener);
+    };
   }, [overrideCompanyId]);
 
   // Estabilizar setCompanyId com useCallback para evitar re-renders

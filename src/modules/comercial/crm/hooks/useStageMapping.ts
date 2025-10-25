@@ -1,5 +1,5 @@
 
-import { useFunnelStages } from '@/modules/comercial/crm/hooks/useFunnelStages';
+import { useFunnelStages } from './useFunnelStages';
 
 export const useStageMapping = (funnelId?: string) => {
   const { data: stages } = useFunnelStages(funnelId);

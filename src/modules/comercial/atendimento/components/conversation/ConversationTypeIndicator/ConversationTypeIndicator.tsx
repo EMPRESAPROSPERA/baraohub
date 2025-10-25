@@ -1,6 +1,6 @@
 import React from 'react';
 import { Users, User } from 'lucide-react';
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/core/ui/library/badge";
 import styles from './ConversationTypeIndicator.module.css';
 
 interface ConversationTypeIndicatorProps {

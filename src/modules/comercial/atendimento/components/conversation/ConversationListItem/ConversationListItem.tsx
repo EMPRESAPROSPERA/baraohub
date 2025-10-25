@@ -1,11 +1,11 @@
 import React from 'react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/core/ui/library/avatar';
+import { Badge } from '@/core/ui/library/badge';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Bot, Clock, Users } from 'lucide-react';
 import { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
-import { cn } from '@/lib/utils';
+import { cn } from '@/core/ui/utils';
 import styles from './ConversationListItem.module.css';
 
 interface ConversationListItemProps {

@@ -1,7 +1,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { logWithTimestamp } from '@/utils/objectUtils';
+import { logWithTimestamp } from '../utils/objectUtils';
 
 export interface IndicadoresFilters {
   dateFrom: Date;

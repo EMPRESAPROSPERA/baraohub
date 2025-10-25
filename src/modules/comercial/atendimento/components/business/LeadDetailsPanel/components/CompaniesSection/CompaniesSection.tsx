@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
-import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
+import { Separator } from '@/core/ui/library/separator';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/core/ui/library/accordion';
+import { Card, CardContent } from '@/core/ui/library/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/core/ui/library/popover';
 import { Building2, Search, MoreVertical } from 'lucide-react';
 import { useConversationCompanies } from '@/modules/comercial/atendimento/hooks/useConversationCompanies';
 import { supabase } from '@/integrations/supabase/client';

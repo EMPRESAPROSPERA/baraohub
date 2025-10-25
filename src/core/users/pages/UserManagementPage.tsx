@@ -1,17 +1,16 @@
 import React from 'react';
-import { StandardPage } from '@/core/page-system';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { UserPermissionsPanel } from '../components/UserPermissionsPanel';
 import { RoleManagementPanel } from '../components/RoleManagementPanel';
 import { AccessConfigurationTab } from '../components/AccessConfigurationTab';
 import { PermissionGuard } from '@/core/permissions/components/PermissionGuard';
 import { Users, Shield, History, BarChart3, UserPlus, Activity, TrendingUp, Clock, Settings } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { useRecentChanges } from '../hooks/useUserHistory';
 import { useAllUsers } from '../hooks/useUserPermissions';
 import { useAllRoles } from '../hooks/useRoleManagement';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/core/ui/library/badge';
+import { Skeleton } from '@/core/ui/library/skeleton';
 import { format, formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -355,65 +354,93 @@ const OverviewTab = () => {
 
 const UserManagement = () => {
   return (
-    <StandardPage
-      header={{
-        title: "Gestão de Usuários e Permissões",
-        description: "Sistema completo de gerenciamento de usuários, roles, permissões e níveis de acesso"
-      }}
-      variant="settings"
-    >
-      <PermissionGuard requiredRole="admin">
-        <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid">
-            <TabsTrigger value="overview" className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4" />
-              <span className="hidden sm:inline">Visão Geral</span>
-              <span className="sm:hidden">Geral</span>
-            </TabsTrigger>
-            <TabsTrigger value="users" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Usuários</span>
-              <span className="sm:hidden">Users</span>
-            </TabsTrigger>
-            <TabsTrigger value="roles" className="flex items-center gap-2">
-              <Shield className="h-4 w-4" />
-              <span className="hidden sm:inline">Roles</span>
-              <span className="sm:hidden">Roles</span>
-            </TabsTrigger>
-            <TabsTrigger value="access" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
-              <span className="hidden sm:inline">Acessos</span>
-              <span className="sm:hidden">Acessos</span>
-            </TabsTrigger>
-            <TabsTrigger value="history" className="flex items-center gap-2">
-              <History className="h-4 w-4" />
-              <span className="hidden sm:inline">Histórico</span>
-              <span className="sm:hidden">Log</span>
-            </TabsTrigger>
-          </TabsList>
+    <PermissionGuard requiredRole="admin">
+      <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+        {/* Header */}
+        <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+          <div>
+            <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              Gestão de Usuários e Permissões
+            </h1>
+            <p className="text-sm text-slate-600">
+              Sistema completo de gerenciamento de usuários, roles, permissões e níveis de acesso
+            </p>
+          </div>
+        </div>
+        
+        {/* Content */}
+        <div className="flex-1 min-h-0 bg-white/50 p-4">
+          <Tabs defaultValue="overview" className="h-full flex flex-col">
+            <TabsList className="grid w-full grid-cols-5 bg-gradient-to-r from-slate-100 to-slate-200 border border-slate-300/60 shadow-sm flex-shrink-0 mb-3 h-9 rounded-xl">
+              <TabsTrigger 
+                value="overview" 
+                className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+              >
+                <BarChart3 className="h-3 w-3" />
+                <span className="hidden sm:inline">Visão Geral</span>
+                <span className="sm:hidden">Geral</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="users" 
+                className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+              >
+                <Users className="h-3 w-3" />
+                <span className="hidden sm:inline">Usuários</span>
+                <span className="sm:hidden">Users</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="roles" 
+                className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+              >
+                <Shield className="h-3 w-3" />
+                <span className="hidden sm:inline">Roles</span>
+                <span className="sm:hidden">Roles</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="access" 
+                className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+              >
+                <Settings className="h-3 w-3" />
+                <span className="hidden sm:inline">Acessos</span>
+                <span className="sm:hidden">Acessos</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="history" 
+                className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+              >
+                <History className="h-3 w-3" />
+                <span className="hidden sm:inline">Histórico</span>
+                <span className="sm:hidden">Log</span>
+              </TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="overview" className="space-y-6">
-            <OverviewTab />
-          </TabsContent>
+            <TabsContent value="overview" className="mt-0 flex-1 min-h-0 overflow-auto">
+              <div className="space-y-4">
+                <OverviewTab />
+              </div>
+            </TabsContent>
 
-          <TabsContent value="users" className="space-y-6">
-            <UserPermissionsPanel />
-          </TabsContent>
+            <TabsContent value="users" className="mt-0 flex-1 min-h-0 overflow-auto">
+              <UserPermissionsPanel />
+            </TabsContent>
 
-          <TabsContent value="roles" className="space-y-6">
-            <RoleManagementPanel />
-          </TabsContent>
+            <TabsContent value="roles" className="mt-0 flex-1 min-h-0 overflow-auto">
+              <RoleManagementPanel />
+            </TabsContent>
 
-          <TabsContent value="access" className="space-y-6">
-            <AccessConfigurationTab />
-          </TabsContent>
+            <TabsContent value="access" className="mt-0 flex-1 min-h-0 overflow-auto">
+              <AccessConfigurationTab />
+            </TabsContent>
 
-          <TabsContent value="history" className="space-y-6">
-            <RecentChangesTab />
-          </TabsContent>
-        </Tabs>
-      </PermissionGuard>
-    </StandardPage>
+            <TabsContent value="history" className="mt-0 flex-1 min-h-0 overflow-auto">
+              <div className="space-y-4">
+                <RecentChangesTab />
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
+    </PermissionGuard>
   );
 };
 

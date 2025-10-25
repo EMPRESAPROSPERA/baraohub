@@ -1,15 +1,15 @@
 
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useCreateNegocioFromConversation } from '@/features/crm/hooks/useCreateNegocioFromConversation';
-import { useAvailableFunnels } from '@/modules/comercial/crm/hooks/useAvailableFunnels';
-import { useFunnelStages } from '@/modules/comercial/crm/hooks/useFunnelStages';
-import { useCompanies } from '@/modules/comercial/crm/hooks/useCompanies';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
+import { Label } from '@/core/ui/library/label';
+import { Textarea } from '@/core/ui/library/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { useCreateNegocioFromConversation } from '../hooks/useCreateNegocioFromConversation';
+import { useAvailableFunnels } from '../hooks/useAvailableFunnels';
+import { useFunnelStages } from '../hooks/useFunnelStages';
+import { useCompanies } from '../hooks/useCompanies';
 import { toast } from 'sonner';
 
 interface CreateNegocioFormProps {

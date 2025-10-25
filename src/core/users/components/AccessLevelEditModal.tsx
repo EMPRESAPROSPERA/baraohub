@@ -10,14 +10,14 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+} from '@/core/ui/library/dialog';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
+import { Label } from '@/core/ui/library/label';
+import { Textarea } from '@/core/ui/library/textarea';
+import { Switch } from '@/core/ui/library/switch';
+import { Badge } from '@/core/ui/library/badge';
+import { Separator } from '@/core/ui/library/separator';
 import { Save, X, Users } from 'lucide-react';
 import type { AccessLevelWithStats } from '../hooks/useAccessLevelManagement';
 import { useAccessLevelPermissions, useUpdateAccessLevel, useUpdateLevelPermissions } from '../hooks/useAccessLevelManagement';

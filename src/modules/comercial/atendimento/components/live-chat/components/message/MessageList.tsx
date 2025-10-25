@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LiveMsg } from '@/lib/types';
+import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
 import { debug } from '@/core/debug-control';
 
 interface MessageListProps {

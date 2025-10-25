@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import type { LiveMsg } from "@/lib/types";
-import { subscribeLive } from "@/lib/liveClient";
-import { getLatest, putMany, clearOldMessages, getStorageStats } from "@/lib/idb";
+import type { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
+import { subscribeLive } from "../services/liveClient";
+import { getLatest, putMany, clearOldMessages, getStorageStats } from "../services/idb";
 import { debug } from '@/core/debug-control';
 
 export function useLiveMessages() {

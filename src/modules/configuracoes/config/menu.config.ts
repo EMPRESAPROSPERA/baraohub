@@ -6,7 +6,7 @@
 
 import { MenuItemConfig } from '@/core/module-loader';
 import { ModuleAccessService } from '@/core/users/services/moduleAccessService';
-import { Settings } from 'lucide-react';
+import { Settings, Download } from 'lucide-react';
 
 export const configuracoesMenuConfig: MenuItemConfig[] = [
   {
@@ -16,11 +16,14 @@ export const configuracoesMenuConfig: MenuItemConfig[] = [
     description: 'Configurações do sistema',
     show: (permissions) => ModuleAccessService.canAccessSync('configuracoes', permissions),
     children: [
-      // CRM (módulo comercial)
+      // ============ MÓDULOS (em cima - configurações específicas) ============
+      
+      // 1. CRM Settings
       {
         id: 'config-crm',
         label: 'CRM Settings',
         path: '/comercial/crm-settings',
+        group: 'modulo',
         show: (permissions) => {
           const canAccessCRM = permissions?.can_access_crm === true;
           const isMarketingOnly = permissions?.role === 'marketing';
@@ -28,11 +31,12 @@ export const configuracoesMenuConfig: MenuItemConfig[] = [
         }
       },
       
-      // Materiais de Apoio (módulo comercial)
+      // 2. Materiais de Apoio (Configuração de Atendimento)
       {
         id: 'config-materiais',
         label: 'Materiais de Apoio',
         path: '/comercial/materiais-apoio',
+        group: 'modulo',
         show: (permissions) => {
           const canAccessCRM = permissions?.can_access_crm === true;
           const isMarketingOnly = permissions?.role === 'marketing';
@@ -40,51 +44,50 @@ export const configuracoesMenuConfig: MenuItemConfig[] = [
         }
       },
       
-      // Integrações - aponta para DynamicSettingsPage que agrega tudo
+      // ============ CORE (embaixo - configurações do sistema) ============
+      
+      // 3. Usuários e Permissões
+      {
+        id: 'config-usuarios',
+        label: 'Usuários',
+        path: '/configuracoes/usuarios',
+        group: 'core',
+        show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
+      },
+      
+      // 4. Visão Geral de Módulos
+      {
+        id: 'config-modulos',
+        label: 'Módulos',
+        path: '/configuracoes/modules-overview',
+        group: 'core',
+        show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
+      },
+      
+      // 5. Integrações - DynamicSettingsPage que agrega outras configs
       {
         id: 'config-integracoes',
         label: 'Integrações',
         path: '/configuracoes/integracoes',
+        group: 'core',
         show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
       },
       
-      // Debug (core)
+      // 6. Instalação de Módulos
+      {
+        id: 'config-instalacao',
+        label: 'Instalação',
+        path: '/configuracoes/instalacao',
+        group: 'core',
+        show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
+      },
+      
+      // 7. Debug
       {
         id: 'config-debug',
-        label: 'Debug e Configurações',
+        label: 'Debug',
         path: '/configuracoes/debug',
-        show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
-      },
-      
-      // Permissões (core)
-      {
-        id: 'config-permissoes',
-        label: 'Permissões de Usuário',
-        path: '/configuracoes/permissoes',
-        show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
-      },
-      
-      // Usuários (core)
-      {
-        id: 'config-usuarios',
-        label: 'Gestão de Usuários',
-        path: '/configuracoes/usuarios',
-        show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
-      },
-      
-      // Chaves API (core)
-      {
-        id: 'config-api-keys',
-        label: 'Chaves API',
-        path: '/configuracoes/api-keys',
-        show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
-      },
-      
-      // Overview de Módulos (core)
-      {
-        id: 'config-modulos',
-        label: 'Visão Geral de Módulos',
-        path: '/configuracoes/modules-overview',
+        group: 'core',
         show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
       }
     ],

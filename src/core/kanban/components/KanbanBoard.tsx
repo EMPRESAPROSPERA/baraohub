@@ -105,7 +105,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     <div className={`kanban-board flex flex-col h-full w-full overflow-hidden ${className}`}>
       {/* Header */}
       {config.showHeader && (
-        <div className="flex-shrink-0 mb-4">
+        <div className="flex-shrink-0 mb-1.5">
           {renderHeader ? (
             renderHeader()
           ) : (
@@ -123,7 +123,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       )}
 
       {/* Container principal */}
-      <div className="flex-1 min-h-0 w-full overflow-hidden">
+      <div className="flex-1 min-h-0 w-full">
         <KanbanContainer
           columns={columns}
           items={items}

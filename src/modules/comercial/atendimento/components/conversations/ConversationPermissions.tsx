@@ -1,6 +1,6 @@
 import React from 'react';
 import { useUserRole } from '@/core/users/hooks/useUserRole';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { Shield, Lock, Eye, Users } from 'lucide-react';
 
 interface ConversationPermissionsProps {

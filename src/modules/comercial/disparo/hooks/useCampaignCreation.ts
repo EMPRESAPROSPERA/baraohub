@@ -1,9 +1,9 @@
 
 import { useState, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CampaignService } from '@/services/api/evolution/services/campaignService';
+import { CampaignService } from '@/integrations/evolution/services/campaignService';
 import { CampaignData } from '@/types';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from "@/core/ui/hooks/useToast";
 
 export const useCampaignCreation = () => {
   const [createdCampaignId, setCreatedCampaignId] = useState<string | null>(null);

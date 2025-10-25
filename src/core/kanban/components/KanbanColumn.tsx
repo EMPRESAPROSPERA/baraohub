@@ -1,9 +1,9 @@
 // Componente de coluna do Kanban
 import React, { useState, useEffect, useRef } from 'react';
 import { Droppable, Draggable } from '@hello-pangea/dnd';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
 import { Plus, CheckSquare, Square } from 'lucide-react';
 import { KanbanCard } from './KanbanCard';
 import { KanbanItem, KanbanColumn as KanbanColumnType, KanbanConfig } from '../types';
@@ -139,12 +139,12 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
           style={{ width: '280px' }}
         >
           <Card 
-            className="h-full bg-white shadow-sm border-0 flex flex-col" 
-            style={{ borderLeftColor: columnColor }}
+            className="h-full bg-gradient-to-br from-white to-slate-50/50 shadow-md border border-slate-200/60 flex flex-col hover:shadow-lg transition-all duration-200" 
+            style={{ borderLeftColor: columnColor, borderLeftWidth: '4px' }}
           >
             <CardHeader 
               {...(isColumnEditMode ? provided.dragHandleProps : {})}
-              className={`pb-3 border-b border-gray-100 ${
+              className={`py-2 px-3 pb-1.5 border-b border-slate-200/60 bg-gradient-to-r from-slate-50/50 to-white ${
                 isColumnEditMode 
                   ? 'cursor-grab active:cursor-grabbing' 
                   : 'cursor-default'
@@ -228,13 +228,13 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
                       </div>
                     )}
                   </div>
-                  <CardTitle className="text-sm font-semibold text-gray-800">
+                  <CardTitle className="text-xs font-semibold text-gray-800">
                     {column.name}
                   </CardTitle>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   {config.showItemCount && (
-                    <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-600">
+                    <Badge variant="secondary" className="text-[10px] bg-gradient-to-r from-blue-50 to-purple-50 text-slate-700 border border-slate-200/60 px-1.5 py-0">
                       {items.length}
                     </Badge>
                   )}
@@ -272,8 +272,8 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
 
               {/* Total Value */}
               {config.showColumnCount && totalValue > 0 && (
-                <div className="pt-2">
-                  <p className="text-xs font-medium text-green-600">
+                <div className="pt-1">
+                  <p className="text-[10px] font-medium bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
                     Total: {new Intl.NumberFormat('pt-BR', {
                       style: 'currency',
                       currency: 'BRL'
@@ -283,18 +283,18 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
               )}
             </CardHeader>
 
-            <CardContent className="pt-4 flex-1 overflow-hidden flex flex-col px-2 pb-2">
+            <CardContent className="pt-1 flex-1 overflow-hidden flex flex-col px-2 pb-1">
               <Droppable droppableId={column.id} type="ITEM">
                 {(provided, snapshot) => (
                   <div className="flex-1 flex flex-col h-full justify-between">
                     <div
                       {...provided.droppableProps}
                       ref={provided.innerRef}
-                      className={`space-y-3 flex-1 overflow-y-auto transition-colors duration-200 kanban-column-scroll ${
-                        snapshot.isDraggingOver ? 'bg-blue-50/50 ring-2 ring-blue-200' : ''
+                      className={`space-y-2 flex-1 overflow-y-auto transition-colors duration-200 kanban-column-scroll ${
+                        snapshot.isDraggingOver ? 'bg-gradient-to-br from-blue-50/80 to-purple-50/80 ring-2 ring-blue-300' : ''
                       }`}
                       style={{
-                        maxHeight: 'calc(100% - 60px)' // Reserva espaço para o botão
+                        maxHeight: 'calc(100% - 40px)' // Reserva espaço para o botão (reduzido)
                       }}
                     >
                       {items.map((item, itemIndex) => (
@@ -321,14 +321,14 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
                     </div>
                     
                     {/* Botão Add Item - Fixo na parte inferior */}
-                    <div className="flex-shrink-0 p-2">
-                      <Button
-                        variant="ghost"
+                    <div className="flex-shrink-0 p-1.5">
+                      <Button 
+                        variant="ghost" 
                         size="sm"
                         onClick={() => onItemCreate(column.id, column.name)}
-                        className="w-full h-8 text-xs text-gray-500 hover:text-gray-700 hover:bg-gray-50 border border-dashed border-gray-300 hover:border-gray-400 transition-colors"
+                        className="w-full h-7 text-[10px] text-slate-500 hover:text-slate-700 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 border border-dashed border-slate-300 hover:border-slate-400 transition-all duration-200 rounded-lg"
                       >
-                        <Plus className="h-3 w-3 mr-1" />
+                        <Plus className="h-2.5 w-2.5 mr-1" />
                         Add item
                       </Button>
                     </div>

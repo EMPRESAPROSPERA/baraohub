@@ -5,7 +5,7 @@
  * sem necessidade de importação manual.
  */
 
-import { registerModule, initializeModuleSystem, getModule } from '../module-loader';
+import { registerModule, initializeModuleSystem } from '../module-loader';
 
 /**
  * Registra módulos automaticamente usando Vite's import.meta.glob
@@ -33,11 +33,6 @@ export async function autoRegisterModules(): Promise<void> {
         
         if (!config || !config.id) {
           console.warn(`[Bootstrap] ⚠️ Módulo em ${path} não tem configuração válida`);
-          continue;
-        }
-
-        if (getModule(config.id)) {
-          console.log(`[Bootstrap] ⚠️ Módulo ${config.id} já registrado. Mantendo configuração existente.`);
           continue;
         }
 

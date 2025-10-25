@@ -4,22 +4,15 @@
  * Define cores e ícones personalizados para identificação visual
  */
 
-import { lazy } from 'react';
 import { SettingsPageConfig } from '@/core/module-loader';
-import { Database, Shield, Settings, Cog } from 'lucide-react';
+import { Database, Cog, Key, Sparkles } from 'lucide-react';
 
-// Lazy load dos componentes
-const SupabaseSettings = lazy(() =>
-  import('../settings/components/SupabaseSettings').then(m => ({
-    default: m.SupabaseSettings
-  }))
-);
+// Import direto dos componentes (teste sem lazy loading)
+import { SupabaseSettings } from '../settings/components/SupabaseSettings';
+import ApiKeysPage from '@/core/users/pages/ApiKeysPage';
+import { OpenAISettings } from '../settings/components/OpenAISettings';
 
-const UserPermissionsSettings = lazy(() =>
-  import('@/core/users/pages/UserPermissionsPage').then(m => ({
-    default: m.default
-  }))
-);
+const ApiKeysSettings = ApiKeysPage;
 
 /**
  * Cores personalizadas do módulo Sistema
@@ -39,12 +32,13 @@ export const sistemaSettingsConfig: SettingsPageConfig[] = [
     component: SupabaseSettings,
     category: 'Sistema',
     description: 'Configurações de conexão com o banco de dados Supabase',
+    group: 'core', // ✅ Configuração do CORE
     show: (permissions) => {
       return permissions?.role === 'admin' || permissions?.role === 'superadmin';
     },
-    order: 10,
+    order: 1, // Core aparece primeiro
     
-    // Metadados de origem - NOVO
+    // Metadados de origem
     source: {
       type: 'module',
       name: 'sistema',
@@ -55,24 +49,47 @@ export const sistemaSettingsConfig: SettingsPageConfig[] = [
     }
   },
   {
-    id: 'sistema-permissoes',
-    label: 'Permissões de Usuário',
-    icon: Shield,
-    component: UserPermissionsSettings,
+    id: 'sistema-api-keys',
+    label: 'Chaves de API',
+    icon: Key,
+    component: ApiKeysSettings,
     category: 'Sistema',
-    badge: 'Admin',
-    description: 'Gerenciar permissões e níveis de acesso dos usuários',
+    description: 'Gerenciar chaves de API e tokens de acesso',
+    group: 'core', // ✅ Configuração do CORE
     show: (permissions) => {
       return permissions?.role === 'admin' || permissions?.role === 'superadmin';
     },
-    order: 11,
+    order: 2, // Core aparece primeiro
     
-    // Metadados de origem - NOVO
+    // Metadados de origem
     source: {
       type: 'module',
       name: 'sistema',
       portable: false,
-      description: 'Sistema de permissões e controle de acesso',
+      description: 'Gerenciamento de chaves de autenticação e API tokens',
+      colors: SISTEMA_COLORS,
+      sourceIcon: Cog
+    }
+  },
+  {
+    id: 'sistema-openai',
+    label: 'IA e Automação',
+    icon: Sparkles,
+    component: OpenAISettings,
+    category: 'Sistema',
+    description: 'Configure OpenAI para IA conversacional e automações',
+    group: 'core', // ✅ Configuração do CORE
+    show: (permissions) => {
+      return permissions?.role === 'admin' || permissions?.role === 'superadmin';
+    },
+    order: 3, // Após Chaves de API
+    
+    // Metadados de origem
+    source: {
+      type: 'module',
+      name: 'sistema',
+      portable: false,
+      description: 'Inteligência artificial compartilhada por todos os módulos',
       colors: SISTEMA_COLORS,
       sourceIcon: Cog
     }

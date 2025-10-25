@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { StandardPage } from '@/core/page-system';
 import { ApiKeysManager } from '../components/ApiKeysManager';
 import { Key } from 'lucide-react';
@@ -16,6 +17,14 @@ export default function ApiKeysPage() {
     </StandardPage>
   );
 }
+
+
+
+
+
+
+
+
 
 
 

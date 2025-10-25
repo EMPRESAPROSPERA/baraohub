@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { MessageCircle } from 'lucide-react';
 import { MessageItem } from '@/modules/comercial/atendimento/components/message/components/MessageItem/MessageItem';
 import styles from './MessagesList.module.css';

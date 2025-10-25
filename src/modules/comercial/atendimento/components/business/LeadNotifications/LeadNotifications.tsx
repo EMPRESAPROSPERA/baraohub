@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { ATENDIMENTO_LIVE_PATH } from '@/routes/paths';
+import { ATENDIMENTO_LIVE_PATH } from '../../../constants/routes';
 import { Bell, Phone, User } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/core/ui/library/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
 import styles from './LeadNotifications.module.css';
 
 interface LeadNotification {

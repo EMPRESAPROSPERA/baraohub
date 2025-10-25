@@ -6,14 +6,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
+} from '@/core/ui/library/dialog';
+import { Label } from '@/core/ui/library/label';
+import { Input } from '@/core/ui/library/input';
+import { Textarea } from '@/core/ui/library/textarea';
+import { Button } from '@/core/ui/library/button';
+import { Switch } from '@/core/ui/library/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Separator } from '@/core/ui/library/separator';
 import { CustomRole, useCreateRole, useUpdateRole } from '../hooks/useRoleManagement';
 import { AccessLevel, LEVEL_DESCRIPTIONS } from '../types/accessLevels';
 

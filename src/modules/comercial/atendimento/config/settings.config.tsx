@@ -5,16 +5,12 @@
  * Cores e ícones personalizados para identificação visual
  */
 
-import { lazy } from 'react';
 import { SettingsPageConfig } from '@/core/module-loader';
-import { MessageCircle, Webhook, Headphones } from 'lucide-react';
+import { MessageCircle, Webhook, Headphones, MessageSquare } from 'lucide-react';
 
-// Lazy load dos componentes de settings
-const EvolutionAPISettings = lazy(() => 
-  import('../settings/components/EvolutionAPISettings').then(m => ({ 
-    default: m.EvolutionAPISettings 
-  }))
-);
+// Import direto dos componentes (teste sem lazy loading)
+import { EvolutionAPISettings } from '../settings/components/EvolutionAPISettings';
+import { CommunicationIntegrationsSettings } from '../settings/components/CommunicationIntegrationsSettings';
 
 /**
  * Cores personalizadas do módulo Atendimento
@@ -35,12 +31,13 @@ export const atendimentoSettingsConfig: SettingsPageConfig[] = [
     category: 'Atendimento',
     badge: 'v2.0',
     description: 'Configurações da integração com Evolution API para WhatsApp',
+    group: 'modulo', // ✅ Configuração de MÓDULO
     show: (permissions) => {
       return permissions?.is_admin === true;
     },
-    order: 20,
+    order: 140, // Módulos aparecem depois do core
     
-    // Metadados de origem - NOVO
+    // Metadados de origem
     source: {
       type: 'module',
       name: 'atendimento',
@@ -57,17 +54,41 @@ export const atendimentoSettingsConfig: SettingsPageConfig[] = [
     component: EvolutionAPISettings, // Temporário - criar componente específico depois
     category: 'Atendimento',
     description: 'Gerenciar e configurar instâncias do WhatsApp',
+    group: 'modulo', // ✅ Configuração de MÓDULO
     show: (permissions) => {
       return permissions?.is_admin === true;
     },
-    order: 21,
+    order: 150, // Módulos aparecem depois do core
     
-    // Metadados de origem - NOVO
+    // Metadados de origem
     source: {
       type: 'module',
       name: 'atendimento',
       portable: false,
       description: 'Gerenciamento de instâncias WhatsApp do Evolution API',
+      colors: ATENDIMENTO_COLORS,
+      sourceIcon: Headphones
+    }
+  },
+  {
+    id: 'atendimento-communication-apis',
+    label: 'APIs de Comunicação',
+    icon: MessageSquare,
+    component: CommunicationIntegrationsSettings,
+    category: 'Atendimento',
+    description: 'Evolution API e WhatsApp Bot para atendimento',
+    group: 'modulo', // ✅ Configuração de MÓDULO
+    show: (permissions) => {
+      return permissions?.is_admin === true;
+    },
+    order: 145, // Antes de Instâncias WhatsApp
+    
+    // Metadados de origem
+    source: {
+      type: 'module',
+      name: 'atendimento',
+      portable: false,
+      description: 'APIs de comunicação para WhatsApp e automações',
       colors: ATENDIMENTO_COLORS,
       sourceIcon: Headphones
     }

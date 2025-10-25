@@ -1,5 +1,5 @@
 import React from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/core/ui/library/input';
 import styles from './SearchBar.module.css';
 
 export interface SearchBarProps {

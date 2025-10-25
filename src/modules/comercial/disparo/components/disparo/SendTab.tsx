@@ -1,11 +1,11 @@
 
 import React, { useState, useCallback, useMemo } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/core/ui/library/card';
+import { Button } from '@/core/ui/library/button';
 import { Loader2, AlertCircle, RefreshCw, History, MessageSquare, Mail } from 'lucide-react';
 import { useFunnels } from '@/modules/comercial/crm/hooks/useFunnels';
-import { useImportLeads } from '@/shared/hooks/useImportedLeads';
-import { useSettings } from '@/modules/configuracoes/hooks/useSettings';
+import { useImportedLeads, useImportLeads } from '../../hooks/useImportedLeads';
+import { useSettings } from '../../hooks/useSettings';
 import { LeadPreviewModal } from './LeadPreviewModal';
 import { CampaignHistoryModal } from './CampaignHistoryModal';
 import { ErrorBoundary } from './ErrorBoundary';

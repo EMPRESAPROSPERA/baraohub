@@ -5,5 +5,5 @@
  * Este arquivo será removido em breve. Atualize seus imports.
  */
 
-export * from '@/modules/comercial/crm/hooks/useCreateDefaultFunnelStages';
+export * from './useCreateDefaultFunnelStages';
 

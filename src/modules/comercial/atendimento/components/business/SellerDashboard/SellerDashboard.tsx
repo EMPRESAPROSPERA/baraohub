@@ -1,9 +1,9 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { MessageCircle, Phone, TrendingUp, Clock, Tag, Shield } from 'lucide-react';
 import { useSellerAssignments } from '@/modules/configuracoes/hooks/useSellerAssignments';
-import { useWhatsAppIntegration } from '@/services/api/evolution';
+import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { LeadNotifications } from '../LeadNotifications';
 import styles from './SellerDashboard.module.css';
 

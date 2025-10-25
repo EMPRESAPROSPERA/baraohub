@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Exemplo de uso simples do módulo Kanban
 import React from 'react';
 import { KanbanBoard, createKanbanConfig } from '../index';

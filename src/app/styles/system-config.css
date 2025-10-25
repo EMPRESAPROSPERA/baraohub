@@ -1,0 +1,180 @@
+/**
+ * Configuração Global do Sistema de Módulos
+ * Define como os módulos devem herdar estilos do sistema global
+ */
+
+/* ===== MARCADORES DE SISTEMA ===== */
+:root {
+  /* Marca que o sistema global está ativo */
+  --global-system-active: 1;
+  
+  /* Versão do sistema de estilos */
+  --style-system-version: "1.0.0";
+  
+  /* Timestamp de carregamento */
+  --style-system-loaded: "2024-01-01T00:00:00Z";
+}
+
+/* ===== CONFIGURAÇÕES DE HERANÇA ===== */
+:root {
+  /* Variáveis que devem ser herdadas pelos módulos */
+  --inheritable-colors: --mp-lavender, --mp-pastel-blue, --mp-mint-green, --mp-coral-pink, --mp-success-green;
+  --inheritable-glass: --glass-bg-light, --glass-bg-medium, --glass-bg-strong, --glass-border, --glass-shadow;
+  --inheritable-shadcn: --background, --foreground, --primary, --secondary, --muted, --border;
+  
+  /* Variáveis que são específicas de cada módulo */
+  --module-specific-pattern: --*-module-*, --*-specific-*;
+}
+
+/* ===== SISTEMA DE FALLBACKS ===== */
+:root {
+  /* Define fallbacks padrão para módulos */
+  --fallback-primary-color: 164 140 240;
+  --fallback-secondary-color: 145 200 246;
+  --fallback-background: 242 245 249;
+  --fallback-foreground: 30 30 47;
+  --fallback-border: 229 231 235;
+  --fallback-muted: 220 14% 96%;
+  --fallback-muted-foreground: 100 116 139;
+}
+
+/* ===== MODO ESCURO GLOBAL ===== */
+.dark {
+  --fallback-background: 15 23 42;
+  --fallback-foreground: 248 250 252;
+  --fallback-border: 148 163 184;
+  --fallback-muted: 30 41 59;
+  --fallback-muted-foreground: 148 163 184;
+}
+
+/* ===== COMPONENTES GLOBAIS PARA MÓDULOS ===== */
+@layer components {
+  /* Classe base para todos os módulos */
+  .module-container {
+    position: relative;
+    isolation: isolate;
+  }
+  
+  /* Sistema de indicadores para módulos */
+  .module-indicator {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 0 0 0 4px;
+    z-index: 1000;
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  
+  .module-indicator.global {
+    background: rgb(var(--mp-success-green));
+    color: white;
+  }
+  
+  .module-indicator.fallback {
+    background: rgb(var(--mp-coral-pink));
+    color: white;
+  }
+  
+  /* Sistema de loading para módulos */
+  .module-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    background: rgb(var(--background));
+    border: 1px solid rgb(var(--border));
+    border-radius: 8px;
+  }
+  
+  .module-loading::after {
+    content: '';
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgb(var(--border));
+    border-top: 2px solid rgb(var(--primary));
+    border-radius: 50%;
+    animation: module-spin 1s linear infinite;
+  }
+  
+  @keyframes module-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+}
+
+/* ===== UTILITÁRIOS GLOBAIS ===== */
+@layer utilities {
+  /* Força herança de variáveis globais */
+  .inherit-global {
+    --mp-lavender: var(--mp-lavender);
+    --mp-pastel-blue: var(--mp-pastel-blue);
+    --mp-mint-green: var(--mp-mint-green);
+    --mp-coral-pink: var(--mp-coral-pink);
+    --mp-success-green: var(--mp-success-green);
+    --background: var(--background);
+    --foreground: var(--foreground);
+    --border: var(--border);
+    --muted: var(--muted);
+    --muted-foreground: var(--muted-foreground);
+  }
+  
+  /* Força uso de fallbacks */
+  .use-fallbacks {
+    --mp-lavender: var(--fallback-primary-color);
+    --mp-pastel-blue: var(--fallback-secondary-color);
+    --background: var(--fallback-background);
+    --foreground: var(--fallback-foreground);
+    --border: var(--fallback-border);
+    --muted: var(--fallback-muted);
+    --muted-foreground: var(--fallback-muted-foreground);
+  }
+  
+  /* Isola módulo (não herda nada) */
+  .module-isolated {
+    --mp-lavender: initial;
+    --mp-pastel-blue: initial;
+    --mp-mint-green: initial;
+    --mp-coral-pink: initial;
+    --mp-success-green: initial;
+    --background: initial;
+    --foreground: initial;
+    --border: initial;
+    --muted: initial;
+    --muted-foreground: initial;
+  }
+}
+
+/* ===== RESPONSIVIDADE GLOBAL ===== */
+@media (max-width: 768px) {
+  .module-indicator {
+    font-size: 8px;
+    padding: 1px 4px;
+  }
+  
+  .module-loading {
+    min-height: 150px;
+  }
+}
+
+/* ===== ACESSIBILIDADE ===== */
+@media (prefers-reduced-motion: reduce) {
+  .module-loading::after {
+    animation: none;
+    border: 2px solid rgb(var(--border));
+  }
+  
+  @keyframes module-spin {
+    0%, 100% { transform: rotate(0deg); }
+  }
+}
+
+/* ===== DEBUGGING ===== */
+@media (prefers-contrast: high) {
+  .module-indicator {
+    border: 1px solid currentColor;
+  }
+}

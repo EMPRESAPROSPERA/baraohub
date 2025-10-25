@@ -1,7 +1,7 @@
 import React, { forwardRef, useMemo, useEffect, useRef, useCallback, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { LiveMsg } from "@/lib/types";
-import { Badge } from "@/components/ui/badge";
+import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
+import { Badge } from "@/core/ui/library/badge";
 import { MediaRenderer } from "../media";
 import { 
   formatMessageTime, 

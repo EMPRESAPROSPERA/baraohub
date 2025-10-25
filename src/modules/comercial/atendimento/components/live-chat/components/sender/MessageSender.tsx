@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
 import { Send, Paperclip, X, Image, FileText, Music, Video, Mic } from "lucide-react";
 import { useMessageSender } from "../../hooks";
 import { MessageSendData } from "../../types";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { SafeImage } from "@/core/ui/library/SafeImage";
 import { toast } from "sonner";
 import { debug } from "@/core/debug-control/utils/debug";
 import { convertAudioForWhatsApp, isWhatsAppCompatible, getRecommendedExtension, getBestRecordingFormat } from "../../utils/audio-converter";

@@ -26,3 +26,7 @@ export * from './useImportNegocios';
 export * from './useLeadImport';
 export * from './useCleanupNegocios';
 export * from './useDealSelection';
+export * from './useCRMKanban';
+export * from './useNegociosList';
+export * from './useNegocioMutations';
+export * from './useNegocioDetails';

@@ -7,6 +7,11 @@ export { PageContainer } from './components/PageContainer';
 export { PageHeader } from './components/PageHeader';
 export { PageContent } from './components/PageContent';
 
+// Compact Components
+export { CompactPage } from './components/CompactPage';
+export { CompactPageHeader } from './components/CompactPageHeader';
+export { CompactPageContent } from './components/CompactPageContent';
+
 // State Components
 export { LoadingState, useLoadingState } from './components/LoadingStates';
 export { ErrorState, useErrorState, ErrorBoundaryFallback } from './components/ErrorStates';

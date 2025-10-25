@@ -23,11 +23,11 @@ import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import {
   MediaModal,
   useLiveConversation,
-} from '@/modules/whatsapp-live';
-import { useChats, useChatsBackgroundPersist } from '@/modules/whatsapp-live/hooks/useChats';
-import { usePrefetchLiveConversations } from '@/modules/whatsapp-live/hooks/usePrefetch';
+} from '../../../whatsapp-live';
+import { useChats, useChatsBackgroundPersist } from '../../../whatsapp-live/hooks/useChats';
+import { usePrefetchLiveConversations } from '../../../whatsapp-live/hooks/usePrefetch';
 
-import { useActiveInstance } from '@/services/api/evolution/contexts/ActiveInstanceContext';
+import { useActiveInstance } from '@/integrations/evolution/contexts/ActiveInstanceContext';
 import { useAuth } from '@/core/auth/hooks/useAuth';
 import { useUserRole } from '@/core/users/hooks/useUserRole';
 

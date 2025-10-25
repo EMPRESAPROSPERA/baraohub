@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { ConversationCompanyLink } from '@/types/database-plus';
+import { ConversationCompanyLink } from "@/integrations/supabase/database-plus";
 
 export interface Company {
 	id: string;

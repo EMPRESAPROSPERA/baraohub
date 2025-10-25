@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/core/ui/library/button";
 import { Eye, Download, FileText, Image, Video, Music, Loader2 } from "lucide-react";
-import { LiveMsg } from "@/lib/types";
+import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
 import { getMediaType } from "../../utils";
 import { MediaDecryptionService } from "../../services/mediaDecryptionService";
-import { useActiveInstance } from "@/services/api/evolution";
+import { useActiveInstance } from "@/integrations/evolution";
 import { safePreviewSrc, isWhatsAppCdnHost } from "../../utils/safePreview";
 import { debug } from "@/core/debug-control";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { SafeImage } from "@/core/ui/library/SafeImage";
 
 interface MediaRendererProps {
   message: LiveMsg;

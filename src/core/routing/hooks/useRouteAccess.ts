@@ -14,7 +14,7 @@ export function useRouteAccess(moduleId: string) {
 
   const canAccess = useMemo(() => {
     if (isLoading || !permissions) return false;
-    return ModuleAccessService.canAccessSync(moduleId, permissions);
+    return ModuleAccessService.canAccessByLevel(moduleId, permissions.access_level);
   }, [moduleId, permissions, isLoading]);
 
   const redirectIfNoAccess = useCallback(() => {

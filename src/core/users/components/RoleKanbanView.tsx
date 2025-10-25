@@ -1,6 +1,6 @@
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
 import { Shield, GripVertical, Lock } from 'lucide-react';
 import { CustomRole } from '../hooks/useRoleManagement';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';

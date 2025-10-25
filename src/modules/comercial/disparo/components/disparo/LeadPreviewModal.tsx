@@ -6,7 +6,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@/core/ui/library/dialog';
 import {
   Table,
   TableBody,
@@ -14,9 +14,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
+} from '@/core/ui/library/table';
+import { Badge } from '@/core/ui/library/badge';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { ExcelLead } from '@/modules/comercial/disparo/hooks/useExcelUpload';
 
 interface LeadPreviewModalProps {

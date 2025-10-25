@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
+import { Textarea } from '@/core/ui/library/textarea';
+import { Separator } from '@/core/ui/library/separator';
 import { 
   Play, 
   Image as ImageIcon, 
@@ -18,7 +18,7 @@ import {
   Clock,
   RefreshCw
 } from 'lucide-react';
-import { fetchObjectUrl, revokeObjectUrl } from '@/shared/utils/fetchObjectUrl';
+import { fetchObjectUrl, revokeObjectUrl } from '../../../utils/fetchObjectUrl';
 import { MediaDecryptionService } from '../services/mediaDecryptionService';
 
 interface DebugResult {

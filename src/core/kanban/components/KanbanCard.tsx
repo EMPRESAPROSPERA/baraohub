@@ -1,9 +1,9 @@
 // Componente de card do Kanban
 import React, { useState } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Card } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
+import { Button } from '@/core/ui/library/button';
 import { DollarSign, User, Check, Phone, Calendar, Tag } from 'lucide-react';
 import { KanbanItem } from '../types';
 

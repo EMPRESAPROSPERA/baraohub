@@ -2,7 +2,7 @@
  * Hook privado para ações do chat (delete, refresh, save summary)
  */
 import { useCallback } from 'react';
-import { useEvolutionMessages } from '@/services/api/evolution';
+import { useEvolutionMessages } from '@/integrations/evolution';
 import { useUpdateConversationSummary } from '@/modules/comercial/atendimento/hooks/useUpdateConversationSummary';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';

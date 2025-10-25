@@ -1,8 +1,8 @@
 
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { ExcelNegocioData } from '@/modules/comercial/crm/hooks/useExcelUploadNegocios';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { ExcelNegocioData } from './useExcelUploadNegocios';
 
 interface ImportResult {
   success: number;

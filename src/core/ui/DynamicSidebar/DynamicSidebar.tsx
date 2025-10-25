@@ -20,8 +20,8 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   useSidebar,
-} from '@/components/ui/sidebar';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+} from '@/core/ui/library/sidebar';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/core/ui/library/collapsible';
 import { ChevronRight, Loader2 } from 'lucide-react';
 import { useModuleMenu } from '@/core/module-loader';
 import { initializeApp } from '@/core/bootstrap';
@@ -133,7 +133,7 @@ export function DynamicSidebar({
                   <SidebarMenuItem key={item.id}>
                     {hasChildren ? (
                       // Item com submenu
-                      <Collapsible>
+                      <Collapsible className="group">
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton className="w-full">
                             {Icon && <Icon className="h-4 w-4" />}
@@ -148,23 +148,35 @@ export function DynamicSidebar({
                         </CollapsibleTrigger>
                         <CollapsibleContent>
                           <SidebarMenuSub>
-                            {item.children!.map((child) => {
+                            {item.children!.map((child, index) => {
                               const ChildIcon = child.icon;
+                              const prevChild = index > 0 ? item.children![index - 1] : null;
+                              const showSeparator = child.group && prevChild?.group && child.group !== prevChild.group;
+                              
                               return (
-                                <SidebarMenuSubItem key={child.id}>
-                                  <SidebarMenuSubButton 
-                                    isActive={child.path ? isActive(child.path) : false}
-                                    onClick={() => child.path && handleNavigation(child.path)}
-                                  >
-                                    {ChildIcon && <ChildIcon className="h-4 w-4 mr-2" />}
-                                    {child.label}
-                                    {child.badge && (
-                                      <span className="ml-auto px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
-                                        {child.badge}
-                                      </span>
-                                    )}
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
+                                <React.Fragment key={child.id}>
+                                  {/* Separador quando o grupo muda */}
+                                  {showSeparator && (
+                                    <div className="my-2 mx-2 border-t border-border/50" />
+                                  )}
+                                  
+                                  <SidebarMenuSubItem>
+                                    <SidebarMenuSubButton 
+                                      asChild
+                                      isActive={child.path ? isActive(child.path) : false}
+                                    >
+                                      <Link to={child.path || '#'} onClick={() => setOpenMobile(false)}>
+                                        {ChildIcon && <ChildIcon className="h-4 w-4 mr-2" />}
+                                        {child.label}
+                                        {child.badge && (
+                                          <span className="ml-auto px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
+                                            {child.badge}
+                                          </span>
+                                        )}
+                                      </Link>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                </React.Fragment>
                               );
                             })}
                           </SidebarMenuSub>

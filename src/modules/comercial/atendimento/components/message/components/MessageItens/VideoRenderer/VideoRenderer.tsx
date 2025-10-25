@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Download, Eye } from 'lucide-react';
-import { safePreviewSrc, isWhatsAppCdnHost } from '@/modules/whatsapp-live/utils/safePreview';
+import { safePreviewSrc, isWhatsAppCdnHost } from '../../../../../whatsapp-live/utils/safePreview';
 import { AttachmentRendererProps } from '../../../utils/types';
 import styles from './VideoRenderer.module.css';
 

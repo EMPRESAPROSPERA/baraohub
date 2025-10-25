@@ -31,6 +31,11 @@ export interface ModuleInfo {
   icon?: string;
   hasRule: boolean;
   rule?: ModuleAccessRule;
+  version?: string;
+  status?: 'active' | 'inactive' | 'error';
+  features?: string[];
+  settingsCount?: number;
+  menuItemsCount?: number;
 }
 
 export interface UpdateModuleRuleData {
@@ -112,20 +117,129 @@ export function useModulesList() {
   return useQuery({
     queryKey: ['modules-list'],
     queryFn: async () => {
-      // Módulos conhecidos do sistema
+      // Módulos conhecidos do sistema com informações completas
       const knownModules: ModuleInfo[] = [
-        { id: 'dashboard', name: 'Dashboard', description: 'Visão geral do sistema', hasRule: false },
-        { id: 'comercial', name: 'Comercial', description: 'CRM, Vendas e Atendimento', hasRule: false },
-        { id: 'marketing', name: 'Marketing', description: 'Campanhas e relatórios', hasRule: false },
-        { id: 'financeiro', name: 'Financeiro', description: 'Gestão financeira', hasRule: false },
-        { id: 'gestao', name: 'Gestão', description: 'Gestão empresarial', hasRule: false },
-        { id: 'planejamento', name: 'Planejamento', description: 'Planejamento estratégico', hasRule: false },
-        { id: 'configuracoes', name: 'Configurações', description: 'Configurações do sistema', hasRule: false },
-        { id: 'whatsapp-live', name: 'WhatsApp Live', description: 'Atendimento em tempo real', hasRule: false },
-        { id: 'integracoes', name: 'Integrações', description: 'Integrações externas', hasRule: false },
-        { id: 'indicacoes', name: 'Indicações', description: 'Gestão de indicadores', hasRule: false },
-        { id: 'parceiros', name: 'Parceiros', description: 'Gestão de parceiros', hasRule: false },
-        { id: 'pos-venda', name: 'Pós-Venda', description: 'Atendimento pós-venda', hasRule: false },
+        { 
+          id: 'dashboard', 
+          name: 'Dashboard', 
+          description: 'Visão geral do sistema', 
+          hasRule: false,
+          version: '1.0.0',
+          status: 'active',
+          features: ['Visão Geral', 'Métricas'],
+          settingsCount: 0,
+          menuItemsCount: 1,
+        },
+        { 
+          id: 'comercial', 
+          name: 'Comercial', 
+          description: 'CRM, Vendas e Atendimento', 
+          hasRule: false,
+          version: '2.0.0',
+          status: 'active',
+          features: ['CRM', 'Vendas', 'Indicadores', 'Disparo', 'Atendimento'],
+          settingsCount: 2,
+          menuItemsCount: 5,
+        },
+        { 
+          id: 'marketing', 
+          name: 'Marketing', 
+          description: 'Campanhas e relatórios', 
+          hasRule: false,
+          version: '1.0.0',
+          status: 'active',
+          features: ['Campanhas', 'Relatórios'],
+          settingsCount: 1,
+          menuItemsCount: 1,
+        },
+        { 
+          id: 'financeiro', 
+          name: 'Financeiro', 
+          description: 'Gestão financeira', 
+          hasRule: false,
+          version: '1.0.0',
+          status: 'active',
+          features: ['Transações', 'Relatórios'],
+          settingsCount: 1,
+          menuItemsCount: 1,
+        },
+        { 
+          id: 'gestao', 
+          name: 'Gestão', 
+          description: 'Gestão empresarial', 
+          hasRule: false,
+          version: '1.0.0',
+          status: 'active',
+          features: ['Gestão', 'BI'],
+          settingsCount: 1,
+          menuItemsCount: 1,
+        },
+        { 
+          id: 'planejamento', 
+          name: 'Planejamento', 
+          description: 'Planejamento estratégico', 
+          hasRule: false,
+          version: '1.0.0',
+          status: 'active',
+          features: ['Planejamento', 'Metas'],
+          settingsCount: 1,
+          menuItemsCount: 1,
+        },
+        { 
+          id: 'configuracoes', 
+          name: 'Configurações', 
+          description: 'Configurações do sistema', 
+          hasRule: false,
+          version: '2.0.0',
+          status: 'active',
+          features: ['Settings', 'Integrações', 'Usuários'],
+          settingsCount: 5,
+          menuItemsCount: 1,
+        },
+        { 
+          id: 'integracoes', 
+          name: 'Integrações', 
+          description: 'Integrações externas', 
+          hasRule: false,
+          version: '1.0.0',
+          status: 'active',
+          features: ['Evolution API', 'Webhooks'],
+          settingsCount: 2,
+          menuItemsCount: 1,
+        },
+        { 
+          id: 'indicacoes', 
+          name: 'Indicações', 
+          description: 'Gestão de indicadores', 
+          hasRule: false,
+          version: '1.0.0',
+          status: 'active',
+          features: ['Indicadores', 'Comissões'],
+          settingsCount: 1,
+          menuItemsCount: 1,
+        },
+        { 
+          id: 'parceiros', 
+          name: 'Parceiros', 
+          description: 'Gestão de parceiros', 
+          hasRule: false,
+          version: '1.0.0',
+          status: 'active',
+          features: ['Parceiros', 'Comissões'],
+          settingsCount: 1,
+          menuItemsCount: 1,
+        },
+        { 
+          id: 'pos-venda', 
+          name: 'Pós-Venda', 
+          description: 'Atendimento pós-venda', 
+          hasRule: false,
+          version: '1.0.0',
+          status: 'active',
+          features: ['Atendimento', 'Cancelamentos'],
+          settingsCount: 1,
+          menuItemsCount: 1,
+        },
       ];
 
       // Mapear módulos com suas regras
@@ -232,7 +346,7 @@ export function usePreviewModuleAccess(rule: UpdateModuleRuleData | null) {
       // Buscar todos os usuários
       const { data: allUsers, error: usersError } = await supabase
         .from('profiles')
-        .select('user_id, email, access_level, role');
+        .select('user_id, email, access_level');
 
       if (usersError) throw usersError;
 
@@ -248,10 +362,9 @@ export function usePreviewModuleAccess(rule: UpdateModuleRuleData | null) {
           return false;
         }
         
-        // Verifica role negado
-        if (deniedRoles.includes(user.role)) {
-          return false;
-        }
+        // Verifica role negado (se houver)
+        // Nota: role não está disponível na tabela profiles, apenas access_level
+        // Para verificação de role, usaríamos a lógica de UserPermissions
         
         return true;
       });

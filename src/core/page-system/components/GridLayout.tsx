@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { cn } from "@/core/ui/utils";
 
 // Tipos para diferentes layouts de grid
 export type GridColumns = 1 | 2 | 3 | 4 | 6 | 8 | 9 | 12;
