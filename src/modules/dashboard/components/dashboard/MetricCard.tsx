@@ -1,4 +1,4 @@
-
+﻿
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Skeleton } from "@/core/ui/library/skeleton";
 
@@ -71,7 +71,7 @@ export const MetricCard = ({ title, value, change, icon, description, loading, e
               </div>
             )}
             {description && (
-              <div className="text-sm text-gray-500 mt-1">
+              <div className="text-sm text-muted-foreground dark:text-muted-foreground/70 mt-1">
                 {description}
               </div>
             )}

@@ -64,7 +64,7 @@ export const useWhatsAppIntegration = () => {
         .from('whatsapp_instances')
         .select('*');
       
-      if (!instancesError && instancesData?.length > 0) {
+      if (!instancesError && instancesData) {
         debug.api('✅ Encontradas integrações em whatsapp_instances:', instancesData.length);
         return instancesData as WhatsAppIntegration[];
       }
@@ -76,8 +76,9 @@ export const useWhatsAppIntegration = () => {
         .select('*');
       
       if (integrationsError) {
-        console.error('❌ Erro ao buscar integrações:', integrationsError);
-        throw integrationsError;
+        console.error('⚠️ Tabelas WhatsApp não encontradas - módulo não instalado?', integrationsError.message);
+        // Retornar array vazio ao invés de throw para não quebrar a UI
+        return [];
       }
       
       console.log('✅ Encontradas integrações em whatsapp_integrations:', integrationsData?.length || 0);

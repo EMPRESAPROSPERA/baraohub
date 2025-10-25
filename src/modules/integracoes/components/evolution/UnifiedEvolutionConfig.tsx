@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Switch } from '@/core/ui/library/switch';
 import { Input } from '@/core/ui/library/input';
@@ -1091,29 +1091,33 @@ export function UnifiedEvolutionConfig() {
     <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Settings className="h-8 w-8" />
-            Evolution API - Configuração Completa
-          </h1>
-          <p className="text-muted-foreground">
-            Configure credenciais, instâncias, webhooks e sincronizações da Evolution API
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-primary-gradient flex items-center justify-center shadow-lg">
+            <Settings className="h-6 w-6 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent">
+              Evolution API - Configuração Completa
+            </h1>
+            <p className="text-muted-foreground dark:text-muted-foreground/80">
+              Configure credenciais, instâncias, webhooks e sincronizações da Evolution API
+            </p>
+          </div>
         </div>
       </div>
 
       {/* Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="credentials" className="flex items-center gap-2">
+        <TabsList className="grid w-full grid-cols-3 bg-muted/70 dark:bg-muted/40 border border-border/60 dark:border-border/40 p-1 h-11 rounded-xl">
+          <TabsTrigger value="credentials" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Key className="h-4 w-4" />
             Credenciais
           </TabsTrigger>
-          <TabsTrigger value="instances" className="flex items-center gap-2">
+          <TabsTrigger value="instances" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Server className="h-4 w-4" />
             Instâncias
           </TabsTrigger>
-          <TabsTrigger value="webhooks" className="flex items-center gap-2">
+          <TabsTrigger value="webhooks" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Webhook className="h-4 w-4" />
             Webhooks
           </TabsTrigger>
@@ -1121,17 +1125,17 @@ export function UnifiedEvolutionConfig() {
 
         {/* Tab 1: Credenciais */}
         <TabsContent value="credentials">
-          <Card>
+          <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50">
             <CardHeader>
-              <CardTitle>Credenciais da Evolution API</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-foreground dark:text-foreground">Credenciais da Evolution API</CardTitle>
+              <CardDescription className="text-muted-foreground dark:text-muted-foreground/80">
                 Configure a URL base e chave de acesso da sua Evolution API
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               {loading && (
-                <Alert>
-                  <AlertDescription>
+                <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
+                  <AlertDescription className="text-foreground dark:text-foreground">
                     Carregando configurações...
                   </AlertDescription>
                 </Alert>
@@ -1140,22 +1144,23 @@ export function UnifiedEvolutionConfig() {
               <div className="space-y-4">
                 {/* URL da API */}
                 <div className="space-y-2">
-                  <Label htmlFor="api-url">URL da Evolution API *</Label>
+                  <Label htmlFor="api-url" className="text-foreground dark:text-foreground font-medium">URL da Evolution API *</Label>
                   <Input
                     id="api-url"
                     placeholder="https://api.chatprospero.com.br"
                     value={config.api_url}
                     onChange={(e) => handleConfigChange('api_url', e.target.value)}
                     disabled={loading}
+                    className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground"
                   />
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                     URL base da sua instância Evolution API
                   </p>
                 </div>
 
                 {/* Chave da API */}
                 <div className="space-y-2">
-                  <Label htmlFor="api-key">Chave da API *</Label>
+                  <Label htmlFor="api-key" className="text-foreground dark:text-foreground font-medium">Chave da API *</Label>
                   <div className="relative">
                     <Input
                       id="api-key"
@@ -1164,7 +1169,7 @@ export function UnifiedEvolutionConfig() {
                       value={config.api_key}
                       onChange={(e) => handleConfigChange('api_key', e.target.value)}
                       disabled={loading}
-                      className="pr-10"
+                      className="pr-10 border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground"
                     />
                     <Button
                       type="button"
@@ -1180,16 +1185,16 @@ export function UnifiedEvolutionConfig() {
                       )}
                     </Button>
                   </div>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                     Chave de API global configurada no servidor Evolution
                   </p>
                 </div>
 
                 {/* Status */}
-                <div className="flex items-center justify-between p-4 border rounded-lg">
+                <div className="flex items-center justify-between p-4 border border-border/60 dark:border-border/40 rounded-lg bg-muted/20 dark:bg-muted/10">
                   <div className="space-y-1">
-                    <Label className="text-base font-medium">Habilitar Evolution API</Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Label className="text-base font-medium text-foreground dark:text-foreground">Habilitar Evolution API</Label>
+                    <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                       Ativa a integração com Evolution API no sistema
                     </p>
                   </div>
@@ -1205,7 +1210,7 @@ export function UnifiedEvolutionConfig() {
               </div>
 
               {/* Botões de Ação */}
-              <div className="pt-4 border-t">
+              <div className="pt-4 border-t border-border/60 dark:border-border/40">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Button
                   onClick={testConnection}
@@ -1243,8 +1248,8 @@ export function UnifiedEvolutionConfig() {
                 
                 {/* Indicador de Mudanças */}
                 {hasConfigChanges && (
-                  <div className="mt-3 p-2 bg-amber-50 border border-amber-200 rounded-md">
-                    <div className="flex items-center gap-2 text-sm text-amber-800">
+                  <div className="mt-3 p-2 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-md">
+                    <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300">
                       <div className="w-2 h-2 bg-amber-500 rounded-full animate-pulse" />
                       Configurações não salvas
                     </div>
@@ -1254,16 +1259,16 @@ export function UnifiedEvolutionConfig() {
 
               {/* Status da Configuração */}
               {config.api_url && config.api_key && (
-                <Alert>
-                  <Info className="h-4 w-4" />
-                  <AlertDescription>
+                <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
+                  <Info className="h-4 w-4 text-primary dark:text-primary" />
+                  <AlertDescription className="text-foreground dark:text-foreground">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
                       <div>
                         <strong>URL:</strong> {config.api_url}
                       </div>
                       <div>
                         <strong>Status:</strong>{' '}
-                        <span className={config.enabled ? 'text-green-600' : 'text-orange-600'}>
+                        <span className={config.enabled ? 'text-green-600 dark:text-green-500' : 'text-orange-600 dark:text-orange-500'}>
                           {config.enabled ? '✅ Habilitado' : '⚠️ Desabilitado'}
                         </span>
                       </div>
@@ -1279,20 +1284,20 @@ export function UnifiedEvolutionConfig() {
         <TabsContent value="instances">
           <div className="space-y-6">
             {/* Seleção de Instância */}
-            <Card>
+            <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50">
               <CardHeader>
-                <CardTitle>Selecionar Instância</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-foreground dark:text-foreground">Selecionar Instância</CardTitle>
+                <CardDescription className="text-muted-foreground dark:text-muted-foreground/80">
                   Escolha a instância WhatsApp para configurar
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <Select value={selectedIntegration} onValueChange={setSelectedIntegration}>
-                    <SelectTrigger>
+                    <SelectTrigger className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50">
                       <SelectValue placeholder="Selecione uma instância WhatsApp" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="bg-card dark:bg-card border-border/60 dark:border-border/40">
                       {integrations.map((integration) => (
                         <SelectItem key={integration.id} value={integration.id}>
                           <div className="flex items-center justify-between w-full">
@@ -1314,18 +1319,18 @@ export function UnifiedEvolutionConfig() {
                   </Select>
 
                   {loading && (
-                    <Alert>
-                      <Info className="h-4 w-4" />
-                      <AlertDescription>
+                    <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
+                      <Info className="h-4 w-4 text-primary dark:text-primary" />
+                      <AlertDescription className="text-foreground dark:text-foreground">
                         Carregando integrações WhatsApp...
                       </AlertDescription>
                     </Alert>
                   )}
 
                   {integrations.length === 0 && !loading && (
-                    <Alert>
-                      <AlertTriangle className="h-4 w-4" />
-                      <AlertDescription>
+                    <Alert className="border-orange-200 dark:border-orange-800/50 bg-orange-50 dark:bg-orange-950/30">
+                      <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
+                      <AlertDescription className="text-orange-800 dark:text-orange-300">
                         <div className="space-y-2">
                           <p>Nenhuma integração WhatsApp encontrada. Certifique-se de ter pelo menos uma instância configurada.</p>
                           <Button 
@@ -1398,10 +1403,10 @@ export function UnifiedEvolutionConfig() {
 
             {/* Configurações da Instância */}
             {selectedIntegration && (
-              <Card>
+              <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50">
                 <CardHeader>
-                  <CardTitle>Configurações da Instância</CardTitle>
-                  <CardDescription>
+                  <CardTitle className="text-foreground dark:text-foreground">Configurações da Instância</CardTitle>
+                  <CardDescription className="text-muted-foreground dark:text-muted-foreground/80">
                     Configure o comportamento geral da instância Evolution API
                   </CardDescription>
                 </CardHeader>
@@ -1410,17 +1415,17 @@ export function UnifiedEvolutionConfig() {
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-green-500 rounded-full" />
-                      <Label className="text-base font-medium">Configurações de Comunicação</Label>
+                      <Label className="text-base font-medium text-foreground dark:text-foreground">Configurações de Comunicação</Label>
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Rejeitar Chamadas */}
-                      <div className="flex items-center justify-between p-4 border rounded-lg bg-red-50/50">
+                      <div className="flex items-center justify-between p-4 border border-border/60 dark:border-border/40 rounded-lg bg-red-50/50 dark:bg-red-950/20">
                       <div className="space-y-1">
-                          <Label className="text-base font-medium flex items-center gap-2">
+                          <Label className="text-base font-medium flex items-center gap-2 text-foreground dark:text-foreground">
                             📞 Rejeitar Chamadas
                           </Label>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                             Rejeita automaticamente chamadas de voz e vídeo
                         </p>
                       </div>
@@ -1431,12 +1436,12 @@ export function UnifiedEvolutionConfig() {
                     </div>
 
                     {/* Ignorar Grupos */}
-                      <div className="flex items-center justify-between p-4 border rounded-lg bg-amber-50/50">
+                      <div className="flex items-center justify-between p-4 border border-border/60 dark:border-border/40 rounded-lg bg-amber-50/50 dark:bg-amber-950/20">
                       <div className="space-y-1">
-                          <Label className="text-base font-medium flex items-center gap-2">
+                          <Label className="text-base font-medium flex items-center gap-2 text-foreground dark:text-foreground">
                             👥 Ignorar Grupos
                           </Label>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                           Não processa mensagens de grupos automaticamente
                         </p>
                       </div>
@@ -1598,7 +1603,7 @@ export function UnifiedEvolutionConfig() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {/* Seção: Seleção da Instância */}
-                  <div className="space-y-4 p-4 border rounded-lg bg-gray-50">
+                  <div className="space-y-4 p-4 border rounded-lg bg-muted/30 dark:bg-muted/20">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-gray-600" />
                       <Label className="text-base font-medium">📱 Instância para Sincronizar</Label>
@@ -1667,7 +1672,7 @@ export function UnifiedEvolutionConfig() {
                     </div>
                     
                     {/* Modo Avançado */}
-                    <div className="flex items-center justify-between p-3 border rounded-lg bg-white">
+                    <div className="flex items-center justify-between p-3 border rounded-lg bg-background dark:bg-background">
                       <div className="space-y-1">
                         <Label className="text-sm font-medium">Modo Avançado</Label>
                         <p className="text-xs text-muted-foreground">
@@ -2096,8 +2101,8 @@ export function UnifiedEvolutionConfig() {
                               <div className="text-xs text-orange-700">Grupos</div>
                             </div>
                             <div className="text-center">
-                              <div className="text-2xl font-bold text-gray-600">{contactStats.undefined}</div>
-                              <div className="text-xs text-gray-700">Indefinidos</div>
+                              <div className="text-2xl font-bold text-muted-foreground dark:text-muted-foreground/80">{contactStats.undefined}</div>
+                              <div className="text-xs text-foreground dark:text-foreground">Indefinidos</div>
                             </div>
                           </div>
                         </div>
@@ -2165,13 +2170,13 @@ export function UnifiedEvolutionConfig() {
                                     className="rounded border-gray-300"
                                   />
                                   <span className="text-sm">
-                                    <span className="font-medium text-gray-600">{contactStats.undefined}</span> Indefinidos
+                                    <span className="font-medium text-muted-foreground dark:text-muted-foreground/80">{contactStats.undefined}</span> Indefinidos
                                   </span>
                                 </label>
                               </div>
                               
-                              <div className="bg-white p-3 rounded border">
-                                <div className="text-sm text-gray-600 space-y-1">
+                              <div className="bg-background dark:bg-background p-3 rounded border">
+                                <div className="text-sm text-muted-foreground dark:text-muted-foreground/80 space-y-1">
                                   <div>
                                     <strong>Total selecionado:</strong> {
                                       useTestLimit && testLimit ? 
@@ -2188,7 +2193,7 @@ export function UnifiedEvolutionConfig() {
                                       <span className="text-orange-600 font-medium"> (limitado a {testLimit})</span>
                                     )}
                                   </div>
-                                  <div className="text-xs text-gray-500">
+                                  <div className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                                     Detalhamento:
                                     {selectedFilters.includeIndividuals && (
                                       <span className="ml-1">
@@ -2350,7 +2355,7 @@ export function UnifiedEvolutionConfig() {
                       <div key={event.name} className={`flex items-center justify-between p-3 border rounded-lg transition-colors ${
                         webhookConfig.events.includes(event.name) 
                           ? 'bg-green-50 border-green-200' 
-                          : 'bg-gray-50 border-gray-200'
+                          : 'bg-muted/30 dark:bg-muted/20 border-gray-200'
                       }`}>
                         <div className="space-y-1 flex-1">
                           <div className="flex items-center gap-2">

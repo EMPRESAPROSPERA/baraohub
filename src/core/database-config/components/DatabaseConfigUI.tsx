@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DatabaseConfigUI - UI Genérica para Configuração de Banco
  * 
  * Componente completamente genérico para configurar qualquer banco de dados
@@ -83,7 +83,7 @@ export function DatabaseConfigUI({
   };
 
   const statusColors = {
-    disconnected: 'bg-gray-100 text-gray-800',
+    disconnected: 'bg-muted/50 dark:bg-muted/30 text-gray-800',
     connecting: 'bg-yellow-100 text-yellow-800',
     connected: 'bg-green-100 text-green-800',
     error: 'bg-red-100 text-red-800'

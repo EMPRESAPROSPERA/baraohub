@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { 
@@ -57,7 +57,7 @@ const getActivityColor = (type: string) => {
     case 'stage_change':
       return 'text-orange-500 bg-orange-50';
     case 'note':
-      return 'text-gray-500 bg-gray-50';
+      return 'text-muted-foreground dark:text-muted-foreground/70 bg-gray-50';
     case 'call':
       return 'text-indigo-500 bg-indigo-50';
     case 'email':
@@ -65,7 +65,7 @@ const getActivityColor = (type: string) => {
     case 'proposal':
       return 'text-emerald-500 bg-emerald-50';
     default:
-      return 'text-gray-500 bg-gray-50';
+      return 'text-muted-foreground dark:text-muted-foreground/70 bg-gray-50';
   }
 };
 

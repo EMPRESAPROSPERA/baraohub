@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Download, X, RefreshCw } from "lucide-react";
@@ -144,7 +144,7 @@ export function MediaModal({ modalState, onClose, instance }: MediaModalProps) {
       return (
         <div className="flex flex-col items-center justify-center h-64 space-y-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-          <p className="text-gray-600">Descriptografando mídia...</p>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Descriptografando mídia...</p>
         </div>
       );
     }
@@ -154,7 +154,7 @@ export function MediaModal({ modalState, onClose, instance }: MediaModalProps) {
         <div className="flex flex-col items-center justify-center h-64 space-y-4">
           <div className="text-red-500 text-center">
             <p className="font-medium">Erro na descriptografia</p>
-            <p className="text-sm text-gray-500 mt-1">{error}</p>
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/70 mt-1">{error}</p>
           </div>
           <Button onClick={onClose} variant="outline">
             Fechar
@@ -166,7 +166,7 @@ export function MediaModal({ modalState, onClose, instance }: MediaModalProps) {
     if (!finalUrl) {
       return (
         <div className="flex flex-col items-center justify-center h-64 space-y-4">
-          <p className="text-gray-600">Mídia não disponível</p>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Mídia não disponível</p>
           <Button onClick={onClose} variant="outline">
             Fechar
           </Button>
@@ -179,7 +179,7 @@ export function MediaModal({ modalState, onClose, instance }: MediaModalProps) {
       return (
         <div className="flex flex-col items-center justify-center h-64 space-y-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
-          <p className="text-gray-600">Carregando mídia...</p>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Carregando mídia...</p>
         </div>
       );
     }
@@ -190,7 +190,7 @@ export function MediaModal({ modalState, onClose, instance }: MediaModalProps) {
         <div className="flex flex-col items-center justify-center h-64 space-y-4">
           <div className="text-red-500 text-center">
             <p className="font-medium">Erro ao carregar mídia</p>
-            <p className="text-sm text-gray-500 mt-1">{objectState.error}</p>
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/70 mt-1">{objectState.error}</p>
           </div>
           <div className="flex gap-2">
             <Button onClick={handleRetry} variant="outline" className="flex items-center gap-2">
@@ -219,7 +219,7 @@ export function MediaModal({ modalState, onClose, instance }: MediaModalProps) {
             ) : (
               <div className="flex flex-col items-center justify-center h-48 space-y-4">
                 <div className="text-gray-400">🖼️</div>
-                <p className="text-gray-600">Preparando imagem...</p>
+                <p className="text-muted-foreground dark:text-muted-foreground/80">Preparando imagem...</p>
               </div>
             )}
           </div>
@@ -240,7 +240,7 @@ export function MediaModal({ modalState, onClose, instance }: MediaModalProps) {
             ) : (
               <div className="flex flex-col items-center justify-center h-48 space-y-4">
                 <div className="text-gray-400">🎥</div>
-                <p className="text-gray-600">Preparando vídeo...</p>
+                <p className="text-muted-foreground dark:text-muted-foreground/80">Preparando vídeo...</p>
               </div>
             )}
           </div>
@@ -261,14 +261,14 @@ export function MediaModal({ modalState, onClose, instance }: MediaModalProps) {
               </audio>
             ) : (
               <div className="flex flex-col items-center justify-center space-y-2">
-                <p className="text-gray-600">Preparando áudio...</p>
-                <div className="w-64 h-2 bg-gray-200 rounded-full">
+                <p className="text-muted-foreground dark:text-muted-foreground/80">Preparando áudio...</p>
+                <div className="w-64 h-2 bg-muted dark:bg-muted/50 rounded-full">
                   <div className="w-0 h-2 bg-blue-500 rounded-full animate-pulse"></div>
                 </div>
               </div>
             )}
             {modalState.fileName && (
-              <p className="text-sm text-gray-600 text-center break-all">
+              <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 text-center break-all">
                 {modalState.fileName}
               </p>
             )}
@@ -283,12 +283,12 @@ export function MediaModal({ modalState, onClose, instance }: MediaModalProps) {
             <div className="text-center">
               <p className="font-medium">Documento</p>
               {modalState.fileName && (
-                <p className="text-sm text-gray-600 break-all mt-1">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 break-all mt-1">
                   {modalState.fileName}
                 </p>
               )}
               {modalState.fileSize && (
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">
                   {Math.round(modalState.fileSize / 1024)} KB
                 </p>
               )}

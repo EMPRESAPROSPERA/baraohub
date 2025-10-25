@@ -218,27 +218,27 @@ export const WhatsAppIntegrationConfig = () => {
   return (
     <div className="space-y-6">
       {/* Lista de Instâncias */}
-      <Card>
+      <Card className="border-border/50 dark:border-border/30 bg-card dark:bg-card/50 shadow-sm">
         <CardContent className="p-6">
           {integrations && integrations.length > 0 ? (
             <div className="space-y-4">
               {integrations.map((integration) => (
                 <div key={integration.id}>
-                  <div className="border rounded-lg p-4 space-y-3">
+                  <div className="border border-border/60 dark:border-border/40 rounded-lg p-4 space-y-3 bg-background/50 dark:bg-background/30 hover:bg-accent/30 dark:hover:bg-accent/20 transition-colors">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="font-semibold">{integration.instance_name}</h3>
-                        <p className="text-sm text-gray-600">{integration.api_url}</p>
+                        <h3 className="font-semibold text-foreground dark:text-foreground">{integration.instance_name}</h3>
+                        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">{integration.api_url}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1">
                         <Badge 
                           variant={integration.is_connected ? "default" : connectionLogs[integration.id] ? "destructive" : "secondary"}
                           className={
                             integration.is_connected 
-                              ? "mp-bg-success" 
+                              ? "bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white" 
                               : connectionLogs[integration.id] 
-                                ? "bg-red-500" 
-                                : "mp-bg-warning"
+                                ? "bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white" 
+                                : "bg-yellow-600 hover:bg-yellow-700 dark:bg-yellow-700 dark:hover:bg-yellow-600 text-white"
                           }
                         >
                           {integration.is_connected ? (
@@ -260,7 +260,7 @@ export const WhatsAppIntegrationConfig = () => {
                         </Badge>
                         
                         {connectionLogs[integration.id] && (
-                          <p className="text-xs text-red-600 max-w-48 text-right">
+                          <p className="text-xs text-red-600 dark:text-red-400 max-w-48 text-right">
                             {connectionLogs[integration.id].error}
                           </p>
                         )}
@@ -280,7 +280,7 @@ export const WhatsAppIntegrationConfig = () => {
                       {integration.is_connected ? (
                         <Button
                           size="sm"
-                          variant="outline"
+                          variant="secondary"
                           onClick={() => handleDisconnect(integration.id)}
                         >
                           <AlertCircle className="h-4 w-4 mr-1" />
@@ -289,8 +289,6 @@ export const WhatsAppIntegrationConfig = () => {
                       ) : (
                         <Button
                           size="sm"
-                          variant="outline"
-                          onClick={() => handleConnect(integration.id)}
                           disabled={isConnecting === integration.id || testConnection.isPending}
                         >
                           {isConnecting === integration.id ? (
@@ -332,8 +330,11 @@ export const WhatsAppIntegrationConfig = () => {
             </div>
           ) : (
             <div className="text-center py-8">
-              <p className="text-gray-500">Nenhuma integração configurada ainda.</p>
-              <Button onClick={() => setIsNewIntegrationModalOpen(true)} className="mt-2">
+              <p className="text-muted-foreground dark:text-muted-foreground/80">Nenhuma integração configurada ainda.</p>
+              <Button 
+                onClick={() => setIsNewIntegrationModalOpen(true)} 
+                className="mt-4"
+              >
                 Adicionar Nova Integração
               </Button>
             </div>
@@ -343,11 +344,11 @@ export const WhatsAppIntegrationConfig = () => {
 
       {/* Seção: Configuração da Instância */}
       {selectedId && selectedId !== 'new' && (
-        <Card>
+        <Card className="border-border/50 dark:border-border/30 bg-card dark:bg-card/50 shadow-sm">
           <div className="space-y-6">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="h-5 w-5" />
+            <CardHeader className="bg-accent/30 dark:bg-accent/20">
+              <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
+                <Settings className="h-5 w-5 text-primary dark:text-primary" />
                 Configuração da Instância
               </CardTitle>
             </CardHeader>
@@ -355,45 +356,48 @@ export const WhatsAppIntegrationConfig = () => {
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="api_key">API Key *</Label>
+                  <Label htmlFor="api_key" className="text-foreground dark:text-foreground font-medium">API Key *</Label>
                   <Input
                     id="api_key"
                     type="password"
                     placeholder="Sua API Key da Evolution API"
                     value={config.api_key}
                     onChange={(e) => updateConfig('api_key', e.target.value)}
+                    className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="instance_name">Nome da Instância *</Label>
+                  <Label htmlFor="instance_name" className="text-foreground dark:text-foreground font-medium">Nome da Instância *</Label>
                   <Input
                     id="instance_name"
                     placeholder="Nome da sua instância WhatsApp"
                     value={config.instance_name}
                     onChange={(e) => updateConfig('instance_name', e.target.value)}
+                    className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="api_url">URL da Evolution API</Label>
+                <Label htmlFor="api_url" className="text-foreground dark:text-foreground font-medium">URL da Evolution API</Label>
                 <Input
                   id="api_url"
                   placeholder="https://api.chatprospero.com.br"
                   value={config.api_url}
                   onChange={(e) => updateConfig('api_url', e.target.value)}
+                  className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="webhook_url">Webhook URL (Automático)</Label>
+                <Label htmlFor="webhook_url" className="text-foreground dark:text-foreground font-medium">Webhook URL (Automático)</Label>
                 <div className="flex gap-2">
                   <Input
                     id="webhook_url"
                     value={config.webhook_url}
                     readOnly
-                    className="bg-gray-50 cursor-default"
+                    className="bg-muted/50 dark:bg-muted/30 cursor-default border-border/40 dark:border-border/30 text-muted-foreground dark:text-muted-foreground/80"
                   />
                   <Button
                     type="button"
@@ -406,7 +410,7 @@ export const WhatsAppIntegrationConfig = () => {
                     Copiar
                   </Button>
                 </div>
-                <p className="text-xs text-blue-600">
+                <p className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1">
                   💡 Esta URL é gerada automaticamente baseada na configuração do Supabase
                 </p>
               </div>
@@ -418,17 +422,18 @@ export const WhatsAppIntegrationConfig = () => {
                     checked={config.auto_reply}
                     onCheckedChange={(checked) => updateConfig('auto_reply', checked)}
                   />
-                  <Label htmlFor="auto_reply">Ativar resposta automática</Label>
+                  <Label htmlFor="auto_reply" className="text-foreground dark:text-foreground font-medium">Ativar resposta automática</Label>
                 </div>
 
                 {config.auto_reply && (
-                  <div className="space-y-2">
-                    <Label htmlFor="auto_reply_message">Mensagem de Resposta Automática</Label>
+                  <div className="space-y-2 pl-7">
+                    <Label htmlFor="auto_reply_message" className="text-foreground dark:text-foreground font-medium">Mensagem de Resposta Automática</Label>
                     <Input
                       id="auto_reply_message"
                       placeholder="Mensagem automática para novas conversas"
                       value={config.auto_reply_message}
                       onChange={(e) => updateConfig('auto_reply_message', e.target.value)}
+                      className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
                     />
                   </div>
                 )}
@@ -439,27 +444,29 @@ export const WhatsAppIntegrationConfig = () => {
                     checked={config.business_hours_enabled}
                     onCheckedChange={(checked) => updateConfig('business_hours_enabled', checked)}
                   />
-                  <Label htmlFor="business_hours">Ativar horário comercial</Label>
+                  <Label htmlFor="business_hours" className="text-foreground dark:text-foreground font-medium">Ativar horário comercial</Label>
                 </div>
 
                 {config.business_hours_enabled && (
-                  <div className="grid grid-cols-2 gap-4 pl-4 border-l-2 mp-border-primary">
+                  <div className="grid grid-cols-2 gap-4 pl-7 border-l-2 border-primary/30 dark:border-primary/20">
                     <div className="space-y-2">
-                      <Label htmlFor="business_hours_start">Horário de Início</Label>
+                      <Label htmlFor="business_hours_start" className="text-foreground dark:text-foreground font-medium">Horário de Início</Label>
                       <Input
                         id="business_hours_start"
                         type="time"
                         value={config.business_hours_start}
                         onChange={(e) => updateConfig('business_hours_start', e.target.value)}
+                        className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground focus:ring-primary dark:focus:ring-primary"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="business_hours_end">Horário de Fim</Label>
+                      <Label htmlFor="business_hours_end" className="text-foreground dark:text-foreground font-medium">Horário de Fim</Label>
                       <Input
                         id="business_hours_end"
                         type="time"
                         value={config.business_hours_end}
                         onChange={(e) => updateConfig('business_hours_end', e.target.value)}
+                        className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground focus:ring-primary dark:focus:ring-primary"
                       />
                     </div>
                   </div>
@@ -470,7 +477,6 @@ export const WhatsAppIntegrationConfig = () => {
                 <Button 
                   onClick={handleSave}
                   disabled={saveIntegration.isPending || !config.api_key || !config.instance_name}
-                  className="mp-gradient-button"
                 >
                   {saveIntegration.isPending ? 'Salvando...' : 'Salvar Configurações'}
                 </Button>
@@ -519,19 +525,19 @@ export const WhatsAppIntegrationConfig = () => {
 
               {/* Status da Conexão */}
               {connectionStatus !== 'idle' && (
-                <div className={`p-3 rounded-lg ${
+                <div className={`p-3 rounded-lg border ${
                   connectionStatus === 'connected' 
-                    ? 'bg-green-50 border border-green-200' 
-                    : 'bg-red-50 border border-red-200'
+                    ? 'bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800/50' 
+                    : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/50'
                 }`}>
                   <div className="flex items-center gap-2">
                     {connectionStatus === 'connected' ? (
-                      <CheckCircle className="h-4 w-4 text-green-600" />
+                      <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-500" />
                     ) : (
-                      <AlertCircle className="h-4 w-4 text-red-600" />
+                      <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-500" />
                     )}
                     <span className={`text-sm ${
-                      connectionStatus === 'connected' ? 'text-green-800' : 'text-red-800'
+                      connectionStatus === 'connected' ? 'text-green-800 dark:text-green-300' : 'text-red-800 dark:text-red-300'
                     }`}>
                       {connectionStatus === 'connected' 
                         ? 'Conexão estabelecida com sucesso!' 
@@ -544,14 +550,14 @@ export const WhatsAppIntegrationConfig = () => {
 
               {/* Logs de Conexão */}
               {connectionLogs[selectedId] && connectionLogs[selectedId].error && (
-                <div className="bg-blue-50 p-3 rounded-lg">
+                <div className="bg-blue-50 dark:bg-blue-950/30 p-3 rounded-lg border border-blue-200 dark:border-blue-800/50">
                   <div className="flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4 text-blue-600" />
-                    <span className="text-sm text-blue-800">
+                    <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <span className="text-sm text-blue-800 dark:text-blue-300">
                       Último erro: {connectionLogs[selectedId].error}
                     </span>
                   </div>
-                  <p className="text-xs text-blue-600 mt-1">
+                  <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
                     Ocorreu em: {connectionLogs[selectedId].timestamp.toLocaleString()}
                   </p>
                 </div>
@@ -563,10 +569,10 @@ export const WhatsAppIntegrationConfig = () => {
 
       {/* Modal para Nova Integração */}
       <Dialog open={isNewIntegrationModalOpen} onOpenChange={setIsNewIntegrationModalOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl bg-card dark:bg-card border-border/50 dark:border-border/30">
           <DialogHeader>
-            <DialogTitle>➕ Nova Integração Evolution API</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-foreground dark:text-foreground">➕ Nova Integração Evolution API</DialogTitle>
+            <DialogDescription className="text-muted-foreground dark:text-muted-foreground/80">
               Preencha os dados para criar uma nova integração Evolution API
             </DialogDescription>
           </DialogHeader>
@@ -574,58 +580,60 @@ export const WhatsAppIntegrationConfig = () => {
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="modal-api-key">API Key *</Label>
+                <Label htmlFor="modal-api-key" className="text-foreground dark:text-foreground font-medium">API Key *</Label>
                 <Input
                   id="modal-api-key"
                   type="password"
                   placeholder="Sua API Key da Evolution API"
                   value={config.api_key}
                   onChange={(e) => updateConfig('api_key', e.target.value)}
+                  className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
                 />
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="modal-instance-name">Nome da Instância *</Label>
+                <Label htmlFor="modal-instance-name" className="text-foreground dark:text-foreground font-medium">Nome da Instância *</Label>
                 <Input
                   id="modal-instance-name"
                   placeholder="Nome da sua instância WhatsApp"
                   value={config.instance_name}
                   onChange={(e) => updateConfig('instance_name', e.target.value)}
+                  className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="modal-api-url">URL da Evolution API</Label>
+              <Label htmlFor="modal-api-url" className="text-foreground dark:text-foreground font-medium">URL da Evolution API</Label>
               <Input
                 id="modal-api-url"
                 placeholder="https://api.chatprospero.com.br"
                 value={config.api_url}
                 onChange={(e) => updateConfig('api_url', e.target.value)}
+                className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="modal-webhook-url">Webhook URL (Automático)</Label>
+              <Label htmlFor="modal-webhook-url" className="text-foreground dark:text-foreground font-medium">Webhook URL (Automático)</Label>
               <div className="flex gap-2">
                 <Input
                   id="modal-webhook-url"
                   value={config.webhook_url}
                   readOnly
-                  className="bg-gray-50 cursor-default"
+                  className="bg-muted/50 dark:bg-muted/30 cursor-default border-border/40 dark:border-border/30 text-muted-foreground dark:text-muted-foreground/80"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={copyWebhookUrl}
-                  className="flex items-center gap-1"
                 >
                   <Copy className="h-4 w-4" />
                   Copiar
                 </Button>
               </div>
-              <p className="text-xs text-blue-600">
+              <p className="text-xs text-blue-600 dark:text-blue-400">
                 💡 Esta URL é gerada automaticamente baseada na configuração do Supabase
               </p>
             </div>

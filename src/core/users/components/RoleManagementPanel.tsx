@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Plus, Search, Shield, Grid3x3, Columns } from 'lucide-react';
@@ -145,7 +145,7 @@ export const RoleManagementPanel = () => {
           />
         </div>
         
-        <div className="flex items-center gap-1 border rounded-lg p-1 bg-white">
+        <div className="flex items-center gap-1 border rounded-lg p-1 bg-background dark:bg-background">
           <Button
             variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
             size="sm"

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Trash2, Edit, Users, Building, Mail, Phone, DollarSign, Filter, User } from 'lucide-react';
@@ -216,11 +216,11 @@ export const PartnerCRM = () => {
       <DragDropContext onDragEnd={handleDragEnd}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
           {Object.entries(columns).map(([status, column]) => (
-            <Card key={status} className={`${column.color} border-2 shadow-md bg-gradient-to-br from-white to-slate-50/50 hover:shadow-lg transition-all duration-200`}>
-              <CardHeader className="py-2 px-3 pb-1.5 bg-gradient-to-r from-slate-50/50 to-white border-b border-slate-200/60">
-                <CardTitle className="text-xs font-semibold flex items-center justify-between text-slate-800">
+            <Card key={status} className={`${column.color} border-2 shadow-md bg-gradient-to-br from-white to-muted/30 dark:to-muted/20/50 hover:shadow-lg transition-all duration-200`}>
+              <CardHeader className="py-2 px-3 pb-1.5 bg-gradient-to-r from-muted/30 dark:from-muted/20/50 to-white border-b border-border/60 dark:border-border/40">
+                <CardTitle className="text-xs font-semibold flex items-center justify-between text-foreground dark:text-foreground">
                   {column.title}
-                  <Badge variant="secondary" className="ml-2 text-[10px] px-1.5 py-0.5 bg-gradient-to-r from-blue-50 to-purple-50 border border-slate-200/60">
+                  <Badge variant="secondary" className="ml-2 text-[10px] px-1.5 py-0.5 bg-gradient-to-r from-blue-50 to-purple-50 border border-border/60 dark:border-border/40">
                     {getClientsByStatus(status as keyof typeof columns).length}
                   </Badge>
                 </CardTitle>

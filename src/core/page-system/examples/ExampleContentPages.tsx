@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Content } from '../components/ContentPage';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
@@ -32,17 +32,17 @@ export const DashboardMetricsPage: React.FC = () => {
     <Content.Card key={index} className="p-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
+          <p className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">
             {metric.title}
           </p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white">
+          <p className="text-2xl font-bold text-foreground dark:text-foreground dark:text-white">
             {metric.value}
           </p>
           <p className={`text-sm ${metric.color}`}>
             {metric.change} vs último mês
           </p>
         </div>
-        <div className={`p-3 rounded-full bg-gray-100 dark:bg-gray-700 ${metric.color}`}>
+        <div className={`p-3 rounded-full bg-muted/50 dark:bg-muted/30 dark:bg-gray-700 ${metric.color}`}>
           <metric.icon className="h-6 w-6" />
         </div>
       </div>
@@ -96,8 +96,8 @@ export const ReportWithSidebarPage: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-64 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
-              <p className="text-gray-500">Gráfico aqui</p>
+            <div className="h-64 bg-muted/50 dark:bg-muted/30 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+              <p className="text-muted-foreground dark:text-muted-foreground/70">Gráfico aqui</p>
             </div>
           </CardContent>
         </Card>
@@ -164,7 +164,7 @@ export const SettingsThreeColumnPage: React.FC = () => {
         <CardContent className="p-4 text-center">
           <div className="w-20 h-20 bg-gray-300 rounded-full mx-auto mb-4"></div>
           <h3 className="font-semibold">João Silva</h3>
-          <p className="text-sm text-gray-600">Administrador</p>
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Administrador</p>
           <Button variant="outline" className="mt-4 w-full">
             Editar Perfil
           </Button>
@@ -216,11 +216,11 @@ export const SettingsThreeColumnPage: React.FC = () => {
               { action: 'Relatório gerado', time: '1 hora atrás', icon: FileText },
               { action: 'Configuração alterada', time: '3 horas atrás', icon: Settings }
             ].map((item, index) => (
-              <div key={index} className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
-                <item.icon className="h-4 w-4 text-gray-500" />
+              <div key={index} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/30 dark:bg-muted/20 dark:hover:bg-gray-700">
+                <item.icon className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                 <div>
                   <p className="text-sm font-medium">{item.action}</p>
-                  <p className="text-xs text-gray-500">{item.time}</p>
+                  <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">{item.time}</p>
                 </div>
               </div>
             ))}
@@ -324,7 +324,7 @@ export const FullDashboardPage: React.FC = () => {
             className={`w-full flex items-center gap-3 p-3 rounded-lg text-left transition-colors ${
               item.active 
                 ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300'
-                : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                : 'hover:bg-muted/50 dark:bg-muted/30 dark:hover:bg-gray-700'
             }`}
           >
             <item.icon className="h-5 w-5" />
@@ -357,7 +357,7 @@ export const FullDashboardPage: React.FC = () => {
           ].map((metric, index) => (
             <Card key={index}>
               <CardContent className="p-4">
-                <p className="text-sm text-gray-600 dark:text-gray-400">{metric.title}</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">{metric.title}</p>
                 <p className="text-xl font-bold">{metric.value}</p>
                 <p className={`text-sm ${metric.color}`}>{metric.change}</p>
               </CardContent>
@@ -372,8 +372,8 @@ export const FullDashboardPage: React.FC = () => {
               <CardTitle>Vendas por Mês</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-64 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
-                <p className="text-gray-500">Gráfico de barras aqui</p>
+              <div className="h-64 bg-muted/50 dark:bg-muted/30 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                <p className="text-muted-foreground dark:text-muted-foreground/70">Gráfico de barras aqui</p>
               </div>
             </CardContent>
           </Card>
@@ -389,10 +389,10 @@ export const FullDashboardPage: React.FC = () => {
                   { name: 'Produto B', sales: 32, value: 'R$ 8.900' },
                   { name: 'Produto C', sales: 28, value: 'R$ 7.200' }
                 ].map((product, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700">
+                  <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 dark:bg-muted/20 dark:bg-gray-700">
                     <div>
                       <p className="font-medium">{product.name}</p>
-                      <p className="text-sm text-gray-600">{product.sales} vendas</p>
+                      <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">{product.sales} vendas</p>
                     </div>
                     <p className="font-semibold">{product.value}</p>
                   </div>

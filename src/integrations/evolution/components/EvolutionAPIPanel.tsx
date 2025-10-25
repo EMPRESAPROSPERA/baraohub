@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
@@ -244,7 +244,7 @@ export const EvolutionAPIPanel: React.FC = () => {
                   </div>
                   
                   {statusFlags.lastCheck && (
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">
                       Última verificação: {statusFlags.lastCheck.toLocaleString()}
                     </p>
                   )}
@@ -261,7 +261,7 @@ export const EvolutionAPIPanel: React.FC = () => {
                   {evolution.lastResponse && (
                     <div className="mt-4 p-4 border rounded-lg">
                       <h4 className="font-medium mb-2">Última Resposta:</h4>
-                      <pre className="text-sm bg-gray-50 p-2 rounded overflow-auto">
+                      <pre className="text-sm bg-muted/30 dark:bg-muted/20 p-2 rounded overflow-auto">
                         {JSON.stringify(evolution.lastResponse, null, 2)}
                       </pre>
                     </div>
@@ -417,12 +417,12 @@ export const EvolutionAPIPanel: React.FC = () => {
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between">
                                 <span className="text-sm font-medium">{log.message}</span>
-                                <span className="text-xs text-gray-500">
+                                <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                                   {log.timestamp ? new Date(log.timestamp).toLocaleTimeString() : 'Agora'}
                                 </span>
                               </div>
                               {log.data && (
-                                <pre className="text-xs bg-gray-50 p-1 rounded mt-1 overflow-auto">
+                                <pre className="text-xs bg-muted/30 dark:bg-muted/20 p-1 rounded mt-1 overflow-auto">
                                   {JSON.stringify(log.data, null, 2)}
                                 </pre>
                               )}
@@ -430,7 +430,7 @@ export const EvolutionAPIPanel: React.FC = () => {
                           </div>
                         ))
                       ) : (
-                        <p className="text-center text-gray-500 py-8">
+                        <p className="text-center text-muted-foreground dark:text-muted-foreground/70 py-8">
                           Nenhum log disponível
                         </p>
                       )}

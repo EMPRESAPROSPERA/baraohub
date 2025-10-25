@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
@@ -220,7 +220,7 @@ export function TimeSeries({ data }: TimeSeriesProps) {
               <div className="text-sm font-medium text-slate-300">
                 Média: {metric.key === 'taxa_resposta' ? `${average.toFixed(1)}%` : average.toFixed(0)}
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                 Máx: {metric.key === 'taxa_resposta' ? `${max.toFixed(1)}%` : max.toLocaleString('pt-BR')}
               </div>
             </div>

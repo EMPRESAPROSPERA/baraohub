@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/core/ui/library/table';
 import { Button } from '@/core/ui/library/button';
@@ -28,7 +28,7 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
 
   // LÓGICA DE CORES DEFINITIVA - Baseada nos dados reais do banco
   const getSituacaoColor = (situacao: string | undefined) => {
-    if (!situacao) return 'bg-gray-100 text-gray-800';
+    if (!situacao) return 'bg-muted/50 dark:bg-muted/30 text-gray-800';
     
     // Mapeamento correto: Normal = Verde (Ativo), Cancelada = Vermelho (Perdido)
     if (situacao === 'Normal') return 'bg-green-100 text-green-800';
@@ -73,11 +73,11 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
           <div className="animate-pulse space-y-4">
             {[...Array(5)].map((_, i) => (
               <div key={i} className="flex space-x-4">
-                <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/6"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/6"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/6"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/6"></div>
+                <div className="h-4 bg-muted dark:bg-muted/50 rounded w-1/4"></div>
+                <div className="h-4 bg-muted dark:bg-muted/50 rounded w-1/6"></div>
+                <div className="h-4 bg-muted dark:bg-muted/50 rounded w-1/6"></div>
+                <div className="h-4 bg-muted dark:bg-muted/50 rounded w-1/6"></div>
+                <div className="h-4 bg-muted dark:bg-muted/50 rounded w-1/6"></div>
               </div>
             ))}
           </div>
@@ -90,7 +90,7 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
     return (
       <Card className="mp-glass-card">
         <CardContent className="p-8 text-center">
-          <div className="text-gray-500 space-y-2">
+          <div className="text-muted-foreground dark:text-muted-foreground/70 space-y-2">
             <div className="text-4xl">👥</div>
             <p className="text-lg font-medium">Nenhum cliente encontrado</p>
             <p className="text-sm">Tente ajustar os filtros ou importe uma planilha com os dados dos clientes.</p>
@@ -136,12 +136,12 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
                     <div className="flex flex-col">
                       <span className="font-semibold">{client.pessoa}</span>
                       {client.grupo && (
-                        <span className="text-xs text-gray-500">
+                        <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                           Grupo: {client.grupo}
                         </span>
                       )}
                       {client.cota && (
-                        <span className="text-xs text-gray-500">
+                        <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                           Cota: {client.cota}
                         </span>
                       )}
@@ -164,7 +164,7 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
                         </Badge>
                       )}
                       {client.situacao_cobranca && (
-                        <span className="text-xs text-gray-600">
+                        <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">
                           {client.situacao_cobranca}
                         </span>
                       )}
@@ -207,7 +207,7 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
                       </div>
                     ) : (
                       <div className="flex flex-col gap-1">
-                        <span className="text-sm text-gray-500">Não atribuído</span>
+                        <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Não atribuído</span>
                         {isAdmin && (
                           <Button
                             variant="ghost"

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Eye, Download, FileText, Image, Video, Music, Loader2 } from "lucide-react";
 import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
@@ -170,14 +170,14 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
           reason: 'Evitando erro 403'
         });
         return (
-          <div className="relative flex items-center gap-2 p-2 bg-gray-50 rounded-lg border max-w-[320px]">
+          <div className="relative flex items-center gap-2 p-2 bg-muted/30 dark:bg-muted/20 rounded-lg border max-w-[320px]">
             <div className="flex-shrink-0 w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
               <Image className="w-5 h-5 text-blue-600" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-medium text-sm">Imagem</p>
               {!!message.fileName && (
-                <p className="text-xs text-gray-500 truncate">{message.fileName}</p>
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 truncate">{message.fileName}</p>
               )}
               <p className="text-[11px] text-gray-400">Prévia bloqueada pelo CDN</p>
             </div>
@@ -223,11 +223,11 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
               target.style.display = "none";
               if (target.parentElement) {
                 target.parentElement.innerHTML =
-                  '<div class="flex items-center justify-center bg-gray-100 text-gray-500 min-h-[120px] rounded-lg text-xs">Preview indisponível</div>';
+                  '<div class="flex items-center justify-center bg-muted/50 dark:bg-muted/30 text-muted-foreground dark:text-muted-foreground/70 min-h-[120px] rounded-lg text-xs">Preview indisponível</div>';
               }
             }}
             whatsappFallback={
-              <div className="flex items-center justify-center bg-gray-100 text-gray-500 min-h-[120px] rounded-lg text-xs max-w-[260px]">
+              <div className="flex items-center justify-center bg-muted/50 dark:bg-muted/30 text-muted-foreground dark:text-muted-foreground/70 min-h-[120px] rounded-lg text-xs max-w-[260px]">
                 <div className="text-center">
                   <div className="text-lg mb-1">📷</div>
                   <div>Preview bloqueado</div>
@@ -334,8 +334,8 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
             <Music className="w-5 h-5 text-blue-600" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-sm text-gray-800">Áudio</p>
-            {!!message.fileName && <p className="text-xs text-gray-500 truncate">{message.fileName}</p>}
+            <p className="font-medium text-sm text-foreground dark:text-foreground">Áudio</p>
+            {!!message.fileName && <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 truncate">{message.fileName}</p>}
           </div>
           <div className="flex gap-1">
             <Button onClick={handleViewDecrypted} size="sm" variant="secondary" disabled={isDownloading}>
@@ -358,13 +358,13 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
 
     // ===== DOCUMENTOS =====
     return (
-      <div className="relative flex items-center gap-3 p-3 bg-gray-50 rounded-lg border max-w-[320px]">
+      <div className="relative flex items-center gap-3 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg border max-w-[320px]">
         <div className="flex-shrink-0 w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
           {getMediaIcon()}
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-medium text-sm">{getMediaLabel()}</p>
-          {!!message.fileName && <p className="text-xs text-gray-500 truncate">{message.fileName}</p>}
+          {!!message.fileName && <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 truncate">{message.fileName}</p>}
           {!!message.fileSize && <p className="text-xs text-gray-400">{Math.round(message.fileSize / 1024)} KB</p>}
         </div>
         <Button onClick={handleDownload} size="sm" variant="outline" disabled={isDownloading}>

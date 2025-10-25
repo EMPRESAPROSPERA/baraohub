@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -301,7 +301,7 @@ const CommercialIndicators: React.FC = () => {
             <div className="flex items-center justify-center">
               <div className="relative w-24 h-24">
                 <div className="w-24 h-24 rounded-full bg-gradient-to-r from-green-400 via-blue-500 to-purple-600 flex items-center justify-center">
-                  <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
+                  <div className="w-16 h-16 bg-background dark:bg-background rounded-full flex items-center justify-center">
                     <span className="text-lg font-bold text-green-600">
                       {kpiData?.lead_sources?.reduce((acc, source) => acc + source.count, 0) || 0}
                     </span>

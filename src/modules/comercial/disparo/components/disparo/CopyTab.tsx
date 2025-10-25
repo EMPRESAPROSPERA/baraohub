@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useCallback, useMemo, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
@@ -190,7 +190,7 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
             ) : (
               <>
                 <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                <p className="text-sm text-gray-600 mb-2">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mb-2">
                   Arraste uma imagem aqui ou clique para selecionar
                 </p>
                 <Input
@@ -234,7 +234,7 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
             ) : (
               <>
                 <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                <p className="text-sm text-gray-600 mb-2">Selecionar vídeo</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mb-2">Selecionar vídeo</p>
                 <Input
                   type="file"
                   accept="video/*"
@@ -266,7 +266,7 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
             <CardTitle className="text-lg">Preview JSON</CardTitle>
           </CardHeader>
           <CardContent>
-            <pre className="bg-gray-50 p-4 rounded text-xs overflow-auto max-h-96">
+            <pre className="bg-muted/30 dark:bg-muted/20 p-4 rounded text-xs overflow-auto max-h-96">
               {JSON.stringify(jsonConfig, null, 2)}
             </pre>
           </CardContent>

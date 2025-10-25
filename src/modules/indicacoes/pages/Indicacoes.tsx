@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
@@ -12,15 +12,15 @@ const Indicacoes = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   return (
-    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border/60 dark:border-border/40">
       {/* Header */}
-      <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+      <div className="flex-shrink-0 px-6 py-4 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-accent/20 dark:from-accent/10 via-background dark:via-background to-accent/20 dark:to-accent/10">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               Indicações
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
               Gerencie indicações e programa de recompensas
             </p>
           </div>
@@ -37,7 +37,7 @@ const Indicacoes = () => {
       </div>
       
       {/* Content */}
-      <div className="flex-1 min-h-0 bg-white/50 p-4">
+      <div className="flex-1 min-h-0 bg-card/50 dark:bg-card/30 p-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
           <TabsList className="grid w-full grid-cols-4 bg-gradient-to-r from-slate-100 to-slate-200 border border-slate-300/60 shadow-sm flex-shrink-0 mb-3 h-9 rounded-xl">
             <TabsTrigger 
@@ -86,15 +86,15 @@ const Indicacoes = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="text-center p-6 border rounded-lg">
                     <div className="text-3xl font-bold text-green-600 mb-2">R$ 12.500</div>
-                    <div className="text-sm text-gray-600">Total a Pagar</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Total a Pagar</div>
                   </div>
                   <div className="text-center p-6 border rounded-lg">
                     <div className="text-3xl font-bold text-blue-600 mb-2">R$ 8.200</div>
-                    <div className="text-sm text-gray-600">Pago este Mês</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Pago este Mês</div>
                   </div>
                   <div className="text-center p-6 border rounded-lg">
                     <div className="text-3xl font-bold text-purple-600 mb-2">15</div>
-                    <div className="text-sm text-gray-600">Indicações Pendentes</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Indicações Pendentes</div>
                   </div>
                 </div>
               </CardContent>
@@ -113,19 +113,19 @@ const Indicacoes = () => {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="text-center p-6 border rounded-lg">
                     <div className="text-3xl font-bold text-green-600 mb-2">127</div>
-                    <div className="text-sm text-gray-600">Total Indicações</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Total Indicações</div>
                   </div>
                   <div className="text-center p-6 border rounded-lg">
                     <div className="text-3xl font-bold text-blue-600 mb-2">32%</div>
-                    <div className="text-sm text-gray-600">Taxa Conversão</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Taxa Conversão</div>
                   </div>
                   <div className="text-center p-6 border rounded-lg">
                     <div className="text-3xl font-bold text-purple-600 mb-2">R$ 85.200</div>
-                    <div className="text-sm text-gray-600">Receita Gerada</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Receita Gerada</div>
                   </div>
                   <div className="text-center p-6 border rounded-lg">
                     <div className="text-3xl font-bold text-orange-600 mb-2">4.2</div>
-                    <div className="text-sm text-gray-600">Indicações/Cliente</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Indicações/Cliente</div>
                   </div>
                 </div>
               </CardContent>
@@ -141,7 +141,7 @@ const Indicacoes = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-8 text-muted-foreground dark:text-muted-foreground/70">
                   <Gift className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>Configure recompensas por indicação</p>
                   <p className="text-sm">Sistema de gamificação em desenvolvimento</p>

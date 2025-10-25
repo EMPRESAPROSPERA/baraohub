@@ -1,4 +1,4 @@
-
+﻿
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { useEnhancedDashboardMetrics } from '@/hooks/useEnhancedDashboardMetrics';
 import { formatCurrency, formatPercentage } from '../../utils/formatters';
@@ -46,17 +46,17 @@ const MetricCard = ({ title, value, change, changeType, icon, description }: Met
       <CardContent className="pt-6">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-600">{title}</p>
+            <p className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">{title}</p>
             <p className="text-2xl font-bold">{value}</p>
             {change !== undefined && change !== 0 && (
               <div className={`flex items-center gap-1 text-xs ${getChangeColor()}`}>
                 {getChangeIcon()}
                 <span>{formatPercentage(Math.abs(change))}</span>
-                <span className="text-gray-500">vs anterior</span>
+                <span className="text-muted-foreground dark:text-muted-foreground/70">vs anterior</span>
               </div>
             )}
             {description && (
-              <p className="text-xs text-gray-500">{description}</p>
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">{description}</p>
             )}
           </div>
           <div className="p-3 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg">
@@ -94,7 +94,7 @@ export const EnhancedDashboard = () => {
             <CardTitle className="text-red-600">Erro ao carregar métricas</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-gray-600">
+            <p className="text-muted-foreground dark:text-muted-foreground/80">
               Não foi possível carregar as métricas do dashboard.
             </p>
           </CardContent>
@@ -107,7 +107,7 @@ export const EnhancedDashboard = () => {
     <div className="space-y-6">
       {/* Métricas Financeiras */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-gray-800">Métricas Financeiras</h3>
+        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Métricas Financeiras</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard
             title="Receita do Mês"
@@ -144,7 +144,7 @@ export const EnhancedDashboard = () => {
 
       {/* Métricas Comerciais */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-gray-800">Métricas Comerciais</h3>
+        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Métricas Comerciais</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard
             title="Total de Negócios"
@@ -180,7 +180,7 @@ export const EnhancedDashboard = () => {
 
       {/* Métricas de CRM */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-gray-800">Métricas de CRM</h3>
+        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Métricas de CRM</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard
             title="Funis Ativos"
@@ -200,7 +200,7 @@ export const EnhancedDashboard = () => {
 
       {/* Métricas de Marketing */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-gray-800">Métricas de Marketing</h3>
+        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Métricas de Marketing</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard
             title="Campanhas Ativas"
@@ -245,18 +245,18 @@ export const EnhancedDashboard = () => {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
-              <h4 className="font-semibold text-gray-800">Performance Financeira</h4>
+              <h4 className="font-semibold text-foreground dark:text-foreground">Performance Financeira</h4>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Receita Mensal:</span>
+                  <span className="text-muted-foreground dark:text-muted-foreground/80">Receita Mensal:</span>
                   <span className="font-medium">{formatCurrency(metrics.receitaMesAtual)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Despesa Mensal:</span>
+                  <span className="text-muted-foreground dark:text-muted-foreground/80">Despesa Mensal:</span>
                   <span className="font-medium text-red-600">{formatCurrency(metrics.despesaMesAtual)}</span>
                 </div>
                 <div className="flex justify-between border-t pt-2">
-                  <span className="text-gray-800 font-semibold">Resultado:</span>
+                  <span className="text-foreground dark:text-foreground font-semibold">Resultado:</span>
                   <span className={`font-bold ${metrics.saldoMesAtual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                     {formatCurrency(metrics.saldoMesAtual)}
                   </span>
@@ -265,18 +265,18 @@ export const EnhancedDashboard = () => {
             </div>
 
             <div className="space-y-4">
-              <h4 className="font-semibold text-gray-800">Performance Comercial</h4>
+              <h4 className="font-semibold text-foreground dark:text-foreground">Performance Comercial</h4>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Negócios Ativos:</span>
+                  <span className="text-muted-foreground dark:text-muted-foreground/80">Negócios Ativos:</span>
                   <span className="font-medium">{metrics.totalDeals}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Taxa de Conversão:</span>
+                  <span className="text-muted-foreground dark:text-muted-foreground/80">Taxa de Conversão:</span>
                   <span className="font-medium">{formatPercentage(metrics.conversionRate)}</span>
                 </div>
                 <div className="flex justify-between border-t pt-2">
-                  <span className="text-gray-800 font-semibold">Pipeline:</span>
+                  <span className="text-foreground dark:text-foreground font-semibold">Pipeline:</span>
                   <span className="font-bold text-blue-600">
                     {formatCurrency(metrics.valorPipeline)}
                   </span>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+﻿import React, { useEffect, useState, useCallback } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { 
@@ -93,7 +93,7 @@ export function InstanceSelector({
       case 'connecting':
         return <RefreshCw className="w-4 h-4 text-yellow-500 animate-spin" />;
       default:
-        return <AlertCircle className="w-4 h-4 text-gray-500" />;
+        return <AlertCircle className="w-4 h-4 text-muted-foreground dark:text-muted-foreground/70" />;
     }
   };
 
@@ -134,8 +134,8 @@ export function InstanceSelector({
       <div className={`instance-selector ${className}`}>
         <div className="p-4 border-b">
           <div className="animate-pulse">
-            <div className="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
-            <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+            <div className="h-6 bg-muted dark:bg-muted/50 rounded w-3/4 mb-2"></div>
+            <div className="h-4 bg-muted dark:bg-muted/50 rounded w-1/2"></div>
           </div>
         </div>
       </div>
@@ -147,10 +147,10 @@ export function InstanceSelector({
       <div className={`instance-selector ${className}`}>
         <div className="p-4 border-b text-center">
           <AlertCircle className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-          <p className="text-sm text-gray-600 font-medium">
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 font-medium">
             Nenhuma instância encontrada
           </p>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">
             Configure uma instância do WhatsApp
           </p>
           {onRefresh && (
@@ -189,7 +189,7 @@ export function InstanceSelector({
 
         {/* Botão: salvar no banco (persist flag) */}
         <div className="flex items-center justify-between">
-          <span className="text-xs text-gray-600">Salvar mensagens no banco</span>
+          <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">Salvar mensagens no banco</span>
           <Button
             onClick={togglePersist}
             size="sm"
@@ -237,9 +237,9 @@ export function InstanceSelector({
 
         {/* Informações da instância ativa */}
         {activeInstance && (
-          <div className="p-2 bg-gray-50 rounded-lg text-xs space-y-1">
+          <div className="p-2 bg-muted/30 dark:bg-muted/20 rounded-lg text-xs space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-gray-600">Status:</span>
+              <span className="text-muted-foreground dark:text-muted-foreground/80">Status:</span>
               <div className="flex items-center gap-1">
                 {getStatusIcon(activeInstance)}
                 <span className="font-medium">
@@ -250,7 +250,7 @@ export function InstanceSelector({
             
             {activeInstance.phone_number && (
               <div className="flex items-center justify-between">
-                <span className="text-gray-600">Número:</span>
+                <span className="text-muted-foreground dark:text-muted-foreground/80">Número:</span>
                 <span className="font-medium">
                   {activeInstance.phone_number}
                 </span>
@@ -258,7 +258,7 @@ export function InstanceSelector({
             )}
             
             <div className="flex items-center justify-between">
-              <span className="text-gray-600">Instância:</span>
+              <span className="text-muted-foreground dark:text-muted-foreground/80">Instância:</span>
               <span className="font-medium">
                 {activeInstance.instance_name}
               </span>

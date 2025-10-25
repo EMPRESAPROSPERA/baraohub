@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Users } from 'lucide-react';
 import type { ConversationSelection } from '../../../../whatsapp-live/types';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
@@ -42,10 +42,10 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="animate-pulse">
               <div className="flex items-center space-x-3 p-3">
-                <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
+                <div className="w-12 h-12 bg-muted dark:bg-muted/50 rounded-full"></div>
                 <div className="flex-1">
-                  <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                  <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                  <div className="h-4 bg-muted dark:bg-muted/50 rounded w-3/4 mb-2"></div>
+                  <div className="h-3 bg-muted dark:bg-muted/50 rounded w-1/2"></div>
                 </div>
               </div>
             </div>
@@ -58,7 +58,7 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
   if (conversations.length === 0) {
     return (
       <div className={`conversation-list ${className}`}>
-        <div className="p-8 text-center text-gray-500">
+        <div className="p-8 text-center text-muted-foreground dark:text-muted-foreground/70">
           <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
           <p className="font-medium">Nenhuma conversa encontrada</p>
           <p className="text-sm mt-1">As conversas aparecerão aqui quando disponíveis</p>

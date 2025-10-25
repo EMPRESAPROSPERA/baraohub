@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -107,7 +107,7 @@ export function ProductionHistoryTimeline({ productionOrderId, compact = false }
       vendor_observation_added: "text-cyan-600",
       executor_observation_added: "text-indigo-600",
     };
-    return colors[actionType] || "text-gray-600";
+    return colors[actionType] || "text-muted-foreground dark:text-muted-foreground/80";
   };
 
   if (loading) {

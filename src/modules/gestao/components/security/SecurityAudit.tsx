@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Shield, AlertTriangle, Database, Users, Activity, Eye, CheckCircle } from 'lucide-react';
@@ -31,7 +31,7 @@ export const SecurityAudit = () => {
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-semibold mb-2">Auditoria de Segurança</h2>
-        <p className="text-sm text-gray-600">Status detalhado do sistema de segurança</p>
+        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Status detalhado do sistema de segurança</p>
       </div>
 
       {/* Security Overview Cards */}
@@ -41,7 +41,7 @@ export const SecurityAudit = () => {
             <Shield className="h-8 w-8 text-green-600 mr-3" />
             <div>
               <p className="text-2xl font-bold text-green-600">{tablesWithRLS}/{totalTables}</p>
-              <p className="text-xs text-gray-600">Tabelas com RLS</p>
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Tabelas com RLS</p>
             </div>
           </CardContent>
         </Card>
@@ -51,7 +51,7 @@ export const SecurityAudit = () => {
             <Database className="h-8 w-8 text-blue-600 mr-3" />
             <div>
               <p className="text-2xl font-bold text-blue-600">{totalRecords.toLocaleString()}</p>
-              <p className="text-xs text-gray-600">Registros Protegidos</p>
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Registros Protegidos</p>
             </div>
           </CardContent>
         </Card>
@@ -61,7 +61,7 @@ export const SecurityAudit = () => {
             <Activity className="h-8 w-8 text-purple-600 mr-3" />
             <div>
               <p className="text-2xl font-bold text-purple-600">{auditSummary?.totalLogs || 0}</p>
-              <p className="text-xs text-gray-600">Logs (7 dias)</p>
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Logs (7 dias)</p>
             </div>
           </CardContent>
         </Card>
@@ -71,7 +71,7 @@ export const SecurityAudit = () => {
             <CheckCircle className="h-8 w-8 text-green-600 mr-3" />
             <div>
               <p className="text-2xl font-bold text-green-600">100%</p>
-              <p className="text-xs text-gray-600">Sistema Seguro</p>
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Sistema Seguro</p>
             </div>
           </CardContent>
         </Card>
@@ -134,9 +134,9 @@ export const SecurityAudit = () => {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {Object.entries(auditSummary.actionSummary).map(([action, count]) => (
-                <div key={action} className="text-center p-3 bg-gray-50 rounded-lg">
+                <div key={action} className="text-center p-3 bg-muted/30 dark:bg-muted/20 rounded-lg">
                   <div className="text-2xl font-bold text-blue-600">{count}</div>
-                  <div className="text-sm text-gray-600 capitalize">{action}</div>
+                  <div className="text-sm text-muted-foreground dark:text-muted-foreground/80 capitalize">{action}</div>
                 </div>
               ))}
             </div>
@@ -157,7 +157,7 @@ export const SecurityAudit = () => {
                   <Database className="h-4 w-4 text-blue-600" />
                   <div>
                     <span className="font-medium">{metric.table_name}</span>
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/70">
                       {metric.record_count.toLocaleString()} registros
                     </div>
                   </div>
@@ -168,7 +168,7 @@ export const SecurityAudit = () => {
                   ) : (
                     <span className="text-red-600 text-sm font-medium">RLS Inativo</span>
                   )}
-                  <span className="text-gray-500 text-sm">
+                  <span className="text-muted-foreground dark:text-muted-foreground/70 text-sm">
                     {metric.policy_count} política{metric.policy_count !== 1 ? 's' : ''}
                   </span>
                 </div>

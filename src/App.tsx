@@ -14,6 +14,7 @@ import { initializeApp } from "@/core/bootstrap";
 import { ModularLayout } from "@/core/ui";
 import { AuthProvider } from "@/core/auth";
 import { useDynamicRoutes } from "@/core/routing/DynamicRoutes";
+import { ActiveInstanceProvider } from "@/integrations/evolution";
 
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
@@ -101,6 +102,21 @@ const App = () => {
         }
       }
     });
+
+    // Garantir que sempre haja um data-company padrão (MOVEIS)
+    // Isso evita que o tema fique quebrado quando não há empresa selecionada
+    const ensureCompanyTheme = () => {
+      const root = document.documentElement;
+      if (!root.getAttribute('data-company')) {
+        root.setAttribute('data-company', 'MOVEIS');
+      }
+    };
+
+    ensureCompanyTheme();
+    // Verificar novamente após 1 segundo (para garantir que outros hooks não removam)
+    const timer = setTimeout(ensureCompanyTheme, 1000);
+    
+    return () => clearTimeout(timer);
   }, []);
 
   // 🎯 Carregar rotas dinâmicas dos módulos
@@ -110,21 +126,22 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <QueryCacheProvider>
         <AuthProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <BrowserRouter
-                future={{
-                  v7_startTransition: true,
-                  v7_relativeSplatPath: true,
-                }}
-              >
+          <ActiveInstanceProvider>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+              disableTransitionOnChange
+            >
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                <BrowserRouter
+                  future={{
+                    v7_startTransition: true,
+                    v7_relativeSplatPath: true,
+                  }}
+                >
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
                     {/* Rotas públicas (sem layout) */}
@@ -286,6 +303,7 @@ const App = () => {
               </BrowserRouter>
             </TooltipProvider>
           </ThemeProvider>
+          </ActiveInstanceProvider>
         </AuthProvider>
       </QueryCacheProvider>
     </QueryClientProvider>

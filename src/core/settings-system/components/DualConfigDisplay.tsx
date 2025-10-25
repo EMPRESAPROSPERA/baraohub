@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DualConfigDisplay - Exibe configurações Lovable e Custom lado a lado
  * 
  * Mostra ambas as configurações com indicação visual de qual está ativa
@@ -253,8 +253,8 @@ export function DualConfigDisplay({
           )}
           
           {activeMode !== 'custom' && (
-            <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-900/20 border border-gray-200 dark:border-gray-800 rounded-md">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+            <div className="mt-4 p-3 bg-muted/30 dark:bg-muted/20 dark:bg-gray-900/20 border border-border/60 dark:border-border/40 dark:border-gray-800 rounded-md">
+              <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">
                 Ative o modo Custom no switch acima para editar estas configurações
               </p>
             </div>

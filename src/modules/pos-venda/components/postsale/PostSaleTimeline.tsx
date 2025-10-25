@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
@@ -46,7 +46,7 @@ export const PostSaleTimeline = () => {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <StatusIcon className="h-5 w-5 text-gray-600" />
+                  <StatusIcon className="h-5 w-5 text-muted-foreground dark:text-muted-foreground/80" />
                   <CardTitle className="text-lg">{event.title}</CardTitle>
                 </div>
                 <Badge variant="outline">
@@ -57,10 +57,10 @@ export const PostSaleTimeline = () => {
             <CardContent>
               <div className="space-y-3">
                 {event.description && (
-                  <p className="text-gray-600">{event.description}</p>
+                  <p className="text-muted-foreground dark:text-muted-foreground/80">{event.description}</p>
                 )}
                 
-                <div className="flex flex-wrap gap-4 text-sm text-gray-500">
+                <div className="flex flex-wrap gap-4 text-sm text-muted-foreground dark:text-muted-foreground/70">
                   {event.scheduled_date && (
                     <div className="flex items-center gap-1">
                       <Calendar className="h-4 w-4" />
@@ -102,7 +102,7 @@ export const PostSaleTimeline = () => {
       {!events?.length && (
         <Card>
           <CardContent className="text-center py-8">
-            <p className="text-gray-500">Nenhum evento pós-venda encontrado</p>
+            <p className="text-muted-foreground dark:text-muted-foreground/70">Nenhum evento pós-venda encontrado</p>
             <Button className="mt-4">Criar Primeiro Evento</Button>
           </CardContent>
         </Card>

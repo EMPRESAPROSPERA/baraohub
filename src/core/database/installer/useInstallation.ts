@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { 
   MIGRATION_001_CORE_SCHEMA,
@@ -260,6 +260,34 @@ const MIGRATIONS: Omit<Migration, 'status'>[] = [
   },
 ];
 
+const VERIFICATION_STORAGE_KEY = 'baron-hub-db-verification';
+
+// Carregar verificação salva do localStorage
+const loadSavedVerification = (): VerificationResult | null => {
+  try {
+    const saved = localStorage.getItem(VERIFICATION_STORAGE_KEY);
+    if (saved) {
+      return JSON.parse(saved);
+    }
+  } catch (error) {
+    console.error('Erro ao carregar verificação salva:', error);
+  }
+  return null;
+};
+
+// Salvar verificação no localStorage
+const saveVerification = (verification: VerificationResult | null) => {
+  try {
+    if (verification) {
+      localStorage.setItem(VERIFICATION_STORAGE_KEY, JSON.stringify(verification));
+    } else {
+      localStorage.removeItem(VERIFICATION_STORAGE_KEY);
+    }
+  } catch (error) {
+    console.error('Erro ao salvar verificação:', error);
+  }
+};
+
 export const useInstallation = () => {
   const [migrations, setMigrations] = useState<Migration[]>(
     MIGRATIONS.map(m => ({ ...m, status: 'pending' as MigrationStatus }))
@@ -267,11 +295,32 @@ export const useInstallation = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [logs, setLogs] = useState<InstallationLog[]>([]);
   const [isRunning, setIsRunning] = useState(false);
-  const [verification, setVerification] = useState<VerificationResult | null>(null);
+  const [verification, setVerification] = useState<VerificationResult | null>(loadSavedVerification());
 
   const addLog = useCallback((level: InstallationLog['level'], message: string, migration?: string) => {
     setLogs(prev => [...prev, { timestamp: new Date(), level, message, migration }]);
   }, []);
+
+  // Salvar verificação no localStorage sempre que mudar
+  useEffect(() => {
+    saveVerification(verification);
+  }, [verification]);
+
+  // Executar verificação automática ao carregar se não houver verificação salva
+  useEffect(() => {
+    const autoVerify = async () => {
+      if (!verification && !isRunning) {
+        try {
+          await verify();
+        } catch (error) {
+          console.error('Erro na verificação automática:', error);
+        }
+      }
+    };
+    
+    autoVerify();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Executa apenas uma vez ao montar
 
   // Helper para mostrar instruções sobre a função exec_sql
   const showExecSqlInstructions = useCallback((retryMessage: string) => {

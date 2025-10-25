@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { cn } from "@/core/ui/utils";
 import { ChevronRight, ChevronDown } from 'lucide-react';
 
@@ -110,7 +110,7 @@ export const TabHeaderComponent: React.FC<TabHeader> = ({
       <div className="flex items-center gap-2">
         {/* Ícone decorativo - gradiente azul/roxo */}
         <div className="flex-shrink-0 w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-sm">
-          <div className="w-3 h-3 bg-white rounded-sm opacity-90" />
+          <div className="w-3 h-3 bg-background dark:bg-background rounded-sm opacity-90" />
         </div>
         
         <div className="flex-1 min-w-0">
@@ -122,7 +122,7 @@ export const TabHeaderComponent: React.FC<TabHeader> = ({
           </h2>
           {subtitle && (
             <p 
-              className="text-xs text-gray-600 dark:text-gray-400 mt-0.5 font-medium"
+              className="text-xs text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400 mt-0.5 font-medium"
               style={{ userSelect: 'text', cursor: 'text' }}
             >
               {subtitle}
@@ -302,7 +302,7 @@ export const TabContentComponent: React.FC<TabContent> = ({
             )}
           >
             {column.title && (
-              <h3 className="text-md font-medium text-gray-900 dark:text-white mb-3">
+              <h3 className="text-md font-medium text-foreground dark:text-foreground dark:text-white mb-3">
                 {column.title}
               </h3>
             )}
@@ -323,7 +323,7 @@ export const TabFooterComponent: React.FC<TabFooter> = ({
   sticky = false 
 }) => (
   <div className={cn(
-    'relative px-6 py-4 bg-gradient-to-r from-gray-50 via-white to-gray-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900',
+    'relative px-6 py-4 bg-gradient-to-r from-gray-50 via-background dark:via-background to-gray-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900',
     'border-t border-gray-200/60 dark:border-gray-700/60',
     'before:absolute before:top-0 before:left-0 before:right-0 before:h-px before:bg-gradient-to-r before:from-blue-200 before:via-purple-200 before:to-blue-200 dark:before:from-blue-700 dark:via-purple-700 dark:before:to-blue-700',
     sticky && 'sticky bottom-0 shadow-lg',
@@ -332,7 +332,7 @@ export const TabFooterComponent: React.FC<TabFooter> = ({
     {/* Indicador visual lateral esquerdo - azul sólido (final do gradiente) */}
     <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-500 rounded-r-full opacity-80" />
     <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">
         <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full animate-pulse" />
         <span>Área de informações e ações</span>
       </div>
@@ -418,7 +418,7 @@ export const TabPageSystem: React.FC<TabPageSystemProps> = ({
   const renderContent = () => {
     if (!selectedSection) {
       return (
-        <div className="flex items-center justify-center h-64 text-gray-500">
+        <div className="flex items-center justify-center h-64 text-muted-foreground dark:text-muted-foreground/70">
           Selecione uma seção para visualizar o conteúdo
         </div>
       );
@@ -469,11 +469,11 @@ export const TabPageSystem: React.FC<TabPageSystemProps> = ({
           {...(selectedSection.footer || parentSection?.footer || {
             children: (
               <div className="flex items-center justify-between w-full">
-                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">
                   <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full animate-pulse" />
                   <span>Sistema de abas padronizado</span>
                 </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">
+                <div className="text-xs text-muted-foreground dark:text-muted-foreground/70 dark:text-gray-400">
                   {selectedSection.label} • {new Date().toLocaleDateString('pt-BR')}
                 </div>
               </div>
@@ -540,7 +540,7 @@ const TabsNavigation: React.FC<{
   const { parent: activeParent, children: subTabs } = findParentAndChildren(sections, selectedId);
 
   return (
-    <div className="relative bg-gradient-to-r from-gray-50 via-white to-gray-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 border-b border-gray-200/60 dark:border-gray-700/60">
+    <div className="relative bg-gradient-to-r from-gray-50 via-background dark:via-background to-gray-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 border-b border-gray-200/60 dark:border-gray-700/60">
       {/* Navegação principal (abas pai) */}
       <nav className="flex space-x-1 px-4 pt-2">
         {sections.map((section) => {
@@ -562,8 +562,8 @@ const TabsNavigation: React.FC<{
                 'relative flex items-center gap-2 py-3 px-4 font-medium text-sm transition-all duration-200',
                 'hover:bg-blue-50/60 dark:hover:bg-blue-900/20 hover:shadow-md',
                 isParentActive
-                  ? 'bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 shadow-lg rounded-t-xl rounded-b-none border-b-0'
-                  : 'text-gray-600 hover:text-blue-700 dark:text-gray-400 dark:hover:text-blue-300 rounded-t-xl',
+                  ? 'bg-background dark:bg-background dark:bg-gray-800 text-blue-600 dark:text-blue-400 shadow-lg rounded-t-xl rounded-b-none border-b-0'
+                  : 'text-muted-foreground dark:text-muted-foreground/80 hover:text-blue-700 dark:text-gray-400 dark:hover:text-blue-300 rounded-t-xl',
                 section.disabled && 'opacity-50 cursor-not-allowed'
               )}
             >
@@ -587,7 +587,7 @@ const TabsNavigation: React.FC<{
                     'ml-2 px-2 py-1 text-xs rounded-full font-medium',
                     isParentActive
                       ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300'
-                      : 'bg-gray-200 text-gray-600 dark:bg-gray-600 dark:text-gray-300'
+                      : 'bg-muted dark:bg-muted/50 text-muted-foreground dark:text-muted-foreground/80 dark:bg-gray-600 dark:text-gray-300'
                   )}>
                     {section.badge}
                   </span>
@@ -620,7 +620,7 @@ const TabsNavigation: React.FC<{
                   'hover:shadow-md hover:scale-105',
                   selectedId === subTab.id
                     ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg scale-105 rounded-t-xl rounded-b-none border-b-0'
-                    : 'bg-white/80 dark:bg-gray-800/80 text-gray-700 dark:text-gray-300 hover:bg-blue-50/80 dark:hover:bg-blue-900/30 rounded-t-xl',
+                    : 'bg-white/80 dark:bg-gray-800/80 text-foreground dark:text-foreground dark:text-gray-300 hover:bg-blue-50/80 dark:hover:bg-blue-900/30 rounded-t-xl',
                   subTab.disabled && 'opacity-50 cursor-not-allowed hover:scale-100'
                 )}
               >
@@ -644,7 +644,7 @@ const TabsNavigation: React.FC<{
                       'ml-1 px-2 py-0.5 text-xs rounded-full font-medium',
                       selectedId === subTab.id
                         ? 'bg-white/20 text-white'
-                        : 'bg-gray-200 text-gray-600 dark:bg-gray-600 dark:text-gray-300'
+                        : 'bg-muted dark:bg-muted/50 text-muted-foreground dark:text-muted-foreground/80 dark:bg-gray-600 dark:text-gray-300'
                     )}>
                       {subTab.badge}
                     </span>
@@ -693,7 +693,7 @@ const SidebarNavigation: React.FC<{
           disabled={section.disabled}
           className={cn(
             'w-full flex items-center justify-between px-3 py-2 text-left rounded-lg transition-colors',
-            'hover:bg-gray-100 dark:hover:bg-gray-700',
+            'hover:bg-muted/50 dark:bg-muted/30 dark:hover:bg-gray-700',
             isSelected && 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300',
             section.disabled && 'opacity-50 cursor-not-allowed',
             level > 0 && 'ml-4 text-sm'
@@ -708,7 +708,7 @@ const SidebarNavigation: React.FC<{
             )}
             <span className="truncate">{section.label}</span>
             {section.badge && (
-              <span className="ml-2 px-2 py-1 text-xs bg-gray-200 dark:bg-gray-600 rounded-full">
+              <span className="ml-2 px-2 py-1 text-xs bg-muted dark:bg-muted/50 dark:bg-gray-600 rounded-full">
                 {section.badge}
               </span>
             )}
@@ -756,7 +756,7 @@ const CardsNavigation: React.FC<{
           'p-4 text-left rounded-lg border-2 transition-all hover:shadow-md',
           selectedId === section.id
             ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300',
+            : 'border-border/60 dark:border-border/40 dark:border-gray-700 hover:border-gray-300',
           section.disabled && 'opacity-50 cursor-not-allowed'
         )}
       >
@@ -768,17 +768,17 @@ const CardsNavigation: React.FC<{
           )}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-medium text-gray-900 dark:text-white truncate">
+              <h3 className="font-medium text-foreground dark:text-foreground dark:text-white truncate">
                 {section.label}
               </h3>
               {section.badge && (
-                <span className="px-2 py-1 text-xs bg-gray-200 dark:bg-gray-600 rounded-full">
+                <span className="px-2 py-1 text-xs bg-muted dark:bg-muted/50 dark:bg-gray-600 rounded-full">
                   {section.badge}
                 </span>
               )}
             </div>
             {section.description && (
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 line-clamp-2">
+              <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground/70 dark:text-gray-400 line-clamp-2">
                 {section.description}
               </p>
             )}

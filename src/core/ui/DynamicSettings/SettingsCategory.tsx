@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SettingsCategory - Componente para agrupar settings por categoria
  * 
  * Renderiza um accordion colapsável com as configurações de uma categoria/módulo
@@ -98,7 +98,7 @@ export function SettingsCategory({ category, settings, defaultOpen = false }: Se
           <Suspense
             fallback={
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground dark:text-muted-foreground/70" />
               </div>
             }
           >
@@ -198,7 +198,7 @@ export function SettingsCategory({ category, settings, defaultOpen = false }: Se
                 <Suspense
                   fallback={
                     <div className="flex items-center justify-center py-12">
-                      <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
+                      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground dark:text-muted-foreground/70" />
                     </div>
                   }
                 >

@@ -1,4 +1,4 @@
-
+﻿
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -9,12 +9,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "mp-gradient-button",
-        destructive: "bg-gradient-to-r from-mp-coral-pink to-mp-pastel-blue text-white hover:shadow-lg hover:shadow-mp-coral-pink/25 hover:-translate-y-0.5",
-        outline: "mp-glass-button border-2 border-mp-lavender/20 hover:border-mp-lavender/40",
-        secondary: "bg-gradient-to-r from-mp-mint-green to-mp-pastel-blue text-white hover:shadow-lg hover:shadow-mp-mint-green/25 hover:-translate-y-0.5",
-        ghost: "mp-glass-button hover:bg-gradient-to-r hover:from-mp-lavender/10 hover:to-mp-pastel-blue/10",
-        link: "text-mp-lavender underline-offset-4 hover:underline hover:text-mp-pastel-blue transition-colors",
+        default: "bg-gradient-to-r from-primary to-primary-gradient dark:from-primary dark:to-primary-gradient text-white hover:from-primary/90 hover:to-primary-gradient/90 dark:hover:from-primary/90 dark:hover:to-primary-gradient/90 shadow-md hover:shadow-lg",
+        destructive: "bg-gradient-to-r from-red-600 to-red-500 dark:from-red-700 dark:to-red-600 text-white hover:from-red-700 hover:to-red-600 dark:hover:from-red-600 dark:hover:to-red-500 shadow-md hover:shadow-lg",
+        outline: "border-2 border-border/60 dark:border-border/50 bg-background/50 dark:bg-background/30 hover:bg-accent dark:hover:bg-accent/80 text-foreground dark:text-foreground",
+        secondary: "bg-gradient-to-r from-secondary to-secondary-gradient dark:from-secondary dark:to-secondary-gradient text-secondary-foreground hover:from-secondary/90 hover:to-secondary-gradient/90 shadow-md hover:shadow-lg",
+        ghost: "hover:bg-accent/50 dark:hover:bg-accent/30 text-foreground dark:text-foreground",
+        link: "text-primary underline-offset-4 hover:underline transition-colors",
       },
       size: {
         default: "h-12 px-6 py-3",
@@ -47,7 +47,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {children}
         {variant === "default" && (
-          <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] hover:translate-x-[100%] transition-transform duration-700 ease-out" />
+          <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-background dark:via-background/20 to-white/0 translate-x-[-100%] hover:translate-x-[100%] transition-transform duration-700 ease-out" />
         )}
       </Comp>
     )

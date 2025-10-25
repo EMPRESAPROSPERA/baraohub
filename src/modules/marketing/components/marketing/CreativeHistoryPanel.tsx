@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
@@ -43,7 +43,7 @@ export function CreativeHistoryPanel({ creativeId }: CreativeHistoryPanelProps) 
       case 'comment':
         return <MessageSquare className="h-4 w-4 text-orange-500" />;
       default:
-        return <Edit className="h-4 w-4 text-gray-500" />;
+        return <Edit className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />;
     }
   };
 

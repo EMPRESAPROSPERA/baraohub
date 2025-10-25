@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -84,7 +84,7 @@ const categoryColors = {
   comissao: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
   comunicado: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
   contrato: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300',
-  geral: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300'
+  geral: 'bg-muted/50 dark:bg-muted/30 text-foreground dark:text-foreground dark:bg-gray-900 dark:text-gray-300'
 };
 
 export const PartnerDocuments = () => {

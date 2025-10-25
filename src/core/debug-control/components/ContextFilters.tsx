@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 🎯 COMPONENTE DE FILTROS DE CONTEXTO
  * 
  * @description Filtros visuais para organizar controles por contexto funcional
@@ -36,8 +36,8 @@ export const ContextFilters: React.FC<ContextFiltersProps> = ({
             <Layers className="h-3 w-3 text-white" />
           </div>
           <div>
-            <h3 className="text-xs font-semibold text-gray-800">Filtros de Contexto</h3>
-            <p className="text-xs text-gray-600">Organize logs por área funcional</p>
+            <h3 className="text-xs font-semibold text-foreground dark:text-foreground">Filtros de Contexto</h3>
+            <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Organize logs por área funcional</p>
           </div>
         </div>
       </div>
@@ -45,13 +45,13 @@ export const ContextFilters: React.FC<ContextFiltersProps> = ({
       {/* 🎯 Filtros Rápidos */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-gray-700">Contexto Ativo:</span>
+          <span className="text-xs font-medium text-foreground dark:text-foreground">Contexto Ativo:</span>
         </div>
         
         {hasActiveContexts && (
           <button
             onClick={onClearFilters}
-            className="px-2 py-1 text-xs bg-gradient-to-r from-gray-100 to-gray-200 text-gray-600 rounded hover:from-gray-200 hover:to-gray-300 transition-all duration-200 border border-gray-300 hover:border-gray-400 flex items-center gap-1 shadow-sm hover:shadow-md"
+            className="px-2 py-1 text-xs bg-gradient-to-r from-gray-100 to-gray-200 text-muted-foreground dark:text-muted-foreground/80 rounded hover:from-gray-200 hover:to-gray-300 transition-all duration-200 border border-gray-300 hover:border-gray-400 flex items-center gap-1 shadow-sm hover:shadow-md"
           >
             <X className="h-2.5 w-2.5" />
             Limpar Filtros
@@ -71,7 +71,7 @@ export const ContextFilters: React.FC<ContextFiltersProps> = ({
                  className={`group relative w-full p-2.5 rounded border-2 text-left transition-all duration-300 hover:shadow-md overflow-hidden ${
                    isSelected
                      ? 'bg-gradient-to-r from-purple-500 to-pink-600 text-white border-purple-500 shadow-lg'
-                     : 'bg-white text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50'
+                     : 'bg-background dark:bg-background text-foreground dark:text-foreground border-border/60 dark:border-border/40 hover:border-purple-300 hover:bg-purple-50'
                  }`}
                  title={context.description}
                >
@@ -85,9 +85,9 @@ export const ContextFilters: React.FC<ContextFiltersProps> = ({
                      <div className={`flex items-center justify-center w-7 h-7 rounded ${
                        isSelected 
                          ? 'bg-white/20 backdrop-blur-sm' 
-                         : 'bg-gray-100 group-hover:bg-purple-100'
+                         : 'bg-muted/50 dark:bg-muted/30 group-hover:bg-purple-100'
                      }`}>
-                       <span className={`text-base ${isSelected ? 'text-white' : 'text-gray-600 group-hover:text-purple-600'}`}>
+                       <span className={`text-base ${isSelected ? 'text-white' : 'text-muted-foreground dark:text-muted-foreground/80 group-hover:text-purple-600'}`}>
                          {context.icon}
                        </span>
                      </div>
@@ -104,7 +104,7 @@ export const ContextFilters: React.FC<ContextFiltersProps> = ({
                      {/* 🎯 Indicador de seleção */}
                      {isSelected && (
                        <div className="flex items-center justify-center w-5 h-5 bg-white/20 rounded-full">
-                         <div className="w-2 h-2 bg-white rounded-full shadow-sm" />
+                         <div className="w-2 h-2 bg-background dark:bg-background rounded-full shadow-sm" />
                        </div>
                      )}
                    </div>
@@ -118,15 +118,15 @@ export const ContextFilters: React.FC<ContextFiltersProps> = ({
       {/* 📍 Contextos Ativos Detalhados - Só mostra quando showOnlyFilters = false */}
       {!showOnlyFilters && hasActiveContexts && (
         <div className="mt-4">
-          <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+          <div className="bg-background dark:bg-background border border-border/60 dark:border-border/40 rounded-lg p-4 shadow-sm">
             {/* Header simples */}
             <div className="flex items-center gap-3 mb-3">
               <div className="w-6 h-6 bg-blue-500 rounded-md flex items-center justify-center">
                 <span className="text-white text-xs">🎯</span>
               </div>
               <div className="flex-1">
-                <h4 className="font-semibold text-gray-900 text-sm">Contextos Selecionados</h4>
-                <p className="text-gray-600 text-xs">
+                <h4 className="font-semibold text-foreground dark:text-foreground text-sm">Contextos Selecionados</h4>
+                <p className="text-muted-foreground dark:text-muted-foreground/80 text-xs">
                   {selectedContexts.filter(id => id !== 'all').length} contextos ativos
                 </p>
               </div>
@@ -137,9 +137,9 @@ export const ContextFilters: React.FC<ContextFiltersProps> = ({
               {selectedContexts.filter(id => id !== 'all').map((contextId, index) => {
                 const context = LOG_CONTEXTS.find(c => c.id === contextId);
                 return (
-                  <div key={index} className="flex items-center gap-2 p-2 bg-gray-50 rounded border">
+                  <div key={index} className="flex items-center gap-2 p-2 bg-muted/30 dark:bg-muted/20 rounded border">
                     <span className="text-sm">{context?.icon}</span>
-                    <span className="text-xs font-medium text-gray-700">{context?.name}</span>
+                    <span className="text-xs font-medium text-foreground dark:text-foreground">{context?.name}</span>
                   </div>
                 );
               })}

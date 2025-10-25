@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from 'react';
+﻿import React, { useEffect, useRef, useCallback } from 'react';
 import { WhatsAppMessage } from '../services/hybridMessageService';
 
 interface InfiniteScrollMessageListProps {
@@ -90,7 +90,7 @@ export function InfiniteScrollMessageList({
       <div className={`flex items-center justify-center h-64 ${className}`}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Carregando mensagens...</p>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Carregando mensagens...</p>
         </div>
       </div>
     );
@@ -123,7 +123,7 @@ export function InfiniteScrollMessageList({
               className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
                 message.sender_is_agent
                   ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-900'
+                  : 'bg-muted/50 dark:bg-muted/30 text-gray-900'
               }`}
             >
               {/* Conteúdo da mensagem */}
@@ -174,7 +174,7 @@ export function InfiniteScrollMessageList({
                     message._source === 'supabase' ? 'bg-green-200 text-green-800' :
                     message._source === 'indexeddb' ? 'bg-blue-200 text-blue-800' :
                     message._source === 'hybrid' ? 'bg-purple-200 text-purple-800' :
-                    'bg-gray-200 text-gray-800'
+                    'bg-muted dark:bg-muted/50 text-gray-800'
                   }`}>
                     {message._source || 'unknown'}
                   </span>
@@ -188,7 +188,7 @@ export function InfiniteScrollMessageList({
       {/* Indicador de fim das mensagens */}
       {!hasOlderMessages && messages.length > 0 && (
         <div className="flex justify-center py-4">
-          <div className="text-sm text-gray-500">
+          <div className="text-sm text-muted-foreground dark:text-muted-foreground/70">
             📜 Todas as mensagens foram carregadas
           </div>
         </div>

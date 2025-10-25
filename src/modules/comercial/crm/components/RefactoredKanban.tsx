@@ -1,4 +1,4 @@
-
+﻿
 import React, { useEffect, useState } from 'react';
 import { DropResult } from '@hello-pangea/dnd';
 import { useFunnelStages, useReorderFunnelStages } from '../hooks/useFunnelStages';
@@ -307,7 +307,7 @@ export const RefactoredKanban = ({
   if (!selectedFunnelId || !stages) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className="text-gray-500">Selecione um funil para visualizar o kanban</p>
+        <p className="text-muted-foreground dark:text-muted-foreground/70">Selecione um funil para visualizar o kanban</p>
       </div>
     );
   }

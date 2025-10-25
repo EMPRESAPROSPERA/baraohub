@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -1016,14 +1016,14 @@ export const CreateComercialClientModal: React.FC<CreateComercialClientModalProp
               className={`p-6 border-2 rounded-lg cursor-pointer transition-colors ${
                 clientType === 'individual' 
                   ? 'border-blue-500 bg-blue-50' 
-                  : 'border-gray-200 hover:border-gray-300'
+                  : 'border-border/60 dark:border-border/40 hover:border-gray-300'
               }`}
               onClick={() => setClientType('individual')}
             >
               <div className="flex flex-col items-center text-center space-y-3">
                 <User className="h-12 w-12 text-blue-500" />
                 <h3 className="text-lg font-semibold">Pessoa Física</h3>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                   Cliente individual com CPF
                 </p>
               </div>
@@ -1033,14 +1033,14 @@ export const CreateComercialClientModal: React.FC<CreateComercialClientModalProp
               className={`p-6 border-2 rounded-lg cursor-pointer transition-colors ${
                 clientType === 'company' 
                   ? 'border-purple-500 bg-purple-50' 
-                  : 'border-gray-200 hover:border-gray-300'
+                  : 'border-border/60 dark:border-border/40 hover:border-gray-300'
               }`}
               onClick={() => setClientType('company')}
             >
               <div className="flex flex-col items-center text-center space-y-3">
                 <Building className="h-12 w-12 text-purple-500" />
                 <h3 className="text-lg font-semibold">Pessoa Jurídica</h3>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                   Empresa com CNPJ e sócios
                 </p>
               </div>

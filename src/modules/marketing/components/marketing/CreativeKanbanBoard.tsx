@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
@@ -145,17 +145,17 @@ export function CreativeKanbanBoard({ campaignId, campaignName }: CreativeKanban
         {workflowStages.map((status) => (
           <Card 
             key={status}
-            className="min-h-[calc(100vh-14rem)] relative bg-gradient-to-br from-white to-slate-50/50 shadow-md border border-slate-200/60 hover:shadow-lg transition-all duration-200"
+            className="min-h-[calc(100vh-14rem)] relative bg-gradient-to-br from-white to-muted/30 dark:to-muted/20/50 shadow-md border border-border/60 dark:border-border/40 hover:shadow-lg transition-all duration-200"
             onDragOver={handleDragOver}
             onDrop={(e) => handleDrop(e, status)}
           >
-            <CardHeader className="py-2 px-3 pb-1.5 bg-gradient-to-r from-slate-50/50 to-white border-b border-slate-200/60">
+            <CardHeader className="py-2 px-3 pb-1.5 bg-gradient-to-r from-muted/30 dark:from-muted/20/50 to-white border-b border-border/60 dark:border-border/40">
               <CardTitle className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5">
                   {getColumnIcon(status)}
-                  <span className="truncate font-semibold text-slate-800">{getWorkflowStatusConfig(status).label}</span>
+                  <span className="truncate font-semibold text-foreground dark:text-foreground">{getWorkflowStatusConfig(status).label}</span>
                 </div>
-                <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-gradient-to-r from-blue-50 to-purple-50 border border-slate-200/60">
+                <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-gradient-to-r from-blue-50 to-purple-50 border border-border/60 dark:border-border/40">
                   {getColumnCount(status)}
                 </Badge>
               </CardTitle>

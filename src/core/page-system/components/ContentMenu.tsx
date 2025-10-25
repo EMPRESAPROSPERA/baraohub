@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { cn } from "@/core/ui/utils";
 import { ChevronRight, ChevronDown } from 'lucide-react';
 
@@ -63,7 +63,7 @@ const SidebarMenu: React.FC<{
           disabled={item.disabled}
           className={cn(
             'w-full flex items-center justify-between px-3 py-2 text-left rounded-lg transition-colors',
-            'hover:bg-gray-100 dark:hover:bg-gray-700',
+            'hover:bg-muted/50 dark:bg-muted/30 dark:hover:bg-gray-700',
             isSelected && 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300',
             item.disabled && 'opacity-50 cursor-not-allowed',
             level > 0 && 'ml-4 text-sm'
@@ -78,7 +78,7 @@ const SidebarMenu: React.FC<{
             )}
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="ml-2 px-2 py-1 text-xs bg-gray-200 dark:bg-gray-600 rounded-full">
+              <span className="ml-2 px-2 py-1 text-xs bg-muted dark:bg-muted/50 dark:bg-gray-600 rounded-full">
                 {item.badge}
               </span>
             )}
@@ -116,7 +116,7 @@ const TabsMenu: React.FC<{
   selectedId?: string;
   onSelect: (item: ContentMenuItem) => void;
 }> = ({ items, selectedId, onSelect }) => (
-  <div className="border-b border-gray-200 dark:border-gray-700">
+  <div className="border-b border-border/60 dark:border-border/40 dark:border-gray-700">
     <nav className="flex space-x-8">
       {items.map(item => (
         <button
@@ -127,14 +127,14 @@ const TabsMenu: React.FC<{
             'flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors',
             selectedId === item.id
               ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-              : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300',
+              : 'border-transparent text-muted-foreground dark:text-muted-foreground/70 hover:text-foreground dark:text-foreground hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300',
             item.disabled && 'opacity-50 cursor-not-allowed'
           )}
         >
           {item.icon}
           {item.label}
           {item.badge && (
-            <span className="ml-2 px-2 py-1 text-xs bg-gray-200 dark:bg-gray-600 rounded-full">
+            <span className="ml-2 px-2 py-1 text-xs bg-muted dark:bg-muted/50 dark:bg-gray-600 rounded-full">
               {item.badge}
             </span>
           )}
@@ -160,7 +160,7 @@ const CardsMenu: React.FC<{
           'p-4 text-left rounded-lg border-2 transition-all hover:shadow-md',
           selectedId === item.id
             ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300',
+            : 'border-border/60 dark:border-border/40 dark:border-gray-700 hover:border-gray-300',
           item.disabled && 'opacity-50 cursor-not-allowed'
         )}
       >
@@ -172,17 +172,17 @@ const CardsMenu: React.FC<{
           )}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-medium text-gray-900 dark:text-white truncate">
+              <h3 className="font-medium text-foreground dark:text-foreground dark:text-white truncate">
                 {item.label}
               </h3>
               {item.badge && (
-                <span className="px-2 py-1 text-xs bg-gray-200 dark:bg-gray-600 rounded-full">
+                <span className="px-2 py-1 text-xs bg-muted dark:bg-muted/50 dark:bg-gray-600 rounded-full">
                   {item.badge}
                 </span>
               )}
             </div>
             {item.description && (
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 line-clamp-2">
+              <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground/70 dark:text-gray-400 line-clamp-2">
                 {item.description}
               </p>
             )}

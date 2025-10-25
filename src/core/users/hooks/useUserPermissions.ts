@@ -85,7 +85,7 @@ export function useUserPermissions() {
       const { data: profile, error } = await supabase
         .from('profiles')
         .select('access_level, role')
-        .eq('id', user.id)
+        .eq('user_id', user.id)
         .single();
 
       if (error) {
@@ -217,7 +217,7 @@ export function useUpdateUserPermissions() {
       const { data, error } = await supabase
         .from('profiles')
         .update(updateData)
-        .eq('id', userId)
+        .eq('user_id', userId)
         .select()
         .single();
 

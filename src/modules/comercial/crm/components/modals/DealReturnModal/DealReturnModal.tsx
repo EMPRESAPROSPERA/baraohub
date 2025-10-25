@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
@@ -144,7 +144,7 @@ export const DealReturnModal = ({
             <p className={styles.dealClient}>Cliente: {clientName}</p>
             {currentStage && (
               <p className={styles.dealStage}>
-                Etapa atual: <span className={`${styles.stageBadge} ${stageColors[currentStage as keyof typeof stageColors] || 'bg-gray-100 text-gray-800'}`}>
+                Etapa atual: <span className={`${styles.stageBadge} ${stageColors[currentStage as keyof typeof stageColors] || 'bg-muted/50 dark:bg-muted/30 text-gray-800'}`}>
                   {currentStage}
                 </span>
               </p>

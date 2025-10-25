@@ -1,4 +1,4 @@
-
+﻿
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
 import { useDREReports } from '@/modules/financeiro/hooks/useFinancialReports';
@@ -74,7 +74,7 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
           <CardTitle className="text-red-600">Erro ao carregar DRE</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-gray-600">
+          <p className="text-muted-foreground dark:text-muted-foreground/80">
             Não foi possível carregar os dados do relatório DRE.
           </p>
         </CardContent>
@@ -120,7 +120,7 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
           <CardTitle className="flex items-center justify-between">
             <span>DRE - Demonstrativo de Resultado do Exercício</span>
             {latestDRE && (
-              <span className="text-sm font-normal text-gray-600">
+              <span className="text-sm font-normal text-muted-foreground dark:text-muted-foreground/80">
                 {latestDRE.month}
               </span>
             )}
@@ -203,7 +203,7 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
             </div>
           ) : (
             <div className="text-center py-8">
-              <p className="text-gray-500">
+              <p className="text-muted-foreground dark:text-muted-foreground/70">
                 Nenhum dado encontrado para o período selecionado.
               </p>
             </div>
@@ -233,7 +233,7 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
                 </thead>
                 <tbody>
                   {dreData.slice(0, 6).map((item, index) => (
-                    <tr key={index} className="border-b hover:bg-gray-50">
+                    <tr key={index} className="border-b hover:bg-muted/30 dark:bg-muted/20">
                       <td className="py-3 font-medium">{item.month}</td>
                       <td className="text-right text-green-600">
                         {formatCurrency(item.receita_bruta)}
@@ -252,7 +252,7 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
                       }`}>
                         {formatCurrency(item.lucro_liquido)}
                       </td>
-                      <td className="text-right text-gray-600">
+                      <td className="text-right text-muted-foreground dark:text-muted-foreground/80">
                         {item.receita_bruta > 0 
                           ? ((item.lucro_liquido / item.receita_bruta) * 100).toFixed(1) 
                           : '0'}%

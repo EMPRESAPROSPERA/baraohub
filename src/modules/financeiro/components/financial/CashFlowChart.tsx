@@ -1,4 +1,4 @@
-
+﻿
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/core/ui/library/chart';
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, BarChart, Bar, ReferenceLine } from 'recharts';
@@ -59,7 +59,7 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Saldo Atual</p>
+                <p className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Saldo Atual</p>
                 <p className={`text-2xl font-bold ${
                   currentBalance >= 0 ? 'text-green-600' : 'text-red-600'
                 }`}>
@@ -77,7 +77,7 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Entradas do Mês</p>
+                <p className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Entradas do Mês</p>
                 <p className="text-2xl font-bold text-green-600">
                   {formatCurrency(latestData?.entradas || 0)}
                 </p>
@@ -91,7 +91,7 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Saídas do Mês</p>
+                <p className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Saídas do Mês</p>
                 <p className="text-2xl font-bold text-red-600">
                   {formatCurrency(latestData?.saidas || 0)}
                 </p>

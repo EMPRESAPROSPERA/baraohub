@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Componente de Imagem Segura
  * Bloqueia automaticamente URLs do WhatsApp CDN que causam erro 403
  */
@@ -68,10 +68,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     
     return (
       <div className={cn(
-        "flex items-center justify-center bg-gray-100 border border-gray-200 rounded-lg p-4 text-center",
+        "flex items-center justify-center bg-muted/50 dark:bg-muted/30 border border-border/60 dark:border-border/40 rounded-lg p-4 text-center",
         className
       )}>
-        <div className="text-gray-500">
+        <div className="text-muted-foreground dark:text-muted-foreground/70">
           <div className="text-sm font-medium mb-1">📷 Imagem</div>
           <div className="text-xs">Prévia não disponível</div>
           <div className="text-xs text-gray-400 mt-1">Use "Visualizar" para ver</div>
@@ -97,10 +97,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   // Fallback se não tem src
   return (
     <div className={cn(
-      "flex items-center justify-center bg-gray-100 border border-gray-200 rounded-lg p-4",
+      "flex items-center justify-center bg-muted/50 dark:bg-muted/30 border border-border/60 dark:border-border/40 rounded-lg p-4",
       className
     )}>
-      <span className="text-gray-500 text-sm">Imagem não disponível</span>
+      <span className="text-muted-foreground dark:text-muted-foreground/70 text-sm">Imagem não disponível</span>
     </div>
   );
 };

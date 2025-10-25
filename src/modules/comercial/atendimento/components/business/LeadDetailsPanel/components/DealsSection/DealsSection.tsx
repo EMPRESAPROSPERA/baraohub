@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Separator } from '@/core/ui/library/separator';
@@ -165,14 +165,14 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
           <Accordion type="single" collapsible className="w-full">
             {linkedDeals.map((deal) => (
               <AccordionItem key={deal.id} value={deal.id}>
-                <AccordionTrigger className="text-sm font-medium px-3 py-2 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800">
+                <AccordionTrigger className="text-sm font-medium px-3 py-2 rounded-md hover:bg-muted/30 dark:bg-muted/20 dark:hover:bg-gray-800">
                   <div className="flex items-center gap-2">
                     <span>{deal.title || deal.id}</span>
-                    <span className="text-xs text-gray-500">{deal.stage || '-'}</span>
+                    <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">{deal.stage || '-'}</span>
                   </div>
                 </AccordionTrigger>
                 <AccordionContent>
-                  <Card className="border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30 rounded-md">
+                  <Card className="border border-border/60 dark:border-border/40 dark:border-gray-700 bg-muted/30 dark:bg-muted/20 dark:bg-gray-900/30 rounded-md">
                     <CardContent className="pt-4 pb-4">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                         <div><span className="font-medium">Título:</span> {deal.title || '-'}</div>

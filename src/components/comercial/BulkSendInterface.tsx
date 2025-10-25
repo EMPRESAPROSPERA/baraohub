@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -274,7 +274,7 @@ const BulkSendInterface: React.FC = () => {
                   </div>
                   <div>
                     <p className="font-medium">Sua Empresa</p>
-                    <div className="bg-white p-3 rounded-lg mt-2 max-w-sm">
+                    <div className="bg-background dark:bg-background p-3 rounded-lg mt-2 max-w-sm">
                       <p className="text-sm">{campaignForm.message || 'Digite uma mensagem para ver a prévia...'}</p>
                     </div>
                   </div>

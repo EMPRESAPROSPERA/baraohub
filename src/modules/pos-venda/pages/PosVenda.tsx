@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
@@ -179,15 +179,15 @@ const PosVenda = () => {
   );
 
   return (
-    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border/60 dark:border-border/40">
       {/* Header */}
-      <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+      <div className="flex-shrink-0 px-6 py-4 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-accent/20 dark:from-accent/10 via-background dark:via-background to-accent/20 dark:to-accent/10">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               Gestão Pós-venda - {clientCounts.total} Clientes
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
               {statusMessage}
             </p>
           </div>
@@ -198,12 +198,12 @@ const PosVenda = () => {
       </div>
       
       {/* Tabs Navigation */}
-      <div className="flex-shrink-0 px-6 py-3 border-b border-slate-200/60 bg-white/50">
+      <div className="flex-shrink-0 px-6 py-3 border-b border-border/60 dark:border-border/40 bg-card/50 dark:bg-card/30">
         {tabsNavigation}
       </div>
       
       {/* Content */}
-      <div className="flex-1 min-h-0 bg-white/50 p-4">
+      <div className="flex-1 min-h-0 bg-card/50 dark:bg-card/30 p-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
           <TabsContent value="portfolio" className="mt-0 flex-1 min-h-0 overflow-auto">
             <div className="space-y-4">
@@ -257,20 +257,20 @@ const PosVenda = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="text-center p-6 border rounded-lg">
                     <div className="text-3xl font-bold text-green-600 mb-2">{clientCounts.ativo}</div>
-                    <div className="text-sm text-gray-600">Clientes Ativos (Normal)</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Clientes Ativos (Normal)</div>
                   </div>
                   <div className="text-center p-6 border rounded-lg">
                     <div className="text-3xl font-bold text-yellow-600 mb-2">{clientCounts.emRisco}</div>
-                    <div className="text-sm text-gray-600">Em Risco (Normal + Atraso)</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Em Risco (Normal + Atraso)</div>
                   </div>
                   <div className="text-center p-6 border rounded-lg">
                     <div className="text-3xl font-bold text-red-600 mb-2">{clientCounts.perdido}</div>
-                    <div className="text-sm text-gray-600">Perdidos (Cancelada)</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Perdidos (Cancelada)</div>
                   </div>
                 </div>
                 
                 {/* Validação Visual Definitiva */}
-                <div className="mt-4 p-4 bg-gray-50 rounded-lg">
+                <div className="mt-4 p-4 bg-muted/30 dark:bg-muted/20 rounded-lg">
                   <h4 className="font-semibold mb-2">✅ Validação Final dos Dados:</h4>
                   <p className="text-sm">
                     Total carregado: <strong>{clientCounts.total}</strong> 

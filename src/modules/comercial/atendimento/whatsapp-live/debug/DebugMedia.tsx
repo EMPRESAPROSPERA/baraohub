@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
@@ -237,7 +237,7 @@ export function DebugMedia() {
     <div className="container mx-auto p-6 max-w-6xl">
       <div className="mb-6">
         <h1 className="text-3xl font-bold mb-2">🧪 Debug de Mídia WhatsApp</h1>
-        <p className="text-gray-600">
+        <p className="text-muted-foreground dark:text-muted-foreground/80">
           Ferramenta de debug para testar carregamento, descriptografia e reprodução de mídia
         </p>
       </div>
@@ -266,7 +266,7 @@ export function DebugMedia() {
 
           {/* URLs de teste rápido */}
           <div className="flex flex-wrap gap-2">
-            <span className="text-sm text-gray-500">Testes rápidos:</span>
+            <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Testes rápidos:</span>
             {testUrls.map((test, index) => (
               <Button
                 key={index}
@@ -285,7 +285,7 @@ export function DebugMedia() {
               <Badge variant={needsDecryption(inputUrl) ? 'destructive' : 'default'}>
                 {needsDecryption(inputUrl) ? '🔒 Cifrada' : '🔓 Pública'}
               </Badge>
-              <span className="text-gray-500">
+              <span className="text-muted-foreground dark:text-muted-foreground/70">
                 {inputUrl.length > 60 ? inputUrl.substring(0, 60) + '...' : inputUrl}
               </span>
             </div>
@@ -429,7 +429,7 @@ export function DebugMedia() {
         </CardHeader>
         <CardContent>
           {results.length === 0 ? (
-            <p className="text-gray-500 text-center py-8">
+            <p className="text-muted-foreground dark:text-muted-foreground/70 text-center py-8">
               Nenhum teste executado ainda. Digite uma URL e clique em um dos botões acima.
             </p>
           ) : (
@@ -441,7 +441,7 @@ export function DebugMedia() {
                       <Badge variant={result.success ? 'default' : 'destructive'}>
                         {result.method}
                       </Badge>
-                      <span className="text-sm text-gray-500">
+                      <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">
                         {result.timestamp}
                       </span>
                       {result.responseTime && (
@@ -461,7 +461,7 @@ export function DebugMedia() {
                   <div className="space-y-2">
                     <div>
                       <strong>URL:</strong>
-                      <code className="ml-2 text-sm bg-gray-100 px-2 py-1 rounded">
+                      <code className="ml-2 text-sm bg-muted/50 dark:bg-muted/30 px-2 py-1 rounded">
                         {result.url.length > 80 ? result.url.substring(0, 80) + '...' : result.url}
                       </code>
                     </div>
@@ -509,7 +509,7 @@ export function DebugMedia() {
                             ].includes(key.toLowerCase()))
                             .map(([key, value]) => (
                               <div key={key} className="text-sm">
-                                <code className="bg-gray-100 px-2 py-1 rounded mr-2">
+                                <code className="bg-muted/50 dark:bg-muted/30 px-2 py-1 rounded mr-2">
                                   {key}
                                 </code>
                                 <span>{value}</span>

@@ -4,6 +4,7 @@
 
 import { Moon, Sun, Monitor } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/core/ui/library/tooltip";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
@@ -25,9 +26,18 @@ export function ThemeToggle() {
   const getIcon = () => {
     if (!mounted) return <Sun className="h-4 w-4" />;
     
+    // Mostra o ícone ATUAL
     if (theme === 'system') return <Monitor className="h-4 w-4" />;
-    if (theme === 'dark' || resolvedTheme === 'dark') return <Sun className="h-4 w-4" />;
-    return <Moon className="h-4 w-4" />;
+    if (theme === 'dark' || resolvedTheme === 'dark') return <Moon className="h-4 w-4" />;
+    return <Sun className="h-4 w-4" />;
+  };
+
+  const getTooltipText = () => {
+    if (!mounted) return 'Carregando...';
+    
+    if (theme === 'system') return 'Tema do Sistema - Clique para Modo Claro';
+    if (theme === 'dark' || resolvedTheme === 'dark') return 'Modo Escuro - Clique para Tema do Sistema';
+    return 'Modo Claro - Clique para Modo Escuro';
   };
 
   if (!mounted) {
@@ -45,18 +55,27 @@ export function ThemeToggle() {
   }
 
   return (
-    <Button
-      variant="outline"
-      size="icon"
-      onClick={toggleTheme}
-      className="mp-glass-button"
-      aria-label="Alternar tema"
-    >
-      {getIcon()}
-      <span className="sr-only">
-        Tema atual: {theme === 'system' ? 'sistema' : theme}
-      </span>
-    </Button>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={toggleTheme}
+            className="mp-glass-button hover:bg-gradient-to-r hover:from-primary hover:to-primary-gradient hover:text-white hover:border-transparent hover:shadow-md transition-all duration-200"
+            aria-label="Alternar tema"
+          >
+            {getIcon()}
+            <span className="sr-only">
+              Tema atual: {theme === 'system' ? 'sistema' : theme}
+            </span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="bg-card dark:bg-card border-border dark:border-border/60">
+          <p className="text-xs font-medium text-foreground dark:text-foreground">{getTooltipText()}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

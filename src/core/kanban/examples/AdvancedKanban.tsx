@@ -1,4 +1,4 @@
-// @ts-nocheck
+﻿// @ts-nocheck
 // Exemplo avançado do módulo Kanban com plugins e temas
 import React, { useState } from 'react';
 import { 
@@ -167,7 +167,7 @@ export const AdvancedKanban: React.FC = () => {
             className={`px-3 py-1 rounded text-sm ${
               theme === 'default' 
                 ? 'bg-blue-500 text-white' 
-                : 'bg-gray-200 text-gray-700'
+                : 'bg-muted dark:bg-muted/50 text-gray-700'
             }`}
           >
             Padrão
@@ -177,7 +177,7 @@ export const AdvancedKanban: React.FC = () => {
             className={`px-3 py-1 rounded text-sm ${
               theme === 'dark' 
                 ? 'bg-blue-500 text-white' 
-                : 'bg-gray-200 text-gray-700'
+                : 'bg-muted dark:bg-muted/50 text-gray-700'
             }`}
           >
             Escuro
@@ -187,7 +187,7 @@ export const AdvancedKanban: React.FC = () => {
             className={`px-3 py-1 rounded text-sm ${
               theme === 'compact' 
                 ? 'bg-blue-500 text-white' 
-                : 'bg-gray-200 text-gray-700'
+                : 'bg-muted dark:bg-muted/50 text-gray-700'
             }`}
           >
             Compacto

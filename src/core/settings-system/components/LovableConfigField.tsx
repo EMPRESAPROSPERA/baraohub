@@ -1,4 +1,4 @@
-/**
+﻿/**
  * LovableConfigField - Campo de configuração Lovable com visualização e cópia
  * 
  * Componente especializado para exibir campos read-only do Lovable
@@ -115,7 +115,7 @@ export function LovableConfigField({
       className={`space-y-2 p-3 rounded-lg border transition-colors ${
         highlighted 
           ? 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800' 
-          : 'bg-gray-50 dark:bg-gray-900/50 border-gray-200 dark:border-gray-800'
+          : 'bg-muted/30 dark:bg-muted/20 dark:bg-gray-900/50 border-border/60 dark:border-border/40 dark:border-gray-800'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
@@ -184,7 +184,7 @@ export function LovableConfigField({
           type === 'boolean' ? 'font-sans' : ''
         } ${
           sensitive && !isVisible 
-            ? 'text-gray-400 dark:text-gray-600 select-none' 
+            ? 'text-gray-400 dark:text-muted-foreground dark:text-muted-foreground/80 select-none' 
             : 'text-foreground'
         }`}
       >

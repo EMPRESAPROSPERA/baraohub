@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
@@ -98,14 +98,14 @@ export const SupportMaterialsPanel: React.FC<SupportMaterialsPanelProps> = ({
   // Função para obter cor do badge baseada na categoria
   const getCategoryColor = (category: string) => {
     const colors: Record<string, string> = {
-      'geral': 'bg-gray-100 text-gray-800',
+      'geral': 'bg-muted/50 dark:bg-muted/30 text-gray-800',
       'produtos': 'bg-blue-100 text-blue-800',
       'servicos': 'bg-green-100 text-green-800',
       'promocoes': 'bg-orange-100 text-orange-800',
       'treinamento': 'bg-purple-100 text-purple-800',
       'suporte': 'bg-red-100 text-red-800'
     };
-    return colors[category] || 'bg-gray-100 text-gray-800';
+    return colors[category] || 'bg-muted/50 dark:bg-muted/30 text-gray-800';
   };
 
   return (

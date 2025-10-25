@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
@@ -72,14 +72,14 @@ export const ClientDetailsModal = ({
             <CardContent className="space-y-3">
               {company?.email && (
                 <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-gray-500" />
+                  <Mail className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                   <span>{company.email}</span>
                 </div>
               )}
               
               {company?.phone && (
                 <div className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-gray-500" />
+                  <Phone className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                   <span>{company.phone}</span>
                 </div>
               )}
@@ -130,7 +130,7 @@ export const ClientDetailsModal = ({
             <CardContent className="space-y-3">
               {clientData.created_at && (
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-gray-500" />
+                  <Calendar className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                   <div>
                     <span className="font-medium">Criado em:</span>
                     <span className="ml-2">
@@ -162,7 +162,7 @@ export const ClientDetailsModal = ({
               <CardTitle className="text-lg">Descrição</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-gray-600">{clientData.description}</p>
+              <p className="text-muted-foreground dark:text-muted-foreground/80">{clientData.description}</p>
             </CardContent>
           </Card>
         )}

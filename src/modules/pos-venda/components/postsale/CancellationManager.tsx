@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
@@ -82,14 +82,14 @@ export const CancellationManager = () => {
                   <TableRow key={request.id}>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <User className="h-4 w-4 text-gray-500" />
+                        <User className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                         {request.client_name}
                       </div>
                     </TableCell>
                     <TableCell>{request.contract_number || '-'}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
-                        <Calendar className="h-4 w-4 text-gray-500" />
+                        <Calendar className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                         {new Date(request.request_date).toLocaleDateString('pt-BR')}
                       </div>
                     </TableCell>
@@ -99,7 +99,7 @@ export const CancellationManager = () => {
                     <TableCell>
                       {request.refund_amount > 0 ? (
                         <div className="flex items-center gap-1">
-                          <DollarSign className="h-4 w-4 text-gray-500" />
+                          <DollarSign className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                           {formatCurrency(request.refund_amount)}
                         </div>
                       ) : '-'}
@@ -137,7 +137,7 @@ export const CancellationManager = () => {
             </Table>
           ) : (
             <div className="text-center py-8">
-              <p className="text-gray-500 mb-4">Nenhuma solicitação de cancelamento encontrada</p>
+              <p className="text-muted-foreground dark:text-muted-foreground/70 mb-4">Nenhuma solicitação de cancelamento encontrada</p>
               <Button onClick={() => setIsCreateModalOpen(true)}>
                 Criar Primeira Solicitação
               </Button>

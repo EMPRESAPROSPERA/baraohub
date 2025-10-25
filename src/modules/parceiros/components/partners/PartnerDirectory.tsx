@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
@@ -70,7 +70,7 @@ export const PartnerDirectory = () => {
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold truncate">{partner.name}</h3>
                   {partner.company_name && (
-                    <div className="flex items-center gap-1 text-sm text-gray-500">
+                    <div className="flex items-center gap-1 text-sm text-muted-foreground dark:text-muted-foreground/70">
                       <Building2 className="h-3 w-3" />
                       <span className="truncate">{partner.company_name}</span>
                     </div>
@@ -87,21 +87,21 @@ export const PartnerDirectory = () => {
               <div className="space-y-2">
                 {partner.phone && (
                   <div className="flex items-center gap-2 text-sm">
-                    <Phone className="h-4 w-4 text-gray-500" />
+                    <Phone className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                     <span>{partner.phone}</span>
                   </div>
                 )}
                 
                 {partner.email && (
                   <div className="flex items-center gap-2 text-sm">
-                    <Mail className="h-4 w-4 text-gray-500" />
+                    <Mail className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                     <span className="truncate">{partner.email}</span>
                   </div>
                 )}
 
                 {partner.commission_rate > 0 && (
                   <div className="flex items-center gap-2 text-sm">
-                    <Percent className="h-4 w-4 text-gray-500" />
+                    <Percent className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                     <span>Comissão: {partner.commission_rate}%</span>
                   </div>
                 )}
@@ -113,7 +113,7 @@ export const PartnerDirectory = () => {
                 </Badge>
 
                 {partner.contract_start_date && (
-                  <div className="flex items-center gap-1 text-xs text-gray-500">
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground dark:text-muted-foreground/70">
                     <Calendar className="h-3 w-3" />
                     <span>
                       Desde {new Date(partner.contract_start_date).toLocaleDateString('pt-BR')}
@@ -123,7 +123,7 @@ export const PartnerDirectory = () => {
               </div>
 
               {partner.notes && (
-                <p className="text-sm text-gray-600 line-clamp-2">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 line-clamp-2">
                   {partner.notes}
                 </p>
               )}
@@ -146,7 +146,7 @@ export const PartnerDirectory = () => {
           <CardContent className="text-center py-12">
             <Building2 className="h-12 w-12 mx-auto text-gray-400 mb-4" />
             <h3 className="text-lg font-semibold mb-2">Nenhum parceiro cadastrado</h3>
-            <p className="text-gray-500 mb-4">
+            <p className="text-muted-foreground dark:text-muted-foreground/70 mb-4">
               Adicione parceiros para expandir sua rede de negócios
             </p>
             <Button>Adicionar Primeiro Parceiro</Button>

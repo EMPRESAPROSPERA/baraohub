@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Dynamic Sidebar - 100% Genérico e Portável
  * 
  * Sidebar completamente dinâmico que carrega itens de menu automaticamente
@@ -91,7 +91,7 @@ export function DynamicSidebar({
             <SidebarGroupLabel>Carregando...</SidebarGroupLabel>
             <SidebarGroupContent>
               <div className="flex items-center justify-center p-4">
-                <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground dark:text-muted-foreground/70" />
               </div>
             </SidebarGroupContent>
           </SidebarGroup>

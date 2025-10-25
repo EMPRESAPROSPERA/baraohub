@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
 import { debug } from '@/core/debug-control';
 
@@ -100,7 +100,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         {messages.map((message) => (
           <div
             key={message.msgId}
-            className="bg-white rounded-lg p-4 shadow-sm border"
+            className="bg-background dark:bg-background rounded-lg p-4 shadow-sm border"
             style={{ height: heights[message.msgId] || 'auto' }}
           >
             <div className="flex items-start space-x-3">
@@ -109,16 +109,16 @@ export const MessageList: React.FC<MessageListProps> = ({
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center space-x-2 mb-1">
-                  <span className="text-sm font-medium text-gray-900">
+                  <span className="text-sm font-medium text-foreground dark:text-foreground">
                     {message.text || 'Usuário'}
                   </span>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                     {message.waTs ? new Date(parseInt(message.waTs) * 1000).toLocaleTimeString() : ''}
                   </span>
                 </div>
                 
                 {/* Conteúdo da mensagem */}
-                <div className="text-sm text-gray-700">
+                <div className="text-sm text-foreground dark:text-foreground">
                   {message.text && (
                     <p>{message.text}</p>
                   )}

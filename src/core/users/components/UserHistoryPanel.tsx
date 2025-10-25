@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { ScrollArea } from '@/core/ui/library/scroll-area';
@@ -110,7 +110,7 @@ export const UserHistoryPanel: React.FC<UserHistoryPanelProps> = ({ userId }) =>
                         : '#F3F4F6',
                   }}
                 >
-                  <FileEdit className="h-4 w-4 text-gray-700" />
+                  <FileEdit className="h-4 w-4 text-foreground dark:text-foreground" />
                 </div>
 
                 <div className="flex-1 pl-4 pt-1">

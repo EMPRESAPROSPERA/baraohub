@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { CRMKanban } from '../kanban/CRMKanban';
@@ -30,19 +30,19 @@ export const FunnelManagementTabs = () => {
         </TabsList>
 
         <TabsContent value="kanban" className="mt-0 flex-1 min-h-0 h-full overflow-hidden px-0">
-          <div className="h-full overflow-hidden bg-gradient-to-br from-slate-50/50 to-white rounded-xl border border-slate-200/60 shadow-sm">
+          <div className="h-full overflow-hidden bg-gradient-to-br from-muted/30 dark:from-muted/20/50 to-white rounded-xl border border-border/60 dark:border-border/40 shadow-sm">
             <CRMKanban />
           </div>
         </TabsContent>
 
         <TabsContent value="manage" className="mt-0 flex-1 min-h-0 overflow-y-auto px-0">
-          <div className="space-y-6 bg-gradient-to-br from-slate-50/50 to-white rounded-xl border border-slate-200/60 shadow-sm p-6">
+          <div className="space-y-6 bg-gradient-to-br from-muted/30 dark:from-muted/20/50 to-white rounded-xl border border-border/60 dark:border-border/40 shadow-sm p-6">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
                   Gerenciar Funis
                 </h2>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-1">
                   Crie e configure seus funis de vendas
                 </p>
               </div>

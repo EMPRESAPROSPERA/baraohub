@@ -1,4 +1,4 @@
-// Componente principal do Kanban
+﻿// Componente principal do Kanban
 import React from 'react';
 import { KanbanBoardProps } from '../types';
 import { KanbanContainer } from './KanbanContainer';
@@ -92,10 +92,10 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   // Renderização de loading
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64 bg-gray-50 border border-gray-200 rounded-lg">
+      <div className="flex items-center justify-center h-64 bg-muted/30 dark:bg-muted/20 border border-border/60 dark:border-border/40 rounded-lg">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <div className="text-gray-600">Carregando Kanban...</div>
+          <div className="text-muted-foreground dark:text-muted-foreground/80">Carregando Kanban...</div>
         </div>
       </div>
     );

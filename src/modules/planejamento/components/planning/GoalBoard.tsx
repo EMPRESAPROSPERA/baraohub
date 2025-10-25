@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
@@ -81,7 +81,7 @@ export const GoalBoard = () => {
               </CardHeader>
 
               <CardContent className="space-y-4">
-                <p className="text-gray-600 text-sm line-clamp-2">
+                <p className="text-muted-foreground dark:text-muted-foreground/80 text-sm line-clamp-2">
                   {goal.description}
                 </p>
 
@@ -92,7 +92,7 @@ export const GoalBoard = () => {
                   </div>
                   <Progress value={progress} className="h-2" />
                   
-                  <div className="flex justify-between text-sm text-gray-500">
+                  <div className="flex justify-between text-sm text-muted-foreground dark:text-muted-foreground/70">
                     <span>Atual: {goal.current_value} {goal.unit}</span>
                     {goal.target_value && (
                       <span>Meta: {goal.target_value} {goal.unit}</span>
@@ -105,7 +105,7 @@ export const GoalBoard = () => {
                     {categoryLabels[goal.category]}
                   </Badge>
                   
-                  <div className="flex items-center gap-1 text-gray-500">
+                  <div className="flex items-center gap-1 text-muted-foreground dark:text-muted-foreground/70">
                     <Calendar className="h-4 w-4" />
                     {new Date(goal.target_date).toLocaleDateString('pt-BR')}
                   </div>
@@ -146,7 +146,7 @@ export const GoalBoard = () => {
           <CardContent className="text-center py-12">
             <Target className="h-12 w-12 mx-auto text-gray-400 mb-4" />
             <h3 className="text-lg font-semibold mb-2">Nenhuma meta criada</h3>
-            <p className="text-gray-500 mb-4">
+            <p className="text-muted-foreground dark:text-muted-foreground/70 mb-4">
               Comece criando suas metas estratégicas para acompanhar o progresso
             </p>
             <Button onClick={() => setIsCreateModalOpen(true)}>Criar Primeira Meta</Button>

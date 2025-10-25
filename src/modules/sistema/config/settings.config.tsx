@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Configuração de Settings - Módulo Sistema
  * 
  * Define cores e ícones personalizados para identificação visual
@@ -19,8 +19,8 @@ const ApiKeysSettings = ApiKeysPage;
  * Cinza - representa configurações base/sistema
  */
 const SISTEMA_COLORS = {
-  badge: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
-  icon: 'bg-gray-50 dark:bg-gray-950',
+  badge: 'bg-muted/50 dark:bg-muted/30 text-foreground dark:text-foreground dark:bg-gray-900 dark:text-gray-200',
+  icon: 'bg-muted/30 dark:bg-muted/20 dark:bg-gray-950',
   border: 'border-gray-500'
 };
 

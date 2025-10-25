@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Input } from '@/core/ui/library/input';
@@ -182,7 +182,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
         <CardContent className="space-y-3">
           {(clientData.email || isEditMode) && (
             <div className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-gray-500" />
+              <Mail className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
               <span className="font-medium">Email:</span>
               {isEditMode ? (
                 <Input
@@ -199,7 +199,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
           )}
           {(clientData.email_empresa || isEditMode) && (
             <div className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-gray-500" />
+              <Mail className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
               <span className="font-medium">Email Empresa:</span>
               {isEditMode ? (
                 <Input
@@ -216,7 +216,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
           )}
           {(clientData.cel || isEditMode) && (
             <div className="flex items-center gap-2">
-              <Phone className="h-4 w-4 text-gray-500" />
+              <Phone className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
               <span className="font-medium">Celular:</span>
               {isEditMode ? (
                 <Input
@@ -232,14 +232,14 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
           )}
           {clientData.tel_fixo && (
             <div className="flex items-center gap-2">
-              <Phone className="h-4 w-4 text-gray-500" />
+              <Phone className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
               <span className="font-medium">Tel. Fixo:</span>
               <span>{clientData.tel_fixo}</span>
             </div>
           )}
           {clientData.telefone_comercial && (
             <div className="flex items-center gap-2">
-              <Briefcase className="h-4 w-4 text-gray-500" />
+              <Briefcase className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
               <span className="font-medium">Tel. Comercial:</span>
               <span>{clientData.telefone_comercial}</span>
             </div>
@@ -374,7 +374,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
             {Array.isArray(clientData.socios) ? (
               clientData.socios.map((socio: any, index: number) => (
                 <div key={index} className="border-l-4 border-blue-200 pl-4">
-                  <h4 className="font-medium text-sm text-gray-700 mb-2">Sócio {index + 1}</h4>
+                  <h4 className="font-medium text-sm text-foreground dark:text-foreground mb-2">Sócio {index + 1}</h4>
                   <div className="space-y-2 text-sm">
                     {socio.nome && (
                       <div className="flex justify-between">

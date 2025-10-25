@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
@@ -112,12 +112,12 @@ export const StageSuggestionModal = ({
                   <div className="flex items-start justify-between mb-3">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <Badge variant="outline" className="bg-white">
+                        <Badge variant="outline" className="bg-background dark:bg-background">
                           Linha {issue.rowIndex + 1}
                         </Badge>
                         <span className="font-medium">{issue.clientName}</span>
                       </div>
-                      <div className="text-sm text-gray-600">
+                      <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                         Funil: <span className="font-medium">{issue.funnel}</span>
                       </div>
                     </div>

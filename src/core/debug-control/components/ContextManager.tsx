@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 🎨 INTERFACE PARA GERENCIAR CONTEXTOS DE DEBUG
  * 
  * @description Permite visualizar, editar e gerenciar contextos de debug
@@ -130,8 +130,8 @@ export const ContextManager: React.FC<ContextManagerProps> = ({
       {/* 🎨 Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">Gerenciador de Contextos</h2>
-          <p className="text-sm text-gray-600">Gerencie contextos, regras e templates de debug</p>
+          <h2 className="text-lg font-semibold text-foreground dark:text-foreground">Gerenciador de Contextos</h2>
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Gerencie contextos, regras e templates de debug</p>
         </div>
         
         <div className="flex items-center gap-2">
@@ -154,14 +154,14 @@ export const ContextManager: React.FC<ContextManagerProps> = ({
       </div>
 
       {/* 🎯 Tabs */}
-      <div className="border-b border-gray-200">
+      <div className="border-b border-border/60 dark:border-border/40">
         <nav className="-mb-px flex space-x-8">
           <button
             onClick={() => setActiveTab('contexts')}
             className={`py-2 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'contexts'
                 ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                : 'border-transparent text-muted-foreground dark:text-muted-foreground/70 hover:text-foreground dark:text-foreground hover:border-gray-300'
             }`}
           >
             📋 Contextos ({debugContexts.length})
@@ -172,7 +172,7 @@ export const ContextManager: React.FC<ContextManagerProps> = ({
             className={`py-2 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'rules'
                 ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                : 'border-transparent text-muted-foreground dark:text-muted-foreground/70 hover:text-foreground dark:text-foreground hover:border-gray-300'
             }`}
           >
             🎛️ Regras ({rulesStats.total})
@@ -183,7 +183,7 @@ export const ContextManager: React.FC<ContextManagerProps> = ({
             className={`py-2 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'templates'
                 ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                : 'border-transparent text-muted-foreground dark:text-muted-foreground/70 hover:text-foreground dark:text-foreground hover:border-gray-300'
             }`}
           >
             📝 Templates
@@ -201,7 +201,7 @@ export const ContextManager: React.FC<ContextManagerProps> = ({
           placeholder={`Buscar em ${activeTab === 'contexts' ? 'contextos' : 'regras'}...`}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+          className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-background dark:bg-background placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
         />
       </div>
 
@@ -238,21 +238,21 @@ export const ContextManager: React.FC<ContextManagerProps> = ({
           </div>
 
           {/* 📋 Lista de Contextos */}
-          <div className="bg-white shadow rounded-lg">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <h3 className="text-lg font-medium text-gray-900">Contextos de Debug</h3>
+          <div className="bg-background dark:bg-background shadow rounded-lg">
+            <div className="px-6 py-4 border-b border-border/60 dark:border-border/40">
+              <h3 className="text-lg font-medium text-foreground dark:text-foreground">Contextos de Debug</h3>
             </div>
             
             <div className="divide-y divide-gray-200">
               {filteredContexts.map((context) => (
-                <div key={context.id} className="px-6 py-4 hover:bg-gray-50">
+                <div key={context.id} className="px-6 py-4 hover:bg-muted/30 dark:bg-muted/20">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3">
                         <div className="text-2xl">{context.icon}</div>
                         <div>
-                          <h4 className="text-sm font-medium text-gray-900">{context.name}</h4>
-                          <p className="text-sm text-gray-500">{context.description}</p>
+                          <h4 className="text-sm font-medium text-foreground dark:text-foreground">{context.name}</h4>
+                          <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">{context.description}</p>
                           <div className="flex items-center gap-4 mt-1 text-xs text-gray-400">
                             <span>ID: {context.id}</span>
                             <span>📄 {context.pages?.length || 0} páginas</span>
@@ -330,10 +330,10 @@ export const ContextManager: React.FC<ContextManagerProps> = ({
           </div>
 
           {/* 📋 Lista de Regras */}
-          <div className="bg-white shadow rounded-lg">
-            <div className="px-6 py-4 border-b border-gray-200">
+          <div className="bg-background dark:bg-background shadow rounded-lg">
+            <div className="px-6 py-4 border-b border-border/60 dark:border-border/40">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-medium text-gray-900">Regras de Mapeamento</h3>
+                <h3 className="text-lg font-medium text-foreground dark:text-foreground">Regras de Mapeamento</h3>
                 
                 <div className="flex items-center gap-2">
                   <label className="cursor-pointer">
@@ -354,19 +354,19 @@ export const ContextManager: React.FC<ContextManagerProps> = ({
             
             <div className="divide-y divide-gray-200">
               {filteredRules.map((rule) => (
-                <div key={rule.id} className="px-6 py-4 hover:bg-gray-50">
+                <div key={rule.id} className="px-6 py-4 hover:bg-muted/30 dark:bg-muted/20">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3">
                         <div className={`w-3 h-3 rounded-full ${rule.enabled ? 'bg-green-500' : 'bg-red-500'}`} />
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-medium text-gray-900">{rule.name}</h4>
+                            <h4 className="text-sm font-medium text-foreground dark:text-foreground">{rule.name}</h4>
                             <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded">
                               Prioridade: {rule.priority}
                             </span>
                           </div>
-                          <p className="text-sm text-gray-500">{rule.description}</p>
+                          <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">{rule.description}</p>
                           <div className="flex items-center gap-4 mt-1 text-xs text-gray-400">
                             <span>🏷️ {rule.metadata.tags.join(', ')}</span>
                             <span>👤 {rule.metadata.author}</span>
@@ -411,49 +411,49 @@ export const ContextManager: React.FC<ContextManagerProps> = ({
 
       {activeTab === 'templates' && (
         <div className="space-y-4">
-          <div className="bg-white shadow rounded-lg p-6">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Templates de Contexto</h3>
-            <p className="text-gray-600 mb-4">
+          <div className="bg-background dark:bg-background shadow rounded-lg p-6">
+            <h3 className="text-lg font-medium text-foreground dark:text-foreground mb-4">Templates de Contexto</h3>
+            <p className="text-muted-foreground dark:text-muted-foreground/80 mb-4">
               Templates predefinidos para criar novos contextos de debug rapidamente.
             </p>
             
             <div className="grid grid-cols-2 gap-4">
-              <div className="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors cursor-pointer">
+              <div className="border border-border/60 dark:border-border/40 rounded-lg p-4 hover:border-blue-300 transition-colors cursor-pointer">
                 <div className="flex items-center gap-2 mb-2">
                   <Zap className="h-5 w-5 text-blue-600" />
-                  <h4 className="font-medium text-gray-900">Integração API</h4>
+                  <h4 className="font-medium text-foreground dark:text-foreground">Integração API</h4>
                 </div>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                   Template para integrações com APIs externas, incluindo logs de requisições, respostas e websockets.
                 </p>
               </div>
               
-              <div className="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors cursor-pointer">
+              <div className="border border-border/60 dark:border-border/40 rounded-lg p-4 hover:border-blue-300 transition-colors cursor-pointer">
                 <div className="flex items-center gap-2 mb-2">
                   <Code className="h-5 w-5 text-green-600" />
-                  <h4 className="font-medium text-gray-900">Página de Sistema</h4>
+                  <h4 className="font-medium text-foreground dark:text-foreground">Página de Sistema</h4>
                 </div>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                   Template para páginas de configuração do sistema, incluindo logs de performance e estado.
                 </p>
               </div>
               
-              <div className="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors cursor-pointer">
+              <div className="border border-border/60 dark:border-border/40 rounded-lg p-4 hover:border-blue-300 transition-colors cursor-pointer">
                 <div className="flex items-center gap-2 mb-2">
                   <Tag className="h-5 w-5 text-purple-600" />
-                  <h4 className="font-medium text-gray-900">Funcionalidade Comercial</h4>
+                  <h4 className="font-medium text-foreground dark:text-foreground">Funcionalidade Comercial</h4>
                 </div>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                   Template para funcionalidades comerciais, incluindo logs de negócio e performance.
                 </p>
               </div>
               
-              <div className="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors cursor-pointer">
+              <div className="border border-border/60 dark:border-border/40 rounded-lg p-4 hover:border-blue-300 transition-colors cursor-pointer">
                 <div className="flex items-center gap-2 mb-2">
                   <User className="h-5 w-5 text-orange-600" />
-                  <h4 className="font-medium text-gray-900">Autenticação</h4>
+                  <h4 className="font-medium text-foreground dark:text-foreground">Autenticação</h4>
                 </div>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                   Template para funcionalidades de autenticação, incluindo logs de login, logout e tokens.
                 </p>
               </div>

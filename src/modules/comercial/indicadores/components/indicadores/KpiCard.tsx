@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
@@ -78,7 +78,7 @@ export function KpiCard({
       default:
         return {
           card: 'bg-white/80 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50 hover:bg-slate-50/80 dark:hover:bg-slate-800/70',
-          title: 'text-slate-600 dark:text-slate-300',
+          title: 'text-muted-foreground dark:text-muted-foreground/80 dark:text-slate-300',
           value: 'text-blue-600 dark:text-purple-300',
           icon: 'text-blue-500 dark:text-purple-400'
         };
@@ -152,7 +152,7 @@ export function KpiCard({
         {/* Trend e Subtitle */}
         <div className="flex items-center justify-between text-sm">
           {subtitle && (
-            <span className="text-slate-500 dark:text-slate-400 text-xs">
+            <span className="text-muted-foreground dark:text-muted-foreground/70 dark:text-slate-400 text-xs">
               {subtitle}
             </span>
           )}
@@ -176,7 +176,7 @@ export function KpiCard({
 
         {/* Indicador de valor anterior */}
         {trend?.previousValue !== undefined && (
-          <div className="mt-2 text-xs text-slate-500 dark:text-slate-500">
+          <div className="mt-2 text-xs text-muted-foreground dark:text-muted-foreground/70 dark:text-muted-foreground dark:text-muted-foreground/70">
             Anterior: {formatValue(trend.previousValue)}
           </div>
         )}

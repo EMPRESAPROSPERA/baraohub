@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Progress } from "@/core/ui/library/progress";
@@ -95,7 +95,7 @@ export const StrategicRoadmap = () => {
           <CardContent className="text-center py-12">
             <Map className="h-12 w-12 mx-auto text-gray-400 mb-4" />
             <h3 className="text-lg font-semibold mb-2">Nenhuma meta ativa</h3>
-            <p className="text-gray-500">
+            <p className="text-muted-foreground dark:text-muted-foreground/70">
               Crie metas ativas para visualizar o roadmap estratégico
             </p>
           </CardContent>
@@ -143,7 +143,7 @@ export const StrategicRoadmap = () => {
                                 >
                                   {goal.priority}
                                 </Badge>
-                                <span className="text-xs text-gray-500">
+                                <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                                   {goal.current_value} / {goal.target_value} {goal.unit}
                                 </span>
                               </div>

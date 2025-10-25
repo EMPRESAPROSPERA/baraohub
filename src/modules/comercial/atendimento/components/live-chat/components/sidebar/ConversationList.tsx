@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Users, User } from "lucide-react";
@@ -37,10 +37,10 @@ export function ConversationList({
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="animate-pulse">
               <div className="flex items-center space-x-3 p-3">
-                <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
+                <div className="w-12 h-12 bg-muted dark:bg-muted/50 rounded-full"></div>
                 <div className="flex-1">
-                  <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                  <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                  <div className="h-4 bg-muted dark:bg-muted/50 rounded w-3/4 mb-2"></div>
+                  <div className="h-3 bg-muted dark:bg-muted/50 rounded w-1/2"></div>
                 </div>
               </div>
             </div>
@@ -53,7 +53,7 @@ export function ConversationList({
   if (conversations.length === 0) {
     return (
       <div className={`conversation-list ${className}`}>
-        <div className="p-8 text-center text-gray-500">
+        <div className="p-8 text-center text-muted-foreground dark:text-muted-foreground/70">
           <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
           <p className="font-medium">Nenhuma conversa encontrada</p>
           <p className="text-sm mt-1">As conversas aparecerão aqui quando disponíveis</p>
@@ -75,7 +75,7 @@ export function ConversationList({
             <Button
               key={conversation.remoteJid}
               variant="ghost"
-              className={`w-full text-left p-3 hover:bg-gray-50 transition-colors border-l-4 justify-start h-auto ${
+              className={`w-full text-left p-3 hover:bg-muted/30 dark:bg-muted/20 transition-colors border-l-4 justify-start h-auto ${
                 isSelected 
                   ? 'bg-green-50 border-green-500' 
                   : 'border-transparent'
@@ -138,7 +138,7 @@ export function ConversationList({
                       
                       {/* Contador de participantes para grupos */}
                       {isGroup && conversation.participantCount && (
-                        <span className="text-xs text-gray-500 flex-shrink-0">
+                        <span className="text-xs text-muted-foreground dark:text-muted-foreground/70 flex-shrink-0">
                           ({conversation.participantCount})
                         </span>
                       )}
@@ -155,7 +155,7 @@ export function ConversationList({
                   {/* Linha inferior: Prévia e badges */}
                   <div className="flex items-center justify-between gap-2">
                     {/* Prévia da última mensagem */}
-                    <span className="text-xs text-gray-600 truncate flex-1">
+                    <span className="text-xs text-muted-foreground dark:text-muted-foreground/80 truncate flex-1">
                       {conversation.lastMessage 
                         ? truncateText(conversation.lastMessage, 40)
                         : "Sem mensagens"

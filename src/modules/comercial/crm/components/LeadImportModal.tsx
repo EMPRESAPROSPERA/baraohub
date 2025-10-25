@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
@@ -134,7 +134,7 @@ export const LeadImportModal = ({
         <div className="space-y-6">
           {/* Barra de Progresso */}
           <div className="space-y-2">
-            <div className="flex justify-between text-sm text-gray-600">
+            <div className="flex justify-between text-sm text-muted-foreground dark:text-muted-foreground/80">
               <span>Progresso da Importação</span>
               <span>{getImportProgress()}%</span>
             </div>
@@ -194,7 +194,7 @@ export const LeadImportModal = ({
                 type="file"
                 accept=".xlsx,.xls"
                 onChange={handleFileSelect}
-                className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                className="block w-full text-sm text-muted-foreground dark:text-muted-foreground/70 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                 disabled={isProcessing || isDisabled}
               />
 
@@ -202,7 +202,7 @@ export const LeadImportModal = ({
                 <div className="text-center py-8">
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
                   <p className="mt-4 text-lg font-semibold text-blue-600">Processando planilha...</p>
-                  <p className="text-sm text-gray-600">Validando dados e verificando etapas do funil</p>
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Validando dados e verificando etapas do funil</p>
                 </div>
               )}
 
@@ -255,7 +255,7 @@ export const LeadImportModal = ({
 
               <ScrollArea className="max-h-96 border rounded-lg">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-50 sticky top-0">
+                  <thead className="bg-muted/30 dark:bg-muted/20 sticky top-0">
                     <tr>
                       <th className="px-3 py-2 text-left">Cliente</th>
                       <th className="px-3 py-2 text-left">Telefone</th>
@@ -304,7 +304,7 @@ export const LeadImportModal = ({
             <div className="text-center py-10">
               <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto"></div>
               <p className="mt-6 text-xl font-semibold text-blue-600">Importando Leads...</p>
-              <p className="text-sm text-gray-600 mt-2">Criando companies e negócios no sistema</p>
+              <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-2">Criando companies e negócios no sistema</p>
               <div className="mt-4">
                 <Badge className="bg-blue-100 text-blue-800">
                   {processedData.length} leads sendo processados
@@ -390,7 +390,7 @@ export const LeadImportModal = ({
               {/* Detalhes por Lead */}
               {importResults.details && importResults.details.length > 0 && (
                 <div className="space-y-3">
-                  <h4 className="font-semibold text-gray-800">Detalhes por Lead:</h4>
+                  <h4 className="font-semibold text-foreground dark:text-foreground">Detalhes por Lead:</h4>
                   <ScrollArea className="max-h-64 border rounded-lg">
                     <div className="p-4 space-y-2">
                       {importResults.details.map((detail: any, index: number) => (

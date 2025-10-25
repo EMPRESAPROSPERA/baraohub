@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+﻿import React, { useState, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
@@ -260,8 +260,8 @@ export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: R
     if (!debugInfo) return null;
 
     return (
-      <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-        <h4 className="font-medium text-gray-700 mb-3 flex items-center gap-2">
+      <div className="mt-4 p-4 bg-muted/30 dark:bg-muted/20 rounded-lg">
+        <h4 className="font-medium text-foreground dark:text-foreground mb-3 flex items-center gap-2">
           <Search className="w-4 h-4" />
           Status dos 14 Campos Obrigatórios
         </h4>
@@ -372,7 +372,7 @@ export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: R
         <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
         <div className="space-y-2">
           <p className="text-lg font-medium">Selecione sua planilha</p>
-          <p className="text-sm text-gray-500">Sistema com detecção inteligente de campos</p>
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">Sistema com detecção inteligente de campos</p>
         </div>
         
         <input
@@ -380,7 +380,7 @@ export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: R
           type="file"
           accept=".xlsx,.xls,.csv"
           onChange={handleFileSelect}
-          className="mt-4 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+          className="mt-4 block w-full text-sm text-muted-foreground dark:text-muted-foreground/70 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
         />
       </div>
     </div>
@@ -405,7 +405,7 @@ export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: R
 
       <div className="max-h-80 overflow-y-auto border rounded-lg">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 sticky top-0">
+          <thead className="bg-muted/30 dark:bg-muted/20 sticky top-0">
             <tr>
               <th className="px-3 py-2 text-left">Nome</th>
               <th className="px-3 py-2 text-left">Produto</th>
@@ -418,7 +418,7 @@ export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: R
           </thead>
           <tbody>
             {processedData.slice(0, 20).map((client, index) => (
-              <tr key={index} className="border-t hover:bg-gray-50">
+              <tr key={index} className="border-t hover:bg-muted/30 dark:bg-muted/20">
                 <td className="px-3 py-2 font-medium">{client['Contato principal'] || '-'}</td>
                 <td className="px-3 py-2">{client['Produto'] || '-'}</td>
                 <td className="px-3 py-2">{client['Telefone'] || '-'}</td>
@@ -431,7 +431,7 @@ export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: R
           </tbody>
         </table>
         {processedData.length > 20 && (
-          <div className="px-3 py-2 text-sm text-gray-500 border-t bg-gray-50">
+          <div className="px-3 py-2 text-sm text-muted-foreground dark:text-muted-foreground/70 border-t bg-muted/30 dark:bg-muted/20">
             ... e mais {processedData.length - 20} registros
           </div>
         )}
@@ -452,11 +452,11 @@ export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: R
     <div className="text-center py-8 space-y-4">
       <RefreshCw className="animate-spin h-12 w-12 text-blue-600 mx-auto mb-4" />
       <p className="text-lg font-semibold">Processamento Inteligente em Andamento...</p>
-      <p className="text-sm text-gray-600">Importando {processedData.length} registros com mapeamento automático</p>
+      <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Importando {processedData.length} registros com mapeamento automático</p>
       
       <div className="w-full max-w-md mx-auto">
         <Progress value={importProgress} className="w-full" />
-        <p className="text-xs text-gray-500 mt-1">{importProgress}% concluído</p>
+        <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">{importProgress}% concluído</p>
       </div>
       
       <p className="text-xs text-gray-400">

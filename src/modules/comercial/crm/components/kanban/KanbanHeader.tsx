@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
@@ -100,7 +100,7 @@ export const KanbanHeader = ({
   return (
     <>
       {/* Header Principal com Design Moderno */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-blue-50/80 via-white to-purple-50/80 rounded-xl shadow-lg border border-slate-200/60 backdrop-blur-sm">
+      <div className="relative overflow-hidden bg-gradient-to-r from-blue-50/80 via-background dark:via-background to-purple-50/80 rounded-xl shadow-lg border border-border/60 dark:border-border/40 backdrop-blur-sm">
         {/* Decoração de fundo */}
         <div className="absolute inset-0 bg-gradient-to-r from-blue-500/8 via-purple-500/8 to-pink-500/8"></div>
         <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-400/15 to-purple-600/15 rounded-full -translate-y-12 translate-x-12"></div>
@@ -114,20 +114,20 @@ export const KanbanHeader = ({
             <div className="flex flex-col lg:flex-row items-start lg:items-center gap-2 min-w-0 flex-1">
               {/* Título e Seletor */}
               <div className="flex items-center gap-2 min-w-0 w-full lg:w-auto">
-                <div className="flex items-center gap-1.5 px-2 py-1 bg-white/90 rounded-lg border border-slate-200/60 shadow-sm">
+                <div className="flex items-center gap-1.5 px-2 py-1 bg-white/90 rounded-lg border border-border/60 dark:border-border/40 shadow-sm">
                   <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full"></div>
-                  <span className="text-xs font-semibold text-slate-700">Funil</span>
+                  <span className="text-xs font-semibold text-foreground dark:text-foreground">Funil</span>
                 </div>
                 
                 <Select value={selectedFunnelId} onValueChange={onFunnelChange}>
-                  <SelectTrigger className="w-full sm:w-80 lg:w-72 h-8 text-xs bg-white/95 border-slate-200/60 shadow-sm hover:shadow-md transition-all duration-200 rounded-lg min-w-0">
+                  <SelectTrigger className="w-full sm:w-80 lg:w-72 h-8 text-xs bg-white/95 border-border/60 dark:border-border/40 shadow-sm hover:shadow-md transition-all duration-200 rounded-lg min-w-0">
                     <SelectValue placeholder="Selecione um funil" className="truncate text-left" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border-slate-200/60 shadow-xl">
+                  <SelectContent className="rounded-xl border-border/60 dark:border-border/40 shadow-xl">
                     {/* Todos os Funis Ativos */}
                     {funnels && funnels.length > 0 && (
                       <>
-                        <div className="px-3 py-2 text-xs font-semibold text-slate-500 bg-slate-50/80 border-b border-slate-200/60">
+                        <div className="px-3 py-2 text-xs font-semibold text-muted-foreground dark:text-muted-foreground/70 bg-slate-50/80 border-b border-border/60 dark:border-border/40">
                           📊 Funis Disponíveis
                         </div>
                         {funnels.map((funnel) => (
@@ -198,7 +198,7 @@ export const KanbanHeader = ({
                       variant="outline"
                       size="sm"
                       onClick={onCancelSelection}
-                      className="h-9 px-4 rounded-lg border-slate-200/60 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200"
+                      className="h-9 px-4 rounded-lg border-border/60 dark:border-border/40 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200"
                     >
                       <X className="h-4 w-4 mr-2" />
                       Cancelar
@@ -213,7 +213,7 @@ export const KanbanHeader = ({
                           <Button 
                             variant="outline" 
                             size="sm"
-                            className="h-7 px-3 rounded-lg border-slate-200/60 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 bg-white/90 text-xs font-medium"
+                            className="h-7 px-3 rounded-lg border-border/60 dark:border-border/40 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 bg-white/90 text-xs font-medium"
                           >
                             <Users className="h-3 w-3 mr-1.5" />
                             <span className="font-medium">Selecionar</span>
@@ -251,7 +251,7 @@ export const KanbanHeader = ({
                       variant="outline"
                       size="sm"
                       onClick={onToggleColumnEditMode}
-                      className={`h-7 px-2 rounded-lg border-slate-200/60 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 ${
+                      className={`h-7 px-2 rounded-lg border-border/60 dark:border-border/40 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 ${
                         isColumnEditMode 
                           ? 'bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 text-blue-700' 
                           : 'bg-white/90'

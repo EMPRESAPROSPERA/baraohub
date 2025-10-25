@@ -1,4 +1,4 @@
-
+﻿
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
@@ -104,15 +104,15 @@ export default function Financeiro() {
   ) : null;
 
   return (
-    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border/60 dark:border-border/40">
       {/* Header */}
-      <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+      <div className="flex-shrink-0 px-6 py-4 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-accent/20 dark:from-accent/10 via-background dark:via-background to-accent/20 dark:to-accent/10">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               Módulo Financeiro
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
               Controle completo das finanças da sua empresa
             </p>
           </div>
@@ -123,19 +123,19 @@ export default function Financeiro() {
       </div>
       
       {/* Tabs Navigation */}
-      <div className="flex-shrink-0 px-6 py-3 border-b border-slate-200/60 bg-white/50">
+      <div className="flex-shrink-0 px-6 py-3 border-b border-border/60 dark:border-border/40 bg-card/50 dark:bg-card/30">
         {tabsNavigation}
       </div>
       
       {/* Filters */}
       {tabFilters && (
-        <div className="flex-shrink-0 px-6 py-3 border-b border-slate-200/60 bg-white/50">
+        <div className="flex-shrink-0 px-6 py-3 border-b border-border/60 dark:border-border/40 bg-card/50 dark:bg-card/30">
           {tabFilters}
         </div>
       )}
       
       {/* Content */}
-      <div className="flex-1 min-h-0 bg-white/50 p-4">
+      <div className="flex-1 min-h-0 bg-card/50 dark:bg-card/30 p-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
 
           <TabsContent value="overview" className="mt-0 flex-1 min-h-0 overflow-auto">
@@ -272,7 +272,7 @@ export default function Financeiro() {
                 <CardContent>
                   <div className="space-y-3">
                     {metrics?.transacoesPorCategoria?.map((categoria, index) => (
-                      <div key={index} className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
+                      <div key={index} className="flex justify-between items-center p-2 rounded-lg bg-muted/30 dark:bg-muted/20">
                         <span className="font-medium">{categoria.categoria}</span>
                         <div className="flex items-center space-x-2">
                           <span className={`px-2 py-1 rounded text-xs ${

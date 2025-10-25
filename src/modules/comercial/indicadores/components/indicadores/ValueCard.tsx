@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
@@ -74,7 +74,7 @@ export function ValueCard({
       default:
         return {
           card: 'bg-white/80 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50 hover:bg-slate-50/80 dark:hover:bg-slate-800/70',
-          title: 'text-slate-600 dark:text-slate-300',
+          title: 'text-muted-foreground dark:text-muted-foreground/80 dark:text-slate-300',
           value: 'text-indigo-600 dark:text-indigo-300',
           count: 'text-indigo-500 dark:text-indigo-400',
           icon: 'text-indigo-500 dark:text-indigo-400'
@@ -177,7 +177,7 @@ export function ValueCard({
         <div className="space-y-2">
           {/* Valor completo para referência */}
           {value >= 100000 && (
-            <div className="text-xs text-slate-500 dark:text-slate-500">
+            <div className="text-xs text-muted-foreground dark:text-muted-foreground/70 dark:text-muted-foreground dark:text-muted-foreground/70">
               Total: {formatCurrency(value)}
             </div>
           )}
@@ -194,7 +194,7 @@ export function ValueCard({
               
               {/* Valores anteriores */}
               {(trend.previousValue !== undefined || trend.previousCount !== undefined) && (
-                <div className="text-xs text-slate-500 dark:text-slate-500">
+                <div className="text-xs text-muted-foreground dark:text-muted-foreground/70 dark:text-muted-foreground dark:text-muted-foreground/70">
                   {trend.previousCount !== undefined && (
                     <span>Ant: {formatCount(trend.previousCount)}</span>
                   )}
@@ -206,7 +206,7 @@ export function ValueCard({
           {/* Ticket médio */}
           {count > 0 && (
             <div className="flex justify-between items-center text-xs">
-              <span className="text-slate-500 dark:text-slate-400">Ticket médio:</span>
+              <span className="text-muted-foreground dark:text-muted-foreground/70 dark:text-slate-400">Ticket médio:</span>
               <span className={styles.count}>
                 {formatCurrency(value / count)}
               </span>

@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { PageContainer, PageContainerProps } from '@/core/page-system/components/PageContainer';
 import { PageHeader, PageHeaderProps } from './PageHeader';
 
@@ -43,13 +43,13 @@ export interface FlexiblePageProps {
  *     {
  *       id: "filters",
  *       content: <FiltersComponent />,
- *       className: "bg-white border-b",
+ *       className: "bg-background dark:bg-background border-b",
  *       padding: true
  *     },
  *     {
  *       id: "tabs",
  *       content: <TabsComponent />,
- *       className: "bg-gray-50",
+ *       className: "bg-muted/30 dark:bg-muted/20",
  *       padding: false,
  *       when: showTabs
  *     }

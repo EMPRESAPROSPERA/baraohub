@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
@@ -93,15 +93,15 @@ export const ImportResultsSummary = ({ result, totalExpected }: ImportResultsSum
             </div>
 
             {missing > 0 && (
-              <div className="text-center p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <AlertCircle className="h-8 w-8 text-gray-600 mx-auto mb-2" />
-                <div className="text-2xl font-bold text-gray-600">{missing}</div>
-                <div className="text-sm text-gray-600">Não processados</div>
+              <div className="text-center p-4 bg-muted/30 dark:bg-muted/20 rounded-lg border border-border/60 dark:border-border/40">
+                <AlertCircle className="h-8 w-8 text-muted-foreground dark:text-muted-foreground/80 mx-auto mb-2" />
+                <div className="text-2xl font-bold text-muted-foreground dark:text-muted-foreground/80">{missing}</div>
+                <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Não processados</div>
               </div>
             )}
           </div>
 
-          <div className="text-center text-sm text-gray-600">
+          <div className="text-center text-sm text-muted-foreground dark:text-muted-foreground/80">
             <strong>Total esperado:</strong> {totalExpected} registros | 
             <strong> Total processado:</strong> {totalProcessed} registros
             {missing > 0 && (
@@ -128,7 +128,7 @@ export const ImportResultsSummary = ({ result, totalExpected }: ImportResultsSum
                 <div key={product} className="text-center p-3 border rounded-lg">
                   <div className="text-2xl mb-1">{getProductIcon(product)}</div>
                   <div className="font-bold text-lg">{count}</div>
-                  <div className="text-sm text-gray-600">{product}</div>
+                  <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">{product}</div>
                 </div>
               ))}
             </div>
@@ -183,8 +183,8 @@ export const ImportResultsSummary = ({ result, totalExpected }: ImportResultsSum
                       <XCircle className="h-4 w-4 text-red-600 flex-shrink-0" />
                     )}
                     <div>
-                      <span className="font-medium text-gray-900">{detail.client}</span>
-                      <div className="text-xs text-gray-600 mt-1">
+                      <span className="font-medium text-foreground dark:text-foreground">{detail.client}</span>
+                      <div className="text-xs text-muted-foreground dark:text-muted-foreground/80 mt-1">
                         {detail.message}
                       </div>
                     </div>
@@ -202,7 +202,7 @@ export const ImportResultsSummary = ({ result, totalExpected }: ImportResultsSum
                 </div>
               ))}
               {result.details.length > 50 && (
-                <div className="text-center text-sm text-gray-500 mt-4">
+                <div className="text-center text-sm text-muted-foreground dark:text-muted-foreground/70 mt-4">
                   ... e mais {result.details.length - 50} registros
                 </div>
               )}

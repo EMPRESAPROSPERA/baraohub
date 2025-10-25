@@ -1,4 +1,4 @@
-// @ts-nocheck
+﻿// @ts-nocheck
 /**
  * LeadDetailsPanel - Componente Refatorado ✨
  * 
@@ -231,7 +231,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
 
         {/* ===== SUB-MENU CLIENTE (PF/PJ) ===== */}
         {activeTab === 'cliente' && (
-          <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+          <div className="bg-background dark:bg-background dark:bg-gray-800 border-b border-border/60 dark:border-border/40 dark:border-gray-700 flex-shrink-0">
             <Tabs value={clientType} onValueChange={(value) => setClientType(value as 'pf' | 'pj')} className="w-full">
               <TabsList className={styles.customTabsList}>
                 <TabsTrigger 
@@ -263,7 +263,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
 
         {/* ===== SUB-MENU ATENDIMENTO ===== */}
         {activeTab === 'atendimento' && (
-          <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+          <div className="bg-background dark:bg-background dark:bg-gray-800 border-b border-border/60 dark:border-border/40 dark:border-gray-700 flex-shrink-0">
             <Tabs value={activeSubTab || 'atendimento'} onValueChange={setActiveSubTab} className="w-full">
               <TabsList className={styles.customTabsList}>
                 <TabsTrigger 
@@ -318,7 +318,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
 
                     {/* ===== DEAL CONTEXT ===== */}
                     {conversation.crm_deal_id && (
-                      <Card className="shadow-sm border-0 bg-white dark:bg-gray-800">
+                      <Card className="shadow-sm border-0 bg-background dark:bg-background dark:bg-gray-800">
                         <CardHeader className="pb-3 border-b border-gray-100 dark:border-gray-700">
                           <CardTitle className="text-base flex items-center gap-2">
                             <div className="p-1.5 bg-green-100 dark:bg-green-900 rounded-lg">

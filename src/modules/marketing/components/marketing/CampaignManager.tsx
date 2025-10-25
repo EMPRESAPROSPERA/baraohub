@@ -1,4 +1,4 @@
-
+﻿
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -276,7 +276,7 @@ export const CampaignManager = () => {
                     <span className="text-xl">{getPlatformIcon(campaign.channel)}</span>
                     <div>
                       <div className="font-medium">{campaign.name}</div>
-                      <div className="text-sm text-gray-500">
+                      <div className="text-sm text-muted-foreground dark:text-muted-foreground/70">
                         {campaign.channel === 'meta' ? 'Meta Ads' : 'Google Ads'}
                         {campaign.investment && ` • R$ ${campaign.investment.toFixed(2)}`}
                       </div>
@@ -309,7 +309,7 @@ export const CampaignManager = () => {
               </div>
             ))}
             {!campaigns?.length && (
-              <div className="text-center py-8 text-gray-500">
+              <div className="text-center py-8 text-muted-foreground dark:text-muted-foreground/70">
                 <Target className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p>Nenhuma campanha encontrada</p>
                 <p className="text-sm">Crie sua primeira campanha para começar</p>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Switch } from '@/core/ui/library/switch';
 import { Badge } from '@/core/ui/library/badge';
@@ -223,7 +223,7 @@ export const UserPermissionsPanel: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Inativos</p>
-                <p className="text-2xl font-bold text-gray-600">{inactiveCount}</p>
+                <p className="text-2xl font-bold text-muted-foreground dark:text-muted-foreground/80">{inactiveCount}</p>
               </div>
               <UserX className="h-8 w-8 text-gray-500/20" />
             </div>
@@ -280,7 +280,7 @@ export const UserPermissionsPanel: React.FC = () => {
                       placeholder="🔍 Pesquisar usuários por nome ou email..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-12 h-12 text-base border-2 border-gray-200 focus:border-blue-400 rounded-xl shadow-sm transition-all duration-200 bg-white"
+                      className="pl-12 h-12 text-base border-2 border-border/60 dark:border-border/40 focus:border-blue-400 rounded-xl shadow-sm transition-all duration-200 bg-background dark:bg-background"
                     />
                   </div>
 
@@ -318,7 +318,7 @@ export const UserPermissionsPanel: React.FC = () => {
 
                 {/* Linha 2: Filtros e Ordenação com Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                  <div className="bg-white rounded-lg border-2 border-purple-200 hover:border-purple-400 transition-colors shadow-sm">
+                  <div className="bg-background dark:bg-background rounded-lg border-2 border-purple-200 hover:border-purple-400 transition-colors shadow-sm">
                     <Select value={roleFilter} onValueChange={setRoleFilter}>
                       <SelectTrigger className="h-11 border-0 focus:ring-0">
                         <div className="flex items-center gap-2">
@@ -339,7 +339,7 @@ export const UserPermissionsPanel: React.FC = () => {
                     </Select>
                   </div>
 
-                  <div className="bg-white rounded-lg border-2 border-green-200 hover:border-green-400 transition-colors shadow-sm">
+                  <div className="bg-background dark:bg-background rounded-lg border-2 border-green-200 hover:border-green-400 transition-colors shadow-sm">
                     <Select value={statusFilter} onValueChange={setStatusFilter}>
                       <SelectTrigger className="h-11 border-0 focus:ring-0">
                         <div className="flex items-center gap-2">
@@ -357,7 +357,7 @@ export const UserPermissionsPanel: React.FC = () => {
                     </Select>
                   </div>
 
-                  <div className="bg-white rounded-lg border-2 border-orange-200 hover:border-orange-400 transition-colors shadow-sm">
+                  <div className="bg-background dark:bg-background rounded-lg border-2 border-orange-200 hover:border-orange-400 transition-colors shadow-sm">
                     <Select value={sortBy} onValueChange={(value: any) => setSortBy(value)}>
                       <SelectTrigger className="h-11 border-0 focus:ring-0">
                         <div className="flex items-center gap-2">
@@ -377,7 +377,7 @@ export const UserPermissionsPanel: React.FC = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-                    className="h-11 bg-white border-2 border-blue-200 hover:border-blue-400 hover:bg-blue-50 rounded-lg transition-all shadow-sm"
+                    className="h-11 bg-background dark:bg-background border-2 border-blue-200 hover:border-blue-400 hover:bg-blue-50 rounded-lg transition-all shadow-sm"
                   >
                     {sortOrder === 'asc' ? (
                       <>
@@ -399,7 +399,7 @@ export const UserPermissionsPanel: React.FC = () => {
                     <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md">
                       <Users className="h-4 w-4 text-white" />
                     </div>
-                    <span className="text-sm font-medium text-gray-700">
+                    <span className="text-sm font-medium text-foreground dark:text-foreground">
                       <span className="text-lg font-bold text-blue-600">{approvedUsers.length}</span>
                       {' '}usuário{approvedUsers.length !== 1 ? 's' : ''} {searchTerm || roleFilter !== 'all' || statusFilter !== 'all' ? 'encontrado' : 'aprovado'}{approvedUsers.length !== 1 ? 's' : ''}
                     </span>
@@ -470,10 +470,10 @@ export const UserPermissionsPanel: React.FC = () => {
                         </div>
                         
                         <div className="flex-1 min-w-0">
-                          <h3 className="text-base font-bold truncate text-gray-900 mb-0.5">
+                          <h3 className="text-base font-bold truncate text-foreground dark:text-foreground mb-0.5">
                             {user.first_name} {user.last_name}
                           </h3>
-                          <p className="text-xs text-gray-500 truncate mb-2">{user.email}</p>
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 truncate mb-2">{user.email}</p>
                           
                           <div className="flex items-center gap-2 flex-wrap">
                             <Badge 
@@ -496,25 +496,25 @@ export const UserPermissionsPanel: React.FC = () => {
                         <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-3 border border-blue-100 shadow-inner">
                           <div className="grid grid-cols-2 gap-3">
                             <div className={`flex items-center gap-2 p-2 rounded-lg transition-colors ${
-                              user.can_access_crm ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'
+                              user.can_access_crm ? 'bg-green-100 text-green-700' : 'bg-muted/50 dark:bg-muted/30 text-gray-400'
                             }`}>
                               <Users className="h-3.5 w-3.5 flex-shrink-0" />
                               <span className="text-xs font-medium">CRM</span>
                             </div>
                             <div className={`flex items-center gap-2 p-2 rounded-lg transition-colors ${
-                              user.can_see_financial ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'
+                              user.can_see_financial ? 'bg-green-100 text-green-700' : 'bg-muted/50 dark:bg-muted/30 text-gray-400'
                             }`}>
                               <DollarSign className="h-3.5 w-3.5 flex-shrink-0" />
                               <span className="text-xs font-medium">Financeiro</span>
                             </div>
                             <div className={`flex items-center gap-2 p-2 rounded-lg transition-colors ${
-                              user.can_see_reports ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'
+                              user.can_see_reports ? 'bg-green-100 text-green-700' : 'bg-muted/50 dark:bg-muted/30 text-gray-400'
                             }`}>
                               <FileText className="h-3.5 w-3.5 flex-shrink-0" />
                               <span className="text-xs font-medium">Relatórios</span>
                             </div>
                             <div className={`flex items-center gap-2 p-2 rounded-lg transition-colors ${
-                              user.can_mass_whatsapp ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'
+                              user.can_mass_whatsapp ? 'bg-green-100 text-green-700' : 'bg-muted/50 dark:bg-muted/30 text-gray-400'
                             }`}>
                               <Megaphone className="h-3.5 w-3.5 flex-shrink-0" />
                               <span className="text-xs font-medium">WhatsApp</span>
@@ -578,7 +578,7 @@ export const UserPermissionsPanel: React.FC = () => {
                       }}
                     />
                     
-                    <CardHeader className="bg-gradient-to-r from-gray-50 via-white to-blue-50/20 pl-8">
+                    <CardHeader className="bg-gradient-to-r from-gray-50 via-background dark:via-background to-blue-50/20 pl-8">
                       <div className="flex items-start justify-between gap-6">
                         <div className="flex items-center gap-5">
                           <div className="relative">
@@ -599,7 +599,7 @@ export const UserPermissionsPanel: React.FC = () => {
                           
                           <div className="flex-1">
                             <div className="flex items-center gap-3 flex-wrap mb-2">
-                              <h3 className="text-xl font-bold text-gray-900">
+                              <h3 className="text-xl font-bold text-foreground dark:text-foreground">
                                 {user.first_name} {user.last_name}
                               </h3>
                               <Badge 
@@ -616,7 +616,7 @@ export const UserPermissionsPanel: React.FC = () => {
                                 </Badge>
                               )}
                             </div>
-                            <div className="flex items-center gap-2 text-gray-600">
+                            <div className="flex items-center gap-2 text-muted-foreground dark:text-muted-foreground/80">
                               <span className="text-sm font-medium">📧</span>
                               <p className="text-sm">{user.email}</p>
                             </div>
@@ -625,7 +625,7 @@ export const UserPermissionsPanel: React.FC = () => {
                         
                         <Button 
                           variant="outline" 
-                          className="h-11 px-6 font-medium border-2 border-blue-300 hover:border-blue-500 hover:bg-blue-50 bg-white rounded-xl transition-all shadow-sm hover:shadow-md"
+                          className="h-11 px-6 font-medium border-2 border-blue-300 hover:border-blue-500 hover:bg-blue-50 bg-background dark:bg-background rounded-xl transition-all shadow-sm hover:shadow-md"
                           disabled={isUpdating}
                           onClick={() => handleEditUser(user)}
                         >
@@ -650,19 +650,19 @@ export const UserPermissionsPanel: React.FC = () => {
                               <Shield className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                              <h4 className="text-sm font-bold text-gray-900">Papel e Permissões</h4>
-                              <p className="text-xs text-gray-600">Configure o nível de acesso do usuário</p>
+                              <h4 className="text-sm font-bold text-foreground dark:text-foreground">Papel e Permissões</h4>
+                              <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Configure o nível de acesso do usuário</p>
                         </div>
                       </div>
                       
                       <div className="flex items-center gap-3">
-                            <label className="text-sm font-semibold text-gray-700">Papel Atual:</label>
+                            <label className="text-sm font-semibold text-foreground dark:text-foreground">Papel Atual:</label>
                           <Select
                             value={userRole}
                             onValueChange={(newRole) => handleRoleChange(user.id, newRole as UserRole)}
                             disabled={isUpdating || (userRole === 'superadmin' && !isSuperAdmin)}
                           >
-                              <SelectTrigger className="w-48 h-10 bg-white border-2 border-purple-200 hover:border-purple-400 rounded-lg font-medium">
+                              <SelectTrigger className="w-48 h-10 bg-background dark:bg-background border-2 border-purple-200 hover:border-purple-400 rounded-lg font-medium">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -687,7 +687,7 @@ export const UserPermissionsPanel: React.FC = () => {
                           <div className={`flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
                             user.can_access_crm 
                               ? 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-300 shadow-sm' 
-                              : 'bg-white border-gray-200'
+                              : 'bg-background dark:bg-background border-gray-200'
                           }`}>
                             <div className="flex items-center gap-3">
                               <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
@@ -695,7 +695,7 @@ export const UserPermissionsPanel: React.FC = () => {
                               }`}>
                                 <Users className="h-4 w-4 text-white" />
                               </div>
-                              <span className="text-sm font-semibold text-gray-900">CRM</span>
+                              <span className="text-sm font-semibold text-foreground dark:text-foreground">CRM</span>
                             </div>
                             <Badge 
                               variant={user.can_access_crm ? "default" : "secondary"} 
@@ -708,7 +708,7 @@ export const UserPermissionsPanel: React.FC = () => {
                           <div className={`flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
                             user.can_see_financial 
                               ? 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-300 shadow-sm' 
-                              : 'bg-white border-gray-200'
+                              : 'bg-background dark:bg-background border-gray-200'
                           }`}>
                             <div className="flex items-center gap-3">
                               <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
@@ -716,7 +716,7 @@ export const UserPermissionsPanel: React.FC = () => {
                               }`}>
                                 <DollarSign className="h-4 w-4 text-white" />
                               </div>
-                              <span className="text-sm font-semibold text-gray-900">Financeiro</span>
+                              <span className="text-sm font-semibold text-foreground dark:text-foreground">Financeiro</span>
                             </div>
                             <Badge 
                               variant={user.can_see_financial ? "default" : "secondary"} 
@@ -729,7 +729,7 @@ export const UserPermissionsPanel: React.FC = () => {
                           <div className={`flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
                             user.can_see_reports 
                               ? 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-300 shadow-sm' 
-                              : 'bg-white border-gray-200'
+                              : 'bg-background dark:bg-background border-gray-200'
                           }`}>
                             <div className="flex items-center gap-3">
                               <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
@@ -737,7 +737,7 @@ export const UserPermissionsPanel: React.FC = () => {
                               }`}>
                                 <FileText className="h-4 w-4 text-white" />
                               </div>
-                              <span className="text-sm font-semibold text-gray-900">Relatórios</span>
+                              <span className="text-sm font-semibold text-foreground dark:text-foreground">Relatórios</span>
                             </div>
                             <Badge 
                               variant={user.can_see_reports ? "default" : "secondary"} 
@@ -750,7 +750,7 @@ export const UserPermissionsPanel: React.FC = () => {
                           <div className={`flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
                             user.can_mass_whatsapp 
                               ? 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-300 shadow-sm' 
-                              : 'bg-white border-gray-200'
+                              : 'bg-background dark:bg-background border-gray-200'
                           }`}>
                             <div className="flex items-center gap-3">
                               <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
@@ -758,7 +758,7 @@ export const UserPermissionsPanel: React.FC = () => {
                               }`}>
                                 <Megaphone className="h-4 w-4 text-white" />
                               </div>
-                              <span className="text-sm font-semibold text-gray-900">WhatsApp</span>
+                              <span className="text-sm font-semibold text-foreground dark:text-foreground">WhatsApp</span>
                       </div>
                             <Badge 
                               variant={user.can_mass_whatsapp ? "default" : "secondary"} 
@@ -771,7 +771,7 @@ export const UserPermissionsPanel: React.FC = () => {
                           <div className={`flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
                             user.can_import_leads 
                               ? 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-300 shadow-sm' 
-                              : 'bg-white border-gray-200'
+                              : 'bg-background dark:bg-background border-gray-200'
                           }`}>
                             <div className="flex items-center gap-3">
                               <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
@@ -779,7 +779,7 @@ export const UserPermissionsPanel: React.FC = () => {
                               }`}>
                                 <Import className="h-4 w-4 text-white" />
                               </div>
-                              <span className="text-sm font-semibold text-gray-900">Importar</span>
+                              <span className="text-sm font-semibold text-foreground dark:text-foreground">Importar</span>
                             </div>
                             <Badge 
                               variant={user.can_import_leads ? "default" : "secondary"} 
@@ -792,7 +792,7 @@ export const UserPermissionsPanel: React.FC = () => {
                           <div className={`flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
                             user.is_active !== false 
                               ? 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-300 shadow-sm' 
-                              : 'bg-white border-gray-200'
+                              : 'bg-background dark:bg-background border-gray-200'
                           }`}>
                             <div className="flex items-center gap-3">
                               <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
@@ -800,7 +800,7 @@ export const UserPermissionsPanel: React.FC = () => {
                               }`}>
                                 <UserCheck className="h-4 w-4 text-white" />
                               </div>
-                              <span className="text-sm font-semibold text-gray-900">Ativo</span>
+                              <span className="text-sm font-semibold text-foreground dark:text-foreground">Ativo</span>
                             </div>
                             <Badge 
                               variant={user.is_active !== false ? "default" : "secondary"} 

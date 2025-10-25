@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -62,8 +62,8 @@ export const IniciarAtendimentoModal: React.FC<IniciarAtendimentoModalProps> = (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="cliente">Cliente</Label>
-            <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
-              <User className="h-4 w-4 text-gray-500" />
+            <div className="flex items-center gap-2 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg">
+              <User className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
               <span className="font-medium">{cliente?.pessoa || 'Não selecionado'}</span>
             </div>
           </div>
@@ -71,8 +71,8 @@ export const IniciarAtendimentoModal: React.FC<IniciarAtendimentoModalProps> = (
           {cliente?.telefone && (
             <div className="space-y-2">
               <Label htmlFor="telefone">Telefone</Label>
-              <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
-                <Phone className="h-4 w-4 text-gray-500" />
+              <div className="flex items-center gap-2 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg">
+                <Phone className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                 <span>{cliente.telefone}</span>
               </div>
             </div>

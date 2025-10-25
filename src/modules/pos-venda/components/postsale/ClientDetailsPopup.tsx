@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   Dialog,
   DialogContent,
@@ -39,7 +39,7 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
   if (!client) return null;
 
   const getSituacaoColor = (situacao: string | undefined) => {
-    if (!situacao) return 'bg-gray-100 text-gray-800';
+    if (!situacao) return 'bg-muted/50 dark:bg-muted/30 text-gray-800';
     
     const lower = situacao.toLowerCase();
     if (lower.includes('ativo') || lower === 'normal') return 'bg-green-100 text-green-800';

@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/core/ui/library/card';
@@ -98,7 +98,7 @@ export const NegocioCard = ({
             className={`h-6 w-6 p-0 rounded-full ${
               isSelected 
                 ? 'bg-blue-500 hover:bg-blue-600 text-white' 
-                : 'bg-white/80 hover:bg-white text-gray-600'
+                : 'bg-white/80 hover:bg-background dark:bg-background text-gray-600'
             }`}
             onClick={handleSelectionClick}
           >
@@ -144,7 +144,7 @@ export const NegocioCard = ({
           <h3 className="text-sm font-bold text-indigo-600 truncate">
             {negocio.companies?.name || negocio.title}
           </h3>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
             Negócio #{negocio.id.slice(-8).toUpperCase()}
           </p>
         </div>
@@ -182,7 +182,7 @@ export const NegocioCard = ({
       {negocio.assigned_user && (
         <div className="flex items-center gap-1 mb-2">
           <User className="h-3 w-3 text-gray-400" />
-          <span className="text-xs text-gray-500 truncate">
+          <span className="text-xs text-muted-foreground dark:text-muted-foreground/70 truncate">
             {negocio.assigned_user.first_name} {negocio.assigned_user.last_name}
           </span>
         </div>

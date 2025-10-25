@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useUserPermissions } from '@/core/users/hooks/useUserPermissions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { AlertCircle, Megaphone } from 'lucide-react';
@@ -46,10 +46,10 @@ export const MarketingPermissionGuard: React.FC<MarketingPermissionGuardProps> =
           <CardContent>
             <div className="text-center space-y-4">
               <Megaphone className="h-12 w-12 text-gray-400 mx-auto" />
-              <p className="text-gray-600">
+              <p className="text-muted-foreground dark:text-muted-foreground/80">
                 Você não tem permissão para acessar o módulo de Marketing.
               </p>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">
                 Entre em contato com o administrador para solicitar acesso.
               </p>
             </div>

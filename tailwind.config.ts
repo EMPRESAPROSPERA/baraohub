@@ -23,10 +23,12 @@ export default {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
           glow: "hsl(var(--primary-glow))",
+          gradient: "hsl(var(--gradient-end))",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
+          gradient: "hsl(var(--secondary-gradient-end))",
         },
         destructive: {
           DEFAULT: "hsl(var(--destructive))",

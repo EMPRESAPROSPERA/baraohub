@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
@@ -131,7 +131,7 @@ export const CreateProposalModal = ({ isOpen, onClose, dealId }: CreateProposalM
               {...register('webhook_url')}
               placeholder="https://sua-api.com/webhook/proposta"
             />
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/70 mt-1">
               URL para notificação automática quando a proposta for enviada
             </p>
           </div>

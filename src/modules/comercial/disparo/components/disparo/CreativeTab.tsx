@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
@@ -176,7 +176,7 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
               className="min-h-[120px]"
               disabled={isProcessing || isUploading}
             />
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">
               Dica: Use uma linguagem clara e objetiva. A mensagem será enviada via WhatsApp ou email.
             </p>
           </div>
@@ -197,7 +197,7 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
             </h4>
             
             {campaignData.image_url ? (
-              <div className="relative border rounded-lg p-4 bg-gray-50">
+              <div className="relative border rounded-lg p-4 bg-muted/30 dark:bg-muted/20">
                 <img 
                   src={campaignData.image_url} 
                   alt="Visualização da imagem da campanha de marketing - conteúdo criativo selecionado"
@@ -216,10 +216,10 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
             ) : (
               <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
                 <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                <p className="text-sm text-gray-600 mb-4">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mb-4">
                   Adicione uma imagem para acompanhar sua mensagem
                 </p>
-                <p className="text-xs text-gray-500 mb-4">
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mb-4">
                   Formatos: JPG, PNG, GIF • Tamanho máximo: 10MB
                 </p>
                 
@@ -258,7 +258,7 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
             </h4>
             
             {campaignData.video_url ? (
-              <div className="relative border rounded-lg p-4 bg-gray-50">
+              <div className="relative border rounded-lg p-4 bg-muted/30 dark:bg-muted/20">
                 <video 
                   src={campaignData.video_url}
                   controls
@@ -277,10 +277,10 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
             ) : (
               <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
                 <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                <p className="text-sm text-gray-600 mb-4">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mb-4">
                   Adicione um vídeo para sua campanha
                 </p>
-                <p className="text-xs text-gray-500 mb-4">
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mb-4">
                   Formatos: MP4, MOV, AVI • Tamanho máximo: 50MB
                 </p>
                 
@@ -327,8 +327,8 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
           <CardTitle>👀 Preview da Campanha</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="bg-gray-50 p-4 rounded-lg space-y-4">
-            <div className="bg-white p-3 rounded-lg shadow-sm">
+          <div className="bg-muted/30 dark:bg-muted/20 p-4 rounded-lg space-y-4">
+            <div className="bg-background dark:bg-background p-3 rounded-lg shadow-sm">
               <p className="text-sm whitespace-pre-wrap">
                 {campaignData.message || 'Sua mensagem aparecerá aqui...'}
               </p>
@@ -350,7 +350,7 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
               )}
             </div>
             
-            <p className="text-xs text-gray-500 text-center">
+            <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 text-center">
               Preview de como a mensagem aparecerá no WhatsApp
             </p>
           </div>

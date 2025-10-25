@@ -1,4 +1,4 @@
-
+﻿
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { TrendingUp, TrendingDown, DollarSign, Target } from "lucide-react";
@@ -78,7 +78,7 @@ export const FinancialMetricCard = ({
   return (
     <Card className={`hover-lift ${variantStyles[variant]}`}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-gray-600">
+        <CardTitle className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">
           {title}
         </CardTitle>
         <IconComponent className="h-4 w-4 text-gray-400" />

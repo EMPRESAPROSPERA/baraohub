@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+﻿import React, { useState, useRef, useEffect } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Send, Paperclip, X, Image, FileText, Music, Video, Mic } from "lucide-react";
@@ -386,10 +386,10 @@ export function MessageSender({
   };
 
   return (
-    <div className={`message-sender border-t bg-white p-4 ${className}`}>
+    <div className={`message-sender border-t bg-background dark:bg-background p-4 ${className}`}>
       {/* Preview do arquivo selecionado */}
       {selectedFile && (
-        <div className="mb-3 p-3 bg-gray-50 rounded-lg border">
+        <div className="mb-3 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg border">
           <div className="flex items-start gap-3">
             {/* Preview da imagem ou ícone do arquivo */}
             <div className="flex-shrink-0">
@@ -399,13 +399,13 @@ export function MessageSender({
                   alt="Preview"
                   className="w-16 h-16 object-cover rounded-lg"
                   whatsappFallback={
-                    <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
-                      <Image className="w-6 h-6 text-gray-500" />
+                    <div className="w-16 h-16 bg-muted dark:bg-muted/50 rounded-lg flex items-center justify-center">
+                      <Image className="w-6 h-6 text-muted-foreground dark:text-muted-foreground/70" />
                     </div>
                   }
                 />
               ) : (
-                <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                <div className="w-16 h-16 bg-muted dark:bg-muted/50 rounded-lg flex items-center justify-center">
                   {getFileIcon(selectedFile)}
                 </div>
               )}
@@ -414,7 +414,7 @@ export function MessageSender({
             {/* Informações do arquivo */}
             <div className="flex-1 min-w-0">
               <p className="font-medium text-sm truncate">{selectedFile.name}</p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                 {Math.round(selectedFile.size / 1024)} KB
               </p>
               <p className="text-xs text-gray-400">
@@ -452,7 +452,7 @@ export function MessageSender({
 
       {/* Preview da gravação (antes de anexar) */}
       {!selectedFile && recordedUrl && (
-        <div className="mb-3 p-3 bg-gray-50 rounded-lg border">
+        <div className="mb-3 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg border">
           <div className="flex items-center gap-3">
             <audio src={recordedUrl} controls className="flex-1" />
             <div className="flex items-center gap-2">
@@ -472,7 +472,7 @@ export function MessageSender({
               <Mic className="w-3 h-3 mr-1" />
               {isPTT ? 'PTT Ativo' : 'PTT Inativo'}
             </Button>
-            <span className="text-xs text-gray-500">{Math.floor(recordingMs/1000)}s</span>
+            <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">{Math.floor(recordingMs/1000)}s</span>
           </div>
         </div>
       )}

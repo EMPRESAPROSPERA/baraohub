@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/core/ui/library/dialog';
 import { Badge } from '@/core/ui/library/badge';
@@ -51,7 +51,7 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
       case 'Cancelamento':
         return 'bg-red-100 text-red-800';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-muted/50 dark:bg-muted/30 text-gray-800';
     }
   };
 
@@ -66,7 +66,7 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
       case 'Cancelado':
         return <XCircle className="w-4 h-4 text-red-600" />;
       default:
-        return <Clock className="w-4 h-4 text-gray-600" />;
+        return <Clock className="w-4 h-4 text-muted-foreground dark:text-muted-foreground/80" />;
     }
   };
 
@@ -90,10 +90,10 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
               {[...Array(3)].map((_, i) => (
                 <div key={i} className="animate-pulse">
                   <div className="flex space-x-4">
-                    <div className="w-4 h-4 bg-gray-200 rounded-full"></div>
+                    <div className="w-4 h-4 bg-muted dark:bg-muted/50 rounded-full"></div>
                     <div className="flex-1 space-y-2">
-                      <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                      <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                      <div className="h-4 bg-muted dark:bg-muted/50 rounded w-3/4"></div>
+                      <div className="h-3 bg-muted dark:bg-muted/50 rounded w-1/2"></div>
                     </div>
                   </div>
                 </div>
@@ -104,7 +104,7 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
               {events.map((event, index) => (
                 <div key={event.id} className="relative">
                   {index !== events.length - 1 && (
-                    <div className="absolute left-6 top-8 w-0.5 h-16 bg-gray-200"></div>
+                    <div className="absolute left-6 top-8 w-0.5 h-16 bg-muted dark:bg-muted/50"></div>
                   )}
                   
                   <Card className="relative ml-4 border-l-4 border-l-purple-400">
@@ -112,7 +112,7 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-2">
-                            <div className="absolute -left-6 bg-white p-1 rounded-full border-2 border-gray-200">
+                            <div className="absolute -left-6 bg-background dark:bg-background p-1 rounded-full border-2 border-border/60 dark:border-border/40">
                               {getEventIcon(event.tipo_evento)}
                             </div>
                             <Badge className={getEventColor(event.tipo_evento)}>
@@ -127,10 +127,10 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
                           <h4 className="font-semibold text-lg mb-2">{event.titulo}</h4>
                           
                           {event.descricao && (
-                            <p className="text-gray-600 mb-3">{event.descricao}</p>
+                            <p className="text-muted-foreground dark:text-muted-foreground/80 mb-3">{event.descricao}</p>
                           )}
                           
-                          <div className="flex items-center gap-4 text-sm text-gray-500 mb-2">
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground dark:text-muted-foreground/70 mb-2">
                             <div className="flex items-center gap-1">
                               <Calendar className="w-3 h-3" />
                               {format(new Date(event.data_evento), 'dd/MM/yyyy', { locale: ptBR })}
@@ -158,7 +158,7 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-muted-foreground dark:text-muted-foreground/70">
               <div className="text-4xl mb-4">📝</div>
               <p className="text-lg font-medium">Nenhum evento registrado</p>
               <p className="text-sm">Este cliente ainda não possui histórico de interações.</p>

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
+﻿import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { 
   Settings, 
   Eye, 
@@ -255,7 +255,7 @@ const Category = ({ title, icon, isEnabled, onToggle, children, color = "blue", 
   const colors = colorClasses[color as keyof typeof colorClasses] || colorClasses.blue;
   
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden">
+    <div className="border border-border/60 dark:border-border/40 rounded-lg overflow-hidden">
       {/* Header */}
       <div className={`flex items-center justify-between p-3 ${isExpanded ? colors.hover.replace('hover:', '') : colors.hover}`}>
         <div className="flex items-center gap-2 flex-1" onClick={() => setIsExpanded(!isExpanded)}>
@@ -295,7 +295,7 @@ const Category = ({ title, icon, isEnabled, onToggle, children, color = "blue", 
           }`}
         >
           <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+            className={`inline-block h-4 w-4 transform rounded-full bg-background dark:bg-background transition-transform ${
               isEnabled ? 'translate-x-6' : 'translate-x-1'
             }`}
           />
@@ -316,13 +316,13 @@ const Category = ({ title, icon, isEnabled, onToggle, children, color = "blue", 
       
       {/* Subcategories */}
       {children && isExpanded && (
-        <div className="border-t border-gray-200 bg-gray-100">
+        <div className="border-t border-border/60 dark:border-border/40 bg-muted/50 dark:bg-muted/30">
           {/* Switch "Todos" */}
           {onToggleAll && (
-            <div className="flex items-center justify-between p-2 border-b border-gray-300 bg-gray-200">
-              <span className="text-xs font-medium text-gray-600">Switch Todos:</span>
+            <div className="flex items-center justify-between p-2 border-b border-gray-300 bg-muted dark:bg-muted/50">
+              <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">Switch Todos:</span>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-600">
+                <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">
                   {allEnabled ? 'Forçar Todos' : 'Individual'}
                 </span>
                 <button
@@ -333,7 +333,7 @@ const Category = ({ title, icon, isEnabled, onToggle, children, color = "blue", 
                   title={allEnabled ? 'Desativar "Todos" e voltar controles individuais' : 'Ativar "Todos" - força todos ativos'}
                 >
                   <span
-                    className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                    className={`inline-block h-3 w-3 transform rounded-full bg-background dark:bg-background transition-transform ${
                       allEnabled ? 'translate-x-5' : 'translate-x-1'
                     }`}
                   />
@@ -409,14 +409,14 @@ const Subcategory = ({ title, icon, isEnabled, onToggle, description, isLocked =
                 <InfoPopup
                   title={title}
                   description={detailedDescription}
-                  iconClassName="text-gray-400 hover:text-gray-600"
+                  iconClassName="text-gray-400 hover:text-muted-foreground dark:text-muted-foreground/80"
                   iconSize="sm"
                   useFixedPosition={true}
                 />
               )}
             </div>
             {description && (
-              <div className="text-xs text-gray-500 mt-0.5">{description}</div>
+              <div className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-0.5">{description}</div>
             )}
           </div>
           
@@ -429,12 +429,12 @@ const Subcategory = ({ title, icon, isEnabled, onToggle, description, isLocked =
                 ? 'bg-gray-400 cursor-not-allowed' 
                 : isEnabled 
                     ? 'bg-blue-500 cursor-pointer' 
-                    : 'bg-gray-200 cursor-pointer'
+                    : 'bg-muted dark:bg-muted/50 cursor-pointer'
             }`}
             title={isLocked ? 'Bloqueado pelo switch "Todos"' : undefined}
           >
             <span
-              className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+              className={`inline-block h-3 w-3 transform rounded-full bg-background dark:bg-background transition-transform ${
                 isEnabled ? 'translate-x-4' : 'translate-x-0.5'
               }`}
             />
@@ -453,13 +453,13 @@ const Subcategory = ({ title, icon, isEnabled, onToggle, description, isLocked =
       
       {/* Third Level */}
       {children && isExpanded && (
-        <div className="bg-white">
+        <div className="bg-background dark:bg-background">
           {/* Switch "Todos" do Terceiro Nível */}
           {onToggleAll && (
-            <div className="flex items-center justify-between p-1.5 border-b border-gray-200 bg-gray-100">
-              <span className="text-xs font-medium text-gray-600">Switch Todos (Terceiro Nível):</span>
+            <div className="flex items-center justify-between p-1.5 border-b border-border/60 dark:border-border/40 bg-muted/50 dark:bg-muted/30">
+              <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">Switch Todos (Terceiro Nível):</span>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-600">
+                <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">
                   {allEnabled ? 'Forçar Todos' : 'Individual'}
                 </span>
                 <button
@@ -470,7 +470,7 @@ const Subcategory = ({ title, icon, isEnabled, onToggle, description, isLocked =
                   title={allEnabled ? 'Desativar "Todos" e voltar controles individuais' : 'Ativar "Todos" - força todos ativos'}
                 >
                   <span
-                    className={`inline-block h-2.5 w-2.5 transform rounded-full bg-white transition-transform ${
+                    className={`inline-block h-2.5 w-2.5 transform rounded-full bg-background dark:bg-background transition-transform ${
                       allEnabled ? 'translate-x-4' : 'translate-x-0.5'
                     }`}
                   />
@@ -536,7 +536,7 @@ const ThirdLevel = ({ title, icon, isEnabled, onToggle, description, isLocked = 
   const colors = colorClasses[color as keyof typeof colorClasses] || colorClasses.blue;
   
   return (
-            <div className={`flex items-center justify-between p-1.5 rounded border-2 ${colors.border} bg-white hover:bg-gray-50 transition-colors`}>
+            <div className={`flex items-center justify-between p-1.5 rounded border-2 ${colors.border} bg-background dark:bg-background hover:bg-muted/30 dark:bg-muted/20 transition-colors`}>
       <div className="flex items-center gap-2 flex-1">
         <div className={`text-xs ${isEnabled ? colors.text : 'text-gray-400'}`}>
           {icon}
@@ -550,7 +550,7 @@ const ThirdLevel = ({ title, icon, isEnabled, onToggle, description, isLocked = 
               <InfoPopup
                 title={title}
                 description={detailedDescription}
-                iconClassName="text-gray-400 hover:text-gray-600"
+                iconClassName="text-gray-400 hover:text-muted-foreground dark:text-muted-foreground/80"
                 iconSize="sm"
                 useFixedPosition={true}
               />
@@ -572,12 +572,12 @@ const ThirdLevel = ({ title, icon, isEnabled, onToggle, description, isLocked = 
               ? 'bg-gray-400 cursor-not-allowed' 
               : isEnabled 
                 ? `${colors.bg} cursor-pointer`
-                : 'bg-gray-200 cursor-pointer'
+                : 'bg-muted dark:bg-muted/50 cursor-pointer'
           }`}
           title={isLocked ? 'Bloqueado pelo switch "Todos"' : undefined}
         >
           <span
-            className={`inline-block h-2 w-2 transform rounded-full bg-white transition-transform ${
+            className={`inline-block h-2 w-2 transform rounded-full bg-background dark:bg-background transition-transform ${
               isEnabled ? 'translate-x-3' : 'translate-x-0.5'
             }`}
           />
@@ -951,8 +951,8 @@ export const DebugLogControl = () => {
           onClick={open}
           className={`p-3 rounded-full shadow-lg transition-all duration-200 ${
             logState.debugEnabled 
-              ? 'bg-white hover:bg-gray-100 text-gray-700 border border-gray-300' 
-              : 'bg-gray-100 hover:bg-gray-200 text-gray-600 border border-gray-200'
+              ? 'bg-background dark:bg-background hover:bg-muted/50 dark:bg-muted/30 text-foreground dark:text-foreground border border-gray-300' 
+              : 'bg-muted/50 dark:bg-muted/30 hover:bg-muted dark:bg-muted/50 text-muted-foreground dark:text-muted-foreground/80 border border-gray-200'
           }`}
           title="Controle de Logs de Debug"
         >
@@ -966,7 +966,7 @@ export const DebugLogControl = () => {
       >
         <div className="space-y-6">
           {/* 🔍 Sistema de Busca e Filtros */}
-          <div className="bg-gradient-to-br from-gray-50 to-blue-50 border border-gray-200 rounded-2xl p-4">
+          <div className="bg-gradient-to-br from-gray-50 to-blue-50 border border-border/60 dark:border-border/40 rounded-2xl p-4">
             <SearchLogControls
               searchTerm={searchTerm}
               setSearchTerm={setSearchTerm}
@@ -1851,7 +1851,7 @@ export const DebugLogControl = () => {
       {/* Global Popup */}
       {activePopup && (
         <div
-          className="fixed z-[10000] bg-white border border-gray-200 rounded-lg shadow-xl p-3 w-80"
+          className="fixed z-[10000] bg-background dark:bg-background border border-border/60 dark:border-border/40 rounded-lg shadow-xl p-3 w-80"
           style={{
             left: `${activePopup.x}px`,
             top: `${activePopup.y}px`
@@ -1862,12 +1862,12 @@ export const DebugLogControl = () => {
           <div className="flex items-start gap-2">
             <Info className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
             <div className="flex-1">
-              <h4 className="font-medium text-gray-900 text-sm mb-1">{activePopup.title}</h4>
-              <p className="text-gray-600 text-xs leading-relaxed">{activePopup.description}</p>
+              <h4 className="font-medium text-foreground dark:text-foreground text-sm mb-1">{activePopup.title}</h4>
+              <p className="text-muted-foreground dark:text-muted-foreground/80 text-xs leading-relaxed">{activePopup.description}</p>
             </div>
             <button
               onClick={hidePopup}
-              className="text-gray-400 hover:text-gray-600 transition-colors ml-2"
+              className="text-gray-400 hover:text-muted-foreground dark:text-muted-foreground/80 transition-colors ml-2"
               title="Fechar"
             >
               ×

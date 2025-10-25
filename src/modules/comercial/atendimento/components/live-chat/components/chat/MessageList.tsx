@@ -1,4 +1,4 @@
-import React, { forwardRef, useMemo, useEffect, useRef, useCallback, useState } from "react";
+﻿import React, { forwardRef, useMemo, useEffect, useRef, useCallback, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
 import { Badge } from "@/core/ui/library/badge";
@@ -325,7 +325,7 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
               </p>
               {process.env.NODE_ENV === 'development' && (
                 <div className="message-list__empty-debug">
-                  <p className="font-mono text-gray-600">Debug Info:</p>
+                  <p className="font-mono text-muted-foreground dark:text-muted-foreground/80">Debug Info:</p>
                   <p>Loading: {loading ? 'Sim' : 'Não'}</p>
                   <p>Messages Count: {messages?.length || 0}</p>
                   <p>Messages Array: {Array.isArray(messages) ? 'Array válido' : 'Não é array'}</p>

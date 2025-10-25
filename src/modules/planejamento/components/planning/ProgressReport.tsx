@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Progress } from "@/core/ui/library/progress";
 import { TrendingUp, Target, CheckCircle, AlertTriangle, Calendar } from 'lucide-react';
@@ -58,7 +58,7 @@ export const ProgressReport = () => {
           <CardContent className="text-center p-6">
             <Target className="h-8 w-8 mx-auto mb-2 text-blue-600" />
             <div className="text-3xl font-bold text-blue-600 mb-2">{metrics.active}</div>
-            <div className="text-sm text-gray-600">Metas Ativas</div>
+            <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Metas Ativas</div>
           </CardContent>
         </Card>
 
@@ -68,7 +68,7 @@ export const ProgressReport = () => {
             <div className="text-3xl font-bold text-green-600 mb-2">
               {metrics.avgProgress.toFixed(1)}%
             </div>
-            <div className="text-sm text-gray-600">Progresso Médio</div>
+            <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Progresso Médio</div>
           </CardContent>
         </Card>
 
@@ -76,7 +76,7 @@ export const ProgressReport = () => {
           <CardContent className="text-center p-6">
             <CheckCircle className="h-8 w-8 mx-auto mb-2 text-purple-600" />
             <div className="text-3xl font-bold text-purple-600 mb-2">{metrics.completed}</div>
-            <div className="text-sm text-gray-600">Concluídas</div>
+            <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Concluídas</div>
           </CardContent>
         </Card>
 
@@ -84,7 +84,7 @@ export const ProgressReport = () => {
           <CardContent className="text-center p-6">
             <AlertTriangle className="h-8 w-8 mx-auto mb-2 text-red-600" />
             <div className="text-3xl font-bold text-red-600 mb-2">{metrics.overdue}</div>
-            <div className="text-sm text-gray-600">Em Atraso</div>
+            <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Em Atraso</div>
           </CardContent>
         </Card>
       </div>
@@ -111,7 +111,7 @@ export const ProgressReport = () => {
                         <AlertTriangle className="h-4 w-4 text-red-500" />
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-500">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground/70">
                       <Calendar className="h-4 w-4" />
                       {new Date(goal.target_date).toLocaleDateString('pt-BR')}
                     </div>
@@ -124,7 +124,7 @@ export const ProgressReport = () => {
                     </span>
                   </div>
                   
-                  <div className="flex justify-between text-xs text-gray-500">
+                  <div className="flex justify-between text-xs text-muted-foreground dark:text-muted-foreground/70">
                     <span>Atual: {goal.current_value} {goal.unit}</span>
                     {goal.target_value && (
                       <span>Meta: {goal.target_value} {goal.unit}</span>
@@ -136,7 +136,7 @@ export const ProgressReport = () => {
           </div>
 
           {activeGoals.length === 0 && (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-muted-foreground dark:text-muted-foreground/70">
               <TrendingUp className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>Nenhuma meta ativa para mostrar progresso</p>
             </div>

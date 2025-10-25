@@ -1,4 +1,4 @@
-
+﻿
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -160,7 +160,7 @@ export const CostCenterManager = () => {
                 <div>
                   <div className="font-medium">{center.name}</div>
                   {center.description && (
-                    <div className="text-sm text-gray-500 mt-1">{center.description}</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/70 mt-1">{center.description}</div>
                   )}
                 </div>
                 <DropdownMenu>
@@ -186,7 +186,7 @@ export const CostCenterManager = () => {
               </div>
             ))}
             {!costCenters?.length && (
-              <div className="text-center py-4 text-gray-500">
+              <div className="text-center py-4 text-muted-foreground dark:text-muted-foreground/70">
                 Nenhum centro de custo encontrado
               </div>
             )}

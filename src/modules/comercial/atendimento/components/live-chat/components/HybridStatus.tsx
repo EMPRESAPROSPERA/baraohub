@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useHybridMessages } from '../hooks/useHybridMessages';
 import { HybridCircuitBreakers } from '../services/CircuitBreaker';
 import { HealthChecker } from '../services/HealthChecker';
@@ -15,7 +15,7 @@ export function HybridStatus({ conversationId, instanceName }: HybridStatusProps
   if (!stats) return null;
 
   return (
-    <div className="flex items-center gap-2 text-xs text-gray-500">
+    <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/70">
       {/* Status de conexão */}
       <div className={`flex items-center gap-1 ${isOnline ? 'text-green-600' : 'text-red-600'}`}>
         <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-green-500' : 'bg-red-500'}`} />
@@ -75,7 +75,7 @@ export function HybridPerformanceIndicator({ conversationId, instanceName }: Hyb
           performanceLevel === 'excellent' ? 'bg-green-500' :
           performanceLevel === 'good' ? 'bg-yellow-500' : 'bg-red-500'
         }`} />
-        <span className="text-gray-600">
+        <span className="text-muted-foreground dark:text-muted-foreground/80">
           Cache: {cacheHitRate.toFixed(0)}%
         </span>
       </div>

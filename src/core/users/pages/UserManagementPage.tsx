@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { UserPermissionsPanel } from '../components/UserPermissionsPanel';
 import { RoleManagementPanel } from '../components/RoleManagementPanel';
@@ -106,7 +106,7 @@ const RecentChangesTab = () => {
       ) : (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
-            <div className="h-16 w-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+            <div className="h-16 w-16 rounded-full bg-muted/50 dark:bg-muted/30 flex items-center justify-center mb-4">
               <History className="h-8 w-8 text-gray-400" />
             </div>
             <p className="text-muted-foreground text-center">
@@ -355,21 +355,21 @@ const OverviewTab = () => {
 const UserManagement = () => {
   return (
     <PermissionGuard requiredRole="admin">
-      <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+      <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border/60 dark:border-border/40">
         {/* Header */}
-        <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+        <div className="flex-shrink-0 px-6 py-4 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-accent/20 dark:from-accent/10 via-background dark:via-background to-accent/20 dark:to-accent/10">
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               Gestão de Usuários e Permissões
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
               Sistema completo de gerenciamento de usuários, roles, permissões e níveis de acesso
             </p>
           </div>
         </div>
         
         {/* Content */}
-        <div className="flex-1 min-h-0 bg-white/50 p-4">
+        <div className="flex-1 min-h-0 bg-card/50 dark:bg-card/30 p-4">
           <Tabs defaultValue="overview" className="h-full flex flex-col">
             <TabsList className="grid w-full grid-cols-5 bg-gradient-to-r from-slate-100 to-slate-200 border border-slate-300/60 shadow-sm flex-shrink-0 mb-3 h-9 rounded-xl">
               <TabsTrigger 

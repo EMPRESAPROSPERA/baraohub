@@ -22,10 +22,12 @@ All colors MUST be HSL.
     --primary: 217 91% 60%;
     --primary-foreground: 0 0% 98%;
     --primary-glow: 224 76% 48%;
+    --gradient-end: 270 91% 65%; /* Roxo/Violeta que combina com azul */
 
     /* Cinza Moderno */
     --secondary: 210 11% 85%;
     --secondary-foreground: 210 11% 15%;
+    --secondary-gradient-end: 200 91% 60%; /* Ciano que combina com secondary */
 
     --muted: 210 11% 96%;
     --muted-foreground: 215 15% 45%;
@@ -76,10 +78,12 @@ All colors MUST be HSL.
     --primary: 217 91% 60%;
     --primary-foreground: 0 0% 98%;
     --primary-glow: 224 76% 48%;
+    --gradient-end: 270 91% 65%; /* Roxo/Violeta que combina com azul */
 
     /* Cinza Moderno */
     --secondary: 210 11% 85%;
     --secondary-foreground: 210 11% 15%;
+    --secondary-gradient-end: 200 91% 60%; /* Ciano */
 
     --muted: 210 11% 96%;
     --muted-foreground: 215 15% 45%;
@@ -128,10 +132,12 @@ All colors MUST be HSL.
     --primary: 142 76% 36%;
     --primary-foreground: 0 0% 98%;
     --primary-glow: 142 76% 45%;
+    --gradient-end: 180 70% 40%; /* Verde-azulado/Teal que combina com verde */
 
     /* Madeira Clara */
     --secondary: 30 25% 85%;
     --secondary-foreground: 30 25% 15%;
+    --secondary-gradient-end: 45 70% 50%; /* Dourado/Amber */
 
     --muted: 120 10% 96%;
     --muted-foreground: 120 10% 45%;
@@ -178,9 +184,11 @@ All colors MUST be HSL.
 
     --primary: 217 91% 60%;
     --primary-foreground: 222 47% 11%;
+    --gradient-end: 270 91% 65%; /* Roxo para dark mode */
 
     --secondary: 217 33% 17%;
     --secondary-foreground: 210 40% 98%;
+    --secondary-gradient-end: 200 91% 60%; /* Ciano */
 
     --muted: 217 33% 17%;
     --muted-foreground: 215 20% 65%;
@@ -222,9 +230,11 @@ All colors MUST be HSL.
 
     --primary: 142 76% 36%;
     --primary-foreground: 120 10% 98%;
+    --gradient-end: 180 70% 40%; /* Teal para dark mode */
 
     --secondary: 30 25% 20%;
     --secondary-foreground: 120 10% 98%;
+    --secondary-gradient-end: 45 70% 50%; /* Dourado */
 
     --muted: 120 20% 15%;
     --muted-foreground: 120 10% 65%;
@@ -266,9 +276,11 @@ All colors MUST be HSL.
 
     --primary: 217 91% 60%;
     --primary-foreground: 222 47% 11%;
+    --gradient-end: 270 91% 65%; /* Roxo para dark mode */
 
     --secondary: 217 33% 17%;
     --secondary-foreground: 210 40% 98%;
+    --secondary-gradient-end: 200 91% 60%; /* Ciano */
 
     --muted: 217 33% 17%;
     --muted-foreground: 215 20% 65%;
@@ -354,7 +366,7 @@ All colors MUST be HSL.
   
   /* Logo & Brand */
   .logo-glow {
-    filter: drop-shadow(0 0 20px hsl(var(--primary-glow) / 0.5));
+    filter: drop-shadow(0 0 8px hsl(var(--primary-glow) / 0.25));
   }
   
   /* Animations */

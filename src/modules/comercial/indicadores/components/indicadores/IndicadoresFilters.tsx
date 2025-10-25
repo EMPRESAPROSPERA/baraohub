@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/core/ui/library/popover';
@@ -253,7 +253,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
                   </div>
                   {filters.owners.includes(user.id) && (
                     <div className="w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center">
-                      <div className="w-2 h-2 bg-white rounded-full" />
+                      <div className="w-2 h-2 bg-background dark:bg-background rounded-full" />
                     </div>
                   )}
                 </div>

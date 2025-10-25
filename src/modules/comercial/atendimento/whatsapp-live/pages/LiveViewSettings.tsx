@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+﻿import React, { useState, useRef, useEffect } from "react";
 import { clearAll } from "../services/idb";
 import { useActiveInstance } from "@/integrations/evolution/contexts/ActiveInstanceContext";
 import { Button } from "@/core/ui/library/button";
@@ -179,10 +179,10 @@ export default function LiveView() {
   // Estados de loading e erro
   if (instanceLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
+      <div className="flex h-screen items-center justify-center bg-muted/30 dark:bg-muted/20">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Carregando instâncias...</p>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Carregando instâncias...</p>
         </div>
       </div>
     );
@@ -190,13 +190,13 @@ export default function LiveView() {
 
   if (!activeInstance) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
+      <div className="flex h-screen items-center justify-center bg-muted/30 dark:bg-muted/20">
         <div className="text-center max-w-md">
           <div className="text-6xl mb-4">⚠️</div>
-          <h2 className="text-xl font-bold text-gray-800 mb-2">
+          <h2 className="text-xl font-bold text-foreground dark:text-foreground mb-2">
             Nenhuma instância ativa
           </h2>
-          <p className="text-gray-600 mb-4">
+          <p className="text-muted-foreground dark:text-muted-foreground/80 mb-4">
             Configure e ative uma instância do WhatsApp para usar o LiveView.
           </p>
           <Button onClick={() => window.location.reload()}>
@@ -208,18 +208,18 @@ export default function LiveView() {
   }
 
   return (
-      <div className="flex h-screen bg-gray-100">
+      <div className="flex h-screen bg-muted/50 dark:bg-muted/30">
       {/* Sidebar esquerda */}
-      <div className="w-80 bg-white border-r border-gray-200 flex flex-col">
+      <div className="w-80 bg-background dark:bg-background border-r border-border/60 dark:border-border/40 flex flex-col">
         {/* Header da instância ativa */}
-        <div className="p-4 border-b border-gray-200">
+        <div className="p-4 border-b border-border/60 dark:border-border/40">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
               <span className="text-white text-xs font-bold">WA</span>
             </div>
             <div>
               <p className="font-medium text-sm">{activeInstance.instance_name}</p>
-              <p className="text-xs text-gray-500">WhatsApp Live</p>
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">WhatsApp Live</p>
             </div>
           </div>
         </div>
@@ -237,7 +237,7 @@ export default function LiveView() {
         </div>
 
         {/* Controles e estatísticas */}
-        <div className="p-3 border-t border-gray-200 bg-gray-50 space-y-2">
+        <div className="p-3 border-t border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20 space-y-2">
           {/* Controles principais */}
           <div className="flex gap-2">
             <Button
@@ -279,7 +279,7 @@ export default function LiveView() {
           </div>
 
           {/* Status */}
-          <div className="flex items-center justify-between text-xs text-gray-500">
+          <div className="flex items-center justify-between text-xs text-muted-foreground dark:text-muted-foreground/70">
             <div className="flex items-center gap-2">
               <Badge variant={connectionStatus === 'connected' ? 'default' : 'destructive'}>
                 {connectionStatus}
@@ -322,7 +322,7 @@ export default function LiveView() {
 
             {/* Componente de envio */}
             {/* Área de envio fixa com layout aprimorado */}
-            <div className="border-t bg-white">
+            <div className="border-t bg-background dark:bg-background">
               <div className="px-3 py-2">
                 <MessageSender
                   selectedJid={selectedConversation.jid}
@@ -336,7 +336,7 @@ export default function LiveView() {
         ) : (
           /* Tela de boas-vindas */
           <div className="flex-1 flex items-center justify-center">
-            <div className="text-center text-gray-500">
+            <div className="text-center text-muted-foreground dark:text-muted-foreground/70">
               <div className="text-6xl mb-4">💬</div>
               <p className="text-lg font-medium">Bem-vindo ao WhatsApp Live</p>
               <p className="text-sm mt-2">

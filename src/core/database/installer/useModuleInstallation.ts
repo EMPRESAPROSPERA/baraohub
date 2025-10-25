@@ -5,9 +5,36 @@
  * Reutilizável e auto-contido.
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { DatabaseConfig } from '@/core/module-loader/types';
+
+// Funções de persistência no localStorage
+const getVerificationStorageKey = (moduleId: string) => `baron-hub-module-verification-${moduleId}`;
+
+const loadSavedVerification = (moduleId: string): ModuleVerificationResult | null => {
+  try {
+    const saved = localStorage.getItem(getVerificationStorageKey(moduleId));
+    if (saved) {
+      return JSON.parse(saved);
+    }
+  } catch (error) {
+    console.error('Erro ao carregar verificação salva do módulo:', error);
+  }
+  return null;
+};
+
+const saveVerification = (moduleId: string, verification: ModuleVerificationResult | null) => {
+  try {
+    if (verification) {
+      localStorage.setItem(getVerificationStorageKey(moduleId), JSON.stringify(verification));
+    } else {
+      localStorage.removeItem(getVerificationStorageKey(moduleId));
+    }
+  } catch (error) {
+    console.error('Erro ao salvar verificação do módulo:', error);
+  }
+};
 
 export interface ModuleVerificationResult {
   isInstalled: boolean;
@@ -49,7 +76,9 @@ export function useModuleInstallation(
   const [currentStep, setCurrentStep] = useState(0);
   const [logs, setLogs] = useState<ModuleInstallationLog[]>([]);
   const [isRunning, setIsRunning] = useState(false);
-  const [verification, setVerification] = useState<ModuleVerificationResult | null>(null);
+  const [verification, setVerification] = useState<ModuleVerificationResult | null>(
+    () => loadSavedVerification(moduleId)
+  );
 
   const addLog = useCallback((type: ModuleInstallationLog['type'], message: string) => {
     const log: ModuleInstallationLog = {
@@ -59,6 +88,27 @@ export function useModuleInstallation(
     };
     setLogs(prev => [...prev, log]);
   }, []);
+
+  // Salvar verificação no localStorage sempre que mudar
+  useEffect(() => {
+    saveVerification(moduleId, verification);
+  }, [verification, moduleId]);
+
+  // Executar verificação automática ao carregar se não houver verificação salva
+  useEffect(() => {
+    const autoVerify = async () => {
+      if (!verification && !isRunning) {
+        try {
+          await verify();
+        } catch (error) {
+          console.error('Erro na verificação automática do módulo:', error);
+        }
+      }
+    };
+    
+    autoVerify();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moduleId]); // Executa quando módulo muda
 
   const verify = useCallback(async (): Promise<ModuleVerificationResult> => {
     addLog('info', `🔍 Verificando instalação do módulo ${moduleName}...`);

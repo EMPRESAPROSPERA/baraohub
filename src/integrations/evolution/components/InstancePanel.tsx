@@ -1,19 +1,19 @@
-import React from 'react';
+﻿import React from 'react';
 import { InstanceInfo } from '../types';
 
 export function InstancePanel({ info }: { info?: InstanceInfo }) {
   if (!info) return null;
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+    <div className="bg-background dark:bg-background border border-border/60 dark:border-border/40 rounded-lg p-4 shadow-sm">
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="font-medium text-gray-700">Instância:</span>
-          <span className="text-gray-900">{info.instance}</span>
+          <span className="font-medium text-foreground dark:text-foreground">Instância:</span>
+          <span className="text-foreground dark:text-foreground">{info.instance}</span>
         </div>
         
         <div className="flex items-center justify-between">
-          <span className="font-medium text-gray-700">Status:</span>
+          <span className="font-medium text-foreground dark:text-foreground">Status:</span>
           <span 
             className={`px-2 py-1 rounded-full text-xs font-medium ${
               info.status === 'online' 
@@ -29,22 +29,22 @@ export function InstancePanel({ info }: { info?: InstanceInfo }) {
         
         {info.phone?.number && (
           <div className="flex items-center justify-between">
-            <span className="font-medium text-gray-700">Número:</span>
-            <span className="text-gray-900">{info.phone.number}</span>
+            <span className="font-medium text-foreground dark:text-foreground">Número:</span>
+            <span className="text-foreground dark:text-foreground">{info.phone.number}</span>
           </div>
         )}
         
         {info.phone?.battery !== undefined && (
           <div className="flex items-center justify-between">
-            <span className="font-medium text-gray-700">Bateria:</span>
-            <span className="text-gray-900">{info.phone.battery}%</span>
+            <span className="font-medium text-foreground dark:text-foreground">Bateria:</span>
+            <span className="text-foreground dark:text-foreground">{info.phone.battery}%</span>
           </div>
         )}
         
         {info.webhook?.url && (
           <div className="flex items-center justify-between">
-            <span className="font-medium text-gray-700">Webhook:</span>
-            <span className="text-gray-900 text-sm truncate" title={info.webhook.url}>
+            <span className="font-medium text-foreground dark:text-foreground">Webhook:</span>
+            <span className="text-foreground dark:text-foreground text-sm truncate" title={info.webhook.url}>
               {info.webhook.url}
             </span>
           </div>

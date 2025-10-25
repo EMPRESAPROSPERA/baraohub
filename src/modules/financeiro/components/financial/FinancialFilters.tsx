@@ -1,4 +1,4 @@
-
+﻿
 import { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Card, CardContent } from '@/core/ui/library/card';
@@ -124,7 +124,7 @@ export const FinancialFilters = ({ onFilterChange, categories, costCenters }: Fi
       <CardContent className="pt-6">
         <div className="flex flex-wrap gap-4 items-center">
           <div className="flex items-center gap-2">
-            <FilterIcon className="h-4 w-4 text-gray-500" />
+            <FilterIcon className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
             <span className="text-sm font-medium">Filtros:</span>
           </div>
 
@@ -246,7 +246,7 @@ export const FinancialFilters = ({ onFilterChange, categories, costCenters }: Fi
               variant="ghost"
               size="sm"
               onClick={clearFilters}
-              className="text-gray-500 hover:text-gray-700"
+              className="text-muted-foreground dark:text-muted-foreground/70 hover:text-foreground dark:text-foreground"
             >
               <X className="h-4 w-4 mr-1" />
               Limpar

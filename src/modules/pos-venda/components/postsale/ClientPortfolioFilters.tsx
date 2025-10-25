@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Card, CardContent } from '@/core/ui/library/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
@@ -43,19 +43,19 @@ export const ClientPortfolioFilters: React.FC<ClientPortfolioFiltersProps> = ({
         {/* Contadores */}
         <div className="flex gap-4 mb-4">
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600">Total:</span>
+            <span className="text-sm text-muted-foreground dark:text-muted-foreground/80">Total:</span>
             <Badge variant="outline">{clientCounts.total}</Badge>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600">Ativo:</span>
+            <span className="text-sm text-muted-foreground dark:text-muted-foreground/80">Ativo:</span>
             <Badge className="bg-green-100 text-green-700">{clientCounts.ativo}</Badge>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600">Em Risco:</span>
+            <span className="text-sm text-muted-foreground dark:text-muted-foreground/80">Em Risco:</span>
             <Badge className="bg-yellow-100 text-yellow-700">{clientCounts.emRisco}</Badge>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600">Perdido:</span>
+            <span className="text-sm text-muted-foreground dark:text-muted-foreground/80">Perdido:</span>
             <Badge className="bg-red-100 text-red-700">{clientCounts.perdido}</Badge>
           </div>
         </div>

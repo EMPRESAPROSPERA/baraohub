@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Página de Configurações Dinâmica - Layout 3 Colunas Minimalista
  * 
  * Design limpo e profissional com foco no conteúdo
@@ -66,22 +66,13 @@ export function DynamicSettingsPage() {
     }
   }, [sortedModules, settingsByModule, selectedModule]);
 
-  // Loading state
-  if (isLoading) {
-    return (
-      <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden shadow-lg border border-slate-200/60 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <p className="text-sm text-muted-foreground">Carregando configurações...</p>
-        </div>
-      </div>
-    );
-  }
-
-  const currentSettings = selectedModule ? settingsByModule[selectedModule] || [] : [];
+  // Calcular currentSettings e currentPage ANTES de qualquer early return
+  const currentSettings = useMemo(() => {
+    return selectedModule ? settingsByModule[selectedModule] || [] : [];
+  }, [selectedModule, settingsByModule]);
   
   // Buscar página atual (pode estar em children)
-  const currentPage = React.useMemo(() => {
+  const currentPage = useMemo(() => {
     for (const page of currentSettings) {
       if (page.id === selectedTab) return page;
       if (page.children) {
@@ -92,17 +83,31 @@ export function DynamicSettingsPage() {
     return undefined;
   }, [currentSettings, selectedTab]);
 
+  // Loading state - DEPOIS de todos os hooks
+  if (isLoading) {
+    return (
+      <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden shadow-lg border border-border/60 dark:border-border/40 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary dark:text-primary" />
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Carregando configurações...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden shadow-lg border border-slate-200/60">
-      {/* Header */}
-      <div className="border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50 px-6 py-4 flex-shrink-0">
+    <div className="flex flex-col h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden shadow-lg border border-border/60 dark:border-border/40">
+        {/* Header */}
+      <div className="border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-muted/40 via-background to-muted/40 dark:from-muted/25 dark:via-background dark:to-muted/25 px-6 py-4 flex-shrink-0">
         <div className="flex items-center gap-3">
-          <SettingsIcon className="h-6 w-6 text-blue-600" />
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-primary-gradient flex items-center justify-center shadow-lg">
+            <SettingsIcon className="h-5 w-5 text-white" />
+          </div>
           <div>
-            <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            <h1 className="text-lg font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent">
               Configurações
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
               Gerencie as configurações e integrações do sistema
             </p>
           </div>
@@ -112,7 +117,7 @@ export function DynamicSettingsPage() {
       {/* Layout de 3 Colunas */}
       <div className="flex-1 flex overflow-hidden">
         {/* COLUNA 1: Módulos - 200px */}
-        <div className="w-[200px] border-r border-slate-200/60 flex-shrink-0 bg-white/50">
+        <div className="w-[200px] border-r border-border/60 dark:border-border/40 flex-shrink-0 bg-card/50 dark:bg-card/30">
           <ScrollArea className="h-full">
             <div className="p-3 space-y-1">
               {/* Botão para cada módulo */}
@@ -132,8 +137,8 @@ export function DynamicSettingsPage() {
                     className={`
                       w-full justify-start h-auto py-2 px-3 text-sm rounded-lg transition-all
                       ${isActive
-                        ? 'bg-primary/10 text-primary font-medium hover:bg-primary/20'
-                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                        ? 'bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary font-medium hover:bg-primary/20 dark:hover:bg-primary/30'
+                        : 'text-muted-foreground dark:text-muted-foreground/80 hover:bg-muted/50 dark:hover:bg-muted/30 hover:text-foreground dark:hover:text-foreground'
                       }
                     `}
                     onClick={() => {
@@ -153,7 +158,7 @@ export function DynamicSettingsPage() {
                       <span className="truncate">{moduleName}</span>
                       <Badge 
                         variant="outline" 
-                        className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 text-primary' : ''}`}
+                        className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 dark:border-primary/40 text-primary dark:text-primary' : 'border-border/50 dark:border-border/40 text-muted-foreground dark:text-muted-foreground/70'}`}
                       >
                         {settingsCount}
                       </Badge>
@@ -166,7 +171,7 @@ export function DynamicSettingsPage() {
         </div>
 
         {/* COLUNA 2: Configurações do Módulo - 240px */}
-        <div className="w-[240px] border-r border-slate-200/60 flex-shrink-0 bg-white/50">
+        <div className="w-[240px] border-r border-border/60 dark:border-border/40 flex-shrink-0 bg-card/50 dark:bg-card/30">
           <ScrollArea className="h-full">
             <div className="p-2 space-y-0.5">
               {/* Configurações do módulo selecionado */}
@@ -198,14 +203,14 @@ export function DynamicSettingsPage() {
                             className={`
                               w-full justify-start gap-2.5 h-auto py-2 px-3 pl-6 text-sm rounded-lg transition-all
                               ${isActive
-                                ? 'bg-primary/10 text-primary font-medium'
-                                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                                ? 'bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary font-medium hover:bg-primary/20 dark:hover:bg-primary/30'
+                                : 'text-muted-foreground dark:text-muted-foreground/80 hover:bg-muted/50 dark:hover:bg-muted/30 hover:text-foreground dark:hover:text-foreground'
                               }
                             `}
                             onClick={() => setSelectedTab(child.id)}
                           >
                             {ChildIcon && (
-                              <ChildIcon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-primary' : ''}`} />
+                              <ChildIcon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground dark:text-muted-foreground/70'}`} />
                             )}
                             <span className="text-left truncate flex-1">
                               {child.label}
@@ -213,7 +218,7 @@ export function DynamicSettingsPage() {
                             {child.badge && (
                               <Badge 
                                 variant="outline" 
-                                className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 text-primary' : ''}`}
+                                className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 dark:border-primary/40 text-primary dark:text-primary' : 'border-border/50 dark:border-border/40 text-muted-foreground dark:text-muted-foreground/70'}`}
                               >
                                 {child.badge}
                               </Badge>
@@ -234,14 +239,14 @@ export function DynamicSettingsPage() {
                     className={`
                       w-full justify-start gap-2.5 h-auto py-2 px-3 text-sm rounded-lg transition-all
                       ${isActive
-                        ? 'bg-primary/10 text-primary font-medium'
-                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                        ? 'bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary font-medium hover:bg-primary/20 dark:hover:bg-primary/30'
+                        : 'text-muted-foreground dark:text-muted-foreground/80 hover:bg-muted/50 dark:hover:bg-muted/30 hover:text-foreground dark:hover:text-foreground'
                       }
                     `}
                     onClick={() => setSelectedTab(page.id)}
                   >
                     {Icon && (
-                      <Icon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-primary' : ''}`} />
+                      <Icon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground dark:text-muted-foreground/70'}`} />
                     )}
                     <span className="text-left truncate flex-1">
                       {page.label}
@@ -249,7 +254,7 @@ export function DynamicSettingsPage() {
                     {page.badge && (
                       <Badge 
                         variant="outline" 
-                        className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 text-primary' : ''}`}
+                        className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 dark:border-primary/40 text-primary dark:text-primary' : 'border-border/50 dark:border-border/40 text-muted-foreground dark:text-muted-foreground/70'}`}
                       >
                         {page.badge}
                       </Badge>
@@ -262,7 +267,7 @@ export function DynamicSettingsPage() {
         </div>
 
         {/* COLUNA 3: Conteúdo - flex-1 */}
-        <div className="flex-1 flex flex-col overflow-hidden bg-white/50">
+        <div className="flex-1 flex flex-col overflow-hidden bg-background/50 dark:bg-background/30">
           {currentPage ? (
             <Tabs value={selectedTab || ''} className="w-full h-full flex flex-col">
               <TabsContent value={currentPage.id} className="mt-0 flex-1 overflow-auto">
@@ -299,13 +304,13 @@ export function DynamicSettingsPage() {
             </Tabs>
           ) : (
             <div className="flex items-center justify-center h-full">
-              <div className="text-center">
-                <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mx-auto mb-4">
-                  <SettingsIcon className="h-8 w-8 text-muted-foreground/50" />
-                </div>
-                <p className="text-sm text-muted-foreground font-medium">Selecione uma configuração</p>
-                <p className="text-xs text-muted-foreground/70 mt-1">Escolha uma opção no menu lateral</p>
+            <div className="text-center">
+              <div className="w-16 h-16 rounded-2xl bg-muted/50 dark:bg-muted/30 flex items-center justify-center mx-auto mb-4">
+                <SettingsIcon className="h-8 w-8 text-muted-foreground/50 dark:text-muted-foreground/40" />
               </div>
+              <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 font-medium">Selecione uma configuração</p>
+              <p className="text-xs text-muted-foreground/70 dark:text-muted-foreground/60 mt-1">Escolha uma opção no menu lateral</p>
+            </div>
             </div>
           )}
         </div>

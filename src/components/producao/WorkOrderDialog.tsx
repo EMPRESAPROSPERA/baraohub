@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -145,8 +145,8 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
   const getStatusConfig = (status: string) => {
     const configs: Record<string, { label: string; color: string; bgColor: string }> = {
-      aguardando: { label: "AGUARDANDO", color: "text-slate-700", bgColor: "bg-slate-100" },
-      pending: { label: "AGUARDANDO", color: "text-slate-700", bgColor: "bg-slate-100" },
+      aguardando: { label: "AGUARDANDO", color: "text-foreground dark:text-foreground", bgColor: "bg-muted/50 dark:bg-muted/30" },
+      pending: { label: "AGUARDANDO", color: "text-foreground dark:text-foreground", bgColor: "bg-muted/50 dark:bg-muted/30" },
       separacao: { label: "EM SEPARAÇÃO", color: "text-blue-700", bgColor: "bg-blue-100" },
       produzindo: { label: "EM PRODUÇÃO", color: "text-orange-700", bgColor: "bg-orange-100" },
       finalizado: { label: "FINALIZADO", color: "text-green-700", bgColor: "bg-green-100" },
@@ -553,7 +553,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
             </div>
             
             {customer ? (
-              <div className="grid grid-cols-2 gap-4 bg-white p-4 rounded-lg border">
+              <div className="grid grid-cols-2 gap-4 bg-background dark:bg-background p-4 rounded-lg border">
                 <div>
                   <Label className="text-xs text-muted-foreground">Nome/Razão Social</Label>
                   <p className="font-medium">{customer.name}</p>
@@ -607,7 +607,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
               </h3>
             </div>
             
-            <div className="grid grid-cols-3 gap-4 bg-white p-4 rounded-lg border">
+            <div className="grid grid-cols-3 gap-4 bg-background dark:bg-background p-4 rounded-lg border">
               <div>
                 <Label className="text-xs text-muted-foreground">Produto</Label>
                 <p className="font-medium text-lg">{order?.product_name}</p>
@@ -723,12 +723,12 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
             )}
 
             {/* Lista de etapas */}
-            <div className="bg-white border rounded-lg p-4 space-y-4">
+            <div className="bg-background dark:bg-background border rounded-lg p-4 space-y-4">
               {steps.map((step) => (
                 <div 
                   key={step.id}
                   className={`border rounded-lg p-4 transition-all ${
-                    step.is_completed ? 'bg-green-50 border-green-200' : 'bg-white hover:bg-green-50/50'
+                    step.is_completed ? 'bg-green-50 border-green-200' : 'bg-background dark:bg-background hover:bg-green-50/50'
                   }`}
                 >
                   <div className="flex items-start gap-3">

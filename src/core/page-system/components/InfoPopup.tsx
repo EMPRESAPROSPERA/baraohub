@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+﻿import React, { useState, useRef, useCallback } from 'react';
 import { Info, X } from 'lucide-react';
 import { cn } from "@/core/ui/utils";
 
@@ -150,7 +150,7 @@ export const InfoPopup: React.FC<InfoPopupProps> = ({
     if (!showPopup) return null;
 
     const popupClasses = cn(
-      'bg-white border border-gray-200 rounded-lg shadow-xl p-3 w-80',
+      'bg-background dark:bg-background border border-border/60 dark:border-border/40 rounded-lg shadow-xl p-3 w-80',
       useFixedPosition ? 'fixed z-[9999]' : 'absolute z-50 top-full left-0 mt-1',
       popupClassName
     );
@@ -171,12 +171,12 @@ export const InfoPopup: React.FC<InfoPopupProps> = ({
         <div className="flex items-start gap-2">
           <Info className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
           <div className="flex-1">
-            <h4 className="font-medium text-gray-900 text-sm mb-1">{title}</h4>
-            <p className="text-gray-600 text-xs leading-relaxed">{description}</p>
+            <h4 className="font-medium text-foreground dark:text-foreground text-sm mb-1">{title}</h4>
+            <p className="text-muted-foreground dark:text-muted-foreground/80 text-xs leading-relaxed">{description}</p>
           </div>
           <button
             onClick={handleCloseClick}
-            className="text-gray-400 hover:text-gray-600 transition-colors ml-2"
+            className="text-gray-400 hover:text-muted-foreground dark:text-muted-foreground/80 transition-colors ml-2"
             title="Fechar"
           >
             <X className="h-4 w-4" />

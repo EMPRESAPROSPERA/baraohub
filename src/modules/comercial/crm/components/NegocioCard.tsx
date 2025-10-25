@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Calendar, DollarSign, User, Check, Square, Share2 } from 'lucide-react';
 import { Badge } from '@/core/ui/library/badge';
@@ -25,7 +25,7 @@ export const NegocioCard = ({
       case 'high': return 'bg-orange-100 text-orange-800';
       case 'medium': return 'bg-yellow-100 text-yellow-800';
       case 'low': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
+      default: return 'bg-muted/50 dark:bg-muted/30 text-gray-800';
     }
   };
 
@@ -50,7 +50,7 @@ export const NegocioCard = ({
                 className={`h-6 w-6 p-0 rounded-full flex-shrink-0 ${
                   isSelected 
                     ? 'bg-blue-500 hover:bg-blue-600 text-white' 
-                    : 'bg-white/80 hover:bg-white text-gray-600'
+                    : 'bg-white/80 hover:bg-background dark:bg-background text-gray-600'
                 }`}
                 onClick={handleSelectionClick}
               >
@@ -58,7 +58,7 @@ export const NegocioCard = ({
               </Button>
             )}
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-sm text-gray-900 dark:text-white line-clamp-2">
+              <h3 className="font-semibold text-sm text-foreground dark:text-foreground dark:text-white line-clamp-2">
                 {negocio.title}
               </h3>
             </div>

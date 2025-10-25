@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useEffect, useRef } from 'react';
 import { Droppable, Draggable } from '@hello-pangea/dnd';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
@@ -122,11 +122,11 @@ export const KanbanColumn = ({
           }`}
           style={{ width: '280px' }}
         >
-          <Card className="h-full bg-gradient-to-br from-white to-slate-50/50 shadow-md border border-slate-200/60 flex flex-col hover:shadow-lg transition-all duration-200" 
+          <Card className="h-full bg-gradient-to-br from-white to-muted/30 dark:to-muted/20/50 shadow-md border border-border/60 dark:border-border/40 flex flex-col hover:shadow-lg transition-all duration-200" 
                 style={{ borderLeftColor: stageColor, borderLeftWidth: '4px' }}>
             <CardHeader 
               {...(isColumnEditMode ? provided.dragHandleProps : {})}
-              className={`py-2 px-3 pb-1.5 border-b border-slate-200/60 bg-gradient-to-r from-slate-50/50 to-white ${
+              className={`py-2 px-3 pb-1.5 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-muted/30 dark:from-muted/20/50 to-white ${
                 isColumnEditMode 
                   ? 'cursor-grab active:cursor-grabbing' 
                   : 'cursor-default'
@@ -143,7 +143,7 @@ export const KanbanColumn = ({
                     {isColorPickerOpen && (
                       <div 
                         ref={colorPickerRef}
-                        className="absolute top-6 left-0 z-[99999] bg-white border border-gray-200 rounded-lg shadow-lg p-3" 
+                        className="absolute top-6 left-0 z-[99999] bg-background dark:bg-background border border-border/60 dark:border-border/40 rounded-lg shadow-lg p-3" 
                         style={{ width: '230px', minWidth: '230px', height: 'auto', maxHeight: '300px' }}
                       >
                         {/* Main Color Grid */}
@@ -161,8 +161,8 @@ export const KanbanColumn = ({
                         {/* Theme Section */}
                         <div className="mb-2">
                           <div className="flex items-center gap-1 mb-1">
-                            <span className="text-xs font-medium text-gray-700">THEME</span>
-                            <svg className="w-3 h-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <span className="text-xs font-medium text-foreground dark:text-foreground">THEME</span>
+                            <svg className="w-3 h-3 text-muted-foreground dark:text-muted-foreground/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                             </svg>
                           </div>
@@ -189,7 +189,7 @@ export const KanbanColumn = ({
                         {/* Custom Section */}
                         <div>
                           <div className="flex items-center gap-1 mb-1">
-                            <span className="text-xs font-medium text-gray-700">CUSTOM</span>
+                            <span className="text-xs font-medium text-foreground dark:text-foreground">CUSTOM</span>
                           </div>
                           <div className="flex items-center gap-0.5">
                             {customColors.map((color) => (
@@ -201,7 +201,7 @@ export const KanbanColumn = ({
                               />
                             ))}
                             <div className="w-4 h-4 rounded-full cursor-pointer hover:scale-110 transition-transform border-2 border-dashed border-gray-400 flex items-center justify-center">
-                              <svg className="w-2 h-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <svg className="w-2 h-2 text-muted-foreground dark:text-muted-foreground/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                               </svg>
                             </div>
@@ -210,12 +210,12 @@ export const KanbanColumn = ({
                       </div>
                     )}
                   </div>
-                  <CardTitle className="text-xs font-semibold text-slate-800">
+                  <CardTitle className="text-xs font-semibold text-foreground dark:text-foreground">
                     {stage.name}
                   </CardTitle>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Badge variant="secondary" className="text-[10px] bg-gradient-to-r from-blue-50 to-purple-50 text-slate-700 border border-slate-200/60 px-1.5 py-0.5">
+                  <Badge variant="secondary" className="text-[10px] bg-gradient-to-r from-blue-50 to-purple-50 text-foreground dark:text-foreground border border-border/60 dark:border-border/40 px-1.5 py-0.5">
                     {negocios.length}
                   </Badge>
                   <div className="flex gap-1">
@@ -294,7 +294,7 @@ export const KanbanColumn = ({
                         variant="ghost" 
                         size="sm"
                         onClick={() => onCreateNegocio?.(stage.id, stage.name)}
-                        className="w-full h-7 text-[10px] text-slate-500 hover:text-slate-700 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 border border-dashed border-slate-300 hover:border-slate-400 transition-all duration-200 rounded-lg"
+                        className="w-full h-7 text-[10px] text-muted-foreground dark:text-muted-foreground/70 hover:text-foreground dark:text-foreground hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 border border-dashed border-slate-300 hover:border-slate-400 transition-all duration-200 rounded-lg"
                       >
                         <Plus className="h-2.5 w-2.5 mr-1" />
                         Add task

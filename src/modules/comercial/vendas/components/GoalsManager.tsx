@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
@@ -49,8 +49,8 @@ export const GoalsManager = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Metas de Vendas</h1>
-          <p className="text-gray-600">Gerencie e acompanhe suas metas</p>
+          <h1 className="text-3xl font-bold text-foreground dark:text-foreground">Metas de Vendas</h1>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Gerencie e acompanhe suas metas</p>
         </div>
         <Button
           onClick={() => setIsCreateModalOpen(true)}
@@ -89,20 +89,20 @@ export const GoalsManager = () => {
                     <span>{progress.toFixed(1)}%</span>
                   </div>
                   <Progress value={progress} className="h-2" />
-                  <div className="flex justify-between text-sm text-gray-600">
+                  <div className="flex justify-between text-sm text-muted-foreground dark:text-muted-foreground/80">
                     <span>{formatCurrency(goal.current_value)}</span>
                     <span>{formatCurrency(goal.target_value)}</span>
                   </div>
                 </div>
 
                 {goal.deadline && (
-                  <div className="flex items-center text-xs text-gray-500">
+                  <div className="flex items-center text-xs text-muted-foreground dark:text-muted-foreground/70">
                     <Calendar className="w-4 h-4 mr-1" />
                     Prazo: {new Date(goal.deadline).toLocaleDateString('pt-BR')}
                   </div>
                 )}
 
-                <div className="text-xs text-gray-500">
+                <div className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                   Criada em: {new Date(goal.created_at).toLocaleDateString('pt-BR')}
                 </div>
 
@@ -121,10 +121,10 @@ export const GoalsManager = () => {
       {(!goals || goals.length === 0) && (
         <div className="text-center py-12">
           <Target className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <h3 className="text-lg font-medium text-foreground dark:text-foreground mb-2">
             Nenhuma meta encontrada
           </h3>
-          <p className="text-gray-600 mb-4">
+          <p className="text-muted-foreground dark:text-muted-foreground/80 mb-4">
             Comece criando sua primeira meta de vendas
           </p>
           <Button

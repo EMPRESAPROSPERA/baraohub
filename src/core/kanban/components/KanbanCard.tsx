@@ -1,4 +1,4 @@
-// Componente de card do Kanban
+﻿// Componente de card do Kanban
 import React, { useState } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import { Card } from '@/core/ui/library/card';
@@ -92,7 +92,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
         >
           <Card 
             className={`
-              bg-white rounded-lg p-3 shadow 
+              bg-background dark:bg-background rounded-lg p-3 shadow 
               transition-all duration-300 cursor-pointer min-h-[120px] 
               relative group 
               hover:shadow-lg
@@ -118,7 +118,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
                   className={`h-6 w-6 p-0 rounded-full ${
                     isSelected 
                       ? 'bg-blue-500 hover:bg-blue-600 text-white' 
-                      : 'bg-white/80 hover:bg-white text-gray-600'
+                      : 'bg-white/80 hover:bg-background dark:bg-background text-gray-600'
                   }`}
                   onClick={handleSelectionClick}
                 >
@@ -129,19 +129,19 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
 
             {/* Content */}
             <div className="flex flex-col space-y-2 mt-2">
-              <h4 className="font-semibold text-sm text-gray-800 truncate">
+              <h4 className="font-semibold text-sm text-foreground dark:text-foreground truncate">
                 {item.title}
               </h4>
 
               {/* Description */}
               {item.description && (
-                <p className="text-xs text-gray-600 truncate">
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground/80 truncate">
                   {item.description}
                 </p>
               )}
 
               {/* Data */}
-              <div className="flex items-center gap-2 text-xs text-gray-500">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/70">
                 <Calendar className="h-3 w-3" />
                 <span>{formatDate(item.created_at)}</span>
               </div>
@@ -153,7 +153,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
                     className="w-2 h-2 rounded-full"
                     style={{ backgroundColor: getPriorityColor(item.priority) }}
                   ></div>
-                  <span className="text-xs text-gray-600 capitalize">
+                  <span className="text-xs text-muted-foreground dark:text-muted-foreground/80 capitalize">
                     {item.priority}
                   </span>
                 </div>
@@ -168,7 +168,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
                       {getInitials(item.assigned_to)}
                     </div>
                   ) : (
-                    <div className="w-6 h-6 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 text-xs font-bold ring-2 ring-white">
+                    <div className="w-6 h-6 bg-gray-300 rounded-full flex items-center justify-center text-muted-foreground dark:text-muted-foreground/80 text-xs font-bold ring-2 ring-white">
                       <User className="h-3 w-3" />
                     </div>
                   )}
@@ -180,7 +180,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
                     {formatCurrency(item.value)}
                   </Badge>
                 ) : (
-                  <Badge variant="secondary" className="text-xs font-medium bg-gray-50 text-gray-500 border-gray-200">
+                  <Badge variant="secondary" className="text-xs font-medium bg-muted/30 dark:bg-muted/20 text-muted-foreground dark:text-muted-foreground/70 border-border/60 dark:border-border/40">
                     <Tag className="h-3 w-3 mr-1" />
                     Sem Valor
                   </Badge>

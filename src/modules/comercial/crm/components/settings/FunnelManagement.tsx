@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Plus, Edit, Trash2, GripVertical, Save, X } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
@@ -107,7 +107,7 @@ export const FunnelManagement = () => {
           {funnels?.map((funnel) => (
             <div
               key={funnel.id}
-              className="flex items-center gap-3 p-3 border rounded-lg bg-white"
+              className="flex items-center gap-3 p-3 border rounded-lg bg-background dark:bg-background"
             >
               <div
                 className="w-4 h-4 rounded-full"
@@ -116,10 +116,10 @@ export const FunnelManagement = () => {
               <div className="flex-1">
                 <span className="font-medium">{funnel.name}</span>
                 {funnel.description && (
-                  <p className="text-sm text-gray-500">{funnel.description}</p>
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">{funnel.description}</p>
                 )}
               </div>
-              <span className="text-sm text-gray-500 capitalize">{funnel.type}</span>
+              <span className="text-sm text-muted-foreground dark:text-muted-foreground/70 capitalize">{funnel.type}</span>
               <div className="flex gap-2">
                 <Button
                   variant="ghost"
@@ -141,7 +141,7 @@ export const FunnelManagement = () => {
             </div>
           ))}
           {!funnels?.length && (
-            <p className="text-gray-500 text-center py-4">
+            <p className="text-muted-foreground dark:text-muted-foreground/70 text-center py-4">
               Nenhum funil encontrado. Crie seu primeiro funil!
             </p>
           )}
@@ -155,7 +155,7 @@ export const FunnelManagement = () => {
           id="funnel-select"
           value={selectedFunnel}
           onChange={(e) => setSelectedFunnel(e.target.value)}
-          className="w-full mt-1 p-2 border rounded-lg bg-white"
+          className="w-full mt-1 p-2 border rounded-lg bg-background dark:bg-background"
         >
           <option value="">Selecione um funil...</option>
           {funnels?.map((funnel) => (
@@ -185,7 +185,7 @@ export const FunnelManagement = () => {
             {stages?.map((stage) => (
               <div
                 key={stage.id}
-                className="flex items-center gap-3 p-3 border rounded-lg bg-white group"
+                className="flex items-center gap-3 p-3 border rounded-lg bg-background dark:bg-background group"
               >
                 <GripVertical className="h-4 w-4 text-gray-400" />
                 <div
@@ -222,7 +222,7 @@ export const FunnelManagement = () => {
                       size="sm"
                       variant="ghost"
                       onClick={handleCancelStageEdit}
-                      className="text-gray-600 hover:text-gray-700"
+                      className="text-muted-foreground dark:text-muted-foreground/80 hover:text-foreground dark:text-foreground"
                     >
                       <X className="h-3 w-3" />
                     </Button>
@@ -234,14 +234,14 @@ export const FunnelManagement = () => {
                       size="sm"
                       variant="ghost"
                       onClick={() => handleStartEditStage(stage.id, stage.name)}
-                      className="text-gray-600 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="text-muted-foreground dark:text-muted-foreground/80 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       <Edit className="h-3 w-3" />
                     </Button>
                   </div>
                 )}
                 
-                <span className="text-sm text-gray-500">Posição {stage.position}</span>
+                <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Posição {stage.position}</span>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -253,7 +253,7 @@ export const FunnelManagement = () => {
               </div>
             ))}
             {!stages?.length && (
-              <p className="text-gray-500 text-center py-4">
+              <p className="text-muted-foreground dark:text-muted-foreground/70 text-center py-4">
                 Nenhuma etapa encontrada para este funil.
               </p>
             )}
@@ -261,7 +261,7 @@ export const FunnelManagement = () => {
 
           {/* Adicionar Nova Etapa */}
           {isAddingStage && (
-            <div className="mt-4 p-4 border rounded-lg bg-gray-50">
+            <div className="mt-4 p-4 border rounded-lg bg-muted/30 dark:bg-muted/20">
               <div className="space-y-3">
                 <div>
                   <Label htmlFor="stage-name">Nome da Etapa</Label>

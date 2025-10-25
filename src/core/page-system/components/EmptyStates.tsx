@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { 
   FileText, 
   Users, 
@@ -139,11 +139,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           <Icon className={`${sizeConfig.icon} ${config.color}`} />
         </div>
         
-        <h3 className={`font-semibold text-gray-900 dark:text-white mb-2 ${sizeConfig.title}`}>
+        <h3 className={`font-semibold text-foreground dark:text-foreground dark:text-white mb-2 ${sizeConfig.title}`}>
           {displayTitle}
         </h3>
         
-        <p className={`text-gray-600 dark:text-gray-400 mb-6 ${sizeConfig.message}`}>
+        <p className={`text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400 mb-6 ${sizeConfig.message}`}>
           {displayMessage}
         </p>
 

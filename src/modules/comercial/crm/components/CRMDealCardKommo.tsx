@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
@@ -47,7 +47,7 @@ export const CRMDealCardKommo = ({ negocio, onViewDetails }: CRMDealCardKommoPro
           <h3 className="text-sm font-bold text-indigo-600 truncate">
             {negocio.companies?.name || negocio.title}
           </h3>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
             Negócio #{negocio.id.slice(-8).toUpperCase()}
           </p>
         </div>
@@ -71,7 +71,7 @@ export const CRMDealCardKommo = ({ negocio, onViewDetails }: CRMDealCardKommoPro
       {/* Status */}
       <div className="flex items-center gap-2 mb-2">
         <span className={`h-2 w-2 rounded-full ${getStatusColor(negocio.stage)}`} />
-        <span className="text-xs text-gray-600">{getStageLabel(negocio.stage)}</span>
+        <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">{getStageLabel(negocio.stage)}</span>
       </div>
 
       {/* Value */}
@@ -88,7 +88,7 @@ export const CRMDealCardKommo = ({ negocio, onViewDetails }: CRMDealCardKommoPro
       {negocio.assigned_user && (
         <div className="flex items-center gap-1">
           <User className="h-3 w-3 text-gray-400" />
-          <span className="text-xs text-gray-500 truncate">
+          <span className="text-xs text-muted-foreground dark:text-muted-foreground/70 truncate">
             {negocio.assigned_user.first_name} {negocio.assigned_user.last_name}
           </span>
         </div>

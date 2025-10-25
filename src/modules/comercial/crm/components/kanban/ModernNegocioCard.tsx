@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Card } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
@@ -68,7 +68,7 @@ export const ModernNegocioCard = ({
   return (
     <Card 
       className={`
-        bg-white rounded-lg shadow-sm border border-gray-200
+        bg-background dark:bg-background rounded-lg shadow-sm border border-gray-200
         transition-all duration-200 cursor-pointer
         relative group hover:shadow-md
         ${isUpdating ? 'opacity-75' : ''}
@@ -100,7 +100,7 @@ export const ModernNegocioCard = ({
             className={`h-5 w-5 p-0 rounded-full ${
               isSelected 
                 ? 'bg-blue-500 hover:bg-blue-600 text-white' 
-                : 'bg-white border border-gray-300 hover:bg-gray-50'
+                : 'bg-background dark:bg-background border border-gray-300 hover:bg-gray-50'
             }`}
             onClick={handleSelectionClick}
           >
@@ -113,7 +113,7 @@ export const ModernNegocioCard = ({
       <div className="p-4 space-y-3">
         {/* Título e Ações */}
         <div className="flex items-start justify-between">
-          <h3 className="font-semibold text-gray-900 text-sm leading-tight line-clamp-2 flex-1 pr-2">
+          <h3 className="font-semibold text-foreground dark:text-foreground text-sm leading-tight line-clamp-2 flex-1 pr-2">
             {negocio.title || 'Sem título'}
           </h3>
           {!isSelectionMode && !isUpdating && (
@@ -131,13 +131,13 @@ export const ModernNegocioCard = ({
         </div>
 
         {/* Data */}
-        <div className="flex items-center gap-2 text-xs text-gray-500">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/70">
           <Calendar className="h-3 w-3" />
           <span>{formatDate(negocio.created_at)}</span>
         </div>
 
         {/* Barra de Progresso */}
-        <div className="w-full bg-gray-200 rounded-full h-1.5">
+        <div className="w-full bg-muted dark:bg-muted/50 rounded-full h-1.5">
           <div 
             className="h-1.5 rounded-full transition-all duration-300"
             style={{ 
@@ -157,7 +157,7 @@ export const ModernNegocioCard = ({
             <div className="w-6 h-6 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-xs font-semibold">
               {negocio.title?.charAt(0)?.toUpperCase() || 'N'}
             </div>
-            <span className="text-xs text-gray-600 truncate max-w-[80px]">
+            <span className="text-xs text-muted-foreground dark:text-muted-foreground/80 truncate max-w-[80px]">
               {negocio.companies?.name || 'Cliente'}
             </span>
           </div>

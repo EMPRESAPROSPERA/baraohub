@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
@@ -120,7 +120,7 @@ export const PostSaleImportModal = ({ isOpen, onClose, onImportComplete }: PostS
         <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
         <div className="space-y-2">
           <p className="text-lg font-medium">Selecione sua planilha Excel</p>
-          <p className="text-sm text-gray-500">Formato .xlsx suportado</p>
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">Formato .xlsx suportado</p>
         </div>
         
         <input
@@ -128,7 +128,7 @@ export const PostSaleImportModal = ({ isOpen, onClose, onImportComplete }: PostS
           type="file"
           accept=".xlsx,.xls"
           onChange={handleFileSelect}
-          className="mt-4 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+          className="mt-4 block w-full text-sm text-muted-foreground dark:text-muted-foreground/70 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
         />
       </div>
     </div>
@@ -143,7 +143,7 @@ export const PostSaleImportModal = ({ isOpen, onClose, onImportComplete }: PostS
 
       <div className="max-h-60 overflow-y-auto border rounded-lg">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50">
+          <thead className="bg-muted/30 dark:bg-muted/20">
             <tr>
               <th className="px-3 py-2 text-left">Nome</th>
               <th className="px-3 py-2 text-left">Telefone</th>
@@ -161,7 +161,7 @@ export const PostSaleImportModal = ({ isOpen, onClose, onImportComplete }: PostS
           </tbody>
         </table>
         {processedData.length > 10 && (
-          <div className="px-3 py-2 text-sm text-gray-500 border-t">
+          <div className="px-3 py-2 text-sm text-muted-foreground dark:text-muted-foreground/70 border-t">
             ... e mais {processedData.length - 10} clientes
           </div>
         )}
@@ -182,7 +182,7 @@ export const PostSaleImportModal = ({ isOpen, onClose, onImportComplete }: PostS
     <div className="text-center py-8">
       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
       <p className="text-lg font-semibold">Importando clientes...</p>
-      <p className="text-sm text-gray-600">Processando {processedData.length} registros</p>
+      <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Processando {processedData.length} registros</p>
     </div>
   );
 

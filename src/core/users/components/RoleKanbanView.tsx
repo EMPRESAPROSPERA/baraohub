@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Shield, GripVertical, Lock } from 'lucide-react';
@@ -74,7 +74,7 @@ export const RoleKanbanView: React.FC<RoleKanbanViewProps> = ({
                             {...provided.draggableProps}
                             {...provided.dragHandleProps}
                             className={`
-                              group relative p-4 bg-white rounded-xl border-2 shadow-sm
+                              group relative p-4 bg-background dark:bg-background rounded-xl border-2 shadow-sm
                               transition-all duration-200
                               ${snapshot.isDragging ? 'shadow-2xl rotate-3 scale-105 border-blue-400' : 'border-gray-200'}
                               ${role.is_system ? 'opacity-70' : 'hover:shadow-md hover:border-gray-300 cursor-grab active:cursor-grabbing'}
@@ -115,8 +115,8 @@ export const RoleKanbanView: React.FC<RoleKanbanViewProps> = ({
                             {/* Sistema lock indicator */}
                             {role.is_system && (
                               <div className="absolute top-2 right-2">
-                                <div className="h-6 w-6 rounded-full bg-gray-200 flex items-center justify-center">
-                                  <Lock className="h-3 w-3 text-gray-600" />
+                                <div className="h-6 w-6 rounded-full bg-muted dark:bg-muted/50 flex items-center justify-center">
+                                  <Lock className="h-3 w-3 text-muted-foreground dark:text-muted-foreground/80" />
                                 </div>
                               </div>
                             )}

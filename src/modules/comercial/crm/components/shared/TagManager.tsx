@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Plus, X, Tag } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
@@ -111,7 +111,7 @@ export const TagManager = ({
       {/* Tags disponíveis */}
       {availableTags && availableTags.length > 0 && (
         <div className="space-y-2">
-          <span className="text-xs text-gray-500">Tags disponíveis:</span>
+          <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">Tags disponíveis:</span>
           <div className="flex flex-wrap gap-1">
             {availableTags
               .filter(tag => !selectedTags.includes(tag.name))
@@ -136,7 +136,7 @@ export const TagManager = ({
 
       {/* Criar nova tag */}
       {isCreatingTag && (
-        <div className="p-2 border rounded-lg bg-gray-50 space-y-2">
+        <div className="p-2 border rounded-lg bg-muted/30 dark:bg-muted/20 space-y-2">
           <Input
             value={newTagName}
             onChange={(e) => setNewTagName(e.target.value)}

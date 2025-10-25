@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useIndicadoresData } from '../hooks/useIndicadoresData';
 import { IndicadoresFilters as IndicadoresFiltersComponent } from '../components/indicadores/IndicadoresFilters';
 import { KpiCard } from '../components/indicadores/KpiCard';
@@ -154,15 +154,15 @@ export default function Indicadores() {
   const headerDescription = `Última atualização: ${formatLastUpdate(lastUpdate)}`;
 
   return (
-    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border/60 dark:border-border/40">
       {/* Header */}
-      <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+      <div className="flex-shrink-0 px-6 py-4 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-accent/20 dark:from-accent/10 via-background dark:via-background to-accent/20 dark:to-accent/10">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               MP Especialista em Consórcio — Indicadores
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
               {headerDescription}
             </p>
           </div>
@@ -173,7 +173,7 @@ export default function Indicadores() {
       </div>
       
       {/* Filters */}
-      <div className="flex-shrink-0 px-6 py-3 border-b border-slate-200/60 bg-white/50">
+      <div className="flex-shrink-0 px-6 py-3 border-b border-border/60 dark:border-border/40 bg-card/50 dark:bg-card/30">
         <IndicadoresFiltersComponent
           filters={filters}
           onFiltersChange={setFilters}
@@ -224,11 +224,11 @@ export default function Indicadores() {
 
               {/* Fontes de Lead - Donut */}
               <Card 
-                className="col-span-1 lg:col-span-2 xl:col-span-1 bg-white/50 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                className="col-span-1 lg:col-span-2 xl:col-span-1 bg-card/50 dark:bg-card/30 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
                 onClick={() => handleCardClick('fontes', 'Fontes de Lead')}
               >
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-slate-700 dark:text-slate-300 text-sm font-medium">
+                  <CardTitle className="text-foreground dark:text-foreground dark:text-slate-300 text-sm font-medium">
                     FONTES DE LEAD
                   </CardTitle>
                 </CardHeader>
@@ -282,11 +282,11 @@ export default function Indicadores() {
 
               {/* Tarefas */}
               <Card 
-                className="col-span-1 lg:col-span-2 bg-white/50 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                className="col-span-1 lg:col-span-2 bg-card/50 dark:bg-card/30 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
                 onClick={() => handleCardClick('tarefas', 'Tarefas')}
               >
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-slate-700 dark:text-slate-300 text-sm font-medium">
+                  <CardTitle className="text-foreground dark:text-foreground dark:text-slate-300 text-sm font-medium">
                     TAREFAS
                   </CardTitle>
                 </CardHeader>
@@ -338,9 +338,9 @@ export default function Indicadores() {
             {/* Seção Analítica */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {/* Séries Temporais */}
-              <Card className="bg-white/50 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50">
+              <Card className="bg-card/50 dark:bg-card/30 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50">
                 <CardHeader>
-                  <CardTitle className="text-slate-700 dark:text-slate-300">
+                  <CardTitle className="text-foreground dark:text-foreground dark:text-slate-300">
                     Evolução Temporal
                   </CardTitle>
                 </CardHeader>
@@ -350,15 +350,15 @@ export default function Indicadores() {
               </Card>
 
               {/* Pipeline por Funil */}
-              <Card className="bg-white/50 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50">
+              <Card className="bg-card/50 dark:bg-card/30 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50">
                 <CardHeader>
-                  <CardTitle className="text-slate-700 dark:text-slate-300">
+                  <CardTitle className="text-foreground dark:text-foreground dark:text-slate-300">
                     Pipeline por Funil
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {/* Implementar gráfico de barras empilhadas */}
-                  <div className="text-slate-500 dark:text-slate-400 text-center py-8">
+                  <div className="text-muted-foreground dark:text-muted-foreground/70 dark:text-slate-400 text-center py-8">
                     Gráfico de Pipeline em desenvolvimento
                   </div>
                 </CardContent>
@@ -385,7 +385,7 @@ function IndicadoresSkeletonContent() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
         {Array.from({ length: 12 }).map((_, i) => (
-          <Card key={i} className="bg-white/50 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50">
+          <Card key={i} className="bg-card/50 dark:bg-card/30 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50">
             <CardHeader>
               <Skeleton className="h-4 w-32" />
             </CardHeader>

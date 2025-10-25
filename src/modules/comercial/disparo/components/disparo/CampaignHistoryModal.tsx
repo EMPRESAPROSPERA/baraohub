@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
@@ -93,24 +93,24 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
                       <CardContent className="space-y-3">
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                           <div>
-                            <span className="text-gray-500">Criado em:</span>
+                            <span className="text-muted-foreground dark:text-muted-foreground/70">Criado em:</span>
                             <p className="font-medium">
                               {format(new Date(campaign.created_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
                             </p>
                           </div>
                           
                           <div>
-                            <span className="text-gray-500">Etapa:</span>
+                            <span className="text-muted-foreground dark:text-muted-foreground/70">Etapa:</span>
                             <p className="font-medium">{campaign.stage}</p>
                           </div>
                           
                           <div>
-                            <span className="text-gray-500">Status:</span>
+                            <span className="text-muted-foreground dark:text-muted-foreground/70">Status:</span>
                             <p className="font-medium">{campaign.status}</p>
                           </div>
                           
                           <div>
-                            <span className="text-gray-500">Último Disparo:</span>
+                            <span className="text-muted-foreground dark:text-muted-foreground/70">Último Disparo:</span>
                             <p className="font-medium">
                               {campaign.last_dispatched_at 
                                 ? format(new Date(campaign.last_dispatched_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })
@@ -121,7 +121,7 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
                         </div>
                         
                         <div className="flex items-center justify-between pt-2">
-                          <div className="flex items-center gap-4 text-sm text-gray-600">
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground dark:text-muted-foreground/80">
                             <span className="flex items-center gap-1">
                               <Send className="h-4 w-4" />
                               {campaign.total_dispatches || 0} disparos
@@ -156,7 +156,7 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
                   ))}
                 </div>
               ) : (
-                <Card className="p-6 text-center text-gray-500">
+                <Card className="p-6 text-center text-muted-foreground dark:text-muted-foreground/70">
                   <p>Nenhuma campanha criada ainda.</p>
                 </Card>
               )}
@@ -183,14 +183,14 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
                           
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                             <div>
-                              <span className="text-gray-500">Disparado em:</span>
+                              <span className="text-muted-foreground dark:text-muted-foreground/70">Disparado em:</span>
                               <p className="font-medium">
                                 {format(new Date(dispatch.dispatched_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
                               </p>
                             </div>
                             
                             <div>
-                              <span className="text-gray-500 flex items-center gap-1">
+                              <span className="text-muted-foreground dark:text-muted-foreground/70 flex items-center gap-1">
                                 <Users className="h-3 w-3" />
                                 Leads:
                               </span>
@@ -198,14 +198,14 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
                             </div>
                             
                             <div>
-                              <span className="text-gray-500">Webhook:</span>
+                              <span className="text-muted-foreground dark:text-muted-foreground/70">Webhook:</span>
                               <p className="font-medium text-xs truncate">
                                 {new URL(dispatch.webhook_url).hostname}
                               </p>
                             </div>
                             
                             <div>
-                              <span className="text-gray-500">Status:</span>
+                              <span className="text-muted-foreground dark:text-muted-foreground/70">Status:</span>
                               <p className="font-medium">{dispatch.status}</p>
                             </div>
                           </div>
@@ -223,7 +223,7 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
                   })}
                 </div>
               ) : (
-                <Card className="p-6 text-center text-gray-500">
+                <Card className="p-6 text-center text-muted-foreground dark:text-muted-foreground/70">
                   <p>Nenhum disparo realizado ainda.</p>
                 </Card>
               )}

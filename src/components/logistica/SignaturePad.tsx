@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from "react";
+﻿import { useRef, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { X, Download } from "lucide-react";
@@ -91,7 +91,7 @@ export function SignaturePad({ onSave, onClear }: SignaturePadProps) {
         <CardTitle className="text-lg">Assinatura Digital</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="border-2 border-dashed rounded-lg overflow-hidden bg-white">
+        <div className="border-2 border-dashed rounded-lg overflow-hidden bg-background dark:bg-background">
           <canvas
             ref={canvasRef}
             width={600}

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+﻿import React, { useEffect } from 'react';
 import { useHybridMessages } from '../hooks/useHybridMessages';
 import { HybridStatus, HybridPerformanceIndicator, HybridControls } from './HybridStatus';
 import { WhatsAppMessage } from '../services/hybridMessageService';
@@ -45,7 +45,7 @@ export function HybridLiveView({ conversationId, instanceName }: HybridLiveViewP
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Carregando mensagens...</p>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Carregando mensagens...</p>
         </div>
       </div>
     );
@@ -72,9 +72,9 @@ export function HybridLiveView({ conversationId, instanceName }: HybridLiveViewP
   return (
     <div className="flex flex-col h-full">
       {/* Header com controles híbridos */}
-      <div className="border-b border-gray-200 p-4">
+      <div className="border-b border-border/60 dark:border-border/40 p-4">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="text-lg font-semibold text-foreground dark:text-foreground">
             Conversa Híbrida
           </h2>
           <HybridControls conversationId={conversationId} instanceName={instanceName} />
@@ -101,23 +101,23 @@ export function HybridLiveView({ conversationId, instanceName }: HybridLiveViewP
 
       {/* Footer com estatísticas */}
       {stats && (
-        <div className="border-t border-gray-200 p-4 bg-gray-50">
+        <div className="border-t border-border/60 dark:border-border/40 p-4 bg-muted/30 dark:bg-muted/20">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div className="text-center">
-              <div className="font-semibold text-gray-900">{stats.total}</div>
-              <div className="text-gray-600">Total</div>
+              <div className="font-semibold text-foreground dark:text-foreground">{stats.total}</div>
+              <div className="text-muted-foreground dark:text-muted-foreground/80">Total</div>
             </div>
             <div className="text-center">
               <div className="font-semibold text-blue-600">{stats.unread}</div>
-              <div className="text-gray-600">Não lidas</div>
+              <div className="text-muted-foreground dark:text-muted-foreground/80">Não lidas</div>
             </div>
             <div className="text-center">
               <div className="font-semibold text-green-600">{stats.decrypted}</div>
-              <div className="text-gray-600">Mídias prontas</div>
+              <div className="text-muted-foreground dark:text-muted-foreground/80">Mídias prontas</div>
             </div>
             <div className="text-center">
               <div className="font-semibold text-purple-600">{stats.localCount}</div>
-              <div className="text-gray-600">Em cache</div>
+              <div className="text-muted-foreground dark:text-muted-foreground/80">Em cache</div>
             </div>
           </div>
         </div>

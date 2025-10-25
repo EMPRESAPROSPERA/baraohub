@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
@@ -132,7 +132,7 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
         </CardHeader>
         <CardContent>
           <div className="text-center py-8">
-            <p className="text-gray-600 mb-4">
+            <p className="text-muted-foreground dark:text-muted-foreground/80 mb-4">
               Nenhum funil encontrado. É necessário criar pelo menos um funil para criar negócios.
             </p>
             <div className="flex gap-3 justify-center">

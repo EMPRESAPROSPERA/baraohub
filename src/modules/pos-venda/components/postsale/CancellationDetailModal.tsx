@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Badge } from "@/core/ui/library/badge";
@@ -42,7 +42,7 @@ export const CancellationDetailModal = ({ open, onOpenChange, request }: Cancell
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <User className="h-5 w-5 text-gray-500" />
+              <User className="h-5 w-5 text-muted-foreground dark:text-muted-foreground/70" />
               <span className="font-medium">{request.client_name}</span>
             </div>
             <Badge className={`${statusColors[request.status]} text-white`}>
@@ -52,45 +52,45 @@ export const CancellationDetailModal = ({ open, onOpenChange, request }: Cancell
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-medium text-gray-600">Contrato</label>
+              <label className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Contrato</label>
               <p className="text-sm">{request.contract_number || 'Não informado'}</p>
             </div>
             
             <div>
-              <label className="text-sm font-medium text-gray-600">Data da Solicitação</label>
+              <label className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Data da Solicitação</label>
               <div className="flex items-center gap-1">
-                <Calendar className="h-4 w-4 text-gray-500" />
+                <Calendar className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                 <p className="text-sm">{new Date(request.request_date).toLocaleDateString('pt-BR')}</p>
               </div>
             </div>
             
             <div>
-              <label className="text-sm font-medium text-gray-600">Valor de Reembolso</label>
+              <label className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Valor de Reembolso</label>
               <div className="flex items-center gap-1">
-                <DollarSign className="h-4 w-4 text-gray-500" />
+                <DollarSign className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
                 <p className="text-sm">{formatCurrency(request.refund_amount)}</p>
               </div>
             </div>
             
             {request.approved_date && (
               <div>
-                <label className="text-sm font-medium text-gray-600">Data de Aprovação</label>
+                <label className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Data de Aprovação</label>
                 <p className="text-sm">{new Date(request.approved_date).toLocaleDateString('pt-BR')}</p>
               </div>
             )}
           </div>
 
           <div>
-            <label className="text-sm font-medium text-gray-600 flex items-center gap-1">
+            <label className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80 flex items-center gap-1">
               <FileText className="h-4 w-4" />
               Motivo do Cancelamento
             </label>
-            <p className="text-sm mt-1 p-3 bg-gray-50 rounded-lg">{request.reason}</p>
+            <p className="text-sm mt-1 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg">{request.reason}</p>
           </div>
 
           {request.processing_notes && (
             <div>
-              <label className="text-sm font-medium text-gray-600">Observações do Processamento</label>
+              <label className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Observações do Processamento</label>
               <p className="text-sm mt-1 p-3 bg-blue-50 rounded-lg">{request.processing_notes}</p>
             </div>
           )}

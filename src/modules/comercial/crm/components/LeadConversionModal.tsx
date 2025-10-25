@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
@@ -62,7 +62,7 @@ export const LeadConversionModal = ({ isOpen, onClose, selectedFunnelId }: LeadC
       case 'ativo': return 'bg-green-100 text-green-800';
       case 'inativo': return 'bg-red-100 text-red-800';
       case 'pendente': return 'bg-yellow-100 text-yellow-800';
-      default: return 'bg-gray-100 text-gray-800';
+      default: return 'bg-muted/50 dark:bg-muted/30 text-gray-800';
     }
   };
 
@@ -84,7 +84,7 @@ export const LeadConversionModal = ({ isOpen, onClose, selectedFunnelId }: LeadC
               >
                 {selectedLeads.length === unconvertedLeads.length ? 'Desmarcar Todos' : 'Selecionar Todos'}
               </Button>
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                 {selectedLeads.length} de {unconvertedLeads.length} selecionados
               </span>
             </div>
@@ -109,7 +109,7 @@ export const LeadConversionModal = ({ isOpen, onClose, selectedFunnelId }: LeadC
           {/* Lista de Leads */}
           <ScrollArea className="h-96 border rounded-lg p-4">
             {unconvertedLeads.length === 0 ? (
-              <div className="text-center text-gray-500 py-8">
+              <div className="text-center text-muted-foreground dark:text-muted-foreground/70 py-8">
                 Nenhum lead disponível para conversão
               </div>
             ) : (
@@ -117,7 +117,7 @@ export const LeadConversionModal = ({ isOpen, onClose, selectedFunnelId }: LeadC
                 {unconvertedLeads.map((lead: ImportedLead) => (
                   <div
                     key={lead.id}
-                    className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer"
+                    className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/30 dark:bg-muted/20 cursor-pointer"
                     onClick={() => handleToggleLead(lead.id)}
                   >
                     <Checkbox
@@ -128,19 +128,19 @@ export const LeadConversionModal = ({ isOpen, onClose, selectedFunnelId }: LeadC
                     <div className="flex-1 grid grid-cols-3 gap-4">
                       <div>
                         <p className="font-medium">{lead.nome}</p>
-                        <p className="text-sm text-gray-600">{lead.telefone}</p>
+                        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">{lead.telefone}</p>
                       </div>
                       
                       <div>
                         <p className="text-sm font-medium">{lead.produto}</p>
-                        <p className="text-sm text-gray-600">{lead.cidade}, {lead.estado}</p>
+                        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">{lead.cidade}, {lead.estado}</p>
                       </div>
                       
                       <div className="flex items-center justify-between">
                         <Badge className={getLeadStatusColor(lead.status)}>
                           {lead.status}
                         </Badge>
-                        <span className="text-xs text-gray-500">
+                        <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                           {new Date(lead.created_at).toLocaleDateString()}
                         </span>
                       </div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -258,7 +258,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 
   const getStatusBadge = () => {
     const configs: Record<string, { label: string; color: string; icon: any }> = {
-      pending: { label: "Aguardando Agendamento", color: "bg-slate-100 text-slate-700", icon: AlertTriangle },
+      pending: { label: "Aguardando Agendamento", color: "bg-muted/50 dark:bg-muted/30 text-foreground dark:text-foreground", icon: AlertTriangle },
       separacao: { label: "Em Separação", color: "bg-blue-100 text-blue-700", icon: Calendar },
       carregado: { label: "Carregado", color: "bg-purple-100 text-purple-700", icon: Truck },
       in_transit: { label: "Em Trânsito", color: "bg-orange-100 text-orange-700", icon: Truck },
@@ -277,7 +277,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
   return (
     <>
       <div 
-        className="bg-white border rounded-lg p-4 hover:shadow-lg hover:border-green-500 transition-all cursor-pointer"
+        className="bg-background dark:bg-background border rounded-lg p-4 hover:shadow-lg hover:border-green-500 transition-all cursor-pointer"
         onClick={() => setShowEdit(true)}
       >
         <div className="flex justify-between items-start mb-3">

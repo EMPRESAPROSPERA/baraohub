@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Badge } from '@/core/ui/library/badge';
 import { ScrollArea } from '@/core/ui/library/scroll-area';
@@ -127,14 +127,14 @@ export const OptimizedImportPreview = ({
 
       {/* Preview dos dados */}
       <div className="border rounded-lg overflow-hidden">
-        <div className="bg-gray-50 px-3 py-2 border-b">
+        <div className="bg-muted/30 dark:bg-muted/20 px-3 py-2 border-b">
           <span className="font-medium text-sm">
             Preview dos Dados ({uniqueClients} clientes únicos)
           </span>
         </div>
         <ScrollArea className="max-h-64">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 sticky top-0">
+            <thead className="bg-muted/30 dark:bg-muted/20 sticky top-0">
               <tr>
                 <th className="px-3 py-2 text-left font-medium">Cliente</th>
                 <th className="px-3 py-2 text-left font-medium">Telefone</th>
@@ -145,7 +145,7 @@ export const OptimizedImportPreview = ({
             </thead>
             <tbody>
               {data.slice(0, 10).map((item, index) => (
-                <tr key={index} className="border-b hover:bg-gray-50">
+                <tr key={index} className="border-b hover:bg-muted/30 dark:bg-muted/20">
                   <td className="px-3 py-2 font-medium">{item.NOME_CLIENTE}</td>
                   <td className="px-3 py-2">{item.TELEFONE}</td>
                   <td className="px-3 py-2 font-medium text-green-600">
@@ -172,7 +172,7 @@ export const OptimizedImportPreview = ({
           </table>
           
           {data.length > 10 && (
-            <div className="p-2 text-center text-sm text-gray-500 bg-gray-50">
+            <div className="p-2 text-center text-sm text-muted-foreground dark:text-muted-foreground/70 bg-muted/30 dark:bg-muted/20">
               Mostrando primeiros 10 de {data.length} negócios
             </div>
           )}

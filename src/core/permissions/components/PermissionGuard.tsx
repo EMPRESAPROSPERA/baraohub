@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useUserPermissions } from '@/core/users/hooks/useUserPermissions';
 import { Card, CardContent } from '@/core/ui/library/card';
 import { Shield, Clock, XCircle } from 'lucide-react';
@@ -37,7 +37,7 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
     return (
       <div className="flex items-center justify-center p-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        <span className="ml-2 text-gray-600">Verificando permissões...</span>
+        <span className="ml-2 text-muted-foreground dark:text-muted-foreground/80">Verificando permissões...</span>
       </div>
     );
   }

@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import {
@@ -90,7 +90,7 @@ export function ChatHeader({
   };
 
   return (
-    <div className={`chat-header bg-white border-b border-border ${className}`}>
+    <div className={`chat-header bg-background dark:bg-background border-b border-border ${className}`}>
       <div className="flex items-center justify-between p-4">
         {/* Lado esquerdo: Avatar e informações */}
         <div className="flex items-center gap-3 min-w-0 flex-1">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Separator } from '@/core/ui/library/separator';
@@ -199,14 +199,14 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
               <Accordion type="single" collapsible className="w-full">
                 {companies.map((c) => (
                   <AccordionItem key={c.id} value={c.id}>
-                    <AccordionTrigger className="text-sm font-medium px-3 py-2 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800">
+                    <AccordionTrigger className="text-sm font-medium px-3 py-2 rounded-md hover:bg-muted/30 dark:bg-muted/20 dark:hover:bg-gray-800">
                       <div className="flex items-center gap-2">
                         <span>{c.name}</span>
                         <span className="text-xs text-muted-foreground">{c.document || '-'}</span>
                       </div>
                     </AccordionTrigger>
                     <AccordionContent>
-                      <Card className="border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30 rounded-md relative">
+                      <Card className="border border-border/60 dark:border-border/40 dark:border-gray-700 bg-muted/30 dark:bg-muted/20 dark:bg-gray-900/30 rounded-md relative">
                         <CardContent className="pt-4 pb-12">
                           {/* Menu de ações */}
                           <div className="absolute top-2 right-2 flex items-center gap-2">

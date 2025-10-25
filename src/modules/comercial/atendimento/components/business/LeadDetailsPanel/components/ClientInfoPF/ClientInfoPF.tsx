@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
@@ -189,7 +189,7 @@ export const ClientInfoPF: React.FC<ClientInfoPFProps> = ({
         </div>
       </div>
 
-      <Separator className="bg-gray-100 dark:bg-gray-700" />
+      <Separator className="bg-muted/50 dark:bg-muted/30 dark:bg-gray-700" />
 
       {/* Seção de Negócios */}
       <DealsSection 

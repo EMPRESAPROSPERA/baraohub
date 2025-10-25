@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
@@ -76,7 +76,7 @@ export const PendingUsersPanel = () => {
           {!pendingUsers?.length ? (
             <div className="text-center py-12">
               <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-500 text-lg">Nenhum usuário pendente de aprovação</p>
+              <p className="text-muted-foreground dark:text-muted-foreground/70 text-lg">Nenhum usuário pendente de aprovação</p>
               <p className="text-gray-400 text-sm">Novos cadastros aparecerão aqui para aprovação</p>
             </div>
           ) : (
@@ -89,15 +89,15 @@ export const PendingUsersPanel = () => {
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h4 className="font-medium text-gray-900">
+                        <h4 className="font-medium text-foreground dark:text-foreground">
                           {user.first_name} {user.last_name}
                         </h4>
                         <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
                           Pendente
                         </Badge>
                       </div>
-                      <p className="text-sm text-gray-600">{user.email}</p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">{user.email}</p>
+                      <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                         Cadastrado em: {new Date(user.created_at).toLocaleDateString('pt-BR', {
                           day: '2-digit',
                           month: '2-digit',

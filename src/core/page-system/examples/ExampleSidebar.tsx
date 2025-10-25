@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Settings, Users, FileText, BarChart3 } from 'lucide-react';
 import { Sidebar, SidebarContainer, SimpleSidebar, useSidebar } from '../index';
@@ -179,15 +179,15 @@ export const ControlledSidebarExample: React.FC = () => {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-300">Nova venda realizada</span>
-                <span className="text-slate-500">2min atrás</span>
+                <span className="text-muted-foreground dark:text-muted-foreground/70">2min atrás</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-300">Lead qualificado</span>
-                <span className="text-slate-500">5min atrás</span>
+                <span className="text-muted-foreground dark:text-muted-foreground/70">5min atrás</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-300">Reunião agendada</span>
-                <span className="text-slate-500">10min atrás</span>
+                <span className="text-muted-foreground dark:text-muted-foreground/70">10min atrás</span>
               </div>
             </div>
           </div>
@@ -227,7 +227,7 @@ export const SidebarSizesExample: React.FC = () => {
               </p>
               
               <div className="mt-4 space-y-2">
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                   Classes aplicadas:
                 </div>
                 <code className="text-xs bg-slate-700 p-2 rounded block text-slate-300">
@@ -252,7 +252,7 @@ export const SidebarSizesExample: React.FC = () => {
 export const CompleteSidebarExample: React.FC = () => {
   return (
     <div className="space-y-8">
-      <div className="bg-gray-50 dark:bg-gray-900 p-6 rounded-lg">
+      <div className="bg-muted/30 dark:bg-muted/20 dark:bg-gray-900 p-6 rounded-lg">
         <h1 className="text-2xl font-bold mb-6">🎛️ Sistema de Sidebar - Exemplos</h1>
         
         <div className="grid gap-8">

@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Badge } from '@/core/ui/library/badge';
 import { Card, CardContent } from '@/core/ui/library/card';
@@ -48,7 +48,7 @@ export const ClientTimelinePopup: React.FC<ClientTimelinePopupProps> = ({
       case 'Observação':
         return 'bg-purple-100 text-purple-800';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-muted/50 dark:bg-muted/30 text-gray-800';
     }
   };
 
@@ -64,7 +64,7 @@ export const ClientTimelinePopup: React.FC<ClientTimelinePopupProps> = ({
       case 'em andamento':
         return <AlertCircle className="w-4 h-4 text-blue-600" />;
       default:
-        return <Clock className="w-4 h-4 text-gray-600" />;
+        return <Clock className="w-4 h-4 text-muted-foreground dark:text-muted-foreground/80" />;
     }
   };
 
@@ -84,9 +84,9 @@ export const ClientTimelinePopup: React.FC<ClientTimelinePopupProps> = ({
               {[...Array(3)].map((_, i) => (
                 <Card key={i} className="animate-pulse">
                   <CardContent className="p-4">
-                    <div className="h-4 bg-gray-200 rounded w-1/4 mb-2"></div>
-                    <div className="h-3 bg-gray-200 rounded w-3/4 mb-1"></div>
-                    <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                    <div className="h-4 bg-muted dark:bg-muted/50 rounded w-1/4 mb-2"></div>
+                    <div className="h-3 bg-muted dark:bg-muted/50 rounded w-3/4 mb-1"></div>
+                    <div className="h-3 bg-muted dark:bg-muted/50 rounded w-1/2"></div>
                   </CardContent>
                 </Card>
               ))}

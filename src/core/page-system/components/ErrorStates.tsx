@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { AlertCircle, RefreshCw, ArrowLeft, Home, Wifi, Database } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Card, CardContent } from '@/core/ui/library/card';
@@ -70,11 +70,11 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
             <Icon className={`h-16 w-16 ${config.color}`} />
           </div>
           
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+          <h2 className="text-xl font-semibold text-foreground dark:text-foreground dark:text-white mb-2">
             {displayTitle}
           </h2>
           
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
+          <p className="text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400 mb-6">
             {displayMessage}
           </p>
 

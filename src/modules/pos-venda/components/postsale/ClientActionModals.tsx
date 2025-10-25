@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
@@ -50,7 +50,7 @@ export const ClientActionModals: React.FC<ClientActionModalsProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="text-sm text-gray-600 mb-4">
+          <div className="text-sm text-muted-foreground dark:text-muted-foreground/80 mb-4">
             Cliente: <span className="font-medium">{client.pessoa}</span>
           </div>
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -1425,7 +1425,7 @@ const Financeiro = () => {
                     <span className="font-bold text-red-600">({formatCurrency(totals.despesas)})</span>
                   </div>
                   <div className="border-t pt-3">
-                    <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <div className="flex justify-between items-center p-3 bg-muted/30 dark:bg-muted/20 rounded-lg">
                       <span className="font-bold">Resultado Líquido</span>
                       <span className={`font-bold text-xl ${totals.saldo >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                         {formatCurrency(totals.saldo)}

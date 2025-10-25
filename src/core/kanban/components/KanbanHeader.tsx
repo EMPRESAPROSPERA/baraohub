@@ -1,4 +1,4 @@
-// Componente de header do Kanban
+﻿// Componente de header do Kanban
 import React from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
@@ -27,7 +27,7 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
   const totalItems = columns.reduce((sum, column) => sum + (column.items?.length || 0), 0);
 
   return (
-    <div className="relative overflow-hidden bg-gradient-to-r from-slate-50 via-white to-slate-50 rounded-lg shadow-sm border border-slate-200/60 backdrop-blur-sm">
+    <div className="relative overflow-hidden bg-gradient-to-r from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 rounded-lg shadow-sm border border-border/60 dark:border-border/40 backdrop-blur-sm">
       {/* Decoração de fundo */}
       <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5"></div>
       
@@ -39,9 +39,9 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
           <div className="flex flex-col lg:flex-row items-start lg:items-center gap-2 min-w-0 flex-1">
             {/* Título e Estatísticas */}
             <div className="flex items-center gap-2 min-w-0 w-full lg:w-auto">
-              <div className="flex items-center gap-2 px-2 py-1.5 bg-white/80 rounded-lg border border-slate-200/60 shadow-sm">
+              <div className="flex items-center gap-2 px-2 py-1.5 bg-white/80 rounded-lg border border-border/60 dark:border-border/40 shadow-sm">
                 <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full"></div>
-                <span className="text-xs font-semibold text-slate-700">Kanban Board</span>
+                <span className="text-xs font-semibold text-foreground dark:text-foreground">Kanban Board</span>
               </div>
               
               {/* Estatísticas */}
@@ -69,7 +69,7 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={onToggleSelectionMode}
-                    className="h-7 px-3 rounded-lg border-slate-200/60 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 text-xs"
+                    className="h-7 px-3 rounded-lg border-border/60 dark:border-border/40 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 text-xs"
                   >
                     <Users className="h-3.5 w-3.5 mr-1.5" />
                     Cancelar
@@ -83,7 +83,7 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
                   variant="outline"
                   size="sm"
                   onClick={onToggleSelectionMode}
-                  className="h-8 px-3 rounded-lg border-slate-200/60 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 bg-white/80 text-xs"
+                  className="h-8 px-3 rounded-lg border-border/60 dark:border-border/40 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 bg-white/80 text-xs"
                 >
                   <Users className="h-3.5 w-3.5 mr-1.5" />
                   <span className="font-medium">Selecionar</span>
@@ -95,7 +95,7 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={onToggleColumnEditMode}
-                    className={`h-8 px-2 rounded-lg border-slate-200/60 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 ${
+                    className={`h-8 px-2 rounded-lg border-border/60 dark:border-border/40 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 ${
                       isColumnEditMode 
                         ? 'bg-blue-50 border-blue-200 text-blue-700' 
                         : 'bg-white/80'

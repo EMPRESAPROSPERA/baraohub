@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
@@ -299,7 +299,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-gray-600 mb-4">
+          <p className="text-muted-foreground dark:text-muted-foreground/80 mb-4">
             Não há instâncias WhatsApp configuradas no sistema.
           </p>
           <Button onClick={() => window.location.href = '/integrations-settings'}>
@@ -392,21 +392,21 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                     </CardHeader>
                     <CardContent className="space-y-2">
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Nome:</span>
+                        <span className="text-muted-foreground dark:text-muted-foreground/80">Nome:</span>
                         <span className="font-medium">{selectedInstance.instance_name}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Status:</span>
+                        <span className="text-muted-foreground dark:text-muted-foreground/80">Status:</span>
                         <Badge variant={selectedInstance.is_connected ? 'default' : 'destructive'}>
                           {selectedInstance.is_connected ? 'Conectada' : 'Desconectada'}
                         </Badge>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">URL da API:</span>
+                        <span className="text-muted-foreground dark:text-muted-foreground/80">URL da API:</span>
                         <span className="text-sm">{selectedInstance.api_url || 'Não configurada'}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Última Atividade:</span>
+                        <span className="text-muted-foreground dark:text-muted-foreground/80">Última Atividade:</span>
                         <span className="text-sm">
                           {selectedInstance.updated_at ? 
                             new Date(selectedInstance.updated_at).toLocaleString() : 
@@ -423,23 +423,23 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                     </CardHeader>
                     <CardContent className="space-y-2">
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Auto Resposta:</span>
+                        <span className="text-muted-foreground dark:text-muted-foreground/80">Auto Resposta:</span>
                         <Badge variant={selectedInstance.auto_reply ? 'default' : 'secondary'}>
                           {selectedInstance.auto_reply ? 'Ativa' : 'Inativa'}
                         </Badge>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Webhook URL:</span>
+                        <span className="text-muted-foreground dark:text-muted-foreground/80">Webhook URL:</span>
                         <span className="text-xs">{selectedInstance.webhook_url ? '✓ Configurado' : '✗ Não configurado'}</span>
                       </div>
                       {selectedInstance.business_hours_start && selectedInstance.business_hours_end && (
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Horário Comercial:</span>
+                          <span className="text-muted-foreground dark:text-muted-foreground/80">Horário Comercial:</span>
                           <Badge variant="outline">Ativo</Badge>
                         </div>
                       )}
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Mensagens Agendadas:</span>
+                        <span className="text-muted-foreground dark:text-muted-foreground/80">Mensagens Agendadas:</span>
                         <Badge variant="outline">0 pendentes</Badge>
                       </div>
                     </CardContent>
@@ -509,7 +509,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                             placeholder="https://api.evolutionapi.com"
                             className={!instanceConfig.apiUrl ? 'border-yellow-300 bg-yellow-50' : ''}
                           />
-                          <p className="text-xs text-gray-500 mt-1">URL base da API Evolution</p>
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">URL base da API Evolution</p>
                         </div>
                         <div>
                           <Label htmlFor="instanceName">Nome da Instância *</Label>
@@ -520,7 +520,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                             placeholder="minha-instancia"
                             className={!instanceConfig.instanceName ? 'border-yellow-300 bg-yellow-50' : ''}
                           />
-                          <p className="text-xs text-gray-500 mt-1">Nome único da instância</p>
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">Nome único da instância</p>
                         </div>
                       </div>
                       <div>
@@ -533,7 +533,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           placeholder="sua-chave-api"
                           className={!instanceConfig.apiKey ? 'border-yellow-300 bg-yellow-50' : ''}
                         />
-                        <p className="text-xs text-gray-500 mt-1">Chave de autenticação da API</p>
+                        <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">Chave de autenticação da API</p>
                       </div>
                       <div>
                         <Label htmlFor="webhookUrl">URL do Webhook</Label>
@@ -543,7 +543,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           onChange={(e) => setInstanceConfig(prev => ({ ...prev, webhookUrl: e.target.value }))}
                           placeholder="https://seu-sistema.com/webhook"
                         />
-                        <p className="text-xs text-gray-500 mt-1">URL para receber eventos do WhatsApp</p>
+                        <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">URL para receber eventos do WhatsApp</p>
                       </div>
                       
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
@@ -575,7 +575,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs text-gray-600">API Status</p>
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">API Status</p>
                           <p className="text-sm font-semibold">{connected ? 'Conectado' : 'Desconectado'}</p>
                         </div>
                         <Wifi className={`h-5 w-5 ${connected ? 'text-green-500' : 'text-gray-400'}`} />
@@ -587,7 +587,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs text-gray-600">Configuração</p>
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Configuração</p>
                           <p className="text-sm font-semibold">{configured ? 'Configurado' : 'Pendente'}</p>
                         </div>
                         <Settings className={`h-5 w-5 ${configured ? 'text-green-500' : 'text-gray-400'}`} />
@@ -599,7 +599,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs text-gray-600">Real-time</p>
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Real-time</p>
                           <p className="text-sm font-semibold">{realtime.isConnected ? 'Ativo' : 'Inativo'}</p>
                         </div>
                         <Activity className={`h-5 w-5 ${realtime.isConnected ? 'text-green-500' : 'text-gray-400'}`} />
@@ -611,7 +611,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs text-gray-600">Operação</p>
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Operação</p>
                           <p className="text-sm font-semibold">{operating ? 'Normal' : 'Problema'}</p>
                         </div>
                         <MessageSquare className={`h-5 w-5 ${operating ? 'text-green-500' : 'text-gray-400'}`} />
@@ -680,7 +680,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                     </CardHeader>
                     <CardContent>
                       <ScrollArea className="h-40 w-full">
-                        <pre className="text-xs bg-gray-50 p-3 rounded">
+                        <pre className="text-xs bg-muted/30 dark:bg-muted/20 p-3 rounded">
                           {JSON.stringify(evolution.lastResponse, null, 2)}
                         </pre>
                       </ScrollArea>
@@ -725,7 +725,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           placeholder="5511999999999"
                           className={!messageNumber ? 'border-yellow-300 bg-yellow-50' : ''}
                         />
-                        <p className="text-xs text-gray-500 mt-1">
+                        <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">
                           Formato: código do país + DDD + número (sem espaços ou símbolos)
                         </p>
                       </div>
@@ -739,7 +739,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           min="500"
                           max="5000"
                         />
-                        <p className="text-xs text-gray-500 mt-1">
+                        <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">
                           Delay antes do envio (500-5000ms)
                         </p>
                       </div>
@@ -755,14 +755,14 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                         rows={4}
                         className={!messageText ? 'border-yellow-300 bg-yellow-50' : ''}
                       />
-                      <div className="flex justify-between text-xs text-gray-500 mt-1">
+                      <div className="flex justify-between text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">
                         <span>Máximo: 4096 caracteres</span>
                         <span>{messageText.length}/4096</span>
                       </div>
                     </div>
 
                     {/* Validação em tempo real */}
-                    <div className="bg-gray-50 border rounded-lg p-3">
+                    <div className="bg-muted/30 dark:bg-muted/20 border rounded-lg p-3">
                       <h4 className="text-sm font-medium mb-2">Validação da Mensagem</h4>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
                         <div className="flex items-center gap-2">
@@ -870,13 +870,13 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                                   <CheckCircle className="h-4 w-4 text-green-500" />
                                   <span className="text-sm">{log.message}</span>
                                 </div>
-                                 <span className="text-xs text-gray-500">
+                                 <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                                    {log.timestamp ? new Date(log.timestamp).toLocaleTimeString() : 'Agora'}
                                  </span>
                               </div>
                             ))
                         ) : (
-                          <div className="text-center text-gray-500 py-4">
+                          <div className="text-center text-muted-foreground dark:text-muted-foreground/70 py-4">
                             <MessageSquare className="h-6 w-6 mx-auto mb-2 opacity-50" />
                             <p className="text-sm">Nenhuma mensagem enviada ainda</p>
                             <p className="text-xs">Envie uma mensagem de teste para ver o histórico</p>
@@ -894,7 +894,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="font-medium">Logs da Instância: {selectedInstance.instance_name}</h4>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
                       Últimas atividades e eventos desta instância
                     </p>
                   </div>
@@ -924,7 +924,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                       <div className="space-y-2">
                         {instanceLogs.length > 0 ? (
                           instanceLogs.slice(0, 50).map((log) => (
-                            <div key={log.id} className="flex items-start gap-3 p-3 border rounded-lg bg-gray-50">
+                            <div key={log.id} className="flex items-start gap-3 p-3 border rounded-lg bg-muted/30 dark:bg-muted/20">
                               <div className={`mt-0.5 ${getStatusColor(log.type)}`}>
                                 {getStatusIcon(log.type)}
                               </div>
@@ -933,15 +933,15 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                                   <span className={`text-sm font-medium ${getStatusColor(log.type)}`}>
                                     {log.type.toUpperCase()}
                                   </span>
-                                 <span className="text-xs text-gray-500">
+                                 <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                                    {log.timestamp ? new Date(log.timestamp).toLocaleTimeString() : 'Agora'}
                                  </span>
                                 </div>
-                                <p className="text-sm text-gray-700 mt-1">{log.message}</p>
+                                <p className="text-sm text-foreground dark:text-foreground mt-1">{log.message}</p>
                                 {log.data && (
                                   <details className="mt-2">
-                                    <summary className="text-xs text-gray-500 cursor-pointer">Detalhes</summary>
-                                    <pre className="text-xs bg-white p-2 rounded mt-1 overflow-auto">
+                                    <summary className="text-xs text-muted-foreground dark:text-muted-foreground/70 cursor-pointer">Detalhes</summary>
+                                    <pre className="text-xs bg-background dark:bg-background p-2 rounded mt-1 overflow-auto">
                                       {JSON.stringify(log.data, null, 2)}
                                     </pre>
                                   </details>
@@ -950,7 +950,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                             </div>
                           ))
                         ) : (
-                          <div className="text-center text-gray-500 py-8">
+                          <div className="text-center text-muted-foreground dark:text-muted-foreground/70 py-8">
                             <Database className="h-8 w-8 mx-auto mb-3 opacity-50" />
                             <p className="text-sm">Nenhum log encontrado para esta instância</p>
                             <p className="text-xs">Execute algumas ações para gerar logs</p>

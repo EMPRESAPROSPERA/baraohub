@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Dynamic Settings Page - 100% Genérico e Portável
  * 
  * Página de configurações completamente dinâmica que carrega settings
@@ -67,7 +67,7 @@ export function DynamicSettingsPage({
     return (
       <div className={`flex items-center justify-center h-screen ${className}`}>
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-gray-500 mx-auto mb-4" />
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground dark:text-muted-foreground/70 mx-auto mb-4" />
           <p className="text-muted-foreground">Carregando configurações...</p>
         </div>
       </div>

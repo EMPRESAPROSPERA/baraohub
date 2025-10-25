@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 
 interface LoadingState {
   isLoading: boolean;
@@ -54,7 +54,7 @@ export function InitialLoading({ message = "Carregando mensagens..." }: InitialL
     <div className="flex items-center justify-center h-64">
       <div className="text-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <p className="text-gray-600">{message}</p>
+        <p className="text-muted-foreground dark:text-muted-foreground/80">{message}</p>
       </div>
     </div>
   );
@@ -121,8 +121,8 @@ export function CircuitBreakerStatus({ status }: CircuitBreakerStatusProps) {
   };
 
   return (
-    <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-      <h4 className="text-sm font-medium text-gray-700 mb-2">Status dos Circuit Breakers</h4>
+    <div className="bg-muted/30 dark:bg-muted/20 border border-border/60 dark:border-border/40 rounded-lg p-3">
+      <h4 className="text-sm font-medium text-foreground dark:text-foreground mb-2">Status dos Circuit Breakers</h4>
       <div className="grid grid-cols-3 gap-2 text-xs">
         {Object.entries(status).map(([source, data]: [string, any]) => (
           <div key={source} className="flex items-center gap-1">
@@ -130,7 +130,7 @@ export function CircuitBreakerStatus({ status }: CircuitBreakerStatusProps) {
             <span className="font-medium">{source}:</span>
             <span className={getStatusColor(data.state)}>{data.state}</span>
             {data.failures > 0 && (
-              <span className="text-gray-500">({data.failures})</span>
+              <span className="text-muted-foreground dark:text-muted-foreground/70">({data.failures})</span>
             )}
           </div>
         ))}
@@ -150,8 +150,8 @@ export function HealthStatus({ evolutionAPI, supabase, indexedDB }: HealthStatus
   const getHealthColor = (healthy: boolean) => healthy ? 'text-green-600' : 'text-red-600';
   
   return (
-    <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-      <h4 className="text-sm font-medium text-gray-700 mb-2">Status dos Serviços</h4>
+    <div className="bg-muted/30 dark:bg-muted/20 border border-border/60 dark:border-border/40 rounded-lg p-3">
+      <h4 className="text-sm font-medium text-foreground dark:text-foreground mb-2">Status dos Serviços</h4>
       <div className="grid grid-cols-3 gap-2 text-xs">
         <div className="flex items-center gap-1">
           <span>{getHealthIcon(evolutionAPI)}</span>

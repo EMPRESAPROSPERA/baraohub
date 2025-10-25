@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
@@ -105,10 +105,10 @@ export const ClientPortfolioKanban: React.FC<ClientPortfolioKanbanProps> = ({
     bgColor: string;
   }> = ({ title, clients, color, bgColor }) => (
     <div className="flex-1 min-w-0">
-      <Card className="h-full bg-gradient-to-br from-white to-slate-50/50 shadow-md border border-slate-200/60 hover:shadow-lg transition-all duration-200">
-        <CardHeader className="py-2 px-3 pb-1.5 bg-gradient-to-r from-slate-50/50 to-white border-b border-slate-200/60">
+      <Card className="h-full bg-gradient-to-br from-white to-muted/30 dark:to-muted/20/50 shadow-md border border-border/60 dark:border-border/40 hover:shadow-lg transition-all duration-200">
+        <CardHeader className="py-2 px-3 pb-1.5 bg-gradient-to-r from-muted/30 dark:from-muted/20/50 to-white border-b border-border/60 dark:border-border/40">
           <CardTitle className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-800">{title}</span>
+            <span className="font-semibold text-foreground dark:text-foreground">{title}</span>
             <Badge variant="secondary" className={`${bgColor} ${color} text-[10px] px-1.5 py-0.5`}>
               {clients.length}
             </Badge>
@@ -127,7 +127,7 @@ export const ClientPortfolioKanban: React.FC<ClientPortfolioKanbanProps> = ({
               />
             ))}
             {clients.length === 0 && (
-              <div className="text-center py-8 text-gray-500">
+              <div className="text-center py-8 text-muted-foreground dark:text-muted-foreground/70">
                 <div className="text-3xl mb-2">📋</div>
                 <p className="text-sm">Nenhum cliente nesta etapa</p>
               </div>
@@ -145,10 +145,10 @@ export const ClientPortfolioKanban: React.FC<ClientPortfolioKanbanProps> = ({
           <Card key={i} className="h-full">
             <CardContent className="p-6">
               <div className="animate-pulse space-y-4">
-                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                <div className="h-4 bg-muted dark:bg-muted/50 rounded w-1/2"></div>
                 <div className="space-y-3">
                   {[...Array(3)].map((_, j) => (
-                    <div key={j} className="h-20 bg-gray-200 rounded"></div>
+                    <div key={j} className="h-20 bg-muted dark:bg-muted/50 rounded"></div>
                   ))}
                 </div>
               </div>

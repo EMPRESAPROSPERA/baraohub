@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
@@ -90,12 +90,12 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="font-medium text-gray-900">
+          <div className="bg-muted/30 dark:bg-muted/20 p-4 rounded-lg">
+            <h4 className="font-medium text-foreground dark:text-foreground">
               {user.first_name} {user.last_name}
             </h4>
-            <p className="text-sm text-gray-600">{user.email}</p>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">{user.email}</p>
+            <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
               Cadastrado em: {new Date(user.created_at).toLocaleDateString('pt-BR')}
             </p>
           </div>

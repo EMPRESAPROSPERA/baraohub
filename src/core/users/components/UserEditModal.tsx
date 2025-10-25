@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -338,7 +338,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
               <Separator />
 
               {/* Status do Usuário */}
-              <div className="flex items-center justify-between p-3 rounded-lg border bg-gray-50">
+              <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/30 dark:bg-muted/20">
                 <span className="text-sm font-medium">Usuário Ativo</span>
                 <Switch
                   checked={user.is_active !== false}

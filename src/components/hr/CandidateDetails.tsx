@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -104,7 +104,7 @@ export const CandidateDetails = ({
   };
   const getStatusBadge = (status: string) => {
     const variants = {
-      novo: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200",
+      novo: "bg-muted/50 dark:bg-muted/30 text-foreground dark:text-foreground dark:bg-gray-800 dark:text-gray-200",
       em_processo: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
       contratado: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
       rejeitado: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"

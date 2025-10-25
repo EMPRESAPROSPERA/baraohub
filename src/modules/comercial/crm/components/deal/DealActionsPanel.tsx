@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
@@ -58,7 +58,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
   // Early return se dealId não existir
   if (!dealId) {
     return (
-      <div className="p-4 text-center text-gray-500">
+      <div className="p-4 text-center text-muted-foreground dark:text-muted-foreground/70">
         <p>ID do negócio não encontrado</p>
       </div>
     );

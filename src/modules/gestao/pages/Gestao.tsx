@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
@@ -18,21 +18,21 @@ const Gestao = () => {
   const unreadAlerts = alerts?.filter(alert => !alert.is_read).length || 0;
 
   return (
-    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-slate-50 via-white to-slate-50 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-slate-200/60">
+    <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border/60 dark:border-border/40">
       {/* Header */}
-      <div className="flex-shrink-0 px-6 py-4 border-b border-slate-200/60 bg-gradient-to-r from-blue-50/50 via-white to-purple-50/50">
+      <div className="flex-shrink-0 px-6 py-4 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-accent/20 dark:from-accent/10 via-background dark:via-background to-accent/20 dark:to-accent/10">
         <div>
           <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
             Gestão e Administração
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
             Painel administrativo e business intelligence
           </p>
         </div>
       </div>
       
       {/* Content */}
-      <div className="flex-1 min-h-0 bg-white/50 p-4">
+      <div className="flex-1 min-h-0 bg-card/50 dark:bg-card/30 p-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
           <TabsList className="grid w-full grid-cols-7 bg-gradient-to-r from-slate-100 to-slate-200 border border-slate-300/60 shadow-sm flex-shrink-0 mb-3 h-9 rounded-xl">
             <TabsTrigger 
@@ -97,22 +97,22 @@ const Gestao = () => {
                   <div className="text-center p-4 border rounded-lg">
                     <Shield className="h-8 w-8 mx-auto mb-2 text-green-600" />
                     <div className="font-semibold">Segurança</div>
-                    <div className="text-sm text-gray-600">RLS Ativo</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">RLS Ativo</div>
                   </div>
                   <div className="text-center p-4 border rounded-lg">
                     <BarChart3 className="h-8 w-8 mx-auto mb-2 text-blue-600" />
                     <div className="font-semibold">Analytics</div>
-                    <div className="text-sm text-gray-600">Métricas em Tempo Real</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Métricas em Tempo Real</div>
                   </div>
                   <div className="text-center p-4 border rounded-lg">
                     <Users className="h-8 w-8 mx-auto mb-2 text-purple-600" />
                     <div className="font-semibold">Usuários</div>
-                    <div className="text-sm text-gray-600">Gestão Centralizada</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Gestão Centralizada</div>
                   </div>
                   <div className="text-center p-4 border rounded-lg">
                     <Settings className="h-8 w-8 mx-auto mb-2 text-orange-600" />
                     <div className="font-semibold">Integrações</div>
-                    <div className="text-sm text-gray-600">APIs Conectadas</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">APIs Conectadas</div>
                   </div>
                 </div>
               </CardContent>
@@ -193,7 +193,7 @@ const Gestao = () => {
                   {alerts.slice(0, 10).map((alert) => (
                     <div
                       key={alert.id}
-                      className={`p-4 border rounded-lg ${alert.is_read ? 'bg-gray-50' : 'bg-white border-blue-200'}`}
+                      className={`p-4 border rounded-lg ${alert.is_read ? 'bg-gray-50' : 'bg-background dark:bg-background border-blue-200'}`}
                     >
                       <div className="flex items-center justify-between mb-2">
                         <h4 className="font-medium">{alert.title}</h4>
@@ -211,7 +211,7 @@ const Gestao = () => {
                           )}
                         </div>
                       </div>
-                      <p className="text-sm text-gray-600">{alert.message}</p>
+                      <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">{alert.message}</p>
                       <p className="text-xs text-gray-400 mt-2">
                         {new Date(alert.created_at).toLocaleString('pt-BR')}
                       </p>
@@ -219,7 +219,7 @@ const Gestao = () => {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-8 text-muted-foreground dark:text-muted-foreground/70">
                   <AlertTriangle className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>Nenhum alerta encontrado</p>
                 </div>
@@ -234,7 +234,7 @@ const Gestao = () => {
                 <CardTitle>Gerenciamento de Usuários</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-8 text-muted-foreground dark:text-muted-foreground/70">
                   <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>Funcionalidade em desenvolvimento</p>
                   <p className="text-sm">Gerenciamento de usuários será implementado usando Supabase Auth</p>
@@ -253,28 +253,28 @@ const Gestao = () => {
                 <div className="flex items-center justify-between p-3 border rounded-lg">
                   <div>
                     <div className="font-medium">Row Level Security (RLS)</div>
-                    <div className="text-sm text-gray-500">Controle de acesso por usuário</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/70">Controle de acesso por usuário</div>
                   </div>
                   <div className="text-green-600 font-semibold">ATIVO</div>
                 </div>
                 <div className="flex items-center justify-between p-3 border rounded-lg">
                   <div>
                     <div className="font-medium">Auditoria de Segurança</div>
-                    <div className="text-sm text-gray-500">Log de atividades dos usuários</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/70">Log de atividades dos usuários</div>
                   </div>
                   <div className="text-green-600 font-semibold">ATIVO</div>
                 </div>
                 <div className="flex items-center justify-between p-3 border rounded-lg">
                   <div>
                     <div className="font-medium">Integrações WhatsApp</div>
-                    <div className="text-sm text-gray-500">Atendimento via n8n</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/70">Atendimento via n8n</div>
                   </div>
                   <div className="text-blue-600 font-semibold">CONFIGURADO</div>
                 </div>
                 <div className="flex items-center justify-between p-3 border rounded-lg">
                   <div>
                     <div className="font-medium">API Asaas</div>
-                    <div className="text-sm text-gray-500">Sincronização financeira</div>
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/70">Sincronização financeira</div>
                   </div>
                   <div className="text-blue-600 font-semibold">CONFIGURADO</div>
                 </div>

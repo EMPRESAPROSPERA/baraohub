@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
@@ -61,8 +61,8 @@ export const SalesReports = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Relatórios de Vendas</h1>
-          <p className="text-gray-600">Análise completa do desempenho do funil</p>
+          <h1 className="text-3xl font-bold text-foreground dark:text-foreground">Relatórios de Vendas</h1>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Análise completa do desempenho do funil</p>
         </div>
         <div className="flex gap-2">
           <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>

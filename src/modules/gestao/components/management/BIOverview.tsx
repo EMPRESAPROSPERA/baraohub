@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
@@ -54,7 +54,7 @@ export const BIOverview = () => {
             <div className="flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-blue-500" />
               <div>
-                <p className="text-sm text-gray-600">Relatórios Ativos</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Relatórios Ativos</p>
                 <p className="text-2xl font-bold">{activeReports.length}</p>
               </div>
             </div>
@@ -66,7 +66,7 @@ export const BIOverview = () => {
             <div className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-green-500" />
               <div>
-                <p className="text-sm text-gray-600">Indicadores</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Indicadores</p>
                 <p className="text-2xl font-bold">{indicators?.length || 0}</p>
               </div>
             </div>
@@ -78,7 +78,7 @@ export const BIOverview = () => {
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-red-500" />
               <div>
-                <p className="text-sm text-gray-600">Críticos</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Críticos</p>
                 <p className="text-2xl font-bold">{criticalIndicators.length}</p>
               </div>
             </div>
@@ -90,7 +90,7 @@ export const BIOverview = () => {
             <div className="flex items-center gap-2">
               <CheckCircle className="h-5 w-5 text-green-500" />
               <div>
-                <p className="text-sm text-gray-600">Meta Atingida</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Meta Atingida</p>
                 <p className="text-2xl font-bold">85%</p>
               </div>
             </div>
@@ -128,7 +128,7 @@ export const BIOverview = () => {
                 
                 <CardContent className="space-y-3">
                   {report.description && (
-                    <p className="text-sm text-gray-600 line-clamp-2">
+                    <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 line-clamp-2">
                       {report.description}
                     </p>
                   )}
@@ -139,7 +139,7 @@ export const BIOverview = () => {
                     </Badge>
                     
                     {report.schedule_frequency && (
-                      <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground dark:text-muted-foreground/70">
                         <Clock className="h-3 w-3" />
                         {report.schedule_frequency}
                       </div>
@@ -147,7 +147,7 @@ export const BIOverview = () => {
                   </div>
                   
                   {report.last_generated && (
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                       Última execução: {new Date(report.last_generated).toLocaleString('pt-BR')}
                     </p>
                   )}
@@ -168,7 +168,7 @@ export const BIOverview = () => {
           {!reports?.length && (
             <div className="text-center py-8">
               <BarChart3 className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-              <p className="text-gray-500">Nenhum relatório BI encontrado</p>
+              <p className="text-muted-foreground dark:text-muted-foreground/70">Nenhum relatório BI encontrado</p>
               <Button className="mt-4">Criar Primeiro Relatório</Button>
             </div>
           )}
@@ -205,7 +205,7 @@ export const BIOverview = () => {
                       </div>
                       
                       {indicator.target_value && (
-                        <div className="flex justify-between text-sm text-gray-500">
+                        <div className="flex justify-between text-sm text-muted-foreground dark:text-muted-foreground/70">
                           <span>Meta:</span>
                           <span>{indicator.target_value} {indicator.unit}</span>
                         </div>
@@ -224,7 +224,7 @@ export const BIOverview = () => {
           {!indicators?.length && (
             <div className="text-center py-8">
               <TrendingUp className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-              <p className="text-gray-500">Nenhum indicador configurado</p>
+              <p className="text-muted-foreground dark:text-muted-foreground/70">Nenhum indicador configurado</p>
               <Button className="mt-4">Criar Primeiro Indicador</Button>
             </div>
           )}

@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useCallback, useMemo } from 'react';
 import { Card, CardContent } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
@@ -121,7 +121,7 @@ export const SendTab: React.FC<SendTabProps> = React.memo(({
       <Card>
         <CardContent className="p-6 text-center">
           <Loader2 className="h-8 w-8 mx-auto mb-4 animate-spin text-blue-500" />
-          <p className="text-sm text-gray-600">Carregando funis...</p>
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Carregando funis...</p>
         </CardContent>
       </Card>
     );

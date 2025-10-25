@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 
 export interface PageHeaderProps {
   /** Título principal da página */
@@ -22,10 +22,10 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   className = ''
 }) => {
   return (
-    <div className={`flex-shrink-0 bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-600 px-6 py-4 shadow-inner ${className}`}>
+    <div className={`flex-shrink-0 bg-background dark:bg-background dark:bg-gray-800 border-b border-gray-100 dark:border-gray-600 px-6 py-4 shadow-inner ${className}`}>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-bold text-gray-900 dark:text-white">
+          <h1 className="text-lg font-bold text-foreground dark:text-foreground dark:text-white">
             {title}
           </h1>
           {description && (

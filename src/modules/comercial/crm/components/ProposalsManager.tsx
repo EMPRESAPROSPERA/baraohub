@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
@@ -36,8 +36,8 @@ export const ProposalsManager = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Propostas</h1>
-          <p className="text-gray-600">Gerencie suas propostas comerciais</p>
+          <h1 className="text-3xl font-bold text-foreground dark:text-foreground">Propostas</h1>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Gerencie suas propostas comerciais</p>
         </div>
         <Button
           onClick={() => setIsCreateModalOpen(true)}
@@ -67,12 +67,12 @@ export const ProposalsManager = () => {
             
             <CardContent className="space-y-4">
               {proposal.description && (
-                <p className="text-sm text-gray-600 line-clamp-3">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 line-clamp-3">
                   {proposal.description}
                 </p>
               )}
               
-              <div className="text-xs text-gray-500">
+              <div className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                 Criada em: {new Date(proposal.created_at).toLocaleDateString('pt-BR')}
                 {proposal.sent_date && (
                   <>
@@ -102,10 +102,10 @@ export const ProposalsManager = () => {
       {(!proposals || proposals.length === 0) && (
         <div className="text-center py-12">
           <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <h3 className="text-lg font-medium text-foreground dark:text-foreground mb-2">
             Nenhuma proposta encontrada
           </h3>
-          <p className="text-gray-600 mb-4">
+          <p className="text-muted-foreground dark:text-muted-foreground/80 mb-4">
             Comece criando sua primeira proposta comercial
           </p>
           <Button

@@ -1,4 +1,4 @@
-
+﻿
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
@@ -84,13 +84,13 @@ export const TransactionsList = () => {
       </CardHeader>
       <CardContent>
         {!transactions?.length ? (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-muted-foreground dark:text-muted-foreground/70">
             Nenhuma transação encontrada
           </div>
         ) : (
           <div className="space-y-4">
             {transactions.map(transaction => (
-              <div key={transaction.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
+              <div key={transaction.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/30 dark:bg-muted/20">
                 <div className="flex items-center space-x-4">
                   <div className={`p-2 rounded-full ${
                     transaction.type === 'entrada' 
@@ -107,7 +107,7 @@ export const TransactionsList = () => {
                     <div className="font-medium">
                       {transaction.description || 'Sem descrição'}
                     </div>
-                    <div className="text-sm text-gray-500 flex items-center space-x-2">
+                    <div className="text-sm text-muted-foreground dark:text-muted-foreground/70 flex items-center space-x-2">
                       <span>{formatDate(transaction.date)}</span>
                       {transaction.financial_categories && (
                         <>

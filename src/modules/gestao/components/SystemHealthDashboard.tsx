@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
@@ -52,7 +52,7 @@ export const SystemHealthDashboard = () => {
       case 'healthy': return <CheckCircle className="h-5 w-5 text-emerald-500" />;
       case 'warning': return <AlertTriangle className="h-5 w-5 text-amber-500" />;
       case 'critical': return <AlertTriangle className="h-5 w-5 text-red-500" />;
-      default: return <Activity className="h-5 w-5 text-gray-500" />;
+      default: return <Activity className="h-5 w-5 text-muted-foreground dark:text-muted-foreground/70" />;
     }
   };
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { useInstanceInfo } from "../hooks/useInstanceInfo";
 import { useMessages } from "../hooks/useMessages";
 import { useSendMessage } from "../hooks/useSendMessage";
@@ -73,7 +73,7 @@ export function InstancePage() {
       <div className="mb-6">
         <h2 className="text-lg font-semibold mb-3">Informações da Instância</h2>
         {lInfo ? (
-          <p className="text-gray-600">Carregando info…</p>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Carregando info…</p>
         ) : eInfo ? (
           <p className="text-red-600">Erro ao carregar informações</p>
         ) : (
@@ -107,9 +107,9 @@ export function InstancePage() {
       <div>
         <h2 className="text-lg font-semibold mb-3">Mensagens</h2>
         {lMsg ? (
-          <p className="text-gray-600">Carregando mensagens…</p>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Carregando mensagens…</p>
         ) : (
-          <pre className="bg-gray-100 p-4 rounded-md overflow-auto text-sm">
+          <pre className="bg-muted/50 dark:bg-muted/30 p-4 rounded-md overflow-auto text-sm">
             {JSON.stringify(messages, null, 2)}
           </pre>
         )}

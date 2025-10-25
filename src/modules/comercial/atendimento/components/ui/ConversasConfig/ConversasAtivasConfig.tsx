@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { MessageCircle } from 'lucide-react';
 import type { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
 import { ConversationListConfig } from '../ConversasListaBase/ConversationListConfig';
@@ -85,7 +85,7 @@ export class ConversasAtivasConfig extends ConversationListConfig {
    */
   getCustomActions(conversation: ChatConversation, handlers: any): React.ReactNode {
     return (
-      <div className="h-7 w-7 rounded-full bg-gray-100 border border-gray-300 flex items-center justify-center hover:bg-gray-200 transition-colors">
+      <div className="h-7 w-7 rounded-full bg-muted/50 dark:bg-muted/30 border border-gray-300 flex items-center justify-center hover:bg-muted dark:bg-muted/50 transition-colors">
         <ConversationActions
           conversation={conversation}
           onView={() => handlers.onSelectConversation(conversation.id)}

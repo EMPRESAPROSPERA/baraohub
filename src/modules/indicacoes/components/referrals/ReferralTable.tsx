@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
@@ -57,7 +57,7 @@ export const ReferralTable = () => {
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-blue-500" />
               <div>
-                <p className="text-sm text-gray-600">Total</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Total</p>
                 <p className="text-2xl font-bold">{referrals?.length || 0}</p>
               </div>
             </div>
@@ -69,7 +69,7 @@ export const ReferralTable = () => {
             <div className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-green-500" />
               <div>
-                <p className="text-sm text-gray-600">Convertidos</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Convertidos</p>
                 <p className="text-2xl font-bold">{convertedCount}</p>
               </div>
             </div>
@@ -81,7 +81,7 @@ export const ReferralTable = () => {
             <div className="flex items-center gap-2">
               <DollarSign className="h-5 w-5 text-green-500" />
               <div>
-                <p className="text-sm text-gray-600">Valor Total</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Valor Total</p>
                 <p className="text-2xl font-bold">{formatCurrency(totalValue)}</p>
               </div>
             </div>
@@ -93,7 +93,7 @@ export const ReferralTable = () => {
             <div className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-purple-500" />
               <div>
-                <p className="text-sm text-gray-600">Taxa Conversão</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Taxa Conversão</p>
                 <p className="text-2xl font-bold">{conversionRate.toFixed(1)}%</p>
               </div>
             </div>
@@ -132,7 +132,7 @@ export const ReferralTable = () => {
                     <TableCell>
                       <div>
                         <p className="font-medium">{referral.referrer_name}</p>
-                        <div className="flex items-center gap-2 text-sm text-gray-500">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground/70">
                           {referral.referrer_phone && (
                             <div className="flex items-center gap-1">
                               <Phone className="h-3 w-3" />
@@ -151,7 +151,7 @@ export const ReferralTable = () => {
                     <TableCell>
                       <div>
                         <p className="font-medium">{referral.referred_name}</p>
-                        <div className="flex items-center gap-2 text-sm text-gray-500">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground/70">
                           {referral.referred_phone && (
                             <div className="flex items-center gap-1">
                               <Phone className="h-3 w-3" />
@@ -211,7 +211,7 @@ export const ReferralTable = () => {
           ) : (
             <div className="text-center py-8">
               <Users className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-              <p className="text-gray-500">Nenhuma indicação encontrada</p>
+              <p className="text-muted-foreground dark:text-muted-foreground/70">Nenhuma indicação encontrada</p>
               <Button className="mt-4">Criar Primeira Indicação</Button>
             </div>
           )}

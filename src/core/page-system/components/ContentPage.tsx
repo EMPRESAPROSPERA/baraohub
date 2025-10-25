@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { cn } from "@/core/ui/utils";
 import { Grid } from './GridLayout';
 
@@ -184,12 +184,12 @@ export const ContentSection: React.FC<{
       <div className="flex items-center justify-between">
         <div>
           {title && (
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+            <h2 className="text-xl font-semibold text-foreground dark:text-foreground dark:text-white">
               {title}
             </h2>
           )}
           {description && (
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400 mt-1">
               {description}
             </p>
           )}
@@ -211,13 +211,13 @@ export const ContentCard: React.FC<{
   actions?: React.ReactNode;
 }> = ({ title, children, className, actions }) => (
   <div className={cn(
-    'bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6',
+    'bg-background dark:bg-background dark:bg-gray-800 rounded-lg border border-border/60 dark:border-border/40 dark:border-gray-700 p-6',
     className
   )}>
     {(title || actions) && (
       <div className="flex items-center justify-between mb-4">
         {title && (
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+          <h3 className="text-lg font-medium text-foreground dark:text-foreground dark:text-white">
             {title}
           </h3>
         )}

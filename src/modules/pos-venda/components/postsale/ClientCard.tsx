@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState } from 'react';
 import { Card, CardContent } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
@@ -25,7 +25,7 @@ export const ClientCard: React.FC<ClientCardProps> = ({
   onClick,
 }) => {
   const getSituacaoColor = (situacao: string | undefined) => {
-    if (!situacao) return 'bg-gray-100 text-gray-800';
+    if (!situacao) return 'bg-muted/50 dark:bg-muted/30 text-gray-800';
     
     const lower = situacao.toLowerCase();
     if (lower.includes('ativo')) return 'bg-green-100 text-green-800';
@@ -83,8 +83,8 @@ export const ClientCard: React.FC<ClientCardProps> = ({
         {/* Header com nome e produto */}
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
-            <h3 className="font-semibold text-sm text-gray-900 mb-1">{client.pessoa}</h3>
-            <div className="flex items-center gap-2 text-xs text-gray-600">
+            <h3 className="font-semibold text-sm text-foreground dark:text-foreground mb-1">{client.pessoa}</h3>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
               <span className="text-lg">{getProductIcon(client.produto)}</span>
               <span>{client.produto}</span>
             </div>
@@ -100,37 +100,37 @@ export const ClientCard: React.FC<ClientCardProps> = ({
         {/* Informações do cliente */}
         <div className="space-y-1 mb-3">
           {client.telefone && (
-            <div className="flex items-center gap-2 text-xs text-gray-600">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
               <span className="text-xs">📱</span>
               <span>{client.telefone}</span>
             </div>
           )}
           {client.email && (
-            <div className="flex items-center gap-2 text-xs text-gray-600">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
               <span className="text-xs">📧</span>
               <span>{client.email}</span>
             </div>
           )}
           {client.cpf_cnpj && (
-            <div className="flex items-center gap-2 text-xs text-gray-600">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
               <span className="text-xs">📄</span>
               <span>{client.cpf_cnpj}</span>
             </div>
           )}
           {client.grupo && (
-            <div className="flex items-center gap-2 text-xs text-gray-600">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
               <User className="w-3 h-3" />
               <span>Grupo: {client.grupo}</span>
             </div>
           )}
           {client.cota && (
-            <div className="flex items-center gap-2 text-xs text-gray-600">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
               <span className="text-xs">📋</span>
               <span>Cota: {client.cota}</span>
             </div>
           )}
           {client.contratos && (
-            <div className="flex items-center gap-2 text-xs text-gray-600">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
               <span className="text-xs">📄</span>
               <span>Contrato: {client.contratos}</span>
             </div>
@@ -138,7 +138,7 @@ export const ClientCard: React.FC<ClientCardProps> = ({
         </div>
 
         {/* Informações financeiras */}
-        <div className="mb-3 p-2 bg-gray-50 rounded text-xs">
+        <div className="mb-3 p-2 bg-muted/30 dark:bg-muted/20 rounded text-xs">
           <div className="grid grid-cols-2 gap-2">
             <div>
               <span className="text-green-600">✅ Pagas: {client.parcelas_pagas || 0}</span>
@@ -170,7 +170,7 @@ export const ClientCard: React.FC<ClientCardProps> = ({
         {/* Data da venda */}
         {client.data_venda && (
           <div className="mb-3">
-            <div className="flex items-center gap-2 text-xs text-gray-600">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
               <Calendar className="w-3 h-3" />
               <span>Venda: {formatDate(client.data_venda)}</span>
             </div>
@@ -180,7 +180,7 @@ export const ClientCard: React.FC<ClientCardProps> = ({
         {/* Situação de cobrança */}
         {client.situacao_cobranca && (
           <div className="mb-3 p-2 bg-yellow-50 rounded text-xs">
-            <p className="text-gray-700">
+            <p className="text-foreground dark:text-foreground">
               <strong>Cobrança:</strong> {client.situacao_cobranca}
             </p>
           </div>

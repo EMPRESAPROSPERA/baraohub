@@ -143,9 +143,10 @@ export function ModularLayout({
           {showHeader && (
             headerComponent || (
               <header className="h-16 flex items-center border-b border-border/40 bg-gradient-to-r from-primary/5 via-primary/3 to-primary/5 backdrop-blur-sm mx-4 mt-2 mb-2 px-6 rounded-2xl shadow-lg sticky top-0 z-40">
-                <div className="flex h-full w-full items-center justify-between">
-                  {/* Left Side - Logo e Título */}
-                  <div className="flex items-center space-x-4">
+                <div className="flex h-full w-full items-center justify-between gap-6">
+                  
+                  {/* LEFT: Brand */}
+                  <div className="flex items-center space-x-3 flex-shrink-0">
                     <SidebarTrigger 
                       className="p-2 hover:bg-primary/10 hover:text-primary rounded-lg transition-all hover:scale-105"
                       aria-label="Alternar menu lateral"
@@ -155,99 +156,114 @@ export function ModularLayout({
                       alt="Grupo Barão" 
                       className="w-8 h-8 logo-glow rounded-lg" 
                     />
-                    <h1 className="text-xl font-bold text-gradient-primary">Barão Hub</h1>
+                    <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent">
+                      Barão Hub
+                    </h1>
                   </div>
 
-                  {/* Right Side - Funcionalidades */}
-                  <div className="flex items-center space-x-3">
-                    {/* Company Selector - apenas para admin/superadmin */}
-                    {isAdmin && companies.length > 0 && (
-                      <div className="flex bg-muted/50 rounded-lg p-1 shadow-sm border border-border/30">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            console.log('[ModularLayout] 🔥 CLICOU MÓVEIS - Mudando para:', "f7e8d9c0-1234-5678-9abc-def012345678");
-                            setCompanyId("f7e8d9c0-1234-5678-9abc-def012345678");
-                          }}
-                          className={`flex items-center space-x-2 transition-all ${
-                            selectedCompanyType === "loja" 
-                              ? "bg-[hsl(217,91%,60%)] text-white hover:bg-[hsl(217,91%,60%)]/90 shadow-md" 
-                              : "hover:bg-accent"
-                          }`}
-                        >
-                          <Store className="w-4 h-4" />
-                          <span className="hidden lg:inline">Barão dos Móveis</span>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            console.log('[ModularLayout] 🔥 CLICOU MADEIRAS - Mudando para:', "ca5a72d0-55af-4367-bb99-255b2c43c580");
-                            setCompanyId("ca5a72d0-55af-4367-bb99-255b2c43c580");
-                          }}
-                          className={`flex items-center space-x-2 transition-all ${
-                            selectedCompanyType === "madereira" 
-                              ? "bg-[hsl(142,76%,36%)] text-white hover:bg-[hsl(142,76%,36%)]/90 shadow-md" 
-                              : "hover:bg-accent"
-                          }`}
-                        >
-                          <Factory className="w-4 h-4" />
-                          <span className="hidden lg:inline">Barão das Madeiras</span>
-                        </Button>
-                      </div>
-                    )}
+                  {/* CENTER: Company Selector (destaque) */}
+                  {isAdmin && companies.length > 0 && (
+                    <div className="flex bg-white dark:bg-muted/30 rounded-lg p-1 shadow-sm border border-border/30 dark:border-border/25">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          console.log('[ModularLayout] 🔥 CLICOU MÓVEIS - Mudando para:', "f7e8d9c0-1234-5678-9abc-def012345678");
+                          setCompanyId("f7e8d9c0-1234-5678-9abc-def012345678");
+                        }}
+                        className={`flex items-center space-x-2 transition-all rounded-lg ${
+                          selectedCompanyType === "loja" 
+                            ? "!bg-gradient-to-r !from-[hsl(217,91%,60%)] !to-[hsl(270,91%,65%)] text-white hover:!from-[hsl(217,91%,55%)] hover:!to-[hsl(270,91%,60%)] shadow-md hover:shadow-lg" 
+                            : "text-foreground dark:text-foreground/90 hover:!bg-[hsl(217,91%,60%)]/10 dark:hover:!bg-[hsl(217,91%,60%)]/20 hover:text-[hsl(217,91%,60%)] dark:hover:text-[hsl(217,91%,70%)]"
+                        }`}
+                      >
+                        <Store className="w-4 h-4" />
+                        <span className="hidden lg:inline">Barão dos Móveis</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          console.log('[ModularLayout] 🔥 CLICOU MADEIRAS - Mudando para:', "ca5a72d0-55af-4367-bb99-255b2c43c580");
+                          setCompanyId("ca5a72d0-55af-4367-bb99-255b2c43c580");
+                        }}
+                        className={`flex items-center space-x-2 transition-all rounded-lg ${
+                          selectedCompanyType === "madereira" 
+                            ? "!bg-gradient-to-r !from-[hsl(142,76%,36%)] !to-[hsl(180,70%,40%)] text-white hover:!from-[hsl(142,76%,32%)] hover:!to-[hsl(180,70%,36%)] shadow-md hover:shadow-lg" 
+                            : "text-foreground dark:text-foreground/90 hover:!bg-[hsl(142,76%,36%)]/10 dark:hover:!bg-[hsl(142,76%,36%)]/20 hover:text-[hsl(142,76%,36%)] dark:hover:text-[hsl(142,76%,45%)]"
+                        }`}
+                      >
+                        <Factory className="w-4 h-4" />
+                        <span className="hidden lg:inline">Barão das Madeiras</span>
+                      </Button>
+                    </div>
+                  )}
 
-                    {/* Theme Toggle */}
-                    <div className="flex items-center">
+                  {/* RIGHT: Actions & User */}
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    
+                    {/* Action Buttons Group */}
+                    <div className="flex items-center gap-1">
+                      {/* Search */}
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105"
+                        onClick={() => setSearchOpen(true)}
+                      >
+                        <Search className="w-4 h-4" />
+                      </Button>
+
+                      {/* Notifications */}
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="relative hover:bg-primary/10 hover:text-primary transition-all hover:scale-105" 
+                        onClick={() => setNotificationsOpen(true)}
+                      >
+                        <Bell className="w-4 h-4" />
+                        {unreadNotifications > 0 && (
+                          <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500 animate-pulse" />
+                        )}
+                      </Button>
+
+                      {/* Theme Toggle */}
                       <ThemeToggle />
+
+                      {/* Settings */}
+                      <Link to="/configuracoes">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105"
+                        >
+                          <Settings className="w-4 h-4" />
+                        </Button>
+                      </Link>
                     </div>
 
-                    {/* Search Button */}
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105"
-                      onClick={() => setSearchOpen(true)}
-                    >
-                      <Search className="w-4 h-4" />
-                    </Button>
-
-                    {/* Notifications Button */}
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="relative hover:bg-primary/10 hover:text-primary transition-all hover:scale-105" 
-                      onClick={() => setNotificationsOpen(true)}
-                    >
-                      <Bell className="w-4 h-4" />
-                      {unreadNotifications > 0 && (
-                        <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500 animate-pulse" />
-                      )}
-                    </Button>
-
-                    {/* Settings Button */}
-                    <Link to="/configuracoes">
-                      <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105">
-                        <Settings className="w-4 h-4" />
-                      </Button>
-                    </Link>
-
-                    {/* User Info & Logout */}
-                    <div className="hidden md:flex items-center space-x-3 border-l border-border/30 pl-4 ml-2">
-                      <span className="text-sm text-muted-foreground">
-                        {user?.email}
-                      </span>
+                    {/* User Section */}
+                    <div className="hidden md:flex items-center gap-2 border-l border-border/30 dark:border-border/20 pl-3 ml-1">
+                      <div className="flex flex-col items-end">
+                        <span className="text-xs font-medium text-foreground dark:text-foreground/90">
+                          {user?.email?.split('@')[0]}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground dark:text-muted-foreground/70">
+                          {user?.email?.split('@')[1]}
+                        </span>
+                      </div>
                       <Button
                         onClick={handleLogout}
                         variant="ghost"
                         size="sm"
                         className="hover:bg-destructive/10 hover:text-destructive transition-all hover:scale-105"
+                        title="Sair"
                       >
                         <LogOut className="w-4 h-4" />
                       </Button>
                     </div>
                   </div>
+
                 </div>
               </header>
             )

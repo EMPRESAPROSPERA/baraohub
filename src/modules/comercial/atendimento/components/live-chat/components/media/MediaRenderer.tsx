@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Eye, Download, FileText, Image, Video, Music, Loader2, Play } from "lucide-react";
 import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
@@ -383,10 +383,10 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       // Skeleton de carregamento
       if (previewState.loading) {
         return (
-          <div className="max-w-[320px] h-48 bg-gray-100 rounded-lg flex items-center justify-center">
+          <div className="max-w-[320px] h-48 bg-muted/50 dark:bg-muted/30 rounded-lg flex items-center justify-center">
             <div className="flex flex-col items-center space-y-2">
               <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
-              <span className="text-xs text-gray-500">Carregando vídeo...</span>
+              <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">Carregando vídeo...</span>
             </div>
           </div>
         );
@@ -457,10 +457,10 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
 
       // Placeholder se não há objectUrl ainda
       return (
-        <div className="max-w-[320px] h-48 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center">
+        <div className="max-w-[320px] h-48 bg-muted/30 dark:bg-muted/20 border border-border/60 dark:border-border/40 rounded-lg flex items-center justify-center">
           <div className="text-center p-2">
             <div className="text-gray-400 text-3xl mb-1">🎥</div>
-            <span className="text-xs text-gray-500">Preparando vídeo...</span>
+            <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">Preparando vídeo...</span>
           </div>
         </div>
       );
@@ -564,12 +564,12 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       // Placeholder se não há objectUrl ainda
       return (
         <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg border max-w-[280px]">
-          <div className="flex-shrink-0 w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
+          <div className="flex-shrink-0 w-10 h-10 bg-muted/50 dark:bg-muted/30 rounded-full flex items-center justify-center">
             <Music className="w-5 h-5 text-gray-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-sm text-gray-600">Preparando áudio...</p>
-            <div className="w-16 h-1 bg-gray-200 rounded-full mt-1">
+            <p className="font-medium text-sm text-muted-foreground dark:text-muted-foreground/80">Preparando áudio...</p>
+            <div className="w-16 h-1 bg-muted dark:bg-muted/50 rounded-full mt-1">
               <div className="w-0 h-1 bg-gray-400 rounded-full"></div>
             </div>
           </div>
@@ -579,14 +579,14 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
 
     // DOCUMENTOS: Card informativo + botão de download
     return (
-      <div className="relative flex items-center gap-3 p-3 bg-gray-50 rounded-lg border max-w-[320px]">
+      <div className="relative flex items-center gap-3 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg border max-w-[320px]">
         <div className="flex-shrink-0 w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
           {getMediaIcon()}
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-medium text-sm">{getMediaLabel()}</p>
           {message.fileName && (
-            <p className="text-xs text-gray-500 truncate">{message.fileName}</p>
+            <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 truncate">{message.fileName}</p>
           )}
           {message.fileSize && (
             <p className="text-xs text-gray-400">{Math.round(message.fileSize / 1024)} KB</p>

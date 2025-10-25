@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
@@ -70,7 +70,7 @@ export const MilestonesPanel = () => {
           <CardContent className="text-center py-12">
             <Flag className="h-12 w-12 mx-auto text-gray-400 mb-4" />
             <h3 className="text-lg font-semibold mb-2">Nenhuma meta ativa</h3>
-            <p className="text-gray-500">
+            <p className="text-muted-foreground dark:text-muted-foreground/70">
               Crie uma meta ativa para poder adicionar marcos
             </p>
           </CardContent>
@@ -105,7 +105,7 @@ export const MilestonesPanel = () => {
 
                   <CardContent className="space-y-4">
                     {milestone.description && (
-                      <p className="text-gray-600 text-sm">
+                      <p className="text-muted-foreground dark:text-muted-foreground/80 text-sm">
                         {milestone.description}
                       </p>
                     )}
@@ -118,7 +118,7 @@ export const MilestonesPanel = () => {
                       <Progress value={milestone.completion_percentage} className="h-2" />
                     </div>
 
-                    <div className="flex items-center gap-1 text-gray-500 text-sm">
+                    <div className="flex items-center gap-1 text-muted-foreground dark:text-muted-foreground/70 text-sm">
                       <Calendar className="h-4 w-4" />
                       {new Date(milestone.target_date).toLocaleDateString('pt-BR')}
                     </div>
@@ -132,7 +132,7 @@ export const MilestonesPanel = () => {
             <Card>
               <CardContent className="text-center py-8">
                 <Flag className="h-8 w-8 mx-auto text-gray-400 mb-2" />
-                <p className="text-gray-500">Nenhum marco criado para esta meta</p>
+                <p className="text-muted-foreground dark:text-muted-foreground/70">Nenhum marco criado para esta meta</p>
                 <Button 
                   className="mt-2" 
                   size="sm"
