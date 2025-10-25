@@ -1,4 +1,4 @@
-import * as axios from 'axios';
+import axios, { AxiosInstance } from 'axios';
 
 /**
  * 🚀 Evolution API Client
@@ -14,11 +14,11 @@ export interface EvolutionAPIConfig {
 }
 
 export class EvolutionAPIClient {
-  private client: axios.AxiosInstance;
+  private client: AxiosInstance;
 
   constructor(config: EvolutionAPIConfig) {
     const baseURL = config.baseURL || config.apiUrl || '';
-    this.client = axios.default.create({
+    this.client = axios.create({
       baseURL,
       headers: {
         'Content-Type': 'application/json',
