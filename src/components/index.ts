@@ -7,6 +7,7 @@ export * from './forms/BaseForm';
 // Feature Components
 export * from './ProtectedRoute';
 export * from './ProductForm';
+export * from './CategoryManager';
 
 // Admin Components
 export * from './admin/CompanyUserManager';

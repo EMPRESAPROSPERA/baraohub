@@ -658,6 +658,8 @@ export type Database = {
           company_id: string
           created_at: string
           description: string | null
+          dre_classification: string | null
+          dre_order: number | null
           id: string
           is_active: boolean
           name: string
@@ -672,6 +674,8 @@ export type Database = {
           company_id: string
           created_at?: string
           description?: string | null
+          dre_classification?: string | null
+          dre_order?: number | null
           id?: string
           is_active?: boolean
           name: string
@@ -686,6 +690,8 @@ export type Database = {
           company_id?: string
           created_at?: string
           description?: string | null
+          dre_classification?: string | null
+          dre_order?: number | null
           id?: string
           is_active?: boolean
           name?: string
@@ -759,6 +765,53 @@ export type Database = {
           value?: number | null
         }
         Relationships: []
+      }
+      commission_rules: {
+        Row: {
+          base_commission_percent: number
+          bonus_amount: number
+          company_id: string
+          created_at: string
+          effective_commission_percent: number
+          id: string
+          is_active: boolean
+          max_sales_amount: number | null
+          min_sales_amount: number
+          updated_at: string
+        }
+        Insert: {
+          base_commission_percent?: number
+          bonus_amount?: number
+          company_id: string
+          created_at?: string
+          effective_commission_percent: number
+          id?: string
+          is_active?: boolean
+          max_sales_amount?: number | null
+          min_sales_amount: number
+          updated_at?: string
+        }
+        Update: {
+          base_commission_percent?: number
+          bonus_amount?: number
+          company_id?: string
+          created_at?: string
+          effective_commission_percent?: number
+          id?: string
+          is_active?: boolean
+          max_sales_amount?: number | null
+          min_sales_amount?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_rules_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       commissions: {
         Row: {
@@ -1363,6 +1416,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "employee_time_tracking_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fixed_expenses: {
+        Row: {
+          category: string
+          company_id: string
+          created_at: string | null
+          description: string
+          id: string
+          is_active: boolean | null
+          monthly_amount: number
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          company_id: string
+          created_at?: string | null
+          description: string
+          id?: string
+          is_active?: boolean | null
+          monthly_amount?: number
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          company_id?: string
+          created_at?: string | null
+          description?: string
+          id?: string
+          is_active?: boolean | null
+          monthly_amount?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fixed_expenses_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -3043,6 +3137,88 @@ export type Database = {
           },
         ]
       }
+      order_installments: {
+        Row: {
+          amount: number
+          bank_account: string | null
+          company_id: string
+          created_at: string
+          due_date: string
+          fee_amount: number | null
+          id: string
+          installment_number: number
+          net_received_amount: number | null
+          notes: string | null
+          payment_method: string | null
+          payment_method_id: string | null
+          quote_id: string | null
+          received_amount: number | null
+          received_date: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          bank_account?: string | null
+          company_id: string
+          created_at?: string
+          due_date: string
+          fee_amount?: number | null
+          id?: string
+          installment_number: number
+          net_received_amount?: number | null
+          notes?: string | null
+          payment_method?: string | null
+          payment_method_id?: string | null
+          quote_id?: string | null
+          received_amount?: number | null
+          received_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          bank_account?: string | null
+          company_id?: string
+          created_at?: string
+          due_date?: string
+          fee_amount?: number | null
+          id?: string
+          installment_number?: number
+          net_received_amount?: number | null
+          notes?: string | null
+          payment_method?: string | null
+          payment_method_id?: string | null
+          quote_id?: string | null
+          received_amount?: number | null
+          received_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_installments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_installments_payment_method_id_fkey"
+            columns: ["payment_method_id"]
+            isOneToOne: false
+            referencedRelation: "payment_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_installments_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string
@@ -4276,6 +4452,7 @@ export type Database = {
       }
       quote_items: {
         Row: {
+          calc_snapshot: Json | null
           created_at: string
           description: string | null
           id: string
@@ -4288,6 +4465,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          calc_snapshot?: Json | null
           created_at?: string
           description?: string | null
           id?: string
@@ -4300,6 +4478,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          calc_snapshot?: Json | null
           created_at?: string
           description?: string | null
           id?: string
@@ -4323,18 +4502,31 @@ export type Database = {
       }
       quotes: {
         Row: {
+          amount_to_receive: number | null
+          card_fee_amount: number | null
           company_id: string
           created_at: string
           customer_email: string | null
           customer_id: string
           customer_name: string | null
           customer_phone: string | null
+          discount_amount: number | null
+          document_number: string | null
+          due_date: string | null
           financial_entry_id: string | null
+          gross_amount: number | null
           id: string
+          net_amount: number | null
           notes: string | null
+          payment_method_id: string | null
           payment_terms: string | null
           pdf_url: string | null
           quote_type: string | null
+          received_amount: number | null
+          sale_date: string | null
+          sale_type: string | null
+          salesperson_id: string | null
+          salesperson_name: string | null
           status: string
           total: number
           total_value: number | null
@@ -4342,18 +4534,31 @@ export type Database = {
           valid_until: string | null
         }
         Insert: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
           company_id: string
           created_at?: string
           customer_email?: string | null
           customer_id: string
           customer_name?: string | null
           customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
           financial_entry_id?: string | null
+          gross_amount?: number | null
           id?: string
+          net_amount?: number | null
           notes?: string | null
+          payment_method_id?: string | null
           payment_terms?: string | null
           pdf_url?: string | null
           quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
           status?: string
           total?: number
           total_value?: number | null
@@ -4361,18 +4566,31 @@ export type Database = {
           valid_until?: string | null
         }
         Update: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
           company_id?: string
           created_at?: string
           customer_email?: string | null
           customer_id?: string
           customer_name?: string | null
           customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
           financial_entry_id?: string | null
+          gross_amount?: number | null
           id?: string
+          net_amount?: number | null
           notes?: string | null
+          payment_method_id?: string | null
           payment_terms?: string | null
           pdf_url?: string | null
           quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
           status?: string
           total?: number
           total_value?: number | null
@@ -4393,6 +4611,27 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_payment_method_id_fkey"
+            columns: ["payment_method_id"]
+            isOneToOne: false
+            referencedRelation: "payment_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_salesperson_id_fkey"
+            columns: ["salesperson_id"]
+            isOneToOne: false
+            referencedRelation: "dashboard_metrics_consolidated"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "quotes_salesperson_id_fkey"
+            columns: ["salesperson_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -5104,6 +5343,51 @@ export type Database = {
         }
         Relationships: []
       }
+      wood_stock_by_length: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          length: number
+          product_id: string
+          quantity: number
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          length: number
+          product_id: string
+          quantity?: number
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          length?: number
+          product_id?: string
+          quantity?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wood_stock_by_length_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wood_stock_by_length_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       work_centers: {
         Row: {
           active: boolean | null
@@ -5196,6 +5480,31 @@ export type Database = {
           },
         ]
       }
+      v_dre_consolidada: {
+        Row: {
+          ano: number | null
+          category: string | null
+          company_id: string | null
+          conta_nome: string | null
+          date: string | null
+          dre_classification: string | null
+          dre_order: number | null
+          mes: number | null
+          status: string | null
+          subcategory: string | null
+          type: string | null
+          valor_total: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_entries_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vw_commercial_kpis: {
         Row: {
           active_conversations: number | null
@@ -5224,6 +5533,19 @@ export type Database = {
           p_quote_type: string
           p_status: string
           p_total: number
+        }
+        Returns: string
+      }
+      fn_attach_snapshot_to_quote_item: {
+        Args: { p_quote_item: string; p_snapshot: Json }
+        Returns: undefined
+      }
+      fn_save_price_snapshot: {
+        Args: {
+          p_price_list: string
+          p_product: string
+          p_sell_unit: string
+          p_snapshot: Json
         }
         Returns: string
       }

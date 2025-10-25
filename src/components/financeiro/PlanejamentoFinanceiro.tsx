@@ -81,9 +81,9 @@ export const PlanejamentoFinanceiro = ({ companyId, companyName }: PlanejamentoF
     
     const realData = monthEntries.reduce((acc, entry) => {
       const amount = parseFloat(entry.amount.toString());
-      if (entry.type === 'in') {
+      if (entry.type === 'in' || entry.type === 'receita') {
         acc.receitas += amount;
-      } else {
+      } else if (entry.type === 'out' || entry.type === 'despesa') {
         acc.despesas += amount;
       }
       return acc;

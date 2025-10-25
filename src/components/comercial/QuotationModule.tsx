@@ -38,6 +38,8 @@ import { cn } from '@/lib/utils';
 import { PaymentTermsSelect } from './PaymentTermsSelect';
 import { generateQuotationPDF } from './QuotationPDFGenerator';
 import { QuotationViewDialog } from './QuotationViewDialog';
+import { useFinancialIntegration } from '@/hooks/useFinancialIntegration';
+import { usePricingCalculation } from '@/hooks/usePricingCalculation';
 
 interface FurnitureItem {
   id: string;
@@ -49,6 +51,19 @@ interface FurnitureItem {
   unit_price: number;
   quantity: number;
   total: number;
+  unit: string; // Unidade de medida do produto
+  product_id?: string; // ID do produto no estoque (se selecionado)
+  calc_snapshot?: {
+    price: number;
+    direct_cost: number;
+    var_costs: number;
+    mc_value: number;
+    mc_percent: number;
+    markup: number;
+    taxes: number;
+    fees: number;
+    commission: number;
+  };
 }
 
 interface Quotation {
@@ -125,10 +140,12 @@ const QuotationModule: React.FC = () => {
     quantity: 1
   });
   const [openCustomerCombo, setOpenCustomerCombo] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
 
   const { data: companyData } = useCompanyScope();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { calculatePrice } = usePricingCalculation(companyData?.companyId || '');
 
   // Buscar role do usuário
   const { data: userRole } = useQuery({
@@ -167,15 +184,34 @@ const QuotationModule: React.FC = () => {
     enabled: !!companyData?.companyId
   });
 
+  // Buscar categorias
+  const { data: categories = [] } = useQuery({
+    queryKey: ['product-categories', companyData?.companyId],
+    queryFn: async () => {
+      if (!companyData?.companyId) return [];
+      
+      const { data, error } = await supabase
+        .from('product_categories')
+        .select('*')
+        .eq('company_id', companyData.companyId)
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!companyData?.companyId
+  });
+
   // Buscar produtos reais do estoque com TODOS os campos de móveis
-  const { data: products = [] } = useQuery({
+  const { data: allProducts = [] } = useQuery({
     queryKey: ['products-for-quotation', companyData?.companyId],
     queryFn: async () => {
       if (!companyData?.companyId) return [];
       
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, sku, price, cost, stock_quantity, furniture_type, dimensions, finish, doors, accessories, image_url')
+        .select('id, name, sku, price, cost, stock_quantity, furniture_type, dimensions, finish, doors, accessories, image_url, category_id, unit_of_measure')
         .eq('company_id', companyData.companyId)
         .eq('is_active', true)
         .order('name');
@@ -185,6 +221,11 @@ const QuotationModule: React.FC = () => {
     },
     enabled: !!companyData?.companyId
   });
+
+  // Filtrar produtos por categoria selecionada
+  const products = selectedCategory 
+    ? allProducts.filter(p => p.category_id === selectedCategory)
+    : allProducts;
 
   // Buscar orçamentos reais
   const { data: quotations = [] } = useQuery({
@@ -321,29 +362,47 @@ const QuotationModule: React.FC = () => {
         throw new Error('Company ID não encontrado');
       }
       
-      // Preparar itens no formato correto
+      // Criar orçamento
+      const { data: quote, error: quoteError } = await supabase
+        .from('quotes')
+        .insert([{
+          company_id: companyData.companyId,
+          customer_id: quotationData.customer_id,
+          customer_name: quotationData.customer_name,
+          customer_phone: quotationData.customer_phone,
+          customer_email: quotationData.customer_email,
+          payment_terms: quotationData.payment_terms,
+          valid_until: quotationData.valid_until,
+          total: quotationData.total,
+          notes: quotationData.observations,
+          quote_type: 'furniture',
+          status: 'draft',
+          number: quotationData.number
+        }])
+        .select()
+        .single();
+
+      if (quoteError) throw quoteError;
+
+      // Inserir itens com calc_snapshot
       const itemsData = quotationData.items.map((item: FurnitureItem) => ({
+        quote_id: quote.id,
+        product_code: item.product_id || null,
         product_name: `${item.furniture_type} - ${item.dimensions}`,
         quantity: item.quantity,
         unit_price: item.unit_price,
         total_price: item.total,
-        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`
+        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
+        calc_snapshot: item.calc_snapshot || null
       }));
 
-      // Chamar RPC para criar orçamento com itens transacionalmente
-      const { data: quoteId, error } = await supabase
-        .rpc('create_quote_with_items', {
-          p_company_id: companyData.companyId,
-          p_customer_id: quotationData.customer_id,
-          p_quote_type: 'furniture',
-          p_total: quotationData.total,
-          p_status: 'draft',
-          p_notes: quotationData.observations || '',
-          p_items: itemsData
-        });
+      const { error: itemsError } = await supabase
+        .from('quote_items')
+        .insert(itemsData);
 
-      if (error) throw error;
-      return { id: quoteId };
+      if (itemsError) throw itemsError;
+
+      return { id: quote.id };
     },
     onSuccess: async () => {
       // Invalidar cache com refetch IMEDIATO para garantir que os itens apareçam
@@ -400,14 +459,16 @@ const QuotationModule: React.FC = () => {
 
       if (updateError) throw updateError;
 
-      // Inserir novos itens
+      // Inserir novos itens com calc_snapshot
       const itemsData = quotationData.items.map((item: FurnitureItem) => ({
         quote_id: selectedQuotation.id,
+        product_code: item.product_id || null,
         product_name: `${item.furniture_type} - ${item.dimensions}`,
         quantity: item.quantity,
         unit_price: item.unit_price,
         total_price: item.total,
-        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`
+        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
+        calc_snapshot: item.calc_snapshot || null
       }));
 
       const { error: insertError } = await supabase
@@ -441,6 +502,8 @@ const QuotationModule: React.FC = () => {
     }
   });
 
+  const { approveQuoteWithFinancialIntegration } = useFinancialIntegration();
+
   const updateQuotationStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
       const { error } = await supabase
@@ -449,6 +512,22 @@ const QuotationModule: React.FC = () => {
         .eq('id', quoteId);
       
       if (error) throw error;
+
+      // Se o status mudou para 'won', integrar com financeiro
+      if (status === 'won' && companyData?.companyId) {
+        const quote = quotations.find(q => q.id === quoteId);
+        if (quote) {
+          await approveQuoteWithFinancialIntegration.mutateAsync({
+            quoteId,
+            amount: quote.total || 0,
+            customerName: quote.customer_name || 'Cliente não identificado',
+            companyId: companyData.companyId,
+            customerId: quote.customer_id,
+            quoteItems: quote.quote_items
+          });
+        }
+      }
+      
       return quoteId;
     },
     onSuccess: () => {
@@ -554,7 +633,7 @@ const QuotationModule: React.FC = () => {
     },
   });
 
-  const addFurnitureItem = () => {
+  const addFurnitureItem = async () => {
     if (!currentFurniture.furniture_type || !currentFurniture.dimensions || !currentFurniture.finish) {
       toast({
         title: "Campos obrigatórios",
@@ -562,6 +641,37 @@ const QuotationModule: React.FC = () => {
         variant: "destructive"
       });
       return;
+    }
+
+    // Calcular snapshot de precificação se tiver produto vinculado
+    let calcSnapshot = null;
+    if (currentFurniture.unit_price && currentFurniture.unit_price > 0) {
+      try {
+        // Usar product_id se disponível, senão calcular manualmente
+        if ((currentFurniture as any).product_id) {
+          const pricingResult = await calculatePrice({
+            productId: (currentFurniture as any).product_id,
+            quantity: currentFurniture.quantity || 1,
+            sellUnit: 'pc',
+            channel: 'balcao',
+            targetMargin: 25
+          });
+
+          calcSnapshot = {
+            price: pricingResult.price,
+            direct_cost: pricingResult.directCost,
+            var_costs: pricingResult.varCosts,
+            mc_value: pricingResult.mcValue,
+            mc_percent: pricingResult.mcPercent,
+            markup: pricingResult.markup,
+            taxes: pricingResult.taxes,
+            fees: pricingResult.fees,
+            commission: pricingResult.commission
+          };
+        }
+      } catch (error) {
+        console.warn('Erro ao calcular snapshot de precificação:', error);
+      }
     }
 
     const newItem: FurnitureItem = {
@@ -573,7 +683,10 @@ const QuotationModule: React.FC = () => {
       accessories: currentFurniture.accessories || '',
       unit_price: currentFurniture.unit_price || 0,
       quantity: currentFurniture.quantity || 1,
-      total: (currentFurniture.unit_price || 0) * (currentFurniture.quantity || 1)
+      total: (currentFurniture.unit_price || 0) * (currentFurniture.quantity || 1),
+      unit: (currentFurniture as any).unit || 'un', // Unidade do produto selecionado ou padrão
+      product_id: (currentFurniture as any).product_id,
+      calc_snapshot: calcSnapshot || undefined
     };
 
     setItems([...items, newItem]);
@@ -1255,68 +1368,104 @@ const QuotationModule: React.FC = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Seletor de Produto do Estoque */}
-                  {products && products.length > 0 && (
-                    <div className="pb-4 border-b border-green-200 dark:border-green-800">
-                      <Label className="mb-2 block">Selecionar do Estoque (Opcional)</Label>
+                  {/* Filtro por Categoria */}
+                  {categories && categories.length > 0 && (
+                    <div className="pb-4">
+                      <Label className="mb-2 block">📂 Filtrar por Categoria</Label>
                       <Select
-                        value=""
-                        onValueChange={(productId) => {
-                          const product = products.find(p => p.id === productId);
-                          if (product) {
-                            setCurrentFurniture({
-                              furniture_type: product.furniture_type || product.name,
-                              dimensions: product.dimensions || '',
-                              finish: product.finish || '',
-                              doors: product.doors || 1,
-                              accessories: product.accessories || '',
-                              unit_price: product.price || 0,
-                              quantity: 1
-                            });
-                            toast({
-                              title: "Produto carregado!",
-                              description: `${product.name} - Dados preenchidos automaticamente`
-                            });
-                          }
-                        }}
+                        value={selectedCategory}
+                        onValueChange={setSelectedCategory}
                       >
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Selecione um móvel cadastrado ou preencha manualmente abaixo..." />
+                          <SelectValue placeholder="Todas as categorias" />
                         </SelectTrigger>
-                        <SelectContent className="max-h-80">
-                          {products.map((product) => (
-                            <SelectItem key={product.id} value={product.id}>
-                              <div className="flex items-center gap-3 py-1">
-                                {product.image_url && (
-                                  <img
-                                    src={product.image_url}
-                                    alt={product.name}
-                                    className="h-12 w-12 rounded object-cover border"
-                                  />
-                                )}
-                                <div className="flex flex-col">
-                                  <span className="font-medium">{product.name}</span>
-                                  <div className="text-xs text-muted-foreground space-y-0.5">
-                                    {product.dimensions && <div>📐 {product.dimensions}</div>}
-                                    {product.finish && <div>🎨 {product.finish}</div>}
-                                    <div className="font-semibold text-green-600">
-                                      R$ {(product.price || 0).toFixed(2)}
-                                    </div>
-                                    {product.stock_quantity !== null && (
-                                      <div className={product.stock_quantity > 0 ? "text-green-600" : "text-red-600"}>
-                                        Estoque: {product.stock_quantity}
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
+                        <SelectContent>
+                          <SelectItem value="">Todas as categorias</SelectItem>
+                          {categories.map((cat) => (
+                            <SelectItem key={cat.id} value={cat.id}>
+                              {cat.name}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        💡 Selecione um produto para preencher automaticamente ou preencha os campos abaixo manualmente
-                      </p>
+                    </div>
+                  )}
+
+                  {/* Seletor de Produto do Estoque */}
+                  {allProducts && allProducts.length > 0 && (
+                    <div className="pb-4 border-b border-green-200 dark:border-green-800">
+                      <Label className="mb-2 block">Selecionar do Estoque (Opcional)</Label>
+                      {selectedCategory && products.length === 0 ? (
+                        <p className="text-sm text-muted-foreground py-2">
+                          Nenhum produto encontrado nesta categoria
+                        </p>
+                      ) : (
+                        <>
+                          <Select
+                            value=""
+                            onValueChange={(productId) => {
+                              const product = allProducts.find(p => p.id === productId);
+                              if (product) {
+                                setCurrentFurniture({
+                                  furniture_type: product.furniture_type || product.name,
+                                  dimensions: product.dimensions || '',
+                                  finish: product.finish || '',
+                                  doors: product.doors || 1,
+                                  accessories: product.accessories || '',
+                                  unit_price: product.price || 0,
+                                  quantity: 1,
+                                  unit: product.unit_of_measure || 'un', // Capturar unidade
+                                  product_id: product.id
+                                } as any);
+                                toast({
+                                  title: "Produto carregado!",
+                                  description: `${product.name} - Dados preenchidos automaticamente`
+                                });
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder={`Selecione um móvel${selectedCategory ? ' da categoria' : ' ou preencha manualmente'}...`} />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-80">
+                              {products.map((product) => (
+                                <SelectItem key={product.id} value={product.id}>
+                                  <div className="flex items-center gap-3 py-1">
+                                    {product.image_url && (
+                                      <img
+                                        src={product.image_url}
+                                        alt={product.name}
+                                        className="h-12 w-12 rounded object-cover border"
+                                      />
+                                    )}
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">{product.name}</span>
+                                      <div className="text-xs text-muted-foreground space-y-0.5">
+                                        {product.dimensions && <div>📐 {product.dimensions}</div>}
+                                        {product.finish && <div>🎨 {product.finish}</div>}
+                                        <div className="font-semibold text-green-600">
+                                          R$ {(product.price || 0).toFixed(2)}
+                                        </div>
+                                        {product.stock_quantity !== null && (
+                                          <div className={product.stock_quantity > 0 ? "text-green-600" : "text-red-600"}>
+                                            Estoque: {product.stock_quantity}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            💡 {selectedCategory 
+                              ? `Mostrando ${products.length} produto(s) desta categoria`
+                              : 'Selecione uma categoria para filtrar ou escolha um produto'
+                            }
+                          </p>
+                        </>
+                      )}
                     </div>
                   )}
 

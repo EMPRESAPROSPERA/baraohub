@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { WOOD_ESSENCES, WOOD_TYPES, WOOD_CALIBERS } from "@/lib/constants/wood";
+import { useState, useMemo, useEffect } from "react";
+import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/lib/constants/wood";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X, FileDown } from "lucide-react";
+import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X, FileDown, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PaymentTermsSelect } from "./PaymentTermsSelect";
 import { Badge } from "@/components/ui/badge";
@@ -21,17 +21,26 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
+import { useWoodStockByLength, isWoodProductWithLengthStock, calculateLengthSuggestions, deductStockByLength } from "./hooks/useWoodStockByLength";
+import type { StockByLength } from "./hooks/useWoodStockByLength";
 
 interface WoodItem {
   id?: string;
   code: string;
+  productName: string;
+  categoryName?: string;
   essence: string;
-  type: string;
   caliber: string;
   price: number;
   quantity: number;
   total: number;
-  requestedLength?: number;
+  unit: string; // Unidade de medida
+  requestedLength?: number; // Tamanho solicitado
+  selectedLength?: number; // Tamanho selecionado do estoque
+  productId?: string; // ID do produto para verificação de estoque
+  hasStockByLength?: boolean; // Se produto usa sistema de estoque por tamanho
+  availableStock?: number; // Estoque disponível do tamanho selecionado
+  wastePercent?: number; // Percentual de desperdício caso use tamanho maior
 }
 
 interface AlternativeSuggestion {
@@ -52,6 +61,8 @@ interface Customer {
 }
 
 // Constantes movidas para src/lib/constants/wood.ts
+
+const EMPTY_STOCK: StockByLength[] = [];
 
 export function WoodQuotationModule() {
   const queryClient = useQueryClient();
@@ -92,14 +103,20 @@ export function WoodQuotationModule() {
   const [items, setItems] = useState<WoodItem[]>([]);
   const [currentItem, setCurrentItem] = useState<WoodItem>({
     code: "",
+    productName: "",
+    categoryName: "",
     essence: "",
-    type: "",
     caliber: "",
     price: 0,
     quantity: 1,
     total: 0,
+    unit: "un", // Unidade padrão
   });
+  const [selectedProductId, setSelectedProductId] = useState<string>("");
+  const [productSearchOpen, setProductSearchOpen] = useState(false);
   const [viewingQuote, setViewingQuote] = useState<any>(null);
+  const [availableLengths, setAvailableLengths] = useState<{ length: number; quantity: number }[]>([]);
+  const [lengthSuggestions, setLengthSuggestions] = useState<AlternativeSuggestion[]>([]);
 
   const { data: customers = [] } = useQuery({
     queryKey: ["customers", userCompany],
@@ -130,17 +147,29 @@ export function WoodQuotationModule() {
     enabled: !!userCompany,
   });
 
-  // Buscar TODOS os produtos de madeira (com e sem estoque)
+  // Buscar TODOS os produtos de madeira (com e sem estoque) com categoria
   const { data: allWoodProducts = [] } = useQuery({
     queryKey: ["all-wood-products", userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("*")
+        .select("*, unit_of_measure")
         .eq("company_id", userCompany)
-        .or("wood_essence.not.is.null,wood_type.not.is.null,wood_caliber.not.is.null");
+        .or("wood_essence.not.is.null,wood_caliber.not.is.null");
       if (error) throw error;
-      return data;
+      
+      // Buscar categorias separadamente
+      const categoryIds = [...new Set(data.map(p => p.category_id).filter(Boolean))];
+      const { data: categories } = await supabase
+        .from("product_categories")
+        .select("id, name")
+        .in("id", categoryIds);
+      
+      const categoryMap = new Map(categories?.map(c => [c.id, c.name]) || []);
+      return data.map(p => ({
+        ...p,
+        categoryName: p.category_id ? categoryMap.get(p.category_id) || "Sem categoria" : "Sem categoria"
+      }));
     },
     enabled: !!userCompany,
   });
@@ -153,7 +182,7 @@ export function WoodQuotationModule() {
         .from("products")
         .select("*")
         .eq("company_id", userCompany)
-        .or("wood_essence.not.is.null,wood_type.not.is.null,wood_caliber.not.is.null")
+        .or("wood_essence.not.is.null,wood_caliber.not.is.null")
         .gt("stock_quantity", 0);
       if (error) throw error;
       return data;
@@ -161,20 +190,19 @@ export function WoodQuotationModule() {
     enabled: !!userCompany,
   });
 
-  // Extrair essências únicas dos produtos cadastrados
-  const availableEssences = useMemo(() => {
-    const essences = allWoodProducts
-      .map(p => p.wood_essence)
-      .filter((e): e is string => !!e && e.trim() !== "");
-    return Array.from(new Set(essences)).sort();
-  }, [allWoodProducts]);
-
-  // Extrair tipos únicos dos produtos cadastrados
-  const availableTypes = useMemo(() => {
-    const types = allWoodProducts
-      .map(p => p.wood_type)
-      .filter((t): t is string => !!t && t.trim() !== "");
-    return Array.from(new Set(types)).sort();
+  // Produtos agrupados por nome e categoria para o seletor
+  const productOptions = useMemo(() => {
+    return allWoodProducts.map(p => ({
+      id: p.id,
+      name: p.name,
+      categoryName: p.categoryName || "Sem categoria",
+      essence: p.wood_essence || "",
+      caliber: p.wood_caliber || "",
+      price: p.price || 0,
+      sku: p.sku || "",
+      stockQuantity: p.stock_quantity || 0,
+      hasStock: (p.stock_quantity || 0) > 0
+    })).sort((a, b) => a.name.localeCompare(b.name));
   }, [allWoodProducts]);
 
   const createCustomerMutation = useMutation({
@@ -222,13 +250,36 @@ export function WoodQuotationModule() {
       const total = items.reduce((sum, item) => sum + item.total, 0);
       
       // Preparar itens no formato correto
-      const quoteItems = items.map((item) => ({
-        product_name: `${item.essence} - ${item.type} - ${item.caliber}`,
-        quantity: item.quantity,
-        unit_price: item.price,
-        total_price: item.total,
-        description: item.code || ''
-      }));
+      const quoteItems = items.map((item) => {
+        // Armazenar dados de tamanho no campo description como JSON
+        const itemData: any = {
+          code: item.code || '',
+          productId: item.productId,
+          hasStockByLength: item.hasStockByLength,
+          requestedLength: item.requestedLength,
+          selectedLength: item.selectedLength,
+          wastePercent: item.wastePercent
+        };
+
+        // Se usa estoque por tamanho, calcular quantas peças deduzir do estoque
+        if (item.hasStockByLength && item.selectedLength && item.requestedLength) {
+          const piecesPerStock = Math.floor(item.selectedLength / item.requestedLength);
+          const stockPiecesNeeded = Math.ceil(item.quantity / piecesPerStock);
+          itemData.quantityToDeduct = stockPiecesNeeded;
+          itemData.piecesPerStock = piecesPerStock;
+        }
+
+        return {
+          product_name: item.productName || `${item.essence} - ${item.caliber}`,
+          quantity: item.quantity,
+          unit_price: item.price,
+          total_price: item.total,
+          description: JSON.stringify(itemData),
+          observations: item.selectedLength 
+            ? `Tamanho: ${item.requestedLength}m (usando ${item.selectedLength}m${item.wastePercent ? `, ${item.wastePercent.toFixed(1)}% desperdício` : ''})`
+            : undefined
+        };
+      });
 
       // Chamar RPC para criar orçamento com itens transacionalmente
       const { data: quoteId, error } = await supabase
@@ -286,7 +337,7 @@ export function WoodQuotationModule() {
         .eq("id", quoteId);
       if (error) throw error;
 
-      // Se ganho, criar itens de produção baseado nos itens do orçamento
+      // Se ganho, criar itens de produção E deduzir estoque por tamanho
       if (status === "approved") {
         const quote = quotes.find(q => q.id === quoteId);
         if (quote && quote.quote_items) {
@@ -302,6 +353,25 @@ export function WoodQuotationModule() {
             .from("production_orders")
             .insert(productionItems);
           if (prodError) throw prodError;
+
+          // Deduzir estoque por tamanho para produtos que usam esse sistema
+          for (const item of quote.quote_items) {
+            // Verificar se o item tem informações de tamanho no description (JSON)
+            try {
+              const itemData = JSON.parse(item.description || '{}');
+              if (itemData.productId && itemData.selectedLength && itemData.quantityToDeduct) {
+                await deductStockByLength(
+                  itemData.productId,
+                  userCompany!,
+                  itemData.selectedLength,
+                  itemData.quantityToDeduct
+                );
+              }
+            } catch (e) {
+              // Item não tem dados de tamanho, pular
+              console.log('Item sem dados de tamanho:', item.product_name);
+            }
+          }
         }
       }
     },
@@ -443,63 +513,89 @@ export function WoodQuotationModule() {
     return null;
   };
 
-  // Filtrar bitolas baseado em essência e tipo selecionados (TODAS, com status de estoque)
-  const availableCalibers = allWoodProducts
-    .filter((p) => {
-      // Se nenhum filtro foi aplicado, mostrar todos com caliber
-      if (!currentItem.essence && !currentItem.type) {
-        return p.wood_caliber;
-      }
-      
-      const matchEssence = !currentItem.essence || p.wood_essence === currentItem.essence;
-      const matchType = !currentItem.type || p.wood_type === currentItem.type;
-      return matchEssence && matchType && p.wood_caliber;
-    })
-    .map((p) => {
-      const hasStock = (p.stock_quantity || 0) > 0;
-      const lengthInCaliber = extractLengthFromCaliber(p.wood_caliber || "");
-      
-      return {
-        caliber: p.wood_caliber || "",
-        price: p.price || 0,
-        code: p.sku || p.id,
-        hasStock,
-        stockQuantity: p.stock_quantity || 0,
-        length: lengthInCaliber || p.wood_length || 0, // Prioriza comprimento da bitola
-        hasLengthInName: lengthInCaliber !== null, // Flag para saber se bitola já tem comprimento
-        productId: p.id,
-        productName: p.name, // Adicionar nome do produto
-      };
-    })
-    .filter((item, index, self) => 
-      item.caliber && self.findIndex(i => i.caliber === item.caliber) === index
-    );
+  // Hook para buscar estoque por tamanho do produto selecionado (usar default estável)
+  const stockByLengthQuery = useWoodStockByLength(
+    selectedProductId,
+    userCompany || ''
+  );
+  const stockByLength: StockByLength[] = stockByLengthQuery.data ?? EMPTY_STOCK;
 
-  // Verificar se bitola selecionada já tem comprimento no nome
-  const selectedCaliberInfo = availableCalibers.find(c => c.caliber === currentItem.caliber);
-  const needsLengthInput = selectedCaliberInfo && !selectedCaliberInfo.hasLengthInName;
-
-  // Atualizar preço automaticamente quando selecionar bitola
-  const handleCaliberChange = (caliber: string) => {
-    const selectedProduct = availableCalibers.find((c) => c.caliber === caliber);
-    if (selectedProduct) {
-      const total = (selectedProduct.price || 0) * currentItem.quantity;
-      
-      // Se a bitola já tem comprimento, usar esse comprimento
-      const autoLength = selectedProduct.hasLengthInName ? selectedProduct.length : undefined;
-      
-      setCurrentItem({
-        ...currentItem,
-        caliber,
-        code: selectedProduct.code,
-        price: selectedProduct.price || 0,
-        total,
-        requestedLength: autoLength, // Auto-preencher se bitola tem comprimento
+  // Atualizar tamanhos disponíveis quando produto mudar (evita loops de setState)
+  useEffect(() => {
+    if (selectedProductId && stockByLength.length > 0) {
+      setAvailableLengths(prev => {
+        if (prev.length !== stockByLength.length) return stockByLength;
+        for (let i = 0; i < prev.length; i++) {
+          if (prev[i].length !== stockByLength[i].length || prev[i].quantity !== stockByLength[i].quantity) {
+            return stockByLength;
+          }
+        }
+        return prev;
       });
     } else {
-      setCurrentItem({ ...currentItem, caliber });
+      setAvailableLengths(prev => (prev.length > 0 ? EMPTY_STOCK : prev));
+    }
+  }, [selectedProductId, stockByLength]);
+
+  // Handler para quando selecionar um produto
+  const handleProductSelect = (productId: string) => {
+    const product = allWoodProducts.find(p => p.id === productId);
+    if (product) {
+      const total = (product.price || 0) * currentItem.quantity;
+      const hasLengthStock = isWoodProductWithLengthStock(product.name);
+      
+      setSelectedProductId(productId);
+      setCurrentItem({
+        ...currentItem,
+        code: product.sku || product.id,
+        productName: product.name,
+        categoryName: product.categoryName || "Sem categoria",
+        essence: product.wood_essence || "",
+        caliber: product.wood_caliber || "",
+        price: product.price || 0,
+        unit: product.unit_of_measure || "un",
+        productId: product.id,
+        hasStockByLength: hasLengthStock,
+        total,
+      });
+      setProductSearchOpen(false);
+      setLengthSuggestions([]);
     }
   };
+
+  // Handler para quando selecionar tamanho solicitado
+  const handleRequestedLengthChange = (length: number) => {
+    if (!currentItem.hasStockByLength || availableLengths.length === 0) {
+      setCurrentItem({ ...currentItem, requestedLength: length });
+      return;
+    }
+
+    const suggestions = calculateLengthSuggestions(
+      length,
+      availableLengths,
+      currentItem.quantity
+    );
+
+    setCurrentItem({
+      ...currentItem,
+      requestedLength: length,
+      selectedLength: suggestions.exactMatch?.length || suggestions.alternatives[0]?.stock.length,
+      availableStock: suggestions.exactMatch?.quantity || suggestions.alternatives[0]?.stock.quantity,
+      wastePercent: suggestions.exactMatch ? 0 : suggestions.alternatives[0]?.wastePercent
+    });
+
+    // Mostrar sugestões se não houver match exato
+    if (!suggestions.exactMatch && suggestions.alternatives.length > 0) {
+      toast({
+        title: "Tamanho não disponível",
+        description: `Sugerimos usar ${suggestions.alternatives[0].stock.length}m (${suggestions.alternatives[0].wastePercent.toFixed(1)}% desperdício)`,
+      });
+    }
+  };
+
+  // Verificar se produto selecionado tem estoque
+  const selectedProduct = allWoodProducts.find(p => p.id === selectedProductId);
+  const selectedProductHasStock = selectedProduct ? (selectedProduct.stock_quantity || 0) > 0 : false;
 
   // Atualizar total quando quantidade mudar
   const handleQuantityChange = (quantity: number) => {
@@ -507,87 +603,28 @@ export function WoodQuotationModule() {
     setCurrentItem({ ...currentItem, quantity, total });
   };
 
-  // Função para encontrar alternativas de peças maiores
-  const findAlternatives = (
-    essence: string,
-    type: string,
-    caliber: string,
-    requestedLength: number,
-    requestedQuantity: number
-  ): AlternativeSuggestion[] => {
-    if (!requestedLength || requestedLength <= 0) return [];
-
-    const alternatives = inStockProducts
-      .filter((p) => 
-        p.wood_essence === essence &&
-        p.wood_type === type &&
-        p.wood_caliber === caliber &&
-        (p.wood_length || 0) > requestedLength &&
-        (p.stock_quantity || 0) > 0
-      )
-      .map((p) => {
-        const productLength = p.wood_length || 0;
-        const piecesPerAlternative = Math.floor(productLength / requestedLength);
-        const piecesNeeded = Math.ceil(requestedQuantity / piecesPerAlternative);
-        const waste = (productLength % requestedLength) / productLength;
-        
-        return {
-          originalLength: requestedLength,
-          alternativeProduct: p,
-          piecesNeeded,
-          wastePercentage: waste * 100,
-          rendimento: piecesPerAlternative,
-        };
-      })
-      .filter((alt) => (alt.alternativeProduct.stock_quantity || 0) >= alt.piecesNeeded)
-      .sort((a, b) => a.wastePercentage - b.wastePercentage);
-    
-    return alternatives.slice(0, 3); // Máximo 3 sugestões
-  };
-
-  // Verificar se a bitola selecionada tem estoque
-  const selectedCaliberHasStock = selectedCaliberInfo?.hasStock || false;
-  
-  // Calcular alternativas se não houver estoque E houver comprimento definido
-  const effectiveLength = currentItem.requestedLength || selectedCaliberInfo?.length || 0;
-  const alternatives = !selectedCaliberHasStock && currentItem.caliber && currentItem.essence && currentItem.type && effectiveLength > 0
-    ? findAlternatives(currentItem.essence, currentItem.type, currentItem.caliber, effectiveLength, currentItem.quantity)
-    : [];
-
-  // Função para usar alternativa
-  const useAlternative = (alternative: AlternativeSuggestion) => {
-    setCurrentItem({
-      ...currentItem,
-      code: alternative.alternativeProduct.sku || alternative.alternativeProduct.id,
-      price: alternative.alternativeProduct.price || 0,
-      quantity: alternative.piecesNeeded,
-      requestedLength: alternative.alternativeProduct.wood_length,
-      total: (alternative.alternativeProduct.price || 0) * alternative.piecesNeeded,
-    });
-    
-    toast({
-      title: "Alternativa aplicada!",
-      description: `Usando ${alternative.piecesNeeded} peça(s) de ${alternative.alternativeProduct.wood_length}m para corte`,
-    });
-  };
-
   const addItem = () => {
-    if (!currentItem.code || !currentItem.essence || !currentItem.type || !currentItem.caliber || currentItem.price <= 0) {
-      toast({ title: "Preencha todos os campos do item", variant: "destructive" });
+    if (!currentItem.productName || currentItem.quantity <= 0) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Selecione um produto e quantidade.",
+        variant: "destructive",
+      });
       return;
     }
-
-    const total = currentItem.price * currentItem.quantity;
-    setItems([...items, { ...currentItem, total }]);
+    setItems([...items, { ...currentItem }]);
     setCurrentItem({
       code: "",
+      productName: "",
+      categoryName: "",
       essence: "",
-      type: "",
       caliber: "",
       price: 0,
       quantity: 1,
       total: 0,
+      unit: "un", // Unidade padrão
     });
+    setSelectedProductId("");
   };
 
   const removeItem = (index: number) => {
@@ -1013,114 +1050,79 @@ export function WoodQuotationModule() {
                 <div className="border-t pt-4">
                   <h3 className="font-semibold mb-4">Adicionar Item</h3>
                   <div className="grid grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                      <Label>Código *</Label>
-                      <Input
-                        value={currentItem.code}
-                        onChange={(e) => setCurrentItem({ ...currentItem, code: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Essência *</Label>
-                      <Select
-                        value={currentItem.essence}
-                        onValueChange={(value) => setCurrentItem({ ...currentItem, essence: value, caliber: "" })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                        <SelectContent className="z-[100] bg-background">
-                          {availableEssences.map((essence) => (
-                            <SelectItem key={essence} value={essence}>
-                              {essence}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Tipo *</Label>
-                      <Select
-                        value={currentItem.type}
-                        onValueChange={(value) => setCurrentItem({ ...currentItem, type: value, caliber: "" })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                        <SelectContent className="z-[100] bg-background">
-                          {availableTypes.map((type) => (
-                            <SelectItem key={type} value={type}>
-                              {type}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Bitola *</Label>
-                      <Select
-                        value={currentItem.caliber}
-                        onValueChange={handleCaliberChange}
-                        disabled={availableCalibers.length === 0}
-                      >
-                        <SelectTrigger className={!selectedCaliberHasStock && currentItem.caliber ? "border-red-500" : ""}>
-                          <SelectValue placeholder={
-                            availableCalibers.length === 0 
-                              ? "Selecione essência e tipo primeiro" 
-                              : "Selecione a bitola"
-                          } />
-                        </SelectTrigger>
-                        <SelectContent className="z-[100] bg-background">
-                          {availableCalibers.length > 0 ? (
-                            availableCalibers.map((item) => (
-                              <SelectItem 
-                                key={item.caliber} 
-                                value={item.caliber}
-                                className={cn(
-                                  "cursor-pointer",
-                                  !item.hasStock && "text-red-600"
-                                )}
-                              >
-                                <div className="flex items-center justify-between w-full gap-2">
-                                  <div className="flex flex-col items-start">
-                                    <span className="font-medium">{item.caliber}</span>
-                                    {item.productName && (
-                                      <span className="text-xs text-muted-foreground">{item.productName}</span>
+                    <div className="col-span-2 space-y-2">
+                      <Label>Nome do Produto *</Label>
+                      <Popover open={productSearchOpen} onOpenChange={setProductSearchOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={productSearchOpen}
+                            className="w-full justify-between"
+                          >
+                            {selectedProductId
+                              ? productOptions.find((p) => p.id === selectedProductId)?.name
+                              : "Digite ou selecione o produto..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[600px] p-0">
+                          <Command>
+                            <CommandInput placeholder="Buscar produto por nome..." />
+                            <CommandEmpty>Nenhum produto encontrado.</CommandEmpty>
+                            <CommandGroup className="max-h-[300px] overflow-auto">
+                              {productOptions.map((product) => (
+                                <CommandItem
+                                  key={product.id}
+                                  value={`${product.name} ${product.categoryName} ${product.essence} ${product.caliber}`}
+                                  onSelect={() => handleProductSelect(product.id)}
+                                  className="cursor-pointer"
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      selectedProductId === product.id ? "opacity-100" : "opacity-0"
                                     )}
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    {!item.hasStock && (
-                                      <Badge variant="destructive" className="text-xs">
-                                        SEM ESTOQUE
-                                      </Badge>
-                                    )}
-                                    {item.hasStock && (
-                                      <span className="text-xs text-green-600 font-medium">
-                                        {item.stockQuantity} un
+                                  />
+                                  <div className="flex items-center justify-between w-full gap-2">
+                                    <div className="flex flex-col items-start">
+                                      <span className="font-medium">{product.name}</span>
+                                      <span className="text-xs text-muted-foreground">
+                                        {product.categoryName} | {product.essence} - {product.caliber}
                                       </span>
-                                    )}
-                                    <span className="text-xs text-muted-foreground">
-                                      R$ {item.price.toFixed(2)}
-                                    </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      {!product.hasStock && (
+                                        <Badge variant="destructive" className="text-xs">
+                                          SEM ESTOQUE
+                                        </Badge>
+                                      )}
+                                      {product.hasStock && (
+                                        <span className="text-xs text-green-600 font-medium">
+                                          {product.stockQuantity} un
+                                        </span>
+                                      )}
+                                      <span className="text-xs text-muted-foreground">
+                                        R$ {product.price.toFixed(2)}
+                                      </span>
+                                    </div>
                                   </div>
-                                </div>
-                              </SelectItem>
-                            ))
-                          ) : (
-                            <SelectItem value="no-stock" disabled>
-                              Nenhuma bitola disponível
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
-                      {currentItem.essence && currentItem.type && (
-                        <p className="text-xs text-muted-foreground">
-                          {availableCalibers.length} bitola(s) disponível(is) para {currentItem.essence} - {currentItem.type}
-                        </p>
-                      )}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Categoria</Label>
+                      <Input
+                        value={currentItem.categoryName}
+                        readOnly
+                        className="bg-muted"
+                        placeholder="Auto"
+                      />
                     </div>
 
                     <div className="space-y-2">
@@ -1132,6 +1134,102 @@ export function WoodQuotationModule() {
                         onChange={(e) => handleQuantityChange(parseFloat(e.target.value) || 1)}
                       />
                     </div>
+
+                    {/* Seleção de tamanho - apenas para produtos com estoque por tamanho */}
+                    {currentItem.hasStockByLength && (
+                      <>
+                        <div className="space-y-2">
+                          <Label>Tamanho Solicitado (metros) *</Label>
+                          <Input
+                            type="number"
+                            min="0.5"
+                            step="0.5"
+                            value={currentItem.requestedLength || ''}
+                            onChange={(e) => handleRequestedLengthChange(parseFloat(e.target.value))}
+                            placeholder="Ex: 3.0"
+                          />
+                        </div>
+
+                        {availableLengths.length > 0 && currentItem.requestedLength && (
+                          <div className="col-span-3 space-y-2">
+                            <Label>Tamanho Disponível em Estoque</Label>
+                            <Select
+                              value={currentItem.selectedLength?.toString()}
+                              onValueChange={(value) => {
+                                const length = parseFloat(value);
+                                const stock = availableLengths.find(s => s.length === length);
+                                if (stock && currentItem.requestedLength) {
+                                  const piecesPerStock = Math.floor(length / currentItem.requestedLength);
+                                  const wastePercent = ((length - (piecesPerStock * currentItem.requestedLength)) / length) * 100;
+                                  setCurrentItem({
+                                    ...currentItem,
+                                    selectedLength: length,
+                                    availableStock: stock.quantity,
+                                    wastePercent
+                                  });
+                                }
+                              }}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione o tamanho do estoque" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availableLengths.map((stock) => {
+                                  const piecesPerStock = Math.floor(stock.length / (currentItem.requestedLength || 1));
+                                  const wastePercent = ((stock.length - (piecesPerStock * (currentItem.requestedLength || 1))) / stock.length) * 100;
+                                  const isExactMatch = Math.abs(stock.length - (currentItem.requestedLength || 0)) < 0.01;
+                                  
+                                  return (
+                                    <SelectItem key={stock.length} value={stock.length.toString()}>
+                                      <div className="flex items-center justify-between w-full">
+                                        <span>{stock.length}m</span>
+                                        <div className="flex gap-2 items-center ml-4">
+                                          <Badge variant={isExactMatch ? "default" : "secondary"} className="text-xs">
+                                            {isExactMatch ? "Exato" : `${wastePercent.toFixed(1)}% desperdício`}
+                                          </Badge>
+                                          <span className="text-xs text-muted-foreground">
+                                            {stock.quantity} peças
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </SelectItem>
+                                  );
+                                })}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
+
+                        {currentItem.selectedLength && currentItem.availableStock !== undefined && (
+                          <div className="col-span-3">
+                            <Alert>
+                              <Info className="h-4 w-4" />
+                              <AlertTitle>Informações de Estoque</AlertTitle>
+                              <AlertDescription>
+                                <div className="space-y-1 text-sm mt-2">
+                                  <p>
+                                    <strong>Estoque disponível:</strong> {currentItem.availableStock} peças de {currentItem.selectedLength}m
+                                  </p>
+                                  {currentItem.requestedLength && currentItem.selectedLength !== currentItem.requestedLength && (
+                                    <>
+                                      <p>
+                                        <strong>Rendimento:</strong> {Math.floor(currentItem.selectedLength / currentItem.requestedLength)} peças de {currentItem.requestedLength}m por peça de estoque
+                                      </p>
+                                      <p>
+                                        <strong>Desperdício:</strong> {currentItem.wastePercent?.toFixed(1)}%
+                                      </p>
+                                      <p>
+                                        <strong>Peças necessárias do estoque:</strong> {Math.ceil(currentItem.quantity / Math.floor(currentItem.selectedLength / currentItem.requestedLength))} peças de {currentItem.selectedLength}m
+                                      </p>
+                                    </>
+                                  )}
+                                </div>
+                              </AlertDescription>
+                            </Alert>
+                          </div>
+                        )}
+                      </>
+                    )}
 
                     <div className="space-y-2">
                       <Label>Preço Unitário (R$) *</Label>
@@ -1145,32 +1243,6 @@ export function WoodQuotationModule() {
                       />
                     </div>
 
-                    {needsLengthInput && (
-                      <div className="space-y-2">
-                        <Label>Comprimento Desejado (m)</Label>
-                        <Input
-                          type="number"
-                          min="0"
-                          step="0.1"
-                          value={currentItem.requestedLength || ""}
-                          onChange={(e) => setCurrentItem({ ...currentItem, requestedLength: parseFloat(e.target.value) || 0 })}
-                          placeholder="Ex: 2.5, 3.0, 5.0"
-                        />
-                      </div>
-                    )}
-                    
-                    {selectedCaliberInfo?.hasLengthInName && (
-                      <div className="col-span-2">
-                        <Alert>
-                          <AlertTriangle className="h-4 w-4" />
-                          <AlertTitle>Comprimento Pré-definido</AlertTitle>
-                          <AlertDescription>
-                            Esta bitola já possui comprimento de <strong>{selectedCaliberInfo.length}m</strong> cadastrado.
-                          </AlertDescription>
-                        </Alert>
-                      </div>
-                    )}
-
                     <div className="space-y-2">
                       <Label>Preço Total (R$)</Label>
                       <Input
@@ -1182,56 +1254,15 @@ export function WoodQuotationModule() {
                     </div>
                   </div>
 
-                  {/* Alerta de sem estoque com sugestões */}
-                  {!selectedCaliberHasStock && currentItem.caliber && (
+                  {/* Alerta de sem estoque */}
+                  {!selectedProductHasStock && selectedProductId && (
                     <Alert className="mt-4">
                       <AlertTriangle className="h-4 w-4" />
                       <AlertTitle>Produto sem estoque!</AlertTitle>
                       <AlertDescription>
-                        {needsLengthInput && !currentItem.requestedLength ? (
-                          <p className="text-sm mt-2">
-                            Informe o comprimento desejado para ver sugestões de alternativas.
-                          </p>
-                        ) : alternatives.length > 0 ? (
-                          <div className="mt-2 space-y-2">
-                            <p className="font-semibold">Sugestões de peças alternativas (podem ser cortadas):</p>
-                            {alternatives.map((alt, idx) => (
-                              <div key={idx} className="p-3 bg-green-50 dark:bg-green-950 rounded border border-green-200 dark:border-green-800">
-                                <p className="text-sm font-medium">
-                                  ✅ Usar <strong>{alt.piecesNeeded} peça(s)</strong> de{" "}
-                                  <strong>{alt.alternativeProduct.wood_length}m</strong>
-                                </p>
-                                <p className="text-xs text-muted-foreground mt-1">
-                                  • Rende {alt.rendimento} peça(s) de {alt.originalLength}m cada
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  • Sobra: {alt.wastePercentage.toFixed(1)}% por peça
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  • Estoque disponível: {alt.alternativeProduct.stock_quantity} peças
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  • Preço: R$ {(alt.alternativeProduct.price || 0).toFixed(2)}/un
-                                </p>
-                                <Button 
-                                  size="sm" 
-                                  variant="outline" 
-                                  className="mt-2"
-                                  onClick={() => useAlternative(alt)}
-                                  type="button"
-                                >
-                                  Usar esta alternativa
-                                </Button>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-sm mt-2">
-                            {currentItem.requestedLength 
-                              ? "Não há peças maiores disponíveis para corte. Você pode encomendar este produto."
-                              : "Informe o comprimento desejado para ver sugestões de alternativas."}
-                          </p>
-                        )}
+                        <p className="text-sm mt-2">
+                          Este produto não possui estoque disponível. Você pode adicioná-lo ao orçamento mesmo assim.
+                        </p>
                       </AlertDescription>
                     </Alert>
                   )}
@@ -1248,10 +1279,11 @@ export function WoodQuotationModule() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Código</TableHead>
+                          <TableHead>Produto</TableHead>
+                          <TableHead>Categoria</TableHead>
                           <TableHead>Essência</TableHead>
-                          <TableHead>Tipo</TableHead>
                           <TableHead>Bitola</TableHead>
+                          <TableHead>Tamanho</TableHead>
                           <TableHead>Qtd</TableHead>
                           <TableHead>Preço Unit.</TableHead>
                           <TableHead>Total</TableHead>
@@ -1261,10 +1293,22 @@ export function WoodQuotationModule() {
                       <TableBody>
                         {items.map((item, index) => (
                           <TableRow key={index}>
-                            <TableCell>{item.code}</TableCell>
+                            <TableCell>{item.productName}</TableCell>
+                            <TableCell>{item.categoryName}</TableCell>
                             <TableCell>{item.essence}</TableCell>
-                            <TableCell>{item.type}</TableCell>
                             <TableCell>{item.caliber}</TableCell>
+                            <TableCell>
+                              {item.requestedLength ? (
+                                <div className="text-xs">
+                                  <div>{item.requestedLength}m</div>
+                                  {item.selectedLength && item.selectedLength !== item.requestedLength && (
+                                    <div className="text-muted-foreground">
+                                      (de {item.selectedLength}m)
+                                    </div>
+                                  )}
+                                </div>
+                              ) : '-'}
+                            </TableCell>
                             <TableCell>{item.quantity}</TableCell>
                             <TableCell>R$ {item.price.toFixed(2)}</TableCell>
                             <TableCell>R$ {item.total.toFixed(2)}</TableCell>

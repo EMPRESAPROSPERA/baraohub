@@ -8,17 +8,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2 } from "lucide-react";
 import ProductForm from "@/components/ProductForm";
 import QRCodeScanner from "@/components/estoque/QRCodeScanner";
 import StockDeductionForm from "@/components/estoque/StockDeductionForm";
 import { StockImportExport } from "@/components/estoque/StockImportExport";
+import { WoodStockByLengthTable } from "@/components/estoque/WoodStockByLengthTable";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
 
 const Estoque = () => {
   const navigate = useNavigate();
@@ -48,8 +51,9 @@ const Estoque = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [search, setSearch] = useState('');
   const [essence, setEssence] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
   const [caliber, setCaliber] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [unitFilter, setUnitFilter] = useState(''); // Filtro por unidade
   const [page, setPage] = useState(1);
   const pageSize = 50;
 
@@ -62,7 +66,7 @@ const Estoque = () => {
 
   // OTIMIZAÇÃO: Usar valores debounced para evitar queries enquanto usuário digita
   const { data: productsResult = { items: [], count: 0 }, isLoading } = useQuery({
-    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, typeFilter, debouncedCaliber],
+    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, debouncedCaliber, categoryFilter],
     queryFn: async () => {
       if (!effectiveCompanyId) return { items: [], count: 0 };
 
@@ -79,8 +83,9 @@ const Estoque = () => {
         query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%`);
       }
       if (essence) query = query.ilike('wood_essence', `%${essence}%`);
-      if (typeFilter) query = query.ilike('wood_type', `%${typeFilter}%`);
       if (debouncedCaliber) query = query.ilike('wood_caliber', `%${debouncedCaliber}%`);
+      if (categoryFilter) query = query.eq('category_id', categoryFilter);
+      if (unitFilter) query = query.eq('unit_of_measure', unitFilter);
 
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
@@ -94,6 +99,7 @@ const Estoque = () => {
         name: p.name,
         sku: p.sku,
         category: p.category_id,
+        categoryName: '', // Será preenchido depois
         description: p.description,
         costPrice: p.cost || 0,
         sellPrice: p.price || 0,
@@ -105,7 +111,6 @@ const Estoque = () => {
         companyName: p.companies?.name || '',
         companyCode: p.companies?.code || '',
         woodEssence: p.wood_essence || '',
-        woodType: p.wood_type || '',
         woodCaliber: p.wood_caliber || '',
         wood_length: p.wood_length || 0,
         qr_code: p.qr_code || '',
@@ -119,7 +124,38 @@ const Estoque = () => {
     gcTime: 5 * 60 * 1000, // 5 minutos
     refetchOnWindowFocus: false,
   });
-  const products = productsResult.items as any[];
+
+  // Buscar categorias
+  const { data: categories = [] } = useQuery({
+    queryKey: ['product-categories', effectiveCompanyId],
+    queryFn: async () => {
+      if (!effectiveCompanyId) return [];
+
+      const { data, error } = await supabase
+        .from('product_categories')
+        .select('*')
+        .eq('company_id', effectiveCompanyId)
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!effectiveCompanyId
+  });
+
+  
+  // Merge manual de categorias com produtos
+  const products = useMemo(() => {
+    if (!categories || categories.length === 0) return productsResult.items as any[];
+    
+    const categoryMap = new Map(categories.map(cat => [cat.id, cat.name]));
+    
+    return (productsResult.items as any[]).map(product => ({
+      ...product,
+      categoryName: product.category ? categoryMap.get(product.category) || '' : ''
+    }));
+  }, [productsResult.items, categories]);
   const totalProducts = productsResult.count as number;
   const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
 
@@ -462,7 +498,7 @@ const Estoque = () => {
           {/* Filtros */}
           <Card>
             <CardContent className="pt-6">
-              <div className={`grid grid-cols-1 gap-4 ${isMadereira ? 'md:grid-cols-5' : 'md:grid-cols-1'}`}>
+              <div className={`grid grid-cols-1 gap-4 ${isMadereira ? 'md:grid-cols-5' : 'md:grid-cols-3'}`}>
                 <div className={isMadereira ? 'md:col-span-2' : ''}>
                   <Input
                     placeholder="Buscar por nome ou SKU..."
@@ -473,28 +509,46 @@ const Estoque = () => {
                     }}
                   />
                 </div>
+                {!isMadereira && categories.length > 0 && (
+                  <Select value={categoryFilter} onValueChange={(value) => { setCategoryFilter(value); setPage(1); }}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Todas Categorias" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                {/* Filtro por Unidade - Sempre visível */}
+                <Select value={unitFilter} onValueChange={(value) => { setUnitFilter(value); setPage(1); }}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Todas Unidades" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="un">Unidade/Peça (un)</SelectItem>
+                    <SelectItem value="kg">Quilograma (kg)</SelectItem>
+                    <SelectItem value="m">Metro Linear (m)</SelectItem>
+                    <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
+                    <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
+                  </SelectContent>
+                </Select>
                 {isMadereira && (
                   <>
                     <Select value={essence} onValueChange={(value) => { setEssence(value); setPage(1); }}>
                       <SelectTrigger>
                         <SelectValue placeholder="Essência" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-background z-50">
                         <SelectItem value="all">Todas Essências</SelectItem>
-                        <SelectItem value="EUCALIPTO">EUCALIPTO</SelectItem>
-                        <SelectItem value="PINUS">PINUS</SelectItem>
-                        <SelectItem value="PEROBA">PEROBA</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Select value={typeFilter} onValueChange={(value) => { setTypeFilter(value); setPage(1); }}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Tipo" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todos os Tipos</SelectItem>
-                        <SelectItem value="ROLIÇO">ROLIÇO</SelectItem>
-                        <SelectItem value="SERRADO">SERRADO</SelectItem>
-                        <SelectItem value="BENEFICIADO">BENEFICIADO</SelectItem>
+                        {WOOD_ESSENCES.map((essence) => (
+                          <SelectItem key={essence} value={essence}>
+                            {essence}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <Input
@@ -508,7 +562,7 @@ const Estoque = () => {
                   </>
                 )}
               </div>
-              {(search || essence || typeFilter || caliber) && (
+              {(search || essence || caliber || categoryFilter || unitFilter) && (
                 <div className="mt-4">
                   <Button
                     variant="outline"
@@ -516,8 +570,9 @@ const Estoque = () => {
                     onClick={() => {
                       setSearch('');
                       setEssence('');
-                      setTypeFilter('');
                       setCaliber('');
+                      setCategoryFilter('');
+                      setUnitFilter('');
                       setPage(1);
                     }}
                   >
@@ -555,9 +610,10 @@ const Estoque = () => {
                       <TableHead>Nome</TableHead>
                       {isMadereira && (
                         <>
+                          <TableHead>Categoria</TableHead>
                           <TableHead>Essência</TableHead>
-                          <TableHead>Tipo</TableHead>
                           <TableHead>Bitola</TableHead>
+                          <TableHead>Unidade</TableHead>
                         </>
                       )}
                       <TableHead className="text-right">Estoque</TableHead>
@@ -577,9 +633,10 @@ const Estoque = () => {
                           <TableCell className="font-medium">{product.name}</TableCell>
                           {isMadereira && (
                             <>
+                              <TableCell>{product.categoryName || '-'}</TableCell>
                               <TableCell>{product.woodEssence || '-'}</TableCell>
-                              <TableCell>{product.woodType || '-'}</TableCell>
                               <TableCell>{product.woodCaliber || '-'}</TableCell>
+                              <TableCell>{product.unit_of_measure || 'un'}</TableCell>
                             </>
                           )}
                           <TableCell className="text-right">
@@ -667,47 +724,83 @@ const Estoque = () => {
                           <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
                         </div>
                       </CardHeader>
-                      <CardContent className="space-y-3">
-                        <div className="space-y-2">
-                          {product.woodEssence && (
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Essência:</span>
-                              <span className="font-medium">{product.woodEssence}</span>
-                            </div>
-                          )}
-                          {product.woodType && (
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Tipo:</span>
-                              <span className="font-medium">{product.woodType}</span>
-                            </div>
-                          )}
-                          {product.woodCaliber && (
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">Bitola:</span>
-                              <span className="font-medium">{product.woodCaliber}</span>
-                            </div>
-                          )}
-                          <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Estoque Atual:</span>
-                            <span className="font-medium">
-                              {product.currentStock} {product.unit_of_measure || 'un'}
-                            </span>
-                          </div>
-                          <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Estoque Mínimo:</span>
-                            <span className="font-medium">
-                              {product.minStock} {product.unit_of_measure || 'un'}
-                            </span>
-                          </div>
-                          <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Preço Custo:</span>
-                            <span className="font-medium">{formatCurrency(product.costPrice)}</span>
-                          </div>
-                          <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Preço Venda:</span>
-                            <span className="font-medium">{formatCurrency(product.sellPrice)}</span>
-                          </div>
-                        </div>
+                       <CardContent className="space-y-3">
+                         {/* Sempre mostrar campos básicos */}
+                         <div className="space-y-2">
+                           {product.categoryName && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Categoria:</span>
+                               <span className="font-medium">{product.categoryName}</span>
+                             </div>
+                           )}
+                           {product.woodEssence && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Essência:</span>
+                               <span className="font-medium">{product.woodEssence}</span>
+                             </div>
+                           )}
+                           {product.woodCaliber && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Bitola:</span>
+                               <span className="font-medium">{product.woodCaliber}</span>
+                             </div>
+                           )}
+                           {product.unit_of_measure && (
+                             <div className="flex justify-between text-sm">
+                               <span className="text-muted-foreground">Unidade:</span>
+                               <span className="font-medium">{product.unit_of_measure}</span>
+                             </div>
+                           )}
+                           <div className="flex justify-between text-sm">
+                             <span className="text-muted-foreground">Estoque Atual:</span>
+                             <span className="font-medium">
+                               {product.currentStock} {product.unit_of_measure || 'un'}
+                             </span>
+                           </div>
+                           <div className="flex justify-between text-sm">
+                             <span className="text-muted-foreground">Estoque Mínimo:</span>
+                             <span className="font-medium">
+                               {product.minStock} {product.unit_of_measure || 'un'}
+                             </span>
+                           </div>
+                           <div className="flex justify-between text-sm">
+                             <span className="text-muted-foreground">Preço Custo:</span>
+                             <span className="font-medium">{formatCurrency(product.costPrice)}</span>
+                           </div>
+                           <div className="flex justify-between text-sm">
+                             <span className="text-muted-foreground">Preço Venda:</span>
+                             <span className="font-medium">{formatCurrency(product.sellPrice)}</span>
+                           </div>
+                         </div>
+
+                         {/* Adicionar estoque por tamanho se for produto de madeira */}
+                         {isMadereira && (
+                           product.name?.toLowerCase().includes('viga') ||
+                           product.name?.toLowerCase().includes('tabua') ||
+                           product.name?.toLowerCase().includes('tábua') ||
+                           product.name?.toLowerCase().includes('sarrafo') ||
+                           product.name?.toLowerCase().includes('caibro') ||
+                           product.name?.toLowerCase().includes('ripa') ||
+                           product.name?.toLowerCase().includes('coluna') ||
+                           product.name?.toLowerCase().includes('cordao') ||
+                           product.name?.toLowerCase().includes('cordão') ||
+                           product.name?.toLowerCase().includes('deck') ||
+                           product.name?.toLowerCase().includes('forro') ||
+                           product.name?.toLowerCase().includes('prancha') ||
+                           product.name?.toLowerCase().includes('ripao') ||
+                           product.name?.toLowerCase().includes('ripão') ||
+                           product.name?.toLowerCase().includes('rodape') ||
+                           product.name?.toLowerCase().includes('rodapé')
+                         ) && (
+                           <div className="pt-2 border-t">
+                             <WoodStockByLengthTable 
+                               productId={product.id}
+                               companyId={effectiveCompanyId || ''}
+                               readonly={true}
+                             />
+                           </div>
+                         )}
+
                         <Button 
                           variant="outline" 
                           className="w-full mt-2"

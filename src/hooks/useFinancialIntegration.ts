@@ -32,8 +32,8 @@ export const useFinancialIntegration = () => {
           amount,
           description: `Receita do orçamento aprovado - ${customerName}`,
           date: new Date().toISOString().split('T')[0],
-          status: 'pendente',
-          source_ref: `ORÇ-${quoteId}`,
+          status: 'efetivado',
+          source_ref: `quote:${quoteId}`,
           customer_supplier_id: customerId
         }])
         .select()

@@ -1,0 +1,74 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { startOfMonth, endOfMonth } from 'date-fns';
+
+interface ExpenseByCategory {
+  category: string;
+  amount: number;
+}
+
+interface FinancialExpensesResult {
+  totalMonthly: number;
+  byCategory: ExpenseByCategory[];
+  isLoading: boolean;
+  error: Error | null;
+}
+
+export const useFinancialExpenses = (companyId: string): FinancialExpensesResult => {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['financial_expenses', companyId],
+    queryFn: async () => {
+      const now = new Date();
+      const startDate = startOfMonth(now).toISOString();
+      const endDate = endOfMonth(now).toISOString();
+
+      // Buscar despesas do mês atual (aceita 'despesa' ou 'out')
+      const { data: entries, error: entriesError } = await supabase
+        .from('cash_entries')
+        .select(`
+          *,
+          chart_of_accounts:chart_account_id (
+            category,
+            name
+          )
+        `)
+        .eq('company_id', companyId)
+        .in('type', ['despesa', 'out'])
+        .gte('date', startDate)
+        .lte('date', endDate);
+
+      if (entriesError) throw entriesError;
+
+      // Agrupar por categoria
+      const byCategory: { [key: string]: number } = {};
+      let total = 0;
+
+      entries?.forEach((entry) => {
+        const categoryName = entry.chart_of_accounts?.name || 'Outras Despesas';
+        const amount = entry.amount || 0;
+        
+        byCategory[categoryName] = (byCategory[categoryName] || 0) + amount;
+        total += amount;
+      });
+
+      // Converter para array
+      const categoriesArray = Object.entries(byCategory).map(([category, amount]) => ({
+        category,
+        amount
+      }));
+
+      return {
+        totalMonthly: total,
+        byCategory: categoriesArray
+      };
+    },
+    enabled: !!companyId
+  });
+
+  return {
+    totalMonthly: data?.totalMonthly || 0,
+    byCategory: data?.byCategory || [],
+    isLoading,
+    error: error as Error | null
+  };
+};

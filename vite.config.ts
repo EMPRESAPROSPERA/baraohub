@@ -163,5 +163,7 @@ export default defineConfig(({ mode }) => ({
       "@lib": path.resolve(__dirname, "./packages/lib"),  
       "@db": path.resolve(__dirname, "./packages/db"),
     },
+    // CORREÇÃO: Garantir uma única instância do React (evita ReactCurrentDispatcher error)
+    dedupe: ['react', 'react-dom'],
   },
 }));

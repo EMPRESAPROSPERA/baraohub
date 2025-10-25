@@ -29,17 +29,22 @@ const Auth = () => {
   };
 
   useEffect(() => {
+    // Verificar se usuário já está autenticado
+    const checkAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        navigate('/dashboard');
+        return;
+      }
+    };
+    
+    checkAuth();
+
     // Aplicar tema baseado na empresa selecionada
     const preSelectedCompany = localStorage.getItem('selected_company');
     if (preSelectedCompany) {
       setSelectedCompany(preSelectedCompany);
       applyCompanyTheme(preSelectedCompany);
-    } else {
-      // Se não houver empresa selecionada, voltar para Index
-      const timer = setTimeout(() => {
-        navigate('/');
-      }, 100);
-      return () => clearTimeout(timer);
     }
   }, [navigate]);
 

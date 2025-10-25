@@ -117,7 +117,7 @@ export const DashboardGerencial = ({ companyId, companyName }: DashboardGerencia
 
   // Dados por centro de custo
   const costCenterData = cashEntries
-    .filter(entry => entry.cost_centers?.name && entry.type === 'out')
+    .filter(entry => entry.cost_centers?.name && (entry.type === 'out' || entry.type === 'despesa'))
     .reduce((acc, entry) => {
       const centerName = entry.cost_centers.name;
       const amount = parseFloat(entry.amount.toString());

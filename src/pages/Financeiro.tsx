@@ -13,11 +13,15 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3, Edit, Trash2 } from "lucide-react";
+import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3, Edit, Trash2, CheckCircle2 } from "lucide-react";
 import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/components/financeiro/DashboardGerencial";
 import { ConfiguracoesFinanceiras } from "@/components/financeiro/ConfiguracoesFinanceiras";
 import { PlanejamentoFinanceiro } from "@/components/financeiro/PlanejamentoFinanceiro";
+import { DREGerencial } from "@/components/financeiro/DREGerencial";
+import { DREProjetada } from "@/components/financeiro/DREProjetada";
+import { FluxoCaixaVisualizado } from "@/components/financeiro/FluxoCaixaVisualizado";
+import { ImportadorFinanceiroCompleto } from "@/components/financeiro/ImportadorFinanceiroCompleto";
 
 interface CashEntryForm {
   type: "in" | "out";
@@ -307,7 +311,7 @@ const Financeiro = () => {
           : data.description || 'Sem descrição';
         
         entries.push({
-          type: data.type,
+          type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
           chart_account_id: data.chart_account_id,
           cost_center_id: data.cost_center_id,
           bank_account_id: data.bank_account_id,
@@ -395,6 +399,7 @@ const Financeiro = () => {
         .from('cash_entries')
         .update({
           ...data,
+          type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
           account: data.description || 'Sem descrição'
         })
         .eq('id', id);
@@ -444,6 +449,72 @@ const Financeiro = () => {
     }
   });
 
+  const settleCashEntryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
+
+      const { error } = await supabase
+        .from('cash_entries')
+        .update({
+          status: 'pago',
+          payment_date: getTodayDate()
+        })
+        .eq('id', id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Baixa realizada",
+        description: "O lançamento foi marcado como pago com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao dar baixa",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const clearFinancialDataMutation = useMutation({
+    mutationFn: async () => {
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
+
+      // Deletar lançamentos financeiros
+      const { error } = await supabase
+        .from('cash_entries')
+        .delete()
+        .eq('company_id', effectiveCompanyId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Dados limpos",
+        description: "Todos os lançamentos financeiros foram removidos com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao limpar dados",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleClearFinancialData = () => {
+    if (confirm('⚠️ ATENÇÃO: Esta ação irá excluir TODOS os lançamentos financeiros desta empresa. Esta ação não pode ser desfeita. Deseja continuar?')) {
+      clearFinancialDataMutation.mutate();
+    }
+  };
+
   // Helper para formatar data ISO sem conversão de timezone
   const formatISODate = (dateString: string): string => {
     if (!dateString) return 'N/A';
@@ -466,8 +537,8 @@ const Financeiro = () => {
   const handleEditEntry = (entry: any) => {
     setEditingEntry(entry);
     
-    // Preenche o formulário com os dados existentes
-    setValue("type", entry.type);
+    // Preenche o formulário com os dados existentes, convertendo de receita/despesa para in/out
+    setValue("type", (entry.type === 'receita' ? 'in' : 'out') as "in" | "out");
     setValue("chart_account_id", entry.chart_account_id);
     setValue("cost_center_id", entry.cost_center_id);
     setValue("bank_account_id", entry.bank_account_id);
@@ -489,6 +560,12 @@ const Financeiro = () => {
     }
   };
 
+  const handleSettleEntry = (id: string) => {
+    if (confirm('Confirma a baixa deste lançamento?')) {
+      settleCashEntryMutation.mutate(id);
+    }
+  };
+
   const resetForm = () => {
     reset();
     setEditingEntry(null);
@@ -497,9 +574,10 @@ const Financeiro = () => {
   // Calcular totais
   const totals = cashEntries.reduce((acc, entry) => {
     const amount = parseFloat(entry.amount.toString()) || 0;
-    if (entry.type === 'in') {
+    // Suportar ambos os formatos: in/out e receita/despesa
+    if (entry.type === 'in' || entry.type === 'receita') {
       acc.receitas += amount;
-    } else {
+    } else if (entry.type === 'out' || entry.type === 'despesa') {
       acc.despesas += amount;
     }
     acc.saldo = acc.receitas - acc.despesas;
@@ -545,6 +623,14 @@ const Financeiro = () => {
               </SelectContent>
             </Select>
           )}
+          <Button 
+            variant="destructive" 
+            onClick={handleClearFinancialData}
+            disabled={clearFinancialDataMutation.isPending || !effectiveCompanyId}
+          >
+            <Trash2 className="h-4 w-4 mr-2" />
+            {clearFinancialDataMutation.isPending ? "Limpando..." : "Limpar Financeiro"}
+          </Button>
           <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={() => setEditingEntry(null)}>
@@ -608,7 +694,7 @@ const Financeiro = () => {
                         <SelectValue placeholder="Selecione a conta" />
                       </SelectTrigger>
                       <SelectContent>
-                        {chartOfAccounts
+                      {chartOfAccounts
                           .filter((account) => {
                             const entryType = watch("type");
                             if (!entryType) return true;
@@ -900,18 +986,34 @@ const Financeiro = () => {
       </div>
 
       <Tabs defaultValue="dashboard" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="dashboard">
             <BarChart3 className="h-4 w-4 mr-2" />
             Dashboard
+          </TabsTrigger>
+          <TabsTrigger value="dre-gerencial">
+            <FileText className="h-4 w-4 mr-2" />
+            DRE Gerencial
+          </TabsTrigger>
+          <TabsTrigger value="dre-projetada">
+            <Target className="h-4 w-4 mr-2" />
+            DRE Projetada
+          </TabsTrigger>
+          <TabsTrigger value="fluxo-visualizado">
+            <DollarSign className="h-4 w-4 mr-2" />
+            Fluxo de Caixa
           </TabsTrigger>
           <TabsTrigger value="planejamento">
             <Target className="h-4 w-4 mr-2" />
             Planejamento
           </TabsTrigger>
+          <TabsTrigger value="importar-completo">
+            <FileText className="h-4 w-4 mr-2" />
+            Importar Completo
+          </TabsTrigger>
           <TabsTrigger value="fluxo-caixa">
             <DollarSign className="h-4 w-4 mr-2" />
-            Fluxo de Caixa
+            Lançamentos
           </TabsTrigger>
           <TabsTrigger value="contas">
             <FileText className="h-4 w-4 mr-2" />
@@ -930,11 +1032,27 @@ const Financeiro = () => {
           />
         </TabsContent>
 
+        <TabsContent value="dre-gerencial" className="space-y-4">
+          <DREGerencial />
+        </TabsContent>
+
+        <TabsContent value="dre-projetada" className="space-y-4">
+          <DREProjetada />
+        </TabsContent>
+
+        <TabsContent value="fluxo-visualizado" className="space-y-4">
+          <FluxoCaixaVisualizado />
+        </TabsContent>
+
         <TabsContent value="planejamento" className="space-y-4">
           <PlanejamentoFinanceiro 
             companyId={effectiveCompanyId || ''} 
             companyName={currentCompany?.name}
           />
+        </TabsContent>
+
+        <TabsContent value="importar-completo" className="space-y-4">
+          <ImportadorFinanceiroCompleto companyId={effectiveCompanyId || ''} />
         </TabsContent>
 
         <TabsContent value="fluxo-caixa" className="space-y-4">
@@ -954,7 +1072,7 @@ const Financeiro = () => {
                     <div className="flex justify-between items-start">
                       <div className="flex-1 space-y-2">
                         <div className="flex items-center gap-3">
-                          <div className={`w-3 h-3 rounded-full ${entry.type === 'in' ? 'bg-green-500' : 'bg-red-500'}`} />
+                          <div className={`w-3 h-3 rounded-full ${(entry.type === 'in' || entry.type === 'receita') ? 'bg-green-500' : 'bg-red-500'}`} />
                           <h4 className="font-semibold">{entry.description || 'Sem descrição'}</h4>
                           <Badge variant={entry.status === 'pago' ? 'default' : entry.status === 'pendente' ? 'secondary' : 'destructive'}>
                             {entry.status === 'pago' ? '✅ Pago' : entry.status === 'pendente' ? '🕐 Pendente' : '❌ Cancelado'}
@@ -986,6 +1104,17 @@ const Financeiro = () => {
                       </div>
                       <div className="text-right space-y-1">
                         <div className="flex items-center gap-2 justify-end mb-2">
+                          {entry.status === 'pendente' && (
+                            <Button
+                              size="sm"
+                              variant="default"
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={() => handleSettleEntry(entry.id)}
+                              disabled={settleCashEntryMutation.isPending}
+                            >
+                              <CheckCircle2 className="h-3 w-3" />
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="outline"
@@ -1001,8 +1130,8 @@ const Financeiro = () => {
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         </div>
-                        <div className={`text-2xl font-bold ${entry.type === 'in' ? 'text-green-600' : 'text-red-600'}`}>
-                          {entry.type === 'in' ? '+' : '-'}{formatCurrency(Math.abs(parseFloat(entry.amount.toString())))}
+                        <div className={`text-2xl font-bold ${(entry.type === 'in' || entry.type === 'receita') ? 'text-green-600' : 'text-red-600'}`}>
+                          {(entry.type === 'in' || entry.type === 'receita') ? '+' : '-'}{formatCurrency(Math.abs(parseFloat(entry.amount.toString())))}
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {formatISODate(entry.date)}
@@ -1033,23 +1162,32 @@ const Financeiro = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {cashEntries.filter(e => e.type === 'in' && e.status === 'pendente').length === 0 ? (
+                  {cashEntries.filter(e => (e.type === 'in' || e.type === 'receita') && e.status === 'pendente').length === 0 ? (
                     <p className="text-center text-muted-foreground py-8">
                       Nenhuma conta a receber pendente
                     </p>
                   ) : (
                     cashEntries
-                      .filter(e => e.type === 'in' && e.status === 'pendente')
+                      .filter(e => (e.type === 'in' || e.type === 'receita') && e.status === 'pendente')
                       .map(entry => (
                         <div key={entry.id} className="flex justify-between items-center p-3 border rounded-lg">
-                          <div>
+                          <div className="flex-1">
                             <p className="font-medium">{entry.description}</p>
                             <p className="text-sm text-muted-foreground">
                               Venc: {entry.payment_date ? formatISODate(entry.payment_date) : 'N/A'}
                             </p>
                           </div>
-                          <div className="text-right">
+                          <div className="flex items-center gap-3">
                             <p className="font-bold text-green-600">{formatCurrency(parseFloat(entry.amount.toString()))}</p>
+                            <Button
+                              size="sm"
+                              variant="default"
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={() => handleSettleEntry(entry.id)}
+                              disabled={settleCashEntryMutation.isPending}
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </div>
                       ))
@@ -1068,23 +1206,32 @@ const Financeiro = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {cashEntries.filter(e => e.type === 'out' && e.status === 'pendente').length === 0 ? (
+                  {cashEntries.filter(e => (e.type === 'out' || e.type === 'despesa') && e.status === 'pendente').length === 0 ? (
                     <p className="text-center text-muted-foreground py-8">
                       Nenhuma conta a pagar pendente
                     </p>
                   ) : (
                     cashEntries
-                      .filter(e => e.type === 'out' && e.status === 'pendente')
+                      .filter(e => (e.type === 'out' || e.type === 'despesa') && e.status === 'pendente')
                       .map(entry => (
                         <div key={entry.id} className="flex justify-between items-center p-3 border rounded-lg">
-                          <div>
+                          <div className="flex-1">
                             <p className="font-medium">{entry.description}</p>
                             <p className="text-sm text-muted-foreground">
                               Venc: {entry.payment_date ? formatISODate(entry.payment_date) : 'N/A'}
                             </p>
                           </div>
-                          <div className="text-right">
+                          <div className="flex items-center gap-3">
                             <p className="font-bold text-red-600">{formatCurrency(parseFloat(entry.amount.toString()))}</p>
+                            <Button
+                              size="sm"
+                              variant="default"
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={() => handleSettleEntry(entry.id)}
+                              disabled={settleCashEntryMutation.isPending}
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </div>
                       ))
@@ -1120,7 +1267,7 @@ const Financeiro = () => {
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className={`font-bold ${entry.type === 'in' ? 'text-green-600' : 'text-red-600'}`}>
+                            <p className={`font-bold ${(entry.type === 'in' || entry.type === 'receita') ? 'text-green-600' : 'text-red-600'}`}>
                               {formatCurrency(parseFloat(entry.amount.toString()))}
                             </p>
                           </div>

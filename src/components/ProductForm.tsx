@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { WOOD_ESSENCES, WOOD_TYPES, WOOD_CALIBERS } from "@/lib/constants/wood";
+import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/lib/constants/wood";
+import { UNITS_OF_MEASURE, UNIT_LABELS, type UnitOfMeasure } from "@/lib/constants/units";
 import { COMPANY_CODES } from "@/lib/constants/companies";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -10,9 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Upload, X, Download, QrCode as QrCodeIcon } from "lucide-react";
+import { Plus, Upload, X, Download, QrCode as QrCodeIcon, Settings } from "lucide-react";
 import { QRCodeSVG } from 'qrcode.react';
 import { useUserCompany } from "@/hooks/useUserCompany";
+import { CategoryManager } from "./CategoryManager";
+import { WoodStockByLengthTable } from "./estoque/WoodStockByLengthTable";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -48,9 +51,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     minStock: "",
     currentStock: "",
     qr_code: "",
-    woodEssence: "",
-    woodType: "",
-    woodCaliber: "",
+        woodEssence: "",
+        woodCaliber: "",
     wood_length: "",
     unit_of_measure: "un", // un (peça), m2 (metro quadrado), m3 (metro cúbico), m (metro linear)
     // Campos específicos para móveis
@@ -63,6 +65,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showNewCategory, setShowNewCategory] = useState(false);
+  const [showCategoryManager, setShowCategoryManager] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryDescription, setNewCategoryDescription] = useState("");
 
@@ -72,15 +75,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       // Gerar QR code se não existir
       const qrCode = editingProduct.qr_code || `PROD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       
-      // Determinar unidade de medida automaticamente baseado no tipo
+      // Unidade de medida do produto
       let unitOfMeasure = editingProduct.unit_of_measure || "un";
-      if (!editingProduct.unit_of_measure) {
-        if (editingProduct.woodType === "Deck" || editingProduct.woodType === "Forro") {
-          unitOfMeasure = "m2";
-        } else if (editingProduct.woodType === "Prancha" || editingProduct.woodType === "Viga" || editingProduct.woodType === "Caibro") {
-          unitOfMeasure = "m3";
-        }
-      }
       
       setFormData({
         name: editingProduct.name || "",
@@ -95,7 +91,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         currentStock: editingProduct.currentStock?.toString() || "",
         qr_code: qrCode,
         woodEssence: editingProduct.woodEssence || "",
-        woodType: editingProduct.woodType || "",
         woodCaliber: editingProduct.woodCaliber || "",
         wood_length: editingProduct.wood_length?.toString() || "",
         unit_of_measure: unitOfMeasure,
@@ -213,7 +208,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           stock_quantity: productData.currentStock,
           image_url: imageUrl,
           wood_essence: productData.woodEssence || null,
-          wood_type: productData.woodType || null,
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
           unit_of_measure: productData.unit_of_measure,
@@ -254,7 +248,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         currentStock: "",
         qr_code: "",
         woodEssence: "",
-        woodType: "",
         woodCaliber: "",
         wood_length: "",
         unit_of_measure: "un",
@@ -323,7 +316,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           is_active: true,
           company_id: currentCompanyId,
           wood_essence: productData.woodEssence || null,
-          wood_type: productData.woodType || null,
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
           unit_of_measure: productData.unit_of_measure,
@@ -379,7 +371,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         currentStock: "",
         qr_code: "",
         woodEssence: "",
-        woodType: "",
         woodCaliber: "",
         wood_length: "",
         unit_of_measure: "un",
@@ -487,7 +478,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       currentStock: parseFloat(formData.currentStock) || 0,
       qr_code: formData.qr_code,
       woodEssence: formData.woodEssence,
-      woodType: formData.woodType,
       woodCaliber: formData.woodCaliber,
       wood_length: formData.wood_length,
       unit_of_measure: formData.unit_of_measure,
@@ -613,15 +603,26 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="category">Categoria</Label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowNewCategory(!showNewCategory)}
-                  >
-                    <Plus className="h-4 w-4 mr-1" />
-                    Nova Categoria
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowCategoryManager(true)}
+                    >
+                      <Settings className="h-4 w-4 mr-1" />
+                      Gerenciar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowNewCategory(!showNewCategory)}
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Nova
+                    </Button>
+                  </div>
                 </div>
                 
                 {showNewCategory ? (
@@ -748,15 +749,26 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="category">Categoria</Label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowNewCategory(!showNewCategory)}
-                  >
-                    <Plus className="h-4 w-4 mr-1" />
-                    Nova Categoria
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowCategoryManager(true)}
+                    >
+                      <Settings className="h-4 w-4 mr-1" />
+                      Gerenciar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowNewCategory(!showNewCategory)}
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Nova
+                    </Button>
+                  </div>
                 </div>
                 
                 {showNewCategory ? (
@@ -812,37 +824,65 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           {/* Wood-specific fields for Madereira */}
           {isMadereira && (
             <>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="woodEssence">Essência *</Label>
-                  <Input
-                    id="woodEssence"
-                    value={formData.woodEssence}
-                    onChange={(e) => handleInputChange("woodEssence", e.target.value)}
-                    placeholder="Digite a essência"
-                    list="essence-options"
-                  />
-                  <datalist id="essence-options">
-                    {WOOD_ESSENCES.map(essence => (
-                      <option key={essence} value={essence} />
-                    ))}
-                  </datalist>
+                  <Label htmlFor="unit_of_measure">Unidade de Medida *</Label>
+                  <Select 
+                    value={formData.unit_of_measure} 
+                    onValueChange={(value) => handleInputChange("unit_of_measure", value)}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione a unidade" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="un">Unidade/Peça (un)</SelectItem>
+                      <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
+                      <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
+                      <SelectItem value="m">Metro Linear (m)</SelectItem>
+                      <SelectItem value="kg">Quilograma (kg)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Os preços serão baseados nesta unidade
+                  </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="woodType">Tipo *</Label>
+                  <Label htmlFor="wood_length">Comprimento (metros)</Label>
                   <Input
-                    id="woodType"
-                    value={formData.woodType}
-                    onChange={(e) => handleInputChange("woodType", e.target.value)}
-                    placeholder="Digite o tipo"
-                    list="type-options"
+                    id="wood_length"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={formData.wood_length}
+                    onChange={(e) => handleInputChange("wood_length", e.target.value)}
+                    placeholder="Ex: 2.5"
                   />
-                  <datalist id="type-options">
-                    {WOOD_TYPES.map(type => (
-                      <option key={type} value={type} />
-                    ))}
-                  </datalist>
+                  <p className="text-xs text-muted-foreground">
+                    Comprimento padrão da peça (opcional)
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="woodEssence">Essência *</Label>
+                  <Select 
+                    value={formData.woodEssence} 
+                    onValueChange={(value) => handleInputChange("woodEssence", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione a essência" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {WOOD_ESSENCES.map(essence => (
+                        <SelectItem key={essence} value={essence}>
+                          {essence}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-2">
@@ -860,64 +900,50 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     ))}
                   </datalist>
                 </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="wood_length">Comprimento (metros)</Label>
-                  <Input
-                    id="wood_length"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={formData.wood_length}
-                    onChange={(e) => handleInputChange("wood_length", e.target.value)}
-                    placeholder="Ex: 2.50, 3.00, 5.25"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="unit_of_measure">Unidade de Medida *</Label>
-                  <Select 
-                    value={formData.unit_of_measure} 
-                    onValueChange={(value) => {
-                      handleInputChange("unit_of_measure", value);
-                      // Auto-ajustar baseado no tipo de madeira
-                      if (formData.woodType === "Deck" || formData.woodType === "Forro") {
-                        handleInputChange("unit_of_measure", "m2");
-                      }
-                    }}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione a unidade" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="un">Peça (un)</SelectItem>
-                      <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
-                      <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
-                      <SelectItem value="m">Metro Linear (m)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    {formData.unit_of_measure === "m2" && "Deck e Forro são vendidos por m²"}
-                    {formData.unit_of_measure === "m3" && "Vigas e Caibros são vendidos por m³"}
-                    {formData.unit_of_measure === "un" && "Peças individuais"}
-                    {formData.unit_of_measure === "m" && "Comprimento em metros"}
-                  </p>
-                </div>
               </div>
             </>
           )}
 
-          {/* Campo de descrição - comum para todos */}
-          <div className="space-y-2">
-            <Label htmlFor="description">Descrição</Label>
-            <Textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) => handleInputChange("description", e.target.value)}
-              placeholder="Descrição do produto (opcional)"
-              rows={3}
-            />
-          </div>
+          {/* Tabela de estoque por tamanho - SOMENTE para produtos de madeira */}
+          {isMadereira && editingProduct && (
+            formData.name?.toLowerCase().includes('viga') ||
+            formData.name?.toLowerCase().includes('tabua') ||
+            formData.name?.toLowerCase().includes('tábua') ||
+            formData.name?.toLowerCase().includes('sarrafo') ||
+            formData.name?.toLowerCase().includes('caibro') ||
+            formData.name?.toLowerCase().includes('ripa') ||
+            formData.name?.toLowerCase().includes('coluna') ||
+            formData.name?.toLowerCase().includes('cordao') ||
+            formData.name?.toLowerCase().includes('cordão') ||
+            formData.name?.toLowerCase().includes('deck') ||
+            formData.name?.toLowerCase().includes('forro') ||
+            formData.name?.toLowerCase().includes('prancha') ||
+            formData.name?.toLowerCase().includes('ripao') ||
+            formData.name?.toLowerCase().includes('ripão') ||
+            formData.name?.toLowerCase().includes('rodape') ||
+            formData.name?.toLowerCase().includes('rodapé')
+          ) ? (
+            <div className="space-y-2">
+              <Label>Estoque por Tamanho (substituindo descrição)</Label>
+              <WoodStockByLengthTable 
+                productId={editingProduct.id}
+                companyId={currentCompanyId!}
+                readonly={false}
+              />
+            </div>
+          ) : (
+            /* Campo de descrição - para produtos que NÃO usam tabela de tamanho */
+            <div className="space-y-2">
+              <Label htmlFor="description">Descrição</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => handleInputChange("description", e.target.value)}
+                placeholder="Descrição do produto (opcional)"
+                rows={3}
+              />
+            </div>
+          )}
 
           {/* Foto do Produto - comum para todos */}
           <div className="space-y-2">
@@ -957,7 +983,14 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="costPrice">Preço de Custo *</Label>
+              <Label htmlFor="costPrice">
+                Preço de Custo * 
+                {formData.unit_of_measure && (
+                  <span className="text-xs font-normal text-muted-foreground ml-1">
+                    (por {formData.unit_of_measure})
+                  </span>
+                )}
+              </Label>
               <Input
                 id="costPrice"
                 type="number"
@@ -969,7 +1002,14 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="sellPrice">Preço de Venda *</Label>
+              <Label htmlFor="sellPrice">
+                Preço de Venda * 
+                {formData.unit_of_measure && (
+                  <span className="text-xs font-normal text-muted-foreground ml-1">
+                    (por {formData.unit_of_measure})
+                  </span>
+                )}
+              </Label>
               <Input
                 id="sellPrice"
                 type="number"
@@ -1106,21 +1146,33 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                 {deleteProductMutation.isPending ? "Excluindo..." : "Excluir Produto"}
               </Button>
             )}
+            
             <div className="flex gap-2 ml-auto">
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancelar
               </Button>
               <Button 
-                type="submit" 
-                disabled={editingProduct ? updateProductMutation.isPending : createProductMutation.isPending}
+                type="submit"
+                disabled={updateProductMutation.isPending || createProductMutation.isPending}
               >
                 {editingProduct 
                   ? (updateProductMutation.isPending ? "Atualizando..." : "Atualizar Produto")
-                  : (createProductMutation.isPending ? "Cadastrando..." : "Cadastrar Produto")}
+                  : (createProductMutation.isPending ? "Cadastrando..." : "Cadastrar Produto")
+                }
               </Button>
             </div>
           </div>
         </form>
+
+        {/* Category Manager Dialog */}
+        {currentCompanyId && (
+          <CategoryManager
+            isOpen={showCategoryManager}
+            onClose={() => setShowCategoryManager(false)}
+            categories={categories || []}
+            companyId={currentCompanyId}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
