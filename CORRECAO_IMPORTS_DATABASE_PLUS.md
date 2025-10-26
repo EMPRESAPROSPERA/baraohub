@@ -92,3 +92,5 @@ import { ConversationCompanyLink } from "@/integrations/supabase/database-plus";
 **Causa:** Imports incorretos causando conflito de módulos
 **Solução:** Padronização dos imports e remoção de duplicatas
 
+
+

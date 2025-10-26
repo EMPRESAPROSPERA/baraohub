@@ -218,17 +218,16 @@ export function ModularLayout({
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="relative hover:bg-primary/10 hover:text-primary transition-all hover:scale-105" 
+                        className="relative hover:bg-primary/10 hover:text-primary transition-all hover:scale-105 !overflow-visible" 
                         onClick={() => setNotificationsOpen(true)}
                       >
                         <Bell className="w-4 h-4" />
                         {unreadNotifications > 0 && (
-                          <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500 animate-pulse" />
+                          <Badge className="absolute -top-2 -right-2 min-w-[20px] h-[20px] px-1.5 flex items-center justify-center bg-red-500 dark:bg-red-600 text-white dark:text-white border-2 border-background animate-pulse text-[11px] font-bold leading-none rounded-full">
+                            {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                          </Badge>
                         )}
                       </Button>
-
-                      {/* Theme Toggle */}
-                      <ThemeToggle />
 
                       {/* Settings */}
                       <Link to="/configuracoes">
@@ -244,6 +243,9 @@ export function ModularLayout({
 
                     {/* User Section */}
                     <div className="hidden md:flex items-center gap-2 border-l border-border/30 dark:border-border/20 pl-3 ml-1">
+                      {/* Theme Toggle */}
+                      <ThemeToggle />
+                      
                       <div className="flex flex-col items-end">
                         <span className="text-xs font-medium text-foreground dark:text-foreground/90">
                           {user?.email?.split('@')[0]}
@@ -252,6 +254,7 @@ export function ModularLayout({
                           {user?.email?.split('@')[1]}
                         </span>
                       </div>
+                      
                       <Button
                         onClick={handleLogout}
                         variant="ghost"
@@ -307,71 +310,109 @@ export function ModularLayout({
         <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
-              <DialogTitle>Notificações</DialogTitle>
-              <DialogDescription>
-                {unreadNotifications > 0 
-                  ? `Você tem ${unreadNotifications} notificação${unreadNotifications > 1 ? 'ões' : ''} não lida${unreadNotifications > 1 ? 's' : ''}`
-                  : 'Você não tem notificações não lidas'
-                }
-              </DialogDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <DialogTitle className="flex items-center gap-2">
+                    <Bell className="w-5 h-5 text-primary" />
+                    Notificações
+                    {unreadNotifications > 0 && (
+                      <Badge className="bg-red-500 text-white">
+                        {unreadNotifications}
+                      </Badge>
+                    )}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {unreadNotifications > 0 
+                      ? `Você tem ${unreadNotifications} notificação${unreadNotifications > 1 ? 'ões' : ''} não lida${unreadNotifications > 1 ? 's' : ''}`
+                      : 'Você não tem notificações não lidas'
+                    }
+                  </DialogDescription>
+                </div>
+                {unreadNotifications > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setUnreadNotifications(0)}
+                    className="text-xs hover:bg-primary/10 hover:text-primary"
+                  >
+                    Marcar todas como lidas
+                  </Button>
+                )}
+              </div>
             </DialogHeader>
             <div className="space-y-3 py-4 max-h-[400px] overflow-y-auto">
               {unreadNotifications > 0 ? (
                 <>
-                  {/* Exemplo de notificações */}
+                  {/* Notificação 1 - Nova Venda */}
                   <div 
-                    className="p-3 border border-border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
+                    className="p-4 border-l-4 border-l-green-500 bg-gradient-to-r from-green-50/50 to-transparent dark:from-green-950/20 dark:to-transparent border border-border/50 rounded-lg hover:shadow-md transition-all cursor-pointer group"
                     onClick={() => {
-                      // Marca como lida
                       setUnreadNotifications(prev => Math.max(0, prev - 1));
                     }}
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">Nova venda registrada</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Pedido #1234 - R$ 5.400,00
-                        </p>
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                        <Store className="w-5 h-5 text-green-600 dark:text-green-400" />
                       </div>
-                      <Badge className="ml-2 bg-primary/10 text-primary hover:bg-primary/20">Nova</Badge>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-semibold text-foreground">Nova venda registrada</p>
+                          <Badge className="bg-green-500 dark:bg-green-600 text-white border-0 flex-shrink-0">Nova</Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1.5">
+                          Pedido #1234 - <span className="font-semibold text-green-600 dark:text-green-400">R$ 5.400,00</span>
+                        </p>
+                        <p className="text-[11px] text-muted-foreground/70 mt-2">🕐 Há 5 minutos</p>
+                      </div>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-2">Há 5 minutos</p>
                   </div>
 
+                  {/* Notificação 2 - Estoque Baixo */}
                   <div 
-                    className="p-3 border border-border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
+                    className="p-4 border-l-4 border-l-yellow-500 bg-gradient-to-r from-yellow-50/50 to-transparent dark:from-yellow-950/20 dark:to-transparent border border-border/50 rounded-lg hover:shadow-md transition-all cursor-pointer group"
                     onClick={() => {
                       setUnreadNotifications(prev => Math.max(0, prev - 1));
                     }}
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">Produto em estoque baixo</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Mesa Colonial - Apenas 2 unidades
-                        </p>
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-full bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                        <Bell className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
                       </div>
-                      <Badge className="ml-2 bg-yellow-500/10 text-yellow-600 hover:bg-yellow-500/20">Alerta</Badge>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-semibold text-foreground">Produto em estoque baixo</p>
+                          <Badge className="bg-yellow-500 dark:bg-yellow-600 text-white border-0 flex-shrink-0">Alerta</Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1.5">
+                          Mesa Colonial - <span className="font-semibold text-yellow-600 dark:text-yellow-400">Apenas 2 unidades</span>
+                        </p>
+                        <p className="text-[11px] text-muted-foreground/70 mt-2">🕐 Há 1 hora</p>
+                      </div>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-2">Há 1 hora</p>
                   </div>
 
+                  {/* Notificação 3 - Reunião */}
                   <div 
-                    className="p-3 border border-border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
+                    className="p-4 border-l-4 border-l-blue-500 bg-gradient-to-r from-blue-50/50 to-transparent dark:from-blue-950/20 dark:to-transparent border border-border/50 rounded-lg hover:shadow-md transition-all cursor-pointer group"
                     onClick={() => {
                       setUnreadNotifications(prev => Math.max(0, prev - 1));
                     }}
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">Reunião agendada</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Planejamento semanal - Amanhã às 14h
-                        </p>
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                        <Bell className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                       </div>
-                      <Badge className="ml-2 bg-primary/10 text-primary hover:bg-primary/20">Nova</Badge>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-semibold text-foreground">Reunião agendada</p>
+                          <Badge className="bg-blue-500 dark:bg-blue-600 text-white border-0 flex-shrink-0">Nova</Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1.5">
+                          Planejamento semanal - <span className="font-semibold text-blue-600 dark:text-blue-400">Amanhã às 14h</span>
+                        </p>
+                        <p className="text-[11px] text-muted-foreground/70 mt-2">🕐 Há 2 horas</p>
+                      </div>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-2">Há 2 horas</p>
                   </div>
                 </>
               ) : (
