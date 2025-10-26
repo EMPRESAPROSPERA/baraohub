@@ -27,6 +27,7 @@ import InstallationPage from '@/core/installation/pages/InstallationPage';
 const ModulesOverview = lazy(() => import('@/core/module-loader/pages/ModulesOverview'));
 const MediaDebugPage = lazy(() => import('@/core/debug-control/pages/MediaDebug'));
 const UserManagementPage = lazy(() => import('@/core/users/pages/UserManagementPage'));
+const CompanyManagementPage = lazy(() => import('@/core/company-management/pages/CompanyManagementPage'));
 
 export const configuracoesModuleConfig: ModuleConfig = {
   id: 'configuracoes',
@@ -41,6 +42,13 @@ export const configuracoesModuleConfig: ModuleConfig = {
     {
       path: '/configuracoes/modules-overview',
       component: ModulesOverview,
+      requiresAuth: true
+    },
+    
+    // Rotas de gestão organizacional
+    {
+      path: '/configuracoes/empresas',
+      component: CompanyManagementPage,
       requiresAuth: true
     },
     

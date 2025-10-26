@@ -5,7 +5,8 @@ import {
   MIGRATION_002_AUTH_SETUP,
   MIGRATION_003_PERMISSIONS_SETUP,
   MIGRATION_004_MODULE_ACCESS_SYSTEM,
-  MIGRATION_006_SEEDS
+  MIGRATION_006_SEEDS,
+  MIGRATION_007_HUB_MULTI_TENANCY
 } from './migrations';
 
 export type MigrationStatus = 'pending' | 'running' | 'success' | 'error' | 'skipped';
@@ -207,6 +208,88 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     user_agent: 'TEXT',
     created_at: 'TIMESTAMPTZ DEFAULT NOW()',
   },
+  hub_org_groups: {
+    id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
+    name: 'TEXT NOT NULL',
+    code: 'TEXT NOT NULL UNIQUE',
+    legal_name: 'TEXT',
+    tax_id: 'TEXT',
+    timezone: 'TEXT NOT NULL DEFAULT \'America/Sao_Paulo\'',
+    status: 'hub_status NOT NULL DEFAULT \'active\'',
+    metadata: 'JSONB NOT NULL DEFAULT \'{}\'::jsonb',
+    created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
+    updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
+  },
+  hub_companies: {
+    id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
+    org_group_id: 'UUID NOT NULL REFERENCES hub_org_groups(id)',
+    legal_name: 'TEXT NOT NULL',
+    trade_name: 'TEXT',
+    cnpj: 'TEXT NOT NULL',
+    code: 'TEXT NOT NULL',
+    company_type: 'hub_company_type NOT NULL DEFAULT \'other\'',
+    tax_regime: 'TEXT',
+    timezone: 'TEXT NOT NULL DEFAULT \'America/Sao_Paulo\'',
+    status: 'hub_status NOT NULL DEFAULT \'active\'',
+    metadata: 'JSONB NOT NULL DEFAULT \'{}\'::jsonb',
+    created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
+    updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
+  },
+  hub_business_units: {
+    id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
+    company_id: 'UUID NOT NULL REFERENCES hub_companies(id)',
+    name: 'TEXT NOT NULL',
+    code: 'TEXT NOT NULL',
+    unit_type: 'TEXT NOT NULL DEFAULT \'operation\'',
+    timezone: 'TEXT NOT NULL DEFAULT \'America/Sao_Paulo\'',
+    status: 'hub_status NOT NULL DEFAULT \'active\'',
+    metadata: 'JSONB NOT NULL DEFAULT \'{}\'::jsonb',
+    created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
+    updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
+  },
+  hub_scope_sets: {
+    id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
+    org_group_id: 'UUID NOT NULL REFERENCES hub_org_groups(id)',
+    code: 'TEXT NOT NULL',
+    name: 'TEXT NOT NULL',
+    description: 'TEXT',
+    created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
+    updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
+  },
+  hub_scope_set_members: {
+    id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
+    scope_set_id: 'UUID NOT NULL',
+    org_group_id: 'UUID NOT NULL',
+    company_id: 'UUID REFERENCES hub_companies(id)',
+    business_unit_id: 'UUID REFERENCES hub_business_units(id)',
+    created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
+  },
+  hub_module_tenant_configs: {
+    id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
+    module_id: 'TEXT NOT NULL',
+    org_group_id: 'UUID NOT NULL REFERENCES hub_org_groups(id)',
+    company_id: 'UUID REFERENCES hub_companies(id)',
+    business_unit_id: 'UUID REFERENCES hub_business_units(id)',
+    scope_set_id: 'UUID',
+    effective_scope: 'hub_tenant_scope NOT NULL',
+    inherit_mode: 'hub_inherit_mode NOT NULL DEFAULT \'default\'',
+    domains_config: 'JSONB NOT NULL DEFAULT \'{}\'::jsonb',
+    notes: 'TEXT',
+    updated_by: 'UUID REFERENCES auth.users(id)',
+    created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
+    updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
+  },
+  hub_user_scope_assignments: {
+    id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
+    user_id: 'UUID NOT NULL REFERENCES auth.users(id)',
+    default_scope_set_id: 'UUID',
+    default_org_group_id: 'UUID REFERENCES hub_org_groups(id)',
+    default_company_id: 'UUID REFERENCES hub_companies(id)',
+    default_business_unit_id: 'UUID REFERENCES hub_business_units(id)',
+    allow_global_switch: 'BOOLEAN NOT NULL DEFAULT FALSE',
+    created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
+    updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
+  }
 };
 
 const MIGRATIONS: Omit<Migration, 'status'>[] = [
@@ -258,19 +341,55 @@ const MIGRATIONS: Omit<Migration, 'status'>[] = [
     category: 'seeds',
     dependencies: ['001', '004'],
   },
+  {
+    id: '007',
+    name: 'Hub Multi-Tenancy',
+    description: 'Grupos, empresas, unidades e escopos multiempresa',
+    sqlContent: MIGRATION_007_HUB_MULTI_TENANCY,
+    category: 'schema',
+    dependencies: ['001', '004'],
+  },
 ];
 
+// ══════════════════════════════════════════════════════════════════════════════
+// SISTEMA DE CACHE COM TTL (Time To Live) - CORE DATABASE
+// ══════════════════════════════════════════════════════════════════════════════
+// 
+// O cache é usado apenas para OTIMIZAR carregamento inicial da página.
+// IMPORTANTE: A função verify() SEMPRE consulta o banco real, ignorando cache.
+// 
+// TTL: 5 minutos (300000ms) - Após esse tempo, o cache expira automaticamente
+// ══════════════════════════════════════════════════════════════════════════════
+
 const VERIFICATION_STORAGE_KEY = 'baron-hub-db-verification';
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
+
+interface CachedVerification {
+  result: VerificationResult;
+  timestamp: number;
+}
 
 // Carregar verificação salva do localStorage
 const loadSavedVerification = (): VerificationResult | null => {
   try {
     const saved = localStorage.getItem(VERIFICATION_STORAGE_KEY);
     if (saved) {
-      return JSON.parse(saved);
+      const cached: CachedVerification = JSON.parse(saved);
+      const now = Date.now();
+      const age = now - cached.timestamp;
+      
+      // Verificar se cache ainda é válido (dentro do TTL)
+      if (age < CACHE_TTL_MS) {
+        console.log(`[CACHE CORE] ✅ Cache válido (idade: ${Math.round(age / 1000)}s)`);
+        return cached.result;
+      } else {
+        console.log(`[CACHE CORE] ⏰ Cache expirado (idade: ${Math.round(age / 1000)}s)`);
+        localStorage.removeItem(VERIFICATION_STORAGE_KEY);
+        return null;
+      }
     }
   } catch (error) {
-    console.error('Erro ao carregar verificação salva:', error);
+    console.error('[CACHE CORE] ❌ Erro ao carregar verificação:', error);
   }
   return null;
 };
@@ -279,12 +398,18 @@ const loadSavedVerification = (): VerificationResult | null => {
 const saveVerification = (verification: VerificationResult | null) => {
   try {
     if (verification) {
-      localStorage.setItem(VERIFICATION_STORAGE_KEY, JSON.stringify(verification));
+      const cached: CachedVerification = {
+        result: verification,
+        timestamp: Date.now()
+      };
+      localStorage.setItem(VERIFICATION_STORAGE_KEY, JSON.stringify(cached));
+      console.log('[CACHE CORE] 💾 Verificação salva');
     } else {
       localStorage.removeItem(VERIFICATION_STORAGE_KEY);
+      console.log('[CACHE CORE] 🗑️ Cache removido');
     }
   } catch (error) {
-    console.error('Erro ao salvar verificação:', error);
+    console.error('[CACHE CORE] ❌ Erro ao salvar verificação:', error);
   }
 };
 
@@ -306,21 +431,27 @@ export const useInstallation = () => {
     saveVerification(verification);
   }, [verification]);
 
-  // Executar verificação automática ao carregar se não houver verificação salva
+  // ═══════════════════════════════════════════════════════════
+  // VERIFICAÇÃO MANUAL APENAS (Core Database)
+  // ═══════════════════════════════════════════════════════════
+  // 
+  // A verificação automática foi REMOVIDA para:
+  // 1. Evitar mistura de logs entre submódulos do Core
+  // 2. Dar controle total ao usuário
+  // 3. Reduzir requisições desnecessárias ao Supabase
+  //
+  // O usuário deve clicar em "Verificar" para iniciar
+  // ═══════════════════════════════════════════════════════════
+  
+  // Carregar cache ao montar (sem verificar)
   useEffect(() => {
-    const autoVerify = async () => {
-      if (!verification && !isRunning) {
-        try {
-          await verify();
-        } catch (error) {
-          console.error('Erro na verificação automática:', error);
-        }
-      }
-    };
-    
-    autoVerify();
+    const cached = loadSavedVerification();
+    if (cached) {
+      console.log('[CACHE CORE] 📦 Carregado cache (use "Verificar" para atualizar)');
+      setVerification(cached);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Executa apenas uma vez ao montar
+  }, []);
 
   // Helper para mostrar instruções sobre a função exec_sql
   const showExecSqlInstructions = useCallback((retryMessage: string) => {
@@ -357,28 +488,80 @@ export const useInstallation = () => {
 
   // Verificar estado atual do banco
   const verify = useCallback(async (): Promise<VerificationResult> => {
+    console.log('[VERIFY CORE] 🔍 Iniciando verificação REAL do Core Database');
+    console.log('[VERIFY CORE] ⚠️ IGNORANDO CACHE - Consultando Supabase diretamente');
+    
     addLog('info', '🔍 Iniciando verificação fidedigna do banco de dados...');
     
     try {
-      const expectedTables = ['profiles', 'settings', 'module_access_rules', 'access_levels', 'user_roles', 'audit_logs'];
+      const expectedTables = [
+        'profiles', 
+        'settings', 
+        'module_access_rules', 
+        'access_levels', 
+        'user_roles', 
+        'audit_logs',
+        'hub_org_groups',
+        'hub_companies',
+        'hub_business_units',
+        'hub_scope_sets',
+        'hub_scope_set_members',
+        'hub_module_tenant_configs',
+        'hub_user_scope_assignments'
+      ];
       const tablesFound: string[] = [];
       const tablesWithIssues: Array<{ table: string; missingColumns: string[] }> = [];
       const functionsFound: string[] = [];
+      
+      console.log(`[VERIFY CORE] 📋 Verificando ${expectedTables.length} tabelas:`, expectedTables);
       
       addLog('info', '📊 Verificando tabelas e colunas no schema public...');
       
       // Verificar cada tabela individualmente + suas colunas
       for (const tableName of expectedTables) {
         try {
-          // 1. Verificar se tabela existe
-          const { data, error } = await supabase
+          // 1. Verificar se tabela existe (VERIFICAÇÃO RIGOROSA)
+          const response = await supabase
             .from(tableName)
             .select('*', { count: 'exact', head: true });
           
-          if (!error) {
+          const { data, error, count, status } = response;
+          
+          console.log(`[VERIFY CORE] 🔎 ${tableName}:`, {
+            hasError: !!error,
+            count,
+            status,
+            errorCode: error?.code
+          });
+          
+          // ═══════════════════════════════════════════════════════════
+          // FIX: Supabase transforma HTTP 404 em status 204 + count null
+          // ═══════════════════════════════════════════════════════════
+          let tableExists = false;
+          
+          if (count === null && status === 204) {
+            // Tabela NÃO existe (Supabase transformou 404 em 204)
+            console.error(`[VERIFY CORE] ❌ ${tableName} - NÃO EXISTE (count: null, status: 204)`);
+            tableExists = false;
+          } else if (error) {
+            console.error(`[VERIFY CORE] ❌ ${tableName} - ERRO:`, error);
+            tableExists = false;
+          } else if (status && status >= 400) {
+            console.error(`[VERIFY CORE] ❌ ${tableName} - HTTP ${status}`);
+            tableExists = false;
+          } else if (count !== null || status === 200) {
+            console.log(`[VERIFY CORE] ✅ ${tableName} - EXISTE (count: ${count}, HTTP ${status})`);
+            tableExists = true;
+          } else {
+            console.warn(`[VERIFY CORE] ⚠️ ${tableName} - INDEFINIDO`, {count, status, error});
+            tableExists = false;
+          }
+          
+          if (tableExists) {
             tablesFound.push(tableName);
+            addLog('success', `  ✅ ${tableName} - OK`);
             
-            // 2. Verificar colunas (usando SELECT * LIMIT 1)
+            // 2. Verificar colunas (apenas se tabela existe)
             const expectedColumns = EXPECTED_COLUMNS[tableName] || [];
             
             if (expectedColumns.length > 0) {
@@ -390,9 +573,6 @@ export const useInstallation = () => {
                   .limit(1);
 
                 if (!sampleError) {
-                  // Extrair nomes das colunas do schema da resposta
-                  // Se tiver dados, pegar keys do primeiro registro
-                  // Se não tiver dados, a query ainda funciona mas não conseguimos verificar colunas
                   let actualColumns: string[] = [];
                   
                   if (sampleData && sampleData.length > 0) {
@@ -406,7 +586,6 @@ export const useInstallation = () => {
                       .limit(0);
                     
                     if (!testError) {
-                      // Se não deu erro, assumir que todas as colunas existem
                       actualColumns = expectedColumns;
                     }
                   }
@@ -416,24 +595,16 @@ export const useInstallation = () => {
                     
                     if (missingColumns.length > 0) {
                       tablesWithIssues.push({ table: tableName, missingColumns });
-                      addLog('warning', `  ⚠️ ${tableName} - encontrada, mas faltam ${missingColumns.length} colunas: ${missingColumns.join(', ')}`);
-                    } else {
-                      addLog('success', `  ✅ ${tableName} - OK (${actualColumns.length} colunas)`);
+                      addLog('warning', `    ⚠️ Faltam ${missingColumns.length} colunas: ${missingColumns.join(', ')}`);
                     }
-                  } else {
-                    // Tabela vazia e não conseguiu verificar - assumir OK
-                    addLog('success', `  ✅ ${tableName} - encontrada (vazia, colunas não verificadas)`);
                   }
-                } else {
-                  addLog('success', `  ✅ ${tableName} - encontrada (colunas não verificadas)`);
                 }
               } catch (e) {
-                addLog('success', `  ✅ ${tableName} - encontrada (erro ao verificar colunas)`);
+                console.warn(`[VERIFY CORE] ⚠️ Erro ao verificar colunas de ${tableName}:`, e);
               }
-            } else {
-              addLog('success', `  ✅ ${tableName} - encontrada`);
             }
           } else {
+            // Tabela NÃO existe
             addLog('warning', `  ⚠️ ${tableName} - não encontrada`);
           }
         } catch (e) {
@@ -489,7 +660,21 @@ export const useInstallation = () => {
       const result: VerificationResult = {
         isInstalled: false,
         tablesFound: [],
-        tablesMissing: ['profiles', 'settings', 'module_access_rules', 'access_levels', 'user_roles', 'audit_logs'],
+        tablesMissing: [
+          'profiles', 
+          'settings', 
+          'module_access_rules', 
+          'access_levels', 
+          'user_roles', 
+          'audit_logs',
+          'hub_org_groups',
+          'hub_companies',
+          'hub_business_units',
+          'hub_scope_sets',
+          'hub_scope_set_members',
+          'hub_module_tenant_configs',
+          'hub_user_scope_assignments'
+        ],
         tablesWithIssues: [],
         functionsFound: [],
         hasPermissions: true,

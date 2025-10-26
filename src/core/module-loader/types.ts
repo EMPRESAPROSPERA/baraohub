@@ -124,6 +124,19 @@ export interface DatabaseConfig {
     name: string;
     config: DatabaseConfig;
   }>;
+  
+  // ═══════════════════════════════════════════════════════════
+  // VERIFICAÇÃO COMPLETA (opcional)
+  // ═══════════════════════════════════════════════════════════
+  verification?: {
+    types?: string[]; // ENUMs e Types customizados
+    functions?: string[]; // Funções PostgreSQL
+    indexes?: Array<{ table: string; name: string }>; // Índices
+    triggers?: Array<{ table: string; name: string }>; // Triggers
+    rlsRequired?: string[]; // Tabelas que devem ter RLS
+    policies?: Array<{ table: string; name: string }>; // Policies
+    grants?: Array<{ table: string; privileges: string[] }>; // Permissões
+  };
 }
 
 /**

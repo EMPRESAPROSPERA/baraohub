@@ -26,21 +26,34 @@ export function useModulesList(): UseModulesListResult {
     const modulesInfo: ModuleInfo[] = [];
 
     modulesList.forEach((config) => {
-      // Contar quantos menus e settings este módulo tem
-      const menuItemsCount = menuItems.filter(
-        item => item.id?.startsWith(config.id)
-      ).length;
+      // Contar menus: incluir menu raiz + children
+      let menuItemsCount = 0;
+      if (config.menu && config.menu.length > 0) {
+        config.menu.forEach(menuItem => {
+          menuItemsCount++; // Conta o item raiz
+          if (menuItem.children && menuItem.children.length > 0) {
+            menuItemsCount += menuItem.children.length; // Conta os children
+          }
+        });
+      }
       
-      const settingsCount = settingsPages.filter(
-        setting => setting.id?.startsWith(config.id) || setting.category === config.name
-      ).length;
+      // Contar settings: usar o array de settings do próprio módulo
+      const settingsCount = config.settings ? config.settings.length : 0;
 
-      // Extrair features do módulo
+      // Extrair features do módulo - usar labels dos children para ter mais detalhes
       const features: string[] = [];
-      if (menuItemsCount > 0) features.push(`${menuItemsCount} menu${menuItemsCount > 1 ? 's' : ''}`);
-      if (settingsCount > 0) features.push(`${settingsCount} configuração${settingsCount > 1 ? 'ões' : ''}`);
-      if (config.menu && config.menu.length > 0) features.push('Navegação');
-      if (config.settings && config.settings.length > 0) features.push('Configurações');
+      
+      if (config.menu && config.menu.length > 0) {
+        config.menu.forEach(menuItem => {
+          if (menuItem.children && menuItem.children.length > 0) {
+            menuItem.children.forEach(child => {
+              if (child.label) features.push(child.label);
+            });
+          } else if (menuItem.label) {
+            features.push(menuItem.label);
+          }
+        });
+      }
 
       modulesInfo.push({
         id: config.id,

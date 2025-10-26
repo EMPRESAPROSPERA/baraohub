@@ -7,3 +7,6 @@ export * as WhatsAppLive from './whatsapp-live';
 // export * as Configuracoes from './configuracoes';
 
 // Uncomment the exports above as you create the corresponding index files
+
+// Module metadata
+export * as ModuleTenancyMeta from './_meta/module-tenancy';

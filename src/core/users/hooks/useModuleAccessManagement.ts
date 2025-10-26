@@ -6,6 +6,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import {
+  getModuleTenantConfig,
+  type ModuleTenantDomain,
+  type ModuleTenantScope,
+} from '@/modules/_meta/module-tenancy';
 import { UserPermissions } from '../types';
 
 // ============================================================================
@@ -36,6 +41,13 @@ export interface ModuleInfo {
   features?: string[];
   settingsCount?: number;
   menuItemsCount?: number;
+  tenant?: {
+    defaultScope: ModuleTenantScope;
+    supportedScopes: ModuleTenantScope[];
+    domains: ModuleTenantDomain[];
+    configurable: boolean;
+    notes?: string;
+  };
 }
 
 export interface UpdateModuleRuleData {
@@ -192,7 +204,7 @@ export function useModulesList() {
           hasRule: false,
           version: '2.0.0',
           status: 'active',
-          features: ['Settings', 'Integrações', 'Usuários'],
+          features: ['Settings', 'Integrações', 'Usuários', 'Empresas'],
           settingsCount: 5,
           menuItemsCount: 1,
         },
@@ -245,10 +257,21 @@ export function useModulesList() {
       // Mapear módulos com suas regras
       const modulesWithRules = knownModules.map(module => {
         const rule = rules?.find(r => r.module_id === module.id);
+        const tenancyConfig = getModuleTenantConfig(module.id);
+
         return {
           ...module,
           hasRule: !!rule,
           rule: rule || undefined,
+          tenant: tenancyConfig
+            ? {
+                defaultScope: tenancyConfig.defaultScope,
+                supportedScopes: tenancyConfig.supportedScopes,
+                domains: tenancyConfig.domains,
+                configurable: tenancyConfig.configurable,
+                notes: tenancyConfig.notes,
+              }
+            : undefined,
         };
       });
 
@@ -410,4 +433,3 @@ export function checkModuleAccess(
 
   return true;
 }
-

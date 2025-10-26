@@ -97,7 +97,7 @@ export function DynamicSettingsPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden shadow-lg border border-border/60 dark:border-border/40">
-        {/* Header */}
+      {/* Header */}
       <div className="border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-muted/40 via-background to-muted/40 dark:from-muted/25 dark:via-background dark:to-muted/25 px-6 py-4 flex-shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-primary-gradient flex items-center justify-center shadow-lg">
@@ -304,13 +304,13 @@ export function DynamicSettingsPage() {
             </Tabs>
           ) : (
             <div className="flex items-center justify-center h-full">
-            <div className="text-center">
+              <div className="text-center">
               <div className="w-16 h-16 rounded-2xl bg-muted/50 dark:bg-muted/30 flex items-center justify-center mx-auto mb-4">
                 <SettingsIcon className="h-8 w-8 text-muted-foreground/50 dark:text-muted-foreground/40" />
-              </div>
+                </div>
               <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 font-medium">Selecione uma configuração</p>
               <p className="text-xs text-muted-foreground/70 dark:text-muted-foreground/60 mt-1">Escolha uma opção no menu lateral</p>
-            </div>
+              </div>
             </div>
           )}
         </div>

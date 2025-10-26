@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Database, Info, Package, CheckCircle } from 'lucide-react';
+import { Database, Info, Package, CheckCircle, Shield, Building2 } from 'lucide-react';
 import { useInstallation } from '@/core/database/installer/useInstallation';
 import { InstallationPanel } from '@/core/database/installer/InstallationPanel';
 import { InstallationWizard } from '@/core/database/installer/InstallationWizard';
@@ -13,6 +13,7 @@ import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
 import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { Card } from '@/core/ui/library/card';
+import { CORE_SUBMODULES, getCoreSubmodule } from '@/core/database/config/coreModules.config';
 
 export default function InstallationPage() {
   const {
@@ -46,17 +47,25 @@ export default function InstallationPage() {
     const subsMap = new Map<string, Array<{
       id: string;
       name: string;
-      database: typeof modules[0]['database'];
+      database?: any;
       parentName: string;
+      coreSubmodule?: typeof CORE_SUBMODULES[0];
     }>>();
 
-    // Sempre incluir Core primeiro
+    // Core Database com seus submódulos
     superMods.push({
       id: 'core',
       name: 'Core Database',
-      hasSubmodules: false
+      hasSubmodules: true
     });
-    subsMap.set('core', []);
+    
+    // Mapear submódulos do Core
+    subsMap.set('core', CORE_SUBMODULES.map(sub => ({
+      id: `core-${sub.id}`,
+      name: sub.name,
+      parentName: 'Core Database',
+      coreSubmodule: sub
+    })));
 
     // Processar módulos
     modules.forEach(m => {
@@ -184,23 +193,18 @@ export default function InstallationPage() {
         <div className="w-[240px] border-r border-border/60 dark:border-border/40 flex-shrink-0 bg-card/50 dark:bg-card/30">
           <ScrollArea className="h-full">
             <div className="p-2 space-y-0.5">
-              {selectedSuperModule === 'core' ? (
-                // Core Database - tabs internas
-                <div className="px-3 py-2 space-y-0.5">
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start h-auto py-2 px-3 text-sm rounded-lg bg-primary/10 text-primary font-medium"
-                  >
-                    <div className="flex items-center gap-2.5 w-full">
-                      <Database className="h-4 w-4 flex-shrink-0" />
-                      <span className="flex-1 truncate text-left">Core Database</span>
-                    </div>
-                  </Button>
-                </div>
-              ) : currentSubmodules.length > 0 ? (
+              {currentSubmodules.length > 0 ? (
                 // Submódulos
                 currentSubmodules.map((sub) => {
                   const isActive = selectedSubmodule === sub.id;
+                  const migrationsCount = sub.coreSubmodule 
+                    ? sub.coreSubmodule.migrations.length 
+                    : sub.database?.migrations?.length || 0;
+                  
+                  // Ícone dinâmico
+                  const IconComponent = sub.coreSubmodule?.icon === 'Shield' ? Shield :
+                                       sub.coreSubmodule?.icon === 'Building2' ? Building2 :
+                                       sub.coreSubmodule?.icon === 'Database' ? Database : Package;
                   
                   return (
                     <Button
@@ -215,11 +219,11 @@ export default function InstallationPage() {
                       `}
                       onClick={() => setSelectedSubmodule(sub.id)}
                     >
-                      <Package className="h-4 w-4 flex-shrink-0" />
+                      <IconComponent className="h-4 w-4 flex-shrink-0" />
                       <div className="flex-1 text-left">
                         <div className="truncate">{sub.name}</div>
                         <div className="text-xs text-muted-foreground dark:text-muted-foreground/70">
-                          {sub.database.migrations.length} migrations
+                          {migrationsCount} migration{migrationsCount !== 1 ? 's' : ''}
                         </div>
                       </div>
                     </Button>
@@ -237,58 +241,43 @@ export default function InstallationPage() {
         {/* COLUNA 3: Conteúdo - flex-1 */}
         <div className="flex-1 overflow-auto bg-background/50 dark:bg-background/30">
           <div className="p-6 overflow-x-hidden max-w-full">
-            {selectedSuperModule === 'core' ? (
-              // Painel do Core Database usando template unificado
-              <InstallationPanel
-                moduleName="Core Database"
-                moduleDescription="Tabelas fundamentais de usuários, permissões e configurações do sistema."
-                moduleIcon={<Database className="h-5 w-5 text-white" />}
-                migrationsCount={MIGRATIONS.length}
-                tablesCount={6}
-                verification={verification}
-                isVerifying={isRunning}
-                onVerify={verify}
-                onFixIssues={fixAllIssues}
-                migrations={MIGRATIONS.map(m => ({
-                  id: m.id,
-                  name: m.name,
-                  description: m.description,
-                  sql: m.sql,
-                  category: m.category,
-                  status: migrations.find(mig => mig.id === m.id)?.status || 'pending'
-                }))}
-                logs={logs}
-                onClearLogs={clearLogs}
-                isRunning={isRunning}
-                installerTitle="Core Database Installer"
-                installerDescription="Sistema de verificação e instalação do banco de dados do Core. Use a aba 'Manual' para copiar e executar SQL, depois use 'Verificar' para validar."
-                documentationPath="src/core/database/docs/INSTALLATION.md"
-                installationActions={
-                  <InstallationWizard
-                    isRunning={isRunning}
-                    isInstalled={verification?.isInstalled || false}
-                    hasVerified={verification !== null}
-                    onInstall={install}
-                    onRollback={rollback}
-                  />
-                }
-                progressTracker={
-                  (currentStep > 0 || isRunning || migrations.some(m => m.status !== 'pending')) ? (
-                    <ProgressTracker
-                      migrations={migrations}
-                      currentStep={currentStep}
-                    />
-                  ) : undefined
-                }
-              />
-            ) : selectedSubmodule ? (
+            {selectedSubmodule ? (
               // Painel do Submódulo Selecionado
               (() => {
                 const submodule = currentSubmodules.find(s => s.id === selectedSubmodule);
                 if (!submodule) return <div className="text-foreground dark:text-foreground">Submódulo não encontrado</div>;
 
+                // Se for submódulo do Core, usar configuração específica
+                if (submodule.coreSubmodule) {
+                  const coreConfig = submodule.coreSubmodule;
+                  
+                  // Criar databaseConfig compatível (incluindo verification!)
+                  const databaseConfig = {
+                    hasMigrations: true,
+                    migrations: coreConfig.migrations,
+                    tables: coreConfig.tables,
+                    description: coreConfig.description,
+                    verification: coreConfig.verification, // ← VERIFICAÇÃO COMPLETA
+                    requiresCore: false
+                  };
+
+                  return (
+                    <ModuleInstallationPanel
+                      key={coreConfig.id} // ← FORÇA NOVA INSTÂNCIA ao trocar módulo
+                      moduleId={coreConfig.id}
+                      moduleName={coreConfig.name}
+                      databaseConfig={databaseConfig}
+                      parentModuleName="Core Database"
+                      requiresCore={false}
+                      dependencies={coreConfig.dependencies}
+                    />
+                  );
+                }
+
+                // Submódulo de outro módulo
                 return (
                   <ModuleInstallationPanel
+                    key={submodule.id} // ← FORÇA NOVA INSTÂNCIA ao trocar módulo
                     moduleId={submodule.id}
                     moduleName={submodule.name}
                     databaseConfig={submodule.database}
@@ -303,6 +292,7 @@ export default function InstallationPage() {
               if (superModule?.database && !superModule.hasSubmodules) {
                 return (
                   <ModuleInstallationPanel
+                    key={superModule.id} // ← FORÇA NOVA INSTÂNCIA ao trocar módulo
                     moduleId={superModule.id}
                     moduleName={superModule.name}
                     databaseConfig={superModule.database}

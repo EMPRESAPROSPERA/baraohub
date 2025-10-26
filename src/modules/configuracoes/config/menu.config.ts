@@ -54,8 +54,17 @@ export const configuracoesMenuConfig: MenuItemConfig[] = [
         group: 'core',
         show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
       },
+
+      // 4. Empresas e escopos
+      {
+        id: 'config-empresas',
+        label: 'Empresas',
+        path: '/configuracoes/empresas',
+        group: 'core',
+        show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
+      },
       
-      // 4. Visão Geral de Módulos
+      // 5. Visão Geral de Módulos
       {
         id: 'config-modulos',
         label: 'Módulos',
@@ -64,7 +73,7 @@ export const configuracoesMenuConfig: MenuItemConfig[] = [
         show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
       },
       
-      // 5. Integrações - DynamicSettingsPage que agrega outras configs
+      // 6. Integrações - DynamicSettingsPage que agrega outras configs
       {
         id: 'config-integracoes',
         label: 'Integrações',
@@ -73,7 +82,7 @@ export const configuracoesMenuConfig: MenuItemConfig[] = [
         show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
       },
       
-      // 6. Instalação de Módulos
+      // 7. Instalação de Módulos
       {
         id: 'config-instalacao',
         label: 'Instalação',
@@ -82,7 +91,7 @@ export const configuracoesMenuConfig: MenuItemConfig[] = [
         show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
       },
       
-      // 7. Debug
+      // 8. Debug
       {
         id: 'config-debug',
         label: 'Debug',

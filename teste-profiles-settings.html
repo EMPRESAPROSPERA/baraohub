@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste: profiles e settings</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #00ff00;
+        }
+        .resultado {
+            background: #000;
+            border: 1px solid #00ff00;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .sucesso { color: #00ff00; }
+        .erro { color: #ff0000; }
+        .aviso { color: #ffaa00; }
+        button {
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #00cc00;
+        }
+        pre {
+            background: #000;
+            padding: 10px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Teste de Acesso: profiles e settings</h1>
+    
+    <div class="resultado">
+        <h3>📋 Instruções:</h3>
+        <ol>
+            <li>Cole suas credenciais Supabase abaixo</li>
+            <li>Clique em "Testar Acesso"</li>
+            <li>Veja o resultado detalhado</li>
+            <li>Copie e me envie o resultado!</li>
+        </ol>
+    </div>
+
+    <div class="resultado">
+        <label>SUPABASE_URL:</label><br>
+        <input type="text" id="supabaseUrl" placeholder="https://xxxxx.supabase.co" style="width: 100%; padding: 8px; margin-top: 5px;">
+        <br><br>
+        <label>SUPABASE_ANON_KEY:</label><br>
+        <input type="text" id="supabaseKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." style="width: 100%; padding: 8px; margin-top: 5px;">
+        <br><br>
+        <button onclick="testarAcesso()">🚀 Testar Acesso</button>
+    </div>
+
+    <div id="resultado" class="resultado" style="display: none;">
+        <h3>📊 Resultado:</h3>
+        <pre id="output"></pre>
+    </div>
+
+    <script>
+        let supabase;
+
+        async function testarAcesso() {
+            const url = document.getElementById('supabaseUrl').value.trim();
+            const key = document.getElementById('supabaseKey').value.trim();
+            const output = document.getElementById('output');
+            const resultado = document.getElementById('resultado');
+
+            if (!url || !key) {
+                alert('Preencha URL e KEY!');
+                return;
+            }
+
+            // Criar cliente Supabase
+            supabase = window.supabase.createClient(url, key);
+
+            resultado.style.display = 'block';
+            output.innerHTML = '⏳ Testando...\n\n';
+
+            let log = '';
+
+            // Teste 1: profiles
+            log += '═══════════════════════════════════════\n';
+            log += '🔍 TESTE 1: Tabela "profiles"\n';
+            log += '═══════════════════════════════════════\n';
+            
+            try {
+                const { data, error, count } = await supabase
+                    .from('profiles')
+                    .select('*', { count: 'exact', head: true });
+
+                if (error) {
+                    log += `❌ ERRO:\n`;
+                    log += `   Mensagem: ${error.message}\n`;
+                    log += `   Código: ${error.code || 'N/A'}\n`;
+                    log += `   Detalhes: ${error.details || 'N/A'}\n`;
+                    log += `   Hint: ${error.hint || 'N/A'}\n\n`;
+                    
+                    // Diagnóstico
+                    if (error.message.includes('does not exist')) {
+                        log += `   🔴 DIAGNÓSTICO: Tabela NÃO EXISTE no banco!\n`;
+                    } else if (error.message.includes('permission denied') || error.code === 'PGRST301') {
+                        log += `   🔒 DIAGNÓSTICO: Problema de PERMISSÃO (RLS ou GRANTS)\n`;
+                        log += `   SOLUÇÃO: Execute no SQL Editor:\n`;
+                        log += `   GRANT SELECT ON profiles TO authenticated;\n`;
+                    }
+                } else {
+                    log += `✅ SUCESSO!\n`;
+                    log += `   Tabela existe e está acessível\n`;
+                    log += `   Registros: ${count || 0}\n`;
+                }
+            } catch (err) {
+                log += `💀 EXCEPTION: ${err.message}\n`;
+            }
+
+            // Teste 2: settings
+            log += '\n═══════════════════════════════════════\n';
+            log += '🔍 TESTE 2: Tabela "settings"\n';
+            log += '═══════════════════════════════════════\n';
+            
+            try {
+                const { data, error, count } = await supabase
+                    .from('settings')
+                    .select('*', { count: 'exact', head: true });
+
+                if (error) {
+                    log += `❌ ERRO:\n`;
+                    log += `   Mensagem: ${error.message}\n`;
+                    log += `   Código: ${error.code || 'N/A'}\n`;
+                    log += `   Detalhes: ${error.details || 'N/A'}\n`;
+                    log += `   Hint: ${error.hint || 'N/A'}\n\n`;
+                    
+                    // Diagnóstico
+                    if (error.message.includes('does not exist')) {
+                        log += `   🔴 DIAGNÓSTICO: Tabela NÃO EXISTE no banco!\n`;
+                    } else if (error.message.includes('permission denied') || error.code === 'PGRST301') {
+                        log += `   🔒 DIAGNÓSTICO: Problema de PERMISSÃO (RLS ou GRANTS)\n`;
+                        log += `   SOLUÇÃO: Execute no SQL Editor:\n`;
+                        log += `   GRANT SELECT ON settings TO authenticated;\n`;
+                    }
+                } else {
+                    log += `✅ SUCESSO!\n`;
+                    log += `   Tabela existe e está acessível\n`;
+                    log += `   Registros: ${count || 0}\n`;
+                }
+            } catch (err) {
+                log += `💀 EXCEPTION: ${err.message}\n`;
+            }
+
+            log += '\n═══════════════════════════════════════\n';
+            log += '📋 RESUMO\n';
+            log += '═══════════════════════════════════════\n';
+            log += 'Copie TODA esta saída e me envie!\n';
+
+            output.textContent = log;
+        }
+    </script>
+</body>
+</html>
+

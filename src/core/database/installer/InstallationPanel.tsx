@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { VerificationPanel } from './VerificationPanel';
+import { DetailedVerificationPanel } from './DetailedVerificationPanel';
 import { ManualInstallationGuide } from './ManualInstallationGuide';
 import { VerificationResult } from './useInstallation';
 
@@ -52,6 +53,7 @@ interface InstallationPanelProps {
   migrationsCount: number;
   tablesCount?: number;
   requiresCore?: boolean;
+  dependencies?: string[]; // IDs de dependências
   
   // Dados de verificação
   verification: VerificationResult | null;
@@ -90,6 +92,7 @@ export function InstallationPanel({
   migrationsCount,
   tablesCount,
   requiresCore,
+  dependencies = [],
   verification,
   isVerifying,
   onVerify,
@@ -181,6 +184,98 @@ export function InstallationPanel({
         </AlertDescription>
       </Alert>
 
+      {/* Alerta se diz "Instalado" mas tabelas podem não existir */}
+      {isInstalled && !isRunning && (
+        <Alert className="border-yellow-200 dark:border-yellow-800/50 bg-yellow-50 dark:bg-yellow-950/30">
+          <Info className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+          <AlertDescription className="text-foreground dark:text-foreground/90">
+            <strong className="font-bold">ℹ️ Importante:</strong> A verificação indica que este módulo está instalado (resultado pode estar em cache).
+            <div className="mt-2 space-y-2">
+              <p className="text-xs">
+                <strong>Para confirmar:</strong> Execute no <strong>Supabase SQL Editor</strong>:
+              </p>
+              <pre className="p-2 bg-background/80 dark:bg-background/60 rounded text-xs font-mono overflow-x-auto border border-border/40 whitespace-pre-wrap">
+{`-- Execute no Supabase SQL Editor para verificar tabelas
+SELECT table_name 
+FROM information_schema.tables 
+WHERE table_schema = 'public' 
+  AND table_name LIKE '${moduleName.includes('Multi-Tenancy') ? 'hub_%' : 
+                       moduleName.includes('Controle') ? '%access%' : 
+                       '%'}'
+ORDER BY table_name;`}
+              </pre>
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">
+                ✅ Se retornar 7 tabelas (hub_*) → Tabelas existem (tudo OK)  
+                ❌ Se retornar 0 tabelas → Use a aba <strong>"Manual"</strong> para executar a migration 007
+              </p>
+              <div className="mt-2 p-3 bg-orange-50 dark:bg-orange-950/30 rounded border border-orange-200 dark:border-orange-800/50 space-y-2">
+                <p className="text-xs text-orange-700 dark:text-orange-300">
+                  <strong>⚠️ Cache de Verificação:</strong> O resultado "Instalado" pode ser do cache local.
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-xs h-7 border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/30"
+                    onClick={() => {
+                      // Limpar cache e recarregar
+                      if (typeof window !== 'undefined') {
+                        const storageKey = `baron-hub-module-verification-${moduleName.toLowerCase().replace(/\s+/g, '-')}`;
+                        localStorage.removeItem(storageKey);
+                        localStorage.removeItem('baron-hub-db-verification');
+                        window.location.reload();
+                      }
+                    }}
+                  >
+                    🗑️ Limpar Cache e Recarregar
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-xs h-7 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        window.open('/database/installation', '_blank');
+                      }
+                    }}
+                  >
+                    📖 Ver Guia de Instalação
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Alert de dependências */}
+      {dependencies.length > 0 && (
+        <Alert className="border-primary/30 dark:border-primary/40 bg-primary/5 dark:bg-primary/10">
+          <AlertCircle className="h-4 w-4 text-primary dark:text-primary" />
+          <AlertDescription className="text-foreground dark:text-foreground/90">
+            <strong className="font-bold">⚠️ Dependências:</strong> Este módulo requer os seguintes módulos instalados antes:{' '}
+            <div className="mt-2 flex flex-wrap gap-2">
+              {dependencies.map((dep, idx) => (
+                <Badge 
+                  key={idx} 
+                  variant="outline" 
+                  className="bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary border-primary/30 dark:border-primary/40 font-semibold"
+                >
+                  {dep === 'base-system' ? '🔷 Sistema Base' :
+                   dep === 'access-control' ? '🛡️ Controle de Acesso' :
+                   dep}
+                </Badge>
+              ))}
+            </div>
+            <div className="mt-3 p-3 bg-background/50 dark:bg-background/30 rounded-lg border border-border/40">
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">
+                💡 <strong>Dica:</strong> Instale as dependências na ordem antes de instalar este módulo para evitar erros de chave estrangeira.
+              </p>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Tabs (fora do Card para Manual ter largura total) */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full min-w-0">
         <TabsList className="grid w-full grid-cols-2 bg-muted/70 dark:bg-muted/40 border border-border/60 dark:border-border/40 shadow-sm h-9 rounded-xl">
@@ -213,6 +308,11 @@ export function InstallationPanel({
                 moduleName={moduleName}
                 prerequisites={prerequisites}
               />
+              
+              {/* Verificação Detalhada (RLS, Policies, Índices, etc) */}
+              {verification && (
+                <DetailedVerificationPanel verification={verification} />
+              )}
               
               {/* Ações de instalação (só para Core) */}
               {installationActions}

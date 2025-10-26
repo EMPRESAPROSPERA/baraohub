@@ -1,6 +1,8 @@
+import HUB_MULTI_TENANCY_SQL from '../../../../supabase/migrations/20251026120000_hub_multi_tenancy.sql?raw';
+
 /**
  * Migrations do Core Database
- * 
+ *
  * Este arquivo centraliza todas as migrations SQL como constantes string
  * para uso programático no sistema de instalação.
  */
@@ -316,6 +318,8 @@ INSERT INTO settings (key, value, description, category, is_public) VALUES
 ON CONFLICT (key) DO NOTHING;
 `;
 
+export const MIGRATION_007_HUB_MULTI_TENANCY = HUB_MULTI_TENANCY_SQL;
+
 // Array de todas as migrations para uso no sistema
 export const MIGRATIONS = [
   {
@@ -359,5 +363,12 @@ export const MIGRATIONS = [
     description: 'Dados iniciais do sistema',
     category: 'data',
     sql: MIGRATION_006_SEEDS
+  },
+  {
+    id: '007',
+    name: 'Hub Multi-Tenancy (Empresas)',
+    description: 'Sistema completo de multi-tenancy: grupos organizacionais, empresas, unidades de negócio, escopos e configurações por módulo',
+    category: 'schema',
+    sql: MIGRATION_007_HUB_MULTI_TENANCY
   }
 ];

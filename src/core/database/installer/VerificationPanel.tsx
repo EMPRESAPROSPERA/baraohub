@@ -58,7 +58,15 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({
     );
   }
 
-  const { isInstalled, tablesFound, tablesMissing, tablesWithIssues, hasPermissions, extensionsOk } = verification;
+  // Proteção contra cache corrompido ou formato antigo
+  const {
+    isInstalled = false,
+    tablesFound = [],
+    tablesMissing = [],
+    tablesWithIssues = [],
+    hasPermissions = true,
+    extensionsOk = true
+  } = verification || {};
 
   return (
     <div className="space-y-4">
@@ -99,7 +107,7 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {tablesFound.length > 0 && (
+            {Array.isArray(tablesFound) && tablesFound.length > 0 && (
               <div>
                 <div className="text-sm font-medium text-green-600 dark:text-green-500 mb-2">
                   ✅ Encontradas ({tablesFound.length})
@@ -114,7 +122,7 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({
               </div>
             )}
             
-            {tablesMissing.length > 0 && (
+            {Array.isArray(tablesMissing) && tablesMissing.length > 0 && (
               <div>
                 <div className="text-sm font-medium text-orange-600 dark:text-orange-500 mb-2">
                   ⚠️ Faltando ({tablesMissing.length})
@@ -129,7 +137,7 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({
               </div>
             )}
 
-            {tablesWithIssues && tablesWithIssues.length > 0 && (
+            {Array.isArray(tablesWithIssues) && tablesWithIssues.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="text-sm font-medium text-yellow-600 dark:text-yellow-500">
@@ -212,20 +220,20 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({
               <>
                 <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50 dark:bg-muted/30">
                   <span className="text-sm text-foreground dark:text-foreground">Permissões de Admin</span>
-                  {hasPermissions ? (
+              {hasPermissions ? (
                     <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-500" />
-                  ) : (
+              ) : (
                     <XCircle className="h-4 w-4 text-red-600 dark:text-red-500" />
-                  )}
-                </div>
+              )}
+            </div>
                 <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50 dark:bg-muted/30">
                   <span className="text-sm text-foreground dark:text-foreground">Extensões PostgreSQL</span>
-                  {extensionsOk ? (
+              {extensionsOk ? (
                     <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-500" />
-                  ) : (
+              ) : (
                     <XCircle className="h-4 w-4 text-red-600 dark:text-red-500" />
-                  )}
-                </div>
+              )}
+            </div>
               </>
             )}
           </div>
