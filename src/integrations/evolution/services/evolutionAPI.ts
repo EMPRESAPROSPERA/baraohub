@@ -44,7 +44,7 @@ class EvolutionAPIService {
   private async loadConfigFromDatabase() {
     try {
       const { data } = await supabase
-        .from('settings')
+        .from('core_settings')
         .select('*')
         .eq('key', 'evolution_api_config')
         .single();

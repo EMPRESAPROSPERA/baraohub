@@ -101,8 +101,8 @@ CREATE TABLE IF NOT EXISTS negocios (
   actual_close_date DATE,
   company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
   funnel_id UUID NOT NULL REFERENCES funnels(id) ON DELETE CASCADE,
-  assigned_to UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-  created_by UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  assigned_to UUID NOT NULL REFERENCES core_profiles(user_id) ON DELETE CASCADE,
+  created_by UUID NOT NULL REFERENCES core_profiles(user_id) ON DELETE CASCADE,
   sequence_id UUID REFERENCES activity_sequences(id) ON DELETE SET NULL,
   conversation_id UUID REFERENCES chat_conversations(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -134,8 +134,8 @@ CREATE TABLE IF NOT EXISTS deals (
   stage VARCHAR NOT NULL,
   priority VARCHAR DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
   funnel_id UUID NOT NULL REFERENCES funnels(id) ON DELETE CASCADE,
-  assigned_to UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-  created_by UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  assigned_to UUID NOT NULL REFERENCES core_profiles(user_id) ON DELETE CASCADE,
+  created_by UUID NOT NULL REFERENCES core_profiles(user_id) ON DELETE CASCADE,
   company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
   value NUMERIC,
   estimated_close_date DATE,
@@ -287,8 +287,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   due_date TIMESTAMPTZ,
   priority TEXT DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
   status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed', 'cancelled')),
-  assigned_to UUID REFERENCES profiles(id) ON DELETE SET NULL,
-  created_by UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  assigned_to UUID REFERENCES core_profiles(user_id) ON DELETE SET NULL,
+  created_by UUID NOT NULL REFERENCES core_profiles(user_id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -315,8 +315,8 @@ CREATE TABLE IF NOT EXISTS scheduled_contacts (
   scheduled_date TIMESTAMPTZ NOT NULL,
   contact_type TEXT DEFAULT 'call' CHECK (contact_type IN ('call', 'meeting', 'email', 'whatsapp')),
   status TEXT DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'completed', 'cancelled', 'rescheduled')),
-  assigned_to UUID REFERENCES profiles(id) ON DELETE SET NULL,
-  created_by UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  assigned_to UUID REFERENCES core_profiles(user_id) ON DELETE SET NULL,
+  created_by UUID NOT NULL REFERENCES core_profiles(user_id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );

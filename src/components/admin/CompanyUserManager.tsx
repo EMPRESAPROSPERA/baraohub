@@ -60,7 +60,7 @@ const CompanyUserManager = () => {
     queryKey: ['company-users', searchTerm, statusFilter, companyFilter],
     queryFn: async () => {
       let query = supabase
-        .from('profiles')
+        .from('core_profiles')
         .select(`
           *,
           companies:company_id (id, name, code)
@@ -102,7 +102,7 @@ const CompanyUserManager = () => {
   const updateUserMutation = useMutation({
     mutationFn: async ({ userId, updates }: { userId: string; updates: any }) => {
       const { error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .update(updates)
         .eq('user_id', userId);
 

@@ -28,7 +28,7 @@ export const UserSettingsTab = () => {
       if (!user) throw new Error('No user found');
       
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select(`
           *,
           companies:company_id (name, code)
@@ -52,7 +52,7 @@ export const UserSettingsTab = () => {
       };
 
       const { error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .update(updateData)
         .eq('user_id', user.user.id);
 

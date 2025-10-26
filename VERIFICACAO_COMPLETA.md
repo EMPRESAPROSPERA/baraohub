@@ -1,5 +1,19 @@
 # 🔬 Sistema de Verificação Completa de Migrations
 
+## 📛 Convenção de Nomenclatura
+
+**Tabelas Core** (Sistema Base, Controle de Acesso, Multi-Tenancy):
+- Prefixo: `core_*`
+- Exemplos: `core_profiles`, `core_settings`, `core_hub_companies`
+
+**Tabelas de Módulos Externos** (CRM, Vendas, Marketing, etc):
+- SEM prefixo `core_`
+- Exemplos: `crm_contacts`, `vendas_produtos`, `marketing_campaigns`
+
+Isso deixa claro no banco de dados quais tabelas fazem parte do sistema core vs módulos de negócio.
+
+---
+
 ## ✨ O Que Mudou?
 
 Antes, o sistema verificava **APENAS** se as tabelas existiam.
@@ -34,11 +48,11 @@ export const CRM_MODULE: ModuleConfig = {
   name: 'CRM',
   // ... outros campos
   
-  database: {
+    database: {
     migrations: [...],
     hasMigrations: true,
     requiresCore: true,
-    tables: ['crm_contacts', 'crm_deals', 'crm_activities'],
+    tables: ['crm_contacts', 'crm_deals', 'crm_activities'], // Módulos externos NÃO usam prefixo core_
     
     // ═══════════════════════════════════════════════════════════
     // CONFIGURAÇÃO DE VERIFICAÇÃO COMPLETA

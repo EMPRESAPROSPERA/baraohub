@@ -144,7 +144,7 @@ export const useDeleteRole = () => {
       
       // Verificar se há usuários usando este role
       const { data: users, error: checkError } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('id')
         .eq('role', roleId)
         .limit(1);

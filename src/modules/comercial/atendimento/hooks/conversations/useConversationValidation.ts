@@ -34,7 +34,7 @@ export const useConversationValidation = () => {
 
       // Get user profile for role-based permissions
       const { data: profile, error: profileError } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('role')
         .eq('id', userId)
         .single();

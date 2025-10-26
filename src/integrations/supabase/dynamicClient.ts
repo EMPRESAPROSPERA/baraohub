@@ -19,7 +19,7 @@ export async function initializeDynamicClient(): Promise<void> {
     
     // Buscar configurações usando cliente estático
     const { data, error } = await staticClient
-      .from('settings')
+      .from('core_settings')
       .select('value')
       .eq('category', 'supabase')
       .eq('key', 'supabase_config')

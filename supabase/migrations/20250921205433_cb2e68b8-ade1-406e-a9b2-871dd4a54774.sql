@@ -16,7 +16,7 @@ BEGIN
     -- Inserir perfil administrativo para o usuário específico
     -- Nota: O usuário de auth precisa ser criado via Supabase Auth
     -- Aqui preparamos apenas os dados do perfil
-    INSERT INTO profiles (
+    INSERT INTO core_profiles (
         user_id, 
         email, 
         name, 

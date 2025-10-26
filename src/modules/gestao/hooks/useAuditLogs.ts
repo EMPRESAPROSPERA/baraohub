@@ -28,7 +28,7 @@ export const useAuditLogs = (limit: number = 100) => {
       if (!user) throw new Error('User not authenticated');
 
       const { data, error } = await supabase
-        .from('audit_logs')
+        .from('core_audit_logs')
         .select('*')
         .eq('user_id', user.id)
         .order('timestamp', { ascending: false })
@@ -99,7 +99,7 @@ export const useAuditLogsByModule = (module: string) => {
       if (!user) throw new Error('User not authenticated');
 
       const { data, error } = await supabase
-        .from('audit_logs')
+        .from('core_audit_logs')
         .select('*')
         .eq('user_id', user.id)
         .eq('module', module)

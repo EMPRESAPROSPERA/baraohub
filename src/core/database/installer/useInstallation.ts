@@ -44,8 +44,8 @@ export interface VerificationResult {
 // ════════════════════════════════════════════════════════════════════════════════
 
 const EXPECTED_COLUMNS: Record<string, string[]> = {
-  // TABELA: profiles (25 colunas) - Migration 001
-  profiles: [
+  // TABELA: core_profiles (25 colunas) - Migration 001
+  core_profiles: [
     'id', 'first_name', 'last_name', 'email', 'avatar_url',
     'status', 'is_active', 'approved_by', 'approved_at', 'rejection_reason',
     'role',
@@ -57,14 +57,14 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'created_at', 'updated_at'
   ],
 
-  // TABELA: settings (7 colunas) - Migration 001
-  settings: [
+  // TABELA: core_settings (7 colunas) - Migration 001
+  core_settings: [
     'id', 'user_id', 'key', 'value', 'category', 'description',
     'created_at', 'updated_at'
   ],
 
-  // TABELA: module_access_rules (13 colunas) - Migration 004
-  module_access_rules: [
+  // TABELA: core_module_access_rules (13 colunas) - Migration 004
+  core_module_access_rules: [
     'id', 'module_id', 'module_name', 'module_description',
     'is_active', 'required_role', 'required_level',
     'allowed_roles', 'blocked_users',
@@ -72,24 +72,24 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'created_at', 'updated_at'
   ],
 
-  // TABELA: access_levels (11 colunas) - Migration 004
-  access_levels: [
+  // TABELA: core_access_levels (11 colunas) - Migration 004
+  core_access_levels: [
     'id', 'level', 'name', 'description',
     'can_read', 'can_write', 'can_delete',
     'can_manage_users', 'can_manage_settings',
     'color', 'created_at', 'updated_at'
   ],
 
-  // TABELA: user_roles (10 colunas) - Migration 004
-  user_roles: [
+  // TABELA: core_user_roles (10 colunas) - Migration 004
+  core_user_roles: [
     'id', 'role_name', 'display_name', 'description',
     'access_level', 'default_permissions',
     'color', 'icon', 'is_system_role',
     'created_at', 'updated_at'
   ],
 
-  // TABELA: audit_logs (11 colunas) - Migration 004
-  audit_logs: [
+  // TABELA: core_audit_logs (11 colunas) - Migration 004
+  core_audit_logs: [
     'id', 'user_id', 'action', 'module', 'table_name', 'record_id',
     'old_values', 'new_values',
     'ip_address', 'user_agent',
@@ -104,8 +104,8 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
 // ════════════════════════════════════════════════════════════════════════════════
 
 const COLUMN_TYPES: Record<string, Record<string, string>> = {
-  // TABELA: profiles (25 colunas)
-  profiles: {
+  // TABELA: core_profiles (25 colunas)
+  core_profiles: {
     id: 'UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE',
     first_name: 'TEXT',
     last_name: 'TEXT',
@@ -133,8 +133,8 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     updated_at: 'TIMESTAMPTZ DEFAULT NOW()',
   },
 
-  // TABELA: settings (7 colunas)
-  settings: {
+  // TABELA: core_settings (7 colunas)
+  core_settings: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
     user_id: 'UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE',
     key: 'TEXT NOT NULL',
@@ -145,8 +145,8 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     updated_at: 'TIMESTAMPTZ DEFAULT NOW()',
   },
 
-  // TABELA: module_access_rules (13 colunas)
-  module_access_rules: {
+  // TABELA: core_module_access_rules (13 colunas)
+  core_module_access_rules: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
     module_id: 'TEXT NOT NULL UNIQUE',
     module_name: 'TEXT NOT NULL',
@@ -163,8 +163,8 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     updated_at: 'TIMESTAMPTZ DEFAULT NOW()',
   },
 
-  // TABELA: access_levels (11 colunas)
-  access_levels: {
+  // TABELA: core_access_levels (11 colunas)
+  core_access_levels: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
     level: 'INTEGER NOT NULL UNIQUE CHECK (level BETWEEN 0 AND 7)',
     name: 'TEXT NOT NULL',
@@ -179,8 +179,8 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     updated_at: 'TIMESTAMPTZ DEFAULT NOW()',
   },
 
-  // TABELA: user_roles (10 colunas)
-  user_roles: {
+  // TABELA: core_user_roles (10 colunas)
+  core_user_roles: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
     role_name: 'TEXT NOT NULL UNIQUE',
     display_name: 'TEXT NOT NULL',
@@ -194,8 +194,8 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     updated_at: 'TIMESTAMPTZ DEFAULT NOW()',
   },
 
-  // TABELA: audit_logs (11 colunas)
-  audit_logs: {
+  // TABELA: core_audit_logs (11 colunas)
+  core_audit_logs: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
     user_id: 'UUID REFERENCES auth.users(id) ON DELETE SET NULL',
     action: 'TEXT NOT NULL',
@@ -208,7 +208,7 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     user_agent: 'TEXT',
     created_at: 'TIMESTAMPTZ DEFAULT NOW()',
   },
-  hub_org_groups: {
+  core_hub_org_groups: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
     name: 'TEXT NOT NULL',
     code: 'TEXT NOT NULL UNIQUE',
@@ -220,9 +220,9 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
     updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
   },
-  hub_companies: {
+  core_hub_companies: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
-    org_group_id: 'UUID NOT NULL REFERENCES hub_org_groups(id)',
+    org_group_id: 'UUID NOT NULL REFERENCES core_hub_org_groups(id)',
     legal_name: 'TEXT NOT NULL',
     trade_name: 'TEXT',
     cnpj: 'TEXT NOT NULL',
@@ -235,9 +235,9 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
     updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
   },
-  hub_business_units: {
+  core_hub_business_units: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
-    company_id: 'UUID NOT NULL REFERENCES hub_companies(id)',
+    company_id: 'UUID NOT NULL REFERENCES core_hub_companies(id)',
     name: 'TEXT NOT NULL',
     code: 'TEXT NOT NULL',
     unit_type: 'TEXT NOT NULL DEFAULT \'operation\'',
@@ -247,29 +247,29 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
     updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
   },
-  hub_scope_sets: {
+  core_hub_scope_sets: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
-    org_group_id: 'UUID NOT NULL REFERENCES hub_org_groups(id)',
+    org_group_id: 'UUID NOT NULL REFERENCES core_hub_org_groups(id)',
     code: 'TEXT NOT NULL',
     name: 'TEXT NOT NULL',
     description: 'TEXT',
     created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
     updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
   },
-  hub_scope_set_members: {
+  core_hub_scope_set_members: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
     scope_set_id: 'UUID NOT NULL',
     org_group_id: 'UUID NOT NULL',
-    company_id: 'UUID REFERENCES hub_companies(id)',
-    business_unit_id: 'UUID REFERENCES hub_business_units(id)',
+    company_id: 'UUID REFERENCES core_hub_companies(id)',
+    business_unit_id: 'UUID REFERENCES core_hub_business_units(id)',
     created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
   },
-  hub_module_tenant_configs: {
+  core_hub_module_tenant_configs: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
     module_id: 'TEXT NOT NULL',
-    org_group_id: 'UUID NOT NULL REFERENCES hub_org_groups(id)',
-    company_id: 'UUID REFERENCES hub_companies(id)',
-    business_unit_id: 'UUID REFERENCES hub_business_units(id)',
+    org_group_id: 'UUID NOT NULL REFERENCES core_hub_org_groups(id)',
+    company_id: 'UUID REFERENCES core_hub_companies(id)',
+    business_unit_id: 'UUID REFERENCES core_hub_business_units(id)',
     scope_set_id: 'UUID',
     effective_scope: 'hub_tenant_scope NOT NULL',
     inherit_mode: 'hub_inherit_mode NOT NULL DEFAULT \'default\'',
@@ -279,14 +279,18 @@ const COLUMN_TYPES: Record<string, Record<string, string>> = {
     created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
     updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
   },
-  hub_user_scope_assignments: {
+  core_hub_module_resource_scopes: {
     id: 'UUID PRIMARY KEY DEFAULT gen_random_uuid()',
-    user_id: 'UUID NOT NULL REFERENCES auth.users(id)',
-    default_scope_set_id: 'UUID',
-    default_org_group_id: 'UUID REFERENCES hub_org_groups(id)',
-    default_company_id: 'UUID REFERENCES hub_companies(id)',
-    default_business_unit_id: 'UUID REFERENCES hub_business_units(id)',
-    allow_global_switch: 'BOOLEAN NOT NULL DEFAULT FALSE',
+    module_id: 'TEXT NOT NULL',
+    resource_type: 'TEXT NOT NULL',
+    resource_id: 'UUID NOT NULL',
+    org_group_id: 'UUID NOT NULL REFERENCES core_hub_org_groups(id)',
+    scope_set_id: 'UUID NOT NULL',
+    effective_scope: 'hub_tenant_scope NOT NULL',
+    inherit_mode: 'hub_inherit_mode NOT NULL DEFAULT \'inherit\'',
+    domains_config: 'JSONB NOT NULL DEFAULT \'{}\'::jsonb',
+    notes: 'TEXT',
+    updated_by: 'UUID REFERENCES auth.users(id)',
     created_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()',
     updated_at: 'TIMESTAMPTZ NOT NULL DEFAULT NOW()'
   }
@@ -495,19 +499,19 @@ export const useInstallation = () => {
     
     try {
       const expectedTables = [
-        'profiles', 
-        'settings', 
-        'module_access_rules', 
-        'access_levels', 
-        'user_roles', 
-        'audit_logs',
-        'hub_org_groups',
-        'hub_companies',
-        'hub_business_units',
-        'hub_scope_sets',
-        'hub_scope_set_members',
-        'hub_module_tenant_configs',
-        'hub_user_scope_assignments'
+        'core_profiles', 
+        'core_settings', 
+        'core_module_access_rules', 
+        'core_access_levels', 
+        'core_user_roles', 
+        'core_audit_logs',
+        'core_hub_org_groups',
+        'core_hub_companies',
+        'core_hub_business_units',
+        'core_hub_scope_sets',
+        'core_hub_scope_set_members',
+        'core_hub_module_tenant_configs',
+        'core_hub_module_resource_scopes'
       ];
       const tablesFound: string[] = [];
       const tablesWithIssues: Array<{ table: string; missingColumns: string[] }> = [];
@@ -673,7 +677,7 @@ export const useInstallation = () => {
           'hub_scope_sets',
           'hub_scope_set_members',
           'hub_module_tenant_configs',
-          'hub_user_scope_assignments'
+          'hub_module_resource_scopes'
         ],
         tablesWithIssues: [],
         functionsFound: [],

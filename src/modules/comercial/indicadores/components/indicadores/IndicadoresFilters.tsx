@@ -1,4 +1,4 @@
-Ôªøimport React from 'react';
+import React from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/core/ui/library/popover';
@@ -21,12 +21,12 @@ interface IndicadoresFiltersProps {
 }
 
 export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFiltersProps) {
-  // Buscar usu√°rios dispon√≠veis
+  // Buscar usu·rios disponÌveis
   const { data: users = [] } = useQuery({
     queryKey: ['users-for-indicators'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('id, first_name, last_name, role')
         .in('role', ['vendedor', 'admin', 'supervisor'])
         .eq('is_active', true)
@@ -69,7 +69,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
         dateTo = endOfDay(now);
         break;
       default:
-        return; // Para 'periodo', n√£o alterar as datas
+        return; // Para 'periodo', n„o alterar as datas
     }
 
     onFiltersChange({
@@ -118,13 +118,13 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {/* Per√≠odos R√°pidos */}
+      {/* PerÌodos R·pidos */}
       <div className="flex items-center gap-2">
         {[
           { key: 'hoje', label: 'Hoje' },
           { key: 'ontem', label: 'Ontem' },
           { key: 'semana', label: 'Semana' },
-          { key: 'mes', label: 'M√™s' },
+          { key: 'mes', label: 'MÍs' },
           { key: 'todos', label: 'Todos' },
         ].map(({ key, label }) => (
           <Button
@@ -143,7 +143,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
         ))}
       </div>
 
-      {/* Seletor de Per√≠odo Customizado */}
+      {/* Seletor de PerÌodo Customizado */}
       <Popover>
         <PopoverTrigger asChild>
           <Button
@@ -156,13 +156,13 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
             }`}
           >
             <CalendarIcon className="w-4 h-4 mr-2" />
-            {filters.period === 'periodo' ? formatDateRange() : 'Per√≠odo'}
+            {filters.period === 'periodo' ? formatDateRange() : 'PerÌodo'}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0 bg-slate-800 border-slate-700" align="start">
           <div className="p-3">
             <div className="text-sm font-medium text-slate-300 mb-2">
-              Selecionar Per√≠odo
+              Selecionar PerÌodo
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -190,7 +190,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
         </PopoverContent>
       </Popover>
 
-      {/* Seletor de Usu√°rios */}
+      {/* Seletor de Usu·rios */}
       <Popover>
         <PopoverTrigger asChild>
           <Button
@@ -199,7 +199,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
             className="h-8 text-slate-300 border-slate-600 hover:bg-slate-700"
           >
             <Users className="w-4 h-4 mr-2" />
-            Usu√°rios
+            Usu·rios
             {filters.owners.length > 0 && (
               <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-xs">
                 {filters.owners.length}
@@ -213,7 +213,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
               Selecionar Vendedores/Atendentes
             </div>
             
-            {/* Usu√°rios Selecionados */}
+            {/* Usu·rios Selecionados */}
             {filters.owners.length > 0 && (
               <div className="flex flex-wrap gap-1 mb-3">
                 {filters.owners.map(ownerId => {
@@ -235,7 +235,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
               </div>
             )}
 
-            {/* Lista de Usu√°rios */}
+            {/* Lista de Usu·rios */}
             <div className="max-h-60 overflow-y-auto space-y-1">
               {users.map(user => (
                 <div
@@ -287,7 +287,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
           )}
           {filters.owners.length > 0 && (
             <span className="ml-2">
-              ‚Ä¢ {filters.owners.length} usu√°rio{filters.owners.length > 1 ? 's' : ''}
+              ï {filters.owners.length} usu·rio{filters.owners.length > 1 ? 's' : ''}
             </span>
           )}
         </div>

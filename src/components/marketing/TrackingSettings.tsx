@@ -21,7 +21,7 @@ const TrackingSettings = () => {
       if (!user) return null;
 
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.id)
         .single();
@@ -60,7 +60,7 @@ const TrackingSettings = () => {
       if (!user) throw new Error('Não autenticado');
 
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.id)
         .single();

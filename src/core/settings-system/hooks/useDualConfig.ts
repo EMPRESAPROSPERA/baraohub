@@ -81,7 +81,7 @@ export function useDualConfig(
 
       // Carregar modo ativo
       const { data: modeData } = await supabase
-        .from('settings')
+        .from('core_settings')
         .select('value')
         .eq('key', `${configId}_mode`)
         .eq('category', 'sistema')
@@ -93,7 +93,7 @@ export function useDualConfig(
 
       // Carregar valores customizados
       const { data: customData } = await supabase
-        .from('settings')
+        .from('core_settings')
         .select('value')
         .eq('key', `${configId}_custom`)
         .eq('category', 'sistema')
@@ -120,7 +120,7 @@ export function useDualConfig(
 
       // Salvar modo no banco
       const { error: saveError } = await supabase
-        .from('settings')
+        .from('core_settings')
         .upsert({
           key: `${configId}_mode`,
           value: { mode },
@@ -168,7 +168,7 @@ export function useDualConfig(
       setError(null);
 
       const { error: saveError } = await supabase
-        .from('settings')
+        .from('core_settings')
         .upsert({
           key: `${configId}_custom`,
           value: customValues,

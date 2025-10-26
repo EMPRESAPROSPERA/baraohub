@@ -68,7 +68,7 @@ const Auth = () => {
 
       // Verificação de aprovação otimizada - usa .single() que é mais rápido
       const { data: profile, error: profileError } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('status, role')
         .eq('user_id', data.user?.id)
         .single();

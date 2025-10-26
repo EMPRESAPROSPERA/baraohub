@@ -30,7 +30,7 @@ export const ChangeResponsibleModal = ({ isOpen, onClose, negocioId, currentResp
     queryKey: ['users'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('id, first_name, last_name, email')
         .order('first_name');
 

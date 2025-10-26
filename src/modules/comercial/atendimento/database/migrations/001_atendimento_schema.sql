@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS chat_conversations (
   last_message_at TIMESTAMPTZ,
   unread_count INTEGER DEFAULT 0,
   status TEXT DEFAULT 'active' CHECK (status IN ('active', 'resolved', 'archived')),
-  assigned_to UUID REFERENCES profiles(id) ON DELETE SET NULL,
+  assigned_to UUID REFERENCES core_profiles(user_id) ON DELETE SET NULL,
   company_id UUID REFERENCES companies(id) ON DELETE SET NULL,
   negocio_id UUID REFERENCES negocios(id) ON DELETE SET NULL,
   tags TEXT[] DEFAULT '{}',
@@ -93,7 +93,7 @@ COMMENT ON TABLE whatsapp_instances IS 'Instâncias do WhatsApp Evolution API co
 CREATE TABLE IF NOT EXISTS whatsapp_seller_assignments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   instance_id UUID NOT NULL REFERENCES whatsapp_instances(id) ON DELETE CASCADE,
-  seller_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  seller_id UUID NOT NULL REFERENCES core_profiles(user_id) ON DELETE CASCADE,
   is_active BOOLEAN DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   

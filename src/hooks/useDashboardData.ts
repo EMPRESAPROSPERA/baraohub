@@ -282,7 +282,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         
         // RH
         isModuleManager('rh') ? supabase
-          .from("profiles")
+          .from("core_profiles")
           .select("*", { count: "exact", head: true })
           .eq("company_id", companyId)
           .eq("status", "approved") : Promise.resolve({ count: null }),
@@ -446,7 +446,7 @@ export const useUserProfile = () => {
       if (!user.user) throw new Error("Not authenticated");
 
       const { data: profile } = await supabase
-        .from("profiles")
+        .from("core_profiles")
         .select(`
           *,
           companies (

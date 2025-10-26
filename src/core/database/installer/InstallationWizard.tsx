@@ -6,7 +6,7 @@ import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { 
   Play, 
   Trash2, 
-  AlertTriangle,
+  AlertTriangle, 
   Database,
   Code,
   FileCode,
@@ -35,11 +35,11 @@ export const InstallationWizard: React.FC<InstallationWizardProps> = ({
   // Só renderiza se passou pela verificação e não está instalado
   if (!hasVerified || isInstalled) {
     return null;
-  }
+    }
 
   // Para instalação de módulos (manual apenas)
   if (isModuleInstallation) {
-    return (
+  return (
       <Card className="border-primary/40 dark:border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
@@ -95,13 +95,13 @@ export const InstallationWizard: React.FC<InstallationWizardProps> = ({
         </Alert>
 
         {/* Botões de ação */}
-        <div className="flex gap-2">
-          <Button
-            onClick={onInstall}
-            disabled={isRunning || isInstalled}
+          <div className="flex gap-2">
+            <Button
+              onClick={onInstall}
+              disabled={isRunning || isInstalled}
             className="flex-1 bg-gradient-to-r from-primary to-primary-gradient hover:from-primary/90 hover:to-primary-gradient/90"
             size="lg"
-          >
+            >
             {isRunning ? (
               <>
                 <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
@@ -109,34 +109,34 @@ export const InstallationWizard: React.FC<InstallationWizardProps> = ({
               </>
             ) : (
               <>
-                <Play className="h-4 w-4 mr-2" />
+              <Play className="h-4 w-4 mr-2" />
                 {isInstalled ? 'Já Instalado' : 'Iniciar Instalação Automática'}
               </>
             )}
-          </Button>
+            </Button>
+            
+            {isInstalled && (
+              <Button
+                onClick={onRollback}
+                disabled={isRunning}
+                variant="destructive"
+              size="lg"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+              Remover
+              </Button>
+            )}
+          </div>
           
           {isInstalled && (
-            <Button
-              onClick={onRollback}
-              disabled={isRunning}
-              variant="destructive"
-              size="lg"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Remover
-            </Button>
-          )}
-        </div>
-        
-        {isInstalled && (
           <Alert className="border-orange-200 dark:border-orange-800/50 bg-orange-50 dark:bg-orange-950/30">
             <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
             <AlertDescription className="text-orange-800 dark:text-orange-300">
               <strong>⚠️ Atenção:</strong> Remover o {moduleName} irá deletar TODAS as tabelas e dados relacionados. Esta ação não pode ser desfeita!
-            </AlertDescription>
-          </Alert>
-        )}
-      </CardContent>
-    </Card>
+              </AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
   );
 };

@@ -18,7 +18,7 @@ export function useSettings(category: string) {
     queryKey: ['settings', category],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('settings')
+        .from('core_settings')
         .select('*')
         .eq('category', category);
 
@@ -42,7 +42,7 @@ export function useSaveSetting() {
       description?: string;
     }) => {
       const { data, error } = await supabase
-        .from('settings')
+        .from('core_settings')
         .upsert({
           key: setting.key,
           value: setting.value,

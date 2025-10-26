@@ -31,7 +31,7 @@ export function useAllUsers() {
     queryKey: ['all-users'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('*')
         .order('created_at', { ascending: false });
       
@@ -54,7 +54,7 @@ export function usePendingUsers() {
     queryKey: ['pending-users'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('*')
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
@@ -83,7 +83,7 @@ export function useUserPermissions() {
 
       // Buscar perfil do usuário com access_level
       const { data: profile, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('access_level, role')
         .eq('user_id', user.id)
         .single();
@@ -215,7 +215,7 @@ export function useUpdateUserPermissions() {
       updateData.updated_by = user?.id;
 
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .update(updateData)
         .eq('user_id', userId)
         .select()

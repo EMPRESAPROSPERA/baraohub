@@ -33,7 +33,7 @@ export function useGenericSettings(config: SettingConfig): UseSettingsResult {
     queryKey: ['settings', config.category, config.id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('settings')
+        .from('core_settings')
         .select('value')
         .eq('category', config.category)
         .eq('key', config.id)
@@ -59,7 +59,7 @@ export function useGenericSettings(config: SettingConfig): UseSettingsResult {
 
       // Senão, salvar no Supabase
       const { error } = await supabase
-        .from('settings')
+        .from('core_settings')
         .upsert({
           category: config.category,
           key: config.id,

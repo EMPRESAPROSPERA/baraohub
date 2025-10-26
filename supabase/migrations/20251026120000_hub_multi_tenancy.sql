@@ -4,54 +4,54 @@
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'hub_status') THEN
-    CREATE TYPE public.hub_status AS ENUM ('active', 'inactive', 'archived');
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'core_hub_status') THEN
+    CREATE TYPE public.core_hub_status AS ENUM ('active', 'inactive', 'archived');
   END IF;
 END
 $$;
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'hub_company_type') THEN
-    CREATE TYPE public.hub_company_type AS ENUM ('holding', 'sister', 'subsidiary', 'branch', 'unit', 'other');
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'core_hub_company_type') THEN
+    CREATE TYPE public.core_hub_company_type AS ENUM ('holding', 'sister', 'subsidiary', 'branch', 'unit', 'other');
   END IF;
 END
 $$;
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'hub_scope_kind') THEN
-    CREATE TYPE public.hub_scope_kind AS ENUM ('group', 'company', 'unit', 'mixed');
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'core_hub_scope_kind') THEN
+    CREATE TYPE public.core_hub_scope_kind AS ENUM ('group', 'company', 'unit', 'mixed');
   END IF;
 END
 $$;
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'hub_tenant_scope') THEN
-    CREATE TYPE public.hub_tenant_scope AS ENUM ('global', 'per_company', 'per_unit', 'hybrid');
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'core_hub_tenant_scope') THEN
+    CREATE TYPE public.core_hub_tenant_scope AS ENUM ('global', 'per_company', 'per_unit', 'hybrid');
   END IF;
 END
 $$;
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'hub_inherit_mode') THEN
-    CREATE TYPE public.hub_inherit_mode AS ENUM ('default', 'inherit', 'override', 'custom');
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'core_hub_inherit_mode') THEN
+    CREATE TYPE public.core_hub_inherit_mode AS ENUM ('default', 'inherit', 'override', 'custom');
   END IF;
 END
 $$;
 
 -- Helper function to centralize permission checks -------------------------
 
-CREATE OR REPLACE FUNCTION public.hub_is_admin()
+CREATE OR REPLACE FUNCTION public.core_hub_is_admin()
 RETURNS boolean
 SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT EXISTS (
     SELECT 1
-    FROM public.profiles p
+    FROM public.core_profiles p
     WHERE p.user_id = auth.uid()
       AND p.role = 'admin_grupo'
       AND p.status = 'approved'
@@ -60,63 +60,63 @@ $$ LANGUAGE sql;
 
 -- Core organization tables -------------------------------------------------
 
-CREATE TABLE IF NOT EXISTS public.hub_org_groups (
+CREATE TABLE IF NOT EXISTS public.core_hub_org_groups (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
   code TEXT NOT NULL UNIQUE,
   legal_name TEXT,
   tax_id TEXT,
   timezone TEXT NOT NULL DEFAULT 'America/Sao_Paulo',
-  status public.hub_status NOT NULL DEFAULT 'active',
+  status public.core_hub_status NOT NULL DEFAULT 'active',
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS public.hub_companies (
+CREATE TABLE IF NOT EXISTS public.core_hub_companies (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  org_group_id UUID NOT NULL REFERENCES public.hub_org_groups(id) ON DELETE CASCADE,
+  org_group_id UUID NOT NULL REFERENCES public.core_hub_org_groups(id) ON DELETE CASCADE,
   legal_name TEXT NOT NULL,
   trade_name TEXT,
   cnpj TEXT NOT NULL,
   code TEXT NOT NULL,
-  company_type public.hub_company_type NOT NULL DEFAULT 'other',
+  company_type public.core_hub_company_type NOT NULL DEFAULT 'other',
   tax_regime TEXT,
   timezone TEXT NOT NULL DEFAULT 'America/Sao_Paulo',
-  status public.hub_status NOT NULL DEFAULT 'active',
+  status public.core_hub_status NOT NULL DEFAULT 'active',
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-  CONSTRAINT hub_companies_cnpj_unique UNIQUE (cnpj),
-  CONSTRAINT hub_companies_code_unique UNIQUE (org_group_id, code)
+  CONSTRAINT core_hub_companies_cnpj_unique UNIQUE (cnpj),
+  CONSTRAINT core_hub_companies_code_unique UNIQUE (org_group_id, code)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS hub_companies_id_group_idx
-  ON public.hub_companies (id, org_group_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_hub_companies_id_group
+  ON public.core_hub_companies (id, org_group_id);
 
-CREATE TABLE IF NOT EXISTS public.hub_business_units (
+CREATE TABLE IF NOT EXISTS public.core_hub_business_units (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  company_id UUID NOT NULL REFERENCES public.hub_companies(id) ON DELETE CASCADE,
+  company_id UUID NOT NULL REFERENCES public.core_hub_companies(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   code TEXT NOT NULL,
   unit_type TEXT NOT NULL DEFAULT 'operation',
   timezone TEXT NOT NULL DEFAULT 'America/Sao_Paulo',
-  status public.hub_status NOT NULL DEFAULT 'active',
+  status public.core_hub_status NOT NULL DEFAULT 'active',
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-  CONSTRAINT hub_business_units_code_unique UNIQUE (company_id, code)
+  CONSTRAINT core_hub_business_units_code_unique UNIQUE (company_id, code)
 );
 
 -- Scope sets ---------------------------------------------------------------
 
-CREATE TABLE IF NOT EXISTS public.hub_scope_sets (
+CREATE TABLE IF NOT EXISTS public.core_hub_scope_sets (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  org_group_id UUID NOT NULL REFERENCES public.hub_org_groups(id) ON DELETE CASCADE,
+  org_group_id UUID NOT NULL REFERENCES public.core_hub_org_groups(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   code TEXT,
   description TEXT,
-  scope_kind public.hub_scope_kind NOT NULL DEFAULT 'mixed',
+  scope_kind public.core_hub_scope_kind NOT NULL DEFAULT 'mixed',
   is_default BOOLEAN NOT NULL DEFAULT false,
   allow_hybrid BOOLEAN NOT NULL DEFAULT false,
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -124,110 +124,110 @@ CREATE TABLE IF NOT EXISTS public.hub_scope_sets (
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS hub_scope_sets_code_idx
-  ON public.hub_scope_sets (org_group_id, code)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_hub_scope_sets_code
+  ON public.core_hub_scope_sets (org_group_id, code)
   WHERE code IS NOT NULL;
 
-CREATE UNIQUE INDEX IF NOT EXISTS hub_scope_sets_id_group_idx
-  ON public.hub_scope_sets (id, org_group_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_hub_scope_sets_id_group
+  ON public.core_hub_scope_sets (id, org_group_id);
 
-CREATE TABLE IF NOT EXISTS public.hub_scope_set_members (
+CREATE TABLE IF NOT EXISTS public.core_hub_scope_set_members (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  scope_set_id UUID NOT NULL REFERENCES public.hub_scope_sets(id) ON DELETE CASCADE,
-  org_group_id UUID REFERENCES public.hub_org_groups(id) ON DELETE CASCADE,
-  company_id UUID REFERENCES public.hub_companies(id) ON DELETE CASCADE,
-  business_unit_id UUID REFERENCES public.hub_business_units(id) ON DELETE CASCADE,
+  scope_set_id UUID NOT NULL REFERENCES public.core_hub_scope_sets(id) ON DELETE CASCADE,
+  org_group_id UUID REFERENCES public.core_hub_org_groups(id) ON DELETE CASCADE,
+  company_id UUID REFERENCES public.core_hub_companies(id) ON DELETE CASCADE,
+  business_unit_id UUID REFERENCES public.core_hub_business_units(id) ON DELETE CASCADE,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-  CONSTRAINT hub_scope_set_members_single_reference CHECK (
+  CONSTRAINT core_hub_scope_set_members_single_reference CHECK (
     ((org_group_id IS NOT NULL)::INT +
      (company_id IS NOT NULL)::INT +
      (business_unit_id IS NOT NULL)::INT) = 1
   )
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS hub_scope_set_members_org_group_idx
-  ON public.hub_scope_set_members (scope_set_id, org_group_id)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_hub_scope_set_members_org_group
+  ON public.core_hub_scope_set_members (scope_set_id, org_group_id)
   WHERE org_group_id IS NOT NULL;
 
-CREATE UNIQUE INDEX IF NOT EXISTS hub_scope_set_members_company_idx
-  ON public.hub_scope_set_members (scope_set_id, company_id)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_hub_scope_set_members_company
+  ON public.core_hub_scope_set_members (scope_set_id, company_id)
   WHERE company_id IS NOT NULL;
 
-CREATE UNIQUE INDEX IF NOT EXISTS hub_scope_set_members_unit_idx
-  ON public.hub_scope_set_members (scope_set_id, business_unit_id)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_hub_scope_set_members_unit
+  ON public.core_hub_scope_set_members (scope_set_id, business_unit_id)
   WHERE business_unit_id IS NOT NULL;
 
 -- Module tenancy configuration --------------------------------------------
 
-CREATE TABLE IF NOT EXISTS public.hub_module_tenant_configs (
+CREATE TABLE IF NOT EXISTS public.core_hub_module_tenant_configs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   module_id TEXT NOT NULL,
-  org_group_id UUID NOT NULL REFERENCES public.hub_org_groups(id) ON DELETE CASCADE,
-  company_id UUID REFERENCES public.hub_companies(id) ON DELETE CASCADE,
-  business_unit_id UUID REFERENCES public.hub_business_units(id) ON DELETE CASCADE,
+  org_group_id UUID NOT NULL REFERENCES public.core_hub_org_groups(id) ON DELETE CASCADE,
+  company_id UUID REFERENCES public.core_hub_companies(id) ON DELETE CASCADE,
+  business_unit_id UUID REFERENCES public.core_hub_business_units(id) ON DELETE CASCADE,
   scope_set_id UUID,
-  effective_scope public.hub_tenant_scope NOT NULL,
-  inherit_mode public.hub_inherit_mode NOT NULL DEFAULT 'default',
+  effective_scope public.core_hub_tenant_scope NOT NULL,
+  inherit_mode public.core_hub_inherit_mode NOT NULL DEFAULT 'default',
   domains_config JSONB NOT NULL DEFAULT '{}'::jsonb,
   notes TEXT,
   updated_by UUID REFERENCES auth.users(id),
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-  CONSTRAINT hub_module_tenant_configs_company_required CHECK (
+  CONSTRAINT core_hub_module_tenant_configs_company_required CHECK (
     business_unit_id IS NULL OR company_id IS NOT NULL
   ),
-  CONSTRAINT hub_module_tenant_configs_scope_fk FOREIGN KEY (scope_set_id, org_group_id)
-    REFERENCES public.hub_scope_sets (id, org_group_id) ON DELETE CASCADE
+  CONSTRAINT core_hub_module_tenant_configs_scope_fk FOREIGN KEY (scope_set_id, org_group_id)
+    REFERENCES public.core_hub_scope_sets (id, org_group_id) ON DELETE CASCADE
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS hub_module_tenant_configs_group_idx
-  ON public.hub_module_tenant_configs (module_id, org_group_id)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_hub_module_tenant_configs_group
+  ON public.core_hub_module_tenant_configs (module_id, org_group_id)
   WHERE company_id IS NULL AND business_unit_id IS NULL;
 
-CREATE UNIQUE INDEX IF NOT EXISTS hub_module_tenant_configs_company_idx
-  ON public.hub_module_tenant_configs (module_id, company_id)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_hub_module_tenant_configs_company
+  ON public.core_hub_module_tenant_configs (module_id, company_id)
   WHERE company_id IS NOT NULL AND business_unit_id IS NULL;
 
-CREATE UNIQUE INDEX IF NOT EXISTS hub_module_tenant_configs_unit_idx
-  ON public.hub_module_tenant_configs (module_id, business_unit_id)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_hub_module_tenant_configs_unit
+  ON public.core_hub_module_tenant_configs (module_id, business_unit_id)
   WHERE business_unit_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS hub_module_tenant_configs_scope_set_idx
-  ON public.hub_module_tenant_configs (scope_set_id);
+CREATE INDEX IF NOT EXISTS idx_core_hub_module_tenant_configs_scope_set
+  ON public.core_hub_module_tenant_configs (scope_set_id);
 
-CREATE INDEX IF NOT EXISTS hub_module_tenant_configs_org_group_idx
-  ON public.hub_module_tenant_configs (org_group_id);
+CREATE INDEX IF NOT EXISTS idx_core_hub_module_tenant_configs_org_group
+  ON public.core_hub_module_tenant_configs (org_group_id);
 
-CREATE TABLE IF NOT EXISTS public.hub_module_resource_scopes (
+CREATE TABLE IF NOT EXISTS public.core_hub_module_resource_scopes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   module_id TEXT NOT NULL,
   resource_type TEXT NOT NULL,
   resource_id UUID NOT NULL,
-  org_group_id UUID NOT NULL REFERENCES public.hub_org_groups(id) ON DELETE CASCADE,
+  org_group_id UUID NOT NULL REFERENCES public.core_hub_org_groups(id) ON DELETE CASCADE,
   scope_set_id UUID NOT NULL,
-  effective_scope public.hub_tenant_scope NOT NULL,
-  inherit_mode public.hub_inherit_mode NOT NULL DEFAULT 'inherit',
+  effective_scope public.core_hub_tenant_scope NOT NULL,
+  inherit_mode public.core_hub_inherit_mode NOT NULL DEFAULT 'inherit',
   domains_config JSONB NOT NULL DEFAULT '{}'::jsonb,
   notes TEXT,
   updated_by UUID REFERENCES auth.users(id),
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-  CONSTRAINT hub_module_resource_scopes_unique_resource UNIQUE (module_id, resource_type, resource_id),
-  CONSTRAINT hub_module_resource_scopes_scope_fk FOREIGN KEY (scope_set_id, org_group_id)
-    REFERENCES public.hub_scope_sets (id, org_group_id) ON DELETE CASCADE
+  CONSTRAINT core_hub_module_resource_scopes_unique_resource UNIQUE (module_id, resource_type, resource_id),
+  CONSTRAINT core_hub_module_resource_scopes_scope_fk FOREIGN KEY (scope_set_id, org_group_id)
+    REFERENCES public.core_hub_scope_sets (id, org_group_id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS hub_module_resource_scopes_module_idx
-  ON public.hub_module_resource_scopes (module_id, resource_type);
+CREATE INDEX IF NOT EXISTS idx_core_hub_module_resource_scopes_module
+  ON public.core_hub_module_resource_scopes (module_id, resource_type);
 
-CREATE INDEX IF NOT EXISTS hub_module_resource_scopes_scope_set_idx
-  ON public.hub_module_resource_scopes (scope_set_id);
+CREATE INDEX IF NOT EXISTS idx_core_hub_module_resource_scopes_scope_set
+  ON public.core_hub_module_resource_scopes (scope_set_id);
 
 -- Seed default org/group structure ----------------------------------------
 
 WITH group_upsert AS (
-  INSERT INTO public.hub_org_groups (name, code, legal_name, metadata)
+  INSERT INTO public.core_hub_org_groups (name, code, legal_name, metadata)
   VALUES (
     'Grupo Barão Hub',
     'barao-hub',
@@ -237,7 +237,7 @@ WITH group_upsert AS (
   ON CONFLICT (code) DO UPDATE
     SET name = EXCLUDED.name,
         legal_name = EXCLUDED.legal_name,
-        metadata = public.hub_org_groups.metadata || jsonb_build_object('last_seed', now())
+        metadata = public.core_hub_org_groups.metadata || jsonb_build_object('last_seed', now())
   RETURNING id, code
 ),
 existing_companies AS (
@@ -245,7 +245,7 @@ existing_companies AS (
   FROM public.companies
 ),
 companies_upsert AS (
-  INSERT INTO public.hub_companies (
+  INSERT INTO public.core_hub_companies (
     org_group_id,
     legal_name,
     trade_name,
@@ -273,11 +273,11 @@ companies_upsert AS (
   ON CONFLICT (org_group_id, code) DO UPDATE
     SET legal_name = EXCLUDED.legal_name,
         trade_name = EXCLUDED.trade_name,
-        metadata = public.hub_companies.metadata || jsonb_build_object('last_seed', now())
+        metadata = public.core_hub_companies.metadata || jsonb_build_object('last_seed', now())
   RETURNING id, org_group_id, code
 ),
 default_scope_set AS (
-  INSERT INTO public.hub_scope_sets (
+  INSERT INTO public.core_hub_scope_sets (
     org_group_id,
     name,
     code,
@@ -305,7 +305,7 @@ default_scope_set AS (
   RETURNING id, org_group_id
 ),
 company_scope_sets AS (
-  INSERT INTO public.hub_scope_sets (
+  INSERT INTO public.core_hub_scope_sets (
     org_group_id,
     name,
     code,
@@ -331,7 +331,7 @@ company_scope_sets AS (
   RETURNING id, org_group_id, code
 ),
 mixed_scope_set AS (
-  INSERT INTO public.hub_scope_sets (
+  INSERT INTO public.core_hub_scope_sets (
     org_group_id,
     name,
     code,
@@ -358,42 +358,42 @@ mixed_scope_set AS (
   RETURNING id, org_group_id
 ),
 global_scope_member AS (
-  INSERT INTO public.hub_scope_set_members (scope_set_id, org_group_id)
+  INSERT INTO public.core_hub_scope_set_members (scope_set_id, org_group_id)
   SELECT d.id, d.org_group_id
   FROM default_scope_set d
   ON CONFLICT DO NOTHING
 ),
 company_scope_members AS (
-  INSERT INTO public.hub_scope_set_members (scope_set_id, company_id)
+  INSERT INTO public.core_hub_scope_set_members (scope_set_id, company_id)
   SELECT css.id, hc.id
   FROM company_scope_sets css
-  JOIN public.hub_companies hc
+  JOIN public.core_hub_companies hc
     ON hc.org_group_id = css.org_group_id
    AND ('company-' || hc.code) = css.code
   ON CONFLICT DO NOTHING
 )
-INSERT INTO public.hub_scope_set_members (scope_set_id, company_id)
+INSERT INTO public.core_hub_scope_set_members (scope_set_id, company_id)
 SELECT ms.id, hc.id
 FROM mixed_scope_set ms
-JOIN public.hub_companies hc
+JOIN public.core_hub_companies hc
   ON hc.org_group_id = ms.org_group_id
 ON CONFLICT DO NOTHING;
 
 -- Seed default module tenancy configs -------------------------------------
 
 WITH group_ref AS (
-  SELECT id FROM public.hub_org_groups WHERE code = 'barao-hub'
+  SELECT id FROM public.core_hub_org_groups WHERE code = 'barao-hub'
 ),
 scope_default AS (
   SELECT s.id, s.org_group_id
-  FROM public.hub_scope_sets s
+  FROM public.core_hub_scope_sets s
   JOIN group_ref g ON g.id = s.org_group_id
   WHERE s.code = 'group-global'
 ),
 module_defaults AS (
   SELECT 
     'dashboard'::TEXT AS module_id,
-    'hybrid'::public.hub_tenant_scope AS scope,
+    'hybrid'::public.core_hub_tenant_scope AS scope,
     jsonb_build_object(
       'domains',
       jsonb_build_array(
@@ -533,7 +533,7 @@ module_defaults AS (
     ),
     'Infraestrutura global do sistema.'
 )
-INSERT INTO public.hub_module_tenant_configs (
+INSERT INTO public.core_hub_module_tenant_configs (
   module_id,
   org_group_id,
   company_id,
@@ -567,141 +567,141 @@ ON CONFLICT (module_id, org_group_id) DO UPDATE
 
 -- Triggers -----------------------------------------------------------------
 
-CREATE TRIGGER hub_org_groups_updated_at
-  BEFORE UPDATE ON public.hub_org_groups
-  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TRIGGER core_hub_org_groups_updated_at
+  BEFORE UPDATE ON public.core_hub_org_groups
+  FOR EACH ROW EXECUTE FUNCTION public.core_update_updated_at_column();
 
-CREATE TRIGGER hub_companies_updated_at
-  BEFORE UPDATE ON public.hub_companies
-  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TRIGGER core_hub_companies_updated_at
+  BEFORE UPDATE ON public.core_hub_companies
+  FOR EACH ROW EXECUTE FUNCTION public.core_update_updated_at_column();
 
-CREATE TRIGGER hub_business_units_updated_at
-  BEFORE UPDATE ON public.hub_business_units
-  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TRIGGER core_hub_business_units_updated_at
+  BEFORE UPDATE ON public.core_hub_business_units
+  FOR EACH ROW EXECUTE FUNCTION public.core_update_updated_at_column();
 
-CREATE TRIGGER hub_scope_sets_updated_at
-  BEFORE UPDATE ON public.hub_scope_sets
-  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TRIGGER core_hub_scope_sets_updated_at
+  BEFORE UPDATE ON public.core_hub_scope_sets
+  FOR EACH ROW EXECUTE FUNCTION public.core_update_updated_at_column();
 
-CREATE TRIGGER hub_scope_set_members_updated_at
-  BEFORE UPDATE ON public.hub_scope_set_members
-  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TRIGGER core_hub_scope_set_members_updated_at
+  BEFORE UPDATE ON public.core_hub_scope_set_members
+  FOR EACH ROW EXECUTE FUNCTION public.core_update_updated_at_column();
 
-CREATE TRIGGER hub_module_tenant_configs_updated_at
-  BEFORE UPDATE ON public.hub_module_tenant_configs
-  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TRIGGER core_hub_module_tenant_configs_updated_at
+  BEFORE UPDATE ON public.core_hub_module_tenant_configs
+  FOR EACH ROW EXECUTE FUNCTION public.core_update_updated_at_column();
 
-CREATE TRIGGER hub_module_resource_scopes_updated_at
-  BEFORE UPDATE ON public.hub_module_resource_scopes
-  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TRIGGER core_hub_module_resource_scopes_updated_at
+  BEFORE UPDATE ON public.core_hub_module_resource_scopes
+  FOR EACH ROW EXECUTE FUNCTION public.core_update_updated_at_column();
 
 -- Row level security -------------------------------------------------------
 
-ALTER TABLE public.hub_org_groups ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.hub_companies ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.hub_business_units ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.hub_scope_sets ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.hub_scope_set_members ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.hub_module_tenant_configs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.hub_module_resource_scopes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.core_hub_org_groups ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.core_hub_companies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.core_hub_business_units ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.core_hub_scope_sets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.core_hub_scope_set_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.core_hub_module_tenant_configs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.core_hub_module_resource_scopes ENABLE ROW LEVEL SECURITY;
 
 -- Policies for authenticated administrators
 
-CREATE POLICY hub_org_groups_admin_manage
-  ON public.hub_org_groups
+CREATE POLICY core_hub_org_groups_admin_manage
+  ON public.core_hub_org_groups
   FOR ALL
   TO authenticated
-  USING (public.hub_is_admin())
-  WITH CHECK (public.hub_is_admin());
+  USING (public.core_hub_is_admin())
+  WITH CHECK (public.core_hub_is_admin());
 
-CREATE POLICY hub_companies_admin_manage
-  ON public.hub_companies
+CREATE POLICY core_hub_companies_admin_manage
+  ON public.core_hub_companies
   FOR ALL
   TO authenticated
-  USING (public.hub_is_admin())
-  WITH CHECK (public.hub_is_admin());
+  USING (public.core_hub_is_admin())
+  WITH CHECK (public.core_hub_is_admin());
 
-CREATE POLICY hub_business_units_admin_manage
-  ON public.hub_business_units
+CREATE POLICY core_hub_business_units_admin_manage
+  ON public.core_hub_business_units
   FOR ALL
   TO authenticated
-  USING (public.hub_is_admin())
-  WITH CHECK (public.hub_is_admin());
+  USING (public.core_hub_is_admin())
+  WITH CHECK (public.core_hub_is_admin());
 
-CREATE POLICY hub_scope_sets_admin_manage
-  ON public.hub_scope_sets
+CREATE POLICY core_hub_scope_sets_admin_manage
+  ON public.core_hub_scope_sets
   FOR ALL
   TO authenticated
-  USING (public.hub_is_admin())
-  WITH CHECK (public.hub_is_admin());
+  USING (public.core_hub_is_admin())
+  WITH CHECK (public.core_hub_is_admin());
 
-CREATE POLICY hub_scope_set_members_admin_manage
-  ON public.hub_scope_set_members
+CREATE POLICY core_hub_scope_set_members_admin_manage
+  ON public.core_hub_scope_set_members
   FOR ALL
   TO authenticated
-  USING (public.hub_is_admin())
-  WITH CHECK (public.hub_is_admin());
+  USING (public.core_hub_is_admin())
+  WITH CHECK (public.core_hub_is_admin());
 
-CREATE POLICY hub_module_tenant_configs_admin_manage
-  ON public.hub_module_tenant_configs
+CREATE POLICY core_hub_module_tenant_configs_admin_manage
+  ON public.core_hub_module_tenant_configs
   FOR ALL
   TO authenticated
-  USING (public.hub_is_admin())
-  WITH CHECK (public.hub_is_admin());
+  USING (public.core_hub_is_admin())
+  WITH CHECK (public.core_hub_is_admin());
 
-CREATE POLICY hub_module_resource_scopes_admin_manage
-  ON public.hub_module_resource_scopes
+CREATE POLICY core_hub_module_resource_scopes_admin_manage
+  ON public.core_hub_module_resource_scopes
   FOR ALL
   TO authenticated
-  USING (public.hub_is_admin())
-  WITH CHECK (public.hub_is_admin());
+  USING (public.core_hub_is_admin())
+  WITH CHECK (public.core_hub_is_admin());
 
 -- Service role fallback (for backend jobs)
 
-CREATE POLICY hub_org_groups_service_manage
-  ON public.hub_org_groups
+CREATE POLICY core_hub_org_groups_service_manage
+  ON public.core_hub_org_groups
   FOR ALL
   TO service_role
   USING (true)
   WITH CHECK (true);
 
-CREATE POLICY hub_companies_service_manage
-  ON public.hub_companies
+CREATE POLICY core_hub_companies_service_manage
+  ON public.core_hub_companies
   FOR ALL
   TO service_role
   USING (true)
   WITH CHECK (true);
 
-CREATE POLICY hub_business_units_service_manage
-  ON public.hub_business_units
+CREATE POLICY core_hub_business_units_service_manage
+  ON public.core_hub_business_units
   FOR ALL
   TO service_role
   USING (true)
   WITH CHECK (true);
 
-CREATE POLICY hub_scope_sets_service_manage
-  ON public.hub_scope_sets
+CREATE POLICY core_hub_scope_sets_service_manage
+  ON public.core_hub_scope_sets
   FOR ALL
   TO service_role
   USING (true)
   WITH CHECK (true);
 
-CREATE POLICY hub_scope_set_members_service_manage
-  ON public.hub_scope_set_members
+CREATE POLICY core_hub_scope_set_members_service_manage
+  ON public.core_hub_scope_set_members
   FOR ALL
   TO service_role
   USING (true)
   WITH CHECK (true);
 
-CREATE POLICY hub_module_tenant_configs_service_manage
-  ON public.hub_module_tenant_configs
+CREATE POLICY core_hub_module_tenant_configs_service_manage
+  ON public.core_hub_module_tenant_configs
   FOR ALL
   TO service_role
   USING (true)
   WITH CHECK (true);
 
-CREATE POLICY hub_module_resource_scopes_service_manage
-  ON public.hub_module_resource_scopes
+CREATE POLICY core_hub_module_resource_scopes_service_manage
+  ON public.core_hub_module_resource_scopes
   FOR ALL
   TO service_role
   USING (true)

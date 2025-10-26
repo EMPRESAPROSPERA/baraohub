@@ -41,7 +41,7 @@ export function EvolutionAPISettings() {
       
       // Buscar configurações salvas no banco
       const { data, error } = await supabase
-        .from('settings')
+        .from('core_settings')
         .select('*')
         .eq('key', 'evolution_api_config')
         .single();
@@ -86,7 +86,7 @@ export function EvolutionAPISettings() {
 
       // Upsert na tabela settings
       const { error } = await supabase
-        .from('settings')
+        .from('core_settings')
         .upsert({
           category: 'integration',
           key: 'evolution_api_config',

@@ -9,7 +9,7 @@ export const useMarketingCampaigns = () => {
       if (!user.user) throw new Error('Usuário não autenticado');
 
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.user.id)
         .single();

@@ -127,7 +127,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.id)
         .single();
@@ -135,7 +135,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
       if (!profile) throw new Error('Perfil não encontrado');
 
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('user_id, name, email')
         .eq('company_id', profile.company_id)
         .eq('status', 'approved')
@@ -170,7 +170,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
         if (!user) throw new Error('Usuário não autenticado');
 
         const { data: profile } = await supabase
-          .from('profiles')
+          .from('core_profiles')
           .select('company_id')
           .eq('user_id', user.id)
           .single();

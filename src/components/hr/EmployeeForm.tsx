@@ -88,7 +88,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         if (data.email) {
           // First, check if a user profile with this email already exists
           const { data: existingProfile } = await supabase
-            .from('profiles')
+            .from('core_profiles')
             .select('user_id, company_id, name')
             .eq('email', data.email)
             .maybeSingle();

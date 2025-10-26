@@ -41,7 +41,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
         // Otimização: Usar .single() ao invés de .maybeSingle() quando esperamos resultado
         const { data: profile, error } = await supabase
-          .from('profiles')
+          .from('core_profiles')
           .select('status, role')
           .eq('user_id', session.user.id)
           .single();

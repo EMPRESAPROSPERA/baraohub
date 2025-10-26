@@ -106,10 +106,10 @@ USING (interview_id IN (
 
 -- Add foreign key constraints
 ALTER TABLE public.candidates ADD CONSTRAINT fk_candidates_company FOREIGN KEY (company_id) REFERENCES public.companies(id);
-ALTER TABLE public.candidates ADD CONSTRAINT fk_candidates_created_by FOREIGN KEY (created_by) REFERENCES public.profiles(id);
+ALTER TABLE public.candidates ADD CONSTRAINT fk_candidates_created_by FOREIGN KEY (created_by) REFERENCES public.core_profiles(user_id);
 
 ALTER TABLE public.interviews ADD CONSTRAINT fk_interviews_candidate FOREIGN KEY (candidate_id) REFERENCES public.candidates(id) ON DELETE CASCADE;
-ALTER TABLE public.interviews ADD CONSTRAINT fk_interviews_interviewer FOREIGN KEY (interviewer_id) REFERENCES public.profiles(id);
+ALTER TABLE public.interviews ADD CONSTRAINT fk_interviews_interviewer FOREIGN KEY (interviewer_id) REFERENCES public.core_profiles(user_id);
 ALTER TABLE public.interviews ADD CONSTRAINT fk_interviews_company FOREIGN KEY (company_id) REFERENCES public.companies(id);
 
 ALTER TABLE public.interview_answers ADD CONSTRAINT fk_answers_interview FOREIGN KEY (interview_id) REFERENCES public.interviews(id) ON DELETE CASCADE;

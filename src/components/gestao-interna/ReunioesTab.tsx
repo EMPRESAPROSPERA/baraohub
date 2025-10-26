@@ -70,7 +70,7 @@ export const ReunioesTab = () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('user_id, name, email, role')
         .eq('company_id', companyScopeData.companyId)
         .eq('status', 'approved')

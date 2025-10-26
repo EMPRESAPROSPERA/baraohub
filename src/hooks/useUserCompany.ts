@@ -11,7 +11,7 @@ export const useUserCompany = () => {
       }
 
       const { data: profile, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id, role, status')
         .eq('user_id', user.user.id)
         .single();

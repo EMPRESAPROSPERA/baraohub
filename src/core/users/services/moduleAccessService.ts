@@ -25,7 +25,7 @@ async function getModuleRules(): Promise<ModuleAccessRule[]> {
 
   // Busca do banco
   const { data, error } = await supabase
-    .from('module_access_rules')
+    .from('core_module_access_rules')
     .select('*');
 
   if (error) {

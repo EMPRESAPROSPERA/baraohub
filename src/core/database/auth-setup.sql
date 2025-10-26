@@ -18,7 +18,7 @@ DECLARE
 BEGIN
   -- Verificar se usuário atual é admin
   SELECT role INTO v_current_user_role
-  FROM profiles
+  FROM core_profiles
   WHERE id = auth.uid();
   
   IF v_current_user_role NOT IN ('admin', 'superadmin') THEN
@@ -26,7 +26,7 @@ BEGIN
   END IF;
   
   -- Atualizar perfil do usuário
-  UPDATE profiles
+  UPDATE core_profiles
   SET 
     status = 'approved',
     role = p_role,
@@ -36,12 +36,12 @@ BEGIN
   WHERE id = p_user_id;
   
   -- Log de auditoria
-  INSERT INTO audit_logs (user_id, action, module, table_name, record_id, new_values)
+  INSERT INTO core_audit_logs (user_id, action, module, table_name, record_id, new_values)
   VALUES (
     auth.uid(),
     'approve_user',
     'auth',
-    'profiles',
+    'core_profiles',
     p_user_id,
     jsonb_build_object('role', p_role, 'status', 'approved')
   );
@@ -62,7 +62,7 @@ DECLARE
 BEGIN
   -- Verificar se usuário atual é admin
   SELECT role INTO v_current_user_role
-  FROM profiles
+  FROM core_profiles
   WHERE id = auth.uid();
   
   IF v_current_user_role NOT IN ('admin', 'superadmin') THEN
@@ -70,7 +70,7 @@ BEGIN
   END IF;
   
   -- Atualizar perfil do usuário
-  UPDATE profiles
+  UPDATE core_profiles
   SET 
     status = 'rejected',
     is_active = false,
@@ -80,12 +80,12 @@ BEGIN
   WHERE id = p_user_id;
   
   -- Log de auditoria
-  INSERT INTO audit_logs (user_id, action, module, table_name, record_id, new_values)
+  INSERT INTO core_audit_logs (user_id, action, module, table_name, record_id, new_values)
   VALUES (
     auth.uid(),
     'reject_user',
     'auth',
-    'profiles',
+    'core_profiles',
     p_user_id,
     jsonb_build_object('status', 'rejected', 'reason', p_reason)
   );
@@ -107,7 +107,7 @@ DECLARE
 BEGIN
   -- Verificar se usuário atual é admin
   SELECT role INTO v_current_user_role
-  FROM profiles
+  FROM core_profiles
   WHERE id = auth.uid();
   
   IF v_current_user_role NOT IN ('admin', 'superadmin') THEN
@@ -120,20 +120,20 @@ BEGIN
   END IF;
   
   -- Obter role antiga
-  SELECT role INTO v_old_role FROM profiles WHERE id = p_user_id;
+  SELECT role INTO v_old_role FROM core_profiles WHERE id = p_user_id;
   
   -- Atualizar role
-  UPDATE profiles
+  UPDATE core_profiles
   SET role = p_new_role
   WHERE id = p_user_id;
   
   -- Log de auditoria
-  INSERT INTO audit_logs (user_id, action, module, table_name, record_id, old_values, new_values)
+  INSERT INTO core_audit_logs (user_id, action, module, table_name, record_id, old_values, new_values)
   VALUES (
     auth.uid(),
     'update_user_role',
     'auth',
-    'profiles',
+    'core_profiles',
     p_user_id,
     jsonb_build_object('role', v_old_role),
     jsonb_build_object('role', p_new_role)
@@ -156,7 +156,7 @@ DECLARE
 BEGIN
   -- Verificar se usuário atual é admin
   SELECT role INTO v_current_user_role
-  FROM profiles
+  FROM core_profiles
   WHERE id = auth.uid();
   
   IF v_current_user_role NOT IN ('admin', 'superadmin') THEN
@@ -164,19 +164,19 @@ BEGIN
   END IF;
   
   -- Atualizar status
-  UPDATE profiles
+  UPDATE core_profiles
   SET 
     status = p_status,
     is_active = COALESCE(p_is_active, is_active)
   WHERE id = p_user_id;
   
   -- Log de auditoria
-  INSERT INTO audit_logs (user_id, action, module, table_name, record_id, new_values)
+  INSERT INTO core_audit_logs (user_id, action, module, table_name, record_id, new_values)
   VALUES (
     auth.uid(),
     'update_user_status',
     'auth',
-    'profiles',
+    'core_profiles',
     p_user_id,
     jsonb_build_object('status', p_status, 'is_active', p_is_active)
   );
@@ -190,7 +190,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 CREATE OR REPLACE FUNCTION handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO profiles (id, email, first_name, last_name, status, role)
+  INSERT INTO core_profiles (id, email, first_name, last_name, status, role)
   VALUES (
     NEW.id,
     NEW.email,

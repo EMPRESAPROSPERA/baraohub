@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS imported_leads (
   estado TEXT,
   cidade TEXT,
   obs TEXT,
-  assigned_to UUID REFERENCES profiles(id) ON DELETE SET NULL,
+  assigned_to UUID REFERENCES core_profiles(user_id) ON DELETE SET NULL,
   assigned_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );

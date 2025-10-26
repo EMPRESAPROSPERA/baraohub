@@ -155,7 +155,7 @@ const QuotationModule: React.FC = () => {
       if (!user) return null;
       
       const { data } = await supabase
-        .from('user_roles')
+        .from('core_user_roles')
         .select('role')
         .eq('user_id', user.id)
         .single();

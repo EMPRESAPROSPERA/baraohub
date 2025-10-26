@@ -77,7 +77,7 @@ BEGIN
   
   -- Vendedor
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'quotes' AND column_name = 'salesperson_id') THEN
-    ALTER TABLE public.quotes ADD COLUMN salesperson_id UUID REFERENCES public.profiles(user_id);
+    ALTER TABLE public.quotes ADD COLUMN salesperson_id UUID REFERENCES public.core_profiles(user_id);
   END IF;
   
   -- Nome do vendedor (para histórico)

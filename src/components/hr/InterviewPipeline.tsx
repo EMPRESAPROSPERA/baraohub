@@ -1,4 +1,4 @@
-ï»¿import { useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,10 +51,10 @@ type CandidateWithInterviews = {
 type InterviewType = 'triagem' | 'tecnica' | 'comportamental' | 'final';
 
 const INTERVIEW_STAGES: { type: InterviewType; label: string; description: string; order: number }[] = [
-  { type: 'triagem', label: 'Triagem', description: 'AvaliaÃ§Ã£o inicial do candidato', order: 1 },
-  { type: 'tecnica', label: 'TÃ©cnica', description: 'AvaliaÃ§Ã£o de conhecimentos tÃ©cnicos', order: 2 },
-  { type: 'comportamental', label: 'Comportamental', description: 'AvaliaÃ§Ã£o de soft skills', order: 3 },
-  { type: 'final', label: 'Final', description: 'Entrevista final com decisÃ£o', order: 4 }
+  { type: 'triagem', label: 'Triagem', description: 'Avaliação inicial do candidato', order: 1 },
+  { type: 'tecnica', label: 'Técnica', description: 'Avaliação de conhecimentos técnicos', order: 2 },
+  { type: 'comportamental', label: 'Comportamental', description: 'Avaliação de soft skills', order: 3 },
+  { type: 'final', label: 'Final', description: 'Entrevista final com decisão', order: 4 }
 ];
 
 export const InterviewPipeline = () => {
@@ -82,7 +82,7 @@ export const InterviewPipeline = () => {
       if (!user) throw new Error('No user found');
 
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.id)
         .single();
@@ -119,7 +119,7 @@ export const InterviewPipeline = () => {
       if (!user) throw new Error('No user found');
 
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.id)
         .single();
@@ -127,7 +127,7 @@ export const InterviewPipeline = () => {
       if (!profile) throw new Error('Profile not found');
 
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('user_id, name')
         .eq('company_id', profile.company_id)
         .neq('role', 'colaborador');
@@ -141,13 +141,13 @@ export const InterviewPipeline = () => {
   const scheduleInterviewMutation = useMutation({
     mutationFn: async () => {
       if (!selectedCandidate) throw new Error('No candidate selected');
-      if (!scheduleForm.interviewer_id) throw new Error('Entrevistador Ã© obrigatÃ³rio');
+      if (!scheduleForm.interviewer_id) throw new Error('Entrevistador é obrigatório');
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('No user found');
 
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.id)
         .single();
@@ -245,7 +245,7 @@ export const InterviewPipeline = () => {
     };
 
     const labels = {
-      not_scheduled: "NÃ£o Agendada",
+      not_scheduled: "Não Agendada",
       scheduled: "Agendada",
       approved: "Aprovado",
       rejected: "Reprovado",
@@ -309,10 +309,10 @@ export const InterviewPipeline = () => {
                 <TableHead>Candidato</TableHead>
                 <TableHead>Progresso</TableHead>
                 <TableHead>Triagem</TableHead>
-                <TableHead>TÃ©cnica</TableHead>
+                <TableHead>Técnica</TableHead>
                 <TableHead>Comportamental</TableHead>
                 <TableHead>Final</TableHead>
-                <TableHead>AÃ§Ãµes</TableHead>
+                <TableHead>Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -464,7 +464,7 @@ export const InterviewPipeline = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>HorÃ¡rio</Label>
+                <Label>Horário</Label>
                 <Input
                   type="time"
                   value={scheduleForm.scheduled_time}
@@ -510,7 +510,7 @@ export const InterviewPipeline = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>DuraÃ§Ã£o (min)</Label>
+                <Label>Duração (min)</Label>
                 <Input
                   type="number"
                   value={scheduleForm.duration_minutes}

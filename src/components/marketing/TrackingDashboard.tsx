@@ -57,7 +57,7 @@ const TrackingDashboard = () => {
     queryFn: async () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -82,7 +82,7 @@ const TrackingDashboard = () => {
     queryFn: async () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();

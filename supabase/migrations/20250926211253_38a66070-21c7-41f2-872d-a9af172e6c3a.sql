@@ -6,7 +6,7 @@ DELETE FROM dashboard_metrics
 WHERE company_id = '61bda08e-30cf-45f4-bce2-7484f655bf30';
 
 -- Mover usuários
-UPDATE profiles 
+UPDATE core_profiles 
 SET company_id = 'ca5a72d0-55af-4367-bb99-255b2c43c580'
 WHERE company_id = '61bda08e-30cf-45f4-bce2-7484f655bf30';
 

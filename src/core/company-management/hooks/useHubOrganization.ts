@@ -36,7 +36,7 @@ export function useHubOrganization() {
     queryKey: ['hub-org-structure'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('hub_org_groups')
+        .from('core_hub_org_groups')
         .select(`
           id,
           name,
@@ -86,7 +86,7 @@ export function useHubScopeSets(orgGroupId?: string) {
     queryKey: ['hub-scope-sets', orgGroupId],
     queryFn: async () => {
       const query = supabase
-        .from('hub_scope_sets')
+        .from('core_hub_scope_sets')
         .select('id, org_group_id, name, code, scope_kind, is_default, allow_hybrid, metadata')
         .order('is_default', { ascending: false })
         .order('name', { ascending: true });

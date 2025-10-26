@@ -48,7 +48,7 @@ export const useSellerAssignments = () => {
       const assignmentsWithProfiles = [];
       for (const assignment of data || []) {
         const { data: profile } = await supabase
-          .from('profiles')
+          .from('core_profiles')
           .select('email, role')
           .eq('id', assignment.user_id)
           .single();
@@ -110,7 +110,7 @@ export const useSellerAssignments = () => {
     queryKey: ['available-sellers'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('id, first_name, last_name, email, role')
         .eq('status', 'approved')
         .eq('is_active', true)

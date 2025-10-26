@@ -42,7 +42,7 @@ export const LeadAssignmentButton: React.FC<LeadAssignmentButtonProps> = ({
       let sellerName = 'Vendedor';
       if (user?.id) {
         const { data: profile } = await supabase
-          .from('profiles')
+          .from('core_profiles')
           .select('first_name, last_name, email')
           .eq('id', user.id)
           .maybeSingle();

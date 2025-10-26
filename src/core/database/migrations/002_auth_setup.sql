@@ -13,7 +13,7 @@ BEGIN
   SET email_confirmed_at = NOW()
   WHERE id = user_uuid;
   
-  INSERT INTO profiles (user_id, email, access_level)
+  INSERT INTO core_profiles (user_id, email, access_level)
   SELECT id, email, 'user'
   FROM auth.users 
   WHERE id = user_uuid
@@ -41,7 +41,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  UPDATE profiles 
+  UPDATE core_profiles 
   SET access_level = new_role, updated_at = NOW()
   WHERE user_id = user_uuid;
 END;
@@ -69,7 +69,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  INSERT INTO profiles (user_id, email, access_level)
+  INSERT INTO core_profiles (user_id, email, access_level)
   VALUES (NEW.id, NEW.email, 'user');
   RETURN NEW;
 END;

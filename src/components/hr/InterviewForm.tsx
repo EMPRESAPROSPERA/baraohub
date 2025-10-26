@@ -35,7 +35,7 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       if (!user) throw new Error('No user found');
       
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('*')
         .eq('user_id', user.id)
         .single();
@@ -69,7 +69,7 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       if (!profile) return [];
       
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('user_id, name, role')
         .eq('company_id', profile.company_id)
         .neq('role', 'colaborador');

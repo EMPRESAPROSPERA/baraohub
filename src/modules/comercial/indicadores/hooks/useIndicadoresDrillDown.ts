@@ -275,7 +275,7 @@ async function fetchConversasData(
   // Buscar nomes dos vendedores em query separada para evitar ambiguidade
   const assignedIds = data?.map(item => item.assigned_to).filter(Boolean) || [];
   const { data: profiles } = assignedIds.length > 0 
-    ? await supabase.from('profiles').select('id, first_name, last_name').in('id', assignedIds)
+    ? await supabase.from('core_profiles').select('id, first_name, last_name').in('id', assignedIds)
     : { data: [] };
 
   // Transformar dados

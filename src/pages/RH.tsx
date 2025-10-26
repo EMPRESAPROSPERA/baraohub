@@ -218,7 +218,7 @@ const RH = () => {
       if (data) {
         const userIds = [...new Set(data.map(record => record.user_id))];
         const { data: profiles } = await supabase
-          .from('profiles')
+          .from('core_profiles')
           .select('user_id, name, email')
           .in('user_id', userIds);
 
@@ -262,7 +262,7 @@ const RH = () => {
       if (!user.user) throw new Error('User not authenticated');
       
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.user.id)
         .single();

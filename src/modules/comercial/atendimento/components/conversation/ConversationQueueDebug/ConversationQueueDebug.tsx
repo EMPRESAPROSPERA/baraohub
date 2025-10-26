@@ -27,7 +27,7 @@ export const ConversationQueueDebug: React.FC = () => {
     queryKey: ['user-profile', user?.id],
     queryFn: async () => {
       const { data } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('role')
         .eq('id', user?.id)
         .single();

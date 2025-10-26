@@ -43,7 +43,7 @@ export const InterviewManager = () => {
       if (!user) throw new Error('No user found');
 
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.id)
         .single();

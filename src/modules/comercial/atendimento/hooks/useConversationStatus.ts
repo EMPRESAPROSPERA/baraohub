@@ -35,7 +35,7 @@ export const useConversationStatus = () => {
       const { data: user } = await supabase.auth.getUser();
       if (user?.user?.id) {
         await supabase
-          .from('audit_logs')
+          .from('core_audit_logs')
           .insert({
             user_id: user.user.id,
             action: 'CONVERSATION_STATUS_CHANGE',

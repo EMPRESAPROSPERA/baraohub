@@ -1,4 +1,4 @@
-ï»¿import { useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,7 +40,7 @@ export const TalentPool = () => {
       if (!user) throw new Error('No user found');
 
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.id)
         .single();
@@ -178,12 +178,12 @@ export const TalentPool = () => {
               <TableRow>
                 <TableHead>Nome</TableHead>
                 <TableHead>Vaga</TableHead>
-                <TableHead>ExperiÃªncia</TableHead>
-                <TableHead>ClassificaÃ§Ã£o</TableHead>
+                <TableHead>Experiência</TableHead>
+                <TableHead>Classificação</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Contato</TableHead>
                 <TableHead>Data</TableHead>
-                <TableHead>AÃ§Ãµes</TableHead>
+                <TableHead>Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

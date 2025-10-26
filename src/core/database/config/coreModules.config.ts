@@ -91,47 +91,47 @@ export const CORE_SUBMODULES: CoreSubmodule[] = [
       }
     ],
     tables: [
-      'profiles',
-      'settings'
+      'core_profiles',
+      'core_settings'
     ],
     dependencies: [],
     order: 1,
     
     // Verificação completa do Sistema Base
     verification: {
-      types: ['user_role'], // ENUM criado pela migration 001
+      types: ['core_user_role'], // ENUM criado pela migration 001
       
       functions: [
-        'update_updated_at_column', // Migration 001
-        'handle_new_user'           // Migration 002
+        'core_update_updated_at_column', // Migration 001
+        'core_handle_new_user'           // Migration 002
       ],
       
       indexes: [
-        { table: 'profiles', name: 'idx_profiles_email' },
-        { table: 'profiles', name: 'idx_profiles_role' },
-        { table: 'profiles', name: 'idx_profiles_status' },
-        { table: 'settings', name: 'idx_settings_user_id' },
-        { table: 'settings', name: 'idx_settings_category' }
+        { table: 'core_profiles', name: 'idx_core_profiles_email' },
+        { table: 'core_profiles', name: 'idx_core_profiles_role' },
+        { table: 'core_profiles', name: 'idx_core_profiles_status' },
+        { table: 'core_settings', name: 'idx_core_settings_key' },
+        { table: 'core_settings', name: 'idx_core_settings_category' }
       ],
       
       triggers: [
-        { table: 'profiles', name: 'update_profiles_updated_at' },
-        { table: 'profiles', name: 'on_auth_user_created' },
-        { table: 'settings', name: 'update_settings_updated_at' }
+        { table: 'core_profiles', name: 'core_profiles_updated_at' },
+        { table: 'core_settings', name: 'core_settings_updated_at' },
+        { table: 'auth.users', name: 'core_on_auth_user_created' }
       ],
       
-      rlsRequired: ['profiles', 'settings'],
+      rlsRequired: ['core_profiles', 'core_settings'],
       
       policies: [
-        { table: 'profiles', name: 'Users can view their own profile' },
-        { table: 'profiles', name: 'Users can update their own profile' },
-        { table: 'profiles', name: 'Admins can view all profiles' },
-        { table: 'settings', name: 'Users can manage their own settings' }
+        { table: 'core_profiles', name: 'Users can view own profile' },
+        { table: 'core_profiles', name: 'Users can update own profile' },
+        { table: 'core_settings', name: 'Admins can manage settings' },
+        { table: 'core_settings', name: 'Public settings are readable' }
       ],
       
       grants: [
-        { table: 'profiles', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
-        { table: 'settings', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] }
+        { table: 'core_profiles', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+        { table: 'core_settings', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] }
       ]
     }
   },
@@ -164,13 +164,53 @@ export const CORE_SUBMODULES: CoreSubmodule[] = [
       }
     ],
     tables: [
-      'module_access_rules',
-      'access_levels',
-      'user_roles',
-      'audit_logs'
+      'core_module_access_rules',
+      'core_access_levels',
+      'core_user_roles',
+      'core_audit_logs'
     ],
     dependencies: ['base-system'],
-    order: 2
+    order: 2,
+    
+    // Verificação completa do Controle de Acesso
+    verification: {
+      functions: [
+        'core_is_admin',
+        'core_has_permission',
+        'core_get_user_role'
+      ],
+      
+      indexes: [
+        { table: 'core_module_access_rules', name: 'idx_core_module_access_rules_module_id' },
+        { table: 'core_module_access_rules', name: 'idx_core_module_access_rules_access_level' },
+        { table: 'core_audit_logs', name: 'idx_core_audit_logs_user_id' },
+        { table: 'core_audit_logs', name: 'idx_core_audit_logs_action' },
+        { table: 'core_audit_logs', name: 'idx_core_audit_logs_created_at' }
+      ],
+      
+      triggers: [
+        { table: 'core_module_access_rules', name: 'core_module_access_rules_updated_at' },
+        { table: 'core_user_roles', name: 'core_user_roles_updated_at' },
+        { table: 'core_access_levels', name: 'core_access_levels_updated_at' }
+      ],
+      
+      rlsRequired: ['core_module_access_rules', 'core_access_levels', 'core_user_roles', 'core_audit_logs'],
+      
+      policies: [
+        { table: 'core_module_access_rules', name: 'Admins can manage module access rules' },
+        { table: 'core_access_levels', name: 'Admins can manage access levels' },
+        { table: 'core_user_roles', name: 'Admins can manage user roles' },
+        { table: 'core_audit_logs', name: 'Admins can view audit logs' },
+        { table: 'core_audit_logs', name: 'System can insert audit logs' }
+      ],
+      
+      grants: [
+        { table: 'core_module_access_rules', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+        { table: 'core_access_levels', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+        { table: 'core_user_roles', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+        { table: 'core_audit_logs', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] }
+      ]
+    }
   },
   {
     id: 'multi-tenancy',
@@ -187,16 +227,106 @@ export const CORE_SUBMODULES: CoreSubmodule[] = [
       }
     ],
     tables: [
-      'hub_org_groups',
-      'hub_companies',
-      'hub_business_units',
-      'hub_scope_sets',
-      'hub_scope_set_members',
-      'hub_module_tenant_configs',
-      'hub_user_scope_assignments'
+      'core_hub_org_groups',
+      'core_hub_companies',
+      'core_hub_business_units',
+      'core_hub_scope_sets',
+      'core_hub_scope_set_members',
+      'core_hub_module_tenant_configs',
+      'core_hub_module_resource_scopes'
     ],
     dependencies: ['base-system', 'access-control'],
-    order: 3
+    order: 3,
+    
+    // Verificação completa do Multi-Tenancy
+    verification: {
+      types: [
+        'core_hub_status',
+        'core_hub_company_type',
+        'core_hub_scope_kind',
+        'core_hub_tenant_scope',
+        'core_hub_inherit_mode'
+      ],
+      
+      functions: [
+        'core_hub_is_admin'
+      ],
+      
+      indexes: [
+        // core_hub_companies
+        { table: 'core_hub_companies', name: 'idx_core_hub_companies_id_group' },
+        
+        // core_hub_scope_sets
+        { table: 'core_hub_scope_sets', name: 'idx_core_hub_scope_sets_code' },
+        { table: 'core_hub_scope_sets', name: 'idx_core_hub_scope_sets_id_group' },
+        
+        // core_hub_scope_set_members
+        { table: 'core_hub_scope_set_members', name: 'idx_core_hub_scope_set_members_org_group' },
+        { table: 'core_hub_scope_set_members', name: 'idx_core_hub_scope_set_members_company' },
+        { table: 'core_hub_scope_set_members', name: 'idx_core_hub_scope_set_members_unit' },
+        
+        // core_hub_module_tenant_configs
+        { table: 'core_hub_module_tenant_configs', name: 'idx_core_hub_module_tenant_configs_group' },
+        { table: 'core_hub_module_tenant_configs', name: 'idx_core_hub_module_tenant_configs_company' },
+        { table: 'core_hub_module_tenant_configs', name: 'idx_core_hub_module_tenant_configs_unit' },
+        { table: 'core_hub_module_tenant_configs', name: 'idx_core_hub_module_tenant_configs_scope_set' },
+        { table: 'core_hub_module_tenant_configs', name: 'idx_core_hub_module_tenant_configs_org_group' },
+        
+        // core_hub_module_resource_scopes
+        { table: 'core_hub_module_resource_scopes', name: 'idx_core_hub_module_resource_scopes_module' },
+        { table: 'core_hub_module_resource_scopes', name: 'idx_core_hub_module_resource_scopes_scope_set' }
+      ],
+      
+      triggers: [
+        { table: 'core_hub_org_groups', name: 'core_hub_org_groups_updated_at' },
+        { table: 'core_hub_companies', name: 'core_hub_companies_updated_at' },
+        { table: 'core_hub_business_units', name: 'core_hub_business_units_updated_at' },
+        { table: 'core_hub_scope_sets', name: 'core_hub_scope_sets_updated_at' },
+        { table: 'core_hub_scope_set_members', name: 'core_hub_scope_set_members_updated_at' },
+        { table: 'core_hub_module_tenant_configs', name: 'core_hub_module_tenant_configs_updated_at' },
+        { table: 'core_hub_module_resource_scopes', name: 'core_hub_module_resource_scopes_updated_at' }
+      ],
+      
+      rlsRequired: [
+        'core_hub_org_groups',
+        'core_hub_companies',
+        'core_hub_business_units',
+        'core_hub_scope_sets',
+        'core_hub_scope_set_members',
+        'core_hub_module_tenant_configs',
+        'core_hub_module_resource_scopes'
+      ],
+      
+      policies: [
+        // Admin policies
+        { table: 'core_hub_org_groups', name: 'core_hub_org_groups_admin_manage' },
+        { table: 'core_hub_companies', name: 'core_hub_companies_admin_manage' },
+        { table: 'core_hub_business_units', name: 'core_hub_business_units_admin_manage' },
+        { table: 'core_hub_scope_sets', name: 'core_hub_scope_sets_admin_manage' },
+        { table: 'core_hub_scope_set_members', name: 'core_hub_scope_set_members_admin_manage' },
+        { table: 'core_hub_module_tenant_configs', name: 'core_hub_module_tenant_configs_admin_manage' },
+        { table: 'core_hub_module_resource_scopes', name: 'core_hub_module_resource_scopes_admin_manage' },
+        
+        // Service role policies
+        { table: 'core_hub_org_groups', name: 'core_hub_org_groups_service_manage' },
+        { table: 'core_hub_companies', name: 'core_hub_companies_service_manage' },
+        { table: 'core_hub_business_units', name: 'core_hub_business_units_service_manage' },
+        { table: 'core_hub_scope_sets', name: 'core_hub_scope_sets_service_manage' },
+        { table: 'core_hub_scope_set_members', name: 'core_hub_scope_set_members_service_manage' },
+        { table: 'core_hub_module_tenant_configs', name: 'core_hub_module_tenant_configs_service_manage' },
+        { table: 'core_hub_module_resource_scopes', name: 'core_hub_module_resource_scopes_service_manage' }
+      ],
+      
+      grants: [
+        { table: 'core_hub_org_groups', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+        { table: 'core_hub_companies', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+        { table: 'core_hub_business_units', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+        { table: 'core_hub_scope_sets', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+        { table: 'core_hub_scope_set_members', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+        { table: 'core_hub_module_tenant_configs', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+        { table: 'core_hub_module_resource_scopes', privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] }
+      ]
+    }
   }
 ];
 

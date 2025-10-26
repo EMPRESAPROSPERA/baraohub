@@ -66,7 +66,7 @@ export const useEnhancedDashboardMetrics = () => {
 
       // Buscar funis ativos (incluindo funis corporativos para vendedores)
       const { data: userProfile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('role')
         .eq('id', user.id)
         .single();

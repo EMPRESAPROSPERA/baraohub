@@ -25,7 +25,7 @@ export const CompanySettingsTab = () => {
       if (!user) throw new Error('No user found');
       
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select(`
           *,
           companies:company_id (name, code)

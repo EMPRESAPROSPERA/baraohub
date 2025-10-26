@@ -24,7 +24,7 @@ export async function syncModulesToDatabase(): Promise<void> {
         
         // Verificar se módulo já existe no banco
         const { data: existing, error: selectError } = await supabase
-          .from('module_access_rules')
+          .from('core_module_access_rules')
           .select('id')
           .eq('module_id', id)
           .maybeSingle();
@@ -37,7 +37,7 @@ export async function syncModulesToDatabase(): Promise<void> {
         if (!existing) {
           // Criar regra padrão: níveis 0-4 podem acessar
           const { error: insertError } = await supabase
-            .from('module_access_rules')
+            .from('core_module_access_rules')
             .insert({
               module_id: id,
               module_name: config.name,

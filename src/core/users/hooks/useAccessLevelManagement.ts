@@ -56,7 +56,7 @@ export function useAccessLevels() {
     queryKey: ['access-levels'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('access_levels')
+        .from('core_access_levels')
         .select('*')
         .order('id', { ascending: true });
 
@@ -76,7 +76,7 @@ export function useAccessLevelsWithStats() {
     queryFn: async () => {
       // Buscar níveis
       const { data: levels, error: levelsError } = await supabase
-        .from('access_levels')
+        .from('core_access_levels')
         .select('*')
         .order('id', { ascending: true });
 
@@ -84,7 +84,7 @@ export function useAccessLevelsWithStats() {
 
       // Buscar contagem de usuários por nível
       const { data: userCounts, error: countsError } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('access_level')
         .not('access_level', 'is', null);
 
@@ -140,7 +140,7 @@ export function useCreateAccessLevel() {
   return useMutation({
     mutationFn: async (data: CreateAccessLevelData) => {
       const { data: result, error } = await supabase
-        .from('access_levels')
+        .from('core_access_levels')
         .insert({
           id: data.id,
           name: data.name,
@@ -176,7 +176,7 @@ export function useUpdateAccessLevel() {
   return useMutation({
     mutationFn: async ({ id, data }: { id: number; data: UpdateAccessLevelData }) => {
       const { data: result, error } = await supabase
-        .from('access_levels')
+        .from('core_access_levels')
         .update(data)
         .eq('id', id)
         .select()
@@ -207,7 +207,7 @@ export function useDeleteAccessLevel() {
     mutationFn: async (id: number) => {
       // Verificar se há usuários com este nível
       const { data: users, error: checkError } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('user_id')
         .eq('access_level', id)
         .limit(1);
@@ -220,7 +220,7 @@ export function useDeleteAccessLevel() {
 
       // Deletar nível
       const { error } = await supabase
-        .from('access_levels')
+        .from('core_access_levels')
         .delete()
         .eq('id', id);
 
@@ -295,7 +295,7 @@ export function useNextAvailableLevel() {
     queryKey: ['next-available-level'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('access_levels')
+        .from('core_access_levels')
         .select('id')
         .order('id', { ascending: false })
         .limit(1)

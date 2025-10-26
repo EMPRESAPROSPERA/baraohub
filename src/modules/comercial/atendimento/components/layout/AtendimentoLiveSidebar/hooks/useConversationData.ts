@@ -86,7 +86,7 @@ export const useConversationData = ({
     queryKey: ['sellers-for-filter', allConversations.length, selectedInstance],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('id, first_name, last_name, role')
         .in('role', ['vendedor', 'admin', 'supervisor'])
         .eq('status', 'approved')

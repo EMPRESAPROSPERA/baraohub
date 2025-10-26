@@ -214,7 +214,7 @@ export class SystemMonitor {
    */
   async checkSupabaseConnectivity(): Promise<boolean> {
     try {
-      const { error } = await supabase.from('profiles').select('id').limit(1);
+      const { error } = await supabase.from('core_profiles').select('id').limit(1);
       return !error;
     } catch {
       return false;

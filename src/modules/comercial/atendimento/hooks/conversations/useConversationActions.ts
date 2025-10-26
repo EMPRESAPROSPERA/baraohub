@@ -234,7 +234,7 @@ export const useTransferConversation = () => {
       
       // 1. Buscar dados do usuário de destino
       const { data: toUser, error: userError } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('first_name, last_name')
         .eq('id', toUserId)
         .single();

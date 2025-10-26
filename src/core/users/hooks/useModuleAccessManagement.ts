@@ -86,7 +86,7 @@ export function useModuleAccessRules() {
     queryKey: ['module-access-rules'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('module_access_rules')
+        .from('core_module_access_rules')
         .select('*')
         .order('module_name', { ascending: true });
 
@@ -107,7 +107,7 @@ export function useModuleRule(moduleId: string | null) {
       if (!moduleId) return null;
 
       const { data, error } = await supabase
-        .from('module_access_rules')
+        .from('core_module_access_rules')
         .select('*')
         .eq('module_id', moduleId)
         .maybeSingle();
@@ -297,7 +297,7 @@ export function useUpdateModuleRule() {
       data: UpdateModuleRuleData | CreateModuleRuleData;
     }) => {
       const { data: result, error } = await supabase
-        .from('module_access_rules')
+        .from('core_module_access_rules')
         .upsert({
           module_id: moduleId,
           ...data,
@@ -331,7 +331,7 @@ export function useDeleteModuleRule() {
   return useMutation({
     mutationFn: async (moduleId: string) => {
       const { error } = await supabase
-        .from('module_access_rules')
+        .from('core_module_access_rules')
         .delete()
         .eq('module_id', moduleId);
 
@@ -368,7 +368,7 @@ export function usePreviewModuleAccess(rule: UpdateModuleRuleData | null) {
 
       // Buscar todos os usuários
       const { data: allUsers, error: usersError } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('user_id, email, access_level');
 
       if (usersError) throw usersError;

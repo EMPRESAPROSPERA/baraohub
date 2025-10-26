@@ -25,5 +25,5 @@ WHERE interviewer_id IS NOT NULL
 ALTER TABLE public.interviews 
   ADD CONSTRAINT fk_interviews_interviewer 
   FOREIGN KEY (interviewer_id)
-  REFERENCES public.profiles(user_id)
+  REFERENCES public.core_profiles(user_id)
   ON DELETE SET NULL;

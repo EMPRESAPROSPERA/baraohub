@@ -26,7 +26,7 @@ export const useUpdateUserProfile = () => {
       debug.permissions('✏️ Atualizando perfil do usuário:', { userId, updates });
       
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .update({
           ...updates,
           updated_by: user?.id
@@ -149,7 +149,7 @@ export const useDeleteAvatar = () => {
       
       // Atualizar perfil para remover avatar_url
       const { error: updateError } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .update({ avatar_url: null })
         .eq('id', userId);
       

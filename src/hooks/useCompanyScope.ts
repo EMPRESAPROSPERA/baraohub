@@ -28,7 +28,7 @@ export const useCompanyScope = () => {
       if (!user.user) throw new Error("No authenticated user");
 
       const { data: profile, error } = await supabase
-        .from("profiles")
+        .from("core_profiles")
         .select("company_id, role, status, companies(code)")
         .eq("user_id", user.user.id)
         .single();
@@ -53,7 +53,7 @@ export const useCompanyScope = () => {
       if (!userQuery.data?.userId) return [];
       
       const { data, error } = await supabase
-        .from("user_roles")
+        .from("core_user_roles")
         .select("role")
         .eq("user_id", userQuery.data.userId);
       

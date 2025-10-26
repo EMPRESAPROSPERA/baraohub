@@ -2,7 +2,7 @@
 ALTER TABLE production_orders 
 ADD COLUMN IF NOT EXISTS quote_id uuid REFERENCES quotes(id),
 ADD COLUMN IF NOT EXISTS issue_notes text,
-ADD COLUMN IF NOT EXISTS assigned_operator uuid REFERENCES profiles(user_id);
+ADD COLUMN IF NOT EXISTS assigned_operator uuid REFERENCES core_profiles(user_id);
 
 -- Criar tabela de histórico de produção
 CREATE TABLE IF NOT EXISTS production_history (
@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS production_history (
   company_id uuid NOT NULL REFERENCES companies(id),
   previous_status text,
   new_status text NOT NULL,
-  changed_by uuid REFERENCES profiles(user_id),
+  changed_by uuid REFERENCES core_profiles(user_id),
   notes text,
   created_at timestamp with time zone DEFAULT now()
 );
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS quality_control (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   production_order_id uuid NOT NULL REFERENCES production_orders(id) ON DELETE CASCADE,
   company_id uuid NOT NULL REFERENCES companies(id),
-  inspector_id uuid REFERENCES profiles(user_id),
+  inspector_id uuid REFERENCES core_profiles(user_id),
   status text NOT NULL DEFAULT 'pending', -- pending, approved, rejected
   inspection_notes text,
   issues_found text,

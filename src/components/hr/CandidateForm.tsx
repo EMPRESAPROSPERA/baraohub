@@ -36,7 +36,7 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
       if (!user) throw new Error('No user found');
       
       const { data, error } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('*')
         .eq('user_id', user.id)
         .single();

@@ -32,7 +32,7 @@ const AdsIntegrationManager = () => {
     queryFn: async () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -53,7 +53,7 @@ const AdsIntegrationManager = () => {
     mutationFn: async ({ platform, credentials }: { platform: string; credentials: any }) => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -117,7 +117,7 @@ const AdsIntegrationManager = () => {
     mutationFn: async (platform: string) => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -157,7 +157,7 @@ const AdsIntegrationManager = () => {
     mutationFn: async (platform: string) => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
