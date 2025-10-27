@@ -51,10 +51,10 @@ type CandidateWithInterviews = {
 type InterviewType = 'triagem' | 'tecnica' | 'comportamental' | 'final';
 
 const INTERVIEW_STAGES: { type: InterviewType; label: string; description: string; order: number }[] = [
-  { type: 'triagem', label: 'Triagem', description: 'Avaliação inicial do candidato', order: 1 },
-  { type: 'tecnica', label: 'Técnica', description: 'Avaliação de conhecimentos técnicos', order: 2 },
-  { type: 'comportamental', label: 'Comportamental', description: 'Avaliação de soft skills', order: 3 },
-  { type: 'final', label: 'Final', description: 'Entrevista final com decisão', order: 4 }
+  { type: 'triagem', label: 'Triagem', description: 'Avaliaï¿½ï¿½o inicial do candidato', order: 1 },
+  { type: 'tecnica', label: 'Tï¿½cnica', description: 'Avaliaï¿½ï¿½o de conhecimentos tï¿½cnicos', order: 2 },
+  { type: 'comportamental', label: 'Comportamental', description: 'Avaliaï¿½ï¿½o de soft skills', order: 3 },
+  { type: 'final', label: 'Final', description: 'Entrevista final com decisï¿½o', order: 4 }
 ];
 
 export const InterviewPipeline = () => {
@@ -141,7 +141,7 @@ export const InterviewPipeline = () => {
   const scheduleInterviewMutation = useMutation({
     mutationFn: async () => {
       if (!selectedCandidate) throw new Error('No candidate selected');
-      if (!scheduleForm.interviewer_id) throw new Error('Entrevistador é obrigatório');
+      if (!scheduleForm.interviewer_id) throw new Error('Entrevistador ï¿½ obrigatï¿½rio');
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('No user found');
@@ -245,7 +245,7 @@ export const InterviewPipeline = () => {
     };
 
     const labels = {
-      not_scheduled: "Não Agendada",
+      not_scheduled: "Nï¿½o Agendada",
       scheduled: "Agendada",
       approved: "Aprovado",
       rejected: "Reprovado",
@@ -309,10 +309,10 @@ export const InterviewPipeline = () => {
                 <TableHead>Candidato</TableHead>
                 <TableHead>Progresso</TableHead>
                 <TableHead>Triagem</TableHead>
-                <TableHead>Técnica</TableHead>
+                <TableHead>Tï¿½cnica</TableHead>
                 <TableHead>Comportamental</TableHead>
                 <TableHead>Final</TableHead>
-                <TableHead>Ações</TableHead>
+                <TableHead>Aï¿½ï¿½es</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -464,7 +464,7 @@ export const InterviewPipeline = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>Horário</Label>
+                <Label>Horï¿½rio</Label>
                 <Input
                   type="time"
                   value={scheduleForm.scheduled_time}
@@ -510,7 +510,7 @@ export const InterviewPipeline = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>Duração (min)</Label>
+                <Label>Duraï¿½ï¿½o (min)</Label>
                 <Input
                   type="number"
                   value={scheduleForm.duration_minutes}

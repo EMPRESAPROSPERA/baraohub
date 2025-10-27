@@ -7,7 +7,7 @@ import { formatMessageTime } from '../../../../../utils/messageUtils';
 import type { ConversationSelection } from '../../../../../whatsapp-live/types';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import { getCardStyle, formatName } from '../../utils/formatters';
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 import styles from './ConversationItem.module.css';
 
 interface LiveConversation {

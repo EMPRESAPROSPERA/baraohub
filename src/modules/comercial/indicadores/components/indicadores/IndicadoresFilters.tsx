@@ -21,7 +21,7 @@ interface IndicadoresFiltersProps {
 }
 
 export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFiltersProps) {
-  // Buscar usuários disponíveis
+  // Buscar usuï¿½rios disponï¿½veis
   const { data: users = [] } = useQuery({
     queryKey: ['users-for-indicators'],
     queryFn: async () => {
@@ -69,7 +69,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
         dateTo = endOfDay(now);
         break;
       default:
-        return; // Para 'periodo', não alterar as datas
+        return; // Para 'periodo', nï¿½o alterar as datas
     }
 
     onFiltersChange({
@@ -118,13 +118,13 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {/* Períodos Rápidos */}
+      {/* Perï¿½odos Rï¿½pidos */}
       <div className="flex items-center gap-2">
         {[
           { key: 'hoje', label: 'Hoje' },
           { key: 'ontem', label: 'Ontem' },
           { key: 'semana', label: 'Semana' },
-          { key: 'mes', label: 'Mês' },
+          { key: 'mes', label: 'Mï¿½s' },
           { key: 'todos', label: 'Todos' },
         ].map(({ key, label }) => (
           <Button
@@ -143,7 +143,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
         ))}
       </div>
 
-      {/* Seletor de Período Customizado */}
+      {/* Seletor de Perï¿½odo Customizado */}
       <Popover>
         <PopoverTrigger asChild>
           <Button
@@ -156,13 +156,13 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
             }`}
           >
             <CalendarIcon className="w-4 h-4 mr-2" />
-            {filters.period === 'periodo' ? formatDateRange() : 'Período'}
+            {filters.period === 'periodo' ? formatDateRange() : 'Perï¿½odo'}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0 bg-slate-800 border-slate-700" align="start">
           <div className="p-3">
             <div className="text-sm font-medium text-slate-300 mb-2">
-              Selecionar Período
+              Selecionar Perï¿½odo
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -190,7 +190,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
         </PopoverContent>
       </Popover>
 
-      {/* Seletor de Usuários */}
+      {/* Seletor de Usuï¿½rios */}
       <Popover>
         <PopoverTrigger asChild>
           <Button
@@ -199,7 +199,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
             className="h-8 text-slate-300 border-slate-600 hover:bg-slate-700"
           >
             <Users className="w-4 h-4 mr-2" />
-            Usuários
+            Usuï¿½rios
             {filters.owners.length > 0 && (
               <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-xs">
                 {filters.owners.length}
@@ -213,7 +213,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
               Selecionar Vendedores/Atendentes
             </div>
             
-            {/* Usuários Selecionados */}
+            {/* Usuï¿½rios Selecionados */}
             {filters.owners.length > 0 && (
               <div className="flex flex-wrap gap-1 mb-3">
                 {filters.owners.map(ownerId => {
@@ -235,7 +235,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
               </div>
             )}
 
-            {/* Lista de Usuários */}
+            {/* Lista de Usuï¿½rios */}
             <div className="max-h-60 overflow-y-auto space-y-1">
               {users.map(user => (
                 <div
@@ -287,7 +287,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
           )}
           {filters.owners.length > 0 && (
             <span className="ml-2">
-              • {filters.owners.length} usuário{filters.owners.length > 1 ? 's' : ''}
+              ï¿½ {filters.owners.length} usuï¿½rio{filters.owners.length > 1 ? 's' : ''}
             </span>
           )}
         </div>

@@ -1,3 +1,6 @@
+/**
+ * UPDATED: 2025-10-26 23:25 - Removido join companies(code)
+ */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,7 +32,7 @@ export const useCompanyScope = () => {
 
       const { data: profile, error } = await supabase
         .from("core_profiles")
-        .select("company_id, role, status, companies(code)")
+        .select("company_id, role, status")
         .eq("user_id", user.user.id)
         .single();
       if (error) throw error;
@@ -53,7 +56,7 @@ export const useCompanyScope = () => {
       if (!userQuery.data?.userId) return [];
       
       const { data, error } = await supabase
-        .from("core_user_roles")
+        .from("user_roles")
         .select("role")
         .eq("user_id", userQuery.data.userId);
       

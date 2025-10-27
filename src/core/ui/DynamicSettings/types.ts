@@ -4,7 +4,7 @@
  * Tipos específicos para o sistema de settings dinâmicas
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 
 /**
  * Props para componentes de settings

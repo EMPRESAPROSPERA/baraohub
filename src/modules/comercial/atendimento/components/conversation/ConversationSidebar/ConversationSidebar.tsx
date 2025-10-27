@@ -16,7 +16,7 @@ import {
   Users
 } from 'lucide-react';
 import { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
-import { useUserRole } from '@/core/users/hooks/useUserRole';
+import { useUserRole } from '@/core/modules/users/hooks/useUserRole';
 import styles from './ConversationSidebar.module.css';
 
 interface ConversationSidebarProps {

@@ -3,7 +3,7 @@ import { getByJidDesc, putMany } from "../services/idb";
 import { findMessages, mapToLiveMsgs } from "../services/bootstrap";
 import { ConversationSelection, LiveConversationState } from "../types";
 import { sortMessagesChronologically, filterMessagesByJid } from "../utils";
-import { debug } from "@/core/debug-control";
+import { debug } from '@/core/modules/debug-control";
 import { mediaCache } from "../utils/mediaCache";
 
 export class LiveConversationService {

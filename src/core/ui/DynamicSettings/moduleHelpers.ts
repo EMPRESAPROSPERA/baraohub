@@ -4,7 +4,7 @@
  * Fornece cores padrão quando módulo não define suas próprias
  */
 
-import { ModuleColorScheme } from '@/core/module-loader';
+import { ModuleColorScheme } from '@/core/systems/module-loader';
 import { LucideIcon, Box, Package } from 'lucide-react';
 
 /**

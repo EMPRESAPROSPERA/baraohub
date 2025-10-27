@@ -4,7 +4,7 @@
  * Módulo responsável por gerenciar integrações externas e APIs
  */
 
-import { ModuleConfig } from '@/core/module-loader';
+import { ModuleConfig } from '@/core/systems/module-loader';
 import { integracoesMenuConfig } from './menu.config';
 import { integracoesSettingsConfig } from './settings.config';
 

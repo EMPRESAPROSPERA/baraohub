@@ -4,7 +4,7 @@
  * Define os itens de menu que este módulo adiciona à sidebar
  */
 
-import { MenuItemConfig } from '@/core/module-loader';
+import { MenuItemConfig } from '@/core/systems/module-loader';
 import { Home, Settings, Users, FileText } from 'lucide-react';
 
 export const templateMenuConfig: MenuItemConfig[] = [

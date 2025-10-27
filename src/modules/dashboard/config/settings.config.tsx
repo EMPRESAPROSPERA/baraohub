@@ -4,7 +4,7 @@
  * Dashboard não possui configurações específicas
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 
 export const dashboardSettingsConfig: SettingsPageConfig[] = [];
 

@@ -1,4 +1,4 @@
-﻿
+
 import React, { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/core/ui/library/table';
 import { Button } from '@/core/ui/library/button';
@@ -9,7 +9,7 @@ import { PostSaleClient, usePostSaleEvents } from '@/modules/pos-venda/hooks/use
 import { ClientTimelineModal } from './ClientTimelineModal';
 import { AssignParceiroVendedorModal } from './AssignParceiroVendedorModal';
 import { IniciarAtendimentoModal } from './IniciarAtendimentoModal';
-import { useIsAdmin } from '@/core/users/hooks/useUserPermissions';
+import { useIsAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -26,7 +26,7 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
   const [isAtendimentoModalOpen, setIsAtendimentoModalOpen] = useState(false);
   const isAdmin = useIsAdmin();
 
-  // LÓGICA DE CORES DEFINITIVA - Baseada nos dados reais do banco
+  // L�GICA DE CORES DEFINITIVA - Baseada nos dados reais do banco
   const getSituacaoColor = (situacao: string | undefined) => {
     if (!situacao) return 'bg-muted/50 dark:bg-muted/30 text-gray-800';
     
@@ -39,17 +39,17 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
   const getProductIcon = (produto: string) => {
     switch (produto) {
       case 'AUT':
-        return '🚗';
+        return '??';
       case 'IMV':
-        return '🏠';
+        return '??';
       case 'PES':
-        return '👤';
+        return '??';
       case 'Seguro':
-        return '🛡️';
-      case 'Plano de Saúde':
-        return '🏥';
+        return '???';
+      case 'Plano de Sa�de':
+        return '??';
       default:
-        return '📋';
+        return '??';
     }
   };
 
@@ -63,8 +63,8 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
     setIsAtendimentoModalOpen(true);
   };
 
-  console.log('📊 TABELA SOLUÇÃO DEFINITIVA - Renderizando', clients.length, 'clientes');
-  console.log('👑 Admin access:', isAdmin);
+  console.log('?? TABELA SOLU��O DEFINITIVA - Renderizando', clients.length, 'clientes');
+  console.log('?? Admin access:', isAdmin);
 
   if (isLoading) {
     return (
@@ -91,7 +91,7 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
       <Card className="mp-glass-card">
         <CardContent className="p-8 text-center">
           <div className="text-muted-foreground dark:text-muted-foreground/70 space-y-2">
-            <div className="text-4xl">👥</div>
+            <div className="text-4xl">??</div>
             <p className="text-lg font-medium">Nenhum cliente encontrado</p>
             <p className="text-sm">Tente ajustar os filtros ou importe uma planilha com os dados dos clientes.</p>
           </div>
@@ -104,12 +104,12 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
     <Card className="mp-glass-card">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <span className="text-2xl">👥</span>
-          Clientes - Solução Definitiva ({clients.length} registros)
+          <span className="text-2xl">??</span>
+          Clientes - Solu��o Definitiva ({clients.length} registros)
         </CardTitle>
         <CardDescription>
           {clients.length} cliente{clients.length !== 1 ? 's' : ''} carregados com sucesso
-          {clients.length === 1092 && ' ✅ TODOS OS DADOS CARREGADOS!'}
+          {clients.length === 1092 && ' ? TODOS OS DADOS CARREGADOS!'}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -122,11 +122,11 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
                 <TableHead>Telefone</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>CPF/CNPJ</TableHead>
-                <TableHead>Situação</TableHead>
+                <TableHead>Situa��o</TableHead>
                 <TableHead>Parcelas</TableHead>
-                <TableHead>Crédito</TableHead>
+                <TableHead>Cr�dito</TableHead>
                 <TableHead>Parceiro/Vendedor</TableHead>
-                <TableHead className="text-center">Ações</TableHead>
+                <TableHead className="text-center">A��es</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -173,10 +173,10 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
                   <TableCell>
                     <div className="flex flex-col text-sm">
                       <span className="text-green-600">
-                        ✅ Pagas: {client.parcelas_pagas || 0}
+                        ? Pagas: {client.parcelas_pagas || 0}
                       </span>
                       <span className="text-red-600">
-                        ⚠️ Atraso: {client.parcelas_atraso || 0}
+                        ?? Atraso: {client.parcelas_atraso || 0}
                       </span>
                     </div>
                   </TableCell>
@@ -207,7 +207,7 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
                       </div>
                     ) : (
                       <div className="flex flex-col gap-1">
-                        <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Não atribuído</span>
+                        <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">N�o atribu�do</span>
                         {isAdmin && (
                           <Button
                             variant="ghost"
@@ -251,7 +251,7 @@ export const ClientsTable: React.FC<ClientsTableProps> = ({ clients, isLoading }
           </Table>
         </div>
 
-        {/* Modal de Atribuição */}
+        {/* Modal de Atribui��o */}
         <AssignParceiroVendedorModal
           isOpen={isAssignModalOpen}
           onClose={() => {

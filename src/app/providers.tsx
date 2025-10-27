@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter as Router } from 'react-router-dom';
-import { AuthProvider } from '@/core/auth/context/AuthContext';
+import { AuthProvider } from '@/core/systems/auth/context/AuthContext';
 import { ThemeProvider } from '@/core/ui/context/ThemeProvider';
 import { ActiveInstanceProvider } from '@/integrations/evolution';
 import { ErrorBoundary } from '@/core/ui/components/ErrorBoundary';

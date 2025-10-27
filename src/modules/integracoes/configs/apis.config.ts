@@ -4,7 +4,7 @@
  * Apenas DADOS específicos, toda UI vem do core/settings-system
  */
 
-import { SettingConfig } from '@/core/settings-system';
+import { SettingConfig } from '@/core/modules/settings-system';
 
 /**
  * Configuração de APIs DESTE projeto

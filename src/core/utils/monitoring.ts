@@ -9,7 +9,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 export interface SystemHealth {
   timestamp: string;

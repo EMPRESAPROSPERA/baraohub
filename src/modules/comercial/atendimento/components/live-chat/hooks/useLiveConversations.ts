@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { ConversationListItem } from '../types';
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 interface RowAny { [key: string]: any }
 

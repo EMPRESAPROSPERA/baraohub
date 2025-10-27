@@ -1,5 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 interface Props {
   /** Componentes filhos */

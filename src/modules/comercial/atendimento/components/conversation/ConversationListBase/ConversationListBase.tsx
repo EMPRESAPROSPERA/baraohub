@@ -6,7 +6,7 @@ import { Eye } from "lucide-react";
 import type { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
 import { WhatsAppSyncButton } from '../../integration/WhatsAppSyncButton';
 import { WhatsAppActions } from '../../integration/WhatsAppActions';
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useAssignConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
 import { ConversationTypeIndicator } from '../ConversationTypeIndicator';
 import { ConversationActions } from '../ConversationActions';

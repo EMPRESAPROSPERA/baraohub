@@ -4,8 +4,8 @@
  * Define os itens de menu que este módulo contribui para o sistema
  */
 
-import { MenuItemConfig } from '@/core/module-loader';
-import { ModuleAccessService } from '@/core/users/services/moduleAccessService';
+import { MenuItemConfig } from '@/core/systems/module-loader';
+import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 import { Target } from 'lucide-react';
 
 export const planejamentoMenuConfig: MenuItemConfig[] = [

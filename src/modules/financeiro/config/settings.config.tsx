@@ -2,7 +2,7 @@
  * Configuração de Settings - Módulo Financeiro
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { DollarSign, CreditCard, FileText } from 'lucide-react';
 
 // Import dos componentes separados

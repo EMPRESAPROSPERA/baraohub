@@ -1,4 +1,4 @@
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 type Source = 'cache' | 'network';
 

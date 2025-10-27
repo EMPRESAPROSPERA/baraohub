@@ -4,7 +4,7 @@
  * Módulo responsável pelas configurações de infraestrutura do sistema
  */
 
-import { ModuleConfig } from '@/core/module-loader';
+import { ModuleConfig } from '@/core/systems/module-loader';
 import { sistemaMenuConfig } from './menu.config';
 import { sistemaSettingsConfig } from './settings.config';
 

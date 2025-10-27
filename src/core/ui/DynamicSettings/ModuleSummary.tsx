@@ -7,7 +7,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { getModuleColors, getSourceIcon } from './moduleHelpers';
 import { Box, Package, BarChart3 } from 'lucide-react';
 

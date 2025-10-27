@@ -9,7 +9,7 @@ import { Trash2, Send } from 'lucide-react';
 import { useCreativeComments, useCreateComment, useDeleteComment } from '@/modules/marketing/hooks/useCreativeComments';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 
 interface CreativeCommentsProps {
   creativeId: string;

@@ -4,7 +4,7 @@ import {
   MessageList,
   MessageSender,
 } from '../../../../../whatsapp-live';
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 import { AssignmentControls } from '../AssignmentControls';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 

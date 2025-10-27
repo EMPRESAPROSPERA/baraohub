@@ -5,7 +5,7 @@
  * incluindo menus, settings, permissões e metadata.
  */
 
-import { ModuleConfig } from '@/core/module-loader';
+import { ModuleConfig } from '@/core/systems/module-loader';
 import { atendimentoMenuConfig } from './menu.config';
 import { atendimentoSettingsConfig } from './settings.config';
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useUserRole } from '@/core/users/hooks/useUserRole';
+import { useUserRole } from '@/core/modules/users/hooks/useUserRole';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { Shield, Lock, Eye, Users } from 'lucide-react';
 

@@ -4,7 +4,7 @@
  * Módulo responsável pelo sistema de chat ao vivo do WhatsApp
  */
 
-import { ModuleConfig } from '@/core/module-loader';
+import { ModuleConfig } from '@/core/systems/module-loader';
 import { whatsappLiveSettingsConfig } from './settings.config';
 
 export const whatsappLiveModuleConfig: ModuleConfig = {

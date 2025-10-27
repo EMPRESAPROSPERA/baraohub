@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { RefactoredKanban } from './RefactoredKanban';
 import { useAvailableFunnels } from '../../hooks/useAvailableFunnels';
-import { useUserRole } from '@/core/users/hooks/useUserRole';
+import { useUserRole } from '@/core/modules/users/hooks/useUserRole';
 import { Negocio } from '../../hooks/useNegocios';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { Button } from '@/core/ui/library/button';

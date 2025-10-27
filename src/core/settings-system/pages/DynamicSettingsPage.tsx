@@ -5,7 +5,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { useModuleSettings } from '@/core/module-loader';
+import { useModuleSettings } from '@/core/systems/module-loader';
 import { Tabs, TabsContent } from '@/core/ui/library/tabs';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';

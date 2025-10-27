@@ -2,7 +2,7 @@
  * Configuração de Settings - Módulo CRM
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { Kanban } from 'lucide-react';
 import { FunnelManagementTabs } from '../components/settings/FunnelManagementTabs';
 

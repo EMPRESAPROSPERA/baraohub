@@ -1,4 +1,4 @@
-Ôªøimport React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Send, Paperclip, X, Image, FileText, Music, Video, Mic } from "lucide-react";
@@ -6,7 +6,7 @@ import { useMessageSender } from "../../hooks";
 import { MessageSendData } from "../../types";
 import { SafeImage } from "@/core/ui/library/SafeImage";
 import { toast } from "sonner";
-import { debug } from "@/core/debug-control/utils/debug";
+import { debug } from '@/core/modules/debug-control/utils/debug";
 import { convertAudioForWhatsApp, isWhatsAppCompatible, getRecommendedExtension, getBestRecordingFormat } from "../../utils/audio-converter";
 
 interface MessageSenderProps {
@@ -72,9 +72,9 @@ export function MessageSender({
   }, []);
 
   const pickAudioMime = (): { mimeType: string; ext: string } => {
-    // Usar o sistema otimizado de detec√ß√£o de formato
+    // Usar o sistema otimizado de detecÁ„o de formato
     const bestFormat = getBestRecordingFormat();
-    console.log(`üéôÔ∏è Formato otimizado selecionado:`, bestFormat);
+    console.log(`??? Formato otimizado selecionado:`, bestFormat);
     return {
       mimeType: bestFormat.mimeType,
       ext: bestFormat.extension
@@ -135,8 +135,8 @@ export function MessageSender({
         setRecordedUrl(url);
         setRecordedMime(type);
         setRecordedExt((ext as 'ogg' | 'webm'));
-        setSelectedFile(null); // aguardar confirma√ß√£o do usu√°rio
-        // Padr√£o: N√ÉO enviar como PTT. Usu√°rio decide no toggle.
+        setSelectedFile(null); // aguardar confirmaÁ„o do usu·rio
+        // Padr„o: N√O enviar como PTT. Usu·rio decide no toggle.
         setIsPTT(false);
         try { mediaStreamRef.current?.getTracks().forEach(t => t.stop()); } catch {}
         mediaStreamRef.current = null;
@@ -190,24 +190,24 @@ export function MessageSender({
     if (!recordedUrl) return;
     
     try {
-      console.log('üéôÔ∏è Processando √°udio gravado para WhatsApp...');
+      console.log('??? Processando ·udio gravado para WhatsApp...');
       const blob = await fetch(recordedUrl).then(r => r.blob());
       
-      console.log(`üìä √Åudio original:`, {
+      console.log(`?? ¡udio original:`, {
         tipo: recordedMime,
         extensao: recordedExt,
         tamanho: `${(blob.size / 1024).toFixed(1)}KB`,
-        compativel: isWhatsAppCompatible(recordedMime) ? 'SIM' : 'N√ÉO'
+        compativel: isWhatsAppCompatible(recordedMime) ? 'SIM' : 'N√O'
       });
 
       let finalBlob = blob;
       let finalMime = recordedMime;
       let finalExt = recordedExt;
 
-      // üîÑ Tentar convers√£o se n√£o for compat√≠vel com WhatsApp
+      // ?? Tentar convers„o se n„o for compatÌvel com WhatsApp
       if (!isWhatsAppCompatible(recordedMime)) {
-        console.log('üîÑ Formato n√£o compat√≠vel com WhatsApp - iniciando convers√£o...');
-        toast.info('Convertendo √°udio para formato compat√≠vel...');
+        console.log('?? Formato n„o compatÌvel com WhatsApp - iniciando convers„o...');
+        toast.info('Convertendo ·udio para formato compatÌvel...');
         
         try {
           const conversionResult = await convertAudioForWhatsApp(blob, 'ogg');
@@ -218,7 +218,7 @@ export function MessageSender({
             finalExt = getRecommendedExtension(finalMime).replace('.', '') as 'ogg' | 'webm';
             
             const reductionPercent = ((1 - conversionResult.convertedSize / conversionResult.originalSize) * 100).toFixed(1);
-            console.log(`‚úÖ Convers√£o bem-sucedida!`, {
+            console.log(`? Convers„o bem-sucedida!`, {
               formatoOriginal: recordedMime,
               formatoFinal: finalMime,
               tamanhoOriginal: `${(conversionResult.originalSize / 1024).toFixed(1)}KB`,
@@ -226,35 +226,35 @@ export function MessageSender({
               reducao: `${reductionPercent}%`
             });
             
-            toast.success('√Åudio convertido para formato compat√≠vel com WhatsApp!');
+            toast.success('¡udio convertido para formato compatÌvel com WhatsApp!');
           } else {
-            console.warn('‚ö†Ô∏è Convers√£o falhou - usando formato original');
-            toast.warning('N√£o foi poss√≠vel converter. Tentando enviar formato original...');
+            console.warn('?? Convers„o falhou - usando formato original');
+            toast.warning('N„o foi possÌvel converter. Tentando enviar formato original...');
           }
         } catch (error) {
-          console.error('‚ùå Erro na convers√£o:', error);
-          toast.warning('Erro na convers√£o. Usando formato original...');
+          console.error('? Erro na convers„o:', error);
+          toast.warning('Erro na convers„o. Usando formato original...');
         }
       } else {
-        console.log('‚úÖ Formato j√° compat√≠vel com WhatsApp!');
+        console.log('? Formato j· compatÌvel com WhatsApp!');
       }
 
-      // üìù Criar arquivo final
+      // ?? Criar arquivo final
       const name = `voice-${new Date().toISOString().replace(/[:.]/g, '-')}.${finalExt}`;
       const file = new File([finalBlob], name, { type: finalMime });
       
-      console.log(`üéµ √Åudio final preparado:`, {
+      console.log(`?? ¡udio final preparado:`, {
         nome: file.name,
         tipo: file.type,
         tamanho: `${(file.size / 1024).toFixed(1)}KB`,
-        whatsappCompativel: isWhatsAppCompatible(file.type) ? '‚úÖ SIM' : '‚ö†Ô∏è N√ÉO'
+        whatsappCompativel: isWhatsAppCompatible(file.type) ? '? SIM' : '?? N√O'
       });
       
       setSelectedFile(file);
       discardRecording();
     } catch (error) {
-      console.error('‚ùå Erro ao processar √°udio:', error);
-      toast.error('Erro ao processar √°udio gravado');
+      console.error('? Erro ao processar ·udio:', error);
+      toast.error('Erro ao processar ·udio gravado');
       discardRecording();
     }
   };
@@ -275,7 +275,7 @@ export function MessageSender({
       } else {
         setPreviewUrl(null);
       }
-      // Padr√£o: N√ÉO enviar como PTT automaticamente
+      // Padr„o: N√O enviar como PTT automaticamente
       setIsPTT(false);
       
       reset(); // Limpar erros anteriores
@@ -300,9 +300,9 @@ export function MessageSender({
     const file = event.target.files?.[0];
     if (file) {
       setSelectedFile(file);
-      // √Åudio n√£o tem preview de imagem
+      // ¡udio n„o tem preview de imagem
       setPreviewUrl(null);
-      // Padr√£o: N√ÉO enviar como PTT automaticamente
+      // Padr„o: N√O enviar como PTT automaticamente
       setIsPTT(false);
       reset();
     }
@@ -315,16 +315,16 @@ export function MessageSender({
 
     // Validate instance and JID before sending
     if (!instance || !selectedJid) {
-      toast.error("‚ö†Ô∏è Inst√¢ncia ou conversa n√£o selecionada. Selecione uma conversa ativa para enviar mensagens.");
+      toast.error("?? Inst‚ncia ou conversa n„o selecionada. Selecione uma conversa ativa para enviar mensagens.");
       return;
     }
 
     if (!selectedJid.includes('@')) {
-      toast.error("‚ö†Ô∏è JID inv√°lido. Verifique se a conversa est√° corretamente carregada.");
+      toast.error("?? JID inv·lido. Verifique se a conversa est· corretamente carregada.");
       return;
     }
 
-    debug.messagesSender('üì§ Iniciando envio de mensagem', {
+    debug.messagesSender('?? Iniciando envio de mensagem', {
       hasText: Boolean(message.trim()),
       hasFile: Boolean(selectedFile),
       fileType: selectedFile?.type,
@@ -344,28 +344,28 @@ export function MessageSender({
     const success = await sendMessage(sendData, selectedJid, instance);
     
     if (success) {
-      // üöÄ CALLBACK PARA ATUALIZA√á√ÉO OTIMISTA
+      // ?? CALLBACK PARA ATUALIZA«√O OTIMISTA
       onMessageSuccess?.(sendData, true);
       
       // Show success feedback
       if (selectedFile) {
         const mediaType = selectedFile.type.startsWith('image/') ? 'Imagem' :
-                         selectedFile.type.startsWith('audio/') ? '√Åudio' :
-                         selectedFile.type.startsWith('video/') ? 'V√≠deo' : 'Arquivo';
-        toast.success(`‚úÖ ${mediaType} enviado com sucesso!`);
+                         selectedFile.type.startsWith('audio/') ? '¡udio' :
+                         selectedFile.type.startsWith('video/') ? 'VÌdeo' : 'Arquivo';
+        toast.success(`? ${mediaType} enviado com sucesso!`);
       } else {
-        toast.success("‚úÖ Mensagem enviada!");
+        toast.success("? Mensagem enviada!");
       }
       
-      // Limpar formul√°rio
+      // Limpar formul·rio
       setMessage("");
       handleRemoveFile();
       onMessageSent?.();
     } else if (error) {
       // Error already handled by useMessageSender hook, just show toast
-      toast.error(`‚ùå Falha no envio: ${error}`);
+      toast.error(`? Falha no envio: ${error}`);
       
-      // üöÄ CALLBACK PARA FALHA
+      // ?? CALLBACK PARA FALHA
       onMessageSuccess?.(sendData, false);
     }
   };
@@ -391,7 +391,7 @@ export function MessageSender({
       {selectedFile && (
         <div className="mb-3 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg border">
           <div className="flex items-start gap-3">
-            {/* Preview da imagem ou √≠cone do arquivo */}
+            {/* Preview da imagem ou Ìcone do arquivo */}
             <div className="flex-shrink-0">
               {previewUrl ? (
                 <SafeImage
@@ -411,7 +411,7 @@ export function MessageSender({
               )}
             </div>
             
-            {/* Informa√ß√µes do arquivo */}
+            {/* InformaÁıes do arquivo */}
             <div className="flex-1 min-w-0">
               <p className="font-medium text-sm truncate">{selectedFile.name}</p>
               <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
@@ -437,7 +437,7 @@ export function MessageSender({
               )}
             </div>
             
-            {/* Bot√£o remover */}
+            {/* Bot„o remover */}
             <Button 
               onClick={handleRemoveFile}
               size="sm" 
@@ -450,7 +450,7 @@ export function MessageSender({
         </div>
       )}
 
-      {/* Preview da grava√ß√£o (antes de anexar) */}
+      {/* Preview da gravaÁ„o (antes de anexar) */}
       {!selectedFile && recordedUrl && (
         <div className="mb-3 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg border">
           <div className="flex items-center gap-3">
@@ -495,7 +495,7 @@ export function MessageSender({
           />
         </div>
 
-        {/* Bot√£o anexar arquivo */}
+        {/* Bot„o anexar arquivo */}
         <Button
           onClick={() => fileInputRef.current?.click()}
           variant="outline"
@@ -506,14 +506,14 @@ export function MessageSender({
           <Paperclip className="w-4 h-4" />
         </Button>
 
-        {/* Bot√£o gravar √°udio (PTT) + controles */}
+        {/* Bot„o gravar ·udio (PTT) + controles */}
         {!isRecording && !isPaused ? (
           <Button
             onClick={toggleRecording}
             variant="outline"
             size="icon"
             disabled={isSending || disabled || Boolean(recordedUrl)}
-            title="Gravar √°udio"
+            title="Gravar ·udio"
           >
             <Mic className="w-4 h-4" />
           </Button>
@@ -537,7 +537,7 @@ export function MessageSender({
           </div>
         )}
 
-        {/* Bot√£o enviar */}
+        {/* Bot„o enviar */}
         <Button
           onClick={handleSend}
           disabled={
@@ -567,7 +567,7 @@ export function MessageSender({
         accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt"
       />
 
-      {/* Input de √°udio oculto (atalho) */}
+      {/* Input de ·udio oculto (atalho) */}
       <input
         ref={audioInputRef}
         type="file"
@@ -576,7 +576,7 @@ export function MessageSender({
         accept="audio/*"
       />
 
-      {/* Status de grava√ß√£o / erros */}
+      {/* Status de gravaÁ„o / erros */}
       {isRecording && (
         <div className="mt-2 text-xs text-red-600 flex items-center gap-2">
           <span className="inline-block w-2 h-2 rounded-full bg-red-600 animate-pulse" />
@@ -585,19 +585,19 @@ export function MessageSender({
       )}
       {micError && (
         <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-red-600 text-sm">
-          üéôÔ∏è {micError}
+          ??? {micError}
         </div>
       )}
 
       {/* Exibir erro se houver */}
       {error && (
         <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-red-600 text-sm">
-          ‚ùå {error}
+          ? {error}
         </div>
       )}
       {micError && (
         <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-red-600 text-sm">
-          üéôÔ∏è {micError}
+          ??? {micError}
         </div>
       )}
     </div>

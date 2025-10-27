@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import type { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
 import { subscribeLive } from "../services/liveClient";
 import { getLatest, putMany, clearOldMessages, getStorageStats } from "../services/idb";
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 export function useLiveMessages() {
   const [items, setItems] = useState<LiveMsg[]>([]);

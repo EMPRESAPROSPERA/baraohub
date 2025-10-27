@@ -1,4 +1,4 @@
-Ôªøimport React, { forwardRef, useMemo, useEffect, useRef, useCallback, useState } from "react";
+import React, { forwardRef, useMemo, useEffect, useRef, useCallback, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
 import { Badge } from "@/core/ui/library/badge";
@@ -10,7 +10,7 @@ import {
   truncateText 
 } from "../../utils";
 import { calculateTotalMessageHeight, debugMediaAspectRatio } from "../../utils/mediaAspectRatio";
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 import { VIRTUALIZER_OVERSCAN, DAY_SEPARATOR_HEIGHT } from "../../constants/pagination";
 import { getMessageTimestampMs, MessageTimestamp } from "../../types/message";
 import './MessageList.css';
@@ -21,21 +21,21 @@ import './MessageList.css';
 interface MessageListProps {
   /** Array de mensagens para exibir */
   messages: LiveMsg[];
-  /** Se est√° carregando mensagens iniciais */
+  /** Se est· carregando mensagens iniciais */
   loading?: boolean;
-  /** Callback para visualizar m√≠dia em modal */
+  /** Callback para visualizar mÌdia em modal */
   onViewMedia: (url: string, type: string, fileName?: string) => void;
   /** Classes CSS adicionais */
   className?: string;
   /** Callback para carregar mensagens antigas (scroll infinito) */
   onLoadOlder?: (beforeMs: number) => Promise<void> | void;
-  /** Se est√° carregando mensagens antigas */
+  /** Se est· carregando mensagens antigas */
   loadingOlder?: boolean;
-  /** Callback para carregar pr√≥xima p√°gina (bot√£o) */
+  /** Callback para carregar prÛxima p·gina (bot„o) */
   onLoadMore?: () => Promise<void> | void;
-  /** Se est√° carregando mais mensagens (bot√£o) */
+  /** Se est· carregando mais mensagens (bot„o) */
   loadingMore?: boolean;
-  /** Se h√° mais mensagens dispon√≠veis para carregar */
+  /** Se h· mais mensagens disponÌveis para carregar */
   hasMoreMessages?: boolean;
 }
 
@@ -48,20 +48,20 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
     className = "", 
     onLoadOlder, 
     loadingOlder = false,
-    onLoadMore, // üÜï NOVO
-    loadingMore = false, // üÜï NOVO
-    hasMoreMessages = false // üÜï NOVO
+    onLoadMore, // ?? NOVO
+    loadingMore = false, // ?? NOVO
+    hasMoreMessages = false // ?? NOVO
   }, ref) => {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const endRef = useRef<HTMLDivElement | null>(null);
     const topSentinelRef = useRef<HTMLDivElement | null>(null);
     
-    // üÜï Refs para preservar posi√ß√£o do scroll ao carregar mensagens antigas
+    // ?? Refs para preservar posiÁ„o do scroll ao carregar mensagens antigas
     const previousScrollHeightRef = useRef<number>(0);
     const previousMessageCountRef = useRef<number>(0);
     const isLoadingOlderRef = useRef<boolean>(false);
 
-    // Log de renderiza√ß√£o (apenas em development)
+    // Log de renderizaÁ„o (apenas em development)
     if (process.env.NODE_ENV === 'development') {
       debug.liveConversation('MessageList renderizado:', {
         messagesCount: messages?.length || 0,
@@ -72,7 +72,7 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
       });
     }
 
-    // üîÑ Atualizar ref quando come√ßar a carregar mensagens antigas
+    // ?? Atualizar ref quando comeÁar a carregar mensagens antigas
     useEffect(() => {
       isLoadingOlderRef.current = loadingOlder || loadingMore;
       
@@ -82,7 +82,7 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
         previousMessageCountRef.current = messages.length;
         
         if (process.env.NODE_ENV === 'development') {
-          debug.liveConversation('üìç Salvando posi√ß√£o do scroll:', {
+          debug.liveConversation('?? Salvando posiÁ„o do scroll:', {
             scrollHeight: previousScrollHeightRef.current,
             scrollTop: containerRef.current.scrollTop,
             messageCount: messages.length
@@ -91,22 +91,22 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
       }
     }, [loadingOlder, loadingMore, messages.length]);
 
-    // Auto-scroll para o final APENAS quando novas mensagens s√£o adicionadas no FIM
+    // Auto-scroll para o final APENAS quando novas mensagens s„o adicionadas no FIM
     useEffect(() => {
-      // Se est√° carregando mensagens antigas, n√£o fazer auto-scroll
+      // Se est· carregando mensagens antigas, n„o fazer auto-scroll
       if (isLoadingOlderRef.current) {
         return;
       }
       
-      // Se a quantidade de mensagens aumentou mas n√£o estamos carregando antigas,
-      // significa que √© uma mensagem nova no final
+      // Se a quantidade de mensagens aumentou mas n„o estamos carregando antigas,
+      // significa que È uma mensagem nova no final
       const messageDiff = messages.length - previousMessageCountRef.current;
       
       if (messageDiff > 0 && !isLoadingOlderRef.current) {
         const raf = requestAnimationFrame(() => {
           // scroll via sentinela
           endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-          // fallback expl√≠cito no container
+          // fallback explÌcito no container
           if (containerRef.current) {
             containerRef.current.scrollTop = containerRef.current.scrollHeight;
           }
@@ -132,7 +132,7 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
       return Array.from(map.entries()).map(([key, msgs]) => ({ key, msgs }));
     }, [messages]);
 
-    // Virtualiza√ß√£o: achatar groups em uma lista plana de itens (separadores + mensagens)
+    // VirtualizaÁ„o: achatar groups em uma lista plana de itens (separadores + mensagens)
     type Item = { type: 'day'; key: string } | { type: 'msg'; key: string; message: LiveMsg; index: number };
     const flatItems: Item[] = useMemo(() => {
       const items: Item[] = [];
@@ -158,10 +158,10 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
         
         const message = it.type === 'msg' ? it.msg_content : ({} as LiveMsg);
         
-        // ‚ú® NOVA L√ìGICA: usar altura fixa baseada em aspect ratio
+        // ? NOVA L”GICA: usar altura fixa baseada em aspect ratio
         const fixedHeight = calculateTotalMessageHeight(message);
         
-        // Debug tempor√°rio para verificar as dimens√µes
+        // Debug tempor·rio para verificar as dimensıes
         if (process.env.NODE_ENV === 'development') {
           debugMediaAspectRatio(message);
         }
@@ -169,18 +169,18 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
         return fixedHeight;
       },
       overscan: VIRTUALIZER_OVERSCAN,
-      // Melhorar performance com medi√ß√£o din√¢mica
+      // Melhorar performance com mediÁ„o din‚mica
       measureElement: (element) => {
         if (!element) return undefined;
         const realHeight = element.getBoundingClientRect().height;
         
-        // DEBUG TEMPOR√ÅRIO: comparar altura real vs estimada (DESABILITADO)
+        // DEBUG TEMPOR¡RIO: comparar altura real vs estimada (DESABILITADO)
         // const index = parseInt(element.getAttribute('data-index') || '0');
         // const it = flatItems[index];
         // if (it && it.type !== 'day') {
         //   const message = (it as any).msg_content;
         //   const hasMedia = isMediaMessage(message);
-        //   console.log('üìè Altura Debug:', {
+        //   console.log('?? Altura Debug:', {
         //     msgId: message.msgId?.slice(-6),
         //     hasMedia,
         //     realHeight: Math.round(realHeight),
@@ -192,11 +192,11 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
       },
     });
 
-    // üîÑ Preservar posi√ß√£o do scroll ap√≥s carregar mensagens antigas
+    // ?? Preservar posiÁ„o do scroll apÛs carregar mensagens antigas
     useEffect(() => {
       if (!containerRef.current) return;
       
-      // Se acabamos de carregar mensagens antigas (n√£o est√° mais loading e t√≠nhamos salvado a altura)
+      // Se acabamos de carregar mensagens antigas (n„o est· mais loading e tÌnhamos salvado a altura)
       if (!loadingOlder && !loadingMore && previousScrollHeightRef.current > 0) {
         const container = containerRef.current;
         const newScrollHeight = container.scrollHeight;
@@ -207,7 +207,7 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
           container.scrollTop = container.scrollTop + heightDifference;
           
           if (process.env.NODE_ENV === 'development') {
-            debug.liveConversation('üìç Restaurando posi√ß√£o do scroll:', {
+            debug.liveConversation('?? Restaurando posiÁ„o do scroll:', {
               previousHeight: previousScrollHeightRef.current,
               newHeight: newScrollHeight,
               heightDiff: heightDifference,
@@ -221,8 +221,8 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
       }
     }, [loadingOlder, loadingMore]);
 
-    // ‚ö†Ô∏è TRIGGER REMOVIDO - estava causando loop infinito
-    // O IntersectionObserver abaixo j√° cuida do infinite scroll
+    // ?? TRIGGER REMOVIDO - estava causando loop infinito
+    // O IntersectionObserver abaixo j· cuida do infinite scroll
     /*
     useEffect(() => {
       if (!onLoadOlder || loadingOlder) return;
@@ -318,17 +318,17 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
         <div className={`message-list ${className}`} ref={containerRef}>
           <div className="message-list__empty">
             <div className="message-list__empty-content">
-              <div className="message-list__empty-icon">üí¨</div>
+              <div className="message-list__empty-icon">??</div>
               <p className="message-list__empty-title">Bem-vindo ao WhatsApp Live</p>
               <p className="message-list__empty-description">
-                Selecione uma conversa para come√ßar a visualizar mensagens
+                Selecione uma conversa para comeÁar a visualizar mensagens
               </p>
               {process.env.NODE_ENV === 'development' && (
                 <div className="message-list__empty-debug">
                   <p className="font-mono text-muted-foreground dark:text-muted-foreground/80">Debug Info:</p>
-                  <p>Loading: {loading ? 'Sim' : 'N√£o'}</p>
+                  <p>Loading: {loading ? 'Sim' : 'N„o'}</p>
                   <p>Messages Count: {messages?.length || 0}</p>
-                  <p>Messages Array: {Array.isArray(messages) ? 'Array v√°lido' : 'N√£o √© array'}</p>
+                  <p>Messages Array: {Array.isArray(messages) ? 'Array v·lido' : 'N„o È array'}</p>
                   <p>Messages Type: {typeof messages}</p>
                 </div>
               )}
@@ -349,18 +349,18 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
 
     return (
       <div className={`message-list ${className}`} ref={containerRef}>
-        {/* Bot√£o "Carregar mais" no topo */}
+        {/* Bot„o "Carregar mais" no topo */}
         {hasMoreMessages && onLoadMore && (
           <div className="message-list__load-more-container">
             <button
               onClick={async () => {
                 if (containerRef.current) {
-                  // Salvar posi√ß√£o atual antes de carregar
+                  // Salvar posiÁ„o atual antes de carregar
                   const scrollTop = containerRef.current.scrollTop;
                   const scrollHeight = containerRef.current.scrollHeight;
                   
                   if (process.env.NODE_ENV === 'development') {
-                    debug.liveConversation('üîò Bot√£o "Carregar mais" clicado:', {
+                    debug.liveConversation('?? Bot„o "Carregar mais" clicado:', {
                       scrollTop,
                       scrollHeight
                     });
@@ -389,7 +389,7 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
           </div>
         )}
         
-        {/* Espa√ßadores para virtualiza√ß√£o */}
+        {/* EspaÁadores para virtualizaÁ„o */}
         <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
           {rowVirtualizer.getVirtualItems().map(vi => {
             const it = flatItems[vi.index];
@@ -439,7 +439,7 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
   }
 );
 
-// Componente otimizado para renderiza√ß√£o individual de mensagem
+// Componente otimizado para renderizaÁ„o individual de mensagem
 const MessageItem = React.memo<{
   message: LiveMsg;
   onViewMedia: (url: string, type: string, fileName?: string) => void;
@@ -470,7 +470,7 @@ const MessageItem = React.memo<{
           )}
           <div className="message-item__footer">
             <span className="message-item__time">{formatTime(message.waTs || undefined)}</span>
-            {isFromMe && (<span className="message-item__status" title="Enviada">‚úì</span>)}
+            {isFromMe && (<span className="message-item__status" title="Enviada">?</span>)}
           </div>
         </div>
         {process.env.NODE_ENV === 'development' && (

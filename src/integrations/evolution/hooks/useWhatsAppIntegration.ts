@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 import { useToast } from "@/core/ui/hooks/useToast";
 
 /**

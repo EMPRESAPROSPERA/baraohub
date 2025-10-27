@@ -5,7 +5,7 @@ import { isValidMediaUrl } from "../utils";
 // Removido import desnecessário - usando apenas Edge Function media-decrypt
 import { getDecryptedMedia, putDecryptedMedia, clearOldDecryptedMedia } from "../services/idb";
 import { mediaCircuitBreaker } from "../utils/mediaCircuitBreaker";
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 export class MediaDecryptionService {
   private static cleanupScheduled = false;

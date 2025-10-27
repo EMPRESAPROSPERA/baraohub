@@ -4,7 +4,7 @@
  * Define os itens de menu que este módulo contribui para o sistema
  */
 
-import { MenuItemConfig } from '@/core/module-loader';
+import { MenuItemConfig } from '@/core/systems/module-loader';
 import { MessageCircle } from 'lucide-react';
 
 export const atendimentoMenuConfig: MenuItemConfig[] = [

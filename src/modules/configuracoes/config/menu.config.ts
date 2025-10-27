@@ -4,8 +4,8 @@
  * Menu agregador que organiza links para configurações de diferentes módulos
  */
 
-import { MenuItemConfig } from '@/core/module-loader';
-import { ModuleAccessService } from '@/core/users/services/moduleAccessService';
+import { MenuItemConfig } from '@/core/systems/module-loader';
+import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 import { Settings, Download } from 'lucide-react';
 
 export const configuracoesMenuConfig: MenuItemConfig[] = [

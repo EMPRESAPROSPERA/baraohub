@@ -12,7 +12,7 @@ import { DynamicSidebar } from '../DynamicSidebar';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
 import { Store, Factory, Search, Bell, Settings, LogOut, X } from 'lucide-react';
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
 import grupoBaraoLogo from '@/assets/grupo-barao-logo.png';

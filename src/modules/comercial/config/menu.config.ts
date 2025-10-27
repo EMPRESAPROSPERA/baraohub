@@ -5,8 +5,8 @@
  * Este é um super módulo que agrupa CRM, Atendimento, Vendas, Disparo e Indicadores.
  */
 
-import { MenuItemConfig } from '@/core/module-loader';
-import { ModuleAccessService } from '@/core/users/services/moduleAccessService';
+import { MenuItemConfig } from '@/core/systems/module-loader';
+import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 import { Users } from 'lucide-react';
 
 export const comercialMenuConfig: MenuItemConfig[] = [

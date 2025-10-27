@@ -5,7 +5,7 @@
  * Este arquivo é descoberto automaticamente pelo sistema de instalação.
  */
 
-import { DatabaseConfig } from '@/core/module-loader/types';
+import { DatabaseConfig } from '@/core/systems/module-loader/types';
 
 // Importar SQL files como texto
 import MIGRATION_001 from './migrations/001_vendas_schema.sql?raw';

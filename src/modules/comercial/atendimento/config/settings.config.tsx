@@ -5,7 +5,7 @@
  * Cores e ícones personalizados para identificação visual
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { MessageCircle, Webhook, Headphones, MessageSquare } from 'lucide-react';
 
 // Import direto dos componentes (teste sem lazy loading)

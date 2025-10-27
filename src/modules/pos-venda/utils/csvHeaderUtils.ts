@@ -1,4 +1,4 @@
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 // Utilitário para normalização robusta de headers CSV
 export interface HeaderNormalizationResult {

@@ -3,7 +3,7 @@
  * Evita tentativas infinitas de descriptografia em URLs que falham consistentemente
  */
 
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 interface FailureRecord {
   count: number;

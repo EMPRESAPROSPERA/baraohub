@@ -3,7 +3,7 @@
  */
 
 import { lazy } from 'react';
-import { ModuleConfig } from '@/core/module-loader';
+import { ModuleConfig } from '@/core/systems/module-loader';
 import { marketingMenuConfig } from './menu.config';
 import { marketingSettingsConfig } from './settings.config';
 

@@ -1,34 +1,34 @@
-Ôªøimport React from 'react';
-import { PageContainer, PageContainerProps } from '@/core/page-system/components/PageContainer';
+import React from 'react';
+import { PageContainer, PageContainerProps } from '@/core/modules/page-system/components/PageContainer';
 import { PageHeader, PageHeaderProps } from './PageHeader';
-import { PageContent, PageContentProps } from '@/core/page-system/components/PageContent';
-import { LoadingState, type LoadingStateProps } from '@/core/page-system/components/LoadingStates';
-import { ErrorState, type ErrorStateProps } from '@/core/page-system/components/ErrorStates';
-import { EmptyState, type EmptyStateProps } from '@/core/page-system/components/EmptyStates';
+import { PageContent, PageContentProps } from '@/core/modules/page-system/components/PageContent';
+import { LoadingState, type LoadingStateProps } from '@/core/modules/page-system/components/LoadingStates';
+import { ErrorState, type ErrorStateProps } from '@/core/modules/page-system/components/ErrorStates';
+import { EmptyState, type EmptyStateProps } from '@/core/modules/page-system/components/EmptyStates';
 
 export interface StandardPageProps {
-  /** Props do header da p√°gina */
+  /** Props do header da p·gina */
   header: PageHeaderProps;
-  /** Props do container da p√°gina */
+  /** Props do container da p·gina */
   container?: Partial<PageContainerProps>;
-  /** Props do conte√∫do da p√°gina */
+  /** Props do conte˙do da p·gina */
   content?: Partial<PageContentProps>;
-  /** Se√ß√£o de filtros/controles abaixo do header */
+  /** SeÁ„o de filtros/controles abaixo do header */
   filters?: React.ReactNode;
-  /** Props para a se√ß√£o de filtros */
+  /** Props para a seÁ„o de filtros */
   filtersProps?: {
     className?: string;
     padding?: boolean;
   };
-  /** Se deve renderizar header (padr√£o: true) */
+  /** Se deve renderizar header (padr„o: true) */
   showHeader?: boolean;
   /** Layout variant para casos especiais */
   variant?: 'default' | 'fullscreen' | 'dashboard' | 'live' | 'data' | 'settings' | 'analytics' | 'form' | 'table' | 'chat' | 'reports';
-  /** Estados autom√°ticos da p√°gina */
+  /** Estados autom·ticos da p·gina */
   loading?: boolean;
   error?: string | Error | null;
   empty?: boolean;
-  /** Configura√ß√µes para estados autom√°ticos */
+  /** ConfiguraÁıes para estados autom·ticos */
   loadingProps?: {
     variant?: 'default' | 'dashboard' | 'table' | 'form' | 'analytics' | 'cards';
     rows?: number;
@@ -45,26 +45,26 @@ export interface StandardPageProps {
     onAction?: () => void;
     actionLabel?: string;
   };
-  /** Conte√∫do da p√°gina */
+  /** Conte˙do da p·gina */
   children: React.ReactNode;
 }
 
 /**
- * Componente de p√°gina padronizada
+ * Componente de p·gina padronizada
  * Combina PageContainer, PageHeader e PageContent em uma estrutura completa
  * 
  * @example
  * ```tsx
  * <StandardPage
  *   header={{
- *     title: "Minha P√°gina",
- *     description: "Descri√ß√£o da p√°gina",
- *     actions: <Button>A√ß√£o</Button>
+ *     title: "Minha P·gina",
+ *     description: "DescriÁ„o da p·gina",
+ *     actions: <Button>AÁ„o</Button>
  *   }}
  *   filters={<FilterComponent />}
  *   variant="dashboard"
  * >
- *   <div>Conte√∫do da p√°gina aqui</div>
+ *   <div>Conte˙do da p·gina aqui</div>
  * </StandardPage>
  * ```
  */
@@ -84,12 +84,12 @@ export const StandardPage: React.FC<StandardPageProps> = ({
   emptyProps = {},
   children
 }) => {
-  // Configura√ß√µes espec√≠ficas por variant
+  // ConfiguraÁıes especÌficas por variant
   const variantConfig = getVariantConfig(variant);
   
-  // Verifica√ß√£o de seguran√ßa
+  // VerificaÁ„o de seguranÁa
   if (!variantConfig) {
-    console.error(`Variant "${variant}" n√£o encontrado. Usando configura√ß√£o padr√£o.`);
+    console.error(`Variant "${variant}" n„o encontrado. Usando configuraÁ„o padr„o.`);
     const defaultConfig = getVariantConfig('default');
     return (
       <PageContainer {...container}>
@@ -101,12 +101,12 @@ export const StandardPage: React.FC<StandardPageProps> = ({
     );
   }
   
-  // Merge das configura√ß√µes
+  // Merge das configuraÁıes
   const mergedContainer = { ...variantConfig.container, ...container };
   const mergedContent = { ...variantConfig.content, ...content };
   const mergedFiltersProps = { ...variantConfig.filtersProps, ...filtersProps };
 
-  // Renderiza√ß√£o do conte√∫do baseado no estado
+  // RenderizaÁ„o do conte˙do baseado no estado
   const renderContent = () => {
     if (loading) {
       const loadingVariant = loadingProps.variant || 
@@ -158,7 +158,7 @@ export const StandardPage: React.FC<StandardPageProps> = ({
   );
 };
 
-// Configura√ß√µes espec√≠ficas para cada variant
+// ConfiguraÁıes especÌficas para cada variant
 function getVariantConfig(variant: StandardPageProps['variant']) {
   const configs = {
     default: {

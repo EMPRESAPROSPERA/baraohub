@@ -28,8 +28,8 @@ import { useChats, useChatsBackgroundPersist } from '../../../whatsapp-live/hook
 import { usePrefetchLiveConversations } from '../../../whatsapp-live/hooks/usePrefetch';
 
 import { useActiveInstance } from '@/integrations/evolution/contexts/ActiveInstanceContext';
-import { useAuth } from '@/core/auth/hooks/useAuth';
-import { useUserRole } from '@/core/users/hooks/useUserRole';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
+import { useUserRole } from '@/core/modules/users/hooks/useUserRole';
 
 // Subcomponentes PRIVADOS
 import { EmptyLeadPanel } from './components/EmptyLeadPanel';

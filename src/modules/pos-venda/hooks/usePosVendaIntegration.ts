@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ATENDIMENTO_LIVE_PATH } from '@/modules/comercial/atendimento/constants/routes';

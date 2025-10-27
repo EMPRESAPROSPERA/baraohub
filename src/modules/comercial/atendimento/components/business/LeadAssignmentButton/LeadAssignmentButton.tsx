@@ -2,7 +2,7 @@
 import React from 'react';
 import { Button } from '@/core/ui/library/button';
 import { useLeadAssignment } from '../../../hooks/useLeadAssignment';
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { UserCheck, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';

@@ -5,7 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect } from 'react';
-import { useLogControl } from '@/core/debug-control/hooks/useLogControl';
+import { useLogControl } from '@/core/modules/debug-control/hooks/useLogControl';
 import type { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
 
 const processConversationData = (data: any[]): ChatConversation[] => {

@@ -1,6 +1,6 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 interface MessageListProps {
   messages: LiveMsg[];
@@ -18,12 +18,12 @@ export const MessageList: React.FC<MessageListProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [heights, setHeights] = useState<Record<string, number>>({});
 
-  // 📏 Calcular altura real da mensagem
+  // ?? Calcular altura real da mensagem
   const calculateRealHeight = (message: LiveMsg): number => {
     const hasMedia = !!message.mediaUrl;
-    const realHeight = hasMedia ? 300 : 120; // Alturas padrão
+    const realHeight = hasMedia ? 300 : 120; // Alturas padr�o
     
-    debug.media('📏 Altura Debug', { 
+    debug.media('?? Altura Debug', { 
       msgId: message.msgId?.slice(-6), 
       hasMedia, 
       realHeight, 
@@ -33,30 +33,30 @@ export const MessageList: React.FC<MessageListProps> = ({
     return realHeight;
   };
 
-  // 🎯 Aplicar altura calculada
+  // ?? Aplicar altura calculada
   const applyCalculatedHeight = (element: HTMLElement, height: number) => {
     element.style.height = `${height}px`;
     
-    debug.media('📏 Altura aplicada ao elemento', { 
+    debug.media('?? Altura aplicada ao elemento', { 
       elementId: element.id || 'unknown',
       height,
       type: element.dataset.mediaType || 'unknown'
     });
   };
 
-  // 🔄 Scroll para o final
+  // ?? Scroll para o final
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // 📱 Carregar mais mensagens
+  // ?? Carregar mais mensagens
   const handleLoadMore = () => {
     if (onLoadMore && !loading) {
       onLoadMore();
     }
   };
 
-  // 🎯 Aplicar alturas quando mensagens mudarem
+  // ?? Aplicar alturas quando mensagens mudarem
   useEffect(() => {
     const newHeights: Record<string, number> = {};
     
@@ -69,7 +69,7 @@ export const MessageList: React.FC<MessageListProps> = ({
     setHeights(newHeights);
   }, [messages]);
 
-  // 🔄 Scroll automático para o final
+  // ?? Scroll autom�tico para o final
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
@@ -84,7 +84,7 @@ export const MessageList: React.FC<MessageListProps> = ({
 
   return (
     <div className="flex flex-col space-y-2 p-4">
-      {/* Botão "Carregar mais" */}
+      {/* Bot�o "Carregar mais" */}
       {hasMore && (
         <button
           onClick={handleLoadMore}
@@ -110,14 +110,14 @@ export const MessageList: React.FC<MessageListProps> = ({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center space-x-2 mb-1">
                   <span className="text-sm font-medium text-foreground dark:text-foreground">
-                    {message.text || 'Usuário'}
+                    {message.text || 'Usu�rio'}
                   </span>
                   <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">
                     {message.waTs ? new Date(parseInt(message.waTs) * 1000).toLocaleTimeString() : ''}
                   </span>
                 </div>
                 
-                {/* Conteúdo da mensagem */}
+                {/* Conte�do da mensagem */}
                 <div className="text-sm text-foreground dark:text-foreground">
                   {message.text && (
                     <p>{message.text}</p>
@@ -127,7 +127,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                     <div className="mt-2">
                       <img 
                         src={message.mediaUrl} 
-                        alt="Mídia" 
+                        alt="M�dia" 
                         className="max-w-full h-auto rounded"
                         onLoad={(e) => {
                           const target = e.target as HTMLImageElement;
@@ -146,7 +146,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         ))}
       </div>
 
-      {/* Referência para scroll */}
+      {/* Refer�ncia para scroll */}
       <div ref={messagesEndRef} />
     </div>
   );

@@ -3,7 +3,7 @@
  * Usado para contornar problemas de CORS e cache com URLs do WhatsApp
  */
 
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 export type MediaKind = 'audio' | 'image' | 'video';
 

@@ -1,7 +1,7 @@
 import { RealtimeChannel } from "@supabase/supabase-js";
 import type { LiveMsg } from "../types/LiveMsg";
 import { supabase } from "@/integrations/supabase/client";
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 let channel: RealtimeChannel | null = null;
 let connectionStatus: 'connecting' | 'connected' | 'disconnected' = 'disconnected';

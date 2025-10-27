@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Codificação</title>
+    <style>
+        body {
+            font-family: system-ui;
+            padding: 40px;
+            background: #f5f5f5;
+        }
+        .test-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .pass { color: green; font-weight: bold; }
+        .fail { color: red; font-weight: bold; }
+        code { background: #eee; padding: 2px 6px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Teste de Codificação UTF-8</h1>
+    
+    <div class="test-box">
+        <h2>1. Teste Direto (Hardcoded)</h2>
+        <p>Se você ver caracteres estranhos aqui, o problema é no NAVEGADOR:</p>
+        <ul>
+            <li><strong>Configurações</strong> (deve aparecer assim)</li>
+            <li><strong>Usuários</strong> (deve aparecer assim)</li>
+            <li><strong>Gestão</strong> (deve aparecer assim)</li>
+            <li><strong>Módulos</strong> (deve aparecer assim)</li>
+            <li><strong>Permissões</strong> (deve aparecer assim)</li>
+        </ul>
+        <p id="test1" class="pass">✅ Se você vê acentuação correta acima, seu navegador está OK!</p>
+    </div>
+
+    <div class="test-box">
+        <h2>2. Teste de Fetch do Servidor</h2>
+        <p>Carregando arquivo do servidor...</p>
+        <div id="serverTest">Aguarde...</div>
+    </div>
+
+    <div class="test-box">
+        <h2>3. Teste de Cache</h2>
+        <button onclick="testCache()">Testar Caches</button>
+        <div id="cacheTest"></div>
+    </div>
+
+    <div class="test-box">
+        <h2>4. Teste de Service Worker</h2>
+        <button onclick="testServiceWorker()">Verificar SW</button>
+        <div id="swTest"></div>
+    </div>
+
+    <script>
+        // Teste 2: Fetch do servidor
+        fetch('/src/modules/configuracoes/config/menu.config.ts')
+            .then(r => r.text())
+            .then(text => {
+                const hasCorrect = text.includes('Configurações');
+                const hasCorrupted = text.includes('�');
+                
+                const div = document.getElementById('serverTest');
+                
+                if (hasCorrect && !hasCorrupted) {
+                    div.innerHTML = '<p class="pass">✅ SERVIDOR OK: Arquivo contém "Configurações" corretamente!</p>';
+                } else if (hasCorrupted) {
+                    div.innerHTML = '<p class="fail">❌ SERVIDOR COM PROBLEMA: Arquivo contém caracteres corrompidos!</p>';
+                } else {
+                    div.innerHTML = '<p class="fail">⚠️ Palavra não encontrada no arquivo</p>';
+                }
+                
+                // Mostrar amostra
+                const sample = text.substring(text.indexOf('Configurações'), text.indexOf('Configurações') + 50);
+                div.innerHTML += `<br><code>${sample}</code>`;
+            })
+            .catch(e => {
+                document.getElementById('serverTest').innerHTML = 
+                    `<p class="fail">❌ Erro ao carregar: ${e.message}</p>`;
+            });
+
+        // Teste 3: Caches
+        async function testCache() {
+            const cacheNames = await caches.keys();
+            const div = document.getElementById('cacheTest');
+            
+            if (cacheNames.length === 0) {
+                div.innerHTML = '<p class="pass">✅ Nenhum cache encontrado!</p>';
+            } else {
+                div.innerHTML = `<p class="fail">⚠️ ${cacheNames.length} caches encontrados:</p><ul>`;
+                cacheNames.forEach(name => {
+                    div.innerHTML += `<li><code>${name}</code> <button onclick="deleteCache('${name}')">Deletar</button></li>`;
+                });
+                div.innerHTML += '</ul>';
+            }
+        }
+
+        async function deleteCache(name) {
+            await caches.delete(name);
+            console.log('✅ Cache deletado:', name);
+            testCache();
+        }
+
+        // Teste 4: Service Workers
+        async function testServiceWorker() {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            const div = document.getElementById('swTest');
+            
+            if (registrations.length === 0) {
+                div.innerHTML = '<p class="pass">✅ Nenhum Service Worker ativo!</p>';
+            } else {
+                div.innerHTML = `<p class="fail">⚠️ ${registrations.length} Service Workers ativos:</p><ul>`;
+                registrations.forEach((reg, i) => {
+                    div.innerHTML += `<li><code>${reg.scope}</code> <button onclick="unregisterSW(${i})">Desregistrar</button></li>`;
+                });
+                div.innerHTML += '</ul>';
+                
+                // Guardar para poder desregistrar
+                window.swRegistrations = registrations;
+            }
+        }
+
+        async function unregisterSW(index) {
+            await window.swRegistrations[index].unregister();
+            console.log('✅ SW desregistrado');
+            testServiceWorker();
+        }
+
+        // Auto-executar testes
+        setTimeout(() => {
+            testCache();
+            testServiceWorker();
+        }, 1000);
+    </script>
+</body>
+</html>
+

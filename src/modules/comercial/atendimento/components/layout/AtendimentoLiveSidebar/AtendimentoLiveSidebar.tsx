@@ -18,7 +18,7 @@ import React, { useCallback } from 'react';
 import { Badge } from '@/core/ui/library/badge';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import type { ConversationSelection } from '../../whatsapp-live/types';
-import { useUserRole } from '@/core/users/hooks/useUserRole';
+import { useUserRole } from '@/core/modules/users/hooks/useUserRole';
 
 // Subcomponentes PRIVADOS
 import { FilterButtons } from './components/FilterButtons';

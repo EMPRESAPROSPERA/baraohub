@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Hook Genérico para Instalação de Módulos
  * 
  * Fornece verificação, instalação e correção para qualquer módulo/submódulo.
@@ -7,7 +7,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { DatabaseConfig } from '@/core/module-loader/types';
+import { DatabaseConfig } from '@/core/systems/module-loader/types';
 import { 
   verifyRLS, 
   verifyPolicies, 

@@ -3,7 +3,7 @@ import { StandardDeal } from '../models/StandardDeal';
 import { Client, PersonalData, ContactData, FinancialData, ProposalDetails } from '../models/Client';
 import { DealFactory } from './DealFactory';
 import { supabase } from '@/integrations/supabase/client';
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 // UUID será gerado pelo banco de dados por enquanto
 // import { v4 as uuidv4 } from 'uuid';
 

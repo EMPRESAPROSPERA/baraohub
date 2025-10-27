@@ -1,8 +1,8 @@
-Ôªø/**
- * Dynamic Sidebar - 100% Gen√©rico e Port√°vel
+/**
+ * Dynamic Sidebar - 100% GenÈrico e Port·vel
  * 
- * Sidebar completamente din√¢mico que carrega itens de menu automaticamente
- * dos m√≥dulos registrados. Zero hardcoding, 100% reutiliz√°vel.
+ * Sidebar completamente din‚mico que carrega itens de menu automaticamente
+ * dos mÛdulos registrados. Zero hardcoding, 100% reutiliz·vel.
  */
 
 import React, { useEffect } from 'react';
@@ -23,13 +23,13 @@ import {
 } from '@/core/ui/library/sidebar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/core/ui/library/collapsible';
 import { ChevronRight, Loader2 } from 'lucide-react';
-import { useModuleMenu } from '@/core/module-loader';
-import { initializeApp } from '@/core/bootstrap';
+import { useModuleMenu } from '@/core/systems/module-loader';
+import { initializeApp } from '@/core/systems/bootstrap';
 
 export interface DynamicSidebarProps {
   /** Label do grupo de menu */
   groupLabel?: string;
-  /** Auto-inicializar m√≥dulos */
+  /** Auto-inicializar mÛdulos */
   autoInit?: boolean;
   /** Mostrar loading state */
   showLoading?: boolean;
@@ -38,17 +38,17 @@ export interface DynamicSidebarProps {
 }
 
 /**
- * Sidebar 100% Din√¢mico
+ * Sidebar 100% Din‚mico
  * 
- * Carrega automaticamente os itens de menu de todos os m√≥dulos registrados.
- * N√£o precisa de configura√ß√£o manual.
+ * Carrega automaticamente os itens de menu de todos os mÛdulos registrados.
+ * N„o precisa de configuraÁ„o manual.
  * 
  * @example
  * ```tsx
- * // Uso b√°sico
+ * // Uso b·sico
  * <DynamicSidebar />
  * 
- * // Com customiza√ß√£o
+ * // Com customizaÁ„o
  * <DynamicSidebar 
  *   groupLabel="Meu Menu"
  *   autoInit={true}
@@ -73,10 +73,10 @@ export function DynamicSidebar({
     }
   }, [autoInit]);
 
-  // Fun√ß√£o para verificar se rota est√° ativa
+  // FunÁ„o para verificar se rota est· ativa
   const isActive = (path: string) => location.pathname === path;
   
-  // Fun√ß√£o para navegar e fechar sidebar em mobile
+  // FunÁ„o para navegar e fechar sidebar em mobile
   const handleNavigation = (path: string) => {
     navigate(path);
     setOpenMobile(false);
@@ -109,7 +109,7 @@ export function DynamicSidebar({
             <SidebarGroupLabel>{groupLabel}</SidebarGroupLabel>
             <SidebarGroupContent>
               <div className="p-4 text-sm text-muted-foreground">
-                Nenhum m√≥dulo registrado
+                Nenhum mÛdulo registrado
               </div>
             </SidebarGroupContent>
           </SidebarGroup>

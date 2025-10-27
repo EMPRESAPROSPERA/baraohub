@@ -68,34 +68,34 @@ interface WhatsAppIntegration {
   is_connected?: boolean;
 }
 
-// Lista de eventos disponíveis com descrições
+// Lista de eventos disponï¿½veis com descriï¿½ï¿½es
 const availableEvents = [
-  { name: 'APPLICATION_STARTUP', description: 'Quando a aplicação inicia' },
-  { name: 'CALL', description: 'Chamadas de voz/vídeo recebidas' },
-  { name: 'CHATS_DELETE', description: 'Quando conversas são deletadas' },
-  { name: 'CHATS_SET', description: 'Quando conversas são definidas' },
-  { name: 'CHATS_UPDATE', description: 'Quando conversas são atualizadas' },
-  { name: 'CHATS_UPSERT', description: 'Quando conversas são inseridas/atualizadas' },
-  { name: 'CONNECTION_UPDATE', description: 'Mudanças no status da conexão' },
-  { name: 'CONTACTS_SET', description: 'Quando contatos são definidos' },
-  { name: 'CONTACTS_UPDATE', description: 'Quando contatos são atualizados' },
-  { name: 'CONTACTS_UPSERT', description: 'Quando contatos são inseridos/atualizados' },
-  { name: 'GROUP_PARTICIPANTS_UPDATE', description: 'Mudanças em participantes de grupos' },
-  { name: 'GROUP_UPDATE', description: 'Atualizações em grupos' },
-  { name: 'GROUPS_UPSERT', description: 'Quando grupos são inseridos/atualizados' },
-  { name: 'LABELS_ASSOCIATION', description: 'Associações de etiquetas' },
-  { name: 'LABELS_EDIT', description: 'Edição de etiquetas' },
-  { name: 'MESSAGES_DELETE', description: 'Quando mensagens são deletadas' },
-  { name: 'MESSAGES_SET', description: 'Quando mensagens são definidas' },
-  { name: 'MESSAGES_UPDATE', description: 'Quando mensagens são atualizadas' },
-  { name: 'MESSAGES_UPSERT', description: 'Quando mensagens são inseridas/atualizadas' },
-  { name: 'PRESENCE_UPDATE', description: 'Mudanças de presença (online/offline)' },
-  { name: 'QRCODE_UPDATED', description: 'Quando o QR Code é atualizado' },
-  { name: 'REMOVE_INSTANCE', description: 'Quando uma instância é removida' },
-  { name: 'SEND_MESSAGE', description: 'Quando uma mensagem é enviada' },
-  { name: 'TYPEBOT_CHANGE_STATUS', description: 'Mudanças no status do Typebot' },
+  { name: 'APPLICATION_STARTUP', description: 'Quando a aplicaï¿½ï¿½o inicia' },
+  { name: 'CALL', description: 'Chamadas de voz/vï¿½deo recebidas' },
+  { name: 'CHATS_DELETE', description: 'Quando conversas sï¿½o deletadas' },
+  { name: 'CHATS_SET', description: 'Quando conversas sï¿½o definidas' },
+  { name: 'CHATS_UPDATE', description: 'Quando conversas sï¿½o atualizadas' },
+  { name: 'CHATS_UPSERT', description: 'Quando conversas sï¿½o inseridas/atualizadas' },
+  { name: 'CONNECTION_UPDATE', description: 'Mudanï¿½as no status da conexï¿½o' },
+  { name: 'CONTACTS_SET', description: 'Quando contatos sï¿½o definidos' },
+  { name: 'CONTACTS_UPDATE', description: 'Quando contatos sï¿½o atualizados' },
+  { name: 'CONTACTS_UPSERT', description: 'Quando contatos sï¿½o inseridos/atualizados' },
+  { name: 'GROUP_PARTICIPANTS_UPDATE', description: 'Mudanï¿½as em participantes de grupos' },
+  { name: 'GROUP_UPDATE', description: 'Atualizaï¿½ï¿½es em grupos' },
+  { name: 'GROUPS_UPSERT', description: 'Quando grupos sï¿½o inseridos/atualizados' },
+  { name: 'LABELS_ASSOCIATION', description: 'Associaï¿½ï¿½es de etiquetas' },
+  { name: 'LABELS_EDIT', description: 'Ediï¿½ï¿½o de etiquetas' },
+  { name: 'MESSAGES_DELETE', description: 'Quando mensagens sï¿½o deletadas' },
+  { name: 'MESSAGES_SET', description: 'Quando mensagens sï¿½o definidas' },
+  { name: 'MESSAGES_UPDATE', description: 'Quando mensagens sï¿½o atualizadas' },
+  { name: 'MESSAGES_UPSERT', description: 'Quando mensagens sï¿½o inseridas/atualizadas' },
+  { name: 'PRESENCE_UPDATE', description: 'Mudanï¿½as de presenï¿½a (online/offline)' },
+  { name: 'QRCODE_UPDATED', description: 'Quando o QR Code ï¿½ atualizado' },
+  { name: 'REMOVE_INSTANCE', description: 'Quando uma instï¿½ncia ï¿½ removida' },
+  { name: 'SEND_MESSAGE', description: 'Quando uma mensagem ï¿½ enviada' },
+  { name: 'TYPEBOT_CHANGE_STATUS', description: 'Mudanï¿½as no status do Typebot' },
   { name: 'TYPEBOT_START', description: 'Quando o Typebot inicia' },
-  { name: 'WEBSOCKET_INSTANCE', description: 'Eventos do WebSocket da instância' }
+  { name: 'WEBSOCKET_INSTANCE', description: 'Eventos do WebSocket da instï¿½ncia' }
 ];
 
 export function UnifiedEvolutionConfig() {
@@ -116,7 +116,7 @@ export function UnifiedEvolutionConfig() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [hasConfigChanges, setHasConfigChanges] = useState(false);
 
-  // Estados para configurações das instâncias
+  // Estados para configuraï¿½ï¿½es das instï¿½ncias
   const [integrations, setIntegrations] = useState<WhatsAppIntegration[]>([]);
   const [selectedIntegration, setSelectedIntegration] = useState<string>('');
   const [settings, setSettings] = useState<LocalEvolutionSettings>({
@@ -140,28 +140,28 @@ export function UnifiedEvolutionConfig() {
     loadIntegrations();
   }, []);
 
-  // Carregar configurações quando trocar de integração
+  // Carregar configuraï¿½ï¿½es quando trocar de integraï¿½ï¿½o
   useEffect(() => {
     if (selectedIntegration) {
       loadFromDatabase();
     }
   }, [selectedIntegration]);
 
-  // Validar variáveis de ambiente
+  // Validar variï¿½veis de ambiente
   useEffect(() => {
     const evolutionApiUrl = import.meta.env.VITE_EVOLUTION_API_URL;
     const evolutionApiKey = import.meta.env.VITE_EVOLUTION_API_KEY;
 
     if (!evolutionApiUrl || !evolutionApiKey) {
       toast({
-        title: "Configuração Incompleta",
+        title: "Configuraï¿½ï¿½o Incompleta",
         description: "Configure as credenciais da Evolution API na aba 'Credenciais'",
         variant: "destructive",
       });
     }
   }, [toast]);
 
-  // ===== FUNÇÕES PARA CREDENCIAIS =====
+  // ===== FUNï¿½ï¿½ES PARA CREDENCIAIS =====
   const loadConfig = async () => {
     try {
       setLoading(true);
@@ -194,10 +194,10 @@ export function UnifiedEvolutionConfig() {
         });
       }
     } catch (error) {
-      console.error('Erro ao carregar configurações:', error);
+      console.error('Erro ao carregar configuraï¿½ï¿½es:', error);
       toast({
         title: "Erro",
-        description: "Não foi possível carregar as configurações",
+        description: "Nï¿½o foi possï¿½vel carregar as configuraï¿½ï¿½es",
         variant: "destructive",
       });
     } finally {
@@ -211,8 +211,8 @@ export function UnifiedEvolutionConfig() {
 
       if (!config.api_url.trim()) {
         toast({
-          title: "Erro de Validação",
-          description: "URL da API é obrigatória",
+          title: "Erro de Validaï¿½ï¿½o",
+          description: "URL da API ï¿½ obrigatï¿½ria",
           variant: "destructive",
         });
         return;
@@ -220,8 +220,8 @@ export function UnifiedEvolutionConfig() {
 
       if (!config.api_key.trim()) {
         toast({
-          title: "Erro de Validação", 
-          description: "Chave da API é obrigatória",
+          title: "Erro de Validaï¿½ï¿½o", 
+          description: "Chave da API ï¿½ obrigatï¿½ria",
           variant: "destructive",
         });
         return;
@@ -231,8 +231,8 @@ export function UnifiedEvolutionConfig() {
         new URL(config.api_url);
       } catch {
         toast({
-          title: "Erro de Validação",
-          description: "URL da API deve ter formato válido (ex: https://api.exemplo.com)",
+          title: "Erro de Validaï¿½ï¿½o",
+          description: "URL da API deve ter formato vï¿½lido (ex: https://api.exemplo.com)",
           variant: "destructive",
         });
         return;
@@ -240,7 +240,7 @@ export function UnifiedEvolutionConfig() {
 
       const { data: userData } = await supabase.auth.getUser();
       if (!userData.user) {
-        throw new Error('Usuário não autenticado');
+        throw new Error('Usuï¿½rio nï¿½o autenticado');
       }
 
       const { error } = await supabase
@@ -252,7 +252,7 @@ export function UnifiedEvolutionConfig() {
             api_key: config.api_key.trim(),
             enabled: config.enabled
           },
-          description: 'Configurações da Evolution API',
+          description: 'Configuraï¿½ï¿½es da Evolution API',
           category: 'integrations',
           user_id: userData.user.id,
           updated_at: new Date().toISOString()
@@ -265,14 +265,14 @@ export function UnifiedEvolutionConfig() {
       setHasConfigChanges(false);
       toast({
         title: "Sucesso",
-        description: "Configurações da Evolution API salvas com sucesso",
+        description: "Configuraï¿½ï¿½es da Evolution API salvas com sucesso",
       });
 
     } catch (error) {
-      console.error('Erro ao salvar configurações:', error);
+      console.error('Erro ao salvar configuraï¿½ï¿½es:', error);
       toast({
         title: "Erro",
-        description: "Não foi possível salvar as configurações",
+        description: "Nï¿½o foi possï¿½vel salvar as configuraï¿½ï¿½es",
         variant: "destructive",
       });
     } finally {
@@ -286,7 +286,7 @@ export function UnifiedEvolutionConfig() {
 
       if (!config.api_url.trim() || !config.api_key.trim()) {
         toast({
-          title: "Configuração Incompleta",
+          title: "Configuraï¿½ï¿½o Incompleta",
           description: "Preencha URL e Chave da API antes de testar",
           variant: "destructive",
         });
@@ -303,8 +303,8 @@ export function UnifiedEvolutionConfig() {
 
       if (response.ok) {
         toast({
-          title: "Conexão Bem-sucedida",
-          description: "A conexão com a Evolution API está funcionando corretamente",
+          title: "Conexï¿½o Bem-sucedida",
+          description: "A conexï¿½o com a Evolution API estï¿½ funcionando corretamente",
         });
       } else {
         const errorText = await response.text();
@@ -312,9 +312,9 @@ export function UnifiedEvolutionConfig() {
       }
 
     } catch (error) {
-      console.error('Erro no teste de conexão:', error);
+      console.error('Erro no teste de conexï¿½o:', error);
       toast({
-        title: "Falha na Conexão",
+        title: "Falha na Conexï¿½o",
         description: `Erro: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
         variant: "destructive",
       });
@@ -323,11 +323,11 @@ export function UnifiedEvolutionConfig() {
     }
   };
 
-  // ===== FUNÇÕES PARA INSTÂNCIAS =====
+  // ===== FUNï¿½ï¿½ES PARA INSTï¿½NCIAS =====
   const loadIntegrations = async () => {
     try {
       setLoading(true);
-      console.log('?? Carregando integrações WhatsApp...');
+      console.log('?? Carregando integraï¿½ï¿½es WhatsApp...');
       
       const { data, error } = await (supabase as any)
         .from('whatsapp_instances')
@@ -341,9 +341,9 @@ export function UnifiedEvolutionConfig() {
       }
 
       console.log('?? Dados recebidos do Supabase:', data);
-      console.log(`?? Total de integrações encontradas: ${data?.length || 0}`);
+      console.log(`?? Total de integraï¿½ï¿½es encontradas: ${data?.length || 0}`);
       
-      // Log detalhado dos campos disponíveis
+      // Log detalhado dos campos disponï¿½veis
       if (data && data.length > 0) {
         data.forEach((integration, index) => {
           console.log(`Integration ${index + 1}:`, {
@@ -359,24 +359,24 @@ export function UnifiedEvolutionConfig() {
       // Mapear para o formato esperado pelo componente
       const mappedIntegrations = (data || []).map(integration => ({
         ...integration,
-        connection_status: 'unknown', // Status padrão até descobrirmos o campo correto
-        is_connected: false // Padrão falso até descobrirmos o campo correto
+        connection_status: 'unknown', // Status padrï¿½o atï¿½ descobrirmos o campo correto
+        is_connected: false // Padrï¿½o falso atï¿½ descobrirmos o campo correto
       }));
 
       setIntegrations(mappedIntegrations);
       
       if (!data || data.length === 0) {
         toast({
-          title: "Nenhuma Integração Encontrada",
-          description: "Não há integrações WhatsApp ativas cadastradas no sistema",
+          title: "Nenhuma Integraï¿½ï¿½o Encontrada",
+          description: "Nï¿½o hï¿½ integraï¿½ï¿½es WhatsApp ativas cadastradas no sistema",
           variant: "default",
         });
       }
     } catch (error) {
-      console.error('? Erro ao carregar integrações:', error);
+      console.error('? Erro ao carregar integraï¿½ï¿½es:', error);
       toast({
         title: "Erro",
-        description: `Não foi possível carregar as integrações WhatsApp: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
+        description: `Nï¿½o foi possï¿½vel carregar as integraï¿½ï¿½es WhatsApp: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
         variant: "destructive",
       });
     } finally {
@@ -392,13 +392,13 @@ export function UnifiedEvolutionConfig() {
 
     try {
       setLoading(true);
-      console.log('?? Iniciando sincronização da API Evolution...');
+      console.log('?? Iniciando sincronizaï¿½ï¿½o da API Evolution...');
 
       const result = await evolutionAPIService.syncConfigurationFromAPI(integration.instance_name);
-      console.log('?? Resultado da sincronização:', result);
+      console.log('?? Resultado da sincronizaï¿½ï¿½o:', result);
 
       if (result.evolution_settings) {
-        console.log('?? Aplicando configurações:', result.evolution_settings);
+        console.log('?? Aplicando configuraï¿½ï¿½es:', result.evolution_settings);
         setSettings(result.evolution_settings);
       }
 
@@ -416,12 +416,12 @@ export function UnifiedEvolutionConfig() {
 
       toast({
         title: "Sucesso",
-        description: "Configurações sincronizadas com sucesso da API",
+        description: "Configuraï¿½ï¿½es sincronizadas com sucesso da API",
       });
     } catch (error) {
-      console.error('? Erro na sincronização:', error);
+      console.error('? Erro na sincronizaï¿½ï¿½o:', error);
       toast({
-        title: "Erro na Sincronização",
+        title: "Erro na Sincronizaï¿½ï¿½o",
         description: `Erro ao sincronizar: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
         variant: "destructive",
       });
@@ -438,22 +438,22 @@ export function UnifiedEvolutionConfig() {
 
     try {
       setSaving(true);
-      console.log('?? [UnifiedEvolutionConfig] Iniciando envio de configurações...');
-      console.log('?? [UnifiedEvolutionConfig] Instância:', integration.instance_name);
+      console.log('?? [UnifiedEvolutionConfig] Iniciando envio de configuraï¿½ï¿½es...');
+      console.log('?? [UnifiedEvolutionConfig] Instï¿½ncia:', integration.instance_name);
       console.log('?? [UnifiedEvolutionConfig] Settings:', JSON.stringify(settings, null, 2));
       console.log('?? [UnifiedEvolutionConfig] Webhook original:', JSON.stringify(webhookConfig, null, 2));
 
       // Validar dados antes de enviar
       if (!integration.instance_name) {
-        throw new Error('Nome da instância não encontrado');
+        throw new Error('Nome da instï¿½ncia nï¿½o encontrado');
       }
 
       if (!settings || typeof settings !== 'object') {
-        throw new Error('Configurações de settings inválidas');
+        throw new Error('Configuraï¿½ï¿½es de settings invï¿½lidas');
       }
 
       if (!webhookConfig || typeof webhookConfig !== 'object') {
-        throw new Error('Configurações de webhook inválidas');
+        throw new Error('Configuraï¿½ï¿½es de webhook invï¿½lidas');
       }
 
       const webhookConfigToSend = {
@@ -476,14 +476,14 @@ export function UnifiedEvolutionConfig() {
       console.log('?? [UnifiedEvolutionConfig] Resultado recebido:', JSON.stringify(result, null, 2));
 
       if (result.success) {
-        console.log('? [UnifiedEvolutionConfig] Configurações aplicadas com sucesso');
+        console.log('? [UnifiedEvolutionConfig] Configuraï¿½ï¿½es aplicadas com sucesso');
         
         // Salvar no banco de dados
         await saveToDatabase();
         
         toast({
           title: "Sucesso",
-          description: "Configurações aplicadas com sucesso na API e salvas no banco",
+          description: "Configuraï¿½ï¿½es aplicadas com sucesso na API e salvas no banco",
         });
         
         // Log adicional se houve warnings
@@ -495,13 +495,13 @@ export function UnifiedEvolutionConfig() {
           });
         }
       } else {
-        const errorMsg = result.message || 'Erro desconhecido ao aplicar configurações';
-        console.error('? [UnifiedEvolutionConfig] Falha ao aplicar configurações:', result);
+        const errorMsg = result.message || 'Erro desconhecido ao aplicar configuraï¿½ï¿½es';
+        console.error('? [UnifiedEvolutionConfig] Falha ao aplicar configuraï¿½ï¿½es:', result);
         throw new Error(errorMsg);
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-      console.error('? [UnifiedEvolutionConfig] Erro crítico:', {
+      console.error('? [UnifiedEvolutionConfig] Erro crï¿½tico:', {
         error,
         errorMessage,
         instanceName: integration.instance_name,
@@ -511,7 +511,7 @@ export function UnifiedEvolutionConfig() {
       
       toast({
         title: "Erro",
-        description: `Erro ao aplicar configurações: ${errorMessage}`,
+        description: `Erro ao aplicar configuraï¿½ï¿½es: ${errorMessage}`,
         variant: "destructive",
       });
     } finally {
@@ -525,7 +525,7 @@ export function UnifiedEvolutionConfig() {
 
     try {
       const integration = integrations.find(i => i.id === selectedIntegration);
-      if (!integration) throw new Error('Integração não encontrada');
+      if (!integration) throw new Error('Integraï¿½ï¿½o nï¿½o encontrada');
 
       const { error } = await (supabase as any)
         .from('whatsapp_instances')
@@ -568,7 +568,7 @@ export function UnifiedEvolutionConfig() {
       console.error('Erro ao carregar do banco:', error);
       toast({
         title: "Erro",
-        description: "Erro ao carregar configurações salvas",
+        description: "Erro ao carregar configuraï¿½ï¿½es salvas",
         variant: "destructive",
       });
     } finally {
@@ -601,7 +601,7 @@ export function UnifiedEvolutionConfig() {
     }));
   };
 
-  // Função para criar uma integração de teste
+  // Funï¿½ï¿½o para criar uma integraï¿½ï¿½o de teste
   const createTestIntegration = async () => {
     try {
       setSaving(true);
@@ -623,23 +623,23 @@ export function UnifiedEvolutionConfig() {
       if (error) throw error;
 
       toast({
-        title: "Integração de Teste Criada",
-        description: "Uma integração de teste foi criada com sucesso",
+        title: "Integraï¿½ï¿½o de Teste Criada",
+        description: "Uma integraï¿½ï¿½o de teste foi criada com sucesso",
       });
 
       // Recarregar a lista
       await loadIntegrations();
       
-      // Selecionar a nova integração
+      // Selecionar a nova integraï¿½ï¿½o
       if (data) {
         setSelectedIntegration(data.id);
       }
 
     } catch (error) {
-      console.error('Erro ao criar integração de teste:', error);
+      console.error('Erro ao criar integraï¿½ï¿½o de teste:', error);
       toast({
         title: "Erro",
-        description: `Não foi possível criar a integração de teste: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
+        description: `Nï¿½o foi possï¿½vel criar a integraï¿½ï¿½o de teste: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
         variant: "destructive",
       });
     } finally {
@@ -714,24 +714,24 @@ export function UnifiedEvolutionConfig() {
     if (!instanceToSync.trim()) {
       toast({
         title: "Erro",
-        description: "Nome da instância é obrigatório",
+        description: "Nome da instï¿½ncia ï¿½ obrigatï¿½rio",
         variant: "destructive",
       });
       return;
     }
 
     try {
-      console.log(`?? [LoadContactStats] Carregando estatísticas para instância: ${instanceToSync}`);
+      console.log(`?? [LoadContactStats] Carregando estatï¿½sticas para instï¿½ncia: ${instanceToSync}`);
       
       const result = await LastMessageService.getContactStats(instanceToSync.trim());
       
       if (result.success) {
         setContactStats(result.stats);
-        console.log(`?? [LoadContactStats] Estatísticas carregadas:`, result.stats);
+        console.log(`?? [LoadContactStats] Estatï¿½sticas carregadas:`, result.stats);
       } else {
         toast({
           title: "Erro",
-          description: "Erro ao carregar estatísticas dos contatos",
+          description: "Erro ao carregar estatï¿½sticas dos contatos",
           variant: "destructive",
         });
       }
@@ -739,7 +739,7 @@ export function UnifiedEvolutionConfig() {
       console.error(`? [LoadContactStats] Erro:`, error);
       toast({
         title: "Erro",
-        description: `Erro ao carregar estatísticas: ${error.message}`,
+        description: `Erro ao carregar estatï¿½sticas: ${error.message}`,
         variant: "destructive",
       });
     }
@@ -749,7 +749,7 @@ export function UnifiedEvolutionConfig() {
     if (!instanceToSync.trim()) {
       toast({
         title: "Erro",
-        description: "Por favor, selecione uma instância para verificar",
+        description: "Por favor, selecione uma instï¿½ncia para verificar",
         variant: "destructive",
       });
       return;
@@ -759,11 +759,11 @@ export function UnifiedEvolutionConfig() {
     setLastMessageProgress({
       current: 0,
       total: 0,
-      stage: "Iniciando verificação..."
+      stage: "Iniciando verificaï¿½ï¿½o..."
     });
     
     try {
-      console.log(`?? [CheckLastMessages] Iniciando verificação de última mensagem para instância: ${instanceToSync}`);
+      console.log(`?? [CheckLastMessages] Iniciando verificaï¿½ï¿½o de ï¿½ltima mensagem para instï¿½ncia: ${instanceToSync}`);
       
       // Aplicar limite de teste se ativado
       const finalFilters = useTestLimit && testLimit ? {
@@ -781,13 +781,13 @@ export function UnifiedEvolutionConfig() {
       );
       
       if (result.success) {
-        console.log(`? [CheckLastMessages] Verificação concluída:`, result.stats);
+        console.log(`? [CheckLastMessages] Verificaï¿½ï¿½o concluï¿½da:`, result.stats);
         
         const durationText = result.stats.duration ? ` em ${result.stats.duration}s` : '';
         const updateText = result.updateStats ? ` | ${result.updateStats.updated} atualizados na tabela` : '';
         
         toast({
-          title: "Verificação e Atualização Concluídas",
+          title: "Verificaï¿½ï¿½o e Atualizaï¿½ï¿½o Concluï¿½das",
           description: `Verificados ${result.stats.checkedContacts} contatos${durationText}. ${result.stats.contactsWithMessages} com mensagens, ${result.stats.contactsWithoutMessages} sem mensagens${updateText}.`,
         });
         
@@ -795,14 +795,14 @@ export function UnifiedEvolutionConfig() {
         console.log(`?? [CheckLastMessages] Resultados detalhados:`, result.contacts);
         
       } else {
-        throw new Error("Falha na verificação");
+        throw new Error("Falha na verificaï¿½ï¿½o");
       }
       
     } catch (error) {
       console.error(`? [CheckLastMessages] Erro:`, error);
       toast({
         title: "Erro",
-        description: `Erro ao verificar últimas mensagens: ${error.message}`,
+        description: `Erro ao verificar ï¿½ltimas mensagens: ${error.message}`,
         variant: "destructive",
       });
     } finally {
@@ -814,13 +814,13 @@ export function UnifiedEvolutionConfig() {
   const repopulate = async () => {
     try {
       if (!config.api_url?.trim() || !config.api_key?.trim()) {
-        console.error('[Repopulate] Configuração incompleta: informe URL e API Key');
+        console.error('[Repopulate] Configuraï¿½ï¿½o incompleta: informe URL e API Key');
         console.error('[Repopulate] Config incompleta', { api_url: config.api_url, hasKey: !!config.api_key });
         return;
       }
       if (!instanceToSync.trim()) {
-        console.error('[Repopulate] Informe o nome da instância para repopular');
-        console.error('[Repopulate] Instância vazia');
+        console.error('[Repopulate] Informe o nome da instï¿½ncia para repopular');
+        console.error('[Repopulate] Instï¿½ncia vazia');
         return;
       }
       setSyncing(true);
@@ -838,8 +838,8 @@ export function UnifiedEvolutionConfig() {
       let allChats: any[] = [];
       
       if (fetchAllConversations) {
-        // ?? ESTRATÉGIA CORRETA: Buscar mensagens e extrair contatos únicos
-        console.log('[Repopulate] ?? Modo AVANÇADO: Buscando mensagens para extrair TODOS os contatos...');
+        // ?? ESTRATï¿½GIA CORRETA: Buscar mensagens e extrair contatos ï¿½nicos
+        console.log('[Repopulate] ?? Modo AVANï¿½ADO: Buscando mensagens para extrair TODOS os contatos...');
         
         try {
           // Usar nova API otimizada do backend
@@ -851,23 +851,23 @@ export function UnifiedEvolutionConfig() {
             currentPhase: 'searching'
           }));
           
-          console.log(`[Repopulate] ?? Configuração:`, {
+          console.log(`[Repopulate] ?? Configuraï¿½ï¿½o:`, {
             mode: fetchAllPages ? 'UNLIMITED' : 'LIMITED',
             maxPages: fetchAllPages ? 'TODAS (999)' : maxPages,
             maxMessagesPerPage: fetchAllPages ? 'TODAS (1000)' : maxMessagesPerPage,
-            estimatedMessages: fetchAllPages ? 'TODAS DISPONÍVEIS' : `${maxPages * maxMessagesPerPage} mensagens`
+            estimatedMessages: fetchAllPages ? 'TODAS DISPONï¿½VEIS' : `${maxPages * maxMessagesPerPage} mensagens`
           });
           
           const result = await extractContacts(instanceToSync.trim(), fetchAllPages ? 999 : maxPages, maxMessagesPerPage);
           
           if (result.success && Array.isArray(result.contacts)) {
             allChats = result.contacts;
-            console.log(`[Repopulate] ? Backend processou: ${result.stats.totalMessages} mensagens em ${result.stats.pagesProcessed} páginas`);
-            console.log(`[Repopulate] ? ${result.stats.totalContacts} contatos únicos (${result.stats.individuals} individuais + ${result.stats.groups} grupos)`);
+            console.log(`[Repopulate] ? Backend processou: ${result.stats.totalMessages} mensagens em ${result.stats.pagesProcessed} pï¿½ginas`);
+            console.log(`[Repopulate] ? ${result.stats.totalContacts} contatos ï¿½nicos (${result.stats.individuals} individuais + ${result.stats.groups} grupos)`);
             
             setSyncProgress(prev => ({
               ...prev,
-              stage: `? Extração concluída: ${result.stats.totalMessages} mensagens ? ${result.stats.totalContacts} contatos`,
+              stage: `? Extraï¿½ï¿½o concluï¿½da: ${result.stats.totalMessages} mensagens ? ${result.stats.totalContacts} contatos`,
               currentPhase: 'filtering',
               phaseDetails: {
                 messagesProcessed: result.stats.totalMessages,
@@ -881,7 +881,7 @@ export function UnifiedEvolutionConfig() {
             allChats = [];
             setSyncProgress(prev => ({
               ...prev,
-              stage: '? Erro na extração de contatos',
+              stage: '? Erro na extraï¿½ï¿½o de contatos',
               currentPhase: 'error'
             }));
           }
@@ -891,13 +891,13 @@ export function UnifiedEvolutionConfig() {
           allChats = [];
           setSyncProgress(prev => ({
             ...prev,
-            stage: `? Erro na extração: ${e.message}`,
+            stage: `? Erro na extraï¿½ï¿½o: ${e.message}`,
             currentPhase: 'error'
           }));
         }
         
       } else {
-        // ?? ESTRATÉGIA SIMPLES: Usar apenas findChats
+        // ?? ESTRATï¿½GIA SIMPLES: Usar apenas findChats
         console.log('[Repopulate] ?? Modo SIMPLES: Buscando conversas via findChats...');
         const res = await findChats(instanceToSync.trim(), {
           limit: 1000,
@@ -914,7 +914,7 @@ export function UnifiedEvolutionConfig() {
           allChats = [];
         }
         
-        // ?? ANÁLISE DETALHADA DAS CONVERSAS
+        // ?? ANï¿½LISE DETALHADA DAS CONVERSAS
         const totalConversas = allChats.length;
         const grupos = allChats.filter((chat: any) => {
           const remoteJid = chat.remoteJid || chat.jid || '';
@@ -925,7 +925,7 @@ export function UnifiedEvolutionConfig() {
         }).length;
         const individuais = totalConversas - grupos;
         
-        console.log(`[Repopulate] ?? ANÁLISE DETALHADA:`);
+        console.log(`[Repopulate] ?? ANï¿½LISE DETALHADA:`);
         console.log(`[Repopulate] ?? Total de conversas: ${totalConversas}`);
         console.log(`[Repopulate] ?? Grupos: ${grupos}`);
         console.log(`[Repopulate] ?? Individuais: ${individuais}`);
@@ -953,7 +953,7 @@ export function UnifiedEvolutionConfig() {
       
       let chats = allChats;
       
-      // ?? FILTRAR GRUPOS SE OPÇÃO ESTIVER ATIVA
+      // ?? FILTRAR GRUPOS SE OPï¿½ï¿½O ESTIVER ATIVA
       if (ignoreGroups && Array.isArray(chats)) {
         setSyncProgress(prev => ({
           ...prev,
@@ -963,21 +963,21 @@ export function UnifiedEvolutionConfig() {
         
         const beforeFilter = chats.length;
         chats = chats.filter((chat: any) => {
-          // Verificar se é grupo por diferentes campos possíveis
+          // Verificar se ï¿½ grupo por diferentes campos possï¿½veis
           const remoteJid = chat.remoteJid || chat.jid || '';
           const isGroup = remoteJid.includes('@g.us') || 
                          chat.isGroup === true || 
                          chat.conversation_type === 'group' ||
                          (chat.id && chat.id.includes('@g.us'));
           
-          return !isGroup; // Manter apenas conversas que NÃO são grupos
+          return !isGroup; // Manter apenas conversas que Nï¿½O sï¿½o grupos
         });
         
         const filtered = beforeFilter - chats.length;
         console.log(`?? [Repopulate] FILTRO DE GRUPOS:`);
         console.log(`?? [Repopulate] ?? Antes do filtro: ${beforeFilter} conversas`);
         console.log(`?? [Repopulate] ??? Grupos removidos: ${filtered}`);
-        console.log(`?? [Repopulate] ? Após filtro: ${chats.length} conversas individuais`);
+        console.log(`?? [Repopulate] ? Apï¿½s filtro: ${chats.length} conversas individuais`);
         
         setSyncProgress(prev => ({
           ...prev,
@@ -1004,7 +1004,7 @@ export function UnifiedEvolutionConfig() {
       setSyncProgress(prev => ({ 
         ...prev, 
         total, 
-        stage: `?? Iniciando sincronização de ${total} conversas...`,
+        stage: `?? Iniciando sincronizaï¿½ï¿½o de ${total} conversas...`,
         currentPhase: 'syncing',
         phaseDetails: {
           ...prev.phaseDetails,
@@ -1041,7 +1041,7 @@ export function UnifiedEvolutionConfig() {
         
         setSyncProgress(prev => ({
           ...prev,
-          stage: `? Lote ${chunkIndex}/${totalChunks} concluído`,
+          stage: `? Lote ${chunkIndex}/${totalChunks} concluï¿½do`,
           processed,
           inserted: aggInserted,
           updated: aggUpdated,
@@ -1056,11 +1056,11 @@ export function UnifiedEvolutionConfig() {
       
       setSyncProgress(prev => ({
         ...prev,
-        stage: `?? Sincronização concluída! ${processed} conversas processadas`,
+        stage: `?? Sincronizaï¿½ï¿½o concluï¿½da! ${processed} conversas processadas`,
         currentPhase: 'completed'
       }));
       
-      console.log(`[Repopulate] ?? SINCRONIZAÇÃO CONCLUÍDA:`);
+      console.log(`[Repopulate] ?? SINCRONIZAï¿½ï¿½O CONCLUï¿½DA:`);
       console.log(`[Repopulate] ?? Total processado: ${processed} conversas`);
       console.log(`[Repopulate] ? Inseridos: ${aggInserted}`);
       console.log(`[Repopulate] ?? Atualizados: ${aggUpdated}`);
@@ -1074,12 +1074,12 @@ export function UnifiedEvolutionConfig() {
         aggContacts 
       });
     } catch (e: any) {
-      console.error('[Repopulate] Erro na repopulação:', e?.message || e);
+      console.error('[Repopulate] Erro na repopulaï¿½ï¿½o:', e?.message || e);
       console.error('[Repopulate] Error', e);
       
       setSyncProgress(prev => ({
         ...prev,
-        stage: `? Erro na sincronização: ${e?.message || 'Erro desconhecido'}`,
+        stage: `? Erro na sincronizaï¿½ï¿½o: ${e?.message || 'Erro desconhecido'}`,
         currentPhase: 'error'
       }));
     } finally {
@@ -1097,10 +1097,10 @@ export function UnifiedEvolutionConfig() {
           </div>
           <div>
             <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent">
-              Evolution API - Configuração Completa
+              Evolution API - Configuraï¿½ï¿½o Completa
             </h1>
             <p className="text-muted-foreground dark:text-muted-foreground/80">
-              Configure credenciais, instâncias, webhooks e sincronizações da Evolution API
+              Configure credenciais, instï¿½ncias, webhooks e sincronizaï¿½ï¿½es da Evolution API
             </p>
           </div>
         </div>
@@ -1115,7 +1115,7 @@ export function UnifiedEvolutionConfig() {
           </TabsTrigger>
           <TabsTrigger value="instances" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Server className="h-4 w-4" />
-            Instâncias
+            Instï¿½ncias
           </TabsTrigger>
           <TabsTrigger value="webhooks" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Webhook className="h-4 w-4" />
@@ -1136,7 +1136,7 @@ export function UnifiedEvolutionConfig() {
               {loading && (
                 <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
                   <AlertDescription className="text-foreground dark:text-foreground">
-                    Carregando configurações...
+                    Carregando configuraï¿½ï¿½es...
                   </AlertDescription>
                 </Alert>
               )}
@@ -1154,7 +1154,7 @@ export function UnifiedEvolutionConfig() {
                     className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground"
                   />
                   <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                    URL base da sua instância Evolution API
+                    URL base da sua instï¿½ncia Evolution API
                   </p>
                 </div>
 
@@ -1195,7 +1195,7 @@ export function UnifiedEvolutionConfig() {
                   <div className="space-y-1">
                     <Label className="text-base font-medium text-foreground dark:text-foreground">Habilitar Evolution API</Label>
                     <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                      Ativa a integração com Evolution API no sistema
+                      Ativa a integraï¿½ï¿½o com Evolution API no sistema
                     </p>
                   </div>
                   <Button
@@ -1209,7 +1209,7 @@ export function UnifiedEvolutionConfig() {
                 </div>
               </div>
 
-              {/* Botões de Ação */}
+              {/* Botï¿½es de Aï¿½ï¿½o */}
               <div className="pt-4 border-t border-border/60 dark:border-border/40">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Button
@@ -1225,7 +1225,7 @@ export function UnifiedEvolutionConfig() {
                         Testando...
                       </div>
                     ) : (
-                      'Testar Conexão'
+                      'Testar Conexï¿½o'
                     )}
                 </Button>
                 
@@ -1241,23 +1241,23 @@ export function UnifiedEvolutionConfig() {
                         Salvando...
                       </div>
                     ) : (
-                      'Salvar Configurações'
+                      'Salvar Configuraï¿½ï¿½es'
                     )}
                 </Button>
                 </div>
                 
-                {/* Indicador de Mudanças */}
+                {/* Indicador de Mudanï¿½as */}
                 {hasConfigChanges && (
                   <div className="mt-3 p-2 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-md">
                     <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300">
                       <div className="w-2 h-2 bg-amber-500 rounded-full animate-pulse" />
-                      Configurações não salvas
+                      Configuraï¿½ï¿½es nï¿½o salvas
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* Status da Configuração */}
+              {/* Status da Configuraï¿½ï¿½o */}
               {config.api_url && config.api_key && (
                 <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
                   <Info className="h-4 w-4 text-primary dark:text-primary" />
@@ -1280,22 +1280,22 @@ export function UnifiedEvolutionConfig() {
           </Card>
         </TabsContent>
 
-        {/* Tab 2: Instâncias e Settings */}
+        {/* Tab 2: Instï¿½ncias e Settings */}
         <TabsContent value="instances">
           <div className="space-y-6">
-            {/* Seleção de Instância */}
+            {/* Seleï¿½ï¿½o de Instï¿½ncia */}
             <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50">
               <CardHeader>
-                <CardTitle className="text-foreground dark:text-foreground">Selecionar Instância</CardTitle>
+                <CardTitle className="text-foreground dark:text-foreground">Selecionar Instï¿½ncia</CardTitle>
                 <CardDescription className="text-muted-foreground dark:text-muted-foreground/80">
-                  Escolha a instância WhatsApp para configurar
+                  Escolha a instï¿½ncia WhatsApp para configurar
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <Select value={selectedIntegration} onValueChange={setSelectedIntegration}>
                     <SelectTrigger className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50">
-                      <SelectValue placeholder="Selecione uma instância WhatsApp" />
+                      <SelectValue placeholder="Selecione uma instï¿½ncia WhatsApp" />
                     </SelectTrigger>
                     <SelectContent className="bg-card dark:bg-card border-border/60 dark:border-border/40">
                       {integrations.map((integration) => (
@@ -1322,7 +1322,7 @@ export function UnifiedEvolutionConfig() {
                     <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
                       <Info className="h-4 w-4 text-primary dark:text-primary" />
                       <AlertDescription className="text-foreground dark:text-foreground">
-                        Carregando integrações WhatsApp...
+                        Carregando integraï¿½ï¿½es WhatsApp...
                       </AlertDescription>
                     </Alert>
                   )}
@@ -1332,14 +1332,14 @@ export function UnifiedEvolutionConfig() {
                       <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
                       <AlertDescription className="text-orange-800 dark:text-orange-300">
                         <div className="space-y-2">
-                          <p>Nenhuma integração WhatsApp encontrada. Certifique-se de ter pelo menos uma instância configurada.</p>
+                          <p>Nenhuma integraï¿½ï¿½o WhatsApp encontrada. Certifique-se de ter pelo menos uma instï¿½ncia configurada.</p>
                           <Button 
                             onClick={createTestIntegration}
                             disabled={saving}
                             size="sm"
                             variant="outline"
                           >
-                            {saving ? 'Criando...' : 'Criar Integração de Teste'}
+                            {saving ? 'Criando...' : 'Criar Integraï¿½ï¿½o de Teste'}
                           </Button>
                         </div>
                       </AlertDescription>
@@ -1351,7 +1351,7 @@ export function UnifiedEvolutionConfig() {
                       <div className="space-y-3">
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-blue-500 rounded-full" />
-                          <span className="text-sm font-medium text-muted-foreground">Ações de Sincronização</span>
+                          <span className="text-sm font-medium text-muted-foreground">Aï¿½ï¿½es de Sincronizaï¿½ï¿½o</span>
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1390,9 +1390,9 @@ export function UnifiedEvolutionConfig() {
                         </div>
                         
                         <p className="text-xs text-muted-foreground">
-                          ?? <strong>Puxar da API:</strong> Sincroniza configurações da Evolution para o sistema
+                          ?? <strong>Puxar da API:</strong> Sincroniza configuraï¿½ï¿½es da Evolution para o sistema
                           <br />
-                          ?? <strong>Enviar para API:</strong> Aplica configurações do sistema na Evolution
+                          ?? <strong>Enviar para API:</strong> Aplica configuraï¿½ï¿½es do sistema na Evolution
                         </p>
                       </div>
                     </div>
@@ -1401,21 +1401,21 @@ export function UnifiedEvolutionConfig() {
               </CardContent>
             </Card>
 
-            {/* Configurações da Instância */}
+            {/* Configuraï¿½ï¿½es da Instï¿½ncia */}
             {selectedIntegration && (
               <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50">
                 <CardHeader>
-                  <CardTitle className="text-foreground dark:text-foreground">Configurações da Instância</CardTitle>
+                  <CardTitle className="text-foreground dark:text-foreground">Configuraï¿½ï¿½es da Instï¿½ncia</CardTitle>
                   <CardDescription className="text-muted-foreground dark:text-muted-foreground/80">
-                    Configure o comportamento geral da instância Evolution API
+                    Configure o comportamento geral da instï¿½ncia Evolution API
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  {/* Configurações de Comunicação */}
+                  {/* Configuraï¿½ï¿½es de Comunicaï¿½ï¿½o */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-green-500 rounded-full" />
-                      <Label className="text-base font-medium text-foreground dark:text-foreground">Configurações de Comunicação</Label>
+                      <Label className="text-base font-medium text-foreground dark:text-foreground">Configuraï¿½ï¿½es de Comunicaï¿½ï¿½o</Label>
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1426,7 +1426,7 @@ export function UnifiedEvolutionConfig() {
                             ?? Rejeitar Chamadas
                           </Label>
                         <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                            Rejeita automaticamente chamadas de voz e vídeo
+                            Rejeita automaticamente chamadas de voz e vï¿½deo
                         </p>
                       </div>
                       <Switch
@@ -1442,7 +1442,7 @@ export function UnifiedEvolutionConfig() {
                             ?? Ignorar Grupos
                           </Label>
                         <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                          Não processa mensagens de grupos automaticamente
+                          Nï¿½o processa mensagens de grupos automaticamente
                         </p>
                       </div>
                       <Switch
@@ -1455,11 +1455,11 @@ export function UnifiedEvolutionConfig() {
 
                   <Separator />
 
-                  {/* Configurações de Status */}
+                  {/* Configuraï¿½ï¿½es de Status */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-blue-500 rounded-full" />
-                      <Label className="text-base font-medium">Configurações de Status</Label>
+                      <Label className="text-base font-medium">Configuraï¿½ï¿½es de Status</Label>
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1470,7 +1470,7 @@ export function UnifiedEvolutionConfig() {
                             ?? Sempre Online
                           </Label>
                         <p className="text-sm text-muted-foreground">
-                          Mantém o status sempre como "online" no WhatsApp
+                          Mantï¿½m o status sempre como "online" no WhatsApp
                         </p>
                       </div>
                       <Switch
@@ -1486,7 +1486,7 @@ export function UnifiedEvolutionConfig() {
                             ??? Status de Leitura
                           </Label>
                           <p className="text-sm text-muted-foreground">
-                            Permite que outros vejam quando você leu as mensagens
+                            Permite que outros vejam quando vocï¿½ leu as mensagens
                           </p>
                         </div>
                         <Switch
@@ -1499,11 +1499,11 @@ export function UnifiedEvolutionConfig() {
 
                   <Separator />
 
-                  {/* Configurações de Mensagens */}
+                  {/* Configuraï¿½ï¿½es de Mensagens */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-purple-500 rounded-full" />
-                      <Label className="text-base font-medium">Configurações de Mensagens</Label>
+                      <Label className="text-base font-medium">Configuraï¿½ï¿½es de Mensagens</Label>
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1523,14 +1523,14 @@ export function UnifiedEvolutionConfig() {
                       />
                     </div>
 
-                    {/* Sincronizar Histórico Completo */}
+                    {/* Sincronizar Histï¿½rico Completo */}
                       <div className="flex items-center justify-between p-4 border rounded-lg bg-indigo-50/50">
                       <div className="space-y-1">
                           <Label className="text-base font-medium flex items-center gap-2">
-                            ?? Histórico Completo
+                            ?? Histï¿½rico Completo
                           </Label>
                         <p className="text-sm text-muted-foreground">
-                          Sincroniza todo o histórico de mensagens ao conectar
+                          Sincroniza todo o histï¿½rico de mensagens ao conectar
                         </p>
                       </div>
                       <Switch
@@ -1541,11 +1541,11 @@ export function UnifiedEvolutionConfig() {
                     </div>
                     </div>
 
-                  {/* Resumo das Configurações */}
+                  {/* Resumo das Configuraï¿½ï¿½es */}
                   <div className="p-4 bg-muted/30 rounded-lg">
                     <div className="flex items-center gap-2 mb-3">
                       <div className="w-2 h-2 bg-gray-500 rounded-full" />
-                      <Label className="text-sm font-medium">Resumo das Configurações</Label>
+                      <Label className="text-sm font-medium">Resumo das Configuraï¿½ï¿½es</Label>
                       </div>
                     
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
@@ -1576,7 +1576,7 @@ export function UnifiedEvolutionConfig() {
                       <div className="flex items-center gap-2">
                         <div className={`w-2 h-2 rounded-full ${settings.syncFullHistory ? 'bg-indigo-500' : 'bg-gray-300'}`} />
                         <span className={settings.syncFullHistory ? 'text-indigo-700' : 'text-muted-foreground'}>
-                          Histórico Completo
+                          Histï¿½rico Completo
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1591,7 +1591,7 @@ export function UnifiedEvolutionConfig() {
               </Card>
             )}
 
-            {/* SEÇÃO 1: REPOPULAR CONTATOS */}
+            {/* SEï¿½ï¿½O 1: REPOPULAR CONTATOS */}
             {selectedIntegration && (
               <Card className="w-full">
                 <CardHeader>
@@ -1602,15 +1602,15 @@ export function UnifiedEvolutionConfig() {
                   <CardDescription>Busca novos contatos na Evolution API e salva na tabela chat_conversations.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Seção: Seleção da Instância */}
+                  {/* Seï¿½ï¿½o: Seleï¿½ï¿½o da Instï¿½ncia */}
                   <div className="space-y-4 p-4 border rounded-lg bg-muted/30 dark:bg-muted/20">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-gray-600" />
-                      <Label className="text-base font-medium">?? Instância para Sincronizar</Label>
+                      <Label className="text-base font-medium">?? Instï¿½ncia para Sincronizar</Label>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="md:col-span-2">
-                        <Label htmlFor="instance-name" className="text-sm font-medium">Nome da Instância</Label>
+                        <Label htmlFor="instance-name" className="text-sm font-medium">Nome da Instï¿½ncia</Label>
                         <Input 
                           id="instance-name" 
                           placeholder="Ex.: ANNAMP" 
@@ -1644,16 +1644,16 @@ export function UnifiedEvolutionConfig() {
                   </div>
 
 
-                  {/* Configurações de Busca */}
+                  {/* Configuraï¿½ï¿½es de Busca */}
                   <div className="space-y-4 p-4 border rounded-lg bg-green-50">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-green-600" />
-                      <Label className="text-base font-medium">?? Configurações de Busca</Label>
+                      <Label className="text-base font-medium">?? Configuraï¿½ï¿½es de Busca</Label>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="space-y-1">
                         <Label className="text-sm font-medium">Ignorar Grupos</Label>
-                        <p className="text-xs text-muted-foreground">Não incluir conversas de grupos na sincronização</p>
+                        <p className="text-xs text-muted-foreground">Nï¿½o incluir conversas de grupos na sincronizaï¿½ï¿½o</p>
                       </div>
                       <Switch
                         checked={ignoreGroups}
@@ -1664,19 +1664,19 @@ export function UnifiedEvolutionConfig() {
                     </div>
                   </div>
                   
-                  {/* Seção: Opções Avançadas */}
+                  {/* Seï¿½ï¿½o: Opï¿½ï¿½es Avanï¿½adas */}
                   <div className="space-y-4 p-4 border rounded-lg bg-purple-50">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-purple-600" />
-                      <Label className="text-base font-medium">?? Opções Avançadas</Label>
+                      <Label className="text-base font-medium">?? Opï¿½ï¿½es Avanï¿½adas</Label>
                     </div>
                     
-                    {/* Modo Avançado */}
+                    {/* Modo Avanï¿½ado */}
                     <div className="flex items-center justify-between p-3 border rounded-lg bg-background dark:bg-background">
                       <div className="space-y-1">
-                        <Label className="text-sm font-medium">Modo Avançado</Label>
+                        <Label className="text-sm font-medium">Modo Avanï¿½ado</Label>
                         <p className="text-xs text-muted-foreground">
-                          Extrair contatos de TODAS as mensagens com paginação
+                          Extrair contatos de TODAS as mensagens com paginaï¿½ï¿½o
                         </p>
                       </div>
                       <Switch
@@ -1686,7 +1686,7 @@ export function UnifiedEvolutionConfig() {
                       />
                     </div>
                     
-                    {/* Configurações de Paginação - Só aparece quando Modo Avançado está ativo */}
+                    {/* Configuraï¿½ï¿½es de Paginaï¿½ï¿½o - Sï¿½ aparece quando Modo Avanï¿½ado estï¿½ ativo */}
                     {fetchAllConversations && (
                       <div className="space-y-4">
                         {/* Buscar Tudo */}
@@ -1695,7 +1695,7 @@ export function UnifiedEvolutionConfig() {
                             <div className="w-2 h-2 rounded-full bg-orange-500" />
                             <div>
                               <Label className="text-sm font-medium text-orange-700">?? Buscar Tudo</Label>
-                              <p className="text-xs text-orange-600">Buscar TODAS as mensagens disponíveis</p>
+                              <p className="text-xs text-orange-600">Buscar TODAS as mensagens disponï¿½veis</p>
                             </div>
                           </div>
                           <Switch
@@ -1705,18 +1705,18 @@ export function UnifiedEvolutionConfig() {
                           />
                         </div>
                         
-                        {/* Configurações de Paginação */}
+                        {/* Configuraï¿½ï¿½es de Paginaï¿½ï¿½o */}
                         <div className="p-3 border rounded-lg bg-blue-50">
                           <div className="flex items-center gap-2 mb-3">
                             <div className="w-2 h-2 rounded-full bg-blue-500" />
-                            <Label className="text-sm font-medium">?? Configurações de Paginação</Label>
+                            <Label className="text-sm font-medium">?? Configuraï¿½ï¿½es de Paginaï¿½ï¿½o</Label>
                           </div>
                           
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {/* Máximo de Páginas */}
+                            {/* Mï¿½ximo de Pï¿½ginas */}
                             <div className="space-y-2">
                               <Label htmlFor="max-pages" className="text-sm font-medium">
-                                ?? Máximo de Páginas
+                                ?? Mï¿½ximo de Pï¿½ginas
                               </Label>
                               <Input
                                 id="max-pages"
@@ -1729,14 +1729,14 @@ export function UnifiedEvolutionConfig() {
                                 className={`h-10 ${fetchAllPages ? 'bg-gray-100' : ''}`}
                               />
                               <p className="text-xs text-muted-foreground">
-                                {fetchAllPages ? 'Desabilitado - Buscando todas as páginas' : 'Quantas páginas buscar (padrão: 10)'}
+                                {fetchAllPages ? 'Desabilitado - Buscando todas as pï¿½ginas' : 'Quantas pï¿½ginas buscar (padrï¿½o: 10)'}
                               </p>
                             </div>
                             
-                            {/* Mensagens por Página */}
+                            {/* Mensagens por Pï¿½gina */}
                             <div className="space-y-2">
                               <Label htmlFor="max-messages-per-page" className="text-sm font-medium">
-                                ?? Mensagens por Página
+                                ?? Mensagens por Pï¿½gina
                               </Label>
                               <Input
                                 id="max-messages-per-page"
@@ -1749,12 +1749,12 @@ export function UnifiedEvolutionConfig() {
                                 className={`h-10 ${fetchAllPages ? 'bg-gray-100' : ''}`}
                               />
                               <p className="text-xs text-muted-foreground">
-                                {fetchAllPages ? 'Desabilitado - Buscando todas as mensagens' : 'Mensagens por página (padrão: 50)'}
+                                {fetchAllPages ? 'Desabilitado - Buscando todas as mensagens' : 'Mensagens por pï¿½gina (padrï¿½o: 50)'}
                               </p>
                             </div>
                           </div>
                           
-                          {/* Resumo da Configuração */}
+                          {/* Resumo da Configuraï¿½ï¿½o */}
                           <div className={`p-3 rounded-lg ${fetchAllPages ? 'bg-orange-100' : 'bg-blue-100'}`}>
                             <div className="text-sm">
                               <div className="flex items-center gap-2 mb-2">
@@ -1765,23 +1765,23 @@ export function UnifiedEvolutionConfig() {
                               </div>
                               <div className="grid grid-cols-2 gap-4 text-xs">
                                 <div>
-                                  <span className={`font-medium ${fetchAllPages ? 'text-orange-700' : 'text-blue-700'}`}>Páginas:</span>
+                                  <span className={`font-medium ${fetchAllPages ? 'text-orange-700' : 'text-blue-700'}`}>Pï¿½ginas:</span>
                                   <span className="ml-1">{fetchAllPages ? 'TODAS' : maxPages}</span>
                                 </div>
                                 <div>
-                                  <span className={`font-medium ${fetchAllPages ? 'text-orange-700' : 'text-blue-700'}`}>Por página:</span>
+                                  <span className={`font-medium ${fetchAllPages ? 'text-orange-700' : 'text-blue-700'}`}>Por pï¿½gina:</span>
                                   <span className="ml-1">{fetchAllPages ? 'TODAS' : maxMessagesPerPage}</span>
                                 </div>
                                 <div className="col-span-2">
                                   <span className={`font-medium ${fetchAllPages ? 'text-orange-700' : 'text-blue-700'}`}>Total estimado:</span>
                                   <span className="ml-1 font-semibold">
-                                    {fetchAllPages ? 'TODAS AS MENSAGENS DISPONÍVEIS' : `${maxPages * maxMessagesPerPage} mensagens`}
+                                    {fetchAllPages ? 'TODAS AS MENSAGENS DISPONï¿½VEIS' : `${maxPages * maxMessagesPerPage} mensagens`}
                                   </span>
                                 </div>
                               </div>
                               {fetchAllPages && (
                                 <div className="mt-2 p-2 bg-orange-200 rounded text-xs text-orange-800">
-                                  ?? <strong>Atenção:</strong> Esta operação pode demorar muito tempo e usar muitos recursos!
+                                  ?? <strong>Atenï¿½ï¿½o:</strong> Esta operaï¿½ï¿½o pode demorar muito tempo e usar muitos recursos!
                                 </div>
                               )}
                             </div>
@@ -1790,7 +1790,7 @@ export function UnifiedEvolutionConfig() {
                       </div>
                     )}
                     
-                    {/* Informações sobre Modo Avançado */}
+                    {/* Informaï¿½ï¿½es sobre Modo Avanï¿½ado */}
                     <div className="p-4 border rounded-lg bg-muted/30">
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
@@ -1798,10 +1798,10 @@ export function UnifiedEvolutionConfig() {
                           <span className="text-sm font-medium">Como funciona:</span>
                         </div>
                         <ul className="text-xs text-muted-foreground space-y-1 ml-4">
-                          <li>• Busca mensagens globalmente</li>
-                          <li>• Extrai contatos únicos</li>
-                          <li>• Processa em lotes otimizados</li>
-                          <li>• Mais completo que findChats</li>
+                          <li>ï¿½ Busca mensagens globalmente</li>
+                          <li>ï¿½ Extrai contatos ï¿½nicos</li>
+                          <li>ï¿½ Processa em lotes otimizados</li>
+                          <li>ï¿½ Mais completo que findChats</li>
                         </ul>
                       </div>
                     </div>
@@ -1829,7 +1829,7 @@ export function UnifiedEvolutionConfig() {
                           {syncProgress.currentPhase === 'searching' ? 'Buscando' :
                            syncProgress.currentPhase === 'filtering' ? 'Filtrando' :
                            syncProgress.currentPhase === 'syncing' ? 'Sincronizando' :
-                           syncProgress.currentPhase === 'completed' ? 'Concluído' :
+                           syncProgress.currentPhase === 'completed' ? 'Concluï¿½do' :
                            'Erro'}
                         </Badge>
                       </div>
@@ -1845,7 +1845,7 @@ export function UnifiedEvolutionConfig() {
                         </div>
                       )}
 
-                      {/* Configurações Ativas */}
+                      {/* Configuraï¿½ï¿½es Ativas */}
                       <div className="flex flex-wrap gap-2">
                         {ignoreGroups && (
                           <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50">
@@ -1854,12 +1854,12 @@ export function UnifiedEvolutionConfig() {
                         )}
                         {fetchAllConversations && (
                           <Badge variant="outline" className="text-blue-700 border-blue-300 bg-blue-50">
-                            ?? Modo Avançado
+                            ?? Modo Avanï¿½ado
                           </Badge>
                         )}
                       </div>
 
-                      {/* Estatísticas Detalhadas */}
+                      {/* Estatï¿½sticas Detalhadas */}
                       {syncProgress.phaseDetails && (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                           {syncProgress.phaseDetails.messagesProcessed && (
@@ -1873,14 +1873,14 @@ export function UnifiedEvolutionConfig() {
                           {syncProgress.phaseDetails.pagesProcessed && (
                             <div className="text-center">
                               <div className="font-semibold text-green-600">{syncProgress.phaseDetails.pagesProcessed}</div>
-                              <div className="text-muted-foreground">Páginas</div>
+                              <div className="text-muted-foreground">Pï¿½ginas</div>
                             </div>
                           )}
                           {syncProgress.phaseDetails.contactsExtracted && (
                             <div className="text-center">
                               <div className="font-semibold text-purple-600">{syncProgress.phaseDetails.contactsExtracted}</div>
                               <div className="text-muted-foreground">
-                                {fetchAllConversations ? 'Contatos Únicos' : 'Conversas'}
+                                {fetchAllConversations ? 'Contatos ï¿½nicos' : 'Conversas'}
                               </div>
                             </div>
                           )}
@@ -1893,13 +1893,13 @@ export function UnifiedEvolutionConfig() {
                         </div>
                       )}
                       
-                      {/* Resumo da Análise */}
+                      {/* Resumo da Anï¿½lise */}
                       {syncProgress.phaseDetails?.contactsExtracted && syncProgress.phaseDetails?.groupsFiltered !== undefined && (
                         <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
                           <div className="text-sm">
                             <div className="flex items-center gap-2 mb-2">
                               <div className="w-2 h-2 bg-blue-500 rounded-full" />
-                              <span className="font-medium text-blue-800">Análise das Conversas</span>
+                              <span className="font-medium text-blue-800">Anï¿½lise das Conversas</span>
                             </div>
                             <div className="grid grid-cols-2 gap-4 text-xs">
                               <div>
@@ -1964,26 +1964,26 @@ export function UnifiedEvolutionConfig() {
               </Card>
             )}
 
-            {/* SEÇÃO 2: VERIFICAÇÃO DE ATIVIDADE */}
+            {/* SEï¿½ï¿½O 2: VERIFICAï¿½ï¿½O DE ATIVIDADE */}
             {selectedIntegration && (
               <Card className="w-full">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Eye className="w-5 h-5" />
-                    Verificação de Atividade
+                    Verificaï¿½ï¿½o de Atividade
                   </CardTitle>
-                  <CardDescription>Verifica e atualiza na tabela quando foi a última mensagem enviada por cada contato existente.</CardDescription>
+                  <CardDescription>Verifica e atualiza na tabela quando foi a ï¿½ltima mensagem enviada por cada contato existente.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Seleção da Instância */}
+                  {/* Seleï¿½ï¿½o da Instï¿½ncia */}
                   <div className="space-y-4 p-4 border rounded-lg bg-blue-50">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-blue-600" />
-                      <Label className="text-base font-medium">?? Instância para Verificar</Label>
+                      <Label className="text-base font-medium">?? Instï¿½ncia para Verificar</Label>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="md:col-span-2">
-                        <Label htmlFor="instance-check" className="text-sm font-medium">Nome da Instância</Label>
+                        <Label htmlFor="instance-check" className="text-sm font-medium">Nome da Instï¿½ncia</Label>
                         <Input 
                           id="instance-check" 
                           placeholder="Ex.: ANNAMP" 
@@ -2003,7 +2003,7 @@ export function UnifiedEvolutionConfig() {
                         >
                           <div className="flex items-center gap-2">
                             <Settings className="w-4 h-4" />
-                            Estatísticas
+                            Estatï¿½sticas
                           </div>
                         </Button>
                         <Button 
@@ -2021,7 +2021,7 @@ export function UnifiedEvolutionConfig() {
                             <div className="flex flex-col items-center gap-1">
                               <div className="flex items-center gap-2">
                                 <Eye className="w-4 h-4" />
-                                Verificar Últimas Mensagens
+                                Verificar ï¿½ltimas Mensagens
                               </div>
                               {contactStats && (
                                 <div className="text-xs opacity-75">
@@ -2077,15 +2077,15 @@ export function UnifiedEvolutionConfig() {
 
                     <div className="space-y-4">
                       <p className="text-sm text-muted-foreground">
-                        Esta funcionalidade verifica todos os contatos existentes na tabela, busca a última mensagem enviada por cada um e atualiza essas informações na tabela.
+                        Esta funcionalidade verifica todos os contatos existentes na tabela, busca a ï¿½ltima mensagem enviada por cada um e atualiza essas informaï¿½ï¿½es na tabela.
                       </p>
 
-                      {/* Estatísticas dos Contatos */}
+                      {/* Estatï¿½sticas dos Contatos */}
                       {contactStats && (
                         <div className="bg-green-50 p-4 rounded-lg border border-green-200">
                           <div className="flex items-center gap-2 mb-3">
                             <div className="w-2 h-2 rounded-full bg-green-600" />
-                            <span className="font-medium text-green-800">?? Estatísticas dos Contatos</span>
+                            <span className="font-medium text-green-800">?? Estatï¿½sticas dos Contatos</span>
                           </div>
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div className="text-center">
@@ -2108,13 +2108,13 @@ export function UnifiedEvolutionConfig() {
                         </div>
                       )}
 
-                      {/* Opções de Filtro */}
+                      {/* Opï¿½ï¿½es de Filtro */}
                       {contactStats && (
                         <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
                           <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
                               <div className="w-2 h-2 rounded-full bg-yellow-600" />
-                              <span className="font-medium text-yellow-800">?? Opções de Filtro</span>
+                              <span className="font-medium text-yellow-800">?? Opï¿½ï¿½es de Filtro</span>
                             </div>
                             <Button
                               variant="ghost"
@@ -2188,7 +2188,7 @@ export function UnifiedEvolutionConfig() {
                                         (selectedFilters.includeIndividuals ? contactStats.individuals : 0) +
                                         (selectedFilters.includeGroups ? contactStats.groups : 0) +
                                         (selectedFilters.includeUndefined ? contactStats.undefined : 0)
-                                    } contatos serão verificados
+                                    } contatos serï¿½o verificados
                                     {useTestLimit && testLimit && (
                                       <span className="text-orange-600 font-medium"> (limitado a {testLimit})</span>
                                     )}
@@ -2220,12 +2220,12 @@ export function UnifiedEvolutionConfig() {
                         </div>
                       )}
 
-                      {/* Configuração de Teste */}
+                      {/* Configuraï¿½ï¿½o de Teste */}
                       {contactStats && (
                         <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
                           <div className="flex items-center gap-2 mb-3">
                             <div className="w-2 h-2 rounded-full bg-purple-600" />
-                            <span className="font-medium text-purple-800">?? Configuração de Teste</span>
+                            <span className="font-medium text-purple-800">?? Configuraï¿½ï¿½o de Teste</span>
                           </div>
                           
                           <div className="space-y-3">
@@ -2263,7 +2263,7 @@ export function UnifiedEvolutionConfig() {
                                   </span>
                                 </div>
                                 <div className="text-xs text-purple-600 bg-purple-100 p-2 rounded">
-                                  ?? <strong>Dica:</strong> Comece com 10-50 contatos para testar se tudo está funcionando corretamente antes de processar todos os contatos.
+                                  ?? <strong>Dica:</strong> Comece com 10-50 contatos para testar se tudo estï¿½ funcionando corretamente antes de processar todos os contatos.
                                 </div>
                               </div>
                             )}
@@ -2274,14 +2274,14 @@ export function UnifiedEvolutionConfig() {
                       <div className="bg-blue-100 p-3 rounded-lg">
                         <div className="flex items-center gap-2 text-sm">
                           <div className="w-2 h-2 rounded-full bg-blue-600" />
-                          <span className="font-medium text-blue-800">?? Otimizações de Performance:</span>
+                          <span className="font-medium text-blue-800">?? Otimizaï¿½ï¿½es de Performance:</span>
                         </div>
                         <ul className="text-xs text-blue-700 mt-2 space-y-1">
-                          <li>• Processamento em lotes de 5 contatos paralelos</li>
-                          <li>• Filtros personalizáveis por tipo de contato</li>
-                          <li>• Delays otimizados entre requisições</li>
-                          <li>• Medição de tempo de execução</li>
-                          <li>• Atualização automática da tabela com resultados</li>
+                          <li>ï¿½ Processamento em lotes de 5 contatos paralelos</li>
+                          <li>ï¿½ Filtros personalizï¿½veis por tipo de contato</li>
+                          <li>ï¿½ Delays otimizados entre requisiï¿½ï¿½es</li>
+                          <li>ï¿½ Mediï¿½ï¿½o de tempo de execuï¿½ï¿½o</li>
+                          <li>ï¿½ Atualizaï¿½ï¿½o automï¿½tica da tabela com resultados</li>
                         </ul>
                       </div>
                     </div>
@@ -2298,15 +2298,15 @@ export function UnifiedEvolutionConfig() {
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                Selecione uma instância na aba "Instâncias" para configurar webhooks.
+                Selecione uma instï¿½ncia na aba "Instï¿½ncias" para configurar webhooks.
               </AlertDescription>
             </Alert>
           ) : (
             <Card>
               <CardHeader>
-                <CardTitle>Configuração de Webhooks</CardTitle>
+                <CardTitle>Configuraï¿½ï¿½o de Webhooks</CardTitle>
                 <CardDescription>
-                  Configure a URL e eventos para receber notificações em tempo real
+                  Configure a URL e eventos para receber notificaï¿½ï¿½es em tempo real
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -2320,7 +2320,7 @@ export function UnifiedEvolutionConfig() {
                     onChange={(e) => setWebhookConfig(prev => ({ ...prev, url: e.target.value }))}
                   />
                   <p className="text-sm text-muted-foreground">
-                    URL onde os eventos serão enviados via POST
+                    URL onde os eventos serï¿½o enviados via POST
                   </p>
                 </div>
 
@@ -2395,7 +2395,7 @@ export function UnifiedEvolutionConfig() {
                       ))}
                     </div>
                     <p className="text-xs text-green-700 mt-2">
-                      ? {webhookConfig.events.length} evento(s) configurado(s) para receber notificações
+                      ? {webhookConfig.events.length} evento(s) configurado(s) para receber notificaï¿½ï¿½es
                     </p>
                   </div>
                 )}
@@ -2410,7 +2410,7 @@ export function UnifiedEvolutionConfig() {
                       </Label>
                     </div>
                     <p className="text-xs text-amber-700">
-                      ?? Webhook habilitado mas nenhum evento foi selecionado. Selecione pelo menos um evento para receber notificações.
+                      ?? Webhook habilitado mas nenhum evento foi selecionado. Selecione pelo menos um evento para receber notificaï¿½ï¿½es.
                     </p>
                   </div>
                 )}
@@ -2427,7 +2427,7 @@ export function UnifiedEvolutionConfig() {
           <strong>?? Importante:</strong> Para o funcionamento completo, execute o script SQL: 
           <code className="ml-1 px-2 py-1 bg-muted rounded">ADD_EVOLUTION_CONFIG_FIELDS.sql</code>
           <br />
-          Este script adiciona os campos necessários na tabela <code>whatsapp_instances</code>.
+          Este script adiciona os campos necessï¿½rios na tabela <code>whatsapp_instances</code>.
         </AlertDescription>
       </Alert>
     </div>

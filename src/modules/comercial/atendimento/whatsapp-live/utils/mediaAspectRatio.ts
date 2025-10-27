@@ -1,5 +1,5 @@
 import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 export type MediaAspectPattern = 
   | 'portrait'    // em pé (altura > largura)

@@ -2,7 +2,7 @@
  * Configuração de Settings - Módulo Disparo
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { Send } from 'lucide-react';
 
 // Import direto do componente (teste sem lazy loading)

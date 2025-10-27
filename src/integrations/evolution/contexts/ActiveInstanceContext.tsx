@@ -14,7 +14,7 @@ import {
   useWhatsAppIntegration,
   type WhatsAppIntegration
 } from '../hooks/useWhatsAppIntegration';
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 /**
  * Tipagem do contexto que será fornecido globalmente pela aplicação.

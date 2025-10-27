@@ -6,7 +6,7 @@
  * USO: MessageSender e useMessageSender
  */
 
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 // Type declaration para WebKit AudioContext
 declare global {

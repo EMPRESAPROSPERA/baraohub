@@ -1,8 +1,8 @@
-﻿import React from 'react';
+import React from 'react';
 import { useConversations } from '@/modules/comercial/atendimento/hooks/useConversations';
 import { AtendimentoLiveLayout } from '@/modules/comercial/atendimento/components/layout/AtendimentoLiveLayout';
-import { DebugLogControl } from '@/core/debug-control/components/DebugLogControl';
-import { useLogControl } from '@/core/debug-control/hooks/useLogControl';
+import { DebugLogControl } from '@/core/modules/debug-control/components/DebugLogControl';
+import { useLogControl } from '@/core/modules/debug-control/hooks/useLogControl';
 
 export default function AtendimentoLive() {
   const { data: allConversations = [], isLoading, refetch } = useConversations();
@@ -15,7 +15,7 @@ export default function AtendimentoLive() {
   const refetchActive = refetch;
 
   if (shouldLog('conversationDebugEnabled')) {
-    console.log('📊 [AtendimentoLive] Estatísticas de conversas:', {
+    console.log('?? [AtendimentoLive] Estat�sticas de conversas:', {
       total: allConversations.length,
       fila: queueConversations.length,
       ativas: activeConversations.length,
@@ -49,9 +49,9 @@ export default function AtendimentoLive() {
           isLoading={isLoading}
           onRefreshQueue={() => {
             if (shouldLog('conversationDebugEnabled')) {
-              console.log('🔄 [AtendimentoLive] refresh de todas as conversas');
+              console.log('?? [AtendimentoLive] refresh de todas as conversas');
             }
-            // Refetch de todas as listas para garantir sincronização completa
+            // Refetch de todas as listas para garantir sincroniza��o completa
             refetchAll();
             refetchQueue();
             refetchActive();

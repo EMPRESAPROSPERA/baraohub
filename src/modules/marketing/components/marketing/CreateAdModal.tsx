@@ -8,7 +8,7 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Plus, Save, X } from 'lucide-react';
 import { useCreateCampaignCreative } from '@/modules/marketing/hooks/useCampaignCreatives';
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { toast } from 'sonner';
 
 interface CreateAdModalProps {

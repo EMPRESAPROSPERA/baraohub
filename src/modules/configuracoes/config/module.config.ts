@@ -5,7 +5,7 @@
  */
 
 import { lazy } from 'react';
-import { ModuleConfig } from '@/core/module-loader';
+import { ModuleConfig } from '@/core/systems/module-loader';
 import { configuracoesMenuConfig } from './menu.config';
 
 /**
@@ -19,15 +19,15 @@ import { configuracoesMenuConfig } from './menu.config';
  * Veja: docs/DEV_MODE_KNOWN_ISSUES.md
  */
 // Páginas sem lazy (renderizam outros componentes)
-import { DynamicSettingsPage } from '@/core/settings-system/pages/DynamicSettingsPage';
-import DebugAndSettingsPage from '@/core/debug-control/pages/DebugAndSettingsPage';
-import InstallationPage from '@/core/installation/pages/InstallationPage';
+import { DynamicSettingsPage } from '@/core/modules/settings-system/pages/DynamicSettingsPage';
+import DebugAndSettingsPage from '@/core/modules/debug-control/pages/DebugAndSettingsPage';
+import InstallationPage from '@/core/modules/installation/pages/InstallationPage';
 
 // Páginas com lazy (performance)
-const ModulesOverview = lazy(() => import('@/core/module-loader/pages/ModulesOverview'));
-const MediaDebugPage = lazy(() => import('@/core/debug-control/pages/MediaDebug'));
-const UserManagementPage = lazy(() => import('@/core/users/pages/UserManagementPage'));
-const CompanyManagementPage = lazy(() => import('@/core/company-management/pages/CompanyManagementPage'));
+const ModulesOverview = lazy(() => import('@/core/systems/module-loader/pages/ModulesOverview'));
+const MediaDebugPage = lazy(() => import('@/core/modules/debug-control/pages/MediaDebug'));
+const UserManagementPage = lazy(() => import('@/core/modules/users/pages/UserManagementPage'));
+const CompanyManagementPage = lazy(() => import('@/core/modules/company-management/pages/CompanyManagementPage'));
 
 export const configuracoesModuleConfig: ModuleConfig = {
   id: 'configuracoes',

@@ -2,7 +2,7 @@
  * Configuração de Settings - Módulo Marketing
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { Target, Facebook, Search } from 'lucide-react';
 
 // Import dos componentes separados

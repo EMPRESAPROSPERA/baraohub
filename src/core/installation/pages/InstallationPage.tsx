@@ -1,19 +1,19 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { Database, Info, Package, CheckCircle, Shield, Building2 } from 'lucide-react';
-import { useInstallation } from '@/core/database/installer/useInstallation';
-import { InstallationPanel } from '@/core/database/installer/InstallationPanel';
-import { InstallationWizard } from '@/core/database/installer/InstallationWizard';
-import { ProgressTracker } from '@/core/database/installer/ProgressTracker';
-import { MIGRATIONS } from '@/core/database/installer/migrations';
-import { ModuleInstallationPanel } from '@/core/database/installer/ModuleInstallationPanel';
+import { useInstallation } from '@/core/systems/database/installer/useInstallation';
+import { InstallationPanel } from '@/core/systems/database/installer/InstallationPanel';
+import { InstallationWizard } from '@/core/systems/database/installer/InstallationWizard';
+import { ProgressTracker } from '@/core/systems/database/installer/ProgressTracker';
+import { MIGRATIONS } from '@/core/systems/database/installer/migrations';
+import { ModuleInstallationPanel } from '@/core/systems/database/installer/ModuleInstallationPanel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { useModules } from '@/core/module-loader/hooks/useModules';
+import { useModules } from '@/core/systems/module-loader/hooks/useModules';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
 import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { Card } from '@/core/ui/library/card';
-import { CORE_SUBMODULES, getCoreSubmodule } from '@/core/database/config/coreModules.config';
+import { CORE_SUBMODULES, getCoreSubmodule } from '@/core/systems/database/config/coreModules.config';
 
 export default function InstallationPage() {
   const {

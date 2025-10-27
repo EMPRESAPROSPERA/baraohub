@@ -1,5 +1,5 @@
-Ôªøimport React from 'react';
-import { useUserPermissions } from '@/core/users/hooks/useUserPermissions';
+import React from 'react';
+import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { AlertCircle, Megaphone } from 'lucide-react';
 
@@ -15,13 +15,13 @@ export const MarketingPermissionGuard: React.FC<MarketingPermissionGuardProps> =
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p>Verificando permiss√µes...</p>
+          <p>Verificando permissıes...</p>
         </div>
       </div>
     );
   }
 
-  // Verificar se usu√°rio tem permiss√£o para marketing
+  // Verificar se usu·rio tem permiss„o para marketing
   // SuperAdmin (access_level 0) SEMPRE tem acesso
   const isSuperAdmin = permissions?.access_level === 0;
   
@@ -47,7 +47,7 @@ export const MarketingPermissionGuard: React.FC<MarketingPermissionGuardProps> =
             <div className="text-center space-y-4">
               <Megaphone className="h-12 w-12 text-gray-400 mx-auto" />
               <p className="text-muted-foreground dark:text-muted-foreground/80">
-                Voc√™ n√£o tem permiss√£o para acessar o m√≥dulo de Marketing.
+                VocÍ n„o tem permiss„o para acessar o mÛdulo de Marketing.
               </p>
               <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">
                 Entre em contato com o administrador para solicitar acesso.

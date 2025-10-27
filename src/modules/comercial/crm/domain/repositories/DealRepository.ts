@@ -4,7 +4,7 @@ import { ProposalDeal } from '../models/ProposalDeal';
 import { Company } from '../models/Company';
 import { Client } from '../models/Client';
 import { supabase } from '@/integrations/supabase/client';
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 // 🗄️ INTERFACE DO REPOSITORY
 export interface IDealRepository {

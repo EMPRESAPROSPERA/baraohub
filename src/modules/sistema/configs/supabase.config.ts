@@ -6,7 +6,7 @@
  * Suporta DUAL MODE: Lovable (automático) ou Custom (manual)
  */
 
-import { SettingConfig } from '@/core/settings-system';
+import { SettingConfig } from '@/core/modules/settings-system';
 import { supabase } from '@/integrations/supabase/client';
 import { getLovableConfig, isLovableConfigAvailable } from './lovable-loader';
 

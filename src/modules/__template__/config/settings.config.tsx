@@ -4,7 +4,7 @@
  * Define as páginas de configuração que aparecem em /dynamic-settings
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { Settings, Database, Users } from 'lucide-react';
 
 /**

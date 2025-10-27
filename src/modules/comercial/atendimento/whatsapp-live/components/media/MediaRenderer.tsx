@@ -1,4 +1,4 @@
-Ôªøimport React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Eye, Download, FileText, Image, Video, Music, Loader2, Play } from "lucide-react";
 import { LiveMsg } from "@/modules/comercial/atendimento/whatsapp-live/types/LiveMsg";
@@ -6,7 +6,7 @@ import { getMediaType } from "../../utils";
 import { MediaDecryptionService } from "../../services/mediaDecryptionService";
 import { fetchObjectUrl, revokeObjectUrl } from "../../utils/fetchObjectUrl";
 import { mediaCache } from "../../utils/mediaCache";
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 interface MediaRendererProps {
   message: LiveMsg;
@@ -42,7 +42,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       const host = u.host.toLowerCase();
       const path = u.pathname;
       
-      // mmg.whatsapp.net e caminhos t62 s√£o cifrados
+      // mmg.whatsapp.net e caminhos t62 s„o cifrados
       if (/(^|\.)mmg\.whatsapp\.net$/i.test(host)) return true;
       if (/\/v\/t62\./.test(path) || /\.enc($|[?#])/i.test(path)) return true;
       
@@ -52,7 +52,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
     }
   };
 
-// Detectar tipo de m√≠dia para fetchObjectUrl
+// Detectar tipo de mÌdia para fetchObjectUrl
   const getMediaKind = (): 'audio' | 'image' | 'video' => {
     switch (mediaType) {
       case 'audio': return 'audio';
@@ -62,7 +62,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
     }
   };
 
-  // Helper para URLs locais (n√£o refazer fetch)
+  // Helper para URLs locais (n„o refazer fetch)
   const isLocalUrl = (u?: string) => !!u && (u.startsWith('blob:') || u.startsWith('data:'));
 
   // IntersectionObserver para lazy loading
@@ -87,11 +87,11 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
 
     const mediaUrl = message.mediaUrl;
 
-    // ‚ú® PRIMEIRO: verificar se j√° est√° no cache global
+    // ? PRIMEIRO: verificar se j· est· no cache global
     if (mediaCache.has(mediaUrl)) {
       const cached = mediaCache.get(mediaUrl);
       if (cached && cached.objectUrl) {
-        debug.media('üöÄ M√≠dia carregada do cache:', mediaUrl.substring(0, 50) + '...');
+        debug.media('?? MÌdia carregada do cache:', mediaUrl.substring(0, 50) + '...');
         setPreviewState({
           objectUrl: cached.objectUrl,
           loading: false,
@@ -101,14 +101,14 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       }
     }
 
-    // Verificar m√°ximo de tentativas via cache global
+    // Verificar m·ximo de tentativas via cache global
     const currentAttempts = mediaCache.getRetryCount(mediaUrl);
     if (currentAttempts >= 3) {
-      debug.media('‚ö†Ô∏è M√°ximo de tentativas atingido para:', mediaUrl.substring(0, 50));
+      debug.media('?? M·ximo de tentativas atingido para:', mediaUrl.substring(0, 50));
       setPreviewState({ 
         objectUrl: null,
         loading: false,
-        error: 'Falha ap√≥s m√∫ltiplas tentativas'
+        error: 'Falha apÛs m˙ltiplas tentativas'
       });
       return;
     }
@@ -131,7 +131,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
 
         // Se precisa descriptografar, usar MediaDecryptionService
         if (needsDecryption(finalUrl)) {
-          debug.media('üîì URL cifrada detectada, descriptografando:', finalUrl.substring(0, 50) + '...');
+          debug.media('?? URL cifrada detectada, descriptografando:', finalUrl.substring(0, 50) + '...');
           
           const decryptResult = await MediaDecryptionService.decryptMediaUrl(
             finalUrl,
@@ -141,17 +141,17 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
 
           if (decryptResult.success && decryptResult.decryptedUrl) {
             finalUrl = decryptResult.decryptedUrl;
-            debug.media('‚úÖ Descriptografia bem-sucedida');
+            debug.media('? Descriptografia bem-sucedida');
           } else {
             throw new Error(decryptResult.error || 'Falha na descriptografia');
           }
         }
 
-        // Usar diretamente se j√° for blob:/data:
+        // Usar diretamente se j· for blob:/data:
         if (isLocalUrl(finalUrl)) {
           if (!cancelled) {
             currentObjectUrl = finalUrl;
-            // ‚ú® Adicionar ao cache global
+            // ? Adicionar ao cache global
             mediaCache.set(mediaUrl, finalUrl);
             setPreviewState({ 
               objectUrl: finalUrl, 
@@ -160,15 +160,15 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
             });
           }
         } else {
-          // ‚úÖ CORRE√á√ÉO: Verificar se √© URL do WhatsApp antes de tentar carregar
+          // ? CORRE«√O: Verificar se È URL do WhatsApp antes de tentar carregar
           if (needsDecryption(finalUrl)) {
-            // URL do WhatsApp - n√£o tentar carregar diretamente
-            debug.media('üö´ URL do WhatsApp detectada, n√£o carregando diretamente:', finalUrl.substring(0, 50) + '...');
+            // URL do WhatsApp - n„o tentar carregar diretamente
+            debug.media('?? URL do WhatsApp detectada, n„o carregando diretamente:', finalUrl.substring(0, 50) + '...');
             if (!cancelled) {
               setPreviewState({ 
                 objectUrl: null, 
                 loading: false, 
-                error: 'URL do WhatsApp - use bot√£o Visualizar'
+                error: 'URL do WhatsApp - use bot„o Visualizar'
               });
             }
             return;
@@ -179,7 +179,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
           
           if (!cancelled) {
             currentObjectUrl = result.objectUrl;
-            // ‚ú® Adicionar ao cache global
+            // ? Adicionar ao cache global
             mediaCache.set(mediaUrl, result.objectUrl);
             setPreviewState({
               objectUrl: result.objectUrl,
@@ -193,7 +193,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
         }
       } catch (error) {
         if (!cancelled) {
-          debug.media('‚ùå Erro ao carregar preview:', error);
+          debug.media('? Erro ao carregar preview:', error);
           setPreviewState({
             objectUrl: null,
             loading: false,
@@ -208,7 +208,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
     // Cleanup function
     return () => {
       cancelled = true;
-      // ‚ú® N√ÉO revogar URL se estiver no cache global
+      // ? N√O revogar URL se estiver no cache global
       if (currentObjectUrl && !mediaCache.has(mediaUrl)) {
         revokeObjectUrl(currentObjectUrl);
       }
@@ -219,7 +219,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
     return null;
   }
 
-  // Fun√ß√£o para download/descriptografia sob demanda
+  // FunÁ„o para download/descriptografia sob demanda
   const handleDownload = async () => {
     if (isDownloading) return;
     
@@ -246,7 +246,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
     }
   };
 
-  // Fun√ß√£o para preview de imagem 
+  // FunÁ„o para preview de imagem 
   const handleImagePreview = () => {
     const urlToUse = previewState.objectUrl || message.mediaUrl!;
     onViewMedia(
@@ -256,7 +256,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
     );
   };
 
-  // Utilit√°rio para baixar arquivo
+  // Utilit·rio para baixar arquivo
   const downloadFile = (url: string, filename: string) => {
     const link = document.createElement('a');
     link.href = url;
@@ -284,9 +284,9 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       case 'image':
         return 'Imagem';
       case 'video':
-        return 'V√≠deo';
+        return 'VÌdeo';
       case 'audio':
-        return '√Åudio';
+        return '¡udio';
       default:
         return 'Documento';
     }
@@ -312,7 +312,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
         return (
           <div className="max-w-[260px] h-32 bg-destructive/10 border border-destructive/20 rounded-lg flex items-center justify-center">
             <div className="text-center p-2">
-              <div className="text-destructive text-2xl mb-1">‚ö†Ô∏è</div>
+              <div className="text-destructive text-2xl mb-1">??</div>
               <span className="text-xs text-destructive">Erro ao carregar</span>
             </div>
           </div>
@@ -332,7 +332,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
               onClick={handleImagePreview}
               onError={(e) => {
                 debug.media('Erro ao carregar imagem do object URL:', message.mediaUrl?.substring(0, 50));
-                // N√£o incluir este erro no contador de tentativas - √© um erro de renderiza√ß√£o
+                // N„o incluir este erro no contador de tentativas - È um erro de renderizaÁ„o
                 setPreviewState(prev => ({ 
                   ...prev, 
                   error: 'Erro ao renderizar imagem',
@@ -367,18 +367,18 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
         );
       }
 
-      // Placeholder se n√£o h√° objectUrl ainda
+      // Placeholder se n„o h· objectUrl ainda
       return (
         <div className="max-w-[260px] h-32 bg-muted border border-border rounded-lg flex items-center justify-center">
           <div className="text-center p-2">
-            <div className="text-muted-foreground text-2xl mb-1">üñºÔ∏è</div>
+            <div className="text-muted-foreground text-2xl mb-1">???</div>
             <span className="text-xs text-muted-foreground">Preparando...</span>
           </div>
         </div>
       );
     }
 
-    // V√çDEOS: Player com object URL
+    // VÕDEOS: Player com object URL
     if (mediaType === 'video') {
       // Skeleton de carregamento
       if (previewState.loading) {
@@ -386,7 +386,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
           <div className="max-w-[320px] h-48 bg-muted/50 dark:bg-muted/30 rounded-lg flex items-center justify-center">
             <div className="flex flex-col items-center space-y-2">
               <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
-              <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">Carregando v√≠deo...</span>
+              <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">Carregando vÌdeo...</span>
             </div>
           </div>
         );
@@ -397,8 +397,8 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
         return (
           <div className="max-w-[320px] h-48 bg-red-50 border border-red-200 rounded-lg flex items-center justify-center">
             <div className="text-center p-2">
-              <div className="text-red-400 text-3xl mb-1">üìπ</div>
-              <span className="text-xs text-red-600">Erro ao carregar v√≠deo</span>
+              <div className="text-red-400 text-3xl mb-1">??</div>
+              <span className="text-xs text-red-600">Erro ao carregar vÌdeo</span>
               <Button 
                 size="sm" 
                 variant="outline"
@@ -418,7 +418,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
         );
       }
 
-      // Player de v√≠deo
+      // Player de vÌdeo
       if (previewState.objectUrl) {
         return (
           <div className="relative group max-w-[320px]">
@@ -427,9 +427,9 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
               className="w-full max-h-72 object-cover rounded-lg"
               controls
               preload="metadata"
-              onError={() => debug.media('Erro ao carregar v√≠deo do object URL')}
+              onError={() => debug.media('Erro ao carregar vÌdeo do object URL')}
             >
-              Seu navegador n√£o suporta v√≠deo HTML5.
+              Seu navegador n„o suporta vÌdeo HTML5.
             </video>
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
               <Button 
@@ -455,18 +455,18 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
         );
       }
 
-      // Placeholder se n√£o h√° objectUrl ainda
+      // Placeholder se n„o h· objectUrl ainda
       return (
         <div className="max-w-[320px] h-48 bg-muted/30 dark:bg-muted/20 border border-border/60 dark:border-border/40 rounded-lg flex items-center justify-center">
           <div className="text-center p-2">
-            <div className="text-gray-400 text-3xl mb-1">üé•</div>
-            <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">Preparando v√≠deo...</span>
+            <div className="text-gray-400 text-3xl mb-1">??</div>
+            <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">Preparando vÌdeo...</span>
           </div>
         </div>
       );
     }
 
-    // √ÅUDIOS: Player com object URL
+    // ¡UDIOS: Player com object URL
     if (mediaType === 'audio') {
       // Skeleton de carregamento
       if (previewState.loading) {
@@ -476,7 +476,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
               <Loader2 className="w-5 h-5 animate-spin text-mp-lavender" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm text-foreground">Carregando √°udio...</p>
+              <p className="font-medium text-sm text-foreground">Carregando ·udio...</p>
               <div className="w-16 h-1 bg-muted rounded-full mt-1">
                 <div className="w-8 h-1 bg-mp-lavender rounded-full animate-pulse"></div>
               </div>
@@ -514,7 +514,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
         );
       }
 
-      // Player de √°udio
+      // Player de ·udio
       if (previewState.objectUrl) {
         return (
           <div className="relative flex flex-col gap-2 p-3 bg-gradient-to-r from-mp-lavender/5 to-mp-pastel-blue/5 rounded-lg border border-border max-w-[280px]">
@@ -523,7 +523,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
                 <Music className="w-5 h-5 text-mp-lavender" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm text-foreground">√Åudio</p>
+                <p className="font-medium text-sm text-foreground">¡udio</p>
                 {message.fileName && (
                   <p className="text-xs text-muted-foreground truncate">{message.fileName}</p>
                 )}
@@ -548,9 +548,9 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
               controls
               className="w-full"
               preload="metadata"
-              onError={() => debug.media('Erro ao carregar √°udio do object URL')}
+              onError={() => debug.media('Erro ao carregar ·udio do object URL')}
             >
-              Seu navegador n√£o suporta √°udio HTML5.
+              Seu navegador n„o suporta ·udio HTML5.
             </audio>
             {downloadError && (
               <div className="absolute top-full left-0 right-0 bg-red-500 text-white text-xs p-1 rounded mt-1">
@@ -561,14 +561,14 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
         );
       }
 
-      // Placeholder se n√£o h√° objectUrl ainda
+      // Placeholder se n„o h· objectUrl ainda
       return (
         <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg border max-w-[280px]">
           <div className="flex-shrink-0 w-10 h-10 bg-muted/50 dark:bg-muted/30 rounded-full flex items-center justify-center">
             <Music className="w-5 h-5 text-gray-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-sm text-muted-foreground dark:text-muted-foreground/80">Preparando √°udio...</p>
+            <p className="font-medium text-sm text-muted-foreground dark:text-muted-foreground/80">Preparando ·udio...</p>
             <div className="w-16 h-1 bg-muted dark:bg-muted/50 rounded-full mt-1">
               <div className="w-0 h-1 bg-gray-400 rounded-full"></div>
             </div>
@@ -577,7 +577,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       );
     }
 
-    // DOCUMENTOS: Card informativo + bot√£o de download
+    // DOCUMENTOS: Card informativo + bot„o de download
     return (
       <div className="relative flex items-center gap-3 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg border max-w-[320px]">
         <div className="flex-shrink-0 w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">

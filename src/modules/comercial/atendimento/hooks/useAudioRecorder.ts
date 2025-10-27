@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 export interface AudioRecording {
   blob: Blob;

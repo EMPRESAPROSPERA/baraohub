@@ -12,7 +12,7 @@ import {
   User
 } from 'lucide-react';
 import { useUpdateCampaignCreative } from '@/modules/marketing/hooks/useCampaignCreatives';
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { toast } from 'sonner';
 
 interface CreativeApprovalButtonProps {

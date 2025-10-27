@@ -4,7 +4,7 @@
  * Cores e ícones personalizados para identificação visual
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { MessageCircle, Settings, Users } from 'lucide-react';
 
 // Import dos componentes individuais

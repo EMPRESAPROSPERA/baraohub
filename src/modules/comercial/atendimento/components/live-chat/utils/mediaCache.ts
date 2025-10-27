@@ -3,7 +3,7 @@
  * Evita reprocessamento quando componentes são remontados pela virtualização
  */
 
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 type MediaCacheEntry = {
   objectUrl: string;

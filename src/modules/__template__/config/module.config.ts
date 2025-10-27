@@ -6,7 +6,7 @@
  * @see src/modules/README.md - Guia completo de módulos
  */
 
-import { ModuleConfig } from '@/core/module-loader';
+import { ModuleConfig } from '@/core/systems/module-loader';
 import { templateMenuConfig } from './menu.config';
 import { templateSettingsConfig } from './settings.config';
 

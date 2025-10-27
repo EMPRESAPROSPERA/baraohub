@@ -1,4 +1,4 @@
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 interface UrlAnalysis {
   host: string;

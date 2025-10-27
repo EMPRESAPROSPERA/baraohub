@@ -4,7 +4,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageSendData } from "../types";
-import { debug } from "@/core/debug-control/utils/debug";
+import { debug } from '@/core/modules/debug-control/utils/debug";
 import { convertAudioForWhatsApp, isWhatsAppCompatible } from "../utils/audio-converter";
 
 export function useMessageSender() {

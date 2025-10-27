@@ -11,31 +11,37 @@
  * ```
  */
 
+// ═══════════════════════════════════════════════════════════
+// SYSTEMS - Infraestrutura fundamental
+// ═══════════════════════════════════════════════════════════
+
 // Module System
-export * from './module-loader';
+export * from './systems/module-loader';
 
 // Bootstrap
-export * from './bootstrap';
-
-// Users & Permissions - Export specific types to avoid conflicts
-export type { UserRole, UserStatus, UserPermissions } from './users/types';
-export { AccessLevelService, ModuleAccessService } from './users/services';
-
-// UI Hooks
-export * from './ui/hooks';
-
-// Page System Hooks
-export * from './page-system/hooks';
-
-// UI Components
-export * from './ui';
+export * from './systems/bootstrap';
 
 // Auth
-export { useAuth, AuthProvider, LoginPage, AtivacaoParceiroPage } from './auth';
+export { useAuth, AuthProvider, LoginPage, AtivacaoParceiroPage } from './systems/auth';
 
-// Users - Export pages and components, hooks separately to avoid conflicts
-export * from './users/pages';
-export * from './users/components';
+// Routing
+export * from './systems/routing';
+
+// Permissions
+export * from './systems/permissions';
+
+// Database
+export * from './systems/database-config';
+
+// ═══════════════════════════════════════════════════════════
+// MODULES - Funcionalidades core
+// ═══════════════════════════════════════════════════════════
+
+// Users & Access Management
+export type { UserRole, UserStatus, UserPermissions } from './modules/users/types';
+export { AccessLevelService, ModuleAccessService } from './modules/users/services';
+export * from './modules/users/pages';
+export * from './modules/users/components';
 export { 
   useUserPermissions, 
   useAllUsers, 
@@ -44,17 +50,35 @@ export {
   useIsSuperAdmin,
   useCanAccessModule,
   useUpdateUserPermissions
-} from './users/hooks';
+} from './modules/users/hooks';
 
-// Permissions
-export * from './permissions';
+// Debug & Control
+export * from './modules/debug-control';
 
-// Infrastructure Modules
-export * from './page-system';
-export * from './kanban';
-export * from './debug-control';
+// Settings System
+export * from './modules/settings-system';
 
-// Generic Systems
-export * from './settings-system';
-export * from './database-config';
+// Page System
+export * from './modules/page-system';
+export * from './modules/page-system/hooks';
+
+// Kanban
+export * from './modules/kanban';
+
+// Company Management
+export * from './modules/company-management';
+
+// Installation
+export * from './modules/installation';
+
+// Documentation/Wiki
+export * from './modules/documentation';
+
+// ═══════════════════════════════════════════════════════════
+// UI & SHARED
+// ═══════════════════════════════════════════════════════════
+
+// UI Components
+export * from './ui';
+export * from './ui/hooks';
 

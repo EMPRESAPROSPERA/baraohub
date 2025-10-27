@@ -6,7 +6,7 @@ import { CreateTaskModal } from '../CreateTaskModal';
 import { ScheduleContactModal } from '../ScheduleContactModal';
 import { DealReturnModal } from '../modals/DealReturnModal';
 import { cn } from "@/core/ui/utils";
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 interface QuickActionsBarProps {
   dealId?: string;

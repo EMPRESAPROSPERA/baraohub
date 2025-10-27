@@ -2,7 +2,7 @@
  * Configuração de Settings - Módulo WhatsApp Live
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { Eye, Mic } from 'lucide-react';
 
 // Import direto (sem lazy para evitar erro React 18 dev mode)

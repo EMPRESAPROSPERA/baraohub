@@ -3,7 +3,7 @@
  */
 
 import { lazy } from 'react';
-import { ModuleConfig } from '@/core/module-loader';
+import { ModuleConfig } from '@/core/systems/module-loader';
 import { comercialMenuConfig } from './menu.config';
 import { comercialSettingsConfig } from './settings.config';
 import { crmDatabaseConfig } from '../crm/database/config';

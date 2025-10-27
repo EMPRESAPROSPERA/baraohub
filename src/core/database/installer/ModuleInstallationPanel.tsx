@@ -7,7 +7,7 @@
 
 import React from 'react';
 import { Package } from 'lucide-react';
-import { DatabaseConfig } from '@/core/module-loader/types';
+import { DatabaseConfig } from '@/core/systems/module-loader/types';
 import { useModuleInstallation } from './useModuleInstallation';
 import { InstallationPanel } from './InstallationPanel';
 import { ProgressTracker } from './ProgressTracker';

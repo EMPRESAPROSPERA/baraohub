@@ -1,43 +1,43 @@
-ï»¿import React from 'react';
-import { PageContainer, PageContainerProps } from '@/core/page-system/components/PageContainer';
+import React from 'react';
+import { PageContainer, PageContainerProps } from '@/core/modules/page-system/components/PageContainer';
 import { PageHeader, PageHeaderProps } from './PageHeader';
 
 export interface FlexiblePageSection {
-  /** Identificador Ãºnico da seÃ§Ã£o */
+  /** Identificador único da seção */
   id: string;
-  /** ConteÃºdo da seÃ§Ã£o */
+  /** Conteúdo da seção */
   content: React.ReactNode;
-  /** Classes CSS da seÃ§Ã£o */
+  /** Classes CSS da seção */
   className?: string;
-  /** Se a seÃ§Ã£o deve ter padding */
+  /** Se a seção deve ter padding */
   padding?: boolean;
-  /** Se a seÃ§Ã£o Ã© condicional */
+  /** Se a seção é condicional */
   when?: boolean;
 }
 
 export interface FlexiblePageProps {
-  /** Props do header da pÃ¡gina */
+  /** Props do header da página */
   header?: PageHeaderProps;
-  /** Props do container da pÃ¡gina */
+  /** Props do container da página */
   container?: Partial<PageContainerProps>;
-  /** Se deve renderizar header (padrÃ£o: true) */
+  /** Se deve renderizar header (padrão: true) */
   showHeader?: boolean;
-  /** SeÃ§Ãµes customizadas da pÃ¡gina */
+  /** Seções customizadas da página */
   sections: FlexiblePageSection[];
-  /** ConteÃºdo principal da pÃ¡gina */
+  /** Conteúdo principal da página */
   children?: React.ReactNode;
 }
 
 /**
- * Componente de pÃ¡gina flexÃ­vel para layouts complexos
- * Permite definir seÃ§Ãµes customizadas entre header e conteÃºdo
+ * Componente de página flexível para layouts complexos
+ * Permite definir seções customizadas entre header e conteúdo
  * 
  * @example
  * ```tsx
  * <FlexiblePage
  *   header={{
- *     title: "PÃ¡gina Complexa",
- *     actions: <Button>AÃ§Ã£o</Button>
+ *     title: "Página Complexa",
+ *     actions: <Button>Ação</Button>
  *   }}
  *   sections={[
  *     {
@@ -71,7 +71,7 @@ export const FlexiblePage: React.FC<FlexiblePageProps> = ({
       {showHeader && header && <PageHeader {...header} />}
       
       {sections.map((section) => {
-        // Renderiza seÃ§Ã£o apenas se a condiÃ§Ã£o for atendida
+        // Renderiza seção apenas se a condição for atendida
         if (section.when !== undefined && !section.when) {
           return null;
         }

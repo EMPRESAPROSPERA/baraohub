@@ -20,9 +20,9 @@ import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
 import { RefreshCw } from 'lucide-react';
 import type { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useAssignConversation } from '@/modules/comercial/atendimento/hooks/useConversations';
-import { useLogControl } from '@/core/debug-control/hooks/useLogControl';
+import { useLogControl } from '@/core/modules/debug-control/hooks/useLogControl';
 import { TransferConversationModal } from '@/modules/comercial/atendimento/components/modals/TransferConversationModal';
 
 // Classe abstrata

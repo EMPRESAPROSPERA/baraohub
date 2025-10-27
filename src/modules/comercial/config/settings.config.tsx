@@ -4,7 +4,7 @@
  * Agrega settings dos submódulos (disparo, crm, vendas, etc)
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { disparoSettingsConfig } from '../disparo/config/settings.config';
 import { crmSettingsConfig } from '../crm/config/settings.config';
 

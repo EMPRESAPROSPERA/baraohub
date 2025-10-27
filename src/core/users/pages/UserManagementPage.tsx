@@ -3,7 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs
 import { UserPermissionsPanel } from '../components/UserPermissionsPanel';
 import { RoleManagementPanel } from '../components/RoleManagementPanel';
 import { AccessConfigurationTab } from '../components/AccessConfigurationTab';
-import { PermissionGuard } from '@/core/permissions/components/PermissionGuard';
+import { PermissionGuard } from '@/core/systems/permissions/components/PermissionGuard';
 import { Users, Shield, History, BarChart3, UserPlus, Activity, TrendingUp, Clock, Settings } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { useRecentChanges } from '../hooks/useUserHistory';

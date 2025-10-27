@@ -1,4 +1,4 @@
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 const DB_NAME = "wa-live";
 const STORE = "messages";

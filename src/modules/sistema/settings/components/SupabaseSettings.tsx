@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { GenericSettingsPage } from '@/core/settings-system';
+import { GenericSettingsPage } from '@/core/modules/settings-system';
 import { supabaseSettingConfig } from '../../configs/supabase.config';
 
 /**

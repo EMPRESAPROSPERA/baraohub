@@ -10,10 +10,10 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import { QueryCacheProvider } from "./contexts/QueryCacheContext";
 
 // 🎯 SISTEMA CORE - Integração Modular
-import { initializeApp } from "@/core/bootstrap";
+import { initializeApp } from "@/core/systems/bootstrap";
 import { ModularLayout } from "@/core/ui";
-import { AuthProvider } from "@/core/auth";
-import { useDynamicRoutes } from "@/core/routing/DynamicRoutes";
+import { AuthProvider } from "@/core/systems/auth";
+import { useDynamicRoutes } from "@/core/systems/routing/DynamicRoutes";
 import { ActiveInstanceProvider } from "@/integrations/evolution";
 
 // Temporary constants until path aliases are properly configured
@@ -61,6 +61,10 @@ const AtendimentoLive = lazy(() => import("./modules/comercial/atendimento/pages
 const VendasPage = lazy(() => import("./modules/comercial/vendas/pages/Vendas"));
 const DisparoPage = lazy(() => import("./modules/comercial/disparo/pages/Disparo"));
 const IndicadoresPage = lazy(() => import("./modules/comercial/indicadores/pages/Indicadores"));
+
+// 🎯 Módulos Core - Documentação
+const WikiHomePage = lazy(() => import("./core/modules/documentation/pages/WikiHomePage"));
+const WikiDocumentPage = lazy(() => import("./core/modules/documentation/pages/WikiDocumentPage"));
 
 // Loading component
 const PageLoader = () => (
@@ -290,6 +294,22 @@ const App = () => {
                       <ProtectedRoute>
                         <ModularLayout>
                           <IndicadoresPage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    
+                    {/* 🎯 Módulos Core - Documentação (Wiki) */}
+                    <Route path="/configuracoes/wiki" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <WikiHomePage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/configuracoes/wiki/:docId" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <WikiDocumentPage />
                         </ModularLayout>
                       </ProtectedRoute>
                     } />

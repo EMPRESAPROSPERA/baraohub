@@ -1,5 +1,5 @@
 
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 // Utility functions for object comparison and data handling
 export const shallowEqual = (obj1: Record<string, any>, obj2: Record<string, any>): boolean => {

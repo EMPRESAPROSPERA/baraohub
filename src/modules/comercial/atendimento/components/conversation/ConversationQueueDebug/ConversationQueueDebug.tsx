@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useConversations } from '@/modules/comercial/atendimento/hooks/useConversations';
 import { Card, CardHeader, CardTitle, CardContent } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';

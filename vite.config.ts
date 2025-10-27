@@ -46,6 +46,8 @@ export default defineConfig(({ mode }) => ({
       'react-router-dom',
       '@tanstack/react-query',
       '@supabase/supabase-js',
+      'react-markdown',
+      'remark-gfm',
     ],
     exclude: ['@tanstack/react-virtual'],
   },

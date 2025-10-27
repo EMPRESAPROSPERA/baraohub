@@ -2,7 +2,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { NegociosService, CreateNegocioData, UpdateNegocioData } from '../services/negociosService';
 import { useToast } from "@/core/ui/hooks/useToast";
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 export const useCreateNegocio = () => {
   const queryClient = useQueryClient();

@@ -3,7 +3,7 @@
  * Versão simplificada para evitar erros de "Illegal invocation"
  */
 
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 // URLs bloqueadas
 const blockedUrls = new Set<string>();

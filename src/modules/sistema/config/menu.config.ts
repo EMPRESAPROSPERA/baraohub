@@ -2,7 +2,7 @@
  * Configuração de Menu - Módulo Sistema
  */
 
-import { MenuItemConfig } from '@/core/module-loader';
+import { MenuItemConfig } from '@/core/systems/module-loader';
 import { Settings, Database, Shield } from 'lucide-react';
 
 export const sistemaMenuConfig: MenuItemConfig[] = [

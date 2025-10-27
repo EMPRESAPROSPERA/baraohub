@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useCampaignCreatives, useCreateCampaignCreative, useUpdateCampaignCreative, useDeleteCampaignCreative } from '@/modules/marketing/hooks/useCampaignCreatives';
 import { CampaignCreative } from "../../types/creative";
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { AdCreativeCard } from './AdCreativeCard';
 import { CreateAdModal } from './CreateAdModal';
 import { AdPerformanceModal } from './AdPerformanceModal';

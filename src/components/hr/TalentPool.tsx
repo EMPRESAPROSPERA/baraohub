@@ -178,12 +178,12 @@ export const TalentPool = () => {
               <TableRow>
                 <TableHead>Nome</TableHead>
                 <TableHead>Vaga</TableHead>
-                <TableHead>Experiência</TableHead>
-                <TableHead>Classificação</TableHead>
+                <TableHead>Experiï¿½ncia</TableHead>
+                <TableHead>Classificaï¿½ï¿½o</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Contato</TableHead>
                 <TableHead>Data</TableHead>
-                <TableHead>Ações</TableHead>
+                <TableHead>Aï¿½ï¿½es</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

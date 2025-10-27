@@ -4,12 +4,12 @@
  * Define cores e ícones personalizados para identificação visual
  */
 
-import { SettingsPageConfig } from '@/core/module-loader';
+import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { Database, Cog, Key, Sparkles } from 'lucide-react';
 
 // Import direto dos componentes (teste sem lazy loading)
 import { SupabaseSettings } from '../settings/components/SupabaseSettings';
-import ApiKeysPage from '@/core/users/pages/ApiKeysPage';
+import ApiKeysPage from '@/core/modules/users/pages/ApiKeysPage';
 import { OpenAISettings } from '../settings/components/OpenAISettings';
 
 const ApiKeysSettings = ApiKeysPage;

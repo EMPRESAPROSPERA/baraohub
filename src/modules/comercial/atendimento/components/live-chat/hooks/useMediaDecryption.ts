@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { MediaDecryptionService } from "../services";
 import { MediaDecryptionResult } from "../types";
-import { debug } from '@/core/debug-control';
+import { debug } from '@/core/modules/debug-control';
 
 interface UseMediaDecryptionReturn {
   // Estado
