@@ -119,30 +119,22 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
       : null;
   };
 
-  // Fetch interviewers
+  // ✅ CORRIGIDO: core_profiles é global, não filtrar por company
   const { data: interviewers = [] } = useQuery({
-    queryKey: ['interviewers'],
+    queryKey: ['interviewers-eval'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Usuário não autenticado');
-
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
-
       const { data, error } = await supabase
         .from('core_profiles')
-        .select('user_id, name, email')
-        .eq('hub_company_id', profile.company_id)
-        .eq('status', 'approved')
+        .select('user_id, first_name, last_name, email, role')
         .in('role', ['gerente_rh', 'gerente_geral', 'admin_grupo', 'superadmin']);
 
       if (error) throw error;
-      return data;
+      
+      return data?.map(p => ({
+        user_id: p.user_id,
+        name: `${p.first_name} ${p.last_name}`.trim() || p.email,
+        email: p.email
+      })) || [];
     }
   });
 
@@ -417,12 +409,12 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            Avaliação de Entrevista - {interview.candidate.name}
+            Avaliação de Entrevista - {interview.candidate?.name || 'Candidato não encontrado'}
           </DialogTitle>
           <div className="text-sm text-muted-foreground">
-            Vaga: {interview.candidate.position_applied} | 
+            Vaga: {interview.candidate?.position_applied || '-'} | 
             Tipo: {interview.interview_type} |
-            Classificação: {interview.candidate.classification}
+            Classificação: {interview.candidate?.classification || '-'}
           </div>
         </DialogHeader>
 

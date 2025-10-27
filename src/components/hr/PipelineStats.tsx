@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { 
   Users, 
   TrendingUp, 
@@ -28,29 +29,33 @@ type PipelineStatsData = {
 };
 
 export const PipelineStats = () => {
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
+
   const { data: stats, isLoading } = useQuery({
-    queryKey: ['pipeline-stats'],
+    queryKey: ['pipeline-stats', companyId],
     queryFn: async (): Promise<PipelineStatsData> => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
+      if (!companyId) return {
+        totalCandidates: 0,
+        totalInterviews: 0,
+        completedInterviews: 0,
+        approvedInterviews: 0,
+        rejectedInterviews: 0,
+        avgScore: 0,
+        conversionRate: 0,
+        stageStats: []
+      };
 
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
+      console.log('[PipelineStats] 📊 Buscando estatísticas para company:', companyId);
 
-      if (!profile) throw new Error('Profile not found');
-
-      // Get candidates count
+      // ✅ CORRIGIDO: candidates e interviews usam company_id
       const { data: candidates, error: candidatesError } = await supabase
         .from('candidates')
         .select('id')
-        .eq('hub_company_id', profile.company_id);
+        .eq('company_id', companyId);
 
       if (candidatesError) throw candidatesError;
 
-      // Get interviews data
       const { data: interviews, error: interviewsError } = await supabase
         .from('interviews')
         .select(`
@@ -61,7 +66,7 @@ export const PipelineStats = () => {
           approved,
           candidate_id
         `)
-        .eq('hub_company_id', profile.company_id);
+        .eq('company_id', companyId);
 
       if (interviewsError) throw interviewsError;
 
@@ -102,7 +107,8 @@ export const PipelineStats = () => {
         conversionRate,
         stageStats
       };
-    }
+    },
+    enabled: !!companyId
   });
 
   const getStageLabel = (stage: string) => {

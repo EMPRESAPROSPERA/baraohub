@@ -6,35 +6,34 @@ import { CalendarClock, Plus, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 const PostCalendar = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
 
   const { data: scheduledPosts = [], isLoading } = useQuery({
-    queryKey: ['scheduled-posts'],
+    queryKey: ['scheduled-posts', companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Não autenticado');
+      if (!companyId) return [];
 
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
+      console.log('[PostCalendar] 🔍 Buscando posts agendados para company:', companyId);
 
-      if (!profile) throw new Error('Perfil não encontrado');
-
+      // ✅ CORRIGIDO: scheduled_posts usa company_id
       const { data, error } = await supabase
         .from('scheduled_posts')
         .select('*')
-        .eq('hub_company_id', profile.company_id)
+        .eq('company_id', companyId)
         .eq('status', 'scheduled')
         .order('scheduled_date', { ascending: true });
 
       if (error) throw error;
+      console.log('[PostCalendar] ✅ Posts encontrados:', data?.length || 0);
       return data || [];
     },
+    enabled: !!companyId,
     staleTime: 3 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });

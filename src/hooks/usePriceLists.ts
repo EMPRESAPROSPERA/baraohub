@@ -36,10 +36,11 @@ export const usePriceLists = (companyId: string | null) => {
     queryFn: async () => {
       if (!companyId) return [];
       
+      // ✅ CORRIGIDO: price_lists ainda usa company_id (não migrada para multi-tenant)
       const { data, error } = await supabase
         .from('price_lists')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .order('created_at', { ascending: false });
       
       if (error) throw error;

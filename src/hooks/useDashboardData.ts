@@ -199,6 +199,9 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
 
       // Define role-based access permissions
       const isAdmin = userRole === 'superadmin' || userRole === 'admin_grupo' || userRole === 'gerente_geral';
+      
+      console.log('[useModuleKPIs] 🔐 Permissões:', { userRole, isAdmin });
+      
       const isModuleManager = (module: string) => {
         const roleModuleMap: Record<string, string[]> = {
           'marketing': ['gerente_marketing'],
@@ -212,7 +215,9 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           'relatorios': ['gerente_geral', 'gerente_financeiro'],
           'gestaoInterna': ['gerente_geral'],
         };
-        return isAdmin || roleModuleMap[module]?.includes(userRole || '') || userRole === 'colaborador';
+        const hasAccess = isAdmin || roleModuleMap[module]?.includes(userRole || '') || userRole === 'colaborador';
+        console.log(`[useModuleKPIs] 🔍 isModuleManager('${module}'):`, hasAccess);
+        return hasAccess;
       };
 
       // OTIMIZAÇÃO: Executar queries em paralelo com Promise.all
@@ -236,6 +241,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         reunioes,
         acoes
       ] = await Promise.all([
+        // ↓ Queries em paralelo abaixo ↓
         // Marketing
         isModuleManager('marketing') ? supabase
           .from("marketing_campaigns")
@@ -353,6 +359,19 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           .select("id, proximos_passos")
           .eq("hub_company_id", companyId) : Promise.resolve({ data: null })
       ]);
+
+      console.log('[useModuleKPIs] 📊 Resultados das queries:', {
+        'reunioes.count': reunioes.count,
+        'reunioes.error': reunioes.error,
+        'totalLeads.count': totalLeads.count,
+        'totalLeads.error': totalLeads.count,
+        'products.data?.length': products.data?.length,
+        'products.error': products.error,
+        'activeSuppliers.count': activeSuppliers.count,
+        'activeSuppliers.error': activeSuppliers.error,
+        'monthlyDeliveries.count': monthlyDeliveries.count,
+        'monthlyDeliveries.error': monthlyDeliveries.error
+      });
 
       // Processar KPIs usando dados já carregados em paralelo
       const marketingKPIs = { roas: 0, cac: 0, ctr: 0 };

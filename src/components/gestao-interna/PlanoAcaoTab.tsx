@@ -72,6 +72,8 @@ export const PlanoAcaoTab = () => {
   const { data: planos, isLoading } = useQuery({
     queryKey: ['planos-acao', companyScopeData.companyId],
     queryFn: async () => {
+      console.log('[PlanoAcaoTab] 🔍 Buscando planos para company:', companyScopeData.companyId);
+      
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
@@ -85,10 +87,21 @@ export const PlanoAcaoTab = () => {
         .eq('hub_company_id', companyScopeData.companyId)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('[PlanoAcaoTab] ❌ Erro ao buscar planos:', error);
+        throw error;
+      }
+      
+      console.log('[PlanoAcaoTab] ✅ Planos encontrados:', data?.length || 0);
+      
       return data as PlanoAcao[];
     },
     enabled: !!companyScopeData.companyId,
+  });
+
+  console.log('[PlanoAcaoTab] 📦 Estado:', { 
+    'planos?.length': planos?.length, 
+    isLoading 
   });
 
   const createPlano = useMutation({

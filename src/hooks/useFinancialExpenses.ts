@@ -18,6 +18,7 @@ export const useFinancialExpenses = (companyId: string): FinancialExpensesResult
   const { data, isLoading, error } = useQuery({
     queryKey: ['financial_expenses', companyId],
     queryFn: async () => {
+      console.log('[useFinancialExpenses] 🔍 Buscando despesas para company:', companyId);
       const now = new Date();
       const startDate = startOfMonth(now).toISOString();
       const endDate = endOfMonth(now).toISOString();
@@ -37,7 +38,12 @@ export const useFinancialExpenses = (companyId: string): FinancialExpensesResult
         .gte('date', startDate)
         .lte('date', endDate);
 
-      if (entriesError) throw entriesError;
+      if (entriesError) {
+        console.error('[useFinancialExpenses] ❌ Erro:', entriesError);
+        throw entriesError;
+      }
+
+      console.log('[useFinancialExpenses] ✅ Despesas encontradas:', entries?.length || 0);
 
       // Agrupar por categoria
       const byCategory: { [key: string]: number } = {};

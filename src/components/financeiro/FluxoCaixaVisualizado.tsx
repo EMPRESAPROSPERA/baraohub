@@ -24,11 +24,11 @@ export const FluxoCaixaVisualizado = () => {
       const monthStart = startOfMonth(selectedMonth);
       const monthEnd = endOfMonth(selectedMonth);
 
-      // Buscar saldo inicial (saldo das contas bancárias)
+      // Buscar saldo inicial (saldo das contas bancárias) - ✅ CORRIGIDO: usa company_id
       const { data: bankAccounts } = await supabase
         .from('bank_accounts')
         .select('current_balance')
-        .eq('hub_company_id', effectiveCompanyId)
+        .eq('company_id', effectiveCompanyId)
         .eq('is_active', true);
 
       const saldoInicial = bankAccounts?.reduce((sum, acc) => sum + parseFloat(acc.current_balance.toString()), 0) || 0;

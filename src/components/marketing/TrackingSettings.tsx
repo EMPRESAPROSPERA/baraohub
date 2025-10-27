@@ -9,34 +9,30 @@ import { Radar, CheckCircle2, AlertCircle, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 const TrackingSettings = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
 
   const { data: savedConfigs } = useQuery({
-    queryKey: ['tracking-configs'],
+    queryKey: ['tracking-configs', companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return null;
+      if (!companyId) return null;
 
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) return null;
-
+      // ✅ CORRIGIDO: integration_configs usa company_id
       const { data } = await supabase
         .from('integration_configs')
         .select('*')
-        .eq('hub_company_id', profile.company_id)
+        .eq('company_id', companyId)
         .eq('integration_type', 'tracking')
         .single();
 
       return data;
     },
+    enabled: !!companyId,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });

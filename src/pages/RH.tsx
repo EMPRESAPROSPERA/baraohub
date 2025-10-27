@@ -79,10 +79,11 @@ const RH = () => {
     queryFn: async () => {
       if (!companyScope.data.companyId) return [];
       
+      // ✅ CORRIGIDO: hr_employees usa company_id (não migrada)
       const { data, error } = await supabase
         .from('hr_employees')
         .select('*')
-        .eq('hub_company_id', companyScope.data.companyId)
+        .eq('company_id', companyScope.data.companyId)
         .order('name');
 
       if (error) throw error;
@@ -204,15 +205,26 @@ const RH = () => {
 
   // Fetch time tracking records  
   const { data: timeRecords, isLoading } = useQuery<TimeRecordWithProfile[]>({
-    queryKey: ['time-tracking', selectedDate],
+    queryKey: ['time-tracking', selectedDate, companyScope.data.companyId],
     queryFn: async () => {
+      if (!companyScope.data.companyId) return [];
+      
+      console.log('[RH] 🔍 Buscando registros de ponto para company:', companyScope.data.companyId, 'data:', selectedDate);
+      
+      // ✅ CORRIGIDO: Filtrar por company_id também!
       const { data, error } = await supabase
         .from('employee_time_tracking')
         .select('*')
+        .eq('company_id', companyScope.data.companyId)
         .eq('date', selectedDate)
         .order('check_in_time');
 
-      if (error) throw error;
+      if (error) {
+        console.error('[RH] ❌ Erro ao buscar registros:', error);
+        throw error;
+      }
+      
+      console.log('[RH] ✅ Registros encontrados:', data?.length || 0);
 
       // Get user profiles for each record
       if (data) {
@@ -230,7 +242,8 @@ const RH = () => {
       }
       
       return data;
-    }
+    },
+    enabled: !!companyScope.data.companyId
   });
 
   // Create time tracking mutation
@@ -258,22 +271,14 @@ const RH = () => {
         overtimeHours = Math.max(0, totalHours - 8); // Assuming 8h is standard workday
       }
 
-      const { data: user } = await supabase.auth.getUser();
-      if (!user.user) throw new Error('User not authenticated');
-      
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.user.id)
-        .single();
+      if (!companyId) throw new Error('Company ID não encontrado');
 
-      if (!profile?.company_id) throw new Error('User profile not found');
-
+      // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
         .from('employee_time_tracking')
         .insert([{
           ...data,
-          company_id: profile.company_id,
+          company_id: companyId,
           user_id: data.user_id, // Use the selected user_id from form
           total_hours: totalHours,
           overtime_hours: overtimeHours

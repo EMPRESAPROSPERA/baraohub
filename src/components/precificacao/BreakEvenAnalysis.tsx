@@ -1,4 +1,4 @@
-import { useUserCompany } from '@/hooks/useUserCompany';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { useFinancialExpenses } from '@/hooks/useFinancialExpenses';
 import { useSalesMetrics } from '@/hooks/useSalesMetrics';
 import { Card } from '@/components/ui/card';
@@ -6,9 +6,19 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Info, TrendingUp, DollarSign, Target, Loader2, AlertTriangle } from 'lucide-react';
 
 export const BreakEvenAnalysis = () => {
-  const { data: userData } = useUserCompany();
-  const { totalMonthly, byCategory, isLoading: loadingExpenses } = useFinancialExpenses(userData?.companyId || '');
-  const { data: salesMetrics, isLoading: loadingSales } = useSalesMetrics(userData?.companyId || '');
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId || '';
+  const { totalMonthly, byCategory, isLoading: loadingExpenses } = useFinancialExpenses(companyId);
+  const { data: salesMetrics, isLoading: loadingSales } = useSalesMetrics(companyId);
+
+  console.log('[BreakEven] 🎯 Dados carregados:', {
+    companyId,
+    totalMonthly,
+    categoriesCount: byCategory.length,
+    salesMetrics,
+    loadingExpenses,
+    loadingSales
+  });
 
   const isLoading = loadingExpenses || loadingSales;
   const averageMC = salesMetrics?.averageMC || 25;

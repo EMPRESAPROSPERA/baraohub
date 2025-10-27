@@ -67,6 +67,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
   const [editingItem, setEditingItem] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
+  console.log('[ConfigFinanceiras] 🎯 RENDER - Props recebidas:', {
+    companyId,
+    companyName,
+    hasCompanyId: !!companyId
+  });
+
   // Forms
   const { register: registerAccount, handleSubmit: handleSubmitAccount, reset: resetAccount, setValue: setAccountValue } = useForm<ChartAccountForm>();
   const { register: registerCenter, handleSubmit: handleSubmitCenter, reset: resetCenter } = useForm<CostCenterForm>();
@@ -79,30 +85,48 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     }
   });
 
-  // Queries
-  const { data: chartOfAccounts = [] } = useQuery({
+  // Queries - ✅ CORRIGIDO: Tabelas de configuração usam company_id (não hub_company_id)
+  const { data: chartOfAccounts = [], isLoading: loadingAccounts, error: errorAccounts } = useQuery({
     queryKey: ['chart-of-accounts', companyId],
     queryFn: async () => {
+      console.log('[ConfigFinanceiras] 🔍 Buscando plano de contas para:', companyId);
       const { data, error } = await supabase
         .from('chart_of_accounts')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .order('code');
-      if (error) throw error;
+      if (error) {
+        console.error('[ConfigFinanceiras] ❌ Erro plano de contas:', error);
+        throw error;
+      }
+      console.log('[ConfigFinanceiras] ✅ Plano de contas retornado:', data?.length || 0, 'contas');
+      console.log('[ConfigFinanceiras] 📋 Primeiras 3 contas:', data?.slice(0, 3));
       return data;
     },
+    enabled: !!companyId
+  });
+
+  console.log('[ConfigFinanceiras] 📊 Estado da query chartOfAccounts:', {
+    isLoading: loadingAccounts,
+    hasError: !!errorAccounts,
+    dataLength: chartOfAccounts?.length || 0,
     enabled: !!companyId
   });
 
   const { data: costCenters = [] } = useQuery({
     queryKey: ['cost-centers', companyId],
     queryFn: async () => {
+      console.log('[ConfigFinanceiras] 🔍 Buscando centros de custo para:', companyId);
       const { data, error } = await supabase
         .from('cost_centers')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .order('code');
-      if (error) throw error;
+      if (error) {
+        console.error('[ConfigFinanceiras] ❌ Erro centros de custo:', error);
+        throw error;
+      }
+      console.log('[ConfigFinanceiras] ✅ Centros de custo:', data?.length || 0);
       return data;
     },
     enabled: !!companyId
@@ -126,12 +150,17 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
   const { data: paymentMethods = [] } = useQuery({
     queryKey: ['payment-methods', companyId],
     queryFn: async () => {
+      console.log('[ConfigFinanceiras] 🔍 Buscando formas de pagamento para:', companyId);
       const { data, error } = await supabase
         .from('payment_methods')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .order('name');
-      if (error) throw error;
+      if (error) {
+        console.error('[ConfigFinanceiras] ❌ Erro formas de pagamento:', error);
+        throw error;
+      }
+      console.log('[ConfigFinanceiras] ✅ Formas de pagamento:', data?.length || 0);
       return data;
     },
     enabled: !!companyId
@@ -140,12 +169,17 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
   const { data: bankAccounts = [] } = useQuery({
     queryKey: ['bank-accounts', companyId],
     queryFn: async () => {
+      console.log('[ConfigFinanceiras] 🔍 Buscando contas bancárias para:', companyId);
       const { data, error } = await supabase
         .from('bank_accounts')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .order('bank_name');
-      if (error) throw error;
+      if (error) {
+        console.error('[ConfigFinanceiras] ❌ Erro contas bancárias:', error);
+        throw error;
+      }
+      console.log('[ConfigFinanceiras] ✅ Contas bancárias:', data?.length || 0);
       return data;
     },
     enabled: !!companyId
@@ -559,6 +593,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
           </div>
 
           <div className="grid gap-3">
+            {console.log('[ConfigFinanceiras] 🎨 RENDERIZANDO - chartOfAccounts.length:', chartOfAccounts?.length || 0)}
+            {(!chartOfAccounts || chartOfAccounts.length === 0) && (
+              <Card>
+                <CardContent className="pt-6 text-center">
+                  <p className="text-muted-foreground">
+                    {loadingAccounts ? '⏳ Carregando contas...' : '📝 Nenhuma conta cadastrada ainda. Clique em "Nova Conta" para adicionar.'}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
             {chartOfAccounts.map((account) => (
               <Card key={account.id}>
                 <CardContent className="pt-4">

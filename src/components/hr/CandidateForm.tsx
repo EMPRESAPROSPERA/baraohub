@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 interface CandidateFormProps {
   onSuccess: () => void;
@@ -17,6 +18,9 @@ interface CandidateFormProps {
 export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
+  
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -29,20 +33,10 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
     source: ""
   });
 
-  const { data: profile } = useQuery({
-    queryKey: ['current-profile'],
+  const { data: { user } } = useQuery({
+    queryKey: ['current-user'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
-      
-      const { data, error } = await supabase
-        .from('core_profiles')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-      
-      if (error) throw error;
-      return data;
+      return await supabase.auth.getUser();
     }
   });
 
@@ -51,17 +45,19 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
     setIsLoading(true);
 
     try {
-      if (!profile) throw new Error('Profile not found');
+      if (!companyId) throw new Error('Company ID não encontrado');
+      if (!user?.user) throw new Error('Usuário não autenticado');
 
       const skillsArray = formData.skills.split(',').map(skill => skill.trim()).filter(Boolean);
       
+      // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
         .from('candidates')
         .insert({
           ...formData,
           skills: skillsArray,
-          company_id: profile.company_id,
-          created_by: profile.id
+          company_id: companyId,
+          created_by: user.user.id
         });
 
       if (error) throw error;

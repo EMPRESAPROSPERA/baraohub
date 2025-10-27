@@ -40,6 +40,9 @@ export const ReunioesTab = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: companyScopeData } = useCompanyScope();
+  
+  console.log('[ReunioesTab] 🚀 Componente renderizado - companyScopeData:', companyScopeData);
+  
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedReuniao, setSelectedReuniao] = useState<Reuniao | null>(null);
@@ -87,6 +90,8 @@ export const ReunioesTab = () => {
   const { data: reunioes, isLoading } = useQuery({
     queryKey: ['reunioes', companyScopeData.companyId],
     queryFn: async () => {
+      console.log('[ReunioesTab] 🔍 Buscando reuniões para company:', companyScopeData.companyId);
+      
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       // ✅ CORRIGIDO: Usar hub_company_id (novo modelo multi-tenant)
@@ -96,10 +101,24 @@ export const ReunioesTab = () => {
         .eq('hub_company_id', companyScopeData.companyId)
         .order('data_hora', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('[ReunioesTab] ❌ Erro ao buscar reuniões:', error);
+        throw error;
+      }
+
+      console.log('[ReunioesTab] ✅ Reuniões encontradas:', data?.length || 0);
+      console.log('[ReunioesTab] 📊 Dados completos:', data);
+      
       return data as Reuniao[];
     },
     enabled: !!companyScopeData.companyId,
+  });
+
+  console.log('[ReunioesTab] 📦 Após useQuery:', { 
+    'reunioes': reunioes, 
+    'reunioes?.length': reunioes?.length,
+    'isLoading': isLoading,
+    'companyScopeData.companyId': companyScopeData.companyId
   });
 
   const createReuniao = useMutation({

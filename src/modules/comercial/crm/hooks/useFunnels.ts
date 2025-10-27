@@ -19,7 +19,7 @@ export const useFunnels = () => {
     queryKey: ['funnels'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('funnels')
+        .from('sales_funnels')
         .select('*')
         .order('name');
 
@@ -36,7 +36,7 @@ export const useCreateFunnel = () => {
   return useMutation({
     mutationFn: async (funnel: Omit<Funnel, 'id' | 'created_at' | 'updated_at'>) => {
       const { data, error } = await supabase
-        .from('funnels')
+        .from('sales_funnels')
         .insert(funnel)
         .select()
         .single();
@@ -69,7 +69,7 @@ export const useUpdateFunnel = () => {
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<Funnel> & { id: string }) => {
       const { data, error } = await supabase
-        .from('funnels')
+        .from('sales_funnels')
         .update(updates)
         .eq('id', id)
         .select()
@@ -103,7 +103,7 @@ export const useDeleteFunnel = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('funnels')
+        .from('sales_funnels')
         .delete()
         .eq('id', id);
 
@@ -134,7 +134,7 @@ export const useFunnelWithStages = (funnelId: string) => {
       if (!funnelId) return null;
 
       const { data: funnel, error: funnelError } = await supabase
-        .from('funnels')
+        .from('sales_funnels')
         .select('*')
         .eq('id', funnelId)
         .single();

@@ -174,7 +174,7 @@ export class ProposalDealFactory {
   private static async ensureVendasAdmFunnel(userId: string): Promise<any> {
     // Buscar funil VENDAS ADM existente
     let { data: funnel, error } = await supabase
-      .from('funnels')
+      .from('sales_funnels')
       .select('*')
       .eq('name', 'Vendas ADM')
       .eq('user_id', userId)
@@ -188,7 +188,7 @@ export class ProposalDealFactory {
       });
       
       const { data: newFunnel, error: createError } = await supabase
-        .from('funnels')
+        .from('sales_funnels')
         .insert({
           name: 'Vendas ADM',
           description: 'Funil de vendas administrativo para propostas detalhadas',

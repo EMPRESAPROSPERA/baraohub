@@ -1,5 +1,5 @@
 import { usePricingCalculation } from '@/hooks/usePricingCalculation';
-import { useUserCompany } from '@/hooks/useUserCompany';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { useFinancialExpenses } from '@/hooks/useFinancialExpenses';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,9 +18,10 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 export const PricingCalculator = () => {
-  const { data: userData } = useUserCompany();
-  const { calculatePrice } = usePricingCalculation(userData?.companyId || '');
-  const { totalMonthly: monthlyExpenses } = useFinancialExpenses(userData?.companyId || '');
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId || '';
+  const { calculatePrice } = usePricingCalculation(companyId);
+  const { totalMonthly: monthlyExpenses } = useFinancialExpenses(companyId);
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -38,16 +39,18 @@ export const PricingCalculator = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const { data: products } = useQuery({
-    queryKey: ['products', userData?.companyId],
+    queryKey: ['products', companyId],
     queryFn: async () => {
+      console.log('[PricingCalculator] 🔍 Buscando produtos para company:', companyId);
       const { data } = await supabase
         .from('products')
         .select('*')
-        .eq('hub_company_id', userData?.companyId || '')
+        .eq('hub_company_id', companyId)
         .eq('is_active', true);
+      console.log('[PricingCalculator] ✅ Produtos encontrados:', data?.length || 0);
       return data || [];
     },
-    enabled: !!userData?.companyId
+    enabled: !!companyId
   });
 
   const handleCalculate = async () => {

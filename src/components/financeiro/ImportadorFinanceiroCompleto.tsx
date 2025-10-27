@@ -209,11 +209,11 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
     setImporting(true);
 
     try {
-      // Buscar plano de contas
+      // Buscar plano de contas - ✅ CORRIGIDO: usa company_id
       const { data: accounts } = await supabase
         .from('chart_of_accounts')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .eq('is_active', true);
 
       if (!accounts || accounts.length === 0) {
@@ -229,21 +229,21 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
 
       console.log('💡 Conta fallback definida:', fallbackAccount?.name);
 
-      // Buscar conta padrão do centro de custo
+      // Buscar conta padrão do centro de custo - ✅ CORRIGIDO: usa company_id
       const { data: costCenters } = await supabase
         .from('cost_centers')
         .select('id')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .eq('is_active', true)
         .limit(1);
 
       const costCenterId = costCenters?.[0]?.id;
 
-      // Buscar forma de pagamento padrão
+      // Buscar forma de pagamento padrão - ✅ CORRIGIDO: usa company_id
       const { data: paymentMethods } = await supabase
         .from('payment_methods')
         .select('id')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .limit(1);
 
       const paymentMethodId = paymentMethods?.[0]?.id;

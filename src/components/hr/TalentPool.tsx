@@ -10,6 +10,7 @@ import { Users, Search, Mail, Phone, Calendar, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { CandidateForm } from "./CandidateForm";
 import { CandidateDetails } from "./CandidateDetails";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 type Candidate = {
   id: string;
@@ -32,26 +33,22 @@ export const TalentPool = () => {
   const [filterStatus, setFilterStatus] = useState("all");
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
 
   const { data: candidates = [], refetch } = useQuery({
-    queryKey: ['candidates', searchTerm, filterClass, filterStatus],
+    queryKey: ['candidates', companyId, searchTerm, filterClass, filterStatus],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
+      if (!companyId) return [];
+      
+      console.log('[TalentPool] 🔍 Buscando candidatos para company:', companyId);
 
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Profile not found');
-
+      // ✅ CORRIGIDO: candidates usa company_id (não hub_company_id)
       let query = supabase
         .from('candidates')
         .select('*')
-        .eq('hub_company_id', profile.company_id)
-        .order('classification_score', { ascending: false });
+        .eq('company_id', companyId)
+        .order('classification_score', { ascending: false});
 
       if (searchTerm) {
         query = query.or(`name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,position_applied.ilike.%${searchTerm}%`);

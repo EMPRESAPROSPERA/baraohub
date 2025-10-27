@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Calendar, Clock, Users, Video, CheckCircle, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { InterviewForm } from "./InterviewForm";
 import { InterviewEvaluation } from "./InterviewEvaluation";
 
@@ -35,21 +36,17 @@ export const InterviewManager = () => {
   const [showForm, setShowForm] = useState(false);
   const [selectedInterview, setSelectedInterview] = useState<Interview | null>(null);
   const [showEvaluation, setShowEvaluation] = useState(false);
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
 
   const { data: interviews = [], refetch } = useQuery({
-    queryKey: ['interviews'],
+    queryKey: ['interviews', companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
+      if (!companyId) return [];
 
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
+      console.log('[InterviewManager] 🔍 Buscando entrevistas para company:', companyId);
 
-      if (!profile) throw new Error('Profile not found');
-
+      // ✅ CORRIGIDO: interviews usa company_id
       const { data, error } = await supabase
         .from('interviews')
         .select(`
@@ -57,12 +54,14 @@ export const InterviewManager = () => {
           candidate:candidates(id, name, position_applied, classification, resume_file_url),
           interviewer:profiles(name)
         `)
-        .eq('hub_company_id', profile.company_id)
+        .eq('company_id', companyId)
         .order('scheduled_date', { ascending: true });
 
       if (error) throw error;
+      console.log('[InterviewManager] ✅ Entrevistas encontradas:', data?.length || 0);
       return data;
-    }
+    },
+    enabled: !!companyId
   });
 
   const getInterviewTypeBadge = (type: string) => {
@@ -218,13 +217,15 @@ export const InterviewManager = () => {
                   <TableRow key={interview.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{interview.candidate.name}</div>
+                        <div className="font-medium">{interview.candidate?.name || 'Candidato não encontrado'}</div>
                         <div className="text-sm text-muted-foreground">
-                          {interview.candidate.position_applied}
+                          {interview.candidate?.position_applied || '-'}
                         </div>
-                        <Badge variant="outline" className="mt-1">
-                          Classe {interview.candidate.classification}
-                        </Badge>
+                        {interview.candidate?.classification && (
+                          <Badge variant="outline" className="mt-1">
+                            Classe {interview.candidate.classification}
+                          </Badge>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>{getInterviewTypeBadge(interview.interview_type)}</TableCell>
@@ -255,7 +256,7 @@ export const InterviewManager = () => {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell>{interview.interviewer.name}</TableCell>
+                    <TableCell>{interview.interviewer?.name || 'Não definido'}</TableCell>
                     <TableCell>{getStatusBadge(interview.status)}</TableCell>
                     <TableCell>
                       {interview.score ? (

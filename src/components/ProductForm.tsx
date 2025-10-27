@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Upload, X, Download, QrCode as QrCodeIcon, Settings } from "lucide-react";
 import { QRCodeSVG } from 'qrcode.react';
-import { useUserCompany } from "@/hooks/useUserCompany";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { CategoryManager } from "./CategoryManager";
 import { WoodStockByLengthTable } from "./estoque/WoodStockByLengthTable";
 

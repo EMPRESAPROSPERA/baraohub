@@ -55,7 +55,7 @@ export const useLeadImport = () => {
 
       // Validar se o funil existe e pertence ao usuário
       const { data: funnel, error: funnelError } = await supabase
-        .from('funnels')
+        .from('sales_funnels')
         .select('id, name, user_id')
         .eq('id', funnelId)
         .eq('user_id', user.id)

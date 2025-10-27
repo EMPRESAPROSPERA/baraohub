@@ -7,7 +7,7 @@ import { SearchCheck, TrendingUp, Copy, ExternalLink, Loader2, Link, Wrench, Sav
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback, useMemo, useEffect } from "react";
-import { useUserCompany } from "@/hooks/useUserCompany";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 interface ReferenceItem {
@@ -20,8 +20,8 @@ interface ReferenceItem {
 
 const ContentMiningAI = () => {
   const { toast } = useToast();
-  const { data: userCompany } = useUserCompany();
-  const companyId = userCompany?.companyId;
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const [searchTerm, setSearchTerm] = useState("");
   const [referenceLinks, setReferenceLinks] = useState<ReferenceItem[]>([]);
   const [tools, setTools] = useState<ReferenceItem[]>([]);

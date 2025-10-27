@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { BarChart3, Brain, CheckCircle, AlertTriangle, TrendingUp, Users, Calendar } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 interface GestaoInsight {
   type: 'success' | 'warning' | 'alert';
@@ -12,38 +13,43 @@ interface GestaoInsight {
 }
 
 export const RelatoriosGestaoTab = () => {
+  // ✅ CORRIGIDO: Usar useCompanyScope ao invés de buscar company_id do core_profiles
+  const { data: companyScopeData } = useCompanyScope();
+  const companyId = companyScopeData?.companyId;
+
+  console.log('[RelatoriosGestaoTab] 🚀 Componente renderizado - companyId:', companyId);
+
   const { data: stats, isLoading } = useQuery({
-    queryKey: ['gestao-stats'],
+    queryKey: ['gestao-stats', companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Não autenticado');
-
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil não encontrado');
+      console.log('[RelatoriosGestaoTab] 🔍 Buscando estatísticas para company:', companyId);
+      
+      if (!companyId) throw new Error('Empresa não identificada');
 
       const [reunioesData, atasData, planosData] = await Promise.all([
         supabase
           .from('reunioes')
           .select('*')
-          .eq('hub_company_id', profile.company_id),
+          .eq('hub_company_id', companyId),
         supabase
           .from('atas_reuniao')
           .select('*')
-          .eq('hub_company_id', profile.company_id),
+          .eq('hub_company_id', companyId),
         supabase
           .from('planos_acao')
           .select('*')
-          .eq('hub_company_id', profile.company_id)
+          .eq('hub_company_id', companyId)
       ]);
 
       const reunioes = reunioesData.data || [];
       const atas = atasData.data || [];
       const planos = planosData.data || [];
+
+      console.log('[RelatoriosGestaoTab] 📊 Dados brutos:', {
+        'reunioes.length': reunioes.length,
+        'atas.length': atas.length,
+        'planos.length': planos.length
+      });
 
       // Calcular métricas
       const totalReunioes = reunioes.length;
@@ -90,7 +96,14 @@ export const RelatoriosGestaoTab = () => {
         reunioesPorSetor,
         planosPorSetor
       };
-    }
+    },
+    enabled: !!companyId,
+  });
+
+  console.log('[RelatoriosGestaoTab] 📦 Estado atual:', {
+    'stats': stats,
+    'isLoading': isLoading,
+    'companyId': companyId
   });
 
   const generateInsights = (): GestaoInsight[] => {

@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 interface InterviewFormProps {
   onSuccess: () => void;
@@ -17,6 +18,9 @@ interface InterviewFormProps {
 export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
+  
   const [formData, setFormData] = useState({
     candidate_id: "",
     interviewer_id: "",
@@ -28,56 +32,45 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
     meeting_link: ""
   });
 
-  const { data: profile } = useQuery({
-    queryKey: ['current-profile'],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
-      
-      const { data, error } = await supabase
-        .from('core_profiles')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-      
-      if (error) throw error;
-      return data;
-    }
-  });
-
   const { data: candidates = [] } = useQuery({
-    queryKey: ['candidates-for-interview'],
+    queryKey: ['candidates-for-interview', companyId],
     queryFn: async () => {
-      if (!profile) return [];
+      if (!companyId) return [];
       
+      // ✅ CORRIGIDO: candidates usa company_id
       const { data, error } = await supabase
         .from('candidates')
         .select('id, name, position_applied, classification')
-        .eq('hub_company_id', profile.company_id)
+        .eq('company_id', companyId)
         .in('status', ['novo', 'em_processo'])
         .order('classification_score', { ascending: false });
       
       if (error) throw error;
       return data;
     },
-    enabled: !!profile
+    enabled: !!companyId
   });
 
+  // ✅ CORRIGIDO: core_profiles é global, não filtrar por company
   const { data: interviewers = [] } = useQuery({
-    queryKey: ['interviewers'],
+    queryKey: ['interviewers-form', companyId],
     queryFn: async () => {
-      if (!profile) return [];
+      if (!companyId) return [];
       
       const { data, error } = await supabase
         .from('core_profiles')
-        .select('user_id, name, role')
-        .eq('hub_company_id', profile.company_id)
+        .select('user_id, first_name, last_name, email, role')
         .neq('role', 'colaborador');
       
       if (error) throw error;
-      return data;
+      
+      return data?.map(p => ({
+        user_id: p.user_id,
+        name: `${p.first_name} ${p.last_name}`.trim() || p.email,
+        role: p.role
+      })) || [];
     },
-    enabled: !!profile
+    enabled: !!companyId
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -85,7 +78,7 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
     setIsLoading(true);
 
     try {
-      if (!profile) throw new Error('Profile not found');
+      if (!companyId) throw new Error('Company ID não encontrado');
 
       // Validação mínima para evitar UUID vazio e dados incompletos
       if (!formData.candidate_id || !formData.interviewer_id || !formData.interview_type || !formData.scheduled_date || !formData.scheduled_time) {
@@ -100,12 +93,13 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
 
       const scheduledDateTime = new Date(`${formData.scheduled_date}T${formData.scheduled_time}`);
       
+      // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
         .from('interviews')
         .insert({
           candidate_id: formData.candidate_id,
           interviewer_id: formData.interviewer_id,
-          company_id: profile.company_id,
+          company_id: companyId,
           interview_type: formData.interview_type,
           scheduled_date: scheduledDateTime.toISOString(),
           duration_minutes: formData.duration_minutes,

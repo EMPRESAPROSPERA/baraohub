@@ -87,14 +87,24 @@ const Financeiro = () => {
   const { data: chartOfAccounts = [] } = useQuery({
     queryKey: ['chart-of-accounts', effectiveCompanyId],
     queryFn: async () => {
+      console.log('[Financeiro] 🔍 Buscando plano de contas para company:', effectiveCompanyId);
+      
       if (!effectiveCompanyId) return [];
+      
+      // ✅ NOTA: chart_of_accounts usa company_id (tabela de configuração, não multi-tenant ainda)
       const { data, error } = await supabase
         .from('chart_of_accounts')
         .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
+        .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('code');
-      if (error) throw error;
+      
+      if (error) {
+        console.error('[Financeiro] ❌ Erro ao buscar plano de contas:', error);
+        throw error;
+      }
+      
+      console.log('[Financeiro] ✅ Plano de contas encontrado:', data?.length || 0);
       return data;
     },
     enabled: !!effectiveCompanyId,
@@ -107,13 +117,21 @@ const Financeiro = () => {
     queryKey: ['cost-centers', effectiveCompanyId],
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
+      
+      // ✅ NOTA: cost_centers usa company_id (tabela de configuração)
       const { data, error } = await supabase
         .from('cost_centers')
         .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
+        .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('name');
-      if (error) throw error;
+      
+      if (error) {
+        console.error('[Financeiro] ❌ Erro ao buscar centros de custo:', error);
+        throw error;
+      }
+      
+      console.log('[Financeiro] ✅ Centros de custo encontrados:', data?.length || 0);
       return data;
     },
     enabled: !!effectiveCompanyId,
@@ -126,13 +144,21 @@ const Financeiro = () => {
     queryKey: ['payment-methods', effectiveCompanyId],
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
+      
+      // ✅ NOTA: payment_methods usa company_id (tabela de configuração)
       const { data, error } = await supabase
         .from('payment_methods')
         .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
+        .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('name');
-      if (error) throw error;
+      
+      if (error) {
+        console.error('[Financeiro] ❌ Erro ao buscar métodos de pagamento:', error);
+        throw error;
+      }
+      
+      console.log('[Financeiro] ✅ Métodos de pagamento encontrados:', data?.length || 0);
       return data;
     },
     enabled: !!effectiveCompanyId,
@@ -145,13 +171,21 @@ const Financeiro = () => {
     queryKey: ['bank-accounts', effectiveCompanyId],
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
+      
+      // ✅ NOTA: bank_accounts usa company_id (tabela de configuração)
       const { data, error } = await supabase
         .from('bank_accounts')
         .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
+        .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('bank_name');
-      if (error) throw error;
+      
+      if (error) {
+        console.error('[Financeiro] ❌ Erro ao buscar contas bancárias:', error);
+        throw error;
+      }
+      
+      console.log('[Financeiro] ✅ Contas bancárias encontradas:', data?.length || 0);
       return data;
     },
     enabled: !!effectiveCompanyId,
@@ -181,7 +215,10 @@ const Financeiro = () => {
   const { data: cashEntries = [] } = useQuery({
     queryKey: ['cash-entries', effectiveCompanyId],
     queryFn: async () => {
+      console.log('[Financeiro] 🔍 Buscando cash_entries para company:', effectiveCompanyId);
+      
       if (!effectiveCompanyId) return [];
+      
       const { data, error } = await supabase
         .from('cash_entries')
         .select(`
@@ -193,13 +230,26 @@ const Financeiro = () => {
         `)
         .eq('hub_company_id', effectiveCompanyId)
         .order('date', { ascending: false });
-      if (error) throw error;
+      
+      if (error) {
+        console.error('[Financeiro] ❌ Erro ao buscar cash_entries:', error);
+        throw error;
+      }
+      
+      console.log('[Financeiro] ✅ Cash entries encontrados:', data?.length || 0);
+      console.log('[Financeiro] 📊 Primeiros 3 registros:', data?.slice(0, 3));
+      
       return data;
     },
     enabled: !!effectiveCompanyId,
     staleTime: 0, // Dados financeiros sempre frescos
     refetchInterval: 10000, // Refetch a cada 10 segundos para lançamentos
     refetchOnWindowFocus: true
+  });
+
+  console.log('[Financeiro] 📦 Estado cash_entries:', {
+    'cashEntries.length': cashEntries.length,
+    'effectiveCompanyId': effectiveCompanyId
   });
 
   // Realtime subscriptions para atualizações instantâneas
@@ -583,6 +633,16 @@ const Financeiro = () => {
     acc.saldo = acc.receitas - acc.despesas;
     return acc;
   }, { receitas: 0, despesas: 0, saldo: 0 });
+
+  // Log APÓS cálculo
+  if (cashEntries.length > 0) {
+    console.log('[Financeiro] 💰 Totais calculados:', {
+      'cashEntries.length': cashEntries.length,
+      'receitas': totals.receitas,
+      'despesas': totals.despesas,
+      'saldo': totals.saldo
+    });
+  }
 
   const contasVencidas = cashEntries.filter(entry => 
     entry.status === 'pendente' && 

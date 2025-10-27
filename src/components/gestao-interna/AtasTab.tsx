@@ -65,6 +65,8 @@ export const AtasTab = () => {
   const { data: atas, isLoading } = useQuery({
     queryKey: ['atas-reuniao', companyScopeData.companyId],
     queryFn: async () => {
+      console.log('[AtasTab] 🔍 Buscando atas para company:', companyScopeData.companyId);
+      
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
@@ -80,10 +82,23 @@ export const AtasTab = () => {
         .eq('hub_company_id', companyScopeData.companyId)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('[AtasTab] ❌ Erro ao buscar atas:', error);
+        throw error;
+      }
+      
+      console.log('[AtasTab] ✅ Atas encontradas:', data?.length || 0);
+      console.log('[AtasTab] 📊 Dados:', data);
+      
       return data as AtaReuniao[];
     },
     enabled: !!companyScopeData.companyId,
+  });
+
+  console.log('[AtasTab] 📦 Estado atual:', { 
+    'atas?.length': atas?.length, 
+    isLoading, 
+    'companyScopeData.companyId': companyScopeData.companyId 
   });
 
   const createAta = useMutation({

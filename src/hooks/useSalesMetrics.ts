@@ -13,6 +13,7 @@ export const useSalesMetrics = (companyId: string) => {
   return useQuery({
     queryKey: ['sales_metrics', companyId],
     queryFn: async (): Promise<SalesMetrics> => {
+      console.log('[useSalesMetrics] 🔍 Buscando métricas de vendas para company:', companyId);
       const monthStart = startOfMonth(new Date()).toISOString();
 
       // Buscar orçamentos ganhos do mês atual
@@ -29,9 +30,15 @@ export const useSalesMetrics = (companyId: string) => {
         .eq('status', 'won')
         .gte('updated_at', monthStart);
 
-      if (error) throw error;
+      if (error) {
+        console.error('[useSalesMetrics] ❌ Erro ao buscar quotes:', error);
+        throw error;
+      }
+
+      console.log('[useSalesMetrics] 📊 Orçamentos ganhos encontrados:', wonQuotes?.length || 0);
 
       if (!wonQuotes || wonQuotes.length === 0) {
+        console.log('[useSalesMetrics] 🔄 Tentando buscar receitas do financeiro...');
         // Se não houver orçamentos ganhos no mês, tentar buscar do financeiro (aceita 'receita'/'in' e 'efetivado'/'pago')
         const { data: cashEntries } = await supabase
           .from('cash_entries')
@@ -40,6 +47,8 @@ export const useSalesMetrics = (companyId: string) => {
           .in('type', ['receita', 'in'])
           .in('status', ['efetivado', 'pago'])
           .gte('date', monthStart);
+
+        console.log('[useSalesMetrics] 💰 Receitas encontradas no financeiro:', cashEntries?.length || 0);
 
         if (cashEntries && cashEntries.length > 0) {
           const totalRevenue = cashEntries.reduce((sum, entry) => sum + (entry.amount || 0), 0);

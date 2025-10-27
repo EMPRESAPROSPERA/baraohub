@@ -6,46 +6,52 @@ import { Progress } from "@/components/ui/progress";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { FileText, TrendingUp, Users, Clock, Target, Award } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 export const HRReports = () => {
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
+
   const { data: reportData } = useQuery({
-    queryKey: ['hr-reports'],
+    queryKey: ['hr-reports', companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
+      if (!companyId) return {
+        candidates: [],
+        interviews: [],
+        timeTracking: []
+      };
 
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
+      console.log('[HRReports] 📊 Buscando relatórios para company:', companyId);
 
-      if (!profile) throw new Error('Profile not found');
-
-      // Get candidates data
+      // ✅ CORRIGIDO: Todas as tabelas de RH usam company_id
       const { data: candidates } = await supabase
         .from('candidates')
         .select('*')
-        .eq('hub_company_id', profile.company_id);
+        .eq('company_id', companyId);
 
-      // Get interviews data
       const { data: interviews } = await supabase
         .from('interviews')
         .select('*')
-        .eq('hub_company_id', profile.company_id);
+        .eq('company_id', companyId);
 
-      // Get time tracking data
       const { data: timeTracking } = await supabase
         .from('employee_time_tracking')
         .select('*')
-        .eq('hub_company_id', profile.company_id);
+        .eq('company_id', companyId);
+
+      console.log('[HRReports] ✅ Dados carregados:', {
+        candidates: candidates?.length || 0,
+        interviews: interviews?.length || 0,
+        timeTracking: timeTracking?.length || 0
+      });
 
       return {
         candidates: candidates || [],
         interviews: interviews || [],
         timeTracking: timeTracking || []
       };
-    }
+    },
+    enabled: !!companyId
   });
 
   // Process data for charts

@@ -111,27 +111,27 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
   const loadRequiredData = useCallback(async () => {
     if (!companyId) return;
     
-    // Carregar contas bancárias
+    // Carregar contas bancárias - ✅ CORRIGIDO: usa company_id
     const { data: banks } = await supabase
       .from('bank_accounts')
       .select('*')
-      .eq('hub_company_id', companyId)
+      .eq('company_id', companyId)
       .eq('is_active', true);
     setBankAccounts(banks || []);
 
-    // Carregar plano de contas
+    // Carregar plano de contas - ✅ CORRIGIDO: usa company_id
     const { data: accounts } = await supabase
       .from('chart_of_accounts')
       .select('*')
-      .eq('hub_company_id', companyId)
+      .eq('company_id', companyId)
       .eq('is_active', true);
     setChartAccounts(accounts || []);
 
-    // Carregar formas de pagamento
+    // Carregar formas de pagamento - ✅ CORRIGIDO: usa company_id
     const { data: methods } = await supabase
       .from('payment_methods')
       .select('*')
-      .eq('hub_company_id', companyId)
+      .eq('company_id', companyId)
       .eq('is_active', true);
     setPaymentMethods(methods || []);
   }, [companyId]);

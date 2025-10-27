@@ -29,7 +29,7 @@ export const useImportNegocios = () => {
     mutationFn: async (negocios: ImportNegocioData[]) => {
       if (!user) throw new Error('Usuário não autenticado');
 
-      const { data: funis, error: funisError } = await supabase.from('funnels').select('id');
+      const { data: funis, error: funisError } = await supabase.from('sales_funnels').select('id');
       if (funisError || !funis) throw new Error('Erro ao carregar funis');
 
       const { data: etapasData, error: etapasError } = await supabase.from('funnel_stages').select('name,funnel_id');

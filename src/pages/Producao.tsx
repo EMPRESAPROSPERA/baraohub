@@ -27,7 +27,12 @@ const Producao = () => {
   const { data: productionOrders, isLoading, error } = useQuery({
     queryKey: ['production-orders', companyId],
     queryFn: async () => {
-      console.log('🏭 Buscando ordens de produção para company:', companyId, companyData?.companyCode);
+      console.log('[Producao] 🏭 Buscando ordens para company:', companyId);
+      
+      if (!companyId) {
+        console.log('[Producao] ❌ companyId está vazio!');
+        return [];
+      }
       
       const { data, error } = await supabase
         .from('production_orders')
@@ -36,11 +41,12 @@ const Producao = () => {
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('❌ Erro ao buscar ordens:', error);
+        console.error('[Producao] ❌ Erro ao buscar ordens:', error);
         throw error;
       }
       
-      console.log('✅ Ordens encontradas:', data?.length || 0, 'para', companyData?.companyCode);
+      console.log('[Producao] ✅ Ordens encontradas:', data?.length || 0);
+      console.log('[Producao] 📋 Primeira ordem:', data?.[0]);
       return data;
     },
     enabled: !!companyId
@@ -50,13 +56,23 @@ const Producao = () => {
   const { data: qualityChecks = [] } = useQuery({
     queryKey: ['quality-checks', companyId],
     queryFn: async () => {
+      if (!companyId) return [];
+      
+      console.log('[Producao] 🔍 Buscando quality_control para company:', companyId);
+      
+      // ✅ CORRIGIDO: quality_control usa company_id (não migrada)
       const { data, error } = await supabase
         .from('quality_control')
         .select('*, production_orders(*)')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('[Producao] ❌ Erro quality_control:', error);
+        throw error;
+      }
+      
+      console.log('[Producao] ✅ Quality checks encontrados:', data?.length || 0);
       return data;
     },
     enabled: !!companyId
@@ -66,14 +82,24 @@ const Producao = () => {
   const { data: productionHistory = [] } = useQuery({
     queryKey: ['production-history', companyId],
     queryFn: async () => {
+      if (!companyId) return [];
+      
+      console.log('[Producao] 📜 Buscando histórico para company:', companyId);
+      
+      // ✅ CORRIGIDO: production_history usa company_id (não migrada)
       const { data, error } = await supabase
         .from('production_history')
         .select('*, production_orders(product_name)')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .order('created_at', { ascending: false })
         .limit(50);
 
-      if (error) throw error;
+      if (error) {
+        console.error('[Producao] ❌ Erro histórico:', error);
+        throw error;
+      }
+      
+      console.log('[Producao] ✅ Histórico encontrado:', data?.length || 0);
       return data;
     },
     enabled: !!companyId

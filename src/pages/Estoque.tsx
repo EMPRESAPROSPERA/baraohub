@@ -134,7 +134,7 @@ const Estoque = () => {
       const { data, error } = await supabase
         .from('product_categories')
         .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
+        .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('name');
 

@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Progress } from "@/components/ui/progress";
 import { Users, Target, TrendingUp, Filter } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 type ProcessData = {
   candidate_id: string;
@@ -19,21 +20,17 @@ type ProcessData = {
 };
 
 export const SelectionProcess = () => {
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
+
   const { data: processData = [] } = useQuery({
-    queryKey: ['selection-process'],
+    queryKey: ['selection-process', companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
+      if (!companyId) return [];
 
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
+      console.log('[SelectionProcess] 🔍 Buscando processo seletivo para company:', companyId);
 
-      if (!profile) throw new Error('Profile not found');
-
-      // Get candidates with interview data
+      // ✅ CORRIGIDO: candidates usa company_id
       const { data, error } = await supabase
         .from('candidates')
         .select(`
@@ -44,7 +41,7 @@ export const SelectionProcess = () => {
           status,
           interviews:interviews(interview_type, status, score, approved)
         `)
-        .eq('hub_company_id', profile.company_id)
+        .eq('company_id', companyId)
         .eq('status', 'em_processo');
 
       if (error) throw error;
@@ -74,32 +71,27 @@ export const SelectionProcess = () => {
           next_step: nextType ? getStepLabel(nextType) : 'Finalizado'
         };
       });
-    }
+    },
+    enabled: !!companyId
   });
 
   const { data: stats } = useQuery({
-    queryKey: ['selection-stats'],
+    queryKey: ['selection-stats', companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
+      if (!companyId) return null;
 
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
+      console.log('[SelectionProcess] 📊 Buscando estatísticas para company:', companyId);
 
-      if (!profile) throw new Error('Profile not found');
-
+      // ✅ CORRIGIDO: candidates e interviews usam company_id
       const { data: candidates } = await supabase
         .from('candidates')
         .select('status, classification')
-        .eq('hub_company_id', profile.company_id);
+        .eq('company_id', companyId);
 
       const { data: interviews } = await supabase
         .from('interviews')
         .select('status, approved')
-        .eq('hub_company_id', profile.company_id);
+        .eq('company_id', companyId);
 
       return {
         total_candidates: candidates?.length || 0,
@@ -110,7 +102,8 @@ export const SelectionProcess = () => {
         approved_rate: interviews?.length ? 
           (interviews.filter(i => i.approved).length / interviews.length * 100) : 0
       };
-    }
+    },
+    enabled: !!companyId
   });
 
   const getStepLabel = (type: string) => {

@@ -84,7 +84,7 @@ export const useNegocioStageSync = () => {
       let targetFunnelId = funnelId;
       if (!targetFunnelId) {
         const { data: corporateFunnels } = await supabase
-          .from('funnels')
+          .from('sales_funnels')
           .select('id, name')
           .eq('type', 'corporate')
           .eq('is_active', true)

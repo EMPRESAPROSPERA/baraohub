@@ -13,6 +13,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useCompanyScope } from "@/hooks/useCompanyScope";
 import { InterviewEvaluation } from "./InterviewEvaluation";
 import { PipelineStats } from "./PipelineStats";
 import { 
@@ -73,22 +74,18 @@ export const InterviewPipeline = () => {
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
 
   // Fetch candidates with their interviews
   const { data: candidates = [], isLoading } = useQuery({
-    queryKey: ['candidates-pipeline'],
+    queryKey: ['candidates-pipeline', companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
+      if (!companyId) return [];
 
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
+      console.log('[InterviewPipeline] 🔍 Buscando candidatos para company:', companyId);
 
-      if (!profile) throw new Error('Profile not found');
-
+      // ✅ CORRIGIDO: candidates usa company_id
       const { data, error } = await supabase
         .from('candidates')
         .select(`
@@ -103,66 +100,57 @@ export const InterviewPipeline = () => {
             interviewer:profiles(name)
           )
         `)
-        .eq('hub_company_id', profile.company_id)
+        .eq('company_id', companyId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data;
-    }
+    },
+    enabled: !!companyId
   });
 
-  // Fetch interviewers
+  // ✅ CORRIGIDO: core_profiles é tabela global, não filtrar por company!
   const { data: interviewers = [] } = useQuery({
-    queryKey: ['interviewers'],
+    queryKey: ['interviewers', companyId],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
+      if (!companyId) return [];
 
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
+      console.log('[InterviewPipeline] 👥 Buscando entrevistadores');
 
-      if (!profile) throw new Error('Profile not found');
-
+      // ✅ core_profiles é global, só filtrar por role
       const { data, error } = await supabase
         .from('core_profiles')
-        .select('user_id, name')
-        .eq('hub_company_id', profile.company_id)
+        .select('user_id, first_name, last_name, email')
         .neq('role', 'colaborador');
 
       if (error) throw error;
-      return data;
-    }
+      
+      // Formatar nome completo
+      return data?.map(p => ({
+        user_id: p.user_id,
+        name: `${p.first_name} ${p.last_name}`.trim() || p.email
+      })) || [];
+    },
+    enabled: !!companyId
   });
 
   // Schedule interview mutation
   const scheduleInterviewMutation = useMutation({
     mutationFn: async () => {
       if (!selectedCandidate) throw new Error('No candidate selected');
-      if (!scheduleForm.interviewer_id) throw new Error('Entrevistador � obrigat�rio');
-
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
-
-      const { data: profile } = await supabase
-        .from('core_profiles')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Profile not found');
+      if (!scheduleForm.interviewer_id) throw new Error('Entrevistador é obrigatório');
+      if (!companyId) throw new Error('Company ID não encontrado');
 
       const scheduledDateTime = new Date(scheduleForm.scheduled_date);
       const [hours, minutes] = scheduleForm.scheduled_time.split(':');
       scheduledDateTime.setHours(parseInt(hours), parseInt(minutes));
 
+      // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
         .from('interviews')
         .insert({
           candidate_id: selectedCandidate.id,
-          company_id: profile.company_id,
+          company_id: companyId,
           interview_type: scheduleForm.interview_type,
           interviewer_id: scheduleForm.interviewer_id,
           scheduled_date: scheduledDateTime.toISOString(),

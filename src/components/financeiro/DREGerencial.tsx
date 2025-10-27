@@ -18,23 +18,28 @@ export const DREGerencial = () => {
   const { data: dreData, isLoading } = useQuery({
     queryKey: ['dre-gerencial', effectiveCompanyId, selectedMonth],
     queryFn: async () => {
+      console.log('[DREGerencial] 🔍 Buscando DRE para company:', effectiveCompanyId, 'mês:', selectedMonth);
+      
       if (!effectiveCompanyId) return null;
 
       const monthStart = startOfMonth(selectedMonth).toISOString().split('T')[0];
       const monthEnd = endOfMonth(selectedMonth).toISOString().split('T')[0];
 
-      // Usar view consolidada para evitar duplicação
+      // ✅ CORRIGIDO: View v_dre_consolidada usa company_id (não hub_company_id)
       const { data: entries, error } = await supabase
         .from('v_dre_consolidada')
         .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
+        .eq('company_id', effectiveCompanyId)
         .gte('date', monthStart)
         .lte('date', monthEnd);
 
       if (error) {
-        console.error('Erro ao buscar DRE:', error);
+        console.error('[DREGerencial] ❌ Erro ao buscar DRE:', error);
         throw error;
       }
+      
+      console.log('[DREGerencial] 📊 Entries da view:', entries?.length || 0);
+      console.log('[DREGerencial] 🔍 Primeira entry:', entries?.[0]);
 
       // Agrupar por classificação DRE
       const receitaBruta = entries
