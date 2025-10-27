@@ -44,7 +44,7 @@ import { useCompanyScope } from "@/hooks/useCompanyScope";
 
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
-  const { data: companyScope, isAdmin, companies, setCompanyId } = useCompanyScope();
+  const { data: companyScope, isAdmin, companies, setCompanyId, isLoading: scopeLoading } = useCompanyScope();
   const [expandedModule, setExpandedModule] = useState<string | null>(null);
   
   // Memoizar company ID do scope global
@@ -55,6 +55,7 @@ const Dashboard = () => {
     'companyId (local)': companyId,
     isAdmin,
     'companies.length': companies.length,
+    scopeLoading,
     'localStorage': localStorage.getItem("currentCompanyId"),
   });
   
@@ -78,10 +79,25 @@ const Dashboard = () => {
     return company || null;
   }, [isAdmin, companyId, companies]);
   
-  // Hooks para dados do dashboard
-  const { data: metrics } = useDashboardMetrics(companyId);
+  // Hooks para dados do dashboard (SEMPRE chamados - não condicionais!)
+  console.log('[Dashboard] 🔧 Chamando hooks com:', {
+    companyId,
+    'companyScope.role': companyScope.role,
+    'userProfile?.role': userProfile?.role,
+    'companyScope.userId': companyScope.userId
+  });
+
+  const { data: metrics } = useDashboardMetrics(companyId, companyScope.role);
   const { data: notifications } = useDashboardNotifications(companyScope.userId || null);
   const { data: moduleKPIs } = useModuleKPIs(companyId, companyScope.role);
+  
+  console.log('[Dashboard] 📊 Dados recebidos:', {
+    'metrics': metrics,
+    'moduleKPIs': moduleKPIs,
+    'moduleKPIs.gestaoInterna': moduleKPIs?.gestaoInterna,
+    'moduleKPIs.comercial': moduleKPIs?.comercial,
+    'moduleKPIs.logistica': moduleKPIs?.logistica
+  });
 
   // Memoizar módulos para evitar recriação em cada render
   const modules = useMemo(() => [

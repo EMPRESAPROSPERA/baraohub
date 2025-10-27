@@ -43,7 +43,7 @@ export const PricingCalculator = () => {
       const { data } = await supabase
         .from('products')
         .select('*')
-        .eq('company_id', userData?.companyId || '')
+        .eq('hub_company_id', userData?.companyId || '')
         .eq('is_active', true);
       return data || [];
     },

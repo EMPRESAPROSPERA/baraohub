@@ -245,7 +245,7 @@ export const useCompanyScope = () => {
     }
   }, [effectiveCompanyCode]);
 
-  return {
+  const returnData = {
     data: {
       userId: userQuery.data?.userId || "",
       companyId: effectiveCompanyId,
@@ -258,4 +258,13 @@ export const useCompanyScope = () => {
     companies: (companiesQuery.data || []) as CompanyOption[],
     setCompanyId,
   };
+
+  console.log('[useCompanyScope] 📤 Retornando:', {
+    isLoading: returnData.isLoading,
+    isAdmin: returnData.isAdmin,
+    companies: returnData.companies.length,
+    companyId: returnData.data.companyId
+  });
+
+  return returnData;
 };

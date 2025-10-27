@@ -65,7 +65,7 @@ const TrackingDashboard = () => {
       const { data, error } = await supabase
         .from('marketing_tracking_events')
         .select('*')
-        .eq('company_id', profile?.company_id)
+        .eq('hub_company_id', profile?.company_id)
         .order('created_at', { ascending: false })
         .limit(100);
 
@@ -90,7 +90,7 @@ const TrackingDashboard = () => {
       const { data, error } = await supabase
         .from('marketing_landing_pages')
         .select('*')
-        .eq('company_id', profile?.company_id)
+        .eq('hub_company_id', profile?.company_id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;

@@ -44,7 +44,7 @@ export const SelectionProcess = () => {
           status,
           interviews:interviews(interview_type, status, score, approved)
         `)
-        .eq('company_id', profile.company_id)
+        .eq('hub_company_id', profile.company_id)
         .eq('status', 'em_processo');
 
       if (error) throw error;
@@ -94,12 +94,12 @@ export const SelectionProcess = () => {
       const { data: candidates } = await supabase
         .from('candidates')
         .select('status, classification')
-        .eq('company_id', profile.company_id);
+        .eq('hub_company_id', profile.company_id);
 
       const { data: interviews } = await supabase
         .from('interviews')
         .select('status, approved')
-        .eq('company_id', profile.company_id);
+        .eq('hub_company_id', profile.company_id);
 
       return {
         total_candidates: candidates?.length || 0,

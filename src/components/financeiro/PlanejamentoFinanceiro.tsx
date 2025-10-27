@@ -42,7 +42,7 @@ export const PlanejamentoFinanceiro = ({ companyId, companyName }: PlanejamentoF
           chart_of_accounts:chart_account_id(name, category),
           cost_centers:cost_center_id(name)
         `)
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .gte('date', `${selectedYear}-01-01`)
         .lte('date', `${selectedYear}-12-31`)
         .order('date');
@@ -59,7 +59,7 @@ export const PlanejamentoFinanceiro = ({ companyId, companyName }: PlanejamentoF
       const { data, error } = await supabase
         .from('monthly_targets')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('year', parseInt(selectedYear))
         .order('month');
       if (error) throw error;

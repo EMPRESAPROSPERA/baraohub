@@ -91,7 +91,7 @@ const Financeiro = () => {
       const { data, error } = await supabase
         .from('chart_of_accounts')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('code');
       if (error) throw error;
@@ -110,7 +110,7 @@ const Financeiro = () => {
       const { data, error } = await supabase
         .from('cost_centers')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('name');
       if (error) throw error;
@@ -129,7 +129,7 @@ const Financeiro = () => {
       const { data, error } = await supabase
         .from('payment_methods')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('name');
       if (error) throw error;
@@ -148,7 +148,7 @@ const Financeiro = () => {
       const { data, error } = await supabase
         .from('bank_accounts')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('bank_name');
       if (error) throw error;
@@ -167,7 +167,7 @@ const Financeiro = () => {
       const { data, error } = await supabase
         .from('suppliers')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .order('name');
       if (error) throw error;
       return data;
@@ -191,7 +191,7 @@ const Financeiro = () => {
           bank_accounts:bank_account_id(bank_name, account_number),
           payment_methods:payment_method_id(name)
         `)
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .order('date', { ascending: false });
       if (error) throw error;
       return data;
@@ -488,7 +488,7 @@ const Financeiro = () => {
       const { error } = await supabase
         .from('cash_entries')
         .delete()
-        .eq('company_id', effectiveCompanyId);
+        .eq('hub_company_id', effectiveCompanyId);
 
       if (error) throw error;
     },

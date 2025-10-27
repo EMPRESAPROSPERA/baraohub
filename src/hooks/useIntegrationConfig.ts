@@ -37,7 +37,7 @@ export const useIntegrationConfig = (integrationType: string) => {
       const { data, error} = await supabase
         .from('integration_configs')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('integration_type', integrationType)
         .maybeSingle();
 

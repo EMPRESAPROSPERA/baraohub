@@ -60,7 +60,7 @@ export const CommissionRulesManager = ({ companyId }: CommissionRulesManagerProp
       const { data, error } = await supabase
         .from('commission_rules')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('min_sales_amount');
       
       if (error) throw error;

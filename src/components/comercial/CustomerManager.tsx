@@ -98,7 +98,7 @@ const CustomerManager: React.FC = () => {
       const { data, error } = await supabase
         .from('customers')
         .select('*')
-        .eq('company_id', companyData.companyId)
+        .eq('hub_company_id', companyData.companyId)
         .order('created_at', { ascending: false });
       
       if (error) throw error;

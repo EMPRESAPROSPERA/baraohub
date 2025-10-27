@@ -81,7 +81,7 @@ const CommercialIndicators: React.FC = () => {
       const { data: conversations } = await supabase
         .from('conversations')
         .select('id, status, created_at')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .gte('created_at', startDate.toISOString())
         .lte('created_at', endDate.toISOString());
 
@@ -95,7 +95,7 @@ const CommercialIndicators: React.FC = () => {
       const { data: leads } = await supabase
         .from('commercial_leads')
         .select('id, source, stage, value, created_at')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .gte('created_at', startDate.toISOString())
         .lte('created_at', endDate.toISOString());
 

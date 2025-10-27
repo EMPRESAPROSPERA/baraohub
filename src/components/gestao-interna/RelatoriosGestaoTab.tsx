@@ -30,15 +30,15 @@ export const RelatoriosGestaoTab = () => {
         supabase
           .from('reunioes')
           .select('*')
-          .eq('company_id', profile.company_id),
+          .eq('hub_company_id', profile.company_id),
         supabase
           .from('atas_reuniao')
           .select('*')
-          .eq('company_id', profile.company_id),
+          .eq('hub_company_id', profile.company_id),
         supabase
           .from('planos_acao')
           .select('*')
-          .eq('company_id', profile.company_id)
+          .eq('hub_company_id', profile.company_id)
       ]);
 
       const reunioes = reunioesData.data || [];

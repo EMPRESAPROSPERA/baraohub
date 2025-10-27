@@ -42,7 +42,7 @@ const ContentMiningAI = () => {
       const { data, error } = await supabase
         .from('reference_library')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
       
       if (!error && data) {

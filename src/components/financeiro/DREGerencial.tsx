@@ -27,7 +27,7 @@ export const DREGerencial = () => {
       const { data: entries, error } = await supabase
         .from('v_dre_consolidada')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .gte('date', monthStart)
         .lte('date', monthEnd);
 

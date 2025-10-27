@@ -59,7 +59,7 @@ export const usePricingCalculation = (companyId: string) => {
       const { data, error } = await supabase
         .from('cost_profiles')
         .select('*')
-        .eq('company_id', companyId);
+        .eq('hub_company_id', companyId);
       
       if (error) throw error;
       return data;
@@ -72,7 +72,7 @@ export const usePricingCalculation = (companyId: string) => {
     let query = supabase
       .from('products')
       .select('*')
-      .eq('company_id', companyId);
+      .eq('hub_company_id', companyId);
 
     if (input.productId) {
       query = query.eq('id', input.productId);

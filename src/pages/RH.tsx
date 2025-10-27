@@ -82,7 +82,7 @@ const RH = () => {
       const { data, error } = await supabase
         .from('hr_employees')
         .select('*')
-        .eq('company_id', companyScope.data.companyId)
+        .eq('hub_company_id', companyScope.data.companyId)
         .order('name');
 
       if (error) throw error;

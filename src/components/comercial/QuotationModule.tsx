@@ -175,7 +175,7 @@ const QuotationModule: React.FC = () => {
       const { data, error } = await supabase
         .from('customers')
         .select('id, name, phone, email, document, customer_type, street_type, street_name, number, block, lot, km, neighborhood, condominium, city')
-        .eq('company_id', companyData.companyId)
+        .eq('hub_company_id', companyData.companyId)
         .order('name');
       
       if (error) throw error;
@@ -193,7 +193,7 @@ const QuotationModule: React.FC = () => {
       const { data, error } = await supabase
         .from('product_categories')
         .select('*')
-        .eq('company_id', companyData.companyId)
+        .eq('hub_company_id', companyData.companyId)
         .eq('is_active', true)
         .order('name');
 
@@ -212,7 +212,7 @@ const QuotationModule: React.FC = () => {
       const { data, error } = await supabase
         .from('products')
         .select('id, name, sku, price, cost, stock_quantity, furniture_type, dimensions, finish, doors, accessories, image_url, category_id, unit_of_measure')
-        .eq('company_id', companyData.companyId)
+        .eq('hub_company_id', companyData.companyId)
         .eq('is_active', true)
         .order('name');
 
@@ -236,7 +236,7 @@ const QuotationModule: React.FC = () => {
       const { data, error } = await supabase
         .from('quotes')
         .select('*, customers(*), quote_items(*)')
-        .eq('company_id', companyData.companyId)
+        .eq('hub_company_id', companyData.companyId)
         .eq('quote_type', 'furniture')
         .order('created_at', { ascending: false });
 

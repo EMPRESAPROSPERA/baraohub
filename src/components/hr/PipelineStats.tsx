@@ -46,7 +46,7 @@ export const PipelineStats = () => {
       const { data: candidates, error: candidatesError } = await supabase
         .from('candidates')
         .select('id')
-        .eq('company_id', profile.company_id);
+        .eq('hub_company_id', profile.company_id);
 
       if (candidatesError) throw candidatesError;
 
@@ -61,7 +61,7 @@ export const PipelineStats = () => {
           approved,
           candidate_id
         `)
-        .eq('company_id', profile.company_id);
+        .eq('hub_company_id', profile.company_id);
 
       if (interviewsError) throw interviewsError;
 

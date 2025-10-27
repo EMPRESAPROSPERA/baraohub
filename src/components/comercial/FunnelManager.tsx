@@ -75,7 +75,7 @@ const FunnelManager: React.FC = () => {
       const { data, error } = await supabase
         .from('sales_funnels')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
       
       if (error) throw error;

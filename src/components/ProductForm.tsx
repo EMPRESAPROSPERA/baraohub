@@ -119,7 +119,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       const { data, error } = await supabase
         .from('product_categories')
         .select('*')
-        .eq('company_id', currentCompanyId)
+        .eq('hub_company_id', currentCompanyId)
         .eq('is_active', true)
         .order('name');
 

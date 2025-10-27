@@ -50,7 +50,7 @@ export const TalentPool = () => {
       let query = supabase
         .from('candidates')
         .select('*')
-        .eq('company_id', profile.company_id)
+        .eq('hub_company_id', profile.company_id)
         .order('classification_score', { ascending: false });
 
       if (searchTerm) {

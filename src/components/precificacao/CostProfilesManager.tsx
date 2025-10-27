@@ -47,7 +47,7 @@ export const CostProfilesManager = () => {
       const { data } = await supabase
         .from('products')
         .select('id, name, sku, cost')
-        .eq('company_id', companyData.companyId)
+        .eq('hub_company_id', companyData.companyId)
         .order('name');
       return data || [];
     },

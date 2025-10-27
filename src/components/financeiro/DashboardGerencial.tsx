@@ -30,7 +30,7 @@ export const DashboardGerencial = ({ companyId, companyName }: DashboardGerencia
           chart_of_accounts:chart_account_id(name, category),
           cost_centers:cost_center_id(name)
         `)
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('date', { ascending: false });
       if (error) throw error;
       return data;

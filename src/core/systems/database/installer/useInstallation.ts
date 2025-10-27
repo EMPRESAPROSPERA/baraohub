@@ -8,7 +8,9 @@ import {
   MIGRATION_006_SEEDS,
   MIGRATION_007_HUB_MULTI_TENANCY,
   MIGRATION_008_DOCUMENTATION_SCRIPTS,
-  MIGRATION_009_CNPJ_COMPANY_TYPES
+  MIGRATION_009_CNPJ_COMPANY_TYPES,
+  MIGRATION_010_FIX_DASHBOARD_RPC,
+  MIGRATION_011_MASTER_MULTI_TENANT
 } from './migrations';
 
 export type MigrationStatus = 'pending' | 'running' | 'success' | 'error' | 'skipped';
@@ -370,6 +372,22 @@ const MIGRATIONS: Omit<Migration, 'status'>[] = [
     sqlContent: MIGRATION_009_CNPJ_COMPANY_TYPES,
     category: 'schema',
     dependencies: ['007'],
+  },
+  {
+    id: '010',
+    name: 'Fix Dashboard RPC Multi-Tenant',
+    description: 'Correção do get_dashboard_metrics para core_hub_companies',
+    sqlContent: MIGRATION_010_FIX_DASHBOARD_RPC,
+    category: 'schema',
+    dependencies: ['007'], // Depende do Hub Multi-Tenancy
+  },
+  {
+    id: '011',
+    name: 'Master Multi-Tenant Migration',
+    description: 'Adaptação COMPLETA: hub_company_id em 29 tabelas + migrate_company_to_hub()',
+    sqlContent: MIGRATION_011_MASTER_MULTI_TENANT,
+    category: 'schema',
+    dependencies: ['007', '010'], // Depende de Hub Multi-Tenancy e Dashboard RPC
   },
 ];
 

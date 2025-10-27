@@ -58,7 +58,7 @@ const BulkSendInterface: React.FC = () => {
       const { data, error } = await supabase
         .from('commercial_leads')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .not('phone', 'is', null)
         .order('created_at', { ascending: false });
       

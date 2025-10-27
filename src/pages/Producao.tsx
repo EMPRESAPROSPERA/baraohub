@@ -32,7 +32,7 @@ const Producao = () => {
       const { data, error } = await supabase
         .from('production_orders')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -53,7 +53,7 @@ const Producao = () => {
       const { data, error } = await supabase
         .from('quality_control')
         .select('*, production_orders(*)')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -69,7 +69,7 @@ const Producao = () => {
       const { data, error } = await supabase
         .from('production_history')
         .select('*, production_orders(product_name)')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false })
         .limit(50);
 

@@ -103,7 +103,7 @@ export const InterviewPipeline = () => {
             interviewer:profiles(name)
           )
         `)
-        .eq('company_id', profile.company_id)
+        .eq('hub_company_id', profile.company_id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -129,7 +129,7 @@ export const InterviewPipeline = () => {
       const { data, error } = await supabase
         .from('core_profiles')
         .select('user_id, name')
-        .eq('company_id', profile.company_id)
+        .eq('hub_company_id', profile.company_id)
         .neq('role', 'colaborador');
 
       if (error) throw error;

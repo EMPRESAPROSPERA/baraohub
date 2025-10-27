@@ -14,7 +14,7 @@ export const useWoodStockByLength = (productId: string, companyId: string) => {
         .from('wood_stock_by_length')
         .select('*')
         .eq('product_id', productId)
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .gt('quantity', 0)
         .order('length', { ascending: true });
       
@@ -98,7 +98,7 @@ export const deductStockByLength = async (
     .from('wood_stock_by_length')
     .select('quantity')
     .eq('product_id', productId)
-    .eq('company_id', companyId)
+    .eq('hub_company_id', companyId)
     .eq('length', length)
     .single();
 
@@ -111,7 +111,7 @@ export const deductStockByLength = async (
     .from('wood_stock_by_length')
     .update({ quantity: newQuantity })
     .eq('product_id', productId)
-    .eq('company_id', companyId)
+    .eq('hub_company_id', companyId)
     .eq('length', length);
 
   if (updateError) throw updateError;
@@ -121,7 +121,7 @@ export const deductStockByLength = async (
     .from('wood_stock_by_length')
     .select('quantity')
     .eq('product_id', productId)
-    .eq('company_id', companyId);
+    .eq('hub_company_id', companyId);
 
   const totalStock = allStock?.reduce((sum, s) => sum + s.quantity, 0) || 0;
 

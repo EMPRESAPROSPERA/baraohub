@@ -26,19 +26,19 @@ export const HRReports = () => {
       const { data: candidates } = await supabase
         .from('candidates')
         .select('*')
-        .eq('company_id', profile.company_id);
+        .eq('hub_company_id', profile.company_id);
 
       // Get interviews data
       const { data: interviews } = await supabase
         .from('interviews')
         .select('*')
-        .eq('company_id', profile.company_id);
+        .eq('hub_company_id', profile.company_id);
 
       // Get time tracking data
       const { data: timeTracking } = await supabase
         .from('employee_time_tracking')
         .select('*')
-        .eq('company_id', profile.company_id);
+        .eq('hub_company_id', profile.company_id);
 
       return {
         candidates: candidates || [],

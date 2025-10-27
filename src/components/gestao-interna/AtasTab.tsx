@@ -52,7 +52,7 @@ export const AtasTab = () => {
       const { data, error } = await supabase
         .from('reunioes')
         .select('*')
-        .eq('company_id', companyScopeData.companyId)
+        .eq('hub_company_id', companyScopeData.companyId)
         .order('data_hora', { ascending: false });
 
       if (error) throw error;
@@ -77,7 +77,7 @@ export const AtasTab = () => {
             tipo
           )
         `)
-        .eq('company_id', companyScopeData.companyId)
+        .eq('hub_company_id', companyScopeData.companyId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;

@@ -213,7 +213,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
       const { data: accounts } = await supabase
         .from('chart_of_accounts')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('is_active', true);
 
       if (!accounts || accounts.length === 0) {
@@ -233,7 +233,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
       const { data: costCenters } = await supabase
         .from('cost_centers')
         .select('id')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('is_active', true)
         .limit(1);
 
@@ -243,7 +243,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
       const { data: paymentMethods } = await supabase
         .from('payment_methods')
         .select('id')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .limit(1);
 
       const paymentMethodId = paymentMethods?.[0]?.id;

@@ -57,7 +57,7 @@ export const InterviewManager = () => {
           candidate:candidates(id, name, position_applied, classification, resume_file_url),
           interviewer:profiles(name)
         `)
-        .eq('company_id', profile.company_id)
+        .eq('hub_company_id', profile.company_id)
         .order('scheduled_date', { ascending: true });
 
       if (error) throw error;

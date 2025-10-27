@@ -69,10 +69,12 @@ export const ReunioesTab = () => {
     queryFn: async () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
+      // ✅ CORRIGIDO: core_profiles não tem mais company_id no novo modelo multi-tenant
+      // TODO: Implementar filtro via core_hub_user_access quando estiver disponível
       const { data, error } = await supabase
         .from('core_profiles')
         .select('user_id, name, email, role')
-        .eq('company_id', companyScopeData.companyId)
+        // .eq('hub_company_id', companyScopeData.companyId) // ❌ Removido: campo não existe mais
         .eq('status', 'approved')
         .order('name');
 
@@ -87,10 +89,11 @@ export const ReunioesTab = () => {
     queryFn: async () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
+      // ✅ CORRIGIDO: Usar hub_company_id (novo modelo multi-tenant)
       const { data, error } = await supabase
         .from('reunioes')
         .select('*')
-        .eq('company_id', companyScopeData.companyId)
+        .eq('hub_company_id', companyScopeData.companyId)
         .order('data_hora', { ascending: false });
 
       if (error) throw error;
@@ -106,6 +109,7 @@ export const ReunioesTab = () => {
       // Converter datetime-local para ISO string com timezone
       const dataHoraISO = new Date(reuniao.data_hora).toISOString();
 
+      // ✅ CORRIGIDO: Usar hub_company_id (novo modelo multi-tenant)
       const { data, error } = await supabase
         .from('reunioes')
         .insert({
@@ -118,7 +122,7 @@ export const ReunioesTab = () => {
           participantes: reuniao.participantes,
           pauta: reuniao.pauta,
           status: reuniao.status,
-          company_id: companyScopeData.companyId,
+          hub_company_id: companyScopeData.companyId,
         })
         .select()
         .single();

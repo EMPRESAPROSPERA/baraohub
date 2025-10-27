@@ -28,7 +28,7 @@ export const SpeciesManager = () => {
       const { data, error } = await supabase
         .from("species")
         .select("*")
-        .eq("company_id", COMPANY_IDS.MADEIRAS)
+        .eq('hub_company_id', COMPANY_IDS.MADEIRAS)
         .order("name");
       if (error) throw error;
       return data;

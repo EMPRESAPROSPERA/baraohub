@@ -48,7 +48,7 @@ const N8nIntegration: React.FC = () => {
         const { data, error } = await supabase
           .from('integration_configs')
           .select('*')
-          .eq('company_id', companyId)
+          .eq('hub_company_id', companyId)
           .eq('integration_type', 'n8n')
           .maybeSingle();
 

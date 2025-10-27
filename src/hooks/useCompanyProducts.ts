@@ -10,7 +10,7 @@ export const useCompanyProducts = (companyId: string | null) => {
       const { data, error } = await supabase
         .from('products')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('is_active', true)
         .order('name');
 

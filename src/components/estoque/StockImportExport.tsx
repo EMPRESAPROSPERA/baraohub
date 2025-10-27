@@ -65,7 +65,7 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
       const { data: allProducts, error } = await supabase
         .from('products')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('is_active', true)
         .order('name');
 
@@ -228,7 +228,7 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
           const { data: existing } = await supabase
             .from('products')
             .select('id')
-            .eq('company_id', companyId)
+            .eq('hub_company_id', companyId)
             .eq('name', productData.name)
             .eq('wood_caliber', productData.wood_caliber)
             .maybeSingle();

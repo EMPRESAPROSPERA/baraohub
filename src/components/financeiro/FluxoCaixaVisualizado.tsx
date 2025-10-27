@@ -28,7 +28,7 @@ export const FluxoCaixaVisualizado = () => {
       const { data: bankAccounts } = await supabase
         .from('bank_accounts')
         .select('current_balance')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true);
 
       const saldoInicial = bankAccounts?.reduce((sum, acc) => sum + parseFloat(acc.current_balance.toString()), 0) || 0;
@@ -37,7 +37,7 @@ export const FluxoCaixaVisualizado = () => {
       const { data: entries } = await supabase
         .from('cash_entries')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .gte('date', monthStart.toISOString())
         .lte('date', monthEnd.toISOString())
         .order('date', { ascending: true });

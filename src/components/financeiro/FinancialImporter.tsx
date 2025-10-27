@@ -115,7 +115,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
     const { data: banks } = await supabase
       .from('bank_accounts')
       .select('*')
-      .eq('company_id', companyId)
+      .eq('hub_company_id', companyId)
       .eq('is_active', true);
     setBankAccounts(banks || []);
 
@@ -123,7 +123,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
     const { data: accounts } = await supabase
       .from('chart_of_accounts')
       .select('*')
-      .eq('company_id', companyId)
+      .eq('hub_company_id', companyId)
       .eq('is_active', true);
     setChartAccounts(accounts || []);
 
@@ -131,7 +131,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
     const { data: methods } = await supabase
       .from('payment_methods')
       .select('*')
-      .eq('company_id', companyId)
+      .eq('hub_company_id', companyId)
       .eq('is_active', true);
     setPaymentMethods(methods || []);
   }, [companyId]);

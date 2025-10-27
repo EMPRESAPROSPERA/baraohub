@@ -145,7 +145,7 @@ const Configuracoes = () => {
 
       // Se for admin do grupo (não superadmin), filtrar apenas usuários da mesma empresa
       if (isGroupAdmin && !isSuperAdmin && userProfile?.company_id) {
-        query = query.eq('company_id', userProfile.company_id);
+        query = query.eq('hub_company_id', userProfile.company_id);
       }
 
       const { data: users, error } = await query.order('created_at', { ascending: false });
@@ -487,7 +487,7 @@ const Configuracoes = () => {
       const { error } = await supabase
         .from('marketing_ads_integrations')
         .update({ is_active: false })
-        .eq('company_id', profile?.company_id)
+        .eq('hub_company_id', profile?.company_id)
         .eq('platform', 'meta');
 
       if (error) throw error;
@@ -554,7 +554,7 @@ const Configuracoes = () => {
       const { error } = await supabase
         .from('marketing_ads_integrations')
         .update({ is_active: false })
-        .eq('company_id', profile?.company_id)
+        .eq('hub_company_id', profile?.company_id)
         .eq('platform', 'google');
 
       if (error) throw error;

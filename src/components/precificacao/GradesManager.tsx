@@ -28,7 +28,7 @@ export const GradesManager = () => {
       const { data, error } = await supabase
         .from("grades")
         .select("*")
-        .eq("company_id", COMPANY_IDS.MADEIRAS)
+        .eq('hub_company_id', COMPANY_IDS.MADEIRAS)
         .order("name");
       if (error) throw error;
       return data;

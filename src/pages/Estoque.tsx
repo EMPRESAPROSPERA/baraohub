@@ -76,7 +76,7 @@ const Estoque = () => {
           *,
           companies:company_id(name, code)
         `, { count: 'exact' })
-        .eq('company_id', effectiveCompanyId);
+        .eq('hub_company_id', effectiveCompanyId);
 
       if (debouncedSearch) {
         const term = debouncedSearch.replace(/'/g, "''");
@@ -134,7 +134,7 @@ const Estoque = () => {
       const { data, error } = await supabase
         .from('product_categories')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('name');
 

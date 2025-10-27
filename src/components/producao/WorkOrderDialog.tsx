@@ -67,7 +67,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
       const { data, error } = await supabase
         .from('production_step_templates')
         .select('*')
-        .eq('company_id', order.company_id)
+        .eq('hub_company_id', order.company_id)
         .order('is_default', { ascending: false })
         .order('usage_count', { ascending: false });
       

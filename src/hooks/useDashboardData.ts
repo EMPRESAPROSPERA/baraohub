@@ -74,10 +74,19 @@ export interface ModuleKPIs {
 
 // OTIMIZAÇÃO: Usar RPC consolidado ao invés de múltiplas queries sequenciais
 export const useDashboardMetrics = (companyId: string | null, userRole?: string) => {
+  console.log('[useDashboardMetrics] 🎯 Hook chamado:', {
+    companyId: companyId || 'NULO',
+    userRole: userRole || 'NULO',
+    enabled: !!(companyId && userRole)
+  });
+
   return useQuery({
     queryKey: ["dashboard-metrics", companyId, userRole],
     queryFn: async (): Promise<DashboardMetrics> => {
+      console.log('[useDashboardMetrics] 🔍 QueryFn executando...');
+
       if (!companyId || !userRole) {
+        console.log('[useDashboardMetrics] ⚠️ Retornando zeros - Falta companyId ou userRole');
         return {
           dailyRevenue: 0,
           dailyRevenueChange: 0,
@@ -89,6 +98,8 @@ export const useDashboardMetrics = (companyId: string | null, userRole?: string)
         };
       }
 
+      console.log('[useDashboardMetrics] 🚀 Chamando RPC get_dashboard_metrics...');
+
       // Uma única chamada RPC otimizada ao invés de 8+ queries sequenciais
       const { data, error } = await supabase
         .rpc('get_dashboard_metrics', {
@@ -97,7 +108,7 @@ export const useDashboardMetrics = (companyId: string | null, userRole?: string)
         });
 
       if (error) {
-        console.error('Erro ao buscar métricas:', error);
+        console.error('[useDashboardMetrics] ❌ Erro ao buscar métricas:', error);
         return {
           dailyRevenue: 0,
           dailyRevenueChange: 0,
@@ -111,6 +122,8 @@ export const useDashboardMetrics = (companyId: string | null, userRole?: string)
 
       const result = data?.[0];
       
+      console.log('[useDashboardMetrics] ✅ Métricas carregadas:', result);
+
       return {
         dailyRevenue: Number(result?.daily_revenue || 0),
         dailyRevenueChange: Number(result?.daily_revenue_change || 0),
@@ -157,10 +170,19 @@ export const useDashboardNotifications = (userId: string | null) => {
 };
 
 export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
+  console.log('[useModuleKPIs] 🎯 Hook chamado:', { 
+    companyId: companyId || 'NULO', 
+    userRole: userRole || 'NULO',
+    enabled: !!companyId
+  });
+
   return useQuery({
     queryKey: ["module-kpis", companyId, userRole],
     queryFn: async (): Promise<ModuleKPIs> => {
+      console.log('[useModuleKPIs] 🔍 QueryFn executando...', { companyId, userRole });
+      
       if (!companyId) {
+        console.log('[useModuleKPIs] ❌ companyId é null - retornando zeros');
         return {
           marketing: { roas: 0, cac: 0, ctr: 0 },
           comercial: { leads: 0, conversion: 0, nps: 0 },
@@ -218,38 +240,38 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         isModuleManager('marketing') ? supabase
           .from("marketing_campaigns")
           .select("budget, spent, impressions, clicks, conversions")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .eq("status", "active") : Promise.resolve({ data: null }),
         
         // Comercial
         isModuleManager('comercial') ? supabase
           .from("leads")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId) : Promise.resolve({ count: null }),
+          .eq("hub_company_id", companyId) : Promise.resolve({ count: null }),
         
         isModuleManager('comercial') ? supabase
           .from("leads")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .eq("status", "won") : Promise.resolve({ count: null }),
         
         // Produção
         isModuleManager('producao') ? supabase
           .from("production_orders")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .in("status", ["pending", "in_progress"]) : Promise.resolve({ count: null }),
         
         isModuleManager('producao') ? supabase
           .from("production_orders")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .eq("status", "delivered") : Promise.resolve({ count: null }),
         
         isModuleManager('producao') ? supabase
           .from("production_orders")
           .select("finish_date, expected_finish_date")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .not("finish_date", "is", null)
           .not("expected_finish_date", "is", null) : Promise.resolve({ data: null }),
         
@@ -257,19 +279,19 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         isModuleManager('fornecedores') ? supabase
           .from("suppliers")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .eq("status", "active") : Promise.resolve({ count: null }),
         
         isModuleManager('fornecedores') ? supabase
           .from("purchase_orders")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .eq("status", "pending") : Promise.resolve({ count: null }),
         
         isModuleManager('fornecedores') ? supabase
           .from("purchase_orders")
           .select("delivery_date, expected_delivery_date")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .not("delivery_date", "is", null)
           .not("expected_delivery_date", "is", null) : Promise.resolve({ data: null }),
         
@@ -277,34 +299,31 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         isModuleManager('estoque') ? supabase
           .from("products")
           .select("stock_quantity, min_stock_quantity")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .eq("is_active", true) : Promise.resolve({ data: null }),
         
-        // RH
-        isModuleManager('rh') ? supabase
-          .from("core_profiles")
-          .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
-          .eq("status", "approved") : Promise.resolve({ count: null }),
+        // RH - NOTA: core_profiles não tem company_id no novo modelo multi-tenant
+        // TODO: Criar tabela de vínculo user-company ou usar scope_sets
+        isModuleManager('rh') ? Promise.resolve({ count: null }) : Promise.resolve({ count: null }),
         
         // Logística
         isModuleManager('logistica') ? supabase
           .from("deliveries")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .gte("created_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()) : Promise.resolve({ count: null }),
         
         isModuleManager('logistica') ? supabase
           .from("deliveries")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .eq("status", "delivered")
           .gte("created_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()) : Promise.resolve({ count: null }),
         
         isModuleManager('logistica') ? supabase
           .from("deliveries")
           .select("distance_km")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .gte("created_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString())
           .not("distance_km", "is", null) : Promise.resolve({ data: null }),
         
@@ -312,27 +331,27 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         isModuleManager('financeiro') ? supabase
           .from("sales")
           .select("amount")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .gte("sale_date", `${new Date().getFullYear()}-${(new Date().getMonth() + 1).toString().padStart(2, "0")}-01`) : Promise.resolve({ data: null }),
         
         isModuleManager('financeiro') ? supabase
           .from("monthly_targets")
           .select("revenue_target")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .eq("year", new Date().getFullYear())
           .eq("month", new Date().getMonth() + 1)
-          .single() : Promise.resolve({ data: null }),
+          .maybeSingle() : Promise.resolve({ data: null }),
         
         // Gestão Interna
         isModuleManager('gestaoInterna') ? supabase
           .from("reunioes")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId) : Promise.resolve({ count: null }),
+          .eq("hub_company_id", companyId) : Promise.resolve({ count: null }),
         
         isModuleManager('gestaoInterna') ? supabase
           .from("atas_reuniao")
           .select("id, proximos_passos")
-          .eq("company_id", companyId) : Promise.resolve({ data: null })
+          .eq("hub_company_id", companyId) : Promise.resolve({ data: null })
       ]);
 
       // Processar KPIs usando dados já carregados em paralelo
@@ -419,7 +438,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         relatoriosKPIs.insights = 8;
       }
 
-      return {
+      const result = {
         marketing: marketingKPIs,
         comercial: comercialKPIs,
         producao: producaoKPIs,
@@ -431,6 +450,24 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         relatorios: relatoriosKPIs,
         gestaoInterna: gestaoInternaKPIs,
       };
+
+      console.log('[useModuleKPIs] ✅ KPIs calculados:', {
+        gestaoInterna: gestaoInternaKPIs,
+        comercial: comercialKPIs,
+        logistica: logisticaKPIs,
+        estoque: estoqueKPIs,
+        fornecedores: fornecedoresKPIs,
+        totais: {
+          reunioes: reunioes.count,
+          acoes: acoes.data?.length,
+          leads: totalLeads.count,
+          products: products.data?.length,
+          suppliers: activeSuppliers.count,
+          deliveries: monthlyDeliveries.count
+        }
+      });
+
+      return result;
     },
     enabled: !!companyId,
     staleTime: 10 * 60 * 1000, // Cache por 10 minutos
@@ -445,18 +482,22 @@ export const useUserProfile = () => {
       const { data: user } = await supabase.auth.getUser();
       if (!user.user) throw new Error("Not authenticated");
 
-      const { data: profile } = await supabase
+      console.log('[useUserProfile] 🔍 Buscando perfil para user:', user.user.id);
+
+      // CORRIGIDO: core_profiles não tem mais company_id no novo sistema multi-tenant
+      // Remover join com companies que não existe mais
+      const { data: profile, error } = await supabase
         .from("core_profiles")
-        .select(`
-          *,
-          companies (
-            id,
-            code,
-            name
-          )
-        `)
+        .select("*")
         .eq("user_id", user.user.id)
-        .single();
+        .maybeSingle();
+
+      if (error) {
+        console.error('[useUserProfile] ❌ Erro ao buscar perfil:', error);
+        throw error;
+      }
+
+      console.log('[useUserProfile] ✅ Perfil carregado:', profile);
 
       return profile;
     },

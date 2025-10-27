@@ -25,7 +25,7 @@ export const useSalesMetrics = (companyId: string) => {
             calc_snapshot
           )
         `)
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('status', 'won')
         .gte('updated_at', monthStart);
 
@@ -36,7 +36,7 @@ export const useSalesMetrics = (companyId: string) => {
         const { data: cashEntries } = await supabase
           .from('cash_entries')
           .select('amount')
-          .eq('company_id', companyId)
+          .eq('hub_company_id', companyId)
           .in('type', ['receita', 'in'])
           .in('status', ['efetivado', 'pago'])
           .gte('date', monthStart);

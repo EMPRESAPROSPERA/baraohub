@@ -31,7 +31,7 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
       const { data, error } = await supabase
         .from('payment_terms')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('is_active', true)
         .order('name');
 

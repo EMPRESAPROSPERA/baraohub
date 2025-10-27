@@ -39,7 +39,7 @@ export const usePriceLists = (companyId: string | null) => {
       const { data, error } = await supabase
         .from('price_lists')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
       
       if (error) throw error;

@@ -45,7 +45,7 @@ export const DREProjetada = () => {
       const { data: receitas } = await supabase
         .from('cash_entries')
         .select('amount, date')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .in('type', ['in', 'receita'])
         .eq('status', 'pago')
         .gte('date', threeMonthsAgo.toISOString());
@@ -53,7 +53,7 @@ export const DREProjetada = () => {
       const { data: despesas } = await supabase
         .from('cash_entries')
         .select('amount, date')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .in('type', ['out', 'despesa'])
         .eq('status', 'pago')
         .gte('date', threeMonthsAgo.toISOString());

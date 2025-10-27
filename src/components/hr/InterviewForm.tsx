@@ -53,7 +53,7 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       const { data, error } = await supabase
         .from('candidates')
         .select('id, name, position_applied, classification')
-        .eq('company_id', profile.company_id)
+        .eq('hub_company_id', profile.company_id)
         .in('status', ['novo', 'em_processo'])
         .order('classification_score', { ascending: false });
       
@@ -71,7 +71,7 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       const { data, error } = await supabase
         .from('core_profiles')
         .select('user_id, name, role')
-        .eq('company_id', profile.company_id)
+        .eq('hub_company_id', profile.company_id)
         .neq('role', 'colaborador');
       
       if (error) throw error;

@@ -51,7 +51,7 @@ export const useRealtimeConversations = () => {
             stage
           )
         `)
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('status', 'open')
         .order('last_message_at', { ascending: false });
       

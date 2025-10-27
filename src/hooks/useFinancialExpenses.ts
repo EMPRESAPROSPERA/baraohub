@@ -32,7 +32,7 @@ export const useFinancialExpenses = (companyId: string): FinancialExpensesResult
             name
           )
         `)
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .in('type', ['despesa', 'out'])
         .gte('date', startDate)
         .lte('date', endDate);

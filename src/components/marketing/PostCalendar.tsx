@@ -28,7 +28,7 @@ const PostCalendar = () => {
       const { data, error } = await supabase
         .from('scheduled_posts')
         .select('*')
-        .eq('company_id', profile.company_id)
+        .eq('hub_company_id', profile.company_id)
         .eq('status', 'scheduled')
         .order('scheduled_date', { ascending: true });
 

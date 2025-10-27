@@ -17,7 +17,7 @@ export function withCompany<T>(
   if (!companyId) {
     throw new Error('Company ID is required for multi-tenant queries');
   }
-  return query.eq('company_id', companyId);
+  return query.eq('hub_company_id', companyId);
 }
 
 /**

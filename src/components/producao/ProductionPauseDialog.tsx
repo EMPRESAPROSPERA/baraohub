@@ -37,7 +37,7 @@ export function ProductionPauseDialog({
     const { data, error } = await supabase
       .from('production_pause_reasons')
       .select('*')
-      .eq('company_id', companyId)
+      .eq('hub_company_id', companyId)
       .order('is_default', { ascending: false })
       .order('usage_count', { ascending: false });
 

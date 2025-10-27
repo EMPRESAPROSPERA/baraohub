@@ -190,7 +190,7 @@ const PriceListItemsGrid = ({ priceListId, channel, onEditList, onDeleteList }: 
       const { data } = await supabase
         .from('products')
         .select('id, name, sku, unit_of_measure')
-        .eq('company_id', companyData.companyId)
+        .eq('hub_company_id', companyData.companyId)
         .order('name');
       return data || [];
     },

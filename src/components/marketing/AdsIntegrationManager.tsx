@@ -40,7 +40,7 @@ const AdsIntegrationManager = () => {
       const { data, error } = await supabase
         .from('marketing_ads_integrations')
         .select('*')
-        .eq('company_id', profile?.company_id)
+        .eq('hub_company_id', profile?.company_id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -62,7 +62,7 @@ const AdsIntegrationManager = () => {
       const { data: existing } = await supabase
         .from('marketing_ads_integrations')
         .select('*')
-        .eq('company_id', profile?.company_id)
+        .eq('hub_company_id', profile?.company_id)
         .eq('platform', platform)
         .single();
 
@@ -128,7 +128,7 @@ const AdsIntegrationManager = () => {
           is_active: false,
           sync_status: 'pending'
         })
-        .eq('company_id', profile?.company_id)
+        .eq('hub_company_id', profile?.company_id)
         .eq('platform', platform);
 
       if (error) throw error;
@@ -169,7 +169,7 @@ const AdsIntegrationManager = () => {
           sync_status: 'syncing',
           last_sync_at: new Date().toISOString()
         })
-        .eq('company_id', profile?.company_id)
+        .eq('hub_company_id', profile?.company_id)
         .eq('platform', platform);
 
       if (error) throw error;
@@ -183,7 +183,7 @@ const AdsIntegrationManager = () => {
         .update({ 
           sync_status: 'success'
         })
-        .eq('company_id', profile?.company_id)
+        .eq('hub_company_id', profile?.company_id)
         .eq('platform', platform);
 
       if (successError) throw successError;

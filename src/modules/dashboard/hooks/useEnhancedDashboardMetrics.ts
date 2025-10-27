@@ -40,6 +40,11 @@ export interface EnhancedDashboardMetrics {
 export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
   const { user } = useAuth();
 
+  console.log('[useEnhancedDashboardMetrics] 🔧 Hook chamado:', {
+    hasUser: !!user,
+    companyId: companyId || 'TODAS'
+  });
+
   return useQuery({
     queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
     queryFn: async (): Promise<EnhancedDashboardMetrics> => {
@@ -53,7 +58,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
         .select('id, amount, type, date, account, company_id');
       
       if (companyId) {
-        transactionsQuery = transactionsQuery.eq('company_id', companyId);
+        transactionsQuery = transactionsQuery.eq('hub_company_id', companyId);
       }
       
       const { data: transactions, error: finError } = await transactionsQuery;
@@ -71,7 +76,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
         .select('id, total_value, status, created_at, company_id, sale_date');
       
       if (companyId) {
-        quotesQuery = quotesQuery.eq('company_id', companyId);
+        quotesQuery = quotesQuery.eq('hub_company_id', companyId);
       }
       
       const { data: quotes, error: quotesError } = await quotesQuery;
@@ -88,7 +93,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
         .select('id, name, stages, is_active, company_id');
       
       if (companyId) {
-        funnelsQuery = funnelsQuery.eq('company_id', companyId);
+        funnelsQuery = funnelsQuery.eq('hub_company_id', companyId);
       }
 
       const { data: funnels, error: funnelsError } = await funnelsQuery.eq('is_active', true);
@@ -112,7 +117,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
         .eq('user_id', user.id);
       
       if (companyId) {
-        campaignsQuery = campaignsQuery.eq('company_id', companyId);
+        campaignsQuery = campaignsQuery.eq('hub_company_id', companyId);
       }
       
       const { data: campaigns, error: campaignsError } = await campaignsQuery;

@@ -67,7 +67,7 @@ const LeadsManager = () => {
       const { data, error } = await supabase
         .from('marketing_leads')
         .select('*')
-        .eq('company_id', profile?.company_id)
+        .eq('hub_company_id', profile?.company_id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;

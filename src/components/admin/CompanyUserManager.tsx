@@ -76,7 +76,7 @@ const CompanyUserManager = () => {
       }
 
       if (companyFilter !== 'all') {
-        query = query.eq('company_id', companyFilter);
+        query = query.eq('hub_company_id', companyFilter);
       }
 
       const { data, error } = await query;

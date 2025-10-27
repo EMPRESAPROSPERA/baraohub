@@ -64,7 +64,7 @@ const Fornecedores = () => {
       const { data, error } = await supabase
         .from('suppliers')
         .select('*')
-        .eq('company_id', userCompany.companyId)
+        .eq('hub_company_id', userCompany.companyId)
         .order('name');
 
       if (error) throw error;
@@ -99,7 +99,7 @@ const Fornecedores = () => {
           *,
           suppliers:supplier_id (name)
         `)
-        .eq('company_id', userCompany.companyId)
+        .eq('hub_company_id', userCompany.companyId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -201,7 +201,7 @@ const Fornecedores = () => {
         .from('suppliers')
         .delete()
         .eq('id', id)
-        .eq('company_id', userCompany!.companyId!);
+        .eq('hub_company_id', userCompany!.companyId!);
 
       if (error) throw error;
     },

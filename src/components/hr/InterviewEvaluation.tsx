@@ -137,7 +137,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
       const { data, error } = await supabase
         .from('core_profiles')
         .select('user_id, name, email')
-        .eq('company_id', profile.company_id)
+        .eq('hub_company_id', profile.company_id)
         .eq('status', 'approved')
         .in('role', ['gerente_rh', 'gerente_geral', 'admin_grupo', 'superadmin']);
 

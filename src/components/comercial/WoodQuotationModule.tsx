@@ -124,7 +124,7 @@ export function WoodQuotationModule() {
       const { data, error } = await supabase
         .from("customers")
         .select("*")
-        .eq("company_id", userCompany)
+        .eq('hub_company_id', userCompany)
         .order("name");
       if (error) throw error;
       return data as Customer[];
@@ -139,7 +139,7 @@ export function WoodQuotationModule() {
       const { data, error } = await supabase
         .from("quotes")
         .select("*, quote_items(*)")
-        .eq("company_id", userCompany)
+        .eq('hub_company_id', userCompany)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -154,7 +154,7 @@ export function WoodQuotationModule() {
       const { data, error } = await supabase
         .from("products")
         .select("*, unit_of_measure")
-        .eq("company_id", userCompany)
+        .eq('hub_company_id', userCompany)
         .or("wood_essence.not.is.null,wood_caliber.not.is.null");
       if (error) throw error;
       
@@ -181,7 +181,7 @@ export function WoodQuotationModule() {
       const { data, error } = await supabase
         .from("products")
         .select("*")
-        .eq("company_id", userCompany)
+        .eq('hub_company_id', userCompany)
         .or("wood_essence.not.is.null,wood_caliber.not.is.null")
         .gt("stock_quantity", 0);
       if (error) throw error;

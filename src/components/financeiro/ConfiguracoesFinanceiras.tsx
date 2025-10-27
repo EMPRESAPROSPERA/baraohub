@@ -86,7 +86,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
       const { data, error } = await supabase
         .from('chart_of_accounts')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('code');
       if (error) throw error;
       return data;
@@ -100,7 +100,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
       const { data, error } = await supabase
         .from('cost_centers')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('code');
       if (error) throw error;
       return data;
@@ -114,7 +114,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
       const { data, error } = await supabase
         .from('monthly_targets')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('year', { ascending: false })
         .order('month');
       if (error) throw error;
@@ -129,7 +129,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
       const { data, error } = await supabase
         .from('payment_methods')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('name');
       if (error) throw error;
       return data;
@@ -143,7 +143,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
       const { data, error } = await supabase
         .from('bank_accounts')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('bank_name');
       if (error) throw error;
       return data;

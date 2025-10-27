@@ -34,7 +34,7 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDedu
         .from('products')
         .select('*')
         .eq('qr_code', qrCode)
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .single();
 
       if (error) throw error;

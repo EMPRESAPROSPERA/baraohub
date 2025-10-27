@@ -31,7 +31,7 @@ const TrackingSettings = () => {
       const { data } = await supabase
         .from('integration_configs')
         .select('*')
-        .eq('company_id', profile.company_id)
+        .eq('hub_company_id', profile.company_id)
         .eq('integration_type', 'tracking')
         .single();
 

@@ -3,8 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useEnhancedDashboardMetrics } from './useEnhancedDashboardMetrics';
 
 export const useDashboardMetrics = (companyId?: string | null) => {
+  console.log('[useDashboardMetrics] 🎯 Hook chamado com companyId:', companyId);
+  
   // Reutilizar dados do hook otimizado para evitar queries duplicadas
   const { data: enhancedMetrics, isLoading, error } = useEnhancedDashboardMetrics(companyId);
+  
+  console.log('[useDashboardMetrics] 📊 Enhanced metrics:', {
+    hasData: !!enhancedMetrics,
+    isLoading,
+    hasError: !!error
+  });
 
   return useQuery({
     queryKey: ['dashboard-metrics-derived', enhancedMetrics],

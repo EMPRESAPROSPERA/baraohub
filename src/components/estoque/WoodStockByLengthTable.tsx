@@ -44,7 +44,7 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
         .from('wood_stock_by_length')
         .select('*')
         .eq('product_id', productId)
-        .eq('company_id', companyId);
+        .eq('hub_company_id', companyId);
 
       if (error) throw error;
 
