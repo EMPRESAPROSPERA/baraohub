@@ -897,18 +897,21 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
                 <div className="space-y-2">
                   <Label htmlFor="woodCaliber">Bitola *</Label>
-                  <Input
-                    id="woodCaliber"
+                  <Select 
                     value={formData.woodCaliber}
-                    onChange={(e) => handleInputChange("woodCaliber", e.target.value)}
-                    placeholder="Digite a bitola"
-                    list="caliber-options"
-                  />
-                  <datalist id="caliber-options">
-                    {WOOD_CALIBERS.map(caliber => (
-                      <option key={caliber} value={caliber} />
-                    ))}
-                  </datalist>
+                    onValueChange={(value) => handleInputChange("woodCaliber", value)}
+                  >
+                    <SelectTrigger className="border-green-600/30">
+                      <SelectValue placeholder="Selecione a bitola" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {WOOD_CALIBERS.map(caliber => (
+                        <SelectItem key={caliber} value={caliber}>
+                          {caliber}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </>
