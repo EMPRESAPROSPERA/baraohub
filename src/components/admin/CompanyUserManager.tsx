@@ -56,7 +56,7 @@ const CompanyUserManager = () => {
   const [selectedRole, setSelectedRole] = useState("");
 
   // Fetch all users with company information
-  const { data: users, isLoading: loadingUsers, refetch: refetchUsers } = useQuery({
+  const { data: users, isLoading: loadingUsers, refetch: refetchUsers } = useQuery<UserProfile[]>({
     queryKey: ['company-users', searchTerm, statusFilter, companyFilter],
     queryFn: async () => {
       let query = supabase
@@ -86,7 +86,7 @@ const CompanyUserManager = () => {
   });
 
   // Fetch companies
-  const { data: companies } = useQuery({
+  const { data: companies } = useQuery<Company[]>({
     queryKey: ['companies'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -200,7 +200,7 @@ const CompanyUserManager = () => {
   };
 
   // Filtros memoizados
-  const filteredUsers = useMultipleFilters(users, {
+  const filteredUsers = useMultipleFilters(users || [], {
     withoutCompany: (user) => !user.company_id,
     approved: (user) => user.status === 'approved',
     pending: (user) => user.status === 'pending'
