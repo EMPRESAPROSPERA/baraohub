@@ -1,9 +1,9 @@
 import { Database } from '@/integrations/supabase/types';
 
 // Extended database types to include missing tables
-export interface DatabasePlus extends Database {
-  public: Database['public'] & {
-    Tables: Database['public']['Tables'] & {
+export interface DatabasePlus {
+  public: {
+    Tables: {
       chat_conversations_companies: {
         Row: {
           id: string;
@@ -315,6 +315,237 @@ export interface DatabasePlus extends Database {
           author_role?: string;
         };
       };
+      profiles: {
+        Row: {
+          id: string;
+          user_id: string;
+          first_name?: string;
+          last_name?: string;
+          email: string;
+          role?: string;
+          company_id?: string;
+          status?: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          first_name?: string;
+          last_name?: string;
+          email: string;
+          role?: string;
+          company_id?: string;
+          status?: string;
+        };
+        Update: {
+          first_name?: string;
+          last_name?: string;
+          email?: string;
+          role?: string;
+          company_id?: string;
+          status?: string;
+        };
+      };
+      negocios: {
+        Row: {
+          id: string;
+          title: string;
+          description?: string;
+          stage: string;
+          funnel_id?: string;
+          company_id?: string;
+          value?: number;
+          status?: string;
+          source?: string;
+          priority?: string;
+          assigned_to?: string;
+          created_by?: string;
+          user_id?: string;
+          tags?: string[];
+          partner_name?: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          title: string;
+          description?: string;
+          stage: string;
+          funnel_id?: string;
+          company_id?: string;
+          value?: number;
+          status?: string;
+          source?: string;
+          priority?: string;
+          assigned_to?: string;
+          created_by?: string;
+          user_id?: string;
+          tags?: string[];
+          partner_name?: string;
+        };
+        Update: {
+          title?: string;
+          description?: string;
+          stage?: string;
+          funnel_id?: string;
+          value?: number;
+          status?: string;
+          source?: string;
+          priority?: string;
+          assigned_to?: string;
+          tags?: string[];
+        };
+      };
+      payment_terms: {
+        Row: {
+          id: string;
+          name: string;
+          description?: string;
+          company_id: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          name: string;
+          description?: string;
+          company_id: string;
+        };
+        Update: {
+          name?: string;
+          description?: string;
+        };
+      };
+      quotations: {
+        Row: {
+          id: string;
+          company_id: string;
+          customer_id?: string;
+          items: any[];
+          total: number;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          company_id: string;
+          customer_id?: string;
+          items: any[];
+          total: number;
+          status?: string;
+        };
+        Update: {
+          customer_id?: string;
+          items?: any[];
+          total?: number;
+          status?: string;
+        };
+      };
+      orders: {
+        Row: {
+          id: string;
+          company_id: string;
+          customer_id?: string;
+          total: number;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          company_id: string;
+          customer_id?: string;
+          total: number;
+          status?: string;
+        };
+        Update: {
+          customer_id?: string;
+          total?: number;
+          status?: string;
+        };
+      };
+      sales_funnels: {
+        Row: {
+          id: string;
+          name: string;
+          description?: string;
+          user_id: string;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          name: string;
+          description?: string;
+          user_id: string;
+          is_active?: boolean;
+        };
+        Update: {
+          name?: string;
+          description?: string;
+          is_active?: boolean;
+        };
+      };
+      funnel_stages: {
+        Row: {
+          id: string;
+          funnel_id: string;
+          name: string;
+          position: number;
+          color?: string;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          funnel_id: string;
+          name: string;
+          position: number;
+          color?: string;
+          is_active?: boolean;
+        };
+        Update: {
+          name?: string;
+          position?: number;
+          color?: string;
+          is_active?: boolean;
+        };
+      };
+      activity_log: {
+        Row: {
+          id: string;
+          deal_id?: string;
+          activity_type: string;
+          title: string;
+          description?: string;
+          created_by: string;
+          metadata?: any;
+          created_at: string;
+        };
+        Insert: {
+          deal_id?: string;
+          activity_type: string;
+          title: string;
+          description?: string;
+          created_by: string;
+          metadata?: any;
+        };
+        Update: {
+          title?: string;
+          description?: string;
+          metadata?: any;
+        };
+      };
+    };
+    Functions: {
+      get_security_audit_stats: {
+        Args: { days_back: number };
+        Returns: any;
+      };
+      [key: string]: any;
+    };
+    Views: {
+      [key: string]: any;
+    };
+    Enums: {
+      [key: string]: string;
     };
   };
 }

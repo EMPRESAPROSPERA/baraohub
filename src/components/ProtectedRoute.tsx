@@ -52,6 +52,15 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
         }
 
         // Verificação simplificada
+        if (!profile) {
+          console.log('Profile not found');
+          await supabase.auth.signOut();
+          if (mounted) {
+            navigate("/auth");
+          }
+          return;
+        }
+        
         if (profile.role !== 'superadmin' && profile.status !== 'approved') {
           console.log('User not approved yet:', profile.status);
           await supabase.auth.signOut();
