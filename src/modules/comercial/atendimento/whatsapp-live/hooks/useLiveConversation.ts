@@ -7,7 +7,7 @@ import { metricsFirstPaint, metricsRecordCacheHit, metricsRecordNetworkFetch, me
 import { subscribeLive } from "../services/liveClient";
 import { putMany } from "../services/idb";
 import { compareIdentifiers, getBestIdentifier, generateLID, debugIdentifiers } from "../utils/identifierUtils";
-import { debug } from '@/core/modules/debug-control";
+import { debug } from '@/core/modules/debug-control';
 import { 
   MESSAGES_PAGE_SIZE, 
   POLLING_INTERVAL, 
