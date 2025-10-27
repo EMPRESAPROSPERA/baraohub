@@ -240,13 +240,13 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
                             <div><span className="font-medium">E-mail:</span> {c.email || '-'}</div>
                             <div><span className="font-medium">Telefone:</span> {c.phone || '-'}</div>
                             <div><span className="font-medium">Tipo:</span> {c.type || '-'}</div>
-                            <div><span className="font-medium">Status:</span> {c.conv_status || '-'}</div>
+                            <div><span className="font-medium">Status:</span> {c.status || '-'}</div>
                             <div className="md:col-span-2">
-                              <span className="font-medium">Tags:</span> {(c.conv_tags || []).join(', ') || '-'}
+                              <span className="font-medium">Tags:</span> {(c.tags || []).join(', ') || '-'}
                             </div>
                             <div className="md:col-span-2">
                               <span className="font-medium">Criada em:</span>{' '}
-                              {c.conv_created_at ? new Date(c.conv_created_at).toLocaleDateString('pt-BR') : '-'}
+                              {c.created_at ? new Date(c.created_at).toLocaleDateString('pt-BR') : '-'}
                             </div>
                           </div>
                           

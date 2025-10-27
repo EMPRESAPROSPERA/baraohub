@@ -217,7 +217,7 @@ export const LeadNotifications: React.FC = () => {
                         {notification.lead_name} - {notification.lead_phone}
                       </p>
                       <p className={styles.notificationTime}>
-                        {new Date(notification.conv_created_at).toLocaleTimeString('pt-BR', {
+                        {new Date(notification.created_at).toLocaleTimeString('pt-BR', {
                           hour: '2-digit',
                           minute: '2-digit'
                         })}

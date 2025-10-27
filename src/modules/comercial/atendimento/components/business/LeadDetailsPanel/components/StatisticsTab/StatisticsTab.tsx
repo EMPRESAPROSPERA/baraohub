@@ -41,13 +41,13 @@ export const StatisticsTab: React.FC<StatisticsTabProps> = ({ conversation }) =>
             <div className={styles.activityItem}>
               <div className={`${styles.activityDot} ${styles.activityDotBlue}`}></div>
               <span className={styles.activityText}>
-                Conversa criada em {formatDate(conversation.conv_created_at)}
+                Conversa criada em {formatDate(conversation.created_at)}
               </span>
             </div>
             <div className={styles.activityItem}>
               <div className={`${styles.activityDot} ${styles.activityDotGreen}`}></div>
               <span className={styles.activityText}>
-                Última atualização em {formatDate(conversation.conv_updated_at)}
+                Última atualização em {formatDate(conversation.updated_at)}
               </span>
             </div>
           </div>
