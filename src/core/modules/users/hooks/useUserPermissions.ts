@@ -1,6 +1,11 @@
 /**
  * Hook para gerenciar permissões do usuário
- * Usa sistema híbrido de access_level do banco + permissões padrão
+ * 
+ * ✅ USA: core_profiles (sistema novo)
+ * ✅ USA: core_profiles.role_id → core_user_roles
+ * ⚠️ ANTIGO: profiles, user_roles (DEPRECATED)
+ * 
+ * Ver documentação: DATABASE_SYSTEMS.md
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';

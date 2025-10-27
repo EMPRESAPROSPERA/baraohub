@@ -1551,6 +1551,226 @@ CREATE TRIGGER core_debug_scripts_updated_at
   FOR EACH ROW EXECUTE FUNCTION core_update_updated_at_column();
 `;
 
+// Migration 009: CNPJ e Tipos de Empresa Customizáveis
+export const MIGRATION_009_CNPJ_COMPANY_TYPES = `
+-- Migration 009: CNPJ e Tipos de Empresa Customizáveis
+-- Data: 27/10/2025
+-- Objetivo: Adicionar campos CNPJ para holdings e tipos de empresa gerenciáveis
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 1. ADICIONAR CAMPO CNPJ EM EMPRESAS
+-- ═══════════════════════════════════════════════════════════════════════════
+
+DO $$ 
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'core_hub_companies' AND column_name = 'cnpj'
+  ) THEN
+    ALTER TABLE core_hub_companies ADD COLUMN cnpj VARCHAR(18) UNIQUE;
+    COMMENT ON COLUMN core_hub_companies.cnpj IS 'CNPJ da empresa no formato XX.XXX.XXX/XXXX-XX';
+  END IF;
+END $$;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 2. ADICIONAR CAMPO CNPJ EM UNIDADES (FILIAIS)
+-- ═══════════════════════════════════════════════════════════════════════════
+
+DO $$ 
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'core_hub_business_units' AND column_name = 'cnpj'
+  ) THEN
+    ALTER TABLE core_hub_business_units ADD COLUMN cnpj VARCHAR(18) UNIQUE;
+    COMMENT ON COLUMN core_hub_business_units.cnpj IS 'CNPJ da filial/unidade (se tiver CNPJ próprio)';
+  END IF;
+END $$;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 3. CRIAR TABELA DE TIPOS DE EMPRESA CUSTOMIZÁVEIS
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS core_hub_company_types (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code VARCHAR(50) UNIQUE NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  description TEXT,
+  icon VARCHAR(50),
+  color VARCHAR(50),
+  is_system BOOLEAN DEFAULT false,
+  is_active BOOLEAN DEFAULT true,
+  metadata JSONB DEFAULT '{}',
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+COMMENT ON TABLE core_hub_company_types IS 'Tipos de empresa customizáveis (MOVEIS, MAQUINAS, AGRO, etc). Permite criar tipos personalizados além dos 8 padrão do sistema.';
+COMMENT ON COLUMN core_hub_company_types.code IS 'Código único do tipo (ex: MOVEIS, TECNOLOGIA)';
+COMMENT ON COLUMN core_hub_company_types.name IS 'Nome exibido do tipo (ex: Móveis e Decoração)';
+COMMENT ON COLUMN core_hub_company_types.icon IS 'Nome do ícone Lucide (ex: Armchair, Cog, Wheat)';
+COMMENT ON COLUMN core_hub_company_types.color IS 'Cor do badge (ex: blue, green, orange)';
+COMMENT ON COLUMN core_hub_company_types.is_system IS 'Se TRUE, tipo não pode ser deletado (proteção)';
+COMMENT ON COLUMN core_hub_company_types.is_active IS 'Se FALSE, tipo não aparece nos selects';
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 4. INSERIR TIPOS PADRÃO DO SISTEMA
+-- ═══════════════════════════════════════════════════════════════════════════
+
+INSERT INTO core_hub_company_types (code, name, description, icon, color, is_system, is_active) VALUES
+  ('MOVEIS', 'Móveis e Decoração', 'Empresas do segmento de móveis, decoração e artigos para casa', 'Armchair', 'blue', true, true),
+  ('MAQUINAS', 'Máquinas e Equipamentos', 'Empresas de máquinas agrícolas, industriais e equipamentos', 'Cog', 'orange', true, true),
+  ('AGRO', 'Agronegócio', 'Empresas do agronegócio, fazendas e insumos agrícolas', 'Wheat', 'green', true, true),
+  ('TECNOLOGIA', 'Tecnologia', 'Empresas de software, TI e tecnologia', 'Laptop', 'purple', true, true),
+  ('VAREJO', 'Varejo', 'Lojas e comércio varejista', 'Store', 'pink', true, true),
+  ('SERVICOS', 'Serviços', 'Empresas prestadoras de serviços', 'Briefcase', 'cyan', true, true),
+  ('LOGISTICA', 'Logística e Transporte', 'Empresas de logística, transporte e distribuição', 'Truck', 'yellow', true, true),
+  ('OUTROS', 'Outros', 'Outros tipos de empresa', 'Building2', 'gray', true, true)
+ON CONFLICT (code) DO NOTHING;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 5. CRIAR ÍNDICES PARA PERFORMANCE
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE INDEX IF NOT EXISTS idx_companies_cnpj 
+  ON core_hub_companies(cnpj) 
+  WHERE cnpj IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_units_cnpj 
+  ON core_hub_business_units(cnpj) 
+  WHERE cnpj IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_company_types_code 
+  ON core_hub_company_types(code);
+
+CREATE INDEX IF NOT EXISTS idx_company_types_active 
+  ON core_hub_company_types(is_active) 
+  WHERE is_active = true;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 6. CRIAR TRIGGER PARA UPDATED_AT
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE OR REPLACE FUNCTION update_core_hub_company_types_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trigger_update_company_types_timestamp ON core_hub_company_types;
+CREATE TRIGGER trigger_update_company_types_timestamp
+  BEFORE UPDATE ON core_hub_company_types
+  FOR EACH ROW
+  EXECUTE FUNCTION update_core_hub_company_types_updated_at();
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 7. ROW LEVEL SECURITY (RLS)
+-- ═══════════════════════════════════════════════════════════════════════════
+
+ALTER TABLE core_hub_company_types ENABLE ROW LEVEL SECURITY;
+
+-- Policy 1: Todos usuários autenticados podem VER tipos
+DROP POLICY IF EXISTS "Todos podem ver tipos de empresa" ON core_hub_company_types;
+CREATE POLICY "Todos podem ver tipos de empresa"
+  ON core_hub_company_types 
+  FOR SELECT
+  TO authenticated
+  USING (true);
+
+-- Policy 2: Apenas admins podem INSERIR novos tipos
+DROP POLICY IF EXISTS "Admins podem inserir tipos de empresa" ON core_hub_company_types;
+CREATE POLICY "Admins podem inserir tipos de empresa"
+  ON core_hub_company_types 
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM core_profiles
+      WHERE core_profiles.user_id = auth.uid()
+      AND core_profiles.role IN ('admin', 'superadmin')
+    )
+  );
+
+-- Policy 3: Apenas admins podem ATUALIZAR tipos
+DROP POLICY IF EXISTS "Admins podem atualizar tipos de empresa" ON core_hub_company_types;
+CREATE POLICY "Admins podem atualizar tipos de empresa"
+  ON core_hub_company_types 
+  FOR UPDATE
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM core_profiles
+      WHERE core_profiles.user_id = auth.uid()
+      AND core_profiles.role IN ('admin', 'superadmin')
+    )
+  );
+
+-- Policy 4: Apenas admins podem DELETAR tipos customizados (não-sistema)
+DROP POLICY IF EXISTS "Admins podem deletar tipos customizados" ON core_hub_company_types;
+CREATE POLICY "Admins podem deletar tipos customizados (não-sistema)"
+  ON core_hub_company_types 
+  FOR DELETE
+  TO authenticated
+  USING (
+    is_system = false AND
+    EXISTS (
+      SELECT 1 FROM core_profiles
+      WHERE core_profiles.user_id = auth.uid()
+      AND core_profiles.role IN ('admin', 'superadmin')
+    )
+  );
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 8. VALIDAÇÃO E SUCESSO
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- Verificar se tudo foi criado corretamente
+DO $$
+DECLARE
+  cnpj_field_exists BOOLEAN;
+  types_table_exists BOOLEAN;
+  types_count INTEGER;
+BEGIN
+  -- Verificar campo CNPJ em empresas
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'core_hub_companies' AND column_name = 'cnpj'
+  ) INTO cnpj_field_exists;
+  
+  -- Verificar tabela de tipos
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.tables 
+    WHERE table_name = 'core_hub_company_types'
+  ) INTO types_table_exists;
+  
+  -- Contar tipos inseridos
+  SELECT COUNT(*) INTO types_count FROM core_hub_company_types WHERE is_system = true;
+  
+  -- Validação
+  IF NOT cnpj_field_exists THEN
+    RAISE EXCEPTION 'Erro: Campo CNPJ não foi criado em core_hub_companies';
+  END IF;
+  
+  IF NOT types_table_exists THEN
+    RAISE EXCEPTION 'Erro: Tabela core_hub_company_types não foi criada';
+  END IF;
+  
+  IF types_count < 8 THEN
+    RAISE EXCEPTION 'Erro: Tipos padrão não foram inseridos (esperado: 8, encontrado: %)', types_count;
+  END IF;
+  
+  -- Sucesso!
+  RAISE NOTICE '✅ Migration 009 concluída com sucesso!';
+  RAISE NOTICE '   - Campo CNPJ criado em 2 tabelas';
+  RAISE NOTICE '   - Tabela de tipos criada';
+  RAISE NOTICE '   - % tipos padrão inseridos', types_count;
+  RAISE NOTICE '   - 4 índices criados';
+  RAISE NOTICE '   - 4 RLS policies criadas';
+END $$;
+`;
+
 // Array de todas as migrations para uso no sistema
 export const MIGRATIONS = [
   {
@@ -1608,5 +1828,12 @@ export const MIGRATIONS = [
     description: 'Módulos de Documentação (Wiki) e Scripts & Utilitários (core_wiki_documents, core_debug_scripts, core_debug_scripts_executions)',
     category: 'schema',
     sql: MIGRATION_008_DOCUMENTATION_SCRIPTS
+  },
+  {
+    id: '009',
+    name: 'CNPJ e Tipos de Empresa',
+    description: 'Campos CNPJ para holdings e tabela de tipos de empresa customizáveis (core_hub_company_types, 8 tipos padrão)',
+    category: 'schema',
+    sql: MIGRATION_009_CNPJ_COMPANY_TYPES
   }
 ];

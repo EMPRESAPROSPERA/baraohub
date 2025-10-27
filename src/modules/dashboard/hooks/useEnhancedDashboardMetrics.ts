@@ -37,65 +37,85 @@ export interface EnhancedDashboardMetrics {
   crescimentoDeals: number;
 }
 
-export const useEnhancedDashboardMetrics = () => {
+export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
   const { user } = useAuth();
 
   return useQuery({
-    queryKey: ['enhanced-dashboard-metrics', user?.id],
+    queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
     queryFn: async (): Promise<EnhancedDashboardMetrics> => {
       if (!user) throw new Error('User not authenticated');
+      
+      console.log('[useEnhancedDashboardMetrics] 🔍 Buscando métricas para companyId:', companyId || 'TODAS');
 
-      // Buscar transações financeiras
-      const { data: transactions, error: finError } = await supabase
-        .from('financial_transactions')
-        .select('*')
-        .eq('user_id', user.id);
+      // Buscar transações financeiras (TABELA REAL: cash_entries)
+      let transactionsQuery = supabase
+        .from('cash_entries')
+        .select('id, amount, type, date, account, company_id');
+      
+      if (companyId) {
+        transactionsQuery = transactionsQuery.eq('company_id', companyId);
+      }
+      
+      const { data: transactions, error: finError } = await transactionsQuery;
 
-      if (finError) throw finError;
-
-      // Buscar negócios (query simplificada sem joins problemáticos)
-      const { data: negocios, error: negociosError } = await supabase
-        .from('negocios')
-        .select('id, value, stage, created_at')
-        .eq('created_by', user.id);
-
-      if (negociosError) {
-        console.warn('Erro ao buscar negócios:', negociosError);
-        // Continua com array vazio ao invés de falhar
+      if (finError) {
+        console.error('[Dashboard] ❌ Erro ao buscar cash_entries:', finError);
+        // Continua com array vazio
       }
 
-      // Buscar funis ativos (incluindo funis corporativos para vendedores)
-      const { data: userProfile } = await supabase
-        .from('core_profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
+      console.log('[Dashboard] 💰 Transações carregadas:', transactions?.length || 0);
 
-      // Buscar apenas funis corporativos
-      let funnelsQuery = supabase.from('funnels').select('id, type').eq('is_active', true).eq('type', 'corporate');
+      // Buscar vendas/orçamentos (TABELA REAL: quotes)
+      let quotesQuery = supabase
+        .from('quotes')
+        .select('id, total_value, status, created_at, company_id, sale_date');
+      
+      if (companyId) {
+        quotesQuery = quotesQuery.eq('company_id', companyId);
+      }
+      
+      const { data: quotes, error: quotesError } = await quotesQuery;
 
-      const { data: funnels, error: funnelsError } = await funnelsQuery;
+      if (quotesError) {
+        console.error('[Dashboard] ❌ Erro ao buscar quotes:', quotesError);
+      }
+
+      console.log('[Dashboard] 📊 Orçamentos carregados:', quotes?.length || 0);
+
+      // Buscar funis (TABELA REAL: sales_funnels)
+      let funnelsQuery = supabase
+        .from('sales_funnels')
+        .select('id, name, stages, is_active, company_id');
+      
+      if (companyId) {
+        funnelsQuery = funnelsQuery.eq('company_id', companyId);
+      }
+
+      const { data: funnels, error: funnelsError } = await funnelsQuery.eq('is_active', true);
 
       if (funnelsError) {
-        console.warn('Erro ao buscar funis:', funnelsError);
+        console.error('[Dashboard] ❌ Erro ao buscar funis:', funnelsError);
       }
 
-      // Buscar etapas dos funis
-      const { data: funnelStages, error: stagesError } = await supabase
-        .from('funnel_stages')
-        .select('id')
-        .eq('is_active', true)
-        .in('funnel_id', funnels?.map(f => f.id) || []);
+      console.log('[Dashboard] 🎯 Funis carregados:', funnels?.length || 0);
 
-      if (stagesError) {
-        console.warn('Erro ao buscar etapas:', stagesError);
-      }
+      // Contar etapas (stages é JSONB)
+      const totalFunnelStages = (funnels || []).reduce((sum, funnel) => {
+        const stages = funnel.stages as any[];
+        return sum + (Array.isArray(stages) ? stages.length : 0);
+      }, 0);
 
       // Buscar campanhas de marketing (query simplificada)
-      const { data: campaigns, error: campaignsError } = await supabase
+      let campaignsQuery = supabase
         .from('marketing_campaigns')
-        .select('id, investment, actual_cost, actual_leads')
+        .select('id, investment, actual_cost, actual_leads, company_id')
         .eq('user_id', user.id);
+      
+      if (companyId) {
+        campaignsQuery = campaignsQuery.eq('company_id', companyId);
+      }
+      
+      const { data: campaigns, error: campaignsError } = await campaignsQuery;
 
       if (campaignsError) {
         console.warn('Erro ao buscar campanhas:', campaignsError);
@@ -107,24 +127,33 @@ export const useEnhancedDashboardMetrics = () => {
         .select('campaign_id, conversion_value')
         .in('campaign_id', campaigns?.map(c => c.id) || []);
 
-      // Calcular métricas comerciais
-      const allNegocios = negocios || [];
-      const wonNegocios = allNegocios.filter(d => d.stage === 'won');
-      const lostNegocios = allNegocios.filter(d => d.stage === 'lost');
-      const pipelineNegocios = allNegocios.filter(d => 
-        ['qualified', 'proposal', 'negotiation'].includes(d.stage || '')
-      );
-
-      const valorPipeline = pipelineNegocios.reduce((sum, negocio) => 
-        sum + (Number(negocio.value) || 0), 0
+      // Calcular métricas comerciais (quotes = orçamentos/vendas)
+      const allQuotes = quotes || [];
+      
+      // Mapeamento de status: quotes usa status diferente de "won/lost"
+      // Assumindo: status='approved' ou tem sale_date = venda ganha
+      const wonQuotes = allQuotes.filter(q => 
+        q.status === 'approved' || q.sale_date != null
       );
       
-      const ticketMedio = wonNegocios.length > 0 
-        ? wonNegocios.reduce((sum, negocio) => sum + (Number(negocio.value) || 0), 0) / wonNegocios.length
+      const lostQuotes = allQuotes.filter(q => 
+        q.status === 'rejected' || q.status === 'cancelled'
+      );
+      
+      const pipelineQuotes = allQuotes.filter(q => 
+        ['draft', 'pending', 'sent'].includes(q.status || '')
+      );
+
+      const valorPipeline = pipelineQuotes.reduce((sum, quote) => 
+        sum + (Number(quote.total_value) || 0), 0
+      );
+      
+      const ticketMedio = wonQuotes.length > 0 
+        ? wonQuotes.reduce((sum, quote) => sum + (Number(quote.total_value) || 0), 0) / wonQuotes.length
         : 0;
 
-      const totalClosed = wonNegocios.length + lostNegocios.length;
-      const conversionRate = totalClosed > 0 ? (wonNegocios.length / totalClosed) * 100 : 0;
+      const totalClosed = wonQuotes.length + lostQuotes.length;
+      const conversionRate = totalClosed > 0 ? (wonQuotes.length / totalClosed) * 100 : 0;
 
       // Calcular métricas de marketing
       const allCampaigns = campaigns || [];
@@ -145,7 +174,7 @@ export const useEnhancedDashboardMetrics = () => {
         ? ((totalRevenue - totalInvestment) / totalInvestment) * 100 
         : 0;
 
-      // Calcular métricas financeiras baseadas nas transações
+      // Calcular métricas financeiras baseadas nas transações (cash_entries)
       const allTransactions = transactions || [];
       const currentMonth = new Date().getMonth() + 1;
       const currentYear = new Date().getFullYear();
@@ -160,7 +189,7 @@ export const useEnhancedDashboardMetrics = () => {
                  transactionDate.getMonth() + 1 === currentMonth && 
                  transactionDate.getFullYear() === currentYear;
         })
-        .reduce((sum, t) => sum + Number(t.value), 0);
+        .reduce((sum, t) => sum + Number(t.amount), 0);
 
       // Despesas do mês atual
       const despesaMesAtual = allTransactions
@@ -170,7 +199,7 @@ export const useEnhancedDashboardMetrics = () => {
                  transactionDate.getMonth() + 1 === currentMonth && 
                  transactionDate.getFullYear() === currentYear;
         })
-        .reduce((sum, t) => sum + Number(t.value), 0);
+        .reduce((sum, t) => sum + Number(t.amount), 0);
 
       // Receitas do mês anterior
       const receitaMesAnterior = allTransactions
@@ -180,7 +209,7 @@ export const useEnhancedDashboardMetrics = () => {
                  transactionDate.getMonth() + 1 === lastMonth && 
                  transactionDate.getFullYear() === lastMonthYear;
         })
-        .reduce((sum, t) => sum + Number(t.value), 0);
+        .reduce((sum, t) => sum + Number(t.amount), 0);
 
       // Despesas do mês anterior
       const despesaMesAnterior = allTransactions
@@ -190,7 +219,7 @@ export const useEnhancedDashboardMetrics = () => {
                  transactionDate.getMonth() + 1 === lastMonth && 
                  transactionDate.getFullYear() === lastMonthYear;
         })
-        .reduce((sum, t) => sum + Number(t.value), 0);
+        .reduce((sum, t) => sum + Number(t.amount), 0);
 
       // Receitas dos últimos 12 meses
       const receita12Meses = allTransactions
@@ -200,7 +229,7 @@ export const useEnhancedDashboardMetrics = () => {
           twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12);
           return t.type === 'receita' && transactionDate >= twelveMonthsAgo;
         })
-        .reduce((sum, t) => sum + Number(t.value), 0);
+        .reduce((sum, t) => sum + Number(t.amount), 0);
 
       // Despesas dos últimos 12 meses
       const despesa12Meses = allTransactions
@@ -210,7 +239,7 @@ export const useEnhancedDashboardMetrics = () => {
           twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12);
           return t.type === 'despesa' && transactionDate >= twelveMonthsAgo;
         })
-        .reduce((sum, t) => sum + Number(t.value), 0);
+        .reduce((sum, t) => sum + Number(t.amount), 0);
 
       // Calcular crescimentos
       const crescimentoReceita = receitaMesAnterior > 0 
@@ -220,6 +249,14 @@ export const useEnhancedDashboardMetrics = () => {
       const crescimentoDespesa = despesaMesAnterior > 0 
         ? ((despesaMesAtual - despesaMesAnterior) / despesaMesAnterior) * 100 
         : 0;
+
+      console.log('[Dashboard] 📊 Métricas calculadas:', {
+        receita: receitaMesAtual,
+        despesa: despesaMesAtual,
+        quotes: allQuotes.length,
+        won: wonQuotes.length,
+        funis: (funnels || []).length
+      });
 
       return {
         // Financeiro
@@ -232,16 +269,16 @@ export const useEnhancedDashboardMetrics = () => {
         despesa12Meses,
         
         // Comercial
-        totalDeals: allNegocios.length,
-        dealsWon: wonNegocios.length,
-        dealsLost: lostNegocios.length,
+        totalDeals: allQuotes.length,
+        dealsWon: wonQuotes.length,
+        dealsLost: lostQuotes.length,
         valorPipeline,
         ticketMedio,
         conversionRate,
         
         // CRM
         totalFunnels: (funnels || []).length,
-        totalFunnelStages: (funnelStages || []).length,
+        totalFunnelStages,
         
         // Marketing
         totalCampaigns: allCampaigns.length,

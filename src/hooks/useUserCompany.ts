@@ -12,25 +12,21 @@ export const useUserCompany = () => {
 
       const { data: profile, error } = await supabase
         .from('core_profiles')
-        .select('company_id, role, status')
+        .select('user_id, role, status')
         .eq('user_id', user.user.id)
-        .single();
+        .maybeSingle();
 
       if (error) {
+        console.error('[useUserCompany] Erro ao buscar perfil:', error);
         throw error;
       }
 
-      // Fetch company details
-      const { data: company } = await supabase
-        .from('companies')
-        .select('code')
-        .eq('id', profile?.company_id)
-        .single();
-
+      // core_profiles não tem mais company_id (sistema multi-tenant novo)
+      // Retornar dados básicos sem company
       return {
         userId: user.user.id,
-        companyId: profile?.company_id,
-        companyCode: company?.code,
+        companyId: null,
+        companyCode: null,
         role: profile?.role,
         status: profile?.status
       };

@@ -1,5 +1,11 @@
 /**
- * UPDATED: 2025-10-26 23:25 - Removido join companies(code)
+ * UPDATED: 2025-10-27 - Sistema NOVO (core_hub_companies)
+ * 
+ * ✅ USA: core_hub_companies (sistema novo multi-tenant)
+ * ✅ USA: core_profiles.role (enum direto)
+ * ⚠️ ANTIGO: companies (tabela legado - DEPRECATED)
+ * 
+ * Ver documentação completa: DATABASE_SYSTEMS.md
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +26,8 @@ interface CompanyScopeData {
 }
 
 export const useCompanyScope = () => {
+  console.log('[useCompanyScope] 🚀 Hook iniciado');
+  
   const [overrideCompanyId, setOverrideCompanyId] = useState<string | null>(
     typeof window !== "undefined" ? localStorage.getItem("currentCompanyId") : null
   );
@@ -32,15 +40,19 @@ export const useCompanyScope = () => {
 
       const { data: profile, error } = await supabase
         .from("core_profiles")
-        .select("company_id, role, status")
+        .select("user_id, role, status")
         .eq("user_id", user.user.id)
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+      
+      if (error) {
+        console.error('[useCompanyScope] Erro ao buscar perfil:', error);
+        throw error;
+      }
 
       return {
         userId: user.user.id,
-        companyId: profile?.company_id as string | null | undefined,
-        companyCode: (profile?.companies as any)?.code as string | null | undefined,
+        companyId: null, // core_profiles não tem mais company_id
+        companyCode: null,
         role: profile?.role as string | undefined,
         status: profile?.status as string | undefined,
       } as CompanyScopeData;
@@ -49,19 +61,39 @@ export const useCompanyScope = () => {
     refetchOnWindowFocus: false,
   });
 
-  // Buscar roles do user_roles (fonte de verdade)
+  // Buscar role do core_profiles (fonte de verdade)
   const userRolesQuery = useQuery({
     queryKey: ["user-roles", userQuery.data?.userId],
     queryFn: async () => {
       if (!userQuery.data?.userId) return [];
       
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userQuery.data.userId);
+      console.log('[useCompanyScope] 🔍 Buscando role para user:', userQuery.data.userId);
       
-      if (error) throw error;
-      return data.map(r => r.role);
+      // Buscar role do core_profiles
+      const { data, error } = await supabase
+        .from("core_profiles")
+        .select("role, role_id")
+        .eq("user_id", userQuery.data.userId)
+        .maybeSingle();
+      
+      if (error) {
+        console.error('[useCompanyScope] ❌ Erro ao buscar profile:', error);
+        throw error;
+      }
+      
+      console.log('[useCompanyScope] ✅ Profile encontrado:', data);
+      
+      if (!data || !data.role) {
+        console.log('[useCompanyScope] ⚠️ User não tem role definida');
+        return [];
+      }
+      
+      // Retornar role como array (pode ser string do enum ou buscar da role_id)
+      const roleName = data.role;
+      
+      console.log('[useCompanyScope] 📊 Role processada:', [roleName]);
+      
+      return [roleName];
     },
     enabled: !!userQuery.data?.userId,
     staleTime: 10 * 60 * 1000, // 10 minutos
@@ -70,13 +102,22 @@ export const useCompanyScope = () => {
 
   const isAdmin = useMemo(
     () => {
+      console.log('[useCompanyScope] 🔑 Calculando isAdmin:', {
+        isLoading: userRolesQuery.isLoading,
+        hasUserId: !!userQuery.data?.userId,
+        roles: userRolesQuery.data
+      });
+      
       // Se ainda está carregando, retornar false para evitar alternância
       if (userRolesQuery.isLoading || !userQuery.data?.userId) {
+        console.log('[useCompanyScope] ⏳ isAdmin = false (ainda carregando)');
         return false;
       }
       
       const roles = userRolesQuery.data || [];
       const hasAdminRole = roles.some(role => ["superadmin", "admin_grupo"].includes(role));
+      
+      console.log('[useCompanyScope] 🎯 isAdmin =', hasAdminRole, '| Roles:', roles);
       
       return hasAdminRole;
     },
@@ -86,12 +127,33 @@ export const useCompanyScope = () => {
   const companiesQuery = useQuery<{ id: string; name: string; code: string | null }[]>({
     queryKey: ["companies-list"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("companies").select("id, name, code").order("name");
-      if (error) throw error;
-      return data;
+      console.log('[useCompanyScope] 🏢 Buscando empresas do sistema NOVO (core_hub_companies)...');
+      
+      const { data, error } = await supabase
+        .from("core_hub_companies")
+        .select("id, trade_name, legal_name, code")
+        .order("trade_name");
+      
+      if (error) {
+        console.error('[useCompanyScope] ❌ Erro ao buscar empresas:', error);
+        throw error;
+      }
+      
+      console.log('[useCompanyScope] ✅ Empresas encontradas (sistema novo):', data?.length || 0);
+      
+      // Mapear para formato esperado
+      const companies = (data || []).map(c => ({
+        id: c.id,
+        name: c.trade_name || c.legal_name || 'Sem nome',
+        code: c.code
+      }));
+      
+      console.log('[useCompanyScope] 📊 Empresas processadas:', companies);
+      
+      return companies;
     },
-    // Só buscar empresas se tiver userId E roles carregadas E for admin
-    enabled: !!userQuery.data?.userId && !userRolesQuery.isLoading && isAdmin,
+    // Buscar empresas sempre que tiver userId (filtraremos no retorno)
+    enabled: !!userQuery.data?.userId && !userRolesQuery.isLoading,
     staleTime: 10 * 60 * 1000, // 10 minutos de cache
     refetchOnWindowFocus: false,
   });

@@ -6,7 +6,9 @@ import {
   MIGRATION_003_PERMISSIONS_SETUP,
   MIGRATION_004_MODULE_ACCESS_SYSTEM,
   MIGRATION_006_SEEDS,
-  MIGRATION_007_HUB_MULTI_TENANCY
+  MIGRATION_007_HUB_MULTI_TENANCY,
+  MIGRATION_008_DOCUMENTATION_SCRIPTS,
+  MIGRATION_009_CNPJ_COMPANY_TYPES
 } from './migrations';
 
 export type MigrationStatus = 'pending' | 'running' | 'success' | 'error' | 'skipped';
@@ -352,6 +354,22 @@ const MIGRATIONS: Omit<Migration, 'status'>[] = [
     sqlContent: MIGRATION_007_HUB_MULTI_TENANCY,
     category: 'schema',
     dependencies: ['001', '004'],
+  },
+  {
+    id: '008',
+    name: 'Documentation & Scripts',
+    description: 'Módulos de Documentação (Wiki) e Scripts',
+    sqlContent: MIGRATION_008_DOCUMENTATION_SCRIPTS,
+    category: 'schema',
+    dependencies: ['001'],
+  },
+  {
+    id: '009',
+    name: 'CNPJ e Tipos de Empresa',
+    description: 'Campos CNPJ e tipos customizáveis',
+    sqlContent: MIGRATION_009_CNPJ_COMPANY_TYPES,
+    category: 'schema',
+    dependencies: ['007'],
   },
 ];
 

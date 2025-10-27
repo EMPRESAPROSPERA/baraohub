@@ -35,8 +35,10 @@ export function useHubOrganization() {
   return useQuery({
     queryKey: ['hub-org-structure'],
     queryFn: async () => {
+      console.log('🔍 [useHubOrganization] Carregando estrutura organizacional...');
+      
       const { data, error } = await supabase
-        .from('hub_org_groups')
+        .from('core_hub_org_groups')
         .select(`
           id,
           name,
@@ -45,7 +47,7 @@ export function useHubOrganization() {
           timezone,
           status,
           metadata,
-          hub_companies:hub_companies (
+          hub_companies:core_hub_companies (
             id,
             legal_name,
             trade_name,
@@ -53,7 +55,7 @@ export function useHubOrganization() {
             company_type,
             status,
             metadata,
-            hub_business_units:hub_business_units (
+            hub_business_units:core_hub_business_units (
               id,
               name,
               code,
@@ -64,9 +66,18 @@ export function useHubOrganization() {
         `)
         .order('name', { ascending: true });
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ [useHubOrganization] Erro ao carregar:', error);
+        throw error;
+      }
+      
+      console.log('✅ [useHubOrganization] Dados carregados:', data?.length || 0, 'grupos');
+      console.log('📊 [useHubOrganization] Dados completos:', data);
+      
       return (data || []) as HubOrgGroup[];
     },
+    retry: 1,
+    staleTime: 30000,
   });
 }
 
@@ -86,7 +97,7 @@ export function useHubScopeSets(orgGroupId?: string) {
     queryKey: ['hub-scope-sets', orgGroupId],
     queryFn: async () => {
       const query = supabase
-        .from('hub_scope_sets')
+        .from('core_hub_scope_sets')
         .select('id, org_group_id, name, code, scope_kind, is_default, allow_hybrid, metadata')
         .order('is_default', { ascending: false })
         .order('name', { ascending: true });

@@ -45,9 +45,9 @@ class EvolutionAPIService {
     try {
       const { data } = await supabase
         .from('core_settings')
-        .select('*')
+        .select('key, value')
         .eq('key', 'evolution_api_config')
-        .single();
+        .maybeSingle();
 
       if (data && data.value) {
         const config = data.value as any;

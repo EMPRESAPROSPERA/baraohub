@@ -54,36 +54,32 @@ const Dashboard = () => {
     'companyScope.companyId': companyScope.companyId,
     'companyId (local)': companyId,
     isAdmin,
+    'companies.length': companies.length,
     'localStorage': localStorage.getItem("currentCompanyId"),
   });
   
-  // Determinar empresa selecionada para admins (para UI)
-  const selectedCompanyType = useMemo(() => {
+  // Determinar empresa selecionada para admins (para UI) - DINÂMICO
+  const selectedCompany = useMemo(() => {
     console.log('[Dashboard] 🔄 useMemo EXECUTOU - companyId:', companyId);
     
-    if (!isAdmin || !companyId) {
-      console.log('[Dashboard] ❌ useMemo - Sem admin ou companyId');
+    if (!isAdmin || !companyId || companies.length === 0) {
+      console.log('[Dashboard] ❌ useMemo - Sem admin, companyId ou empresas');
       return null;
     }
     
-    // Barão dos Móveis
-    if (companyId === "f7e8d9c0-1234-5678-9abc-def012345678") {
-      console.log('[Dashboard] ✅ useMemo - BARÃO DOS MÓVEIS detectado');
-      return "loja";
+    const company = companies.find(c => c.id === companyId);
+    
+    if (company) {
+      console.log('[Dashboard] ✅ Empresa encontrada:', company.name, '| Code:', company.code);
+    } else {
+      console.log('[Dashboard] ⚠️ Empresa não encontrada na lista. CompanyId:', companyId);
     }
     
-    // Barão das Madeiras
-    if (companyId === "ca5a72d0-55af-4367-bb99-255b2c43c580") {
-      console.log('[Dashboard] ✅ useMemo - BARÃO DAS MADEIRAS detectado');
-      return "madereira";
-    }
-    
-    console.log('[Dashboard] ⚠️ useMemo - Nenhuma empresa reconhecida, companyId:', companyId);
-    return null;
-  }, [isAdmin, companyId]);
+    return company || null;
+  }, [isAdmin, companyId, companies]);
   
   // Hooks para dados do dashboard
-  const { data: metrics } = useDashboardMetrics(companyId, companyScope.role);
+  const { data: metrics } = useDashboardMetrics(companyId);
   const { data: notifications } = useDashboardNotifications(companyScope.userId || null);
   const { data: moduleKPIs } = useModuleKPIs(companyId, companyScope.role);
 
@@ -316,44 +312,8 @@ const Dashboard = () => {
           </div>
 
           <div className="flex items-center space-x-4">
-            {/* Company Selector - apenas para admin/superadmin */}
-            {isAdmin && (
-              <div className="flex bg-muted rounded-lg p-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    console.log('[Dashboard] 🔥 CLICOU MÓVEIS - Mudando para:', "f7e8d9c0-1234-5678-9abc-def012345678");
-                    setCompanyId("f7e8d9c0-1234-5678-9abc-def012345678");
-                  }}
-                  className={`flex items-center space-x-2 ${
-                    selectedCompanyType === "loja" 
-                      ? "bg-[hsl(217,91%,60%)] text-white hover:bg-[hsl(217,91%,60%)]/90" 
-                      : ""
-                  }`}
-                >
-                  <Store className="w-4 h-4" />
-                  <span>Barão dos Móveis</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    console.log('[Dashboard] 🔥 CLICOU MADEIRAS - Mudando para:', "ca5a72d0-55af-4367-bb99-255b2c43c580");
-                    setCompanyId("ca5a72d0-55af-4367-bb99-255b2c43c580");
-                  }}
-                  className={`flex items-center space-x-2 ${
-                    selectedCompanyType === "madereira" 
-                      ? "bg-[hsl(142,76%,36%)] text-white hover:bg-[hsl(142,76%,36%)]/90" 
-                      : ""
-                  }`}
-                >
-                  <Factory className="w-4 h-4" />
-                  <span>Barão das Madeiras</span>
-                </Button>
-              </div>
-            )}
-
+            {/* Seletor de empresa agora está no ModularLayout header */}
+            
             <Button 
               variant="ghost" 
               size="sm" 
@@ -391,14 +351,7 @@ const Dashboard = () => {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-3xl font-bold mb-2">
-                Bem-vindo ao {(() => {
-                  if (isAdmin && selectedCompanyType) {
-                    return selectedCompanyType === "loja" ? "Barão dos Móveis" : "Barão das Madeiras";
-                  }
-                  // Para usuários normais, buscar nome da empresa via companies array
-                  const company = companies.find(c => c.id === companyId);
-                  return company?.name || "Dashboard";
-                })()}
+                Bem-vindo ao {selectedCompany?.name || "Barão Hub"}
               </h2>
               <p className="text-muted-foreground">
                 {new Date().toLocaleDateString('pt-BR', { 

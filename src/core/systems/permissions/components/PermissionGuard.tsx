@@ -1,154 +1,172 @@
-/**
- * UPDATED: 2025-10-26 23:25 - Corrigida ordem dos hooks (useMemo antes useEffect)
- */
-import React from 'react';
+Ôªøimport React from 'react';
 import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
-import { Card, CardContent } from '@/core/ui/library/card';
-import { Shield, Clock, XCircle } from 'lucide-react';
+import { Loader2, Shield } from 'lucide-react';
+import { Alert, AlertDescription } from '@/core/ui/library/alert';
 
 interface PermissionGuardProps {
   children: React.ReactNode;
   requiredPermission?: string;
   requiredRole?: 'superadmin' | 'admin' | 'manager' | 'user';
-  requiredLevel?: number; // Novo: verificaÁ„o por nÌvel (0-99)
+  requiredLevel?: number;
   fallback?: React.ReactNode;
-  showMessage?: boolean;
 }
 
-export const PermissionGuard: React.FC<PermissionGuardProps> = ({
+export function PermissionGuard({
   children,
   requiredPermission,
   requiredRole,
   requiredLevel,
   fallback,
-  showMessage = true
-}) => {
-  const { data: permissions, isLoading } = useUserPermissions();
+}: PermissionGuardProps) {
+  const { data: permissions, isLoading, error } = useUserPermissions();
 
-  /**
-   * NOVA L”GICA HÕBRIDA DE VERIFICA«√O
-   * 
-   * IMPORTANTE: useMemo DEVE vir ANTES de useEffect para manter ordem dos hooks
-   * 
-   * Ordem de verificaÁ„o:
-   * 1?? Verifica nÌvel (se requiredLevel foi passado)
-   * 2?? Verifica role (se requiredRole foi passado)
-   * 3?? Verifica permiss„o especÌfica (se requiredPermission foi passado)
-   */
+  // Debug: Log do estado atual
+  React.useEffect(() => {
+    console.log('[PermissionGuard] Estado atual:', {
+      isLoading,
+      hasPermissions: !!permissions,
+      permissionsRole: permissions?.role,
+      permissionsLevel: permissions?.access_level
+    });
+  }, [isLoading, permissions]);
+
+  // Valida√ß√£o de acesso
   const hasAccess = React.useMemo(() => {
-    if (!permissions) return false;
+    // Se ainda est√° loading, n√£o validar (vai mostrar spinner)
+    if (isLoading) {
+      return false;
+    }
+    
+    if (!permissions) {
+      console.log('[PermissionGuard] ‚ùå Sem permiss√µes carregadas (ap√≥s loading)');
+      return false;
+    }
+    
+    console.log('[PermissionGuard] üîç Validando acesso:', {
+      userRole: permissions.role,
+      accessLevel: permissions.access_level,
+      requiredRole,
+      requiredLevel,
+      requiredPermission
+    });
 
-    // 1?? VERIFICA«√O POR NÕVEL
+    // üîë SuperAdmin SEMPRE tem acesso (bypass total)
+    if (permissions.access_level === 0 || permissions.role === 'superadmin') {
+      console.log('[PermissionGuard] üîë SuperAdmin detectado - ACESSO TOTAL GARANTIDO');
+      return true;
+    }
+
+    // Verifica√ß√£o por n√≠vel
     if (requiredLevel !== undefined) {
-      // NÌvel insuficiente? Bloqueia
       if (permissions.access_level > requiredLevel) {
-        console.log(`?? PermissionGuard: ? NÌvel ${permissions.access_level} > ${requiredLevel} (bloqueado)`);
         return false;
       }
-      
-      // NÌvel OK + role n„o-custom? Aprova direto
       if (!permissions.is_custom) {
-        console.log(`?? PermissionGuard: ? NÌvel OK + role n„o-custom (aprovado)`);
         return true;
       }
-      
-      // NÌvel OK + role custom: continua para verificar permiss„o especÌfica
-      console.log(`?? PermissionGuard: ?? NÌvel OK, verificando permiss„o custom...`);
     }
-    
-    // 2?? VERIFICA«√O POR ROLE (legacy)
+
+    // Verifica√ß√£o por role (hierarquia: menor √≠ndice = maior privil√©gio)
     if (requiredRole) {
-      const roleMatch = 
-        permissions.role === requiredRole || 
-        permissions.role === 'superadmin' || 
-        (permissions.role === 'admin' && requiredRole !== 'superadmin');
+      const roleHierarchy = ['superadmin', 'admin', 'manager', 'user'];
+      const userRoleIndex = roleHierarchy.indexOf(permissions.role);
+      const requiredRoleIndex = roleHierarchy.indexOf(requiredRole);
       
-      if (!roleMatch) {
-        console.log(`?? PermissionGuard: ? Role ${permissions.role} !== ${requiredRole}`);
+      // Se role n√£o existe na hierarquia, bloqueia
+      if (userRoleIndex === -1) {
+        console.log('[PermissionGuard] ‚ùå Role desconhecida:', permissions.role);
         return false;
       }
       
-      console.log(`?? PermissionGuard: ? Role match: ${permissions.role}`);
+      // SuperAdmin (0) tem acesso a tudo que Admin (1) tem
+      // Se userRoleIndex > requiredRoleIndex ‚Üí privil√©gio MENOR ‚Üí bloqueia
+      if (userRoleIndex > requiredRoleIndex) {
+        console.log(`[PermissionGuard] ‚ùå Role insuficiente: ${permissions.role} (${userRoleIndex}) precisa <= ${requiredRole} (${requiredRoleIndex})`);
+        return false;
+      }
+      
+      console.log(`[PermissionGuard] ‚úÖ Role OK: ${permissions.role} (${userRoleIndex}) >= ${requiredRole} (${requiredRoleIndex})`);
     }
-    
-    // 3?? VERIFICA«√O POR PERMISS√O ESPECÕFICA
+
+    // Verifica√ß√£o por permiss√£o espec√≠fica
     if (requiredPermission) {
-      const hasSpecificPermission = permissions.hasPermission(requiredPermission);
-      
+      const customPermissions = (permissions as any).custom_permissions || {};
+      const hasSpecificPermission = customPermissions[requiredPermission] === true;
       if (!hasSpecificPermission) {
-        console.log(`?? PermissionGuard: ? Permiss„o ${requiredPermission} negada`);
+        console.log(`[PermissionGuard] ‚ùå Permiss√£o espec√≠fica negada: ${requiredPermission}`);
         return false;
       }
-      
-      console.log(`?? PermissionGuard: ? Permiss„o ${requiredPermission} concedida`);
+      console.log(`[PermissionGuard] ‚úÖ Permiss√£o espec√≠fica OK: ${requiredPermission}`);
     }
-    
-    // ? Passou todas as verificaÁıes
+
+    console.log('[PermissionGuard] ‚úÖ ACESSO CONCEDIDO - Todas as verifica√ß√µes passaram');
     return true;
-  }, [permissions, requiredLevel, requiredRole, requiredPermission]);
+  }, [permissions, isLoading, requiredLevel, requiredRole, requiredPermission]);
 
-  // Debug detalhado (DEPOIS do useMemo)
-  React.useEffect(() => {
-    if (permissions) {
-      console.log('?? PermissionGuard - Permissıes carregadas:', {
-        role: permissions.role,
-        access_level: permissions.access_level,
-        is_custom: permissions.is_custom,
-        isAdmin: permissions.isAdmin,
-        requiredRole,
-        requiredLevel,
-        requiredPermission,
-        hasAccess,
-        timestamp: new Date().toISOString()
-      });
-    }
-  }, [permissions, requiredRole, requiredLevel, requiredPermission, hasAccess]);
-
+  // Loading
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        <span className="ml-2 text-muted-foreground dark:text-muted-foreground/80">Verificando permissıes...</span>
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <span className="ml-2 text-muted-foreground">Verificando permiss√µes...</span>
       </div>
     );
   }
 
-  if (!permissions) {
-    return fallback || (showMessage && (
-      <Card className="border-red-200">
-        <CardContent className="flex items-center gap-3 p-6">
-          <XCircle className="h-6 w-6 text-red-600" />
+  // Error
+  if (error) {
+    return (
+      <Alert variant="destructive">
+        <Shield className="h-4 w-4" />
+        <AlertDescription>
           <div>
-            <h3 className="font-medium text-red-800">Erro de AutenticaÁ„o</h3>
-            <p className="text-sm text-red-600">N„o foi possÌvel verificar suas permissıes</p>
+            <h3 className="font-medium text-red-800">Erro de Autentica√ß√£o</h3>
+            <p className="text-sm text-red-600">N√£o foi poss√≠vel verificar suas permiss√µes</p>
           </div>
-        </CardContent>
-      </Card>
-    ));
+        </AlertDescription>
+      </Alert>
+    );
   }
 
+  // Access denied
   if (!hasAccess) {
-    return fallback || (showMessage && (
-      <Card className="border-orange-200">
-        <CardContent className="flex items-center gap-3 p-6">
-          <Shield className="h-6 w-6 text-orange-600" />
+    console.error('[PermissionGuard] üö´ ACESSO NEGADO:', {
+      userRole: permissions?.role,
+      accessLevel: permissions?.access_level,
+      requiredRole,
+      requiredLevel,
+      requiredPermission,
+      hasAccess
+    });
+    
+    if (fallback) {
+      return <>{fallback}</>;
+    }
+
+    return (
+      <Alert>
+        <Shield className="h-4 w-4" />
+        <AlertDescription>
           <div>
-            <h3 className="font-medium text-orange-800">Acesso Restrito</h3>
-            <p className="text-sm text-orange-600">
-              {requiredLevel !== undefined && permissions.access_level > requiredLevel
-                ? `Este recurso requer nÌvel ${requiredLevel} ou superior (vocÍ tem nÌvel ${permissions.access_level})`
+            <h3 className="font-medium">Acesso Negado</h3>
+            <p className="text-sm text-muted-foreground">
+              {requiredLevel !== undefined && permissions?.access_level > requiredLevel
+                ? `Este recurso requer n√≠vel ${requiredLevel} ou superior (voc√™ tem n√≠vel ${permissions.access_level})`
                 : requiredRole
-                ? `VocÍ precisa ser ${requiredRole} para acessar este recurso`
+                ? `Voc√™ precisa ser ${requiredRole} para acessar este recurso (voc√™ √©: ${permissions?.role || 'desconhecido'})`
                 : requiredPermission
-                ? `VocÍ n„o tem a permiss„o "${requiredPermission}"`
-                : 'VocÍ n„o tem permiss„o para acessar este recurso'
+                ? `Voc√™ n√£o tem a permiss√£o "${requiredPermission}"`
+                : 'Voc√™ n√£o tem permiss√£o para acessar este recurso'
               }
             </p>
           </div>
-        </CardContent>
-      </Card>
-    ));
+        </AlertDescription>
+      </Alert>
+    );
   }
 
+  console.log('[PermissionGuard] ‚úÖ RENDERIZANDO CHILDREN');
   return <>{children}</>;
-};
+}
+
+export default PermissionGuard;

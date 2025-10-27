@@ -52,6 +52,10 @@ export function AccessConfigurationTab() {
   const updateLevel = useUpdateAccessLevel();
   const createLevel = useCreateAccessLevel();
 
+  // Debug: Verificar dados carregados
+  console.log('📊 [AccessConfigurationTab] Níveis:', levels?.length || 0, 'Loading:', levelsLoading);
+  console.log('📦 [AccessConfigurationTab] Módulos:', modules?.length || 0, 'Loading:', modulesLoading);
+
   // Filtrar níveis
   const filteredLevels = levels?.filter(level =>
     level.name.toLowerCase().includes(searchLevels.toLowerCase()) ||
@@ -215,7 +219,7 @@ export function AccessConfigurationTab() {
                   </CardContent>
                 </Card>
               ))
-            ) : (
+            ) : filteredLevels.length > 0 ? (
               filteredLevels.map((level) => (
                 <AccessLevelCard
                   key={level.id}
@@ -224,6 +228,18 @@ export function AccessConfigurationTab() {
                   onToggle={handleToggleLevel}
                 />
               ))
+            ) : (
+              <div className="col-span-full text-center py-12">
+                <Shield className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-semibold mb-2">Nenhum nível de acesso encontrado</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Crie seu primeiro nível de acesso personalizado
+                </p>
+                <Button onClick={handleCreateLevel}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Criar Nível de Acesso
+                </Button>
+              </div>
             )}
           </div>
         </TabsContent>
@@ -254,7 +270,7 @@ export function AccessConfigurationTab() {
                   </CardContent>
                 </Card>
               ))
-            ) : (
+            ) : filteredModules.length > 0 ? (
               filteredModules.map((module) => (
                 <ModuleAccessCard
                   key={module.id}
@@ -262,6 +278,14 @@ export function AccessConfigurationTab() {
                   onEdit={handleEditModule}
                 />
               ))
+            ) : (
+              <div className="col-span-full text-center py-12">
+                <Package className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-semibold mb-2">Nenhum módulo encontrado</h3>
+                <p className="text-sm text-muted-foreground">
+                  Os módulos do sistema ainda não possuem regras de acesso configuradas
+                </p>
+              </div>
             )}
           </div>
         </TabsContent>

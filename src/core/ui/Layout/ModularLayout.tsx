@@ -90,27 +90,20 @@ export function ModularLayout({
     await signOut();
   };
 
-  // Determinar empresa selecionada - IGUAL AO DASHBOARD
+  // Determinar empresa selecionada - DINÂMICO
   const companyId = companyScope?.companyId;
   
-  const selectedCompanyType = useMemo(() => {
-    if (!isAdmin || !companyId) return null;
-    
-    // Barão dos Móveis (IGUAL AO DASHBOARD - retorna "loja")
-    if (companyId === "f7e8d9c0-1234-5678-9abc-def012345678") return "loja";
-    
-    // Barão das Madeiras (IGUAL AO DASHBOARD - retorna "madereira")
-    if (companyId === "ca5a72d0-55af-4367-bb99-255b2c43c580") return "madereira";
-    
-    return null;
-  }, [isAdmin, companyId]);
+  const selectedCompany = useMemo(() => {
+    if (!isAdmin || !companyId || companies.length === 0) return null;
+    return companies.find(c => c.id === companyId) || null;
+  }, [isAdmin, companyId, companies]);
 
   // Debug crítico
   console.log('[ModularLayout] 🔍 Estado completo:', {
     'companyScope.companyId': companyScope?.companyId,
     companyId,
     isAdmin,
-    selectedCompanyType,
+    'selectedCompany': selectedCompany?.name || null,
     'localStorage': localStorage.getItem("currentCompanyId"),
     'companies': companies.length
   });
@@ -161,41 +154,42 @@ export function ModularLayout({
                     </h1>
                   </div>
 
-                  {/* CENTER: Company Selector (destaque) */}
+                  {/* CENTER: Company Selector (destaque) - DINÂMICO */}
                   {isAdmin && companies.length > 0 && (
                     <div className="flex bg-white dark:bg-muted/30 rounded-lg p-1 shadow-sm border border-border/30 dark:border-border/25">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          console.log('[ModularLayout] 🔥 CLICOU MÓVEIS - Mudando para:', "f7e8d9c0-1234-5678-9abc-def012345678");
-                          setCompanyId("f7e8d9c0-1234-5678-9abc-def012345678");
-                        }}
-                        className={`flex items-center space-x-2 transition-all rounded-lg ${
-                          selectedCompanyType === "loja" 
-                            ? "!bg-gradient-to-r !from-[hsl(217,91%,60%)] !to-[hsl(270,91%,65%)] text-white hover:!from-[hsl(217,91%,55%)] hover:!to-[hsl(270,91%,60%)] shadow-md hover:shadow-lg" 
-                            : "text-foreground dark:text-foreground/90 hover:!bg-[hsl(217,91%,60%)]/10 dark:hover:!bg-[hsl(217,91%,60%)]/20 hover:text-[hsl(217,91%,60%)] dark:hover:text-[hsl(217,91%,70%)]"
-                        }`}
-                      >
-                        <Store className="w-4 h-4" />
-                        <span className="hidden lg:inline">Barão dos Móveis</span>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          console.log('[ModularLayout] 🔥 CLICOU MADEIRAS - Mudando para:', "ca5a72d0-55af-4367-bb99-255b2c43c580");
-                          setCompanyId("ca5a72d0-55af-4367-bb99-255b2c43c580");
-                        }}
-                        className={`flex items-center space-x-2 transition-all rounded-lg ${
-                          selectedCompanyType === "madereira" 
-                            ? "!bg-gradient-to-r !from-[hsl(142,76%,36%)] !to-[hsl(180,70%,40%)] text-white hover:!from-[hsl(142,76%,32%)] hover:!to-[hsl(180,70%,36%)] shadow-md hover:shadow-lg" 
-                            : "text-foreground dark:text-foreground/90 hover:!bg-[hsl(142,76%,36%)]/10 dark:hover:!bg-[hsl(142,76%,36%)]/20 hover:text-[hsl(142,76%,36%)] dark:hover:text-[hsl(142,76%,45%)]"
-                        }`}
-                      >
-                        <Factory className="w-4 h-4" />
-                        <span className="hidden lg:inline">Barão das Madeiras</span>
-                      </Button>
+                      {companies.map((company, index) => {
+                        const isSelected = companyId === company.id;
+                        const isMoveis = company.code === 'MOVEIS';
+                        const isMadeiras = company.code === 'MADEIRAS';
+                        
+                        return (
+                          <Button
+                            key={company.id}
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              console.log('[ModularLayout] 🔥 CLICOU', company.name, '- ID:', company.id);
+                              setCompanyId(company.id);
+                            }}
+                            className={`flex items-center space-x-2 transition-all rounded-lg ${
+                              isSelected
+                                ? isMoveis
+                                  ? "!bg-gradient-to-r !from-[hsl(217,91%,60%)] !to-[hsl(270,91%,65%)] text-white hover:!from-[hsl(217,91%,55%)] hover:!to-[hsl(270,91%,60%)] shadow-md hover:shadow-lg"
+                                  : isMadeiras
+                                  ? "!bg-gradient-to-r !from-[hsl(142,76%,36%)] !to-[hsl(180,70%,40%)] text-white hover:!from-[hsl(142,76%,32%)] hover:!to-[hsl(180,70%,36%)] shadow-md hover:shadow-lg"
+                                  : "!bg-gradient-to-r !from-primary !to-primary-gradient text-white shadow-md"
+                                : isMoveis
+                                ? "text-foreground dark:text-foreground/90 hover:!bg-[hsl(217,91%,60%)]/10 dark:hover:!bg-[hsl(217,91%,60%)]/20 hover:text-[hsl(217,91%,60%)] dark:hover:text-[hsl(217,91%,70%)]"
+                                : isMadeiras
+                                ? "text-foreground dark:text-foreground/90 hover:!bg-[hsl(142,76%,36%)]/10 dark:hover:!bg-[hsl(142,76%,36%)]/20 hover:text-[hsl(142,76%,36%)] dark:hover:text-[hsl(142,76%,45%)]"
+                                : "text-foreground dark:text-foreground/90 hover:!bg-primary/10 dark:hover:!bg-primary/20 hover:text-primary"
+                            }`}
+                          >
+                            {isMoveis ? <Store className="w-4 h-4" /> : isMadeiras ? <Factory className="w-4 h-4" /> : <Store className="w-4 h-4" />}
+                            <span className="hidden lg:inline">{company.name}</span>
+                          </Button>
+                        );
+                      })}
                     </div>
                   )}
 

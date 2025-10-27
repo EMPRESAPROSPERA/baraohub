@@ -60,8 +60,8 @@ export const RoleManagementPanel = () => {
   };
 
   const filteredRoles = roles?.filter(role =>
-    role.display_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    role.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    role.display_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    role.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (role.description && role.description.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
