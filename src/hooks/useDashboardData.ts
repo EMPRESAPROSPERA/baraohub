@@ -308,9 +308,12 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           .eq("hub_company_id", companyId)
           .eq("is_active", true) : Promise.resolve({ data: null }),
         
-        // RH - NOTA: core_profiles não tem company_id no novo modelo multi-tenant
-        // TODO: Criar tabela de vínculo user-company ou usar scope_sets
-        isModuleManager('rh') ? Promise.resolve({ count: null }) : Promise.resolve({ count: null }),
+        // RH - ✅ CORRIGIDO: Buscar de hr_employees (usa company_id)
+        isModuleManager('rh') ? supabase
+          .from("hr_employees")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", companyId)
+          .eq("is_archived", false) : Promise.resolve({ count: null }),
         
         // Logística
         isModuleManager('logistica') ? supabase
