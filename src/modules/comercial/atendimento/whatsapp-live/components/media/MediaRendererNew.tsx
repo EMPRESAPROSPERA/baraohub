@@ -6,7 +6,7 @@ import { getMediaType } from "../../utils";
 import { MediaDecryptionService } from "../../services/mediaDecryptionService";
 import { useActiveInstance } from "@/integrations/evolution";
 import { safePreviewSrc, isWhatsAppCdnHost } from "../../utils/safePreview";
-import { debug } from '@/core/modules/debug-control";
+import { debug } from '@/core/modules/debug-control';
 import { SafeImage } from "@/core/ui/library/SafeImage";
 
 interface MediaRendererProps {
@@ -32,7 +32,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
 
   const previewUrl = message.mediaUrl;
 
-  // ---- DETECÇÃO DE WHATSAPP CDN (pps.whatsapp.net / mmg.whatsapp.net etc.)
+  // ---- DETECï¿½ï¿½O DE WHATSAPP CDN (pps.whatsapp.net / mmg.whatsapp.net etc.)
   const isWhatsAppCdn = (() => {
     if (!previewUrl) return false;
     try {
@@ -65,12 +65,12 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
 
   if (!message.mediaUrl || !mediaType) return null;
 
-  // -------- ações
+  // -------- aï¿½ï¿½es
   const decryptAndGetUrl = async (): Promise<string> => {
     setIsDownloading(true);
     setDownloadError(null);
     try {
-      debug.api('Iniciando descriptografia de mídia', {
+      debug.api('Iniciando descriptografia de mï¿½dia', {
         mediaUrl: message.mediaUrl?.slice(0, 80) + '...',
         instance: resolvedInstance,
         mediaType
@@ -87,7 +87,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
         throw new Error(res.error || "Falha na descriptografia");
       }
       
-      debug.api('Descriptografia concluída', {
+      debug.api('Descriptografia concluï¿½da', {
         success: true,
         decryptedUrl: res.decryptedUrl.slice(0, 80) + '...'
       });
@@ -114,7 +114,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       const url = await decryptAndGetUrl();
       onViewMedia(url, mediaType, message.fileName || message.caption || undefined);
     } catch (e: any) {
-      setDownloadError(e?.message || "Erro ao abrir mídia");
+      setDownloadError(e?.message || "Erro ao abrir mï¿½dia");
     }
   };
 
@@ -149,15 +149,15 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       case "image":
         return "Imagem";
       case "video":
-        return "Vídeo";
+        return "Vï¿½deo";
       case "audio":
-        return "Áudio";
+        return "ï¿½udio";
       default:
         return "Documento";
     }
   };
 
-  // Usar SafePreview para controlar requisições
+  // Usar SafePreview para controlar requisiï¿½ï¿½es
   const previewSrc = safePreviewSrc(previewUrl, inView);
 
   const renderPreview = () => {
@@ -179,7 +179,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
               {!!message.fileName && (
                 <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 truncate">{message.fileName}</p>
               )}
-              <p className="text-[11px] text-gray-400">Prévia bloqueada pelo CDN</p>
+              <p className="text-[11px] text-gray-400">Prï¿½via bloqueada pelo CDN</p>
             </div>
             <div className="flex gap-1">
               <Button
@@ -207,7 +207,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
         );
       }
 
-      // caso comum (não-whatsapp.net): mostrar preview direto
+      // caso comum (nï¿½o-whatsapp.net): mostrar preview direto
       return (
         <div className="relative group">
           <SafeImage
@@ -223,7 +223,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
               target.style.display = "none";
               if (target.parentElement) {
                 target.parentElement.innerHTML =
-                  '<div class="flex items-center justify-center bg-muted/50 dark:bg-muted/30 text-muted-foreground dark:text-muted-foreground/70 min-h-[120px] rounded-lg text-xs">Preview indisponível</div>';
+                  '<div class="flex items-center justify-center bg-muted/50 dark:bg-muted/30 text-muted-foreground dark:text-muted-foreground/70 min-h-[120px] rounded-lg text-xs">Preview indisponï¿½vel</div>';
               }
             }}
             whatsappFallback={
@@ -259,15 +259,15 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       );
     }
 
-    // ===== VÍDEO ===== (sem auto-preview para whatsapp.net; usa descriptografia sob demanda)
+    // ===== Vï¿½DEO ===== (sem auto-preview para whatsapp.net; usa descriptografia sob demanda)
     if (mediaType === "video") {
       return (
         <div className="relative group max-w-[320px]">
-          {/* se previewSrc existir (não whatsapp.net), tentamos thumb simples */}
+          {/* se previewSrc existir (nï¿½o whatsapp.net), tentamos thumb simples */}
           {previewSrc ? (
             <SafeImage
               src={previewSrc}
-              alt={message.fileName || "Vídeo"}
+              alt={message.fileName || "Vï¿½deo"}
               className="max-w-[320px] max-h-72 object-cover rounded-lg"
               referrerPolicy="no-referrer"
               loading="lazy"
@@ -276,14 +276,14 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
                 target.style.display = "none";
                 if (target.parentElement) {
                   target.parentElement.innerHTML =
-                    '<div class="flex items-center justify-center bg-gray-900 text-white min-h-[120px] rounded-lg"><div class="text-center"><div class="w-8 h-8 mx-auto mb-2">??</div><div class="text-xs">Vídeo</div></div></div>';
+                    '<div class="flex items-center justify-center bg-gray-900 text-white min-h-[120px] rounded-lg"><div class="text-center"><div class="w-8 h-8 mx-auto mb-2">??</div><div class="text-xs">Vï¿½deo</div></div></div>';
                 }
               }}
               whatsappFallback={
                 <div className="flex items-center justify-center bg-gray-900 text-white min-h-[120px] rounded-lg max-w-[320px]">
                   <div className="text-center">
                     <div className="w-8 h-8 mx-auto mb-2">??</div>
-                    <div className="text-xs">Vídeo (preview bloqueado)</div>
+                    <div className="text-xs">Vï¿½deo (preview bloqueado)</div>
                   </div>
                 </div>
               }
@@ -292,7 +292,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
             <div className="flex items-center justify-center bg-gray-900 text-white min-h-[120px] rounded-lg">
               <div className="text-center">
                 <div className="w-8 h-8 mx-auto mb-2">??</div>
-                <div className="text-xs">Vídeo</div>
+                <div className="text-xs">Vï¿½deo</div>
               </div>
             </div>
           )}
@@ -326,7 +326,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       );
     }
 
-    // ===== ÁUDIO ===== (sem auto-preview; só ações)
+    // ===== ï¿½UDIO ===== (sem auto-preview; sï¿½ aï¿½ï¿½es)
     if (mediaType === "audio") {
       return (
         <div className="relative flex items-center gap-3 p-3 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border max-w-[280px]">
@@ -334,7 +334,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
             <Music className="w-5 h-5 text-blue-600" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-sm text-foreground dark:text-foreground">Áudio</p>
+            <p className="font-medium text-sm text-foreground dark:text-foreground">ï¿½udio</p>
             {!!message.fileName && <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 truncate">{message.fileName}</p>}
           </div>
           <div className="flex gap-1">

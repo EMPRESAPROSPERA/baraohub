@@ -3,7 +3,7 @@
  */
 import { useCallback } from 'react';
 import { useSendMessage } from '@/modules/comercial/atendimento/hooks/useConversationActions';
-import { debug } from '@/core/modules/debug-control/utils/debug';
+import { debug } from '@/core/modules/debug-control';
 import { toast } from 'sonner';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 

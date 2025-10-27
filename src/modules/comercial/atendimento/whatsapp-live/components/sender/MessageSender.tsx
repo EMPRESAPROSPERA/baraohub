@@ -6,7 +6,7 @@ import { useMessageSender } from "../../hooks";
 import { MessageSendData } from "../../types";
 import { SafeImage } from "@/core/ui/library/SafeImage";
 import { toast } from "sonner";
-import { debug } from '@/core/modules/debug-control/utils/debug";
+import { debug } from '@/core/modules/debug-control';
 import { convertAudioForWhatsApp, isWhatsAppCompatible, getRecommendedExtension, getBestRecordingFormat } from "../../utils/audio-converter";
 
 interface MessageSenderProps {
@@ -72,7 +72,7 @@ export function MessageSender({
   }, []);
 
   const pickAudioMime = (): { mimeType: string; ext: string } => {
-    // Usar o sistema otimizado de detecção de formato
+    // Usar o sistema otimizado de detecï¿½ï¿½o de formato
     const bestFormat = getBestRecordingFormat();
     console.log(`??? Formato otimizado selecionado:`, bestFormat);
     return {
@@ -135,8 +135,8 @@ export function MessageSender({
         setRecordedUrl(url);
         setRecordedMime(type);
         setRecordedExt((ext as 'ogg' | 'webm'));
-        setSelectedFile(null); // aguardar confirmação do usuário
-        // Padrão: NÃO enviar como PTT. Usuário decide no toggle.
+        setSelectedFile(null); // aguardar confirmaï¿½ï¿½o do usuï¿½rio
+        // Padrï¿½o: Nï¿½O enviar como PTT. Usuï¿½rio decide no toggle.
         setIsPTT(false);
         try { mediaStreamRef.current?.getTracks().forEach(t => t.stop()); } catch {}
         mediaStreamRef.current = null;
@@ -190,24 +190,24 @@ export function MessageSender({
     if (!recordedUrl) return;
     
     try {
-      console.log('??? Processando áudio gravado para WhatsApp...');
+      console.log('??? Processando ï¿½udio gravado para WhatsApp...');
       const blob = await fetch(recordedUrl).then(r => r.blob());
       
-      console.log(`?? Áudio original:`, {
+      console.log(`?? ï¿½udio original:`, {
         tipo: recordedMime,
         extensao: recordedExt,
         tamanho: `${(blob.size / 1024).toFixed(1)}KB`,
-        compativel: isWhatsAppCompatible(recordedMime) ? 'SIM' : 'NÃO'
+        compativel: isWhatsAppCompatible(recordedMime) ? 'SIM' : 'Nï¿½O'
       });
 
       let finalBlob = blob;
       let finalMime = recordedMime;
       let finalExt = recordedExt;
 
-      // ?? Tentar conversão se não for compatível com WhatsApp
+      // ?? Tentar conversï¿½o se nï¿½o for compatï¿½vel com WhatsApp
       if (!isWhatsAppCompatible(recordedMime)) {
-        console.log('?? Formato não compatível com WhatsApp - iniciando conversão...');
-        toast.info('Convertendo áudio para formato compatível...');
+        console.log('?? Formato nï¿½o compatï¿½vel com WhatsApp - iniciando conversï¿½o...');
+        toast.info('Convertendo ï¿½udio para formato compatï¿½vel...');
         
         try {
           const conversionResult = await convertAudioForWhatsApp(blob, 'ogg');
@@ -218,7 +218,7 @@ export function MessageSender({
             finalExt = getRecommendedExtension(finalMime).replace('.', '') as 'ogg' | 'webm';
             
             const reductionPercent = ((1 - conversionResult.convertedSize / conversionResult.originalSize) * 100).toFixed(1);
-            console.log(`? Conversão bem-sucedida!`, {
+            console.log(`? Conversï¿½o bem-sucedida!`, {
               formatoOriginal: recordedMime,
               formatoFinal: finalMime,
               tamanhoOriginal: `${(conversionResult.originalSize / 1024).toFixed(1)}KB`,
@@ -226,35 +226,35 @@ export function MessageSender({
               reducao: `${reductionPercent}%`
             });
             
-            toast.success('Áudio convertido para formato compatível com WhatsApp!');
+            toast.success('ï¿½udio convertido para formato compatï¿½vel com WhatsApp!');
           } else {
-            console.warn('?? Conversão falhou - usando formato original');
-            toast.warning('Não foi possível converter. Tentando enviar formato original...');
+            console.warn('?? Conversï¿½o falhou - usando formato original');
+            toast.warning('Nï¿½o foi possï¿½vel converter. Tentando enviar formato original...');
           }
         } catch (error) {
-          console.error('? Erro na conversão:', error);
-          toast.warning('Erro na conversão. Usando formato original...');
+          console.error('? Erro na conversï¿½o:', error);
+          toast.warning('Erro na conversï¿½o. Usando formato original...');
         }
       } else {
-        console.log('? Formato já compatível com WhatsApp!');
+        console.log('? Formato jï¿½ compatï¿½vel com WhatsApp!');
       }
 
       // ?? Criar arquivo final
       const name = `voice-${new Date().toISOString().replace(/[:.]/g, '-')}.${finalExt}`;
       const file = new File([finalBlob], name, { type: finalMime });
       
-      console.log(`?? Áudio final preparado:`, {
+      console.log(`?? ï¿½udio final preparado:`, {
         nome: file.name,
         tipo: file.type,
         tamanho: `${(file.size / 1024).toFixed(1)}KB`,
-        whatsappCompativel: isWhatsAppCompatible(file.type) ? '? SIM' : '?? NÃO'
+        whatsappCompativel: isWhatsAppCompatible(file.type) ? '? SIM' : '?? Nï¿½O'
       });
       
       setSelectedFile(file);
       discardRecording();
     } catch (error) {
-      console.error('? Erro ao processar áudio:', error);
-      toast.error('Erro ao processar áudio gravado');
+      console.error('? Erro ao processar ï¿½udio:', error);
+      toast.error('Erro ao processar ï¿½udio gravado');
       discardRecording();
     }
   };
@@ -275,7 +275,7 @@ export function MessageSender({
       } else {
         setPreviewUrl(null);
       }
-      // Padrão: NÃO enviar como PTT automaticamente
+      // Padrï¿½o: Nï¿½O enviar como PTT automaticamente
       setIsPTT(false);
       
       reset(); // Limpar erros anteriores
@@ -300,9 +300,9 @@ export function MessageSender({
     const file = event.target.files?.[0];
     if (file) {
       setSelectedFile(file);
-      // Áudio não tem preview de imagem
+      // ï¿½udio nï¿½o tem preview de imagem
       setPreviewUrl(null);
-      // Padrão: NÃO enviar como PTT automaticamente
+      // Padrï¿½o: Nï¿½O enviar como PTT automaticamente
       setIsPTT(false);
       reset();
     }
@@ -315,12 +315,12 @@ export function MessageSender({
 
     // Validate instance and JID before sending
     if (!instance || !selectedJid) {
-      toast.error("?? Instância ou conversa não selecionada. Selecione uma conversa ativa para enviar mensagens.");
+      toast.error("?? Instï¿½ncia ou conversa nï¿½o selecionada. Selecione uma conversa ativa para enviar mensagens.");
       return;
     }
 
     if (!selectedJid.includes('@')) {
-      toast.error("?? JID inválido. Verifique se a conversa está corretamente carregada.");
+      toast.error("?? JID invï¿½lido. Verifique se a conversa estï¿½ corretamente carregada.");
       return;
     }
 
@@ -344,20 +344,20 @@ export function MessageSender({
     const success = await sendMessage(sendData, selectedJid, instance);
     
     if (success) {
-      // ?? CALLBACK PARA ATUALIZAÇÃO OTIMISTA
+      // ?? CALLBACK PARA ATUALIZAï¿½ï¿½O OTIMISTA
       onMessageSuccess?.(sendData, true);
       
       // Show success feedback
       if (selectedFile) {
         const mediaType = selectedFile.type.startsWith('image/') ? 'Imagem' :
-                         selectedFile.type.startsWith('audio/') ? 'Áudio' :
-                         selectedFile.type.startsWith('video/') ? 'Vídeo' : 'Arquivo';
+                         selectedFile.type.startsWith('audio/') ? 'ï¿½udio' :
+                         selectedFile.type.startsWith('video/') ? 'Vï¿½deo' : 'Arquivo';
         toast.success(`? ${mediaType} enviado com sucesso!`);
       } else {
         toast.success("? Mensagem enviada!");
       }
       
-      // Limpar formulário
+      // Limpar formulï¿½rio
       setMessage("");
       handleRemoveFile();
       onMessageSent?.();
@@ -391,7 +391,7 @@ export function MessageSender({
       {selectedFile && (
         <div className="mb-3 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg border">
           <div className="flex items-start gap-3">
-            {/* Preview da imagem ou ícone do arquivo */}
+            {/* Preview da imagem ou ï¿½cone do arquivo */}
             <div className="flex-shrink-0">
               {previewUrl ? (
                 <SafeImage
@@ -411,7 +411,7 @@ export function MessageSender({
               )}
             </div>
             
-            {/* Informações do arquivo */}
+            {/* Informaï¿½ï¿½es do arquivo */}
             <div className="flex-1 min-w-0">
               <p className="font-medium text-sm truncate">{selectedFile.name}</p>
               <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
@@ -437,7 +437,7 @@ export function MessageSender({
               )}
             </div>
             
-            {/* Botão remover */}
+            {/* Botï¿½o remover */}
             <Button 
               onClick={handleRemoveFile}
               size="sm" 
@@ -450,7 +450,7 @@ export function MessageSender({
         </div>
       )}
 
-      {/* Preview da gravação (antes de anexar) */}
+      {/* Preview da gravaï¿½ï¿½o (antes de anexar) */}
       {!selectedFile && recordedUrl && (
         <div className="mb-3 p-3 bg-muted/30 dark:bg-muted/20 rounded-lg border">
           <div className="flex items-center gap-3">
@@ -495,7 +495,7 @@ export function MessageSender({
           />
         </div>
 
-        {/* Botão anexar arquivo */}
+        {/* Botï¿½o anexar arquivo */}
         <Button
           onClick={() => fileInputRef.current?.click()}
           variant="outline"
@@ -506,14 +506,14 @@ export function MessageSender({
           <Paperclip className="w-4 h-4" />
         </Button>
 
-        {/* Botão gravar áudio (PTT) + controles */}
+        {/* Botï¿½o gravar ï¿½udio (PTT) + controles */}
         {!isRecording && !isPaused ? (
           <Button
             onClick={toggleRecording}
             variant="outline"
             size="icon"
             disabled={isSending || disabled || Boolean(recordedUrl)}
-            title="Gravar áudio"
+            title="Gravar ï¿½udio"
           >
             <Mic className="w-4 h-4" />
           </Button>
@@ -537,7 +537,7 @@ export function MessageSender({
           </div>
         )}
 
-        {/* Botão enviar */}
+        {/* Botï¿½o enviar */}
         <Button
           onClick={handleSend}
           disabled={
@@ -567,7 +567,7 @@ export function MessageSender({
         accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt"
       />
 
-      {/* Input de áudio oculto (atalho) */}
+      {/* Input de ï¿½udio oculto (atalho) */}
       <input
         ref={audioInputRef}
         type="file"
@@ -576,7 +576,7 @@ export function MessageSender({
         accept="audio/*"
       />
 
-      {/* Status de gravação / erros */}
+      {/* Status de gravaï¿½ï¿½o / erros */}
       {isRecording && (
         <div className="mt-2 text-xs text-red-600 flex items-center gap-2">
           <span className="inline-block w-2 h-2 rounded-full bg-red-600 animate-pulse" />
