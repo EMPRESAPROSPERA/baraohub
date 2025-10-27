@@ -14,6 +14,7 @@ import { Button } from '@/core/ui/library/button';
 import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { Card } from '@/core/ui/library/card';
 import { CORE_SUBMODULES, getCoreSubmodule } from '@/core/systems/database/config/coreModules.config';
+import type { DatabaseConfig } from '@/core/systems/module-loader/types';
 
 export default function InstallationPage() {
   const {

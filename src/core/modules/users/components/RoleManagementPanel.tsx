@@ -43,7 +43,7 @@ export const RoleManagementPanel = () => {
 
   const handleDelete = async (role: CustomRole) => {
     const confirmed = window.confirm(
-      `Tem certeza que deseja deletar o role "${role.display_name}"?\nEsta ação não pode ser desfeita.`
+      `Tem certeza que deseja deletar o role "${role.name}"?\nEsta ação não pode ser desfeita.`
     );
     
     if (!confirmed) return;
@@ -60,10 +60,9 @@ export const RoleManagementPanel = () => {
   };
 
   const filteredRoles = roles?.filter(role =>
-    role.display_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     role.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (role.description && role.description.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  ) || [];
 
   const handleDragEnd = async (result: DropResult) => {
     if (!result.destination) return;

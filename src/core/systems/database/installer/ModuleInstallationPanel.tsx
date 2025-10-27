@@ -66,9 +66,14 @@ export function ModuleInstallationPanel({
       parentModuleName={parentModuleName}
       migrationsCount={databaseConfig.migrations.length}
       tablesCount={databaseConfig.tables?.length}
-      requiresCore={requiresCore}
+    requiresCore={requiresCore}
       dependencies={dependencies}
-      verification={verification}
+      verification={verification ? {
+        ...verification,
+        functionsFound: [],
+        hasPermissions: true,
+        extensionsOk: true
+      } : null}
       isVerifying={isRunning}
       onVerify={verify}
       prerequisites={requiresCore ? [
@@ -80,14 +85,14 @@ export function ModuleInstallationPanel({
         description: mig.description,
         sql: mig.sqlContent,
         category: mig.category,
-        status: mig.status as 'pending' | 'running' | 'success' | 'error' | 'skipped'
+        status: 'pending' as 'pending' | 'running' | 'success' | 'error' | 'skipped'
       }))}
       logs={logs}
       onClearLogs={clearLogs}
       isRunning={isRunning}
       installerTitle={`${moduleName} Installer`}
       installerDescription={`Sistema de verificação e instalação automática do módulo ${moduleName}. Clique em "Iniciar Instalação" para instalar via sistema, ou use a aba "Manual" para instalação via SQL Editor.`}
-      documentationPath={databaseConfig.documentation || undefined}
+      documentationPath={undefined}
       installationActions={
         // Mostrar ações de instalação apenas quando verificou e NÃO está instalado
         hasVerified && !isInstalled ? (

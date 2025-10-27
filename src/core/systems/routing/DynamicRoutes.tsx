@@ -86,7 +86,7 @@ function renderRoute(route: RouteConfig, module: ModuleConfig): React.ReactNode 
       path={route.path}
       element={
         requiresAuth ? (
-          <ProtectedRoute moduleId={module.id}>
+          <ProtectedRoute>
             {componentWithLayout}
           </ProtectedRoute>
         ) : (

@@ -15,7 +15,6 @@ import { Switch } from '@/core/ui/library/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { Separator } from '@/core/ui/library/separator';
 import { CustomRole, useCreateRole, useUpdateRole } from '../hooks/useRoleManagement';
-import { AccessLevel, LEVEL_DESCRIPTIONS } from '../types/accessLevels';
 
 interface RoleFormDialogProps {
   open: boolean;
@@ -75,7 +74,7 @@ export const RoleFormDialog: React.FC<RoleFormDialogProps> = ({
       if (mode === 'edit' && role) {
         await updateRole.mutateAsync({ id: role.id, ...dataToSubmit });
       } else {
-        await createRole.mutateAsync(dataToSubmit);
+        await createRole.mutateAsync({ ...dataToSubmit, is_system: false });
       }
       onOpenChange(false);
     } catch (error) {

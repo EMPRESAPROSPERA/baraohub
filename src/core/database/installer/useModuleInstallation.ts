@@ -259,9 +259,10 @@ export function useModuleInstallation(
   const [currentStep, setCurrentStep] = useState(0);
   const [logs, setLogs] = useState<ModuleInstallationLog[]>([]);
   const [isRunning, setIsRunning] = useState(false);
-  const [verification, setVerification] = useState<ModuleVerificationResult | null>(
-    () => loadSavedVerification(moduleId)
-  );
+  const [verification, setVerification] = useState<ModuleVerificationResult | null>(() => {
+    const saved = loadSavedVerification(moduleId);
+    return saved ? saved.verification : null;
+  });
 
   const addLog = useCallback((type: ModuleInstallationLog['type'], message: string) => {
     const log: ModuleInstallationLog = {
@@ -849,7 +850,7 @@ export function useModuleInstallation(
       // Verificar se dependência está no cache como instalada
       const depCache = loadSavedVerification(depId);
       
-      if (depCache && depCache.isInstalled) {
+      if (depCache && depCache.verification.isInstalled) {
         console.log(`[PREREQ] ✅ ${depId} - OK (instalado)`);
         addLog('success', `  ✅ ${depId} - instalado`);
       } else {
