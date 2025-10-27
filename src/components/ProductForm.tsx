@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/lib/constants/wood";
+import { WOOD_ESSENCES } from "@/lib/constants/wood";
 import { UNITS_OF_MEASURE, UNIT_LABELS, type UnitOfMeasure } from "@/lib/constants/units";
 import { COMPANY_CODES } from "@/lib/constants/companies";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,14 +8,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Upload, X, Download, QrCode as QrCodeIcon, Settings } from "lucide-react";
+import { Plus, Upload, X, Download, QrCode as QrCodeIcon, Settings, Check, ChevronsUpDown } from "lucide-react";
 import { QRCodeSVG } from 'qrcode.react';
 import { useCompanyScope } from "@/hooks/useCompanyScope";
+import { useWoodCalibers } from "@/hooks/useWoodCalibers";
 import { CategoryManager } from "./CategoryManager";
 import { WoodStockByLengthTable } from "./estoque/WoodStockByLengthTable";
+import { cn } from "@/lib/utils";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -68,6 +72,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const [showCategoryManager, setShowCategoryManager] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryDescription, setNewCategoryDescription] = useState("");
+  const [caliberComboOpen, setCaliberComboOpen] = useState(false);
+
+  // Buscar bitolas existentes
+  const { data: existingCalibers = [] } = useWoodCalibers(currentCompanyId);
 
   // Preencher formulário quando estiver editando
   useEffect(() => {
@@ -897,21 +905,56 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
                 <div className="space-y-2">
                   <Label htmlFor="woodCaliber">Bitola *</Label>
-                  <Select 
-                    value={formData.woodCaliber}
-                    onValueChange={(value) => handleInputChange("woodCaliber", value)}
-                  >
-                    <SelectTrigger className="border-green-600/30">
-                      <SelectValue placeholder="Selecione a bitola" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {WOOD_CALIBERS.map(caliber => (
-                        <SelectItem key={caliber} value={caliber}>
-                          {caliber}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={caliberComboOpen} onOpenChange={setCaliberComboOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={caliberComboOpen}
+                        className="w-full justify-between border-green-600/30"
+                      >
+                        {formData.woodCaliber || "Selecione ou digite a bitola"}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput 
+                          placeholder="Buscar ou criar bitola..." 
+                          value={formData.woodCaliber}
+                          onValueChange={(value) => handleInputChange("woodCaliber", value)}
+                        />
+                        <CommandEmpty>
+                          <div className="p-2 text-sm">
+                            Pressione Enter para criar: <strong>{formData.woodCaliber}</strong>
+                          </div>
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {existingCalibers.map((caliber) => (
+                            <CommandItem
+                              key={caliber}
+                              value={caliber}
+                              onSelect={(currentValue) => {
+                                handleInputChange("woodCaliber", currentValue);
+                                setCaliberComboOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.woodCaliber === caliber ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {caliber}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <p className="text-xs text-muted-foreground">
+                    Selecione uma bitola existente ou digite uma nova
+                  </p>
                 </div>
               </div>
             </>
