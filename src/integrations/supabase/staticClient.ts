@@ -1,6 +1,6 @@
 // Cliente Supabase com credenciais HARDCODED (fallback)
 import { createClient } from '@supabase/supabase-js';
-import type { DatabasePlus } from "@/integrations/supabase/database-plus";
+import type { Database } from "@/integrations/supabase/types";
 
 // Credenciais hardcoded (fallback)
 export const SUPABASE_URL = "https://soaajmlthzewgdqlcwuj.supabase.co";
@@ -10,7 +10,7 @@ export const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ey
  * Cliente Supabase Estático
  * Sempre usa credenciais hardcoded
  */
-export const staticClient = createClient<DatabasePlus>(
+export const staticClient = createClient<Database>(
   SUPABASE_URL, 
   SUPABASE_PUBLISHABLE_KEY, 
   {

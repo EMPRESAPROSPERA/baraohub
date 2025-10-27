@@ -63,8 +63,8 @@ const DisparoPage = lazy(() => import("./modules/comercial/disparo/pages/Disparo
 const IndicadoresPage = lazy(() => import("./modules/comercial/indicadores/pages/Indicadores"));
 
 // 🎯 Módulos Core - Documentação
-const WikiHomePage = lazy(() => import("./core/modules/documentation/pages/WikiHomePage"));
-const WikiDocumentPage = lazy(() => import("./core/modules/documentation/pages/WikiDocumentPage"));
+const WikiHomePage = lazy(() => import("./core/modules/documentation/pages/WikiHomePage").then(m => ({ default: m.WikiHomePage })));
+const WikiDocumentPage = lazy(() => import("./core/modules/documentation/pages/WikiDocumentPage").then(m => ({ default: m.WikiDocumentPage })));
 
 // Loading component
 const PageLoader = () => (
