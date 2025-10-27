@@ -21,19 +21,15 @@ export const WikiViewer: React.FC<WikiViewerProps> = ({ content, className }) =>
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
-            code({ node, inline, className, children, ...props }) {
+            code({ node, className, children, ...props }) {
               const match = /language-(\w+)/.exec(className || '');
               
-              return !inline ? (
+              return (
                 <pre className="bg-slate-900 text-slate-100 dark:bg-slate-950 rounded-lg p-4 overflow-x-auto">
                   <code className={`language-${match?.[1] || 'text'} text-sm`} {...props}>
                     {children}
                   </code>
                 </pre>
-              ) : (
-                <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-sm" {...props}>
-                  {children}
-                </code>
               );
             },
             table({ children }) {
@@ -53,5 +49,3 @@ export const WikiViewer: React.FC<WikiViewerProps> = ({ content, className }) =>
     </ScrollArea>
   );
 };
-
-

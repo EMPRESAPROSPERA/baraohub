@@ -251,13 +251,19 @@ export default function InstallationPage() {
                 if (submodule.coreSubmodule) {
                   const coreConfig = submodule.coreSubmodule;
                   
-                  // Criar databaseConfig compatível (incluindo verification!)
-                  const databaseConfig = {
+                  // Criar databaseConfig compatível com tipos corretos
+                  const databaseConfig: DatabaseConfig = {
                     hasMigrations: true,
-                    migrations: coreConfig.migrations,
+                    migrations: coreConfig.migrations.map(m => ({
+                      id: m.id,
+                      name: m.name,
+                      description: m.description,
+                      sqlContent: m.sql,
+                      category: (m.category === 'schema' || m.category === 'security' || m.category === 'storage' || m.category === 'seeds' ? m.category : 'schema') as 'schema' | 'security' | 'storage' | 'seeds'
+                    })),
                     tables: coreConfig.tables,
                     description: coreConfig.description,
-                    verification: coreConfig.verification, // ← VERIFICAÇÃO COMPLETA
+                    verification: coreConfig.verification,
                     requiresCore: false
                   };
 

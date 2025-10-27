@@ -85,7 +85,7 @@ export async function verifyPolicies(expectedPolicies: Array<{ table: string; na
 
     if (error || !data || !data.success) {
       console.warn('[POLICIES VERIFY] ⚠️ Não foi possível verificar policies');
-      return { policiesFound: [], policiesMissing: expectedPolicies };
+      return { policiesFound: [], policiesMissing: expectedPolicies.map(p => ({ table: p.table, expected: p.name })) };
     }
 
     const existingPolicies = (data.data || []).map((row: any) => ({
@@ -109,7 +109,7 @@ export async function verifyPolicies(expectedPolicies: Array<{ table: string; na
     return { policiesFound, policiesMissing };
   } catch (err) {
     console.error('[POLICIES VERIFY] ❌ Erro:', err);
-    return { policiesFound: [], policiesMissing: expectedPolicies };
+    return { policiesFound: [], policiesMissing: expectedPolicies.map(p => ({ table: p.table, expected: p.name })) };
   }
 }
 

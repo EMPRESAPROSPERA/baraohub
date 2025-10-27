@@ -1,281 +1,244 @@
 /**
- * Painel de Verificação Detalhada
+ * DetailedVerificationPanel - Painel detalhado de verificação do Core Database
  * 
- * Exibe resultados completos da verificação:
- * - RLS e Policies
- * - Índices
- * - Triggers
- * - Funções
- * - Types/ENUMs
- * - Grants
+ * Mostra o status completo: Tabelas, RLS, Functions, Types, Indexes, Triggers, Policies
  */
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/core/ui/library/accordion';
 import { Badge } from '@/core/ui/library/badge';
-import { Shield, Database, Zap, Code, FileType, Key, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { ModuleVerificationResult } from './useModuleInstallation';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/core/ui/library/accordion';
+import { 
+  Database, 
+  Shield, 
+  Code, 
+  Type, 
+  ListOrdered, 
+  Zap, 
+  FileKey 
+} from 'lucide-react';
+import type { VerificationResult } from '../types';
 
 interface DetailedVerificationPanelProps {
-  verification: ModuleVerificationResult;
+  verification: VerificationResult | null;
 }
 
 export const DetailedVerificationPanel: React.FC<DetailedVerificationPanelProps> = ({ verification }) => {
+  if (!verification) return null;
+
   const {
+    isInstalled,
+    tablesFound,
+    tablesMissing,
     rlsStatus,
-    indexesStatus,
-    triggersStatus,
     functionsStatus,
     typesStatus,
-    grantsStatus
+    indexesStatus,
+    triggersStatus,
+    policiesStatus
   } = verification;
 
-  // Se não tem verificação detalhada, não renderizar
-  const hasDetailedVerification = (
-    rlsStatus || indexesStatus || triggersStatus || 
-    functionsStatus || typesStatus || grantsStatus
-  );
-
-  if (!hasDetailedVerification) {
-    return null;
-  }
-
   return (
-    <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50">
-      <CardHeader>
-        <CardTitle className="text-base text-foreground dark:text-foreground flex items-center gap-2">
-          <Database className="h-4 w-4 text-primary" />
-          Verificação Detalhada
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Accordion type="multiple" className="w-full">
-          
-          {/* RLS e Policies */}
-          {rlsStatus && (
-            <AccordionItem value="rls">
-              <AccordionTrigger className="text-sm">
-                <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4" />
-                  <span>RLS e Policies</span>
-                  {rlsStatus.tablesWithoutRLS.length === 0 && rlsStatus.policiesMissing.length === 0 ? (
-                    <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
-                  ) : (
-                    <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
-                  )}
-                </div>
-              </AccordionTrigger>
-              <AccordionContent className="space-y-3">
-                {/* RLS Status */}
-                <div>
-                  <div className="text-xs font-medium text-muted-foreground mb-2">Row Level Security</div>
-                  <div className="flex flex-wrap gap-2">
-                    {rlsStatus.tablesWithRLS.map(table => (
-                      <Badge key={table} variant="outline" className="text-xs border-green-600 dark:border-green-700 text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/30">
-                        ✅ {table}
-                      </Badge>
-                    ))}
-                    {rlsStatus.tablesWithoutRLS.map(table => (
-                      <Badge key={table} variant="outline" className="text-xs border-orange-600 dark:border-orange-700 text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/30">
-                        ⚠️ {table}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
+    <Accordion type="multiple" className="space-y-2">
+      {/* Tabelas */}
+      <AccordionItem value="tables">
+        <AccordionTrigger className="text-sm">
+          <div className="flex items-center gap-2">
+            <Database className="h-4 w-4" />
+            <span>Tabelas</span>
+            <Badge variant="secondary" className="text-xs">
+              {tablesFound.length}/{tablesFound.length + tablesMissing.length}
+            </Badge>
+          </div>
+        </AccordionTrigger>
+        <AccordionContent>
+          <div className="space-y-1">
+            {tablesFound.map((table, i) => (
+              <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
+                ✅ {table}
+              </div>
+            ))}
+            {tablesMissing.map((table, i) => (
+              <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
+                ⚠️ {table}
+              </div>
+            ))}
+          </div>
+        </AccordionContent>
+      </AccordionItem>
 
-                {/* Policies */}
-                {(rlsStatus.policiesFound.length > 0 || rlsStatus.policiesMissing.length > 0) && (
-                  <div>
-                    <div className="text-xs font-medium text-muted-foreground mb-2">Policies</div>
-                    <div className="space-y-1">
-                      {rlsStatus.policiesFound.map((p, idx) => (
-                        <div key={idx} className="text-xs text-green-700 dark:text-green-400">
-                          ✅ {p.table}: {p.policy}
-                        </div>
-                      ))}
-                      {rlsStatus.policiesMissing.map((p, idx) => (
-                        <div key={idx} className="text-xs text-orange-700 dark:text-orange-400">
-                          ⚠️ {p.table}: {p.expected}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </AccordionContent>
-            </AccordionItem>
-          )}
+      {/* RLS Policies */}
+      {rlsStatus && (
+        <AccordionItem value="rls">
+          <AccordionTrigger className="text-sm">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4" />
+              <span>Row Level Security</span>
+              <Badge variant="secondary" className="text-xs">
+                {rlsStatus.rlsEnabled.length}/{rlsStatus.rlsEnabled.length + rlsStatus.rlsDisabled.length}
+              </Badge>
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-1">
+              {rlsStatus.rlsEnabled.map((table, i) => (
+                <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
+                  ✅ {table} (RLS ativado)
+                </div>
+              ))}
+              {rlsStatus.rlsDisabled.map((table, i) => (
+                <div key={i} className="text-xs text-red-700 dark:text-red-400 font-mono">
+                  ❌ {table} (RLS desativado)
+                </div>
+              ))}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      )}
 
-          {/* Índices */}
-          {indexesStatus && (
-            <AccordionItem value="indexes">
-              <AccordionTrigger className="text-sm">
-                <div className="flex items-center gap-2">
-                  <Database className="h-4 w-4" />
-                  <span>Índices</span>
-                  <Badge variant="secondary" className="text-xs">
-                    {indexesStatus.indexesFound.length}/{indexesStatus.indexesFound.length + indexesStatus.indexesMissing.length}
-                  </Badge>
+      {/* Functions */}
+      {functionsStatus && (
+        <AccordionItem value="functions">
+          <AccordionTrigger className="text-sm">
+            <div className="flex items-center gap-2">
+              <Code className="h-4 w-4" />
+              <span>Functions</span>
+              <Badge variant="secondary" className="text-xs">
+                {functionsStatus.functionsFound.length}/{functionsStatus.functionsFound.length + functionsStatus.functionsMissing.length}
+              </Badge>
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-1">
+              {functionsStatus.functionsFound.map((fn, i) => (
+                <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
+                  ✅ {fn}
                 </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-1">
-                  {indexesStatus.indexesFound.map((idx, i) => (
-                    <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
-                      ✅ {idx.table ? `${idx.table}.${idx.name}` : idx}
-                    </div>
-                  ))}
-                  {indexesStatus.indexesMissing.map((idx, i) => (
-                    <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
-                      ⚠️ {idx.table ? `${idx.table}.${idx.name}` : idx}
-                    </div>
-                  ))}
+              ))}
+              {functionsStatus.functionsMissing.map((fn, i) => (
+                <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
+                  ⚠️ {fn}
                 </div>
-              </AccordionContent>
-            </AccordionItem>
-          )}
+              ))}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      )}
 
-          {/* Triggers */}
-          {triggersStatus && (
-            <AccordionItem value="triggers">
-              <AccordionTrigger className="text-sm">
-                <div className="flex items-center gap-2">
-                  <Zap className="h-4 w-4" />
-                  <span>Triggers</span>
-                  <Badge variant="secondary" className="text-xs">
-                    {triggersStatus.triggersFound.length}/{triggersStatus.triggersFound.length + triggersStatus.triggersMissing.length}
-                  </Badge>
+      {/* Types */}
+      {typesStatus && (
+        <AccordionItem value="types">
+          <AccordionTrigger className="text-sm">
+            <div className="flex items-center gap-2">
+              <Type className="h-4 w-4" />
+              <span>ENUMs & Types</span>
+              <Badge variant="secondary" className="text-xs">
+                {typesStatus.typesFound.length}/{typesStatus.typesFound.length + typesStatus.typesMissing.length}
+              </Badge>
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-1">
+              {typesStatus.typesFound.map((type, i) => (
+                <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
+                  ✅ {type}
                 </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-1">
-                  {triggersStatus.triggersFound.map((trg, i) => (
-                    <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
-                      ✅ {trg.table ? `${trg.table}.${trg.name}` : trg}
-                    </div>
-                  ))}
-                  {triggersStatus.triggersMissing.map((trg, i) => (
-                    <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
-                      ⚠️ {trg.table ? `${trg.table}.${trg.name}` : trg}
-                    </div>
-                  ))}
+              ))}
+              {typesStatus.typesMissing.map((type, i) => (
+                <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
+                  ⚠️ {type}
                 </div>
-              </AccordionContent>
-            </AccordionItem>
-          )}
+              ))}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      )}
 
-          {/* Funções */}
-          {functionsStatus && (
-            <AccordionItem value="functions">
-              <AccordionTrigger className="text-sm">
-                <div className="flex items-center gap-2">
-                  <Code className="h-4 w-4" />
-                  <span>Funções PostgreSQL</span>
-                  <Badge variant="secondary" className="text-xs">
-                    {functionsStatus.functionsFound.length}/{functionsStatus.functionsFound.length + functionsStatus.functionsMissing.length}
-                  </Badge>
+      {/* Indexes */}
+      {indexesStatus && (
+        <AccordionItem value="indexes">
+          <AccordionTrigger className="text-sm">
+            <div className="flex items-center gap-2">
+              <ListOrdered className="h-4 w-4" />
+              <span>Indexes</span>
+              <Badge variant="secondary" className="text-xs">
+                {indexesStatus.indexesFound.length}/{indexesStatus.indexesFound.length + indexesStatus.indexesMissing.length}
+              </Badge>
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-1">
+              {indexesStatus.indexesFound.map((idx, i) => (
+                <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
+                  ✅ {typeof idx === 'string' ? idx : `${idx.table}.${idx.name}`}
                 </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="flex flex-wrap gap-2">
-                  {functionsStatus.functionsFound.map(fn => (
-                    <Badge key={fn} variant="outline" className="text-xs border-green-600 dark:border-green-700 text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/30">
-                      ✅ {fn}()
-                    </Badge>
-                  ))}
-                  {functionsStatus.functionsMissing.map(fn => (
-                    <Badge key={fn} variant="outline" className="text-xs border-orange-600 dark:border-orange-700 text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/30">
-                      ⚠️ {fn}()
-                    </Badge>
-                  ))}
+              ))}
+              {indexesStatus.indexesMissing.map((idx, i) => (
+                <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
+                  ⚠️ {typeof idx === 'string' ? idx : `${idx.table}.${idx.name}`}
                 </div>
-              </AccordionContent>
-            </AccordionItem>
-          )}
+              ))}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      )}
 
-          {/* Types/ENUMs */}
-          {typesStatus && (
-            <AccordionItem value="types">
-              <AccordionTrigger className="text-sm">
-                <div className="flex items-center gap-2">
-                  <FileType className="h-4 w-4" />
-                  <span>Types e ENUMs</span>
-                  <Badge variant="secondary" className="text-xs">
-                    {typesStatus.typesFound.length}/{typesStatus.typesFound.length + typesStatus.typesMissing.length}
-                  </Badge>
+      {/* Triggers */}
+      {triggersStatus && (
+        <AccordionItem value="triggers">
+          <AccordionTrigger className="text-sm">
+            <div className="flex items-center gap-2">
+              <Zap className="h-4 w-4" />
+              <span>Triggers</span>
+              <Badge variant="secondary" className="text-xs">
+                {triggersStatus.triggersFound.length}/{triggersStatus.triggersFound.length + triggersStatus.triggersMissing.length}
+              </Badge>
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-1">
+              {triggersStatus.triggersFound.map((trg, i) => (
+                <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
+                  ✅ {typeof trg === 'string' ? trg : `${trg.table}.${trg.name}`}
                 </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="flex flex-wrap gap-2">
-                  {typesStatus.typesFound.map(type => (
-                    <Badge key={type} variant="outline" className="text-xs border-green-600 dark:border-green-700 text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/30">
-                      ✅ {type}
-                    </Badge>
-                  ))}
-                  {typesStatus.typesMissing.map(type => (
-                    <Badge key={type} variant="outline" className="text-xs border-orange-600 dark:border-orange-700 text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/30">
-                      ⚠️ {type}
-                    </Badge>
-                  ))}
+              ))}
+              {triggersStatus.triggersMissing.map((trg, i) => (
+                <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
+                  ⚠️ {typeof trg === 'string' ? trg : `${trg.table}.${trg.name}`}
                 </div>
-              </AccordionContent>
-            </AccordionItem>
-          )}
+              ))}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      )}
 
-          {/* Grants */}
-          {grantsStatus && (
-            <AccordionItem value="grants">
-              <AccordionTrigger className="text-sm">
-                <div className="flex items-center gap-2">
-                  <Key className="h-4 w-4" />
-                  <span>Grants (Permissões)</span>
-                  {grantsStatus.missingPrivileges.length === 0 ? (
-                    <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
-                  ) : (
-                    <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
-                  )}
+      {/* Policies */}
+      {policiesStatus && (
+        <AccordionItem value="policies">
+          <AccordionTrigger className="text-sm">
+            <div className="flex items-center gap-2">
+              <FileKey className="h-4 w-4" />
+              <span>Policies</span>
+              <Badge variant="secondary" className="text-xs">
+                {policiesStatus.policiesFound.length}/{policiesStatus.policiesFound.length + policiesStatus.policiesMissing.length}
+              </Badge>
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="space-y-1">
+              {policiesStatus.policiesFound.map((pol, i) => (
+                <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
+                  ✅ {pol.table}.{pol.policy}
                 </div>
-              </AccordionTrigger>
-              <AccordionContent className="space-y-2">
-                <div className="text-xs text-muted-foreground mb-2">
-                  Permissões para role <code className="bg-muted px-1 rounded">authenticated</code>
+              ))}
+              {policiesStatus.policiesMissing.map((pol, i) => (
+                <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
+                  ⚠️ {pol.table}.{pol.expected}
                 </div>
-                
-                {/* Tabelas com grants OK */}
-                {grantsStatus.tablesWithGrants.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="text-xs font-semibold text-green-700 dark:text-green-400">✅ Permissões Completas</div>
-                    {grantsStatus.tablesWithGrants.map(table => (
-                      <div key={table} className="text-xs text-green-700 dark:text-green-400 pl-4 font-mono">
-                        • {table}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                
-                {/* Tabelas com grants faltando */}
-                {grantsStatus.tablesWithoutGrants.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="text-xs font-semibold text-orange-700 dark:text-orange-400">⚠️ Permissões Incompletas</div>
-                    {grantsStatus.tablesWithoutGrants.map(table => {
-                      const missingForTable = grantsStatus.missingPrivileges.filter(p => p.table === table);
-                      return (
-                        <div key={table} className="text-xs pl-4">
-                          <div className="font-mono text-orange-700 dark:text-orange-400">• {table}</div>
-                          <div className="pl-4 text-orange-600 dark:text-orange-500 text-xs">
-                            Faltando: {missingForTable.map(p => p.privilege).join(', ')}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </AccordionContent>
-            </AccordionItem>
-          )}
-        </Accordion>
-      </CardContent>
-    </Card>
+              ))}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      )}
+    </Accordion>
   );
 };
-

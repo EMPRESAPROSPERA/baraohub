@@ -254,7 +254,10 @@ export default function InstallationPage() {
                   // Criar databaseConfig compatível (incluindo verification!)
                   const databaseConfig = {
                     hasMigrations: true,
-                    migrations: coreConfig.migrations,
+                    migrations: coreConfig.migrations.map(m => ({
+                      ...m,
+                      sqlContent: m.sql || '' // Adicionar sqlContent a partir de sql
+                    })),
                     tables: coreConfig.tables,
                     description: coreConfig.description,
                     verification: coreConfig.verification, // ← VERIFICAÇÃO COMPLETA

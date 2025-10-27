@@ -20,14 +20,11 @@ export const KANBAN_COMPACT_CONFIG: Partial<KanbanConfig> = {
   showHeader: true,
   showItemCount: true,
   showColumnCount: true,
-  showTotalValue: true,
+  
+  // Comportamento
   allowColumnReorder: true,
   allowItemDrag: true,
-  allowItemCreate: true,
   allowColumnEdit: true,
-  
-  // Classes CSS compactas
-  className: 'kanban-compact',
 };
 
 /**
@@ -87,13 +84,9 @@ export const KANBAN_DEFAULT_CONFIG: Partial<KanbanConfig> = {
   showHeader: true,
   showItemCount: true,
   showColumnCount: true,
-  showTotalValue: true,
   allowColumnReorder: true,
   allowItemDrag: true,
-  allowItemCreate: true,
   allowColumnEdit: true,
-  
-  className: 'kanban-default',
 };
 
 /**

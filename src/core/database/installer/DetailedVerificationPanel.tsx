@@ -122,12 +122,12 @@ export const DetailedVerificationPanel: React.FC<DetailedVerificationPanelProps>
                 <div className="space-y-1">
                   {indexesStatus.indexesFound.map((idx, i) => (
                     <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
-                      ✅ {idx.table ? `${idx.table}.${idx.name}` : idx}
+                      ✅ {typeof idx === 'string' ? idx : `${idx.table}.${idx.name}`}
                     </div>
                   ))}
                   {indexesStatus.indexesMissing.map((idx, i) => (
                     <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
-                      ⚠️ {idx.table ? `${idx.table}.${idx.name}` : idx}
+                      ⚠️ {typeof idx === 'string' ? idx : `${idx.table}.${idx.name}`}
                     </div>
                   ))}
                 </div>
@@ -151,12 +151,12 @@ export const DetailedVerificationPanel: React.FC<DetailedVerificationPanelProps>
                 <div className="space-y-1">
                   {triggersStatus.triggersFound.map((trg, i) => (
                     <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
-                      ✅ {trg.table ? `${trg.table}.${trg.name}` : trg}
+                      ✅ {typeof trg === 'string' ? trg : `${trg.table}.${trg.name}`}
                     </div>
                   ))}
                   {triggersStatus.triggersMissing.map((trg, i) => (
                     <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
-                      ⚠️ {trg.table ? `${trg.table}.${trg.name}` : trg}
+                      ⚠️ {typeof trg === 'string' ? trg : `${trg.table}.${trg.name}`}
                     </div>
                   ))}
                 </div>
