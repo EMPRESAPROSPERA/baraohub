@@ -11,7 +11,7 @@ import { SidebarProvider, SidebarTrigger } from '@/core/ui/library/sidebar';
 import { DynamicSidebar } from '../DynamicSidebar';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
-import { Store, Factory, Search, Bell, Settings, LogOut, X } from 'lucide-react';
+import { Store, Factory, Search, Bell, Settings, LogOut, X, User } from 'lucide-react';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
@@ -23,6 +23,14 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/core/ui/library/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/core/ui/library/dropdown-menu';
 import { Input } from '@/core/ui/library/input';
 
 export interface ModularLayoutProps {
@@ -210,16 +218,36 @@ export function ModularLayout({
                         )}
                       </Button>
 
-                      {/* Settings */}
-                      <Link to="/configuracoes">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105"
-                        >
-                          <Settings className="w-4 h-4" />
-                        </Button>
-                      </Link>
+                      {/* Settings Dropdown */}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105"
+                          >
+                            <Settings className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                          <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <Link to="/configuracoes">
+                            <DropdownMenuItem className="cursor-pointer">
+                              <Settings className="mr-2 h-4 w-4" />
+                              <span>Configurações</span>
+                            </DropdownMenuItem>
+                          </Link>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem 
+                            className="cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
+                            onClick={handleLogout}
+                          >
+                            <LogOut className="mr-2 h-4 w-4" />
+                            <span>Sair do Sistema</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
 
                     {/* User Section */}

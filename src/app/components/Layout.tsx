@@ -4,7 +4,15 @@ import { DynamicSidebar } from "@/core/ui/DynamicSidebar/DynamicSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/core/ui/library/sidebar";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Store, Factory, Search, Bell, Settings, LogOut } from "lucide-react";
+import { Store, Factory, Search, Bell, Settings, LogOut, User } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/core/ui/library/dropdown-menu";
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
@@ -171,12 +179,32 @@ const Layout = ({ children }: LayoutProps) => {
                   <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500" />
                 </Button>
 
-                {/* Settings Button */}
-                <Link to="/configuracoes">
-                  <Button variant="ghost" size="sm" className="hover:bg-accent">
-                    <Settings className="w-4 h-4" />
-                  </Button>
-                </Link>
+                {/* Settings Dropdown */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="hover:bg-accent">
+                      <Settings className="w-4 h-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <Link to="/configuracoes">
+                      <DropdownMenuItem className="cursor-pointer">
+                        <Settings className="mr-2 h-4 w-4" />
+                        <span>Configurações</span>
+                      </DropdownMenuItem>
+                    </Link>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem 
+                      className="cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
+                      onClick={handleLogout}
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>Sair do Sistema</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
 
                 {/* User Info & Logout */}
                 <div className="hidden md:flex items-center space-x-3 border-l border-border/30 pl-4 ml-2">
