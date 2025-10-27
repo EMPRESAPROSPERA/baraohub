@@ -63,8 +63,8 @@ const DisparoPage = lazy(() => import("./modules/comercial/disparo/pages/Disparo
 const IndicadoresPage = lazy(() => import("./modules/comercial/indicadores/pages/Indicadores"));
 
 // 🎯 Módulos Core - Documentação
-const WikiHomePage = lazy(() => import("./core/modules/documentation/pages/WikiHomePage"));
-const WikiDocumentPage = lazy(() => import("./core/modules/documentation/pages/WikiDocumentPage"));
+const WikiHomePage = lazy(() => import("./core/modules/documentation/pages/WikiHomePage").then(m => ({ default: m.WikiHomePage })));
+const WikiDocumentPage = lazy(() => import("./core/modules/documentation/pages/WikiDocumentPage").then(m => ({ default: m.WikiDocumentPage })));
 
 // Loading component
 const PageLoader = () => (
@@ -107,17 +107,25 @@ const App = () => {
       }
     });
 
-    // Garantir que sempre haja um data-company padrão (MOVEIS)
-    // Isso evita que o tema fique quebrado quando não há empresa selecionada
+    // Garantir que sempre haja um data-company baseado na seleção do usuário
+    // Respeitar a empresa selecionada no localStorage
     const ensureCompanyTheme = () => {
       const root = document.documentElement;
-      if (!root.getAttribute('data-company')) {
+      const selectedCompany = localStorage.getItem('selected_company');
+      const currentCompany = root.getAttribute('data-company');
+      
+      // Se tem empresa selecionada no localStorage e não está aplicada, aplicar
+      if (selectedCompany && currentCompany !== selectedCompany) {
+        root.setAttribute('data-company', selectedCompany);
+      } 
+      // Se não tem nada definido, usar MOVEIS como fallback
+      else if (!currentCompany && !selectedCompany) {
         root.setAttribute('data-company', 'MOVEIS');
       }
     };
 
     ensureCompanyTheme();
-    // Verificar novamente após 1 segundo (para garantir que outros hooks não removam)
+    // Verificar novamente após 1 segundo (para garantir consistência)
     const timer = setTimeout(ensureCompanyTheme, 1000);
     
     return () => clearTimeout(timer);

@@ -15,19 +15,19 @@ import {
   MessageSender,
   ChatHeader,
   ConversationList
-} from '../index;
+} from '../index';
 import { 
   MediaModalState, 
   ConversationListItem, 
   ConversationSelection 
-} from '../types";
+} from '../types';
 import { 
   getDisplayName, 
   isGroupJid, 
   getLastMessage, 
   getUnreadCount,
   getMediaType 
-} from '../utils";
+} from '../utils';
 import { MessageLoadingDebug } from "../components/debug/MessageLoadingDebug";
 
 export default function LiveView() {

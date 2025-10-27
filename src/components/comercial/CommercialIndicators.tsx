@@ -14,6 +14,11 @@ import {
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+
+// Tipos mínimos para os dados usados neste componente
+interface Conversation { id: string; status: string; created_at: string; }
+interface Message { id: string; created_at: string; direction: string; conversation_id: string; }
+interface Lead { id: string; source?: string | null; stage: string; value?: number | null; created_at: string; }
 import { useMultipleFilters } from '@/hooks/useOptimizedFilter';
 
 interface CommercialKPI {
@@ -100,15 +105,19 @@ const CommercialIndicators: React.FC = () => {
         .lte('created_at', endDate.toISOString());
 
       // Filtros memoizados para melhor performance
-      const filteredMessages = useMultipleFilters(messages, {
+      const conversationsData = (conversations || []) as Conversation[];
+      const messagesData = (messages || []) as Message[];
+      const leadsData = (leads || []) as Lead[];
+
+      const filteredMessages = useMultipleFilters(messagesData, {
         inbound: (m) => m.direction === 'inbound'
       });
       
-      const filteredConversations = useMultipleFilters(conversations, {
+      const filteredConversations = useMultipleFilters(conversationsData, {
         open: (c) => c.status === 'open'
       });
       
-      const filteredLeads = useMultipleFilters(leads, {
+      const filteredLeads = useMultipleFilters(leadsData, {
         won: (l) => l.stage === 'won',
         active: (l) => !['won', 'lost'].includes(l.stage)
       });
@@ -121,13 +130,13 @@ const CommercialIndicators: React.FC = () => {
       const activeLeads = filteredLeads.active?.length || 0;
 
       // Calcular fontes de lead
-      const sourceCounts = leads?.reduce((acc, lead) => {
+      const sourceCounts = leadsData?.reduce((acc, lead) => {
         const source = lead.source || 'Outros';
         acc[source] = (acc[source] || 0) + 1;
         return acc;
       }, {} as Record<string, number>) || {};
 
-      const totalLeads = leads?.length || 0;
+      const totalLeads = leadsData?.length || 0;
       const leadSources = Object.entries(sourceCounts).map(([source, count]) => ({
         source,
         count,

@@ -6,7 +6,7 @@ import { Label } from "@/core/ui/library/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
-import { useAuth } from '@/core/systems/auth/hooks/useAuth";
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 const Login = () => {
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
