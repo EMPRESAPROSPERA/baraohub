@@ -28,7 +28,7 @@ export function useLiveConversations(instance: string) {
       try {
         // Buscar conversas sem JOIN para evitar duplicações
         let query = (supabase as any)
-          .from('chat_conversations')
+          .from('mod_comercial_atendimento_chat_conversations')
           .select('*')
           // ✅ CORREÇÃO: Remover filtro restritivo - mostrar TODAS as conversas
           // .not('last_message', 'is', null)

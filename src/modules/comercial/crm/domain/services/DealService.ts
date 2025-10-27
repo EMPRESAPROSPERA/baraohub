@@ -135,7 +135,7 @@ export class DealService {
       // Buscar empresa
       const { supabase } = await import('@/integrations/supabase/client');
       const { data: company } = await supabase
-        .from('companies')
+        .from('mod_comercial_crm_companies')
         .select('*')
         .eq('id', request.companyId)
         .single();

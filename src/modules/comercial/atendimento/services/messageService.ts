@@ -7,7 +7,7 @@ export class MessageService {
    */
   static async getConversationMessages(conversationId: string): Promise<ConversationMessage[]> {
     const { data, error } = await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .select('*')
       .eq('conversation_id', conversationId)
       .order('timestamp', { ascending: true });
@@ -38,7 +38,7 @@ export class MessageService {
     };
 
     const { data, error } = await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .insert(messageData)
       .select()
       .single();
@@ -50,7 +50,7 @@ export class MessageService {
 
     // Atualizar último contato da conversa
     await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update({ 
         last_contact: new Date().toISOString(),
         last_message: message.trim(),
@@ -66,7 +66,7 @@ export class MessageService {
    */
   static async markMessageAsRead(messageId: string): Promise<boolean> {
     const { error } = await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .update({ 
         read_at: new Date().toISOString(),
         is_read: true
@@ -86,7 +86,7 @@ export class MessageService {
    */
   static async markConversationAsRead(conversationId: string): Promise<boolean> {
     const { error } = await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .update({ 
         read_at: new Date().toISOString(),
         is_read: true
@@ -107,7 +107,7 @@ export class MessageService {
    */
   static async deleteMessage(messageId: string): Promise<boolean> {
     const { error } = await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .delete()
       .eq('id', messageId);
 
@@ -124,7 +124,7 @@ export class MessageService {
    */
   static async getUnreadMessages(conversationId: string): Promise<ConversationMessage[]> {
     const { data, error } = await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .select('*')
       .eq('conversation_id', conversationId)
       .is('read_at', null)
@@ -143,7 +143,7 @@ export class MessageService {
    */
   static async countUnreadMessages(conversationId: string): Promise<number> {
     const { count, error } = await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .select('*', { count: 'exact', head: true })
       .eq('conversation_id', conversationId)
       .is('read_at', null);

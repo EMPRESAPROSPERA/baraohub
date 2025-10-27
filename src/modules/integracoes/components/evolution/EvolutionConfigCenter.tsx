@@ -122,7 +122,7 @@ export function EvolutionConfigCenter() {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('id, instance_name, api_key, connection_status')
         .eq('connection_status', 'connected');
 
@@ -288,7 +288,7 @@ export function EvolutionConfigCenter() {
 
       // Usar casting para evitar erro de TypeScript até o script SQL ser executado
       const { error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .update({
           evolution_settings: settings,
           webhook_config: webhookConfig
@@ -308,7 +308,7 @@ export function EvolutionConfigCenter() {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('*')
         .eq('id', selectedIntegration)
         .single();

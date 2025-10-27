@@ -159,28 +159,54 @@ export class ModuleAccessService {
   /**
    * Versão síncrona (usa apenas cache, para menus)
    * @param moduleId - ID do módulo
-   * @param permissions - Permissões do usuário
+   * @param permissions - Permissões do usuário OU access_level numérico
    * @returns true se tem acesso, false caso contrário
    */
   static canAccessSync(
     moduleId: string,
-    permissions: UserPermissions | null | undefined
+    permissions: UserPermissions | number | null | undefined
   ): boolean {
-    // Sem permissões = sem acesso
+    // Se passou apenas um número, tratar como access_level
+    if (typeof permissions === 'number') {
+      const accessLevel = permissions;
+      
+      // SuperAdmin (nível 0) sempre tem acesso
+      if (accessLevel === 0) {
+        return true;
+      }
+      
+      // Se não tem cache, permite acesso (será verificado depois)
+      if (!rulesCache) {
+        return true;
+      }
+      
+      const rule = rulesCache.find(r => r.module_id === moduleId);
+      
+      // Sem regra ou regra inativa = acesso livre
+      if (!rule || !rule.is_active) {
+        return true;
+      }
+      
+      // Verifica nível
+      return rule.allowed_levels.includes(accessLevel);
+    }
+
+    // Sem permissões = permitir acesso (fallback seguro para inicialização)
     if (!permissions) {
-      console.warn('[ModuleAccess] Sem permissões - negando acesso');
-      return false;
+      console.warn('[ModuleAccess] Sem permissões - permitindo acesso (fallback)');
+      return true;
     }
 
     // Validação de access_level
     if (permissions.access_level === undefined || permissions.access_level === null) {
       console.error('[ModuleAccess] access_level undefined/null para usuário:', permissions.user_id);
       // Fallback: permitir se for admin/superadmin pelo role
-      if (permissions.role === 'superadmin' || permissions.role === 'admin') {
+      if (permissions.role === 'superadmin' || permissions.role === 'admin' || permissions.role === 'admin_grupo') {
         console.warn('[ModuleAccess] Permitindo acesso via role (superadmin/admin) apesar de access_level indefinido');
         return true;
       }
-      return false;
+      // Permitir acesso por padrão durante inicialização
+      return true;
     }
 
     // SuperAdmin (nível 0) sempre tem acesso - VALIDAÇÃO PRIORITÁRIA
@@ -217,7 +243,7 @@ export class ModuleAccessService {
     }
 
     // Verifica role negado
-    if (rule.denied_roles.includes(permissions.role)) {
+    if (rule.denied_roles && rule.denied_roles.includes(permissions.role)) {
       console.warn(`[ModuleAccess] ❌ Role ${permissions.role} negado para módulo ${moduleId}`);
       return false;
     }

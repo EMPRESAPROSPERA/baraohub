@@ -93,7 +93,7 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
       
       // Query para conversas
       let conversationsQuery = supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('id, conv_status, created_at')
         .gte('created_at', dateFrom.toISOString())
         .lte('created_at', dateTo.toISOString());
@@ -110,7 +110,7 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
       
       // Query para negócios
       let dealsQuery = supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select('id, value, stage, created_at, updated_at')
         .gte('created_at', dateFrom.toISOString())
         .lte('created_at', dateTo.toISOString());

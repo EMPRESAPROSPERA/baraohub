@@ -55,7 +55,7 @@ export const useLeadImport = () => {
 
       // Validar se o funil existe e pertence ao usuário
       const { data: funnel, error: funnelError } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .select('id, name, user_id')
         .eq('id', funnelId)
         .eq('user_id', user.id)
@@ -121,7 +121,7 @@ export const useLeadImport = () => {
           let companyId: string;
           
           const { data: existingCompany, error: searchError } = await supabase
-            .from('companies')
+            .from('mod_comercial_crm_companies')
             .select('id')
             .eq('name', lead.NOME_CLIENTE)
             .maybeSingle();
@@ -137,7 +137,7 @@ export const useLeadImport = () => {
             console.log(`✅ Company encontrada: ${lead.NOME_CLIENTE}`);
           } else {
             const { data: newCompany, error: companyError } = await supabase
-              .from('companies')
+              .from('mod_comercial_crm_companies')
               .insert([{
                 name: lead.NOME_CLIENTE,
                 phone: lead.TELEFONE,
@@ -177,7 +177,7 @@ export const useLeadImport = () => {
           console.log('📝 Criando negócio com dados validados:', negocioData);
 
           const { data: newNegocio, error: negocioError } = await supabase
-            .from('negocios')
+            .from('mod_comercial_crm_negocios')
             .insert([negocioData])
             .select('id')
             .single();

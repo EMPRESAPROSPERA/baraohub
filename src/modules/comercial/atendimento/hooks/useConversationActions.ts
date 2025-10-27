@@ -12,7 +12,7 @@ export const useCloseConversation = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({ 
           status: 'closed',
           updated_at: new Date().toISOString()
@@ -25,7 +25,7 @@ export const useCloseConversation = () => {
 
       // Log da ação
       await supabase
-        .from('conversation_logs')
+        .from('mod_comercial_atendimento_conversation_logs')
         .insert([{
           conversation_id: conversationId,
           user_id: user.id,
@@ -56,7 +56,7 @@ export const useViewConversation = () => {
 
       // Log da ação de visualização
       await supabase
-        .from('conversation_logs')
+        .from('mod_comercial_atendimento_conversation_logs')
         .insert([{
           conversation_id: conversationId,
           user_id: user.id,
@@ -85,7 +85,7 @@ export const useTransferConversation = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({ 
           assigned_to: targetUserId,
           updated_at: new Date().toISOString()
@@ -98,7 +98,7 @@ export const useTransferConversation = () => {
 
       // Log da transferência
       await supabase
-        .from('conversation_logs')
+        .from('mod_comercial_atendimento_conversation_logs')
         .insert([{
           conversation_id: conversationId,
           user_id: user.id,
@@ -125,7 +125,7 @@ export const useUpdateConversationPriority = () => {
   return useMutation({
     mutationFn: async ({ conversationId, priority }: { conversationId: string; priority: number }) => {
       const { data, error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({ 
           priority,
           updated_at: new Date().toISOString()

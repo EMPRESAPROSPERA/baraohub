@@ -8,7 +8,7 @@ export const useSecureCompanies = () => {
     queryKey: ['secure-companies'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('companies')
+        .from('mod_comercial_crm_companies')
         .select('*')
         .order('name', { ascending: true });
 
@@ -35,7 +35,7 @@ export const useCreateSecureCompany = () => {
       status?: string;
     }) => {
       const { data, error } = await supabase
-        .from('companies')
+        .from('mod_comercial_crm_companies')
         .insert({
           ...companyData,
           user_id: (await supabase.auth.getUser()).data.user?.id

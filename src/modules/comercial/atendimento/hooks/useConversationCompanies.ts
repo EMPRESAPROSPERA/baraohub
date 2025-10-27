@@ -23,7 +23,7 @@ export function useConversationCompanies(conversationId?: string) {
 			if (!conversationId) return [];
 			// Fallback to direct query since RPC may not exist
 			const { data, error } = await supabase
-				.from('companies')
+				.from('mod_comercial_crm_companies')
 				.select('id, name, email, phone, document, type, status, tags, created_at')
 				.limit(50);
 			if (error) throw error;
@@ -60,7 +60,7 @@ export function useConversationCompanies(conversationId?: string) {
 		const digits = t.replace(/\D/g, '');
 		const ilike = (v: string) => `%${v}%`;
 		let query = supabase
-			.from('companies')
+			.from('mod_comercial_crm_companies')
 			.select('id, name, email, phone, document')
 			.order('name')
 			.limit(10) as any;

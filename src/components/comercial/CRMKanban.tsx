@@ -67,7 +67,7 @@ const CRMKanban: React.FC = () => {
     queryKey: ['sales-funnels'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .select('*')
         .eq('is_active', true);
       

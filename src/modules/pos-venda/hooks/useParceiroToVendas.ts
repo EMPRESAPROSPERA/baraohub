@@ -27,7 +27,7 @@ export const useEnviarPropostaParaVendas = () => {
 
       // 1. Buscar funil "Vendas ADM" ou criar se não existir
       let { data: funnel, error: funnelError } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .select('*')
         .eq('name', 'Vendas ADM')
         .eq('user_id', user.id)
@@ -37,7 +37,7 @@ export const useEnviarPropostaParaVendas = () => {
         console.log('📋 Criando funil Vendas ADM...');
         
         const { data: newFunnel, error: createFunnelError } = await supabase
-          .from('sales_funnels')
+          .from('mod_comercial_crm_funnels')
           .insert({
             name: 'Vendas ADM',
             description: 'Funil de vendas administrativo para propostas de parceiros',
@@ -130,7 +130,7 @@ export const useEnviarPropostaParaVendas = () => {
       };
 
       const { data: negocio, error: negocioError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .insert(negocioData)
         .select()
         .single();

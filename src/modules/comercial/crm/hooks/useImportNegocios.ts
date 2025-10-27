@@ -29,7 +29,7 @@ export const useImportNegocios = () => {
     mutationFn: async (negocios: ImportNegocioData[]) => {
       if (!user) throw new Error('Usuário não autenticado');
 
-      const { data: funis, error: funisError } = await supabase.from('sales_funnels').select('id');
+      const { data: funis, error: funisError } = await supabase.from('mod_comercial_crm_funnels').select('id');
       if (funisError || !funis) throw new Error('Erro ao carregar funis');
 
       const { data: etapasData, error: etapasError } = await supabase.from('funnel_stages').select('name,funnel_id');
@@ -84,7 +84,7 @@ export const useImportNegocios = () => {
           let companyId = null;
           if (negocio.company_name) {
             const { data: companyData, error: companyError } = await supabase
-              .from('companies')
+              .from('mod_comercial_crm_companies')
               .insert([{
                 name: negocio.company_name,
                 phone: negocio.company_phone,
@@ -101,7 +101,7 @@ export const useImportNegocios = () => {
             companyId = companyData.id;
           }
 
-          const { data, error } = await supabase.from('negocios').insert([{
+          const { data, error } = await supabase.from('mod_comercial_crm_negocios').insert([{
             title: negocio.title,
             description: negocio.description,
             value: negocio.value || 0,

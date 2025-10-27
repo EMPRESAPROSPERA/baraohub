@@ -16,7 +16,7 @@ export const conversationQueries = {
    */
   getAll: async () => {
     return await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select('*')
       .order('last_message_at', { ascending: false });
   },
@@ -26,7 +26,7 @@ export const conversationQueries = {
    */
   getByStatus: async (status: string) => {
     return await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select('*')
       .eq('status', status)
       .order('last_message_at', { ascending: false });
@@ -37,7 +37,7 @@ export const conversationQueries = {
    */
   getByInstance: async (instanceName: string) => {
     return await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select('*')
       .eq('wa_instance_name', instanceName)
       .order('last_message_at', { ascending: false });
@@ -48,7 +48,7 @@ export const conversationQueries = {
    */
   getById: async (id: string) => {
     return await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select('*')
       .eq('id', id)
       .single();
@@ -59,7 +59,7 @@ export const conversationQueries = {
    */
   update: async (id: string, data: any) => {
     return await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update(data)
       .eq('id', id)
       .select()
@@ -76,7 +76,7 @@ export const messageQueries = {
    */
   getByConversation: async (conversationId: string) => {
     return await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .select('*')
       .eq('conversation_id', conversationId)
       .order('wa_timestamp', { ascending: true, nullsFirst: false })
@@ -88,7 +88,7 @@ export const messageQueries = {
    */
   insert: async (message: any) => {
     return await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .insert([message])
       .select()
       .single();
@@ -104,7 +104,7 @@ export const instanceQueries = {
    */
   getActive: async () => {
     return await supabase
-      .from('whatsapp_instances')
+      .from('mod_comercial_atendimento_whatsapp_instances')
       .select('*')
       .eq('is_active', true);
   },
@@ -114,7 +114,7 @@ export const instanceQueries = {
    */
   getByName: async (name: string) => {
     return await supabase
-      .from('whatsapp_instances')
+      .from('mod_comercial_atendimento_whatsapp_instances')
       .select('*')
       .eq('instance_name', name)
       .single();

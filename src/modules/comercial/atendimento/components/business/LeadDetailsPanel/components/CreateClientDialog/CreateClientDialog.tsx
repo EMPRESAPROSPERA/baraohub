@@ -70,7 +70,7 @@ export const CreateClientDialog: React.FC<CreateClientDialogProps> = ({
       const currentUserId = auth?.user?.id || null;
       
       const { data: integration } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('user_id')
         .order('created_at', { ascending: false })
         .limit(1)
@@ -80,7 +80,7 @@ export const CreateClientDialog: React.FC<CreateClientDialogProps> = ({
 
       // Criar cliente
       const { data: inserted, error } = await supabase
-        .from('clients')
+        .from('mod_comercial_atendimento_clients')
         .insert({
           user_id: userId,
           name: clientForm.name.trim(),
@@ -96,7 +96,7 @@ export const CreateClientDialog: React.FC<CreateClientDialogProps> = ({
 
       // Vincular à conversa
       await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({ 
           client_id: inserted.id, 
           updated_at: new Date().toISOString() 

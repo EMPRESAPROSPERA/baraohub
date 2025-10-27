@@ -25,7 +25,7 @@ export class HealthChecker {
     try {
       // Buscar configuração da instância
       const { data: instanceData } = await supabase
-        .from('whatsapp_instances')
+        .from('mod_comercial_atendimento_whatsapp_instances')
         .select('api_url, api_key')
         .eq('instance_name', instanceName)
         .eq('is_active', true)
@@ -70,7 +70,7 @@ export class HealthChecker {
     
     try {
       const { error } = await supabase
-        .from('whatsapp_instances')
+        .from('mod_comercial_atendimento_whatsapp_instances')
         .select('id')
         .limit(1);
       

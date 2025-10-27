@@ -125,7 +125,7 @@ export class DealRepository implements IDealRepository {
       
       // Salvar na tabela unificada
       const { error } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .upsert(repositoryData);
       
       if (error) throw error;
@@ -146,11 +146,11 @@ export class DealRepository implements IDealRepository {
     
     try {
       // Deletar da tabela unificada
-      await supabase.from('negocios').delete().eq('id', id);
+      await supabase.from('mod_comercial_crm_negocios').delete().eq('id', id);
       
       // Deletar das tabelas legadas
       await Promise.all([
-        supabase.from('negocios').delete().eq('id', id),
+        supabase.from('mod_comercial_crm_negocios').delete().eq('id', id),
         supabase.from('dados_proposta_cliente').delete().eq('id', id)
       ]);
       
@@ -166,7 +166,7 @@ export class DealRepository implements IDealRepository {
 
   async findStandardDeals(funnelId: string): Promise<StandardDeal[]> {
     const { data, error } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .select(`
         *,
         companies(*),
@@ -203,7 +203,7 @@ export class DealRepository implements IDealRepository {
     
     // Para outros funis, buscar na tabela unificada
     const { data, error } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .select('*, companies(*)')
       .eq('funnel_id', funnelId);
     
@@ -236,7 +236,7 @@ export class DealRepository implements IDealRepository {
 
   private async findInUnifiedTable(id: string): Promise<Deal | null> {
     const { data, error } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .select('id, title, stage, funnel_id, assigned_to, created_by, created_at, updated_at, company_id')
       .eq('id', id)
       .single();
@@ -249,7 +249,7 @@ export class DealRepository implements IDealRepository {
   private async findInLegacyTables(id: string): Promise<Deal | null> {
     // Buscar em negocios
     const { data: negocioData } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .select('id, title, stage, funnel_id, assigned_to, created_by, created_at, updated_at, company_id')
       .eq('id', id)
       .single();
@@ -278,7 +278,7 @@ export class DealRepository implements IDealRepository {
     
     try {
       const { data, error } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select('id, title, stage, funnel_id, assigned_to, created_by, created_at, updated_at, company_id')
         .eq('funnel_id', funnelId);
       
@@ -367,7 +367,7 @@ export class DealRepository implements IDealRepository {
       updated_at: deal.getUpdatedAt().toISOString()
     };
 
-    await supabase.from('negocios').upsert(data);
+    await supabase.from('mod_comercial_crm_negocios').upsert(data);
   }
 
   private async saveProposalDealToLegacy(deal: ProposalDeal): Promise<void> {
@@ -523,7 +523,7 @@ export class DealRepository implements IDealRepository {
   // ✅ MÉTODOS AUXILIARES COM JOIN CORRETO
   private async findUnifiedDealsByAssignedTo(userId: string): Promise<Deal[]> {
     const { data, error } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .select('*, companies(*)')
       .eq('assigned_to', userId);
     
@@ -534,7 +534,7 @@ export class DealRepository implements IDealRepository {
 
   private async findStandardDealsByAssignedTo(userId: string): Promise<Deal[]> {
     const { data, error } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .select('*, companies(*)')
       .eq('assigned_to', userId);
     
@@ -551,7 +551,7 @@ export class DealRepository implements IDealRepository {
 
   private async findUnifiedDealsByCreatedBy(userId: string): Promise<Deal[]> {
     const { data, error } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .select('*, companies(*)')
       .eq('created_by', userId);
     
@@ -562,7 +562,7 @@ export class DealRepository implements IDealRepository {
 
   private async findStandardDealsByCreatedBy(userId: string): Promise<Deal[]> {
     const { data, error } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .select('*, companies(*)')
       .eq('created_by', userId);
     

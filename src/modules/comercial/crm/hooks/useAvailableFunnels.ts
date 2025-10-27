@@ -21,7 +21,7 @@ export const useAvailableFunnels = () => {
       
       // ✅ CORRIGIDO: Tabela correta é 'sales_funnels', não 'funnels'
       const { data, error } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .select('*')
         .eq('is_active', true)
         .order('name');

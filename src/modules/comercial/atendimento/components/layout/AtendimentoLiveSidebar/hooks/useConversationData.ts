@@ -59,7 +59,7 @@ export const useConversationData = ({
     queryKey: ['instances-for-filter'],
     queryFn: async () => {
       const { data: activeInstances, error: activeError } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('instance_name')
         .eq('is_active', true)
         .order('instance_name');
@@ -69,7 +69,7 @@ export const useConversationData = ({
       }
       
       const { data: conversationInstances, error: convError } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('wa_instance_name')
         .not('wa_instance_name', 'is', null)
         .order('wa_instance_name');

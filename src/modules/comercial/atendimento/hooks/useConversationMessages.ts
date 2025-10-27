@@ -17,7 +17,7 @@ export const useConversationMessages = (conversationId: string | null) => {
       console.log('🔍 [useConversationMessages] Carregando mensagens para conversa:', conversationId);
       
       const { data, error } = await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .select('*')
         .eq('conversation_id', conversationId)
         .order('timestamp', { ascending: false })

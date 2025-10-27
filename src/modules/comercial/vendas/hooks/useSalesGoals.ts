@@ -23,7 +23,7 @@ export const useSalesGoals = (period?: string) => {
     queryKey: ['sales-goals', period],
     queryFn: async () => {
       let query = supabase
-        .from('sales_goals')
+        .from('mod_comercial_vendas_sales_goals')
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -53,7 +53,7 @@ export const useCreateSalesGoal = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .from('sales_goals')
+        .from('mod_comercial_vendas_sales_goals')
         .insert([{ ...goal, user_id: user.id }])
         .select()
         .single();
@@ -85,7 +85,7 @@ export const useUpdateSalesGoal = () => {
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<SalesGoal> & { id: string }) => {
       const { data, error } = await supabase
-        .from('sales_goals')
+        .from('mod_comercial_vendas_sales_goals')
         .update(updates)
         .eq('id', id)
         .select()

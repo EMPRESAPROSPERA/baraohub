@@ -61,7 +61,7 @@ export const useWhatsAppIntegration = () => {
       
       // First try whatsapp_instances
       const { data: instancesData, error: instancesError } = await supabase
-        .from('whatsapp_instances')
+        .from('mod_comercial_atendimento_whatsapp_instances')
         .select('*');
       
       if (!instancesError && instancesData) {
@@ -72,7 +72,7 @@ export const useWhatsAppIntegration = () => {
       // Fallback to whatsapp_integrations
       debug.api('🔄 Fallback para whatsapp_integrations...');
       const { data: integrationsData, error: integrationsError } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('*');
       
       if (integrationsError) {
@@ -97,7 +97,7 @@ export const useWhatsAppIntegration = () => {
       if (!activeIntegration) return null;
 
       const { data, error } = await supabase
-        .from('whatsapp_metrics')
+        .from('mod_comercial_atendimento_whatsapp_metrics')
         .select('*')
         .eq('integration_id', activeIntegration.id)
         .maybeSingle();
@@ -136,7 +136,7 @@ export const useWhatsAppIntegration = () => {
       if (isUpdate) {
         console.log('🔄 Atualizando integração existente:', dataWithConnection.id);
         const { data, error } = await supabase
-          .from('whatsapp_instances')
+          .from('mod_comercial_atendimento_whatsapp_instances')
           .update(dataWithConnection)
           .eq('id', dataWithConnection.id)
           .select()
@@ -150,7 +150,7 @@ export const useWhatsAppIntegration = () => {
         const { id, ...dataForInsert } = dataWithConnection;
         
         const { data, error } = await supabase
-          .from('whatsapp_instances')
+          .from('mod_comercial_atendimento_whatsapp_instances')
           .insert({
             user_id: user.id,
             ...dataForInsert
@@ -225,7 +225,7 @@ export const useWhatsAppIntegration = () => {
         
         // Atualiza os dados no banco com base na resposta da API
         await supabase
-          .from('whatsapp_instances')
+          .from('mod_comercial_atendimento_whatsapp_instances')
           .update({
             is_connected: result.instance?.state === 'open',
             connection_status: result.instance?.state || 'disconnected',
@@ -264,7 +264,7 @@ export const useWhatsAppIntegration = () => {
       
       // Validação: garantir que a integração exista
       const { data: integration, error: checkError } = await supabase
-        .from('whatsapp_instances')
+        .from('mod_comercial_atendimento_whatsapp_instances')
         .select('id, instance_name')
         .eq('id', integrationId)
         .single();
@@ -277,7 +277,7 @@ export const useWhatsAppIntegration = () => {
 
       // Exclusão da integração principal (assume cascade no Supabase)
       const { error: deleteError } = await supabase
-        .from('whatsapp_instances')
+        .from('mod_comercial_atendimento_whatsapp_instances')
         .delete()
         .eq('id', integrationId);
       

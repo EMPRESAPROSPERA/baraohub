@@ -159,7 +159,7 @@ export class ProposalDealFactory {
 
   private static async fetchCompanyDetails(companyId: string): Promise<any> {
     const { data: company, error } = await supabase
-      .from('companies')
+      .from('mod_comercial_crm_companies')
       .select('*')
       .eq('id', companyId)
       .single();
@@ -188,7 +188,7 @@ export class ProposalDealFactory {
       });
       
       const { data: newFunnel, error: createError } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .insert({
           name: 'Vendas ADM',
           description: 'Funil de vendas administrativo para propostas detalhadas',
@@ -303,7 +303,7 @@ export class ProposalDealFactory {
     // Validar se já foi migrado
     // TODO: Descomentar após executar a migração da tabela deals
     // const { data: existingProposal } = await supabase
-    //   .from('deals')
+    //   .from('mod_comercial_crm_deals')
     //   .select('id')
     //   .eq('origin_deal_id', standardDeal.getId())
     //   .eq('type', 'proposal')
@@ -339,7 +339,7 @@ export class ProposalDealFactory {
   static async findProposalsFromDeal(originalDealId: string): Promise<ProposalDeal[]> {
     // TODO: Descomentar após executar a migração da tabela deals
     // const { data, error } = await supabase
-    //   .from('deals')
+    //   .from('mod_comercial_crm_deals')
     //   .select('*')
     //   .eq('origin_deal_id', originalDealId)
     //   .eq('type', 'proposal');

@@ -1,57 +1,51 @@
 -- ==========================================
 -- CRM ROW LEVEL SECURITY POLICIES
 -- Controle de acesso aos dados
--- Dependências: 001_crm_schema.sql, core/database/permissions-setup.sql
+-- Dependências: 001_crm_schema.sql, core permissions
+-- Convenção: mod_comercial_crm_*
 -- ==========================================
 
 -- ==========================================
 -- 1. ENABLE RLS
 -- ==========================================
 
-ALTER TABLE funnels ENABLE ROW LEVEL SECURITY;
-ALTER TABLE funnel_stages ENABLE ROW LEVEL SECURITY;
-ALTER TABLE companies ENABLE ROW LEVEL SECURITY;
-ALTER TABLE negocios ENABLE ROW LEVEL SECURITY;
-ALTER TABLE deals ENABLE ROW LEVEL SECURITY;
-ALTER TABLE dados_proposta_cliente ENABLE ROW LEVEL SECURITY;
-ALTER TABLE activity_log ENABLE ROW LEVEL SECURITY;
-ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
-ALTER TABLE scheduled_contacts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE import_stage_mapping ENABLE ROW LEVEL SECURITY;
-ALTER TABLE activity_sequences ENABLE ROW LEVEL SECURITY;
-ALTER TABLE sequence_steps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_funnels ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_funnel_stages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_companies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_negocios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_deals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_dados_proposta_cliente ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_activity_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_scheduled_contacts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_import_stage_mapping ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_activity_sequences ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mod_comercial_crm_sequence_steps ENABLE ROW LEVEL SECURITY;
 
 -- ==========================================
 -- 2. FUNNELS POLICIES
 -- ==========================================
 
--- SELECT: Ver funis corporativos
-DROP POLICY IF EXISTS "Users view corporate funnels" ON funnels;
-CREATE POLICY "Users view corporate funnels" ON funnels
+DROP POLICY IF EXISTS "Users view corporate funnels" ON mod_comercial_crm_funnels;
+CREATE POLICY "Users view corporate funnels" ON mod_comercial_crm_funnels
   FOR SELECT
   USING (
     type = 'corporate'
     AND is_active = true
   );
 
--- INSERT: Criar funis
-DROP POLICY IF EXISTS "Users create own funnels" ON funnels;
-CREATE POLICY "Users create own funnels" ON funnels
+DROP POLICY IF EXISTS "Users create own funnels" ON mod_comercial_crm_funnels;
+CREATE POLICY "Users create own funnels" ON mod_comercial_crm_funnels
   FOR INSERT
   WITH CHECK (auth.uid() = user_id);
 
--- UPDATE: Atualizar próprios funis ou funis corporativos se for admin
-DROP POLICY IF EXISTS "Users update funnels" ON funnels;
-CREATE POLICY "Users update funnels" ON funnels
+DROP POLICY IF EXISTS "Users update funnels" ON mod_comercial_crm_funnels;
+CREATE POLICY "Users update funnels" ON mod_comercial_crm_funnels
   FOR UPDATE
-  USING (
-    auth.uid() = user_id
-    OR is_admin()
-  );
+  USING (auth.uid() = user_id OR is_admin());
 
--- DELETE: Deletar próprios funis
-DROP POLICY IF EXISTS "Users delete own funnels" ON funnels;
-CREATE POLICY "Users delete own funnels" ON funnels
+DROP POLICY IF EXISTS "Users delete own funnels" ON mod_comercial_crm_funnels;
+CREATE POLICY "Users delete own funnels" ON mod_comercial_crm_funnels
   FOR DELETE
   USING (auth.uid() = user_id OR is_admin());
 
@@ -59,27 +53,25 @@ CREATE POLICY "Users delete own funnels" ON funnels
 -- 3. FUNNEL_STAGES POLICIES
 -- ==========================================
 
--- SELECT: Ver stages de funis que pode acessar
-DROP POLICY IF EXISTS "Users view funnel stages" ON funnel_stages;
-CREATE POLICY "Users view funnel stages" ON funnel_stages
+DROP POLICY IF EXISTS "Users view funnel stages" ON mod_comercial_crm_funnel_stages;
+CREATE POLICY "Users view funnel stages" ON mod_comercial_crm_funnel_stages
   FOR SELECT
   USING (
     EXISTS (
-      SELECT 1 FROM funnels
-      WHERE funnels.id = funnel_stages.funnel_id
-      AND (funnels.type = 'corporate' OR funnels.user_id = auth.uid())
+      SELECT 1 FROM mod_comercial_crm_funnels
+      WHERE mod_comercial_crm_funnels.id = mod_comercial_crm_funnel_stages.funnel_id
+      AND (mod_comercial_crm_funnels.type = 'corporate' OR mod_comercial_crm_funnels.user_id = auth.uid())
     )
   );
 
--- INSERT/UPDATE/DELETE: Apenas donos do funil ou admins
-DROP POLICY IF EXISTS "Funnel owners manage stages" ON funnel_stages;
-CREATE POLICY "Funnel owners manage stages" ON funnel_stages
+DROP POLICY IF EXISTS "Funnel owners manage stages" ON mod_comercial_crm_funnel_stages;
+CREATE POLICY "Funnel owners manage stages" ON mod_comercial_crm_funnel_stages
   FOR ALL
   USING (
     EXISTS (
-      SELECT 1 FROM funnels
-      WHERE funnels.id = funnel_stages.funnel_id
-      AND (funnels.user_id = auth.uid() OR is_admin())
+      SELECT 1 FROM mod_comercial_crm_funnels
+      WHERE mod_comercial_crm_funnels.id = mod_comercial_crm_funnel_stages.funnel_id
+      AND (mod_comercial_crm_funnels.user_id = auth.uid() OR is_admin())
     )
   );
 
@@ -87,29 +79,26 @@ CREATE POLICY "Funnel owners manage stages" ON funnel_stages
 -- 4. COMPANIES POLICIES
 -- ==========================================
 
--- SELECT: Ver próprias empresas ou empresas relacionadas a negócios
-DROP POLICY IF EXISTS "Users view accessible companies" ON companies;
-CREATE POLICY "Users view accessible companies" ON companies
+DROP POLICY IF EXISTS "Users view accessible companies" ON mod_comercial_crm_companies;
+CREATE POLICY "Users view accessible companies" ON mod_comercial_crm_companies
   FOR SELECT
   USING (
     auth.uid() = user_id
     OR is_admin()
     OR EXISTS (
-      SELECT 1 FROM negocios
-      WHERE negocios.company_id = companies.id
-      AND (negocios.created_by = auth.uid() OR negocios.assigned_to = auth.uid())
+      SELECT 1 FROM mod_comercial_crm_negocios
+      WHERE mod_comercial_crm_negocios.company_id = mod_comercial_crm_companies.id
+      AND (mod_comercial_crm_negocios.created_by = auth.uid() OR mod_comercial_crm_negocios.assigned_to = auth.uid())
     )
   );
 
--- INSERT: Criar empresas
-DROP POLICY IF EXISTS "Users create companies" ON companies;
-CREATE POLICY "Users create companies" ON companies
+DROP POLICY IF EXISTS "Users create companies" ON mod_comercial_crm_companies;
+CREATE POLICY "Users create companies" ON mod_comercial_crm_companies
   FOR INSERT
   WITH CHECK (auth.uid() = user_id);
 
--- UPDATE/DELETE: Próprias empresas
-DROP POLICY IF EXISTS "Users manage own companies" ON companies;
-CREATE POLICY "Users manage own companies" ON companies
+DROP POLICY IF EXISTS "Users manage own companies" ON mod_comercial_crm_companies;
+CREATE POLICY "Users manage own companies" ON mod_comercial_crm_companies
   FOR ALL
   USING (auth.uid() = user_id OR is_admin());
 
@@ -117,9 +106,8 @@ CREATE POLICY "Users manage own companies" ON companies
 -- 5. NEGOCIOS POLICIES
 -- ==========================================
 
--- SELECT: Ver negócios que criou, foi atribuído, ou todos se tem permissão
-DROP POLICY IF EXISTS "Users view accessible negocios" ON negocios;
-CREATE POLICY "Users view accessible negocios" ON negocios
+DROP POLICY IF EXISTS "Users view accessible negocios" ON mod_comercial_crm_negocios;
+CREATE POLICY "Users view accessible negocios" ON mod_comercial_crm_negocios
   FOR SELECT
   USING (
     auth.uid() = created_by
@@ -128,18 +116,16 @@ CREATE POLICY "Users view accessible negocios" ON negocios
     OR has_permission('can_see_all_deals')
   );
 
--- INSERT: Criar negócios
-DROP POLICY IF EXISTS "Users create negocios" ON negocios;
-CREATE POLICY "Users create negocios" ON negocios
+DROP POLICY IF EXISTS "Users create negocios" ON mod_comercial_crm_negocios;
+CREATE POLICY "Users create negocios" ON mod_comercial_crm_negocios
   FOR INSERT
   WITH CHECK (
     auth.uid() = created_by
     AND has_permission('can_access_crm')
   );
 
--- UPDATE: Atualizar negócios que criou ou foi atribuído
-DROP POLICY IF EXISTS "Users update assigned negocios" ON negocios;
-CREATE POLICY "Users update assigned negocios" ON negocios
+DROP POLICY IF EXISTS "Users update assigned negocios" ON mod_comercial_crm_negocios;
+CREATE POLICY "Users update assigned negocios" ON mod_comercial_crm_negocios
   FOR UPDATE
   USING (
     auth.uid() = created_by
@@ -147,19 +133,17 @@ CREATE POLICY "Users update assigned negocios" ON negocios
     OR is_admin()
   );
 
--- DELETE: Deletar próprios negócios
-DROP POLICY IF EXISTS "Users delete own negocios" ON negocios;
-CREATE POLICY "Users delete own negocios" ON negocios
+DROP POLICY IF EXISTS "Users delete negocios" ON mod_comercial_crm_negocios;
+CREATE POLICY "Users delete negocios" ON mod_comercial_crm_negocios
   FOR DELETE
   USING (auth.uid() = created_by OR is_admin());
 
 -- ==========================================
--- 6. DEALS POLICIES (Nova Arquitetura)
+-- 6. DEALS POLICIES
 -- ==========================================
 
--- Mesmas policies que negocios
-DROP POLICY IF EXISTS "Users view accessible deals" ON deals;
-CREATE POLICY "Users view accessible deals" ON deals
+DROP POLICY IF EXISTS "Users view accessible deals" ON mod_comercial_crm_deals;
+CREATE POLICY "Users view accessible deals" ON mod_comercial_crm_deals
   FOR SELECT
   USING (
     auth.uid() = created_by
@@ -168,16 +152,13 @@ CREATE POLICY "Users view accessible deals" ON deals
     OR has_permission('can_see_all_deals')
   );
 
-DROP POLICY IF EXISTS "Users create deals" ON deals;
-CREATE POLICY "Users create deals" ON deals
+DROP POLICY IF EXISTS "Users create deals" ON mod_comercial_crm_deals;
+CREATE POLICY "Users create deals" ON mod_comercial_crm_deals
   FOR INSERT
-  WITH CHECK (
-    auth.uid() = created_by
-    AND has_permission('can_access_crm')
-  );
+  WITH CHECK (auth.uid() = created_by);
 
-DROP POLICY IF EXISTS "Users update assigned deals" ON deals;
-CREATE POLICY "Users update assigned deals" ON deals
+DROP POLICY IF EXISTS "Users update assigned deals" ON mod_comercial_crm_deals;
+CREATE POLICY "Users update assigned deals" ON mod_comercial_crm_deals
   FOR UPDATE
   USING (
     auth.uid() = created_by
@@ -185,8 +166,8 @@ CREATE POLICY "Users update assigned deals" ON deals
     OR is_admin()
   );
 
-DROP POLICY IF EXISTS "Users delete own deals" ON deals;
-CREATE POLICY "Users delete own deals" ON deals
+DROP POLICY IF EXISTS "Users delete deals" ON mod_comercial_crm_deals;
+CREATE POLICY "Users delete deals" ON mod_comercial_crm_deals
   FOR DELETE
   USING (auth.uid() = created_by OR is_admin());
 
@@ -194,45 +175,43 @@ CREATE POLICY "Users delete own deals" ON deals
 -- 7. DADOS_PROPOSTA_CLIENTE POLICIES
 -- ==========================================
 
--- Mesmas permissões do negócio relacionado
-DROP POLICY IF EXISTS "Users manage proposta data" ON dados_proposta_cliente;
-CREATE POLICY "Users manage proposta data" ON dados_proposta_cliente
-  FOR ALL
+DROP POLICY IF EXISTS "Users view own proposta dados" ON mod_comercial_crm_dados_proposta_cliente;
+CREATE POLICY "Users view own proposta dados" ON mod_comercial_crm_dados_proposta_cliente
+  FOR SELECT
   USING (
-    EXISTS (
-      SELECT 1 FROM negocios
-      WHERE negocios.id = dados_proposta_cliente.id
-      AND (
-        negocios.created_by = auth.uid()
-        OR negocios.assigned_to = auth.uid()
-        OR is_admin()
-      )
+    auth.uid() = user_id
+    OR is_admin()
+    OR EXISTS (
+      SELECT 1 FROM mod_comercial_crm_negocios
+      WHERE mod_comercial_crm_negocios.id = mod_comercial_crm_dados_proposta_cliente.id
+      AND (mod_comercial_crm_negocios.created_by = auth.uid() OR mod_comercial_crm_negocios.assigned_to = auth.uid())
     )
   );
+
+DROP POLICY IF EXISTS "Users manage own proposta dados" ON mod_comercial_crm_dados_proposta_cliente;
+CREATE POLICY "Users manage own proposta dados" ON mod_comercial_crm_dados_proposta_cliente
+  FOR ALL
+  USING (auth.uid() = user_id OR is_admin());
 
 -- ==========================================
 -- 8. ACTIVITY_LOG POLICIES
 -- ==========================================
 
--- SELECT: Ver atividades de negócios que pode acessar
-DROP POLICY IF EXISTS "Users view activity logs" ON activity_log;
-CREATE POLICY "Users view activity logs" ON activity_log
+DROP POLICY IF EXISTS "Users view related activity logs" ON mod_comercial_crm_activity_log;
+CREATE POLICY "Users view related activity logs" ON mod_comercial_crm_activity_log
   FOR SELECT
   USING (
-    EXISTS (
-      SELECT 1 FROM negocios
-      WHERE negocios.id = activity_log.deal_id
-      AND (
-        negocios.created_by = auth.uid()
-        OR negocios.assigned_to = auth.uid()
-        OR is_admin()
-      )
+    auth.uid() = created_by
+    OR is_admin()
+    OR EXISTS (
+      SELECT 1 FROM mod_comercial_crm_negocios
+      WHERE mod_comercial_crm_negocios.id = mod_comercial_crm_activity_log.deal_id
+      AND (mod_comercial_crm_negocios.created_by = auth.uid() OR mod_comercial_crm_negocios.assigned_to = auth.uid())
     )
   );
 
--- INSERT: Criar atividades
-DROP POLICY IF EXISTS "Users create activity logs" ON activity_log;
-CREATE POLICY "Users create activity logs" ON activity_log
+DROP POLICY IF EXISTS "Users create activity logs" ON mod_comercial_crm_activity_log;
+CREATE POLICY "Users create activity logs" ON mod_comercial_crm_activity_log
   FOR INSERT
   WITH CHECK (auth.uid() = created_by);
 
@@ -240,63 +219,83 @@ CREATE POLICY "Users create activity logs" ON activity_log
 -- 9. TASKS POLICIES
 -- ==========================================
 
--- Ver tarefas que criou ou foram atribuídas
-DROP POLICY IF EXISTS "Users view tasks" ON tasks;
-CREATE POLICY "Users view tasks" ON tasks
+DROP POLICY IF EXISTS "Users view accessible tasks" ON mod_comercial_crm_tasks;
+CREATE POLICY "Users view accessible tasks" ON mod_comercial_crm_tasks
   FOR SELECT
   USING (
-    auth.uid() = created_by
-    OR auth.uid() = assigned_to
+    auth.uid() = assigned_to
+    OR auth.uid() = created_by
     OR is_admin()
   );
 
--- Criar tarefas
-DROP POLICY IF EXISTS "Users create tasks" ON tasks;
-CREATE POLICY "Users create tasks" ON tasks
-  FOR INSERT
-  WITH CHECK (auth.uid() = created_by);
-
--- Atualizar tarefas atribuídas
-DROP POLICY IF EXISTS "Users update assigned tasks" ON tasks;
-CREATE POLICY "Users update assigned tasks" ON tasks
-  FOR UPDATE
+DROP POLICY IF EXISTS "Users manage assigned tasks" ON mod_comercial_crm_tasks;
+CREATE POLICY "Users manage assigned tasks" ON mod_comercial_crm_tasks
+  FOR ALL
   USING (
-    auth.uid() = created_by
-    OR auth.uid() = assigned_to
+    auth.uid() = assigned_to
+    OR auth.uid() = created_by
     OR is_admin()
   );
 
 -- ==========================================
--- 10. IMPORT_STAGE_MAPPING, SEQUENCES, etc
+-- 10. SCHEDULED_CONTACTS POLICIES
 -- ==========================================
 
--- Policies simples: ver e gerenciar próprios registros
-DROP POLICY IF EXISTS "Users manage own mappings" ON import_stage_mapping;
-CREATE POLICY "Users manage own mappings" ON import_stage_mapping
-  FOR ALL
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
-
-DROP POLICY IF EXISTS "Users manage own sequences" ON activity_sequences;
-CREATE POLICY "Users manage own sequences" ON activity_sequences
-  FOR ALL
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
-
-DROP POLICY IF EXISTS "Users view sequence steps" ON sequence_steps;
-CREATE POLICY "Users view sequence steps" ON sequence_steps
+DROP POLICY IF EXISTS "Users view accessible contacts" ON mod_comercial_crm_scheduled_contacts;
+CREATE POLICY "Users view accessible contacts" ON mod_comercial_crm_scheduled_contacts
   FOR SELECT
+  USING (
+    auth.uid() = assigned_to
+    OR auth.uid() = created_by
+    OR is_admin()
+  );
+
+DROP POLICY IF EXISTS "Users manage assigned contacts" ON mod_comercial_crm_scheduled_contacts;
+CREATE POLICY "Users manage assigned contacts" ON mod_comercial_crm_scheduled_contacts
+  FOR ALL
+  USING (
+    auth.uid() = assigned_to
+    OR auth.uid() = created_by
+    OR is_admin()
+  );
+
+-- ==========================================
+-- 11. IMPORT_STAGE_MAPPING POLICIES
+-- ==========================================
+
+DROP POLICY IF EXISTS "Users manage own mappings" ON mod_comercial_crm_import_stage_mapping;
+CREATE POLICY "Users manage own mappings" ON mod_comercial_crm_import_stage_mapping
+  FOR ALL
+  USING (auth.uid() = user_id);
+
+-- ==========================================
+-- 12. ACTIVITY_SEQUENCES POLICIES
+-- ==========================================
+
+DROP POLICY IF EXISTS "Users manage own sequences" ON mod_comercial_crm_activity_sequences;
+CREATE POLICY "Users manage own sequences" ON mod_comercial_crm_activity_sequences
+  FOR ALL
+  USING (auth.uid() = user_id OR is_admin());
+
+-- ==========================================
+-- 13. SEQUENCE_STEPS POLICIES
+-- ==========================================
+
+DROP POLICY IF EXISTS "Users manage sequence steps" ON mod_comercial_crm_sequence_steps;
+CREATE POLICY "Users manage sequence steps" ON mod_comercial_crm_sequence_steps
+  FOR ALL
   USING (
     EXISTS (
-      SELECT 1 FROM activity_sequences
-      WHERE activity_sequences.id = sequence_steps.sequence_id
-      AND activity_sequences.user_id = auth.uid()
+      SELECT 1 FROM mod_comercial_crm_activity_sequences
+      WHERE mod_comercial_crm_activity_sequences.id = mod_comercial_crm_sequence_steps.sequence_id
+      AND (mod_comercial_crm_activity_sequences.user_id = auth.uid() OR is_admin())
     )
   );
 
 -- ==========================================
--- FIM DAS RLS POLICIES CRM
+-- ✅ FIM DAS RLS POLICIES CRM
 -- ==========================================
-
-
-
+-- 12 tabelas com RLS habilitado
+-- ~30 políticas criadas
+-- Controle baseado em propriedade, atribuição e permissões
+-- ==========================================

@@ -163,7 +163,7 @@ export const useConversations = () => {
 
       // TESTE: Query simples para verificar RLS (Row Level Security)
       const { data: testData, error: testError } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('id, client_name, conv_status, wa_instance_name')
         .limit(5);
 
@@ -176,13 +176,13 @@ export const useConversations = () => {
 
       // Verificar o total de conversas no banco
       const { count: totalCount } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('*', { count: 'exact', head: true });
 
       console.log(`📊 [useConversations] Total de conversas no banco: ${totalCount}`);
 
       let query = supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('*')
         .order('conv_last_message_at', { ascending: false });
 
@@ -299,7 +299,7 @@ export const useConversationMessages = (conversationId: string) => {
       
       // Usar campos canônicos: wa_timestamp e wa_message_id
       const { data, error } = await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .select('*')
         .eq('sys_conversation_id', conversationId)
         .order('wa_timestamp', { ascending: true, nullsFirst: false })
@@ -386,7 +386,7 @@ export const useConversationChannels = () => {
     queryKey: ['conversation-channels'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('conversation_channels')
+        .from('mod_comercial_atendimento_conversation_channels')
         .select('*')
         .eq('is_active', true)
         .order('name');
@@ -402,7 +402,7 @@ export const useClientProfiles = () => {
     queryKey: ['client-profiles'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('client_profiles')
+        .from('mod_comercial_atendimento_client_profiles')
         .select('*')
         .order('last_contact', { ascending: false });
 
@@ -434,7 +434,7 @@ export const useAssignConversation = () => {
     mutationFn: async ({ conversationId, userId }: { conversationId: string; userId: string }) => {
       // Primeiro, buscar a conversa atual para obter as tags existentes
       const { data: currentConversation } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('conv_tags')
         .eq('id', conversationId)
         .single();
@@ -456,7 +456,7 @@ export const useAssignConversation = () => {
       }
 
       const { data, error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({ 
           conv_assigned_to: userId, 
           conv_status: 'assigned',
@@ -472,7 +472,7 @@ export const useAssignConversation = () => {
 
       // Log da ação
       await supabase
-        .from('conversation_logs')
+        .from('mod_comercial_atendimento_conversation_logs')
         .insert([{
           conversation_id: conversationId,
           user_id: userId,
@@ -594,7 +594,7 @@ export const useSendMessage = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .insert([{
           sys_conversation_id: conversationId,
           msg_content: message,
@@ -615,7 +615,7 @@ export const useSendMessage = () => {
         
         // Buscar conversa atual para obter tags existentes
         const { data: conversation } = await supabase
-          .from('chat_conversations')
+          .from('mod_comercial_atendimento_chat_conversations')
           .select('conv_tags')
           .eq('id', conversationId)
           .single();
@@ -629,7 +629,7 @@ export const useSendMessage = () => {
             const newTags = [...currentTags, sellerTag];
             
             await supabase
-              .from('chat_conversations')
+              .from('mod_comercial_atendimento_chat_conversations')
               .update({ conv_tags: newTags })
               .eq('id', conversationId);
             
@@ -640,7 +640,7 @@ export const useSendMessage = () => {
 
       // Atualizar última mensagem na conversa
       await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({ 
           conv_last_message: message,
           conv_last_contact_at: new Date().toISOString(),
@@ -650,7 +650,7 @@ export const useSendMessage = () => {
 
       // Log da ação
       await supabase
-        .from('conversation_logs')
+        .from('mod_comercial_atendimento_conversation_logs')
         .insert([{
           conversation_id: conversationId,
           user_id: user.id,

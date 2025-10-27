@@ -14,7 +14,7 @@ export const useUpdateConversationSummary = () => {
       summary: string;
     }) => {
       const { error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({
           conversation_summary: summary,
           updated_at: new Date().toISOString()

@@ -20,7 +20,7 @@ export const useIntegrationConfig = (conversationId: string) => {
 
         // Buscar a conversa para obter o user_id
         const { data: conversation, error: conversationError } = await supabase
-          .from('chat_conversations')
+          .from('mod_comercial_atendimento_chat_conversations')
           .select('user_id')
           .eq('id', conversationId)
           .single();
@@ -31,7 +31,7 @@ export const useIntegrationConfig = (conversationId: string) => {
 
         // Buscar a integração ativa do usuário
         const { data: integration, error: integrationError } = await supabase
-          .from('whatsapp_instances')
+          .from('mod_comercial_atendimento_whatsapp_instances')
           .select('instance_name, api_url, api_key')
           .eq('user_id', conversation.user_id)
           .eq('is_active', true)

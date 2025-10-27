@@ -17,7 +17,7 @@ export const useConversationValidation = () => {
     try {
       // Get conversation data
       const { data: conversation, error: convError } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('user_id, assigned_to, status')
         .eq('id', conversationId)
         .single();

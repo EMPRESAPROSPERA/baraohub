@@ -18,7 +18,7 @@ export const useConversationStatus = () => {
       console.log(`🔄 Atualizando status da conversa ${conversationId} para ${status}`);
       
       const { data, error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({ 
           status,
           updated_at: new Date().toISOString()

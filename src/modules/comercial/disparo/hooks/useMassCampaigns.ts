@@ -25,7 +25,7 @@ export const useMassCampaigns = () => {
       logWithTimestamp('useMassCampaigns', 'Buscando campanhas em massa');
       
       const { data, error } = await supabase
-        .from('mass_campaigns')
+        .from('mod_comercial_disparo_mass_campaigns')
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -58,7 +58,7 @@ export const useCreateMassCampaign = () => {
       const campaignWithUser = { ...campaign, user_id: user.id };
 
       const { data, error } = await supabase
-        .from('mass_campaigns')
+        .from('mod_comercial_disparo_mass_campaigns')
         .insert([campaignWithUser])
         .select()
         .single();
@@ -98,7 +98,7 @@ export const useUpdateMassCampaign = () => {
       logWithTimestamp('useUpdateMassCampaign', `Atualizando campanha ${id}`);
       
       const { data, error } = await supabase
-        .from('mass_campaigns')
+        .from('mod_comercial_disparo_mass_campaigns')
         .update(updates)
         .eq('id', id)
         .select()

@@ -333,3 +333,6 @@ Verifique os índices:
 - ✅ Criado suite de testes SQL
 
 
+
+
+

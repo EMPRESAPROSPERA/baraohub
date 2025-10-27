@@ -246,7 +246,7 @@ export function useHybridMessages(
 
       // Sincronizar com Supabase
       const { error } = await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .update({
           is_read: true,
           read_at: new Date().toISOString(),

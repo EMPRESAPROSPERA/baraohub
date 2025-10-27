@@ -65,12 +65,12 @@ export const useChatActions = (conversation: ChatConversation | null) => {
     setIsDeleting(true);
     try {
       await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .delete()
         .eq('conversation_id', conversation.id);
 
       const { error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .delete()
         .eq('id', conversation.id);
 

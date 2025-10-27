@@ -9,7 +9,7 @@ export const useWhatsAppIntegration = () => {
     queryKey: ['whatsapp-integrations'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -22,7 +22,7 @@ export const useWhatsAppIntegration = () => {
   const createIntegration = useMutation({
     mutationFn: async (integration: Omit<WhatsAppIntegration, 'id' | 'created_at' | 'updated_at'>) => {
       const { data, error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .insert(integration)
         .select()
         .single();
@@ -38,7 +38,7 @@ export const useWhatsAppIntegration = () => {
   const updateIntegration = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<WhatsAppIntegration> & { id: string }) => {
       const { data, error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .update(updates)
         .eq('id', id)
         .select()
@@ -55,7 +55,7 @@ export const useWhatsAppIntegration = () => {
   const deleteIntegration = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .delete()
         .eq('id', id);
 

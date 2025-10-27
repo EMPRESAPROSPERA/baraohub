@@ -71,7 +71,7 @@ export const useDealActivities = (dealId: string) => {
   const updateDealStage = useMutation({
     mutationFn: async ({ newStage, currentStage }: { newStage: string; currentStage: string }) => {
       const { data, error } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .update({ stage: newStage })
         .eq('id', dealId)
         .select()

@@ -7,7 +7,7 @@ export const useCompanies = () => {
     queryKey: ['companies'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('companies')
+        .from('mod_comercial_crm_companies')
         .select('*')
         .order('name', { ascending: true });
 

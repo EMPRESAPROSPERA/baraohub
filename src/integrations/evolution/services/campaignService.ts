@@ -15,7 +15,7 @@ export class CampaignService {
       }
 
       const { data, error } = await supabase
-        .from('mass_campaigns')
+        .from('mod_comercial_disparo_mass_campaigns')
         .insert([{
           name: campaignData.name,
           funnel_id: campaignData.funnel_id,
@@ -71,7 +71,7 @@ export class CampaignService {
 
   static async getCampaignHistory(userId: string) {
     const { data, error } = await supabase
-      .from('mass_campaigns')
+      .from('mod_comercial_disparo_mass_campaigns')
       .select('*')
       .order('created_at', { ascending: false });
 

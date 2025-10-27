@@ -215,7 +215,7 @@ export class LiveConversationService {
       
       // 1. BUSCAR CONVERSA
       const { data: conversation } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('id')
         .eq('wa_instance_name', instance)
         .eq('wa_remote_jid', jid)
@@ -228,7 +228,7 @@ export class LiveConversationService {
       
       // 2. BUSCAR MENSAGENS (view canônica, com aliases wa_message_id/wa_timestamp)
       const { data: supabaseMessages, error } = await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .select('*')
         .eq('conversation_id', conversation.id)
         .order('wa_timestamp', { ascending: true, nullsFirst: false })
@@ -657,7 +657,7 @@ export class LiveConversationService {
       try {
         const { supabase } = await import('@/integrations/supabase/client');
         const { data, error } = await supabase
-          .from('chat_conversations')
+          .from('mod_comercial_atendimento_chat_conversations')
           .select('last_message_at')
           .eq('wa_instance_name', instance)
           .eq('wa_remote_jid', jid)

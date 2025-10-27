@@ -113,7 +113,7 @@ export class HealthManager {
   private async checkIntegrations(): Promise<HealthResult> {
     try {
       const { data: integrations, error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('*')
         .eq('is_active', true);
 
@@ -169,7 +169,7 @@ export class HealthManager {
   private async checkCriticalConfigs(): Promise<HealthResult> {
     try {
       const { data: integrations, error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('evolution_settings, webhook_config, instance_name')
         .eq('is_active', true)
         .eq('is_connected', true);
@@ -240,7 +240,7 @@ export class HealthManager {
   private async checkAPIConnectivity(): Promise<HealthResult> {
     try {
       const { data: integration, error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('api_url, api_key, instance_name')
         .eq('is_active', true)
         .eq('is_connected', true)
@@ -324,7 +324,7 @@ export class HealthManager {
   private async checkWebhookConfig(): Promise<HealthResult> {
     try {
       const { data: integration, error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('webhook_config, instance_name')
         .eq('is_active', true)
         .eq('is_connected', true)
@@ -469,7 +469,7 @@ export class HealthManager {
     console.log('🔧 Auto-corrigindo configurações críticas...');
 
     const { data: integrations, error } = await supabase
-      .from('whatsapp_integrations')
+      .from('mod_comercial_atendimento_whatsapp_integrations')
       .select('*')
       .eq('is_active', true);
 
@@ -489,7 +489,7 @@ export class HealthManager {
       };
 
       await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .update({
           evolution_settings: evolutionSettings,
           updated_at: new Date().toISOString()
@@ -512,7 +512,7 @@ export class HealthManager {
     console.log('🎣 Auto-habilitando webhook...');
 
     const { data: integration, error } = await supabase
-      .from('whatsapp_integrations')
+      .from('mod_comercial_atendimento_whatsapp_integrations')
       .select('*')
       .eq('is_active', true)
       .eq('is_connected', true)
@@ -539,7 +539,7 @@ export class HealthManager {
     };
 
     await supabase
-      .from('whatsapp_integrations')
+      .from('mod_comercial_atendimento_whatsapp_integrations')
       .update({
         webhook_config: webhookConfig,
         updated_at: new Date().toISOString()
@@ -559,7 +559,7 @@ export class HealthManager {
     console.log('🔄 Tentando reiniciar instância automaticamente...');
 
     const { data: integration, error } = await supabase
-      .from('whatsapp_integrations')
+      .from('mod_comercial_atendimento_whatsapp_integrations')
       .select('*')
       .eq('is_active', true)
       .single();

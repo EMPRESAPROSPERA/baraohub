@@ -24,7 +24,7 @@ export const useCampaignHistory = (campaignId?: string) => {
       logWithTimestamp('useCampaignHistory', 'Buscando histórico de disparos');
       
       let query = supabase
-        .from('campaign_dispatches_history')
+        .from('mod_comercial_disparo_campaign_dispatches_history')
         .select('*')
         .order('dispatched_at', { ascending: false });
 
@@ -63,7 +63,7 @@ export const useCreateDispatchHistory = () => {
       const dispatchWithUser = { ...dispatch, user_id: user.id };
 
       const { data, error } = await supabase
-        .from('campaign_dispatches_history')
+        .from('mod_comercial_disparo_campaign_dispatches_history')
         .insert([dispatchWithUser])
         .select()
         .single();

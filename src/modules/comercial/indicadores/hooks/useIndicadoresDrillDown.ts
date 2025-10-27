@@ -170,7 +170,7 @@ async function fetchMensagensData(
 ) {
   // Query para buscar mensagens da tabela chat_conversations_messages
   let query = supabase
-    .from('chat_conversations_messages')
+    .from('mod_comercial_atendimento_chat_conversations_messages')
     .select(`
       id,
       message,
@@ -231,7 +231,7 @@ async function fetchConversasData(
   pageSize: number
 ) {
   let query = supabase
-    .from('chat_conversations')
+    .from('mod_comercial_atendimento_chat_conversations')
     .select(`
       id,
       client_name,

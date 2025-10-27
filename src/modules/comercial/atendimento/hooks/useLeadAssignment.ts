@@ -82,7 +82,7 @@ export const useAvailableLeads = () => {
 
   const getAvailableLeadsCount = async (): Promise<number> => {
     const { count, error } = await supabase
-      .from('imported_leads')
+      .from('mod_comercial_vendas_imported_leads')
       .select('*', { count: 'exact', head: true })
       .eq('status', 'aberto')
       .is('assigned_to', null);

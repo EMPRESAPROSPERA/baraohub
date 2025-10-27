@@ -33,7 +33,7 @@ export class SupabaseService {
    */
   async getIntegrations(): Promise<WhatsAppIntegration[]> {
     const { data, error } = await this.supabase
-      .from('whatsapp_integrations')
+      .from('mod_comercial_atendimento_whatsapp_integrations')
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -49,7 +49,7 @@ export class SupabaseService {
    */
   async getActiveIntegration(): Promise<WhatsAppIntegration | null> {
     const { data, error } = await this.supabase
-      .from('whatsapp_integrations')
+      .from('mod_comercial_atendimento_whatsapp_integrations')
       .select('*')
       .eq('is_active', true)
       .maybeSingle(); // evita erro quando não existe ativo
@@ -73,7 +73,7 @@ export class SupabaseService {
     }
 
     const { data, error } = await this.supabase
-      .from('whatsapp_integrations')
+      .from('mod_comercial_atendimento_whatsapp_integrations')
       .insert([integration])
       .select()
       .single();
@@ -97,7 +97,7 @@ export class SupabaseService {
     }
 
     const { data, error } = await this.supabase
-      .from('whatsapp_integrations')
+      .from('mod_comercial_atendimento_whatsapp_integrations')
       .update(updates)
       .eq('id', id)
       .select()
@@ -115,7 +115,7 @@ export class SupabaseService {
    */
   async deleteIntegration(id: string): Promise<void> {
     const { error } = await this.supabase
-      .from('whatsapp_integrations')
+      .from('mod_comercial_atendimento_whatsapp_integrations')
       .delete()
       .eq('id', id);
 
@@ -129,7 +129,7 @@ export class SupabaseService {
    */
   async deactivateAllIntegrations(): Promise<void> {
     const { error } = await this.supabase
-      .from('whatsapp_integrations')
+      .from('mod_comercial_atendimento_whatsapp_integrations')
       .update({ is_active: false })
       .neq('id', '00000000-0000-0000-0000-000000000000'); // aplica em todas
 

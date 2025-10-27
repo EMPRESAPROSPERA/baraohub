@@ -15,7 +15,7 @@ export const ConversationQueueDebug: React.FC = () => {
     queryKey: ['seller-assignments', user?.id],
     queryFn: async () => {
       const { data } = await supabase
-        .from('whatsapp_seller_assignments')
+        .from('mod_comercial_atendimento_whatsapp_seller_assignments')
         .select('*')
         .eq('user_id', user?.id);
       return data || [];

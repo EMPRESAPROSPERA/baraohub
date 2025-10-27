@@ -11,7 +11,7 @@ export const useNegociosHealthCheck = () => {
       try {
         // Teste 1: Buscar negócios básicos
         const { data: basicNegocios, error: basicError } = await supabase
-          .from('negocios')
+          .from('mod_comercial_crm_negocios')
           .select('id, title, stage, funnel_id')
           .limit(5);
 
@@ -22,7 +22,7 @@ export const useNegociosHealthCheck = () => {
 
         // Teste 2: Buscar com relacionamento de profiles
         const { data: withProfiles, error: profilesError } = await supabase
-          .from('negocios')
+          .from('mod_comercial_crm_negocios')
           .select(`
             id, 
             title,
@@ -37,7 +37,7 @@ export const useNegociosHealthCheck = () => {
 
         // Teste 3: Buscar com relacionamento de companies
         const { data: withCompanies, error: companiesError } = await supabase
-          .from('negocios')
+          .from('mod_comercial_crm_negocios')
           .select(`
             id, 
             title,

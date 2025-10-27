@@ -89,7 +89,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Buscar funis (TABELA REAL: sales_funnels)
       let funnelsQuery = supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .select('id, name, stages, is_active, company_id');
       
       if (companyId) {

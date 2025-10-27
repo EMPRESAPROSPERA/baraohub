@@ -24,7 +24,7 @@ export const useTransferConversation = () => {
       
       // 2. Atualizar conversa com nova atribuição e tags
       const { data, error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({ 
           assigned_to: toUserId,
           status: 'assigned',
@@ -41,7 +41,7 @@ export const useTransferConversation = () => {
 
       // 3. Log da transferência
       await supabase
-        .from('conversation_logs')
+        .from('mod_comercial_atendimento_conversation_logs')
         .insert({
           conversation_id: conversationId,
           action: 'transferred',

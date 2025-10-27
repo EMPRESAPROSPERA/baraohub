@@ -261,18 +261,18 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           .eq("hub_company_id", companyId)
           .eq("status", "won") : Promise.resolve({ count: null }),
         
-        // Produção
+        // Produção - ✅ CORRIGIDO: Status reais do sistema
         isModuleManager('producao') ? supabase
           .from("production_orders")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId)
-          .in("status", ["pending", "in_progress"]) : Promise.resolve({ count: null }),
+          .in("status", ["aguardando", "separacao", "produzindo", "quality_check"]) : Promise.resolve({ count: null }),
         
         isModuleManager('producao') ? supabase
           .from("production_orders")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId)
-          .eq("status", "delivered") : Promise.resolve({ count: null }),
+          .eq("status", "completed") : Promise.resolve({ count: null }),
         
         isModuleManager('producao') ? supabase
           .from("production_orders")

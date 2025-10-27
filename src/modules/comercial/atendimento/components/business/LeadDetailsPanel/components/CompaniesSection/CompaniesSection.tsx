@@ -1,4 +1,4 @@
-ï»¿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Separator } from '@/core/ui/library/separator';
@@ -51,13 +51,13 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
 
   const handleCreateCompany = async () => {
     if (!newCompany.name.trim()) {
-      toast.error('Nome da empresa Ã© obrigatÃ³rio');
+      toast.error('Nome da empresa é obrigatório');
       return;
     }
 
     try {
       const { data: integration } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('user_id')
         .order('created_at', { ascending: false })
         .limit(1)
@@ -89,7 +89,7 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
   return (
     <>
       <div className={styles.container}>
-        {/* Header com aÃ§Ãµes */}
+        {/* Header com ações */}
         <div className={styles.header}>
           <div className={styles.title}>
             <div className={styles.titleIcon}>
@@ -162,9 +162,9 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
                     <div className={styles.searchResultTitle}>{c.name}</div>
                     <div className={styles.searchResultDetails}>
                       {c.document || '-'}
-                      <span className="mx-1">â€¢</span>
+                      <span className="mx-1">•</span>
                       {c.phone || '-'}
-                      <span className="mx-1">â€¢</span>
+                      <span className="mx-1">•</span>
                       {c.email || '-'}
                     </div>
                   </div>
@@ -208,7 +208,7 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
                     <AccordionContent>
                       <Card className="border border-border/60 dark:border-border/40 dark:border-gray-700 bg-muted/30 dark:bg-muted/20 dark:bg-gray-900/30 rounded-md relative">
                         <CardContent className="pt-4 pb-12">
-                          {/* Menu de aÃ§Ãµes */}
+                          {/* Menu de ações */}
                           <div className="absolute top-2 right-2 flex items-center gap-2">
                             <Popover>
                               <PopoverTrigger asChild>
@@ -223,17 +223,17 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
                                     className="w-full h-8 px-3 text-xs justify-start text-red-600" 
                                     onClick={() => {
                                       unlinkCompany({ companyId: c.id });
-                                      toast.success('VÃ­nculo removido!');
+                                      toast.success('Vínculo removido!');
                                     }}
                                   >
-                                    Remover vÃ­nculo
+                                    Remover vínculo
                                   </Button>
                                 </div>
                               </PopoverContent>
                             </Popover>
                           </div>
                           
-                          {/* InformaÃ§Ãµes da empresa */}
+                          {/* Informações da empresa */}
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                             <div><span className="font-medium">Nome:</span> {c.name || '-'}</div>
                             <div><span className="font-medium">Documento:</span> {c.document || '-'}</div>
@@ -250,7 +250,7 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
                             </div>
                           </div>
                           
-                          {/* BotÃ£o criar negÃ³cio */}
+                          {/* Botão criar negócio */}
                           <Button 
                             size="sm" 
                             className="h-8 px-3 text-xs absolute bottom-2 right-2" 
@@ -259,7 +259,7 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
                               setShowCreateDealCompany(true);
                             }}
                           >
-                            Criar NegÃ³cio
+                            Criar Negócio
                           </Button>
                         </CardContent>
                       </Card>
@@ -311,11 +311,11 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
         </DialogContent>
       </Dialog>
 
-      {/* Dialog: Criar NegÃ³cio para Empresa */}
+      {/* Dialog: Criar Negócio para Empresa */}
       <Dialog open={showCreateDealCompany} onOpenChange={setShowCreateDealCompany}>
         <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Criar NegÃ³cio - Empresa</DialogTitle>
+            <DialogTitle>Criar Negócio - Empresa</DialogTitle>
           </DialogHeader>
           {selectedCompanyId && (
             <CreateNegocioForm
@@ -325,7 +325,7 @@ export const CompaniesSection: React.FC<CompaniesSectionProps> = ({
               allowedCompanyIds={[selectedCompanyId]}
               onSuccess={() => {
                 setShowCreateDealCompany(false);
-                toast.success('NegÃ³cio criado para empresa!');
+                toast.success('Negócio criado para empresa!');
               }}
               onCancel={() => setShowCreateDealCompany(false)}
             />

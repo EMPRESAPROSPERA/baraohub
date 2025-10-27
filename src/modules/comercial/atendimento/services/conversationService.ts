@@ -7,7 +7,7 @@ export class ConversationService {
    */
   static async getConversation(id: string): Promise<ChatConversation | null> {
     const { data, error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select(`
         *,
         assigned_to_profile:profiles!assigned_to(
@@ -32,7 +32,7 @@ export class ConversationService {
    */
   static async getConversationsByStatus(status: string): Promise<ChatConversation[]> {
     const { data, error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select(`
         *,
         assigned_to_profile:profiles!assigned_to(
@@ -57,7 +57,7 @@ export class ConversationService {
    */
   static async getQueueConversations(): Promise<ChatConversation[]> {
     const { data, error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select(`
         *,
         assigned_to_profile:profiles!assigned_to(
@@ -83,7 +83,7 @@ export class ConversationService {
    */
   static async getActiveConversations(): Promise<ChatConversation[]> {
     const { data, error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select(`
         *,
         assigned_to_profile:profiles!assigned_to(
@@ -109,7 +109,7 @@ export class ConversationService {
    */
   static async assignConversation(conversationId: string, userId: string): Promise<boolean> {
     const { error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update({ 
         assigned_to: userId,
         status: 'em_atendimento',
@@ -124,7 +124,7 @@ export class ConversationService {
 
     // Log da atribuição
     await supabase
-      .from('conversation_logs')
+      .from('mod_comercial_atendimento_conversation_logs')
       .insert({
         conversation_id: conversationId,
         action: 'assign',
@@ -141,7 +141,7 @@ export class ConversationService {
    */
   static async transferConversation(conversationId: string, newUserId: string): Promise<boolean> {
     const { error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update({ 
         assigned_to: newUserId,
         updated_at: new Date().toISOString()
@@ -155,7 +155,7 @@ export class ConversationService {
 
     // Log da transferência
     await supabase
-      .from('conversation_logs')
+      .from('mod_comercial_atendimento_conversation_logs')
       .insert({
         conversation_id: conversationId,
         action: 'transfer',
@@ -189,7 +189,7 @@ export class ConversationService {
    */
   static async updateLastContact(conversationId: string): Promise<boolean> {
     const { error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update({ 
         last_contact: new Date().toISOString(),
         updated_at: new Date().toISOString()

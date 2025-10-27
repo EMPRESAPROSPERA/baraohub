@@ -18,7 +18,7 @@ export const usePendingMessages = () => {
   // Buscar mensagens pendentes
   const fetchPendingMessages = async (): Promise<PendingMessage[]> => {
     const { data, error } = await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .select('id, conversation_id, created_at, message')
       .eq('sent_via', 'pending')
       .order('created_at', { ascending: false });
@@ -61,7 +61,7 @@ export const usePendingMessages = () => {
         
         if (messageAge > fiveMinutes) {
           await supabase
-            .from('chat_conversations_messages')
+            .from('mod_comercial_atendimento_chat_conversations_messages')
             .update({ sent_via: 'delivered' })
             .eq('id', message.id);
           

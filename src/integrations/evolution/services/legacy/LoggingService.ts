@@ -41,7 +41,7 @@ export class LoggingService {
 
       // Buscar integração ativa
       const { data: integration, error } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('id, instance_name, is_connected, is_active')
         .eq('is_active', true)
         .eq('is_connected', true)
@@ -52,7 +52,7 @@ export class LoggingService {
         
         // Fallback: buscar qualquer integração disponível
         const { data: fallbackIntegration, error: fallbackError } = await supabase
-          .from('whatsapp_integrations')
+          .from('mod_comercial_atendimento_whatsapp_integrations')
           .select('id, instance_name')
           .limit(1)
           .single();

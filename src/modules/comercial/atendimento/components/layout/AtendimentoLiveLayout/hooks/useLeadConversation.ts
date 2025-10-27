@@ -31,7 +31,7 @@ export const useLeadConversation = (
   const refreshSelectedLead = useCallback(async () => {
     if (!liveSelection) return;
     
-    let query = supabase.from('chat_conversations').select('*');
+    let query = supabase.from('mod_comercial_atendimento_chat_conversations').select('*');
     
     if (liveSelection.conversationId) {
       query = query.eq('id', liveSelection.conversationId);
@@ -57,7 +57,7 @@ export const useLeadConversation = (
         return;
       }
       
-      let query = supabase.from('chat_conversations').select('*');
+      let query = supabase.from('mod_comercial_atendimento_chat_conversations').select('*');
       
       if (liveSelection.conversationId) {
         query = query.eq('id', liveSelection.conversationId);

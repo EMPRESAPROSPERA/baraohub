@@ -73,7 +73,7 @@ export const useNegocioStageSync = () => {
 
       // 1. Buscar negócio atual
       const { data: negocio, error: negocioError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select('*')
         .eq('id', negocioId)
         .single();
@@ -84,7 +84,7 @@ export const useNegocioStageSync = () => {
       let targetFunnelId = funnelId;
       if (!targetFunnelId) {
         const { data: corporateFunnels } = await supabase
-          .from('sales_funnels')
+          .from('mod_comercial_crm_funnels')
           .select('id, name')
           .eq('type', 'corporate')
           .eq('is_active', true)
@@ -119,7 +119,7 @@ export const useNegocioStageSync = () => {
 
       // 5. Atualizar negócio
       const { data: updatedNegocio, error: updateError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .update({
           stage: finalStage,
           funnel_id: targetFunnelId,

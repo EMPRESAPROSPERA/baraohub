@@ -1,18 +1,18 @@
-Ôªø// @ts-nocheck
+// @ts-nocheck
 /**
- * LeadDetailsPanel - Componente Refatorado ‚ú®
+ * LeadDetailsPanel - Componente Refatorado ?
  * 
- * REFATORA√á√ÉO COMPLETA:
- * ‚ùå ANTES: 1.742 linhas monol√≠ticas
- * ‚úÖ DEPOIS: ~250 linhas (orquestrador) + subcomponentes modulares
+ * REFATORA«√O COMPLETA:
+ * ? ANTES: 1.742 linhas monolÌticas
+ * ? DEPOIS: ~250 linhas (orquestrador) + subcomponentes modulares
  * 
  * Arquitetura:
- * ‚úÖ Component Folder Pattern
- * ‚úÖ Hooks privados (l√≥gica de neg√≥cio)
- * ‚úÖ Subcomponentes reutiliz√°veis
- * ‚úÖ CSS Module encapsulado
- * ‚úÖ Utils/formatters organizados
- * ‚úÖ Totalmente test√°vel
+ * ? Component Folder Pattern
+ * ? Hooks privados (lÛgica de negÛcio)
+ * ? Subcomponentes reutiliz·veis
+ * ? CSS Module encapsulado
+ * ? Utils/formatters organizados
+ * ? Totalmente test·vel
  */
 
 import React, { useState } from 'react';
@@ -25,7 +25,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/libr
 import { User, Building2, MessageCircle, BarChart3, DollarSign, FileText } from 'lucide-react';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 
-// Componentes externos (mesmo n√≠vel)
+// Componentes externos (mesmo nÌvel)
 import { DealContext } from '../DealContext';
 import { CreateNegocioForm } from '../CreateNegocioForm';
 import { SupportMaterialsPanel } from '../../materials/SupportMaterialsPanel';
@@ -70,7 +70,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
   const [showCreateClient, setShowCreateClient] = useState(false);
   const [createClientMode, setCreateClientMode] = useState<'pf' | 'pj'>('pf');
   
-  // Estado para edi√ß√£o de dados de atendimento
+  // Estado para ediÁ„o de dados de atendimento
   const [editedData, setEditedData] = useState({
     conversation_summary: conversation.conversation_summary || '',
     lead_origin: conversation.lead_origin || '',
@@ -95,17 +95,17 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
       };
       
       const { error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update(updatePayload)
         .eq('id', conversation.id);
         
       if (error) throw error;
       
-      toast.success('Informa√ß√µes salvas com sucesso!');
+      toast.success('InformaÁıes salvas com sucesso!');
       setIsEditing(false);
     } catch (e) {
-      console.error('Erro ao salvar informa√ß√µes do lead:', e);
-      toast.error('N√£o foi poss√≠vel salvar. Tente novamente.');
+      console.error('Erro ao salvar informaÁıes do lead:', e);
+      toast.error('N„o foi possÌvel salvar. Tente novamente.');
     }
   };
 
@@ -223,7 +223,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
                 <span className={`flex-shrink-0 transition-transform duration-200 ${activeTab === 'estatisticas' ? 'scale-110' : 'scale-100'}`}>
                   <BarChart3 className="h-3 w-3" />
                 </span>
-                <span className="font-semibold transition-colors duration-200">Estat√≠sticas</span>
+                <span className="font-semibold transition-colors duration-200">EstatÌsticas</span>
               </div>
             </button>
           </div>
@@ -242,7 +242,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
                     <span className={`flex-shrink-0 transition-transform duration-200 ${clientType === 'pf' ? 'scale-110' : 'scale-100'}`}>
                       <User className="h-3 w-3" />
                     </span>
-                    <span className="font-medium">Pessoa F√≠sica</span>
+                    <span className="font-medium">Pessoa FÌsica</span>
                   </div>
                 </TabsTrigger>
                 <TabsTrigger 
@@ -253,7 +253,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
                     <span className={`flex-shrink-0 transition-transform duration-200 ${clientType === 'pj' ? 'scale-110' : 'scale-100'}`}>
                       <Building2 className="h-3 w-3" />
                     </span>
-                    <span className="font-medium">Pessoa Jur√≠dica</span>
+                    <span className="font-medium">Pessoa JurÌdica</span>
                   </div>
                 </TabsTrigger>
               </TabsList>
@@ -274,7 +274,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
                     <span className={`flex-shrink-0 transition-transform duration-200 ${activeSubTab === 'atendimento' ? 'scale-110' : 'scale-100'}`}>
                       <MessageCircle className="h-3 w-3" />
                     </span>
-                    <span className="font-medium">Informa√ß√µes</span>
+                    <span className="font-medium">InformaÁıes</span>
                   </div>
                 </TabsTrigger>
                 <TabsTrigger 
@@ -293,9 +293,9 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
           </div>
         )}
 
-        {/* ===== CONTE√öDO DAS TABS ===== */}
+        {/* ===== CONTE⁄DO DAS TABS ===== */}
         <div className={styles.contentArea}>
-          {/* Gradiente de transi√ß√£o do menu para o conte√∫do */}
+          {/* Gradiente de transiÁ„o do menu para o conte˙do */}
           <div className="absolute top-0 left-0 right-0 h-3 bg-gradient-to-b from-blue-50/80 via-blue-50/40 to-transparent dark:from-blue-900/30 dark:via-blue-900/15 dark:to-transparent" />
           
           <Tabs value={activeTab} className="w-full h-full flex flex-col">
@@ -305,7 +305,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
               <TabsContent value="atendimento" className={styles.tabContent}>
                 {activeSubTab === 'atendimento' ? (
                   <div className="space-y-4">
-                    {/* ===== INFORMA√á√ïES DE ATENDIMENTO (Subcomponente) ===== */}
+                    {/* ===== INFORMA«’ES DE ATENDIMENTO (Subcomponente) ===== */}
                     <AttendanceInfo
                       conversation={conversation}
                       isEditing={isEditing}
@@ -324,7 +324,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
                             <div className="p-1.5 bg-green-100 dark:bg-green-900 rounded-lg">
                               <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
                             </div>
-                            Informa√ß√µes do Neg√≥cio
+                            InformaÁıes do NegÛcio
                           </CardTitle>
                         </CardHeader>
                         <CardContent className="p-0">
@@ -346,9 +346,9 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
                 ) : null}
               </TabsContent>
 
-              {/* TAB: ESTAT√çSTICAS */}
+              {/* TAB: ESTATÕSTICAS */}
               <TabsContent value="estatisticas" className={styles.tabContent}>
-                {/* ===== ESTAT√çSTICAS (Subcomponente) ===== */}
+                {/* ===== ESTATÕSTICAS (Subcomponente) ===== */}
                 <StatisticsTab conversation={conversation} />
               </TabsContent>
 
@@ -410,12 +410,12 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
         }}
       />
 
-      {/* ===== DIALOG: CRIAR NEG√ìCIO ===== */}
+      {/* ===== DIALOG: CRIAR NEG”CIO ===== */}
       <Dialog open={showCreateDeal} onOpenChange={setShowCreateDeal}>
         <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              Criar Neg√≥cio - {createMode === 'company' ? 'Empresa' : 'Cliente'}
+              Criar NegÛcio - {createMode === 'company' ? 'Empresa' : 'Cliente'}
             </DialogTitle>
           </DialogHeader>
           <CreateNegocioForm

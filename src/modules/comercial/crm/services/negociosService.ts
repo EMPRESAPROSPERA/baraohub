@@ -51,7 +51,7 @@ export class NegociosService {
     try {
       // 1. Buscar negócios da tabela negocios (query simples primeiro)
       const { data: negociosData, error: negociosError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select('*')
         .eq('funnel_id', funnelId)
         .order('created_at', { ascending: false });
@@ -169,7 +169,7 @@ export class NegociosService {
     
     // 1. Criar na tabela negocios (sempre)
     const { data: negocioResult, error: negocioError } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .insert([{
         title: data.title,
         description: data.description,
@@ -233,7 +233,7 @@ export class NegociosService {
     
     // 1. Atualizar tabela negocios
     const { data: negocioResult, error: negocioError } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .update({
         title: updates.title,
         description: updates.description,
@@ -313,7 +313,7 @@ export class NegociosService {
     
     // 3. Deletar negócio principal
     const { error: negocioError } = await supabase
-      .from('negocios')
+      .from('mod_comercial_crm_negocios')
       .delete()
       .eq('id', id);
 
@@ -368,7 +368,7 @@ export class NegociosService {
     if (negocioIds.length > 0) {
       console.log('🎯 Deletando negócios:', negocioIds);
       const { error: negocioError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .delete()
         .in('id', negocioIds);
       
@@ -390,7 +390,7 @@ export class NegociosService {
     try {
       // 1. Buscar na tabela negocios
       const { data: negocioData, error: negocioError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select(`
           *,
           companies (

@@ -52,7 +52,7 @@ export const LeadAssignmentButton: React.FC<LeadAssignmentButtonProps> = ({
 
       // Primeiro, atualizar a conversa para status atribuída
       const { error: convError } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({
           assigned_to: user?.id,
           status: 'assigned',
@@ -73,7 +73,7 @@ export const LeadAssignmentButton: React.FC<LeadAssignmentButtonProps> = ({
       } else {
         // Buscar lead pelo telefone se não temos leadId
         const { data } = await supabase
-          .from('imported_leads')
+          .from('mod_comercial_vendas_imported_leads')
           .select('id')
           .eq('telefone', clientPhone)
           .eq('status', 'aberto')

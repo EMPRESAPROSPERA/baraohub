@@ -73,7 +73,7 @@ const FunnelManager: React.FC = () => {
     queryFn: async () => {
       if (!companyId) return [];
       const { data, error } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -87,7 +87,7 @@ const FunnelManager: React.FC = () => {
   const createFunnelMutation = useMutation({
     mutationFn: async (funnel: any) => {
       const { data, error } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .insert({
           ...funnel,
           company_id: companyId,
@@ -121,7 +121,7 @@ const FunnelManager: React.FC = () => {
   const updateFunnelMutation = useMutation({
     mutationFn: async ({ id, ...funnel }: any) => {
       const { data, error } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .update({
           ...funnel,
           stages: JSON.stringify(funnel.stages)
@@ -155,7 +155,7 @@ const FunnelManager: React.FC = () => {
   const deleteFunnelMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .delete()
         .eq('id', id);
       

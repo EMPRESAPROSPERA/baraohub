@@ -31,7 +31,7 @@ export const useLeadData = (conversation: ChatConversation) => {
       setClientLoading(true);
       
       const { data, error } = await (supabase as any)
-        .from('clients')
+        .from('mod_comercial_atendimento_clients')
         .select('id, name, email, document, pf, pj')
         .eq('id', conversation.client_id)
         .maybeSingle();

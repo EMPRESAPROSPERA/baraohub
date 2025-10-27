@@ -416,7 +416,7 @@ export const evolutionAPIService = new EvolutionAPIService();
 // Funções auxiliares para o Supabase
 export async function loadEvolutionIntegrations() {
   const { data, error } = await supabase
-    .from('whatsapp_integrations')
+    .from('mod_comercial_atendimento_whatsapp_integrations')
     .select('*')
     .eq('is_connected', true);
 
@@ -440,7 +440,7 @@ export async function updateEvolutionConfig(
   }
 
   const { data, error } = await supabase
-    .from('whatsapp_integrations')
+    .from('mod_comercial_atendimento_whatsapp_integrations')
     .update(updateData)
     .eq('id', integrationId)
     .select()

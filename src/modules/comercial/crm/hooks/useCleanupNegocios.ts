@@ -13,7 +13,7 @@ export const useCleanupNegocios = () => {
     try {
       // Contar companies órfãs antes da limpeza
       const { count: orphanCount } = await supabase
-        .from('companies')
+        .from('mod_comercial_crm_companies')
         .select('*', { count: 'exact', head: true })
         .not('id', 'in', `(
           SELECT DISTINCT company_id 
@@ -31,7 +31,7 @@ export const useCleanupNegocios = () => {
 
       // Executar limpeza
       const { error } = await supabase
-        .from('companies')
+        .from('mod_comercial_crm_companies')
         .delete()
         .not('id', 'in', `(
           SELECT DISTINCT company_id 
@@ -64,7 +64,7 @@ export const useCleanupNegocios = () => {
   const getOrphanCompaniesCount = async () => {
     try {
       const { count } = await supabase
-        .from('companies')
+        .from('mod_comercial_crm_companies')
         .select('*', { count: 'exact', head: true })
         .not('id', 'in', `(
           SELECT DISTINCT company_id 

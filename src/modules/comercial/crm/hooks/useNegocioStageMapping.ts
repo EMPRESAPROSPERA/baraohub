@@ -54,7 +54,7 @@ export const useNegocioStageMapping = (funnelId: string) => {
       const mappings: StageMapping[] = await Promise.all(
         (stages || []).map(async (stage) => {
           const { count, error } = await supabase
-            .from('negocios')
+            .from('mod_comercial_crm_negocios')
             .select('id', { count: 'exact', head: true })
             .eq('stage', stage.name)
             .eq('funnel_id', funnelId);

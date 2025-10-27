@@ -294,3 +294,6 @@ A implementação seguiu rigorosamente o padrão de módulos auto-contidos do Co
 **Versão**: 1.0.0
 
 
+
+
+

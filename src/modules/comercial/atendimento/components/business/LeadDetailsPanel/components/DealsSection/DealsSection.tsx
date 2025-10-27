@@ -1,4 +1,4 @@
-ï»¿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Separator } from '@/core/ui/library/separator';
@@ -27,7 +27,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
   const [results, setResults] = useState<any[]>([]);
   const [usedDealIds, setUsedDealIds] = useState<string[]>([]);
 
-  // Carregar negÃ³cios vinculados
+  // Carregar negócios vinculados
   useEffect(() => {
     async function loadLinked() {
       try {
@@ -36,7 +36,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
           return;
         }
         const { data, error } = await supabase
-          .from('negocios')
+          .from('mod_comercial_crm_negocios')
           .select('id, title, stage, created_at')
           .eq('id', negocioId)
           .limit(1);
@@ -44,7 +44,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
         if (error) return;
         setLinkedDeals(data || []);
       } catch (err) {
-        console.error('Erro ao carregar negÃ³cios:', err);
+        console.error('Erro ao carregar negócios:', err);
       }
     }
     loadLinked();
@@ -55,9 +55,9 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
     setSearchMode(next);
     
     if (next) {
-      // Buscar IDs de deals jÃ¡ usados
+      // Buscar IDs de deals já usados
       const { data } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('negocio_id')
         .not('negocio_id', 'is', null);
         
@@ -70,7 +70,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
     
     try {
       let query = supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select('id, title, stage, created_at')
         .order('created_at', { ascending: false })
         .limit(25);
@@ -92,7 +92,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
 
   const handleLinkDeal = async (dealId: string) => {
     const { error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update({ negocio_id: dealId, updated_at: new Date().toISOString() })
       .eq('id', conversationId);
       
@@ -102,27 +102,27 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
         setLinkedDeals((prev) => [...prev, linkedDeal]);
       }
       setSearchMode(false);
-      toast.success('NegÃ³cio vinculado com sucesso!');
+      toast.success('Negócio vinculado com sucesso!');
     } else {
-      toast.error('NÃ£o foi possÃ­vel vincular o negÃ³cio.');
+      toast.error('Não foi possível vincular o negócio.');
     }
   };
 
   return (
     <div className={styles.container}>
-      {/* Header com aÃ§Ãµes */}
+      {/* Header com ações */}
       <div className={styles.header}>
         <div className={styles.title}>
           <div className={styles.titleIcon}>
             <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
           </div>
-          NegÃ³cios
+          Negócios
         </div>
         
         {searchMode ? (
           <div className={styles.searchContainer}>
             <Input
-              placeholder="Buscar para vincular (tÃ­tulo)"
+              placeholder="Buscar para vincular (título)"
               value={term}
               onChange={(e) => setTerm(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(); }}
@@ -155,11 +155,11 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
       
       <Separator />
       
-      {/* Lista de negÃ³cios */}
+      {/* Lista de negócios */}
       <div className={styles.content}>
         {linkedDeals.length === 0 ? (
           <div className={styles.emptyState}>
-            Nenhum negÃ³cio vinculado.
+            Nenhum negócio vinculado.
           </div>
         ) : (
           <Accordion type="single" collapsible className="w-full">
@@ -175,7 +175,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
                   <Card className="border border-border/60 dark:border-border/40 dark:border-gray-700 bg-muted/30 dark:bg-muted/20 dark:bg-gray-900/30 rounded-md">
                     <CardContent className="pt-4 pb-4">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                        <div><span className="font-medium">TÃ­tulo:</span> {deal.title || '-'}</div>
+                        <div><span className="font-medium">Título:</span> {deal.title || '-'}</div>
                         <div><span className="font-medium">Etapa:</span> {deal.stage || '-'}</div>
                         <div className="md:col-span-2">
                           <span className="font-medium">Criado em:</span>{' '}
@@ -195,7 +195,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
           <div className={styles.searchResults}>
             {results.length === 0 ? (
               <div className={styles.emptyState}>
-                {term ? 'Nenhum negÃ³cio encontrado.' : 'Digite para buscar negÃ³cios disponÃ­veis.'}
+                {term ? 'Nenhum negócio encontrado.' : 'Digite para buscar negócios disponíveis.'}
               </div>
             ) : (
               results.map((d) => (
@@ -203,7 +203,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
                   <div className={styles.searchResultInfo}>
                     <div className={styles.searchResultTitle}>{d.title || d.id}</div>
                     <div className={styles.searchResultDetails}>
-                      Etapa: {d.stage || '-'} â€¢ Criado em{' '}
+                      Etapa: {d.stage || '-'} • Criado em{' '}
                       {d.conv_created_at ? new Date(d.conv_created_at).toLocaleDateString('pt-BR') : '-'}
                     </div>
                   </div>

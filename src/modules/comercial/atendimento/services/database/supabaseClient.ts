@@ -40,14 +40,14 @@ export type { Database } from "@/integrations/supabase/types/database";
  * @example
  * // Buscar conversas
  * const { data, error } = await supabase
- *   .from('chat_conversations')
+ *   .from('mod_comercial_atendimento_chat_conversations')
  *   .select('*')
  *   .eq('status', 'open');
  * 
  * @example
  * // Inserir mensagem
  * const { data, error } = await supabase
- *   .from('chat_conversations_messages')
+ *   .from('mod_comercial_atendimento_chat_conversations_messages')
  *   .insert([{ conversation_id: '123', message: 'Olá' }]);
  * 
  * @example

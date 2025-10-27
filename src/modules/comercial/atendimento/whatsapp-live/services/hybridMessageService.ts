@@ -113,7 +113,7 @@ export class HybridMessageService {
     return await HybridCircuitBreakers.supabase.execute(
       async () => {
         const { data, error } = await supabase
-          .from('whatsapp_instances')
+          .from('mod_comercial_atendimento_whatsapp_instances')
           .select('*')
           .eq('instance_name', instanceName)
           .eq('is_active', true)
@@ -284,7 +284,7 @@ export class HybridMessageService {
         
         // Buscar limit + 1 para verificar se há mais
         const { data: messages, error } = await supabase
-          .from('chat_conversations_messages')
+          .from('mod_comercial_atendimento_chat_conversations_messages')
           .select('*')
           .eq('conversation_id', conversationId)
           .order('wa_timestamp', { ascending: false, nullsFirst: false })
@@ -529,7 +529,7 @@ export class HybridMessageService {
     try {
       // Buscar com paginação + 1 para saber se há mais mensagens
       const { data: messages, error } = await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .select('*')
         .eq('conversation_id', conversationId)
         .order('wa_timestamp', { ascending: false, nullsFirst: false })
@@ -581,7 +581,7 @@ export class HybridMessageService {
   ): Promise<WhatsAppMessage[]> {
     try {
       const { data: messages, error } = await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .select('*')
         .eq('conversation_id', conversationId)
         .lt('timestamp', beforeTimestamp)
@@ -1055,7 +1055,7 @@ export class HybridMessageService {
 
       // Usar upsert para evitar duplicatas
       const { error } = await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .upsert(supabaseMessages, { 
           onConflict: 'id',
           ignoreDuplicates: false 

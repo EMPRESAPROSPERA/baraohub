@@ -330,7 +330,7 @@ export function UnifiedEvolutionConfig() {
       console.log('?? Carregando integra��es WhatsApp...');
       
       const { data, error } = await (supabase as any)
-        .from('whatsapp_instances')
+        .from('mod_comercial_atendimento_whatsapp_instances')
         .select('id, instance_name, api_key, is_active, api_url')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
@@ -528,7 +528,7 @@ export function UnifiedEvolutionConfig() {
       if (!integration) throw new Error('Integra��o n�o encontrada');
 
       const { error } = await (supabase as any)
-        .from('whatsapp_instances')
+        .from('mod_comercial_atendimento_whatsapp_instances')
         .update({
           evolution_settings: settings,
           webhook_config: webhookConfig
@@ -548,7 +548,7 @@ export function UnifiedEvolutionConfig() {
     try {
       setLoading(true);
       const { data, error } = await (supabase as any)
-        .from('whatsapp_instances')
+        .from('mod_comercial_atendimento_whatsapp_instances')
         .select('*')
         .eq('id', selectedIntegration)
         .single();
@@ -615,7 +615,7 @@ export function UnifiedEvolutionConfig() {
       };
 
       const { data, error } = await (supabase as any)
-        .from('whatsapp_instances')
+        .from('mod_comercial_atendimento_whatsapp_instances')
         .insert([testIntegration])
         .select()
         .single();

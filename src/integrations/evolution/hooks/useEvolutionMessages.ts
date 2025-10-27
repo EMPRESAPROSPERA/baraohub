@@ -32,7 +32,7 @@ export const useEvolutionMessages = () => {
       console.log('🔍 Buscando integração para instância:', params.instanceName);
       
       const { data: integrations, error: integrationError } = await supabase
-        .from('whatsapp_integrations')
+        .from('mod_comercial_atendimento_whatsapp_integrations')
         .select('api_url, api_key')
         .eq('instance_name', params.instanceName)
         .eq('is_active', true)
@@ -131,7 +131,7 @@ export const useEvolutionMessages = () => {
       });
 
       const { error: insertError } = await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .upsert(processedMessages, {
           onConflict: 'whatsapp_message_id',
           ignoreDuplicates: true
@@ -148,7 +148,7 @@ export const useEvolutionMessages = () => {
       if (processedMessages.length > 0) {
         const lastMessage = processedMessages[processedMessages.length - 1];
         await supabase
-          .from('chat_conversations')
+          .from('mod_comercial_atendimento_chat_conversations')
           .update({
             last_message: lastMessage.message,
             last_message_at: lastMessage.timestamp,

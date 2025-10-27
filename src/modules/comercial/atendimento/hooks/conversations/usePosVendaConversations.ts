@@ -29,7 +29,7 @@ export const usePosVendaConversations = () => {
       }
       
       const { data, error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select(`
           *,
           assigned_to_profile:profiles!assigned_to(

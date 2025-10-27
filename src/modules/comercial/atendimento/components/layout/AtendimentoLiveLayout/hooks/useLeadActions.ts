@@ -36,7 +36,7 @@ export const useLeadActions = (
       console.log('🔓 [useLeadActions] Iniciando liberação do lead:', leadConversation.id);
       
       const { error: convError } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({
           assigned_to: null,
           status: 'open',

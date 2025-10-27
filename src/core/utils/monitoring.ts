@@ -230,9 +230,9 @@ export class SystemMonitor {
     try {
       // Testa queries críticas
       const promises = [
-        supabase.from('chat_conversations').select('id').limit(1),
-        supabase.from('negocios').select('id').limit(1),
-        supabase.from('whatsapp_integrations').select('id').limit(1)
+        supabase.from('mod_comercial_atendimento_chat_conversations').select('id').limit(1),
+        supabase.from('mod_comercial_crm_negocios').select('id').limit(1),
+        supabase.from('mod_comercial_atendimento_whatsapp_integrations').select('id').limit(1)
       ];
       
       await Promise.all(promises);

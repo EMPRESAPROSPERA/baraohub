@@ -86,7 +86,7 @@ export class LastMessageService {
     try {
       // 1. Buscar todos os contatos da tabela com filtros aplicados
       let query = supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('id, wa_remote_jid, wa_remote_lid, wa_display_name, client_phone, conversation_type, wa_is_group')
         .eq('wa_instance_name', instance);
 
@@ -455,7 +455,7 @@ export class LastMessageService {
             console.log(`🔍 [LastMessageService] Tentando update essencial para ${update.id}:`, essentialData);
 
             const { error } = await supabase
-              .from('chat_conversations')
+              .from('mod_comercial_atendimento_chat_conversations')
               .update(essentialData)
               .eq('id', update.id);
               
@@ -555,7 +555,7 @@ export class LastMessageService {
 
       while (hasMore) {
         const { data: contacts, error: fetchError } = await supabase
-          .from('chat_conversations')
+          .from('mod_comercial_atendimento_chat_conversations')
           .select('id, wa_remote_jid, wa_display_name, conversation_type, wa_is_group')
           .eq('wa_instance_name', instance)
           .range(page * pageSize, (page + 1) * pageSize - 1)

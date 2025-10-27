@@ -29,7 +29,7 @@ export const useOptimizedImportNegocios = () => {
 
       // Primeira fase: Verificar duplicatas apenas em negócios ativos
       const existingNegociosResult = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select('title, company_id, companies!inner(name, phone)')
         .eq('funnel_id', funnelId)
         .neq('stage', 'lost'); // Só verifica negócios não perdidos
@@ -126,7 +126,7 @@ export const useOptimizedImportNegocios = () => {
 
         // Criar ou encontrar company
         const { data: company } = await supabase
-          .from('companies')
+          .from('mod_comercial_crm_companies')
           .upsert({
             name: negocioData.NOME_CLIENTE,
             phone: negocioData.TELEFONE.replace(/\D/g, ''),
@@ -145,7 +145,7 @@ export const useOptimizedImportNegocios = () => {
 
         // Criar negócio
         const { error: negocioError } = await supabase
-          .from('negocios')
+          .from('mod_comercial_crm_negocios')
           .insert({
             title: `${negocioData.NOME_CLIENTE} - ${negocioData.ETAPA}`,
             description: negocioData.DESCRICAO || null,

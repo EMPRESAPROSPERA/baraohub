@@ -59,7 +59,7 @@ export const useFinancialMetrics = (
 
       // Buscar negócios ganhos no período
       const { data: negociosGanhos, error: negociosError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select('id, value, actual_close_date')
         .or(`created_by.eq.${user.id},assigned_to.eq.${user.id}`)
         .eq('stage', 'won')

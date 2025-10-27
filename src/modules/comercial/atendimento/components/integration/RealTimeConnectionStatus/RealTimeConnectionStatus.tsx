@@ -16,7 +16,7 @@ export const RealTimeConnectionStatus = () => {
   useEffect(() => {
     const checkSupabaseConnection = async () => {
       try {
-        const { data, error } = await supabase.from('chat_conversations').select('id').limit(1);
+        const { data, error } = await supabase.from('mod_comercial_atendimento_chat_conversations').select('id').limit(1);
         setSupabaseStatus(error ? 'disconnected' : 'connected');
       } catch (error) {
         setSupabaseStatus('disconnected');

@@ -16,7 +16,7 @@ export class DispatchService {
 
       // Buscar dados da campanha
       const { data: campaign, error: campaignError } = await supabase
-        .from('mass_campaigns')
+        .from('mod_comercial_disparo_mass_campaigns')
         .select('*')
         .eq('id', campaignId)
         .single();
@@ -72,7 +72,7 @@ export class DispatchService {
   }): Promise<void> {
     try {
       await supabase
-        .from('campaign_dispatches_history')
+        .from('mod_comercial_disparo_campaign_dispatches_history')
         .insert([{
           ...params,
           dispatched_at: new Date().toISOString(),

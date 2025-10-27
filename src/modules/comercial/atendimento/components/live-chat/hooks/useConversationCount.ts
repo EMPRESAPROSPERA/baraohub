@@ -40,7 +40,7 @@ export function useConversationCount(instance: string, filters?: {
         while (hasMore && isMounted) {
           // Construir query base
           let query = supabase
-            .from('chat_conversations')
+            .from('mod_comercial_atendimento_chat_conversations')
             .select('id', { count: 'exact', head: true })
             .eq('wa_instance_name', instance);
 

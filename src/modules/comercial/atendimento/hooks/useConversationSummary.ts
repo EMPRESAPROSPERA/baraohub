@@ -10,7 +10,7 @@ export const useConversationSummary = () => {
       console.log(`📝 Atualizando resumo da conversa ${conversationId}`);
       
       const { data, error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({ 
           summary,
           updated_at: new Date().toISOString()

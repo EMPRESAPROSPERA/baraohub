@@ -25,7 +25,7 @@ export const useConvertLeadsToNegocios = () => {
 
       // Buscar os leads selecionados
       const { data: leads, error: leadsError } = await supabase
-        .from('imported_leads')
+        .from('mod_comercial_vendas_imported_leads')
         .select('*')
         .in('id', leadIds)
         .eq('user_id', user.id);
@@ -56,7 +56,7 @@ export const useConvertLeadsToNegocios = () => {
 
       // Inserir negócios
       const { data: negocios, error: negociosError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .insert(negociosToInsert)
         .select();
 
@@ -98,7 +98,7 @@ export const useConvertLeadsToNegocios = () => {
           if (companies && negocios) {
             for (let i = 0; i < Math.min(companies.length, negocios.length); i++) {
               await supabase
-                .from('negocios')
+                .from('mod_comercial_crm_negocios')
                 .update({ company_id: companies[i].id })
                 .eq('id', negocios[i].id);
             }
@@ -108,7 +108,7 @@ export const useConvertLeadsToNegocios = () => {
 
       // Marcar leads como processados (opcional - poderia adicionar um campo status)
       await supabase
-        .from('imported_leads')
+        .from('mod_comercial_vendas_imported_leads')
         .update({ status: 'convertido' })
         .in('id', leadIds);
 
@@ -151,7 +151,7 @@ export const useAutoConvertLeadsAfterImport = () => {
 
       // Buscar leads não convertidos (status diferente de 'convertido')
       const { data: unconvertedLeads, error } = await supabase
-        .from('imported_leads')
+        .from('mod_comercial_vendas_imported_leads')
         .select('id')
         .eq('user_id', user.id)
         .neq('status', 'convertido')

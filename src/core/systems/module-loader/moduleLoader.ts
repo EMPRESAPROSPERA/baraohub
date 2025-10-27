@@ -155,14 +155,30 @@ function buildMenuItems(
   modules: ModuleConfig[], 
   permissions: any
 ): MenuItemConfig[] {
+  console.log('[buildMenuItems] 🔨 Construindo itens de menu:', {
+    modulesCount: modules.length,
+    hasPermissions: !!permissions
+  });
+  
   const allMenuItems: MenuItemConfig[] = [];
 
   for (const module of modules) {
+    console.log(`[buildMenuItems] 📦 Processando módulo: ${module.name}`, {
+      hasMenu: !!module.menu,
+      menuCount: module.menu?.length || 0
+    });
+    
     if (!module.menu) continue;
 
     for (const menuItem of module.menu) {
+      const visible = shouldShow(menuItem.show, permissions);
+      console.log(`[buildMenuItems] 🔍 Item: ${menuItem.label}`, {
+        visible,
+        hasShowFunction: typeof menuItem.show === 'function'
+      });
+      
       // Verificar visibilidade
-      if (!shouldShow(menuItem.show, permissions)) continue;
+      if (!visible) continue;
 
       allMenuItems.push({
         ...menuItem,
@@ -174,6 +190,8 @@ function buildMenuItems(
   // Ordenar por ordem
   allMenuItems.sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 
+  console.log('[buildMenuItems] ✅ Total de itens:', allMenuItems.length);
+  
   return allMenuItems;
 }
 
@@ -227,10 +245,21 @@ export function getModules(): ModuleConfig[] {
 }
 
 export function getMenuItems(permissions?: any): MenuItemConfig[] {
+  console.log('[getMenuItems] 🔍 Carregando itens de menu:', {
+    hasPermissions: !!permissions,
+    permissions: permissions ? {
+      role: permissions.role,
+      access_level: permissions.access_level
+    } : null
+  });
+  
   const { menuItems } = loadModules({ 
     filterByPermissions: !!permissions,
     permissions 
   });
+  
+  console.log('[getMenuItems] 📋 Itens carregados:', menuItems.length, menuItems);
+  
   return menuItems;
 }
 

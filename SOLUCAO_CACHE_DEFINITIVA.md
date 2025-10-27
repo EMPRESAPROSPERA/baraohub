@@ -193,3 +193,6 @@ E **NÃO** ver:
 **Execute uma das 4 opções acima e me avise o resultado!** 🚀
 
 
+
+
+

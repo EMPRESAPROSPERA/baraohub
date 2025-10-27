@@ -9,7 +9,7 @@ export const useMultipleDealsByClient = (clientName?: string, clientPhone?: stri
       if (!clientName && !clientPhone) return [];
 
       let query = supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select(`
           *,
           companies (id, name, email, phone),

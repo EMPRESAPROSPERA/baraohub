@@ -32,7 +32,7 @@ export const useCreateConversationFromNegocio = () => {
 
       // Criar nova conversa vinculada ao negócio
       const { data: conversation, error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .insert([{
           client_name: clientName,
           client_phone: clientPhone,
@@ -54,7 +54,7 @@ export const useCreateConversationFromNegocio = () => {
 
       // Criar mensagem inicial automática
       await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .insert([{
           conversation_id: conversation.id,
           message: `🔗 Atendimento aberto via CRM\n📋 Negócio: ${negocioTitle}\n🎯 Funil: ${funnelName}\n📍 Etapa: ${stageName}`,
@@ -67,7 +67,7 @@ export const useCreateConversationFromNegocio = () => {
 
       // Log da ação
       await supabase
-        .from('conversation_logs')
+        .from('mod_comercial_atendimento_conversation_logs')
         .insert([{
           conversation_id: conversation.id,
           user_id: user.id,
@@ -100,7 +100,7 @@ export const useConversationByNegocio = (negocioId: string | null) => {
       if (!negocioId) return null;
       
       const { data, error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('*')
         .eq('negocio_id', negocioId)
         .order('created_at', { ascending: false })
@@ -120,7 +120,7 @@ export const useNegocioByConversation = (conversationId: string | null) => {
       if (!conversationId) return null;
       
       const { data: conversation, error: conversationError } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('negocio_id, funnel_name, stage_name, client_name, client_phone, client_email')
         .eq('id', conversationId)
         .maybeSingle();
@@ -129,7 +129,7 @@ export const useNegocioByConversation = (conversationId: string | null) => {
       if (!conversation?.negocio_id) return conversation; // Retorna dados da conversa mesmo sem negócio
 
       const { data: negocio, error: negocioError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select(`
           *,
           companies(*),
@@ -183,7 +183,7 @@ export const useUpdateNegocioFromConversation = () => {
 
       // Verificar se o negócio existe
       const { data: existingNegocio, error: negocioCheckError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .select('id, title')
         .eq('id', negocioId)
         .single();
@@ -222,7 +222,7 @@ export const useUpdateNegocioFromConversation = () => {
 
       // 1. Atualizar o negócio
       const { data: updatedNegocio, error: negocioError } = await supabase
-        .from('negocios')
+        .from('mod_comercial_crm_negocios')
         .update(updateData)
         .eq('id', negocioId)
         .select()
@@ -240,7 +240,7 @@ export const useUpdateNegocioFromConversation = () => {
         console.log('🔄 Atualizando conversa:', conversationId);
         
         const { data: updatedConversation, error: conversationError } = await supabase
-          .from('chat_conversations')
+          .from('mod_comercial_atendimento_chat_conversations')
           .update({
             status: 'closed',
             assigned_to: null,
@@ -262,7 +262,7 @@ export const useUpdateNegocioFromConversation = () => {
 
         // Log da ação na conversa
         await supabase
-          .from('conversation_logs')
+          .from('mod_comercial_atendimento_conversation_logs')
           .insert([{
             conversation_id: conversationId,
             user_id: user.id,
@@ -276,7 +276,7 @@ export const useUpdateNegocioFromConversation = () => {
         console.log('📝 Adicionando notas à conversa:', notes);
         
         await supabase
-          .from('chat_conversations_messages')
+          .from('mod_comercial_atendimento_chat_conversations_messages')
           .insert([{
             conversation_id: conversationId,
             message: `📋 Observações do atendimento:\n${notes}`,
@@ -334,7 +334,7 @@ export const useDeleteConversation = () => {
 
       // Primeiro, deletar mensagens da conversa
       const { error: messagesError } = await supabase
-        .from('chat_conversations_messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .delete()
         .eq('conversation_id', conversationId);
 
@@ -345,7 +345,7 @@ export const useDeleteConversation = () => {
 
       // Deletar logs da conversa
       const { error: logsError } = await supabase
-        .from('conversation_logs')
+        .from('mod_comercial_atendimento_conversation_logs')
         .delete()
         .eq('conversation_id', conversationId);
 
@@ -356,7 +356,7 @@ export const useDeleteConversation = () => {
 
       // Por fim, deletar a conversa
       const { error: conversationError } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .delete()
         .eq('id', conversationId);
 

@@ -51,7 +51,7 @@ export const useCreateNegocioFromConversation = () => {
       } catch (serviceError) {
         console.warn('⚠️ Falha ao usar NegociosService.create, fazendo fallback para tabela negocios:', serviceError);
         const { data, error } = await supabase
-          .from('negocios')
+          .from('mod_comercial_crm_negocios')
           .insert({
             title: negocioData.title,
             description: negocioData.description,
@@ -80,7 +80,7 @@ export const useCreateNegocioFromConversation = () => {
 
       // 3. Atualizar a conversa para vincular ao negócio e mover para CRM
       const { error: conversationError } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({
           negocio_id: negocio.id,
           funnel_name: negocio.funnel?.name || 'Sem funil',

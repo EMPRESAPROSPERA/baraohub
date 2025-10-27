@@ -16,7 +16,7 @@ export const useAssignConversation = () => {
   return useMutation({
     mutationFn: async ({ conversationId, userId }: { conversationId: string; userId: string }) => {
       const { error } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({
           assigned_to: userId,
           status: 'assigned',
@@ -57,7 +57,7 @@ export const useSendMessage = () => {
 
   const getConversation = useCallback(async (conversationId: string) => {
     const { data: conversation, error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select('channel, client_phone, wa_instance_name, user_id, assigned_to')
       .eq('id', conversationId)
       .single();
@@ -125,7 +125,7 @@ export const useSendMessage = () => {
     messageId: string | null
   ) => {
     const { error } = await supabase
-      .from('chat_conversations_messages')
+      .from('mod_comercial_atendimento_chat_conversations_messages')
       .insert({
         conversation_id: conversationId,
         message,
@@ -145,7 +145,7 @@ export const useSendMessage = () => {
 
   const updateConversation = useCallback(async (conversationId: string, message: string) => {
     const { error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update({
         last_message: message,
         last_message_at: new Date().toISOString(),
@@ -245,7 +245,7 @@ export const useTransferConversation = () => {
       
       // 2. Atualizar conversa com nova atribuição
       const { error: updateError } = await supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .update({
           assigned_to: toUserId,
           status: 'assigned',
@@ -258,7 +258,7 @@ export const useTransferConversation = () => {
       
       // 3. Log da transferência
       const { error: logError } = await supabase
-        .from('conversation_logs')
+        .from('mod_comercial_atendimento_conversation_logs')
         .insert({
           conversation_id: conversationId,
           user_id: fromUserId, // Quem fez a transferência

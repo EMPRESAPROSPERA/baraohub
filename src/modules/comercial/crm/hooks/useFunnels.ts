@@ -36,7 +36,7 @@ export const useCreateFunnel = () => {
   return useMutation({
     mutationFn: async (funnel: Omit<Funnel, 'id' | 'created_at' | 'updated_at'>) => {
       const { data, error } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .insert(funnel)
         .select()
         .single();
@@ -69,7 +69,7 @@ export const useUpdateFunnel = () => {
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<Funnel> & { id: string }) => {
       const { data, error } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .update(updates)
         .eq('id', id)
         .select()
@@ -103,7 +103,7 @@ export const useDeleteFunnel = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('sales_funnels')
+        .from('mod_comercial_crm_funnels')
         .delete()
         .eq('id', id);
 

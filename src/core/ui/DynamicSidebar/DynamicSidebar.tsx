@@ -1,8 +1,8 @@
 /**
- * Dynamic Sidebar - 100% Genérico e Portável
+ * Dynamic Sidebar - 100% Genï¿½rico e Portï¿½vel
  * 
- * Sidebar completamente dinâmico que carrega itens de menu automaticamente
- * dos módulos registrados. Zero hardcoding, 100% reutilizável.
+ * Sidebar completamente dinï¿½mico que carrega itens de menu automaticamente
+ * dos mï¿½dulos registrados. Zero hardcoding, 100% reutilizï¿½vel.
  */
 
 import React, { useEffect } from 'react';
@@ -29,7 +29,7 @@ import { initializeApp } from '@/core/systems/bootstrap';
 export interface DynamicSidebarProps {
   /** Label do grupo de menu */
   groupLabel?: string;
-  /** Auto-inicializar módulos */
+  /** Auto-inicializar mï¿½dulos */
   autoInit?: boolean;
   /** Mostrar loading state */
   showLoading?: boolean;
@@ -38,17 +38,17 @@ export interface DynamicSidebarProps {
 }
 
 /**
- * Sidebar 100% Dinâmico
+ * Sidebar 100% Dinï¿½mico
  * 
- * Carrega automaticamente os itens de menu de todos os módulos registrados.
- * Não precisa de configuração manual.
+ * Carrega automaticamente os itens de menu de todos os mï¿½dulos registrados.
+ * Nï¿½o precisa de configuraï¿½ï¿½o manual.
  * 
  * @example
  * ```tsx
- * // Uso básico
+ * // Uso bï¿½sico
  * <DynamicSidebar />
  * 
- * // Com customização
+ * // Com customizaï¿½ï¿½o
  * <DynamicSidebar 
  *   groupLabel="Meu Menu"
  *   autoInit={true}
@@ -66,17 +66,25 @@ export function DynamicSidebar({
   const { menuItems, isLoading } = useModuleMenu();
   const { setOpenMobile } = useSidebar();
 
+  console.log('[DynamicSidebar] ðŸŽ¯ Renderizando:', {
+    autoInit,
+    isLoading,
+    menuItemsCount: menuItems?.length || 0,
+    groupLabel
+  });
+
   // Auto-inicializar se solicitado
   useEffect(() => {
+    console.log('[DynamicSidebar] ðŸš€ useEffect autoInit:', { autoInit });
     if (autoInit) {
       initializeApp();
     }
   }, [autoInit]);
 
-  // Função para verificar se rota está ativa
+  // Funï¿½ï¿½o para verificar se rota estï¿½ ativa
   const isActive = (path: string) => location.pathname === path;
   
-  // Função para navegar e fechar sidebar em mobile
+  // Funï¿½ï¿½o para navegar e fechar sidebar em mobile
   const handleNavigation = (path: string) => {
     navigate(path);
     setOpenMobile(false);
@@ -109,7 +117,7 @@ export function DynamicSidebar({
             <SidebarGroupLabel>{groupLabel}</SidebarGroupLabel>
             <SidebarGroupContent>
               <div className="p-4 text-sm text-muted-foreground">
-                Nenhum módulo registrado
+                Nenhum mï¿½dulo registrado
               </div>
             </SidebarGroupContent>
           </SidebarGroup>

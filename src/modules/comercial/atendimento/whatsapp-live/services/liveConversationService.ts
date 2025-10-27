@@ -542,7 +542,7 @@ export class LiveConversationService {
       try {
         const { supabase } = await import('@/integrations/supabase/client');
         const { data, error } = await supabase
-          .from('chat_conversations')
+          .from('mod_comercial_atendimento_chat_conversations')
           .select('last_message_at')
           .eq('wa_instance_name', instance)
           .eq('wa_remote_jid', jid)
