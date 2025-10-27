@@ -70,7 +70,7 @@ export interface ModularLayoutProps {
  */
 export function ModularLayout({
   children,
-  useDynamicSidebar = true,
+  useDynamicSidebar = false,
   sidebarComponent,
   sidebarLabel,
   className,
@@ -108,26 +108,17 @@ export function ModularLayout({
     'companies': companies.length
   });
 
-  // Se não usar sidebar, renderizar apenas o conteúdo
-  if (!useDynamicSidebar && !sidebarComponent) {
-    return (
-      <div className={className}>
-        <main className={contentClassName}>
-          {children}
-        </main>
-      </div>
-    );
-  }
-
   return (
     <SidebarProvider>
       <div className={`min-h-screen flex w-full mp-premium-bg ${className || ''}`}>
-        {/* Sidebar */}
-        {sidebarComponent || (
-          <DynamicSidebar 
-            groupLabel={sidebarLabel || 'Menu Principal'}
-            autoInit={true}
-          />
+        {/* Sidebar - apenas se habilitado */}
+        {(useDynamicSidebar || sidebarComponent) && (
+          sidebarComponent || (
+            <DynamicSidebar 
+              groupLabel={sidebarLabel || 'Menu Principal'}
+              autoInit={true}
+            />
+          )
         )}
 
         {/* Main Content Area */}
@@ -140,10 +131,6 @@ export function ModularLayout({
                   
                   {/* LEFT: Brand */}
                   <div className="flex items-center space-x-3 flex-shrink-0">
-                    <SidebarTrigger 
-                      className="p-2 hover:bg-primary/10 hover:text-primary rounded-lg transition-all hover:scale-105"
-                      aria-label="Alternar menu lateral"
-                    />
                     <img 
                       src={grupoBaraoLogo} 
                       alt="Grupo Barão" 

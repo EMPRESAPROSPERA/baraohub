@@ -319,47 +319,6 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border bg-card/50 backdrop-blur-optimized sticky top-0 z-40">
-        <div className="flex h-16 items-center justify-between px-6">
-          <div className="flex items-center space-x-4">
-            <img src={grupoBaraoLogo} alt="Grupo Barão" className="w-8 h-8 logo-glow rounded-lg" />
-            <h1 className="text-xl font-bold text-gradient-primary">Barão Hub</h1>
-          </div>
-
-          <div className="flex items-center space-x-4">
-            {/* Seletor de empresa agora está no ModularLayout header */}
-            
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105"
-              onClick={() => {
-                // Funcionalidade de busca será implementada
-              }}
-            >
-              <Search className="w-4 h-4" />
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="relative hover:bg-primary/10 hover:text-primary transition-all hover:scale-105" 
-              onClick={() => {
-                // Funcionalidade de notificações será implementada
-              }}
-            >
-              <Bell className="w-4 h-4" />
-              <Badge className="absolute -top-1 -right-1 w-2 h-2 p-0 bg-red-500 animate-pulse" />
-            </Button>
-            <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary transition-all hover:scale-105" asChild>
-              <Link to="/configuracoes">
-                <Settings className="w-4 h-4" />
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </header>
-
       {/* Main Content */}
       <main className="p-6">
         {/* Welcome Section */}
