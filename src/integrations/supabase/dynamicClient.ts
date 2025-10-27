@@ -25,13 +25,13 @@ export async function initializeDynamicClient(): Promise<void> {
       .eq('key', 'supabase_config')
       .maybeSingle();
 
-    if (error || !data) {
+    if (error || !data?.value) {
       console.log('📋 Usando credenciais hardcoded (padrão)');
       configLoaded = true;
       return;
     }
 
-    const config = (data as any).value as any;
+    const config = data.value as any;
 
     // Verificar se está habilitado
     if (config.enabled === false) {

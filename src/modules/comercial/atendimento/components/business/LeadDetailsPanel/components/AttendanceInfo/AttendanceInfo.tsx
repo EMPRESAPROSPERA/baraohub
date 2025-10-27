@@ -83,14 +83,14 @@ export const AttendanceInfo: React.FC<AttendanceInfoProps> = ({
         <div className={styles.grid}>
           <div className={styles.field}>
             <label className={styles.fieldLabel}>Status</label>
-            <Badge variant="outline" className={getStatusColor(conversation.status || '')}>
-              {getStatusLabel(conversation.status || '')}
+            <Badge variant="outline" className={getStatusColor(conversation.conv_status || '')}>
+              {getStatusLabel(conversation.conv_status || '')}
             </Badge>
           </div>
           <div className={styles.field}>
             <label className={styles.fieldLabel}>Categoria</label>
-            <Badge variant="outline" className={getCategoryColor(conversation.conversation_category || '')}>
-              {getCategoryLabel(conversation.conversation_category || '')}
+            <Badge variant="outline" className={getCategoryColor(conversation.conv_category || '')}>
+              {getCategoryLabel(conversation.conv_category || '')}
             </Badge>
           </div>
         </div>
@@ -101,7 +101,7 @@ export const AttendanceInfo: React.FC<AttendanceInfoProps> = ({
           <div className={styles.fieldValue}>
             <Smartphone className={`${styles.fieldIcon} text-mp-success-green`} />
             <span className={styles.fieldText}>
-              {conversation.channel === 'whatsapp' ? 'WhatsApp Lite' : 'Sistema'}
+              {conversation.conv_channel === 'whatsapp' ? 'WhatsApp Lite' : 'Sistema'}
             </span>
           </div>
         </div>
@@ -112,7 +112,7 @@ export const AttendanceInfo: React.FC<AttendanceInfoProps> = ({
           <div className={styles.fieldValue}>
             <Clock className={`${styles.fieldIcon} text-mp-lavender`} />
             <span className={styles.fieldText}>
-              Criado em {formatDate(conversation.created_at)}
+              Criado em {formatDate(conversation.conv_created_at)}
             </span>
           </div>
         </div>
@@ -123,7 +123,7 @@ export const AttendanceInfo: React.FC<AttendanceInfoProps> = ({
           <div className={styles.fieldValue}>
             <Clock className={`${styles.fieldIcon} text-mp-success-green`} />
             <span className={styles.fieldText}>
-              {formatDate(conversation.updated_at)}
+              {formatDate(conversation.conv_updated_at)}
             </span>
           </div>
         </div>

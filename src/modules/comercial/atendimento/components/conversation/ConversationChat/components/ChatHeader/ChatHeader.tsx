@@ -39,7 +39,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             <div className={styles.phoneInfo}>
               <Phone className="h-3 w-3" />
               <span>{conversation.client_phone}</span>
-              {conversation.channel === 'whatsapp' && (
+              {conversation.conv_channel === 'whatsapp' && (
                 <>
                   <span>•</span>
                   <span className={styles.whatsappText}>WhatsApp Lite</span>
@@ -50,11 +50,11 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
         </div>
         
         <div className={styles.rightSection}>
-          <Badge variant={conversation.status === 'assigned' ? 'default' : 'secondary'}>
-            {conversation.status === 'assigned' ? 'Em Atendimento' : 'Aguardando'}
+          <Badge variant={conversation.conv_status === 'assigned' ? 'default' : 'secondary'}>
+            {conversation.conv_status === 'assigned' ? 'Em Atendimento' : 'Aguardando'}
           </Badge>
           
-          {conversation.conversation_category === 'pos_venda' && (
+          {conversation.conv_category === 'pos_venda' && (
             <>
               <Button
                 variant="outline"

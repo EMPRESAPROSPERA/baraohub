@@ -1,0 +1,319 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { debug } from '@/core/modules/debug-control';
+import { useToast } from "@/core/ui/hooks/useToast";
+
+/**
+ * Tipagem da tabela `whatsapp_integrations` no Supabase.
+ */
+export interface WhatsAppIntegration {
+  id: string;
+  user_id: string;
+  instance_name: string;
+  api_key: string;
+  api_url: string;
+  webhook_url?: string;
+  is_connected: boolean;
+  is_active: boolean;
+  auto_reply: boolean;
+  auto_reply_message?: string;
+  business_hours_enabled: boolean;
+  business_hours_start: string;
+  business_hours_end: string;
+  connection_status: string;
+  last_connection_check: string;
+  evolution_settings?: any;
+  webhook_config?: any;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Tipagem da tabela `whatsapp_metrics` no Supabase.
+ */
+export interface WhatsAppMetrics {
+  id: string;
+  integration_id: string;
+  conversations_today: number;
+  messages_pending: number;
+  response_rate: number;
+  avg_response_time_minutes: number;
+  last_updated: string;
+}
+
+/**
+ * Hook principal para gestão de integrações WhatsApp
+ * - Busca integrações cadastradas
+ * - Gerencia mutações: salvar, testar conexão e excluir
+ * - Retorna métricas da integração ativa
+ */
+export const useWhatsAppIntegration = () => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  /**
+   * 🔍 Consulta todas as integrações cadastradas no Supabase
+   */
+  const { data: integrations, isLoading } = useQuery({
+    queryKey: ['whatsapp-instances'],
+    queryFn: async () => {
+      debug.api('Buscando integrações WhatsApp...');
+      
+      // First try whatsapp_instances
+      const { data: instancesData, error: instancesError } = await supabase
+        .from('whatsapp_instances')
+        .select('*');
+      
+      if (!instancesError && instancesData) {
+        debug.api('✅ Encontradas integrações em whatsapp_instances:', instancesData.length);
+        return instancesData as WhatsAppIntegration[];
+      }
+      
+      // Fallback to whatsapp_integrations
+      debug.api('🔄 Fallback para whatsapp_integrations...');
+      const { data: integrationsData, error: integrationsError } = await supabase
+        .from('whatsapp_integrations')
+        .select('*');
+      
+      if (integrationsError) {
+        console.error('⚠️ Tabelas WhatsApp não encontradas - módulo não instalado?', integrationsError.message);
+        // Retornar array vazio ao invés de throw para não quebrar a UI
+        return [];
+      }
+      
+      console.log('✅ Encontradas integrações em whatsapp_integrations:', integrationsData?.length || 0);
+      return integrationsData as WhatsAppIntegration[];
+    },
+  });
+
+  /**
+   * 📊 Consulta as métricas da primeira instância ativa (conectada)
+   */
+  const { data: metrics } = useQuery({
+    queryKey: ['whatsapp-metrics'],
+    enabled: !!integrations?.length, // Só executa se houver integrações carregadas
+    queryFn: async () => {
+      const activeIntegration = integrations?.find(i => i.is_connected);
+      if (!activeIntegration) return null;
+
+      const { data, error } = await supabase
+        .from('whatsapp_metrics')
+        .select('*')
+        .eq('integration_id', activeIntegration.id)
+        .maybeSingle();
+      
+      if (error) {
+        console.error('❌ Erro ao buscar métricas:', error);
+        return null;
+      }
+      return data as WhatsAppMetrics;
+    },
+  });
+
+  /**
+   * 🔁 Retorno simplificado para a primeira integração
+   * (compatibilidade com componentes legados)
+   */
+  const integration = integrations?.[0];
+
+  /**
+   * 💾 Mutações para criar ou atualizar uma integração
+   */
+  const saveIntegration = useMutation({
+    mutationFn: async (configData: any) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Usuário não autenticado');
+
+      // Ensure is_connected is included in the data
+      const dataWithConnection = {
+        ...configData,
+        is_connected: configData.is_connected ?? false,
+      };
+
+      // Se tem ID válido (não é 'new'), atualiza; senão, cria nova
+      const isUpdate = dataWithConnection.id && dataWithConnection.id !== 'new' && dataWithConnection.id.length > 10;
+      
+      if (isUpdate) {
+        console.log('🔄 Atualizando integração existente:', dataWithConnection.id);
+        const { data, error } = await supabase
+          .from('whatsapp_instances')
+          .update(dataWithConnection)
+          .eq('id', dataWithConnection.id)
+          .select()
+          .single();
+        
+        if (error) throw error;
+        return data;
+      } else {
+        console.log('➕ Criando nova integração');
+        // Remove o ID 'new' antes de inserir
+        const { id, ...dataForInsert } = dataWithConnection;
+        
+        const { data, error } = await supabase
+          .from('whatsapp_instances')
+          .insert({
+            user_id: user.id,
+            ...dataForInsert
+          })
+          .select()
+          .single();
+        
+        if (error) throw error;
+        return data;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-instances'] });
+      toast({
+        title: "Sucesso",
+        description: "Configuração salva com sucesso!",
+      });
+    },
+    onError: (error) => {
+      console.error('Erro ao salvar integração:', error);
+      toast({
+        title: "Erro",
+        description: "Erro ao salvar configuração",
+        variant: "destructive",
+      });
+    },
+  });
+
+  /**
+   * 🔌 Testa a conexão com a API da instância ativa
+   * Atualiza o status de conexão no Supabase
+   */
+  const testConnection = useMutation({
+    mutationFn: async (integrationId?: string) => {
+      // Se um ID específico foi fornecido, usar essa integração
+      // Senão, usar a primeira disponível ou a conectada
+      let activeIntegration;
+      
+      if (integrationId) {
+        activeIntegration = integrations?.find(i => i.id === integrationId);
+      } else {
+        activeIntegration = integrations?.find(i => i.is_connected) || integrations?.[0];
+      }
+      
+      if (!activeIntegration) throw new Error('Nenhuma integração configurada');
+
+      try {
+        debug.api('🔌 Testando conexão com:', {
+          api_url: activeIntegration.api_url,
+          instance_name: activeIntegration.instance_name,
+          api_key_length: activeIntegration.api_key?.length || 0
+        });
+        
+        const response = await fetch(`${activeIntegration.api_url}/instance/connectionState/${activeIntegration.instance_name}`, {
+          method: 'GET',
+          headers: {
+            'apikey': activeIntegration.api_key,
+          },
+        });
+
+        debug.api('📡 Resposta da API:', {
+          status: response.status,
+          statusText: response.statusText,
+          headers: Object.fromEntries(response.headers.entries())
+        });
+        
+        if (!response.ok) {
+          throw new Error(`Erro na API: ${response.status}`);
+        }
+
+        const result = await response.json();
+        
+        // Atualiza os dados no banco com base na resposta da API
+        await supabase
+          .from('whatsapp_instances')
+          .update({
+            is_connected: result.instance?.state === 'open',
+            connection_status: result.instance?.state || 'disconnected',
+            last_connection_check: new Date().toISOString()
+          })
+          .eq('id', activeIntegration.id);
+
+        return {
+          connected: result.instance?.state === 'open',
+          status: result.instance?.state,
+          message: result.instance?.state === 'open' ? 'Conectado' : 'Desconectado'
+        };
+      } catch (error) {
+        return {
+          connected: false,
+          message: `Erro: ${error.message}`
+        };
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-instances'] });
+    },
+  });
+
+  /**
+   * 🗑️ Exclui uma integração do banco de dados
+   * Supõe que a exclusão em cascata está configurada para remover métricas/logs
+   */
+  const deleteIntegration = useMutation({
+    mutationFn: async (integrationId: string) => {
+      console.log('🗑️ Iniciando exclusão da integração:', integrationId);
+      
+      if (!integrationId) {
+        throw new Error('ID da integração é obrigatório');
+      }
+      
+      // Validação: garantir que a integração exista
+      const { data: integration, error: checkError } = await supabase
+        .from('whatsapp_instances')
+        .select('id, instance_name')
+        .eq('id', integrationId)
+        .single();
+        
+      if (checkError || !integration) {
+        throw new Error('Integração não encontrada');
+      }
+
+      console.log(`✅ Integração encontrada: ${integration.instance_name}`);
+
+      // Exclusão da integração principal (assume cascade no Supabase)
+      const { error: deleteError } = await supabase
+        .from('whatsapp_instances')
+        .delete()
+        .eq('id', integrationId);
+      
+      if (deleteError) {
+        console.error('❌ Erro ao excluir integração:', deleteError);
+        throw new Error(`Falha ao excluir integração: ${deleteError.message}`);
+      }
+      
+      console.log('✅ Integração excluída com sucesso (cascade aplicado)!');
+      return { success: true };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-instances'] });
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-metrics'] });
+      toast({
+        title: "Sucesso",
+        description: "Integração excluída com sucesso!",
+      });
+    },
+    onError: (error) => {
+      console.error('💥 Erro ao excluir integração:', error);
+      toast({
+        title: "Erro",
+        description: error.message || "Erro ao excluir integração",
+        variant: "destructive",
+      });
+    },
+  });
+
+  return {
+    integrations,       // Todas as integrações disponíveis
+    integration,        // Primeira (legado)
+    metrics,            // Métricas da instância ativa
+    isLoading,          // Carregamento inicial
+    saveIntegration,    // Mutação de salvar/criar
+    testConnection,     // Mutação para testar conexão
+    deleteIntegration,  // Mutação para deletar
+  };
+};
