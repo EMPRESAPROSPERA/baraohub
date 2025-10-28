@@ -6940,6 +6940,7 @@ export type Database = {
           company_id: string
           created_at: string
           description: string | null
+          hub_company_id: string | null
           id: string
           is_active: boolean
           name: string
@@ -6949,6 +6950,7 @@ export type Database = {
           company_id: string
           created_at?: string
           description?: string | null
+          hub_company_id?: string | null
           id?: string
           is_active?: boolean
           name: string
@@ -6958,12 +6960,21 @@ export type Database = {
           company_id?: string
           created_at?: string
           description?: string | null
+          hub_company_id?: string | null
           id?: string
           is_active?: boolean
           name?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "product_categories_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       production_history: {
         Row: {
