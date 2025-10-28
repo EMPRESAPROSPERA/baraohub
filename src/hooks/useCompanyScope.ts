@@ -38,21 +38,43 @@ export const useCompanyScope = () => {
       const { data: user } = await supabase.auth.getUser();
       if (!user.user) throw new Error("No authenticated user");
 
-      const { data: profile, error } = await supabase
+      // Buscar perfil + empresa vinculada via função segura
+      const { data: profile, error: profileError } = await supabase
         .from("core_profiles")
         .select("user_id, role, status")
         .eq("user_id", user.user.id)
         .maybeSingle();
       
-      if (error) {
-        console.error('[useCompanyScope] Erro ao buscar perfil:', error);
-        throw error;
+      if (profileError) {
+        console.error('[useCompanyScope] Erro ao buscar perfil:', profileError);
+        throw profileError;
       }
+
+      // Buscar empresa padrão do usuário via funções RPC seguras
+      const { data: userCompanyId, error: companyError } = await supabase
+        .rpc('get_current_user_company_id');
+      
+      const { data: userCompanyCode, error: codeError } = await supabase
+        .rpc('get_current_user_company_code');
+
+      if (companyError) {
+        console.warn('[useCompanyScope] ⚠️ Erro ao buscar company_id:', companyError);
+      }
+      if (codeError) {
+        console.warn('[useCompanyScope] ⚠️ Erro ao buscar company_code:', codeError);
+      }
+
+      console.log('[useCompanyScope] ✅ Dados do usuário:', {
+        userId: user.user.id,
+        companyId: userCompanyId,
+        companyCode: userCompanyCode,
+        role: profile?.role
+      });
 
       return {
         userId: user.user.id,
-        companyId: null, // core_profiles não tem mais company_id
-        companyCode: null,
+        companyId: userCompanyId || null,
+        companyCode: userCompanyCode || null,
         role: profile?.role as string | undefined,
         status: profile?.status as string | undefined,
       } as CompanyScopeData;

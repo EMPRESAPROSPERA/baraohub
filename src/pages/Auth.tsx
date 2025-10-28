@@ -127,14 +127,18 @@ const Auth = () => {
     setIsLoading(true);
 
     try {
-      // Get company ID from code
+      // Buscar empresa no NOVO modelo (core_hub_companies)
       const { data: companyData, error: companyError } = await supabase
-        .from('companies')
+        .from('core_hub_companies')
         .select('id')
         .eq('code', selectedCompany)
+        .eq('status', 'active')
         .single();
 
-      if (companyError) throw companyError;
+      if (companyError) {
+        console.error('[SignUp] Erro ao buscar empresa:', companyError);
+        throw new Error('Empresa não encontrada ou inativa');
+      }
 
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -151,6 +155,7 @@ const Auth = () => {
 
       if (error) throw error;
 
+      // Limpar seleção de empresa do localStorage (não mais necessário pós-login)
       localStorage.removeItem('selected_company');
       
       if (data.user && !data.session) {
