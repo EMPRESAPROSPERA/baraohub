@@ -917,7 +917,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-full p-0">
+                    <PopoverContent className="w-full p-0 z-[100]" align="start">
                       <Command>
                         <CommandInput 
                           placeholder="Buscar ou criar bitola..." 
@@ -929,7 +929,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                             Pressione Enter para criar: <strong>{formData.woodCaliber}</strong>
                           </div>
                         </CommandEmpty>
-                        <CommandGroup>
+                        <CommandGroup className="max-h-[300px] overflow-y-auto">
                           {existingCalibers.map((caliber) => (
                             <CommandItem
                               key={caliber}

@@ -8747,6 +8747,7 @@ export type Database = {
         Row: {
           company_id: string
           created_at: string | null
+          hub_company_id: string | null
           id: string
           length: number
           product_id: string
@@ -8756,6 +8757,7 @@ export type Database = {
         Insert: {
           company_id: string
           created_at?: string | null
+          hub_company_id?: string | null
           id?: string
           length: number
           product_id: string
@@ -8765,6 +8767,7 @@ export type Database = {
         Update: {
           company_id?: string
           created_at?: string | null
+          hub_company_id?: string | null
           id?: string
           length?: number
           product_id?: string
@@ -8777,6 +8780,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wood_stock_by_length_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
             referencedColumns: ["id"]
           },
           {
