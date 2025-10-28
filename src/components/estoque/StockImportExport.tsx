@@ -175,40 +175,50 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
             return `${namePart}${timestamp}`;
           };
 
-          // Normalizar essência da planilha para as essências padronizadas
+          // Normalizar essência da planilha - retorna NULL se vazio
           const normalizeEssence = (essence: string): string | null => {
-            if (!essence) return null;
+            if (!essence || essence.trim() === '') return null;
             
-            // Remover acentos e normalizar
-            const removeAccents = (str: string) => {
-              return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-            };
+            // Remove acentos e normaliza
+            const normalized = essence
+              .toUpperCase()
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .trim();
             
-            const normalized = removeAccents(essence.trim().toUpperCase());
-            
-            // Mapeamento de variações para essências padronizadas (sem acentos)
-            const essenceMap: Record<string, string> = {
-              'TRATADO': 'EUCALIPTO TRATADO',
-              'EUCALIPTO': 'EUCALIPTO',
-              'PINUS TRATADO': 'PINUS',
-              'PINUS COM NO': 'PINUS',
-              'PINUS SEM NO': 'PINUS',
+            // Mapeamento de variações comuns
+            const mapping: Record<string, string> = {
               'CAMBARA': 'CAMBARA ROSA',
               'CAMBARA ROSA': 'CAMBARA ROSA',
               'GARAPEIRA': 'GARAPEIRA',
               'CEDRINHO': 'CEDRINHO',
+              'CERNI': 'CEDRINHO',
               'CUMARU': 'CUMARU',
-              'ANGELIM': 'ANGELIM',
+              'EUCALIPTO': 'EUCALIPTO',
+              'EUCALIPTO TRATADO': 'EUCALIPTO TRATADO',
+              'TRATADO': 'EUCALIPTO TRATADO',
+              'PINUS': 'PINUS',
+              'PINUS TRATADO': 'PINUS',
+              'PINUS COM NO': 'PINUS',
+              'PINUS SEM NO': 'PINUS',
+              'ANGELIM': 'ANGELIM'
             };
             
-            // Verificar se existe mapeamento
-            if (essenceMap[normalized]) {
-              return essenceMap[normalized];
-            }
+            return mapping[normalized] || null;
+          };
+
+          // Parser de números no formato PT-BR (vírgula decimal)
+          const parseNumber = (value: string | number): number => {
+            if (typeof value === 'number') return value;
+            if (!value || value.toString().trim() === '') return 0;
             
-            // Verificar se é uma essência válida (comparar sem acentos)
-            const validEssence = WOOD_ESSENCES.find(e => removeAccents(e) === normalized);
-            return validEssence || normalized; // Retorna a essência normalizada mesmo se não estiver na lista
+            const cleaned = value.toString()
+              .replace(/R\$/g, '')
+              .replace(/\s/g, '')
+              .replace(',', '.');
+            
+            const parsed = parseFloat(cleaned);
+            return isNaN(parsed) ? 0 : parsed;
           };
 
           const productName = String(row['Nome'] || '');
@@ -225,10 +235,10 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
             unit_of_measure: String(row['Unidade'] || 'un'),
             wood_caliber: String(row['Bitola'] || ''),
             category: String(row['Categoria'] || ''),
-            cost: parseFloat(costPriceStr.replace(',', '.')),
-            price: parseFloat(salePriceStr.replace(',', '.')),
-            min_stock_quantity: parseInt(String(row['Estoque Mínimo'] || '0')),
-            stock_quantity: parseInt(String(row['Estoque Atual'] || '0')),
+            cost: parseNumber(costPriceStr),
+            price: parseNumber(salePriceStr),
+            min_stock_quantity: parseNumber(row['Estoque Mínimo']),
+            stock_quantity: parseNumber(row['Estoque Atual']),
             is_active: true
           };
 
