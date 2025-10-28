@@ -211,6 +211,7 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
           
           const productData = {
             company_id: companyId,
+            hub_company_id: companyId, // ✅ CRÍTICO: Multi-tenant
             sku: row['SKU'] ? String(row['SKU']) : generateSKU(productName),
             name: productName,
             wood_essence: normalizeEssence(rawEssence),
