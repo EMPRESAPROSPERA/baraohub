@@ -905,55 +905,23 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
                 <div className="space-y-2">
                   <Label htmlFor="woodCaliber">Bitola *</Label>
-                  <Popover open={caliberComboOpen} onOpenChange={setCaliberComboOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={caliberComboOpen}
-                        className="w-full justify-between border-green-600/30"
-                      >
-                        {formData.woodCaliber || "Selecione ou digite a bitola"}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-full p-0 z-[100]" align="start">
-                      <Command>
-                        <CommandInput 
-                          placeholder="Buscar ou criar bitola..." 
-                          value={formData.woodCaliber}
-                          onValueChange={(value) => handleInputChange("woodCaliber", value)}
-                        />
-                        <CommandEmpty>
-                          <div className="p-2 text-sm">
-                            Pressione Enter para criar: <strong>{formData.woodCaliber}</strong>
-                          </div>
-                        </CommandEmpty>
-                        <CommandGroup className="max-h-[300px] overflow-y-auto">
-                          {existingCalibers.map((caliber) => (
-                            <CommandItem
-                              key={caliber}
-                              value={caliber}
-                              onSelect={(currentValue) => {
-                                handleInputChange("woodCaliber", currentValue);
-                                setCaliberComboOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  formData.woodCaliber === caliber ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              {caliber}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
+                  <div className="relative">
+                    <Input
+                      id="woodCaliber"
+                      value={formData.woodCaliber}
+                      onChange={(e) => handleInputChange("woodCaliber", e.target.value)}
+                      placeholder="Digite a bitola (ex: 5x10, 10x20)"
+                      list="caliber-suggestions"
+                      className="border-green-600/30"
+                    />
+                    <datalist id="caliber-suggestions">
+                      {existingCalibers.map((caliber) => (
+                        <option key={caliber} value={caliber} />
+                      ))}
+                    </datalist>
+                  </div>
                   <p className="text-xs text-muted-foreground">
-                    Selecione uma bitola existente ou digite uma nova
+                    Digite livremente ou selecione uma bitola já cadastrada
                   </p>
                 </div>
               </div>
