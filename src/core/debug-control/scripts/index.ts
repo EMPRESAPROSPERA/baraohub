@@ -8,6 +8,6 @@ export * from './types';
 export * from './components';
 export * from './hooks';
 export * from './pages';
-export * from './services/scriptService';
+export { ScriptService } from './services/scriptService';
 
 

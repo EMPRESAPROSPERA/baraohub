@@ -2,8 +2,8 @@
  * Configuração de Menu - Módulo de Documentação
  */
 
-import { MenuItemConfig } from '@/core/module-loader';
-import { BookOpen, FileText, Search } from 'lucide-react';
+import { MenuItemConfig } from '@/core/systems/module-loader';
+import { BookOpen } from 'lucide-react';
 
 export const documentationMenuConfig: MenuItemConfig[] = [
   {

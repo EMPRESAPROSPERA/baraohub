@@ -43,7 +43,7 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({ script, onView }) => {
     toast.info('Executando script...');
     
     try {
-      const result = await ScriptService.executeScript(script);
+      const result = await ScriptService.executeScript(script.id);
       
       if (result.success) {
         toast.success('Script executado com sucesso! Veja o console para detalhes.');

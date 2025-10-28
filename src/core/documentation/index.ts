@@ -9,9 +9,9 @@ export * from './types';
 export * from './components';
 export * from './hooks';
 export * from './pages';
-export * from './services/wikiService';
+export { WikiService } from './services/wikiService';
 
 // Export default da configuração para auto-discovery
-export { default } from './config/module.config';
+// export { default } from './config/module.config';
 
 
