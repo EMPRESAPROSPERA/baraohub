@@ -229,11 +229,11 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
           const productData = {
             company_id: companyId,
             hub_company_id: companyId, // ✅ CRÍTICO: Multi-tenant
-            sku: row['SKU'] ? String(row['SKU']) : generateSKU(productName),
-            name: productName,
+            sku: row['SKU'] ? String(row['SKU']).trim() : generateSKU(productName),
+            name: productName.trim(),
             wood_essence: normalizeEssence(rawEssence),
             unit_of_measure: String(row['Unidade'] || 'un'),
-            wood_caliber: String(row['Bitola'] || ''),
+            wood_caliber: String(row['Bitola'] || '').trim(),
             category: String(row['Categoria'] || ''),
             cost: parseNumber(costPriceStr),
             price: parseNumber(salePriceStr),
@@ -242,13 +242,12 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
             is_active: true
           };
 
-          // Verificar se produto com mesmo nome e bitola já existe
+          // Usar SKU como chave única para evitar duplicatas
           const { data: existing } = await supabase
             .from('products')
             .select('id')
             .eq('hub_company_id', companyId)
-            .eq('name', productData.name)
-            .eq('wood_caliber', productData.wood_caliber)
+            .eq('sku', productData.sku)
             .maybeSingle();
 
           if (existing) {
