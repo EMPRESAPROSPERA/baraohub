@@ -20,7 +20,6 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
       {
         'Nome': 'Eucalipto Tratado',
         'Essência': 'EUCALIPTO',
-        'Tipo': 'ROLIÇO',
         'Bitola': '08 A 10 X 2.50',
         'Categoria': 'RÚSTICA',
         'Preço de Custo': '50.00',
@@ -38,7 +37,6 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
     worksheet['!cols'] = [
       { wch: 25 }, // Nome
       { wch: 15 }, // Essência
-      { wch: 15 }, // Tipo
       { wch: 20 }, // Bitola
       { wch: 15 }, // Categoria
       { wch: 15 }, // Preço Custo
