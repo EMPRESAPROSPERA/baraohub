@@ -179,17 +179,26 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
           const normalizeEssence = (essence: string): string | null => {
             if (!essence) return null;
             
-            const normalized = essence.trim().toUpperCase();
+            // Remover acentos e normalizar
+            const removeAccents = (str: string) => {
+              return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            };
             
-            // Mapeamento de variações para essências padronizadas
+            const normalized = removeAccents(essence.trim().toUpperCase());
+            
+            // Mapeamento de variações para essências padronizadas (sem acentos)
             const essenceMap: Record<string, string> = {
               'TRATADO': 'EUCALIPTO TRATADO',
+              'EUCALIPTO': 'EUCALIPTO',
               'PINUS TRATADO': 'PINUS',
               'PINUS COM NO': 'PINUS',
-              'PINUS COM NÓ': 'PINUS',
               'PINUS SEM NO': 'PINUS',
-              'PINUS SEM NÓ': 'PINUS',
               'CAMBARA': 'CAMBARA ROSA',
+              'CAMBARA ROSA': 'CAMBARA ROSA',
+              'GARAPEIRA': 'GARAPEIRA',
+              'CEDRINHO': 'CEDRINHO',
+              'CUMARU': 'CUMARU',
+              'ANGELIM': 'ANGELIM',
             };
             
             // Verificar se existe mapeamento
@@ -197,9 +206,9 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
               return essenceMap[normalized];
             }
             
-            // Verificar se é uma essência válida
-            const validEssence = WOOD_ESSENCES.find(e => e === normalized);
-            return validEssence || null;
+            // Verificar se é uma essência válida (comparar sem acentos)
+            const validEssence = WOOD_ESSENCES.find(e => removeAccents(e) === normalized);
+            return validEssence || normalized; // Retorna a essência normalizada mesmo se não estiver na lista
           };
 
           const productName = String(row['Nome'] || '');
