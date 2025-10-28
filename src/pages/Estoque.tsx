@@ -134,7 +134,7 @@ const Estoque = () => {
       const { data, error } = await supabase
         .from('product_categories')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('name');
 
@@ -174,7 +174,7 @@ const Estoque = () => {
           event: '*',
           schema: 'public',
           table: 'products',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         (payload) => {
           console.log('Mudança detectada em products:', payload);
