@@ -357,3 +357,4 @@ USING (user_id = auth.uid());
 **Status:** ✅ Completo
 
 
+

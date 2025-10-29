@@ -27,7 +27,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
 import FunnelManager from '@/components/comercial/FunnelManager';
 import EvolutionApiIntegration from '@/components/configuracoes/EvolutionApiIntegration';
-import N8nIntegration from '@/components/configuracoes/N8nIntegration';
+// import N8nIntegration from '@/components/configuracoes/N8nIntegration'; // Movido para WhatsApp Evolution API -> Configurações -> N8N
 
 interface WebhookConfig {
   id?: string;
@@ -387,7 +387,18 @@ const ConfiguracoesComercialContent: React.FC = () => {
           {/* Integrações */}
           <TabsContent value="integracao" className="space-y-6">
             <EvolutionApiIntegration />
-            <N8nIntegration />
+            {/* <N8nIntegration /> */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Integração N8N</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  A configuração da integração N8N foi movida para: <br />
+                  <strong>WhatsApp Evolution API → Configurações → N8N</strong>
+                </p>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </div>

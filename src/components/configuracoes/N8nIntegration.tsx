@@ -3,16 +3,26 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Save, TestTube, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { Save, TestTube, CheckCircle, AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/core/ui/library/select';
 
 interface N8nConfig {
   url: string;
   apiKey: string;
   workflowId: string;
+  instanceName: string;
+  instanceTag: string;
+  webhookUrl: string;
 }
 
 interface N8nConfigData {
@@ -25,6 +35,12 @@ interface N8nConfigData {
   updated_at?: string;
 }
 
+interface WhatsAppInstance {
+  id: string;
+  instance_name: string;
+  status: string;
+}
+
 const N8nIntegration: React.FC = () => {
   const { data: companyData } = useCompanyScope();
   const companyId = companyData?.companyId;
@@ -32,12 +48,47 @@ const N8nIntegration: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+  const [showApiKey, setShowApiKey] = useState(false);
   const [config, setConfig] = useState<N8nConfigData | null>(null);
+  const [instances, setInstances] = useState<WhatsAppInstance[]>([]);
+  const [isLoadingInstances, setIsLoadingInstances] = useState(false);
   const [formData, setFormData] = useState<N8nConfig>({
     url: '',
     apiKey: '',
     workflowId: '',
+    instanceName: '',
+    instanceTag: '',
+    webhookUrl: '',
   });
+
+  // Carregar instâncias WhatsApp
+  useEffect(() => {
+    const loadInstances = async () => {
+      setIsLoadingInstances(true);
+      try {
+        const { data, error } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_instances')
+          .select('id, instance_name, status')
+          .eq('is_active', true)
+          .order('instance_name');
+
+        if (error) {
+          console.error('Error loading instances:', error);
+          return;
+        }
+
+        if (data) {
+          setInstances(data);
+        }
+      } catch (error) {
+        console.error('Error loading instances:', error);
+      } finally {
+        setIsLoadingInstances(false);
+      }
+    };
+
+    loadInstances();
+  }, []);
 
   // Carregar configuração existente
   useEffect(() => {
@@ -48,7 +99,7 @@ const N8nIntegration: React.FC = () => {
         const { data, error } = await supabase
           .from('integration_configs')
           .select('*')
-          .eq('hub_company_id', companyId)
+          .eq('company_id', companyId)
           .eq('integration_type', 'n8n')
           .maybeSingle();
 
@@ -69,6 +120,9 @@ const N8nIntegration: React.FC = () => {
             url: configData?.url || '',
             apiKey: configData?.apiKey || '',
             workflowId: configData?.workflowId || '',
+            instanceName: configData?.instanceName || '',
+            instanceTag: configData?.instanceTag || '',
+            webhookUrl: configData?.webhookUrl || '',
           });
         }
       } catch (error) {
@@ -87,6 +141,13 @@ const N8nIntegration: React.FC = () => {
     setFormData(prev => ({
       ...prev,
       [field]: e.target.value.trim(),
+    }));
+  };
+
+  const handleSelectChange = (field: keyof N8nConfig, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value,
     }));
   };
 
@@ -118,6 +179,24 @@ const N8nIntegration: React.FC = () => {
       return false;
     }
 
+    if (!formData.instanceName) {
+      toast({
+        title: 'Instância obrigatória',
+        description: 'Por favor, selecione uma instância do WhatsApp.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    if (!formData.instanceTag) {
+      toast({
+        title: 'Tag obrigatória',
+        description: 'Por favor, insira uma tag para a instância.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
     return true;
   };
 
@@ -126,10 +205,21 @@ const N8nIntegration: React.FC = () => {
 
     setIsSaving(true);
     try {
+      // Gerar webhook URL dinâmico baseado na instância selecionada
+      const webhookUrl = formData.webhookUrl || 
+        (formData.instanceName 
+          ? `${window.location.origin}/api/webhooks/n8n/${formData.instanceName}`
+          : '');
+
+      const configToSave = {
+        ...formData,
+        webhookUrl,
+      };
+
       const payload = {
         company_id: companyId,
         integration_type: 'n8n',
-        config_data: formData as any,
+        config_data: configToSave as any,
         is_active: true,
       };
 
@@ -138,7 +228,7 @@ const N8nIntegration: React.FC = () => {
         const { data, error } = await supabase
           .from('integration_configs')
           .update({
-            config_data: formData as any,
+            config_data: configToSave as any,
             is_active: true,
             updated_at: new Date().toISOString(),
           })
@@ -234,7 +324,7 @@ const N8nIntegration: React.FC = () => {
     }
   };
 
-  const isFormValid = formData.url && formData.apiKey;
+  const isFormValid = formData.url && formData.apiKey && formData.instanceName && formData.instanceTag;
   const hasExistingConfig = !!config?.config_data;
 
   if (isLoading) {
@@ -295,14 +385,36 @@ const N8nIntegration: React.FC = () => {
 
         <div>
           <Label htmlFor="n8n_api_key">API Key *</Label>
-          <Input
-            id="n8n_api_key"
-            type="password"
-            value={formData.apiKey}
-            onChange={handleInputChange('apiKey')}
-            placeholder="Sua chave da API N8N"
-            required
-          />
+          <div className="relative">
+            <Input
+              id="n8n_api_key"
+              type={showApiKey ? 'text' : 'password'}
+              value={showApiKey ? formData.apiKey : (formData.apiKey.length > 0 ? `${formData.apiKey.substring(0, 5)}••••••••` : '')}
+              onChange={handleInputChange('apiKey')}
+              placeholder="Sua chave da API N8N"
+              className="pr-10 font-mono"
+              required
+              onFocus={(e) => {
+                if (!showApiKey && formData.apiKey.length > 0) {
+                  // Mostrar o valor real quando focar para edição
+                  e.target.value = formData.apiKey;
+                }
+              }}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+              onClick={() => setShowApiKey(!showApiKey)}
+            >
+              {showApiKey ? (
+                <EyeOff className="h-4 w-4 text-muted-foreground" />
+              ) : (
+                <Eye className="h-4 w-4 text-muted-foreground" />
+              )}
+            </Button>
+          </div>
           <p className="text-xs text-muted-foreground mt-1">
             Chave de autenticação para acessar a API do N8N
           </p>
@@ -319,6 +431,59 @@ const N8nIntegration: React.FC = () => {
           <p className="text-xs text-muted-foreground mt-1">
             ID do workflow principal para automação comercial
           </p>
+        </div>
+
+        <div className="border-t pt-4">
+          <h3 className="text-sm font-medium mb-3">Configuração de Instância WhatsApp</h3>
+          
+          <div className="mb-4">
+            <Label htmlFor="instance_name">Nome da Instância WhatsApp *</Label>
+            <Select
+              value={formData.instanceName}
+              onValueChange={(value) => handleSelectChange('instanceName', value)}
+              disabled={isLoadingInstances}
+            >
+              <SelectTrigger id="instance_name">
+                <SelectValue placeholder={isLoadingInstances ? "Carregando..." : "Selecione uma instância"} />
+              </SelectTrigger>
+              <SelectContent>
+                {instances.map((instance) => (
+                  <SelectItem key={instance.id} value={instance.instance_name}>
+                    {instance.instance_name} ({instance.status})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground mt-1">
+              Instância do WhatsApp que será usada para atendimento live
+            </p>
+          </div>
+
+          <div className="mb-4">
+            <Label htmlFor="instance_tag">Tag da Instância *</Label>
+            <Input
+              id="instance_tag"
+              value={formData.instanceTag}
+              onChange={handleInputChange('instanceTag')}
+              placeholder="ex: atendimento-principal"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Tag única para identificar a instância no N8N
+            </p>
+          </div>
+
+          <div>
+            <Label htmlFor="webhook_url">URL do Webhook (Opcional)</Label>
+            <Input
+              id="webhook_url"
+              value={formData.webhookUrl}
+              onChange={handleInputChange('webhookUrl')}
+              placeholder="Será gerado automaticamente se não informado"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              URL do webhook do N8N que receberá os eventos
+            </p>
+          </div>
         </div>
 
         <div className="flex space-x-2 pt-4">

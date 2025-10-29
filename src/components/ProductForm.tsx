@@ -145,11 +145,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         .single();
 
       if (error) throw error;
-      
-      if (!data) {
-        throw new Error('Failed to create category');
-      }
-      
       return data;
     },
     onSuccess: (data) => {
@@ -334,25 +329,20 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         .single();
 
       if (error) throw error;
-      
-      if (!data) {
-        throw new Error('Failed to create product');
-      }
-      
       return data;
     },
     onSuccess: (data) => {
       const product = {
         id: data.id,
         name: data.name,
-        sku: data.sku || '',
-        category: data.category_id || '',
-        description: data.description || '',
+        sku: data.sku,
+        category: data.category,
+        description: data.description,
         costPrice: data.cost || 0,
         sellPrice: data.price || 0,
         minStock: data.min_stock_quantity || 0,
         currentStock: data.stock_quantity || 0,
-        isActive: data.is_active || true,
+        isActive: data.is_active,
         createdAt: data.created_at
       };
       

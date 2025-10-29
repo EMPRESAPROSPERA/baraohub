@@ -683,3 +683,4 @@ GROUP BY f.id, ss.name;
 **Status:** ✅ Implementado em 31 tabelas (4 módulos)
 
 
+

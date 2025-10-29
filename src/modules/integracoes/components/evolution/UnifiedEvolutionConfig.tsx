@@ -23,11 +23,13 @@ import {
   Server,
   Webhook,
   Key,
-  BarChart3
+  BarChart3,
+  Zap
 } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
 import { findChats, findMessages, findContacts, extractContacts } from '@/modules/comercial/atendimento/whatsapp-live/services/bootstrap';
+import { EvolutionN8nSetup, N8nWebhookConfig } from '@/modules/comercial/atendimento/components/evolution-setup';
 import { LastMessageService } from '../../services/LastMessageService';
 import { 
   evolutionAPIService, 
@@ -1108,18 +1110,22 @@ export function UnifiedEvolutionConfig() {
 
       {/* Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3 bg-muted/70 dark:bg-muted/40 border border-border/60 dark:border-border/40 p-1 h-11 rounded-xl">
+        <TabsList className="grid w-full grid-cols-4 bg-muted/70 dark:bg-muted/40 border border-border/60 dark:border-border/40 p-1 h-11 rounded-xl">
           <TabsTrigger value="credentials" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Key className="h-4 w-4" />
             Credenciais
           </TabsTrigger>
           <TabsTrigger value="instances" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Server className="h-4 w-4" />
-            Inst�ncias
+            Instâncias
           </TabsTrigger>
           <TabsTrigger value="webhooks" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Webhook className="h-4 w-4" />
             Webhooks
+          </TabsTrigger>
+          <TabsTrigger value="n8n" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
+            <Zap className="h-4 w-4" />
+            N8N
           </TabsTrigger>
         </TabsList>
 
@@ -2418,16 +2424,42 @@ export function UnifiedEvolutionConfig() {
             </Card>
           )}
         </TabsContent>
+
+        {/* Tab 4: Setup Automatizado */}
+        <TabsContent value="n8n">
+          <div className="space-y-6">
+            {/* Configuração do Webhook N8N */}
+            <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
+                  <Zap className="h-5 w-5" />
+                  Webhook N8N
+                </CardTitle>
+                <CardDescription className="text-muted-foreground dark:text-muted-foreground/80">
+                  Configure o webhook N8N para automação de setup Evolution
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <N8nWebhookConfig />
+              </CardContent>
+            </Card>
+
+            {/* Setup Evolution via N8N */}
+            <div>
+              <EvolutionN8nSetup />
+            </div>
+          </div>
+        </TabsContent>
       </Tabs>
 
       {/* Alerta sobre Script SQL */}
       <Alert className="mb-6">
         <Info className="h-4 w-4" />
         <AlertDescription>
-          <strong>?? Importante:</strong> Para o funcionamento completo, execute o script SQL: 
+          <strong>ℹ️ Importante:</strong> Para o funcionamento completo, execute o script SQL: 
           <code className="ml-1 px-2 py-1 bg-muted rounded">ADD_EVOLUTION_CONFIG_FIELDS.sql</code>
           <br />
-          Este script adiciona os campos necess�rios na tabela <code>whatsapp_instances</code>.
+          Este script adiciona os campos necessários na tabela <code>whatsapp_instances</code>.
         </AlertDescription>
       </Alert>
     </div>

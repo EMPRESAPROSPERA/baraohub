@@ -476,3 +476,4 @@ await createScopeSet({
 **Próximo Passo:** Aplicar migrations no Supabase e testar em staging
 
 
+

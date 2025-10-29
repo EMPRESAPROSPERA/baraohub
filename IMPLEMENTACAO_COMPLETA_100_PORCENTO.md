@@ -537,3 +537,4 @@ VALUES ('Madeiras + Consórcios', 'mixed', 'grupo-barao-id');
 **Status:** ✅ **PRONTO PARA DEPLOY**
 
 
+

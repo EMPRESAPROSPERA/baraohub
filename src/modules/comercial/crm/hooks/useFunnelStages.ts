@@ -20,7 +20,7 @@ export const useFunnelStages = (funnelId: string) => {
       if (!funnelId) return [];
       
       const { data, error } = await supabase
-        .from('funnel_stages')
+        .from('mod_comercial_crm_funnel_stages')
         .select('*')
         .eq('funnel_id', funnelId)
         .order('position');
@@ -39,8 +39,12 @@ export const useCreateFunnelStage = () => {
   return useMutation({
     mutationFn: async (stage: Omit<FunnelStage, 'id' | 'created_at' | 'updated_at'>) => {
       const { data, error } = await supabase
-        .from('funnel_stages')
-        .insert(stage)
+        .from('mod_comercial_crm_funnel_stages')
+        .insert({
+          ...stage,
+          is_global: true, // Por padrão, etapas herdam o escopo global
+          effective_scope: 'global'
+        })
         .select()
         .single();
 
@@ -71,7 +75,7 @@ export const useUpdateFunnelStage = () => {
   return useMutation({
     mutationFn: async ({ id, funnel_id, ...updates }: Partial<FunnelStage> & { id: string; funnel_id: string }) => {
       const { data, error } = await supabase
-        .from('funnel_stages')
+        .from('mod_comercial_crm_funnel_stages')
         .update(updates)
         .eq('id', id)
         .select()
@@ -102,16 +106,28 @@ export const useDeleteFunnelStage = () => {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, funnel_id }: { id: string; funnel_id: string }) => {
+    mutationFn: async (id: string) => {
+      // Buscar o funnel_id antes de deletar para invalidar o cache correto
+      const { data: stage } = await supabase
+        .from('mod_comercial_crm_funnel_stages')
+        .select('funnel_id')
+        .eq('id', id)
+        .single();
+      
       const { error } = await supabase
-        .from('funnel_stages')
+        .from('mod_comercial_crm_funnel_stages')
         .delete()
         .eq('id', id);
 
       if (error) throw error;
+      
+      return { funnel_id: stage?.funnel_id };
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['funnel-stages', variables.funnel_id] });
+    onSuccess: (result) => {
+      if (result?.funnel_id) {
+        queryClient.invalidateQueries({ queryKey: ['funnel-stages', result.funnel_id] });
+      }
+      queryClient.invalidateQueries({ queryKey: ['funnel-stages'] });
       toast({
         title: 'Estágio excluído',
         description: 'O estágio foi excluído com sucesso.',
@@ -136,7 +152,7 @@ export const useReorderFunnelStages = () => {
       // Atualizar ordem de cada estágio
       const promises = stages.map(({ id, position }) =>
         supabase
-          .from('funnel_stages')
+          .from('mod_comercial_crm_funnel_stages')
           .update({ position })
           .eq('id', id)
       );

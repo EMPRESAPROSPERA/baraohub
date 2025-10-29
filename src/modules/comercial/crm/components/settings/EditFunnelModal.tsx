@@ -8,6 +8,10 @@ import { Label } from '@/core/ui/library/label';
 import { Textarea } from '@/core/ui/library/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { useUpdateFunnel, Funnel } from '../../hooks/useFunnels';
+import { useFunnelCompanies } from '../../hooks/useFunnelScope';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface EditFunnelModalProps {
   funnel: Funnel | null;
@@ -20,6 +24,8 @@ interface FunnelFormData {
   description: string;
   type: 'corporate' | 'partnership' | 'referral';
   color: string;
+  scope_type: 'global' | 'per_company';
+  selected_companies: string[];
 }
 
 const funnelColors = [
@@ -37,25 +43,67 @@ export const EditFunnelModal = ({ funnel, isOpen, onClose }: EditFunnelModalProp
 
   const selectedColor = watch('color', funnel?.color || '#A48CF0');
   const selectedType = watch('type', (funnel?.type as 'corporate' | 'partnership' | 'referral') || 'corporate');
+  const scopeType = watch('scope_type', funnel?.is_global ? 'global' : 'per_company');
+  const selectedCompanies = watch('selected_companies', []);
+
+  // Buscar empresas vinculadas ao funil
+  const { data: funnelCompanies } = useFunnelCompanies(funnel?.id || '');
+
+  // Buscar empresas
+  const { data: companies } = useQuery({
+    queryKey: ['companies-for-funnel'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('core_hub_companies')
+        .select('id, trade_name, legal_name, code')
+        .eq('status', 'active')
+        .order('trade_name');
+      if (error) throw error;
+      return (data || []).map(c => ({
+        id: c.id,
+        name: c.trade_name || c.legal_name || 'Sem nome',
+        code: c.code
+      }));
+    }
+  });
+
+  const toggleCompany = (companyId: string) => {
+    const current = selectedCompanies;
+    if (current.includes(companyId)) {
+      setValue('selected_companies', current.filter(id => id !== companyId));
+    } else {
+      setValue('selected_companies', [...current, companyId]);
+    }
+  };
 
   React.useEffect(() => {
-    if (funnel) {
+    if (funnel && funnelCompanies !== undefined) {
       reset({
         name: funnel.name,
         description: funnel.description || '',
         type: (funnel.type as 'corporate' | 'partnership' | 'referral') || 'corporate',
         color: funnel.color || '#A48CF0',
+        scope_type: funnel.is_global ? 'global' : 'per_company',
+        selected_companies: funnelCompanies || [] // ✅ Carregar empresas vinculadas
       });
     }
-  }, [funnel, reset]);
+  }, [funnel, funnelCompanies, reset]);
 
   const onSubmit = async (data: FunnelFormData) => {
     if (!funnel) return;
 
     try {
+      const isGlobal = data.scope_type === 'global';
+
       await updateFunnel.mutateAsync({
         id: funnel.id,
-        ...data,
+        name: data.name,
+        description: data.description,
+        type: data.type,
+        color: data.color,
+        is_global: isGlobal,
+        effective_scope: data.scope_type,
+        selected_companies: data.selected_companies // ✅ Passar empresas selecionadas
       });
       onClose();
     } catch (error) {
@@ -67,7 +115,7 @@ export const EditFunnelModal = ({ funnel, isOpen, onClose }: EditFunnelModalProp
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Editar Funil</DialogTitle>
         </DialogHeader>
@@ -129,10 +177,65 @@ export const EditFunnelModal = ({ funnel, isOpen, onClose }: EditFunnelModalProp
             </div>
           </div>
 
+          {/* Escopo do Funil */}
+          <div className="border-t pt-4">
+            <Label htmlFor="scope_type">Visibilidade do Funil</Label>
+            <Select 
+              value={scopeType} 
+              onValueChange={(value) => setValue('scope_type', value as 'global' | 'per_company')}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o escopo" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="global">🌐 Global - Visível para todas empresas</SelectItem>
+                <SelectItem value="per_company">🏢 Por Empresa - Selecione empresas específicas</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground mt-1">
+              {scopeType === 'global' 
+                ? 'Este funil estará disponível para todas as empresas do grupo'
+                : 'Selecione quais empresas poderão ver e usar este funil'}
+            </p>
+          </div>
+
+          {/* Seleção de Empresas (quando não for global) */}
+          {scopeType === 'per_company' && (
+            <div className="border rounded-lg p-4 bg-muted/20">
+              <Label className="mb-3 block">Selecione as Empresas</Label>
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {companies && companies.length > 0 ? (
+                  companies.map((company) => (
+                    <div key={company.id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`edit-${company.id}`}
+                        checked={selectedCompanies.includes(company.id)}
+                        onCheckedChange={() => toggleCompany(company.id)}
+                      />
+                      <Label
+                        htmlFor={`edit-${company.id}`}
+                        className="text-sm font-normal cursor-pointer"
+                      >
+                        {company.name}
+                      </Label>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhuma empresa encontrada</p>
+                )}
+              </div>
+              {selectedCompanies.length > 0 && (
+                <p className="text-xs text-blue-600 mt-2">
+                  ✓ {selectedCompanies.length} empresa(s) selecionada(s)
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="flex gap-3 pt-4">
             <Button
               type="submit"
-              disabled={updateFunnel.isPending}
+              disabled={updateFunnel.isPending || (scopeType === 'per_company' && selectedCompanies.length === 0)}
               className="flex-1 mp-glass-button"
             >
               {updateFunnel.isPending ? 'Salvando...' : 'Salvar Alterações'}

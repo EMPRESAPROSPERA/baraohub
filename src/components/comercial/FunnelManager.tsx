@@ -86,12 +86,21 @@ const FunnelManager: React.FC = () => {
 
   const createFunnelMutation = useMutation({
     mutationFn: async (funnel: any) => {
+      // Buscar user_id do usuário autenticado
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Usuário não autenticado');
+
       const { data, error } = await supabase
         .from('mod_comercial_crm_funnels')
         .insert({
-          ...funnel,
-          company_id: companyId,
-          stages: JSON.stringify(funnel.stages)
+          name: funnel.name,
+          description: funnel.description,
+          type: funnel.type,
+          color: funnel.color,
+          is_active: true,
+          user_id: user.id,
+          is_global: true, // Por padrão global
+          effective_scope: 'global'
         })
         .select()
         .single();

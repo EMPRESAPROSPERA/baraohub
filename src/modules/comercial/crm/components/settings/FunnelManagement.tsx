@@ -1,12 +1,14 @@
 ﻿import React, { useState } from 'react';
-import { Plus, Edit, Trash2, GripVertical, Save, X } from 'lucide-react';
+import { Plus, Edit, Trash2, GripVertical, Save, X, Globe, Building2 } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Badge } from '@/components/ui/badge';
 import { useFunnels, useDeleteFunnel, Funnel } from '../../hooks/useFunnels';
 import { useFunnelStages, useCreateFunnelStage, useUpdateFunnelStage, useDeleteFunnelStage } from '../../hooks/useFunnelStages';
 import { EditFunnelModal } from './EditFunnelModal';
+import { FunnelScopeDisplay } from './FunnelScopeDisplay';
 
 const stageColors = [
   { value: '#3B82F6', name: 'Azul' },
@@ -114,10 +116,25 @@ export const FunnelManagement = () => {
                 style={{ backgroundColor: funnel.color }}
               />
               <div className="flex-1">
-                <span className="font-medium">{funnel.name}</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium">{funnel.name}</span>
+                  {funnel.is_global ? (
+                    <Badge variant="outline" className="text-xs">
+                      <Globe className="h-3 w-3 mr-1" />
+                      Global
+                    </Badge>
+                  ) : (
+                    <Badge variant="secondary" className="text-xs">
+                      <Building2 className="h-3 w-3 mr-1" />
+                      Por Empresa
+                    </Badge>
+                  )}
+                </div>
                 {funnel.description && (
                   <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">{funnel.description}</p>
                 )}
+                {/* Exibir empresas vinculadas */}
+                <FunnelScopeDisplay funnel={funnel} />
               </div>
               <span className="text-sm text-muted-foreground dark:text-muted-foreground/70 capitalize">{funnel.type}</span>
               <div className="flex gap-2">
