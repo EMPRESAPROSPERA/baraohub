@@ -21,6 +21,8 @@ O módulo de Atendimento gerencia conversas em tempo real via WhatsApp, mensagen
 - `mod_comercial_atendimento_client_profiles` - Perfis de clientes
 - **`mod_comercial_atendimento_whatsapp_n8n_setup`** - Rastreamento do processo de setup via N8N (6 etapas)
 - **`mod_comercial_atendimento_whatsapp_n8n_logs`** - Logs detalhados de todas as chamadas ao webhook N8N
+- **`mod_comercial_atendimento_whatsapp_contacts`** - Contatos do WhatsApp importados da Evolution API com histórico completo
+- **`mod_comercial_atendimento_whatsapp_contacts_history`** - Histórico de mudanças nos contatos WhatsApp para auditoria
 
 ## Tabelas Usadas (de outros módulos)
 
@@ -51,8 +53,12 @@ Este módulo requer:
 10. `008_remove_old_evolution_fields.sql` - Limpeza de campos antigos (1 min)
 11. **`009_n8n_setup_rls.sql`** - **RLS para tabelas N8N Setup e Logs** (2-3 min) ⭐
 12. **`010_fix_connect_status_without_connection.sql`** - **Correção: step_connect_status só "completed" quando realmente conectado** (1 min) ⭐
+13. **`011_update_action_type_find_contacts.sql`** - **Atualização: action_type usa find_contacts ao invés de import_contacts** (1 min) ⭐
+14. **`012_whatsapp_contacts.sql`** - **Tabela dedicada para contatos WhatsApp com histórico completo** (3-5 min) ⭐
+15. **`013_whatsapp_contacts_rls.sql`** - **RLS para tabelas de contatos WhatsApp** (2-3 min) ⭐
+16. **`014_migrate_contacts_to_table.sql`** - **Migração de contatos existentes do JSONB para tabela dedicada** (1-2 min) ⭐
 
-**Tempo total**: ~36-46 minutos
+**Tempo total**: ~43-56 minutos
 
 ### ⚠️ Importante:
 - Todas as tabelas têm **RLS (Row Level Security)** habilitado
@@ -102,7 +108,73 @@ ORDER BY created_at DESC;
 
 -- step_connect_status só deve ser "completed" quando ev_status = 'connected' ou 'open'
 -- Se tem QR code mas não está conectado, deve estar como "processing"
+
+-- Verificar contatos importados
+SELECT 
+  COUNT(*) as total_contacts,
+  COUNT(*) FILTER (WHERE is_active = true) as active_contacts,
+  COUNT(*) FILTER (WHERE is_active = false) as inactive_contacts,
+  COUNT(*) FILTER (WHERE ev_is_group = true) as groups,
+  COUNT(*) FILTER (WHERE client_id IS NOT NULL) as linked_to_clients
+FROM mod_comercial_atendimento_whatsapp_contacts;
+
+-- Verificar histórico de mudanças
+SELECT 
+  change_type,
+  COUNT(*) as count
+FROM mod_comercial_atendimento_whatsapp_contacts_history
+GROUP BY change_type
+ORDER BY count DESC;
+
+-- Verificar migração de contatos
+SELECT 
+  import_source,
+  COUNT(*) as total,
+  COUNT(*) FILTER (WHERE is_active = true) as active,
+  COUNT(*) FILTER (WHERE is_active = false) as inactive
+FROM mod_comercial_atendimento_whatsapp_contacts
+GROUP BY import_source
+ORDER BY total DESC;
+
+-- Comparar contatos no JSONB vs tabela
+SELECT 
+  s.id as setup_id,
+  i.instance_name,
+  jsonb_array_length(COALESCE(s.step_contacts_data->'contacts', '[]'::jsonb)) as contacts_in_jsonb,
+  (SELECT COUNT(*) FROM mod_comercial_atendimento_whatsapp_contacts c 
+   WHERE c.instance_id = s.instance_id AND c.import_source = 'migration') as contacts_migrated,
+  CASE 
+    WHEN jsonb_array_length(COALESCE(s.step_contacts_data->'contacts', '[]'::jsonb)) = 
+         (SELECT COUNT(*) FROM mod_comercial_atendimento_whatsapp_contacts c 
+          WHERE c.instance_id = s.instance_id AND c.import_source = 'migration')
+    THEN '✅ OK'
+    ELSE '⚠️  Verificar'
+  END as migration_status
+FROM mod_comercial_atendimento_whatsapp_n8n_setup s
+LEFT JOIN mod_comercial_atendimento_whatsapp_instances i ON i.id = s.instance_id
+WHERE s.step_contacts_data IS NOT NULL
+  AND s.step_contacts_data != '{}'::jsonb
+  AND s.step_contacts_data ? 'contacts'
+ORDER BY contacts_in_jsonb DESC;
 ```
+
+### Auditoria Completa
+
+Execute o script de auditoria para verificar se tudo está correto:
+
+```bash
+psql -U seu_usuario -d seu_banco -f src/modules/comercial/atendimento/database/audit_contacts_migration.sql
+```
+
+Ou execute as queries manualmente no Supabase SQL Editor.
+
+### Importante sobre Migração
+
+- A migration `014_migrate_contacts_to_table.sql` **migra automaticamente** todos os contatos existentes do campo `step_contacts_data` (JSONB) para a tabela dedicada `mod_comercial_atendimento_whatsapp_contacts`
+- Contatos migrados terão `import_source = 'migration'`
+- A migration evita duplicatas verificando se o contato já existe (usando `instance_id + ev_id`)
+- Após a migração, novos contatos serão salvos diretamente na tabela
+- Os dados originais no JSONB **não são removidos** (mantidos para histórico/backup)
 
 ## Integração com Evolution API
 
@@ -123,6 +195,8 @@ Este módulo se integra com a **Evolution API** para WhatsApp. Configuração ne
 
 - `src/modules/comercial/atendimento/services/database/supabaseClient.ts`
 - `src/modules/comercial/atendimento/services/conversationService.ts`
+- `src/modules/comercial/atendimento/services/n8nSetupService.ts` - Gerenciamento de setup N8N
+- `src/modules/comercial/atendimento/services/contactsService.ts` - Gerenciamento de contatos WhatsApp
 
 ### Components
 

@@ -22,6 +22,9 @@ import MIGRATION_008 from './migrations/008_remove_old_evolution_fields.sql?raw'
 import MIGRATION_009 from './migrations/009_n8n_setup_rls.sql?raw';
 import MIGRATION_010 from './migrations/010_fix_connect_status_without_connection.sql?raw';
 import MIGRATION_011 from './migrations/011_update_action_type_find_contacts.sql?raw';
+import MIGRATION_012 from './migrations/012_whatsapp_contacts.sql?raw';
+import MIGRATION_013 from './migrations/013_whatsapp_contacts_rls.sql?raw';
+import MIGRATION_014 from './migrations/014_migrate_contacts_to_table.sql?raw';
 
 // ✅ Configuração de nomenclatura do módulo
 const ATENDIMENTO_CONFIG: ModuleNamingConfig = {
@@ -54,7 +57,10 @@ export const atendimentoDatabaseConfig: DatabaseConfig = {
     'conversation_participants',
     // Tabelas N8N Setup
     'whatsapp_n8n_setup',
-    'whatsapp_n8n_logs'
+    'whatsapp_n8n_logs',
+    // Tabelas de Contatos WhatsApp
+    'whatsapp_contacts',
+    'whatsapp_contacts_history'
   ]),
   
   migrations: [
@@ -160,6 +166,30 @@ export const atendimentoDatabaseConfig: DatabaseConfig = {
       sqlContent: MIGRATION_011,
       category: 'data',
       dependencies: ['005_n8n']
+    },
+    {
+      id: '012',
+      name: 'WhatsApp Contacts Table',
+      description: 'Tabela dedicada para contatos do WhatsApp importados da Evolution API com histórico completo',
+      sqlContent: MIGRATION_012,
+      category: 'schema',
+      dependencies: ['001', '003', '005_n8n']
+    },
+    {
+      id: '013',
+      name: 'WhatsApp Contacts RLS',
+      description: 'Row Level Security para tabelas de contatos WhatsApp e histórico com escopo multi-tenant',
+      sqlContent: MIGRATION_013,
+      category: 'security',
+      dependencies: ['012', '007']
+    },
+    {
+      id: '014',
+      name: 'Migrate Contacts to Table',
+      description: 'Migra contatos existentes de step_contacts_data (JSONB) para a tabela dedicada mod_comercial_atendimento_whatsapp_contacts',
+      sqlContent: MIGRATION_014,
+      category: 'data',
+      dependencies: ['012']
     }
   ]
 };

@@ -166,7 +166,13 @@ export async function updateStepStatus(
 ) {
   try {
     // Mapear create_instance para create (banco ainda usa step_create_status)
-    const dbStepKey = step === 'create_instance' ? 'create' : step;
+    // Mapear find_contacts para contacts (banco usa step_contacts_status)
+    let dbStepKey: string = step;
+    if (step === 'create_instance') {
+      dbStepKey = 'create';
+    } else if (step === 'find_contacts') {
+      dbStepKey = 'contacts';
+    }
     
     const updates: Record<string, any> = {
       [`step_${dbStepKey}_status`]: status,
@@ -415,12 +421,13 @@ export async function executeSetupStep(
     // 1. Buscar dados do setup (step_create_data) e instância para obter dados da Evolution API
     const { data: setupData } = await supabase
       .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-      .select('step_create_data, instance_id')
+      .select('step_create_data, instance_id, company_id')
       .eq('id', setupId)
       .single();
     
     const createData = setupData?.step_create_data || {};
     const setupInstanceId = setupData?.instance_id || data.instance_id;
+    const companyId = setupData?.company_id || data.company_id;
     
     // Buscar instance_name também da tabela de instâncias (fallback confiável)
     let instanceNameFromTable: string | null = null;
@@ -676,36 +683,212 @@ export async function executeSetupStep(
           processedData = processEvolutionApiResponse(response.data, step);
         }
       }
-      // Para o step "find_contacts", processar array de contatos
+      // Para o step "find_contacts", processar array de contatos e salvar na tabela dedicada
       else if (step === 'find_contacts' && response.data) {
-        // O retorno é um array de contatos: [{ id, remoteJid, pushName, ... }]
-        const contactsArray = Array.isArray(response.data) ? response.data : [];
+        // O retorno pode ser um array direto ou aninhado: [{ id, remoteJid, pushName, ... }]
+        // Também pode vir como [[{...}]] (array de arrays do N8N)
+        let contactsArray: any[] = [];
         
-        // Processar cada contato e adicionar prefixo ev_
-        const processedContacts = contactsArray.map((contact: any) => {
-          const processed: any = {};
-          // Campos do contato com prefixo ev_
-          processed.ev_id = contact.id;
-          processed.ev_remoteJid = contact.remoteJid;
-          processed.ev_pushName = contact.pushName;
-          processed.ev_profilePicUrl = contact.profilePicUrl;
-          processed.ev_createdAt = contact.createdAt;
-          processed.ev_updatedAt = contact.updatedAt;
-          processed.ev_instanceId = contact.instanceId;
-          processed.ev_isGroup = contact.isGroup;
-          processed.ev_isSaved = contact.isSaved;
-          processed.ev_type = contact.type;
-          return processed;
+        if (Array.isArray(response.data)) {
+          // Se é array, verificar se o primeiro item é um array (formato aninhado do N8N)
+          if (response.data.length > 0 && Array.isArray(response.data[0])) {
+            // Formato: [[{contact1}, {contact2}, ...]]
+            contactsArray = response.data[0];
+          } else {
+            // Formato: [{contact1}, {contact2}, ...]
+            contactsArray = response.data;
+          }
+        } else if (response.data.data && Array.isArray(response.data.data)) {
+          // Formato: { data: [{contact1}, {contact2}, ...] }
+          contactsArray = response.data.data;
+        } else {
+          // Tentar processar como objeto único
+          contactsArray = [response.data];
+        }
+        
+        console.log('[n8nSetupService] 📇 Contatos brutos recebidos:', {
+          isArray: Array.isArray(response.data),
+          length: contactsArray.length,
+          firstItem: contactsArray[0],
+          sampleKeys: contactsArray[0] ? Object.keys(contactsArray[0]) : [],
         });
         
-        processedData = {
-          contacts: processedContacts,
+        if (!setupInstanceId || !companyId) {
+          throw new Error('instance_id e company_id são obrigatórios para importar contatos');
+        }
+        
+        // Buscar contatos existentes da tabela (não mais do JSONB)
+        const { data: existingContacts } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_contacts')
+          .select('*')
+          .eq('instance_id', setupInstanceId)
+          .eq('is_active', true);
+        
+        const existingContactsList = existingContacts || [];
+        
+        console.log('[n8nSetupService] 📇 Fazendo merge de contatos na tabela:', {
+          existingCount: existingContactsList.length,
+          newCount: contactsArray.length,
+          instanceId: setupInstanceId,
+          companyId: companyId,
+        });
+        
+        // Criar um Map usando ev_id como chave (IMPORTANTE: usa ID da Evolution, não JID)
+        const existingContactsMap = new Map<string, any>();
+        existingContactsList.forEach((contact: any) => {
+          if (contact.ev_id) {
+            existingContactsMap.set(contact.ev_id, contact);
+          }
+        });
+        
+        const now = new Date().toISOString();
+        const foundEvIds = new Set<string>();
+        let updatedCount = 0;
+        let addedCount = 0;
+        let reactivatedCount = 0;
+        
+        // Processar cada contato recebido
+        console.log('[n8nSetupService] 📇 Iniciando processamento de', contactsArray.length, 'contatos...');
+        
+        for (let i = 0; i < contactsArray.length; i++) {
+          const contact = contactsArray[i];
+          
+          if (!contact || typeof contact !== 'object' || !contact.id) {
+            console.warn(`[n8nSetupService] ⚠️ Contato ${i + 1}/${contactsArray.length} inválido ignorado:`, contact);
+            continue;
+          }
+          
+          const evId = contact.id;
+          foundEvIds.add(evId);
+          
+          const contactData: any = {
+            ev_id: evId,
+            ev_remote_jid: contact.remoteJid || null,
+            ev_push_name: contact.pushName || null,
+            ev_profile_pic_url: contact.profilePicUrl || null,
+            ev_instance_id: contact.instanceId || null,
+            ev_is_group: contact.isGroup || false,
+            ev_is_saved: contact.isSaved || false,
+            ev_type: contact.type || null,
+            ev_created_at: contact.createdAt || null,
+            ev_updated_at: contact.updatedAt || null,
+            last_seen_at: now,
+          };
+          
+          const existingContact = existingContactsMap.get(evId);
+          
+          try {
+            if (existingContact) {
+              // Contato existe - fazer UPDATE
+              // Se estava inativo, reativar
+              const isReactivation = !existingContact.is_active;
+              if (isReactivation) {
+                reactivatedCount++;
+              } else {
+                updatedCount++;
+              }
+              
+              const { error: updateError } = await supabase
+                .from('mod_comercial_atendimento_whatsapp_contacts')
+                .update({
+                  ...contactData,
+                  is_active: true,
+                  deleted_at: null, // Remover soft delete se foi reativado
+                })
+                .eq('id', existingContact.id);
+              
+              if (updateError) {
+                console.error(`[n8nSetupService] ❌ Erro ao atualizar contato ${i + 1}/${contactsArray.length} (${evId}):`, updateError);
+                // Continuar processando mesmo com erro
+              }
+            } else {
+              // Contato novo - fazer INSERT
+              addedCount++;
+              
+              const { error: insertError } = await supabase
+                .from('mod_comercial_atendimento_whatsapp_contacts')
+                .insert({
+                  ...contactData,
+                  instance_id: setupInstanceId,
+                  company_id: companyId,
+                  is_active: true,
+                  import_source: 'evolution_api',
+                  created_by: userId,
+                });
+              
+              if (insertError) {
+                console.error(`[n8nSetupService] ❌ Erro ao inserir contato ${i + 1}/${contactsArray.length} (${evId}):`, insertError);
+                console.error(`[n8nSetupService] ❌ Dados do contato que falhou:`, { contactData, setupInstanceId, companyId, userId });
+                addedCount--; // Decrementar pois falhou
+                // Continuar processando mesmo com erro
+              } else {
+                if ((i + 1) % 50 === 0 || i === contactsArray.length - 1) {
+                  console.log(`[n8nSetupService] ✅ Processado ${i + 1}/${contactsArray.length} contatos...`);
+                }
+              }
+            }
+          } catch (error) {
+            console.error(`[n8nSetupService] ❌ Exceção ao processar contato ${i + 1}/${contactsArray.length}:`, error);
+            // Continuar processando mesmo com exceção
+          }
+        }
+        
+        console.log('[n8nSetupService] 📇 Processamento concluído:', {
           total: contactsArray.length,
+          added: addedCount,
+          updated: updatedCount,
+          reactivated: reactivatedCount,
+        });
+        
+        // Marcar contatos não encontrados como inativos
+        let deletedCount = 0;
+        for (const existingContact of existingContactsList) {
+          if (!foundEvIds.has(existingContact.ev_id)) {
+            deletedCount++;
+            
+            const { error: deleteError } = await supabase
+              .from('mod_comercial_atendimento_whatsapp_contacts')
+              .update({
+                is_active: false,
+                deleted_at: now,
+              })
+              .eq('id', existingContact.id);
+            
+            if (deleteError) {
+              console.error('[n8nSetupService] ❌ Erro ao marcar contato como inativo:', deleteError, existingContact.id);
+            }
+          }
+        }
+        
+        // Buscar total atualizado de contatos ativos
+        const { count: activeContactsCount } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_contacts')
+          .select('*', { count: 'exact', head: true })
+          .eq('instance_id', setupInstanceId)
+          .eq('is_active', true);
+        
+        const totalActive = activeContactsCount || 0;
+        const totalFromApi = contactsArray.length;
+        const finalTotal = Math.max(totalFromApi, totalActive);
+        
+        // Criar processedData com apenas metadados (não mais os contatos completos)
+        processedData = {
+          total: finalTotal,
+          imported: totalActive,
+          updated: updatedCount,
+          added: addedCount,
+          deleted: deletedCount,
+          reactivated: reactivatedCount,
+          from_api: totalFromApi,
         };
         
-        console.log('[n8nSetupService] Contacts processados:', {
-          total: contactsArray.length,
-          firstContact: processedContacts[0]?.ev_pushName,
+        console.log('[n8nSetupService] ✅ Contatos processados e salvos na tabela:', {
+          finalTotal,
+          totalActive,
+          updated: updatedCount,
+          added: addedCount,
+          deleted: deletedCount,
+          reactivated: reactivatedCount,
         });
       }
       else if (response.data) {
@@ -747,6 +930,35 @@ export async function executeSetupStep(
           console.error('[n8nSetupService] Error saving QR code:', qrError);
         } else {
           console.log('[n8nSetupService] ✅ QR code salvo no banco de dados');
+        }
+      }
+
+      // Para o step "find_contacts", atualizar totais no banco (contatos já foram salvos na tabela)
+      if (step === 'find_contacts' && processedData?.total !== undefined) {
+        const finalTotal = processedData.total || 0;
+        const totalImported = processedData.imported || 0;
+        
+        // Atualizar no banco de dados do setup (apenas metadados/estatísticas)
+        const { error: contactsError } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+          .update({
+            step_contacts_total: finalTotal,
+            step_contacts_imported: totalImported,
+            step_contacts_data: processedData, // Metadados: updated, added, deleted, reactivated
+          })
+          .eq('id', setupId);
+        
+        if (contactsError) {
+          console.error('[n8nSetupService] Error updating contacts totals:', contactsError);
+        } else {
+          console.log('[n8nSetupService] ✅ Contatos totals atualizados no banco:', {
+            total: finalTotal,
+            imported: totalImported,
+            updated: processedData.updated || 0,
+            added: processedData.added || 0,
+            deleted: processedData.deleted || 0,
+            reactivated: processedData.reactivated || 0,
+          });
         }
       }
     } else {
@@ -1089,7 +1301,13 @@ export function calculateSetupProgress(setup: any): number {
 
   for (const step of steps) {
     // Mapear create_instance para create (banco ainda usa step_create_status)
-    const dbStepKey = step === 'create_instance' ? 'create' : step;
+    // Mapear find_contacts para contacts (banco usa step_contacts_status)
+    let dbStepKey: string = step;
+    if (step === 'create_instance') {
+      dbStepKey = 'create';
+    } else if (step === 'find_contacts') {
+      dbStepKey = 'contacts';
+    }
     const status = setup[`step_${dbStepKey}_status`];
     if (status === 'completed') {
       completedSteps++;
@@ -1107,7 +1325,13 @@ export function areAllStepsCompleted(setup: any): boolean {
   
   return steps.every(step => {
     // Mapear create_instance para create (banco ainda usa step_create_status)
-    const dbStepKey = step === 'create_instance' ? 'create' : step;
+    // Mapear find_contacts para contacts (banco usa step_contacts_status)
+    let dbStepKey: string = step;
+    if (step === 'create_instance') {
+      dbStepKey = 'create';
+    } else if (step === 'find_contacts') {
+      dbStepKey = 'contacts';
+    }
     const status = setup[`step_${dbStepKey}_status`];
     return status === 'completed';
   });
@@ -1121,7 +1345,13 @@ export function getNextPendingStep(setup: any): SetupStep | null {
 
   for (const step of stepOrder) {
     // Mapear create_instance para create (banco ainda usa step_create_status)
-    const dbStepKey = step === 'create_instance' ? 'create' : step;
+    // Mapear find_contacts para contacts (banco usa step_contacts_status)
+    let dbStepKey: string = step;
+    if (step === 'create_instance') {
+      dbStepKey = 'create';
+    } else if (step === 'find_contacts') {
+      dbStepKey = 'contacts';
+    }
     const status = setup[`step_${dbStepKey}_status`];
     if (status !== 'completed') {
       return step;

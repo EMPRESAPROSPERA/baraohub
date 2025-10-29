@@ -9,11 +9,16 @@ import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Checkbox } from "@/core/ui/library/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { MessageCircle, Settings, Phone, CheckCircle, AlertCircle, Activity, Trash2, Copy, Building2, Users, Webhook } from 'lucide-react';
+import { MessageCircle, Settings, Phone, CheckCircle, AlertCircle, Activity, Trash2, Copy, Building2, Users, Webhook, MessageSquare, Loader2, RefreshCw, AlertTriangle, Info, Calendar, Clock, Tag, FileText, Search, Filter, X } from 'lucide-react';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/core/ui/library/dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { executeSetupStep } from '@/modules/comercial/atendimento/services/n8nSetupService';
+import { useCompanyScope } from '@/hooks/useCompanyScope';
+import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/comercial/atendimento/services/contactsService';
+import { Separator } from '@/core/ui/library/separator';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
 
 // Todos os eventos disponíveis da Evolution API
 const AVAILABLE_EVENTS = [
@@ -119,8 +124,34 @@ export const WhatsAppIntegrationConfig = () => {
     events: [] as string[],
   });
   
+  // Estados para Contatos e Mensagens
+  const [contactsData, setContactsData] = useState<any>(null);
+  const [messagesData, setMessagesData] = useState<any>(null);
+  const [setupId, setSetupId] = useState<string | null>(null);
+  const [n8nWebhookUrl, setN8nWebhookUrl] = useState<string | null>(null);
+  const [setupStepCreateData, setSetupStepCreateData] = useState<any>(null);
+  const [isImportingContacts, setIsImportingContacts] = useState(false);
+  const [isImportingMessages, setIsImportingMessages] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteAllDialogOpen, setDeleteAllDialogOpen] = useState(false);
+  const [contactToDelete, setContactToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [contactDetailsOpen, setContactDetailsOpen] = useState(false);
+  const [selectedContact, setSelectedContact] = useState<any | null>(null);
+  const [contactHistory, setContactHistory] = useState<any[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  
+  // Estados para busca e filtros de contatos
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterType, setFilterType] = useState<'all' | 'individual' | 'group'>('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
+  
+  const { data: companyData } = useCompanyScope();
+  const userId = companyData?.userId;
+  const companyId = companyData?.companyId;
 
   // Carregar empresas
   useEffect(() => {
@@ -217,13 +248,20 @@ export const WhatsAppIntegrationConfig = () => {
         // Buscar setup da instância para carregar instance_key (hash)
         const { data: setupData, error } = await supabase
           .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-          .select('step_create_data, step_settings_data, step_webhooks_data')
+          .select('id, n8n_webhook_url, step_create_data, step_settings_data, step_webhooks_data, step_contacts_data, step_messages_data, step_contacts_total, step_contacts_imported, step_messages_total, step_messages_imported, step_contacts_status, step_messages_status, step_connect_status')
           .eq('instance_id', selectedId)
           .maybeSingle();
 
         if (error && error.code !== 'PGRST116') {
           console.error('Erro ao carregar settings:', error);
           return;
+        }
+
+        // Salvar setup_id e webhook_url para uso nas importações
+        if (setupData) {
+          setSetupId(setupData.id);
+          setN8nWebhookUrl(setupData.n8n_webhook_url);
+          setSetupStepCreateData(setupData.step_create_data);
         }
 
         // Carregar Settings
@@ -278,6 +316,51 @@ export const WhatsAppIntegrationConfig = () => {
             ...prev,
             api_key: setupData.step_create_data.ev_hash, // Instance Key (hash) com prefixo ev_
           }));
+        }
+
+        // Carregar dados de Contatos da tabela dedicada
+        if (selectedId) {
+          const contactsResult = await getContactsByInstance(selectedId, {
+            activeOnly: true,
+            limit: 1000,
+          });
+          
+          if (contactsResult.data) {
+            setContactsData({
+              contacts: contactsResult.data,
+              total: setupData.step_contacts_total || contactsResult.count || contactsResult.data.length,
+              imported: setupData.step_contacts_imported || contactsResult.count || contactsResult.data.length,
+              status: setupData.step_contacts_status || 'pending',
+            });
+          } else if (setupData?.step_contacts_total || setupData?.step_contacts_status) {
+            // Fallback: apenas metadados do setup
+            setContactsData({
+              contacts: [],
+              total: setupData.step_contacts_total || 0,
+              imported: setupData.step_contacts_imported || 0,
+              status: setupData.step_contacts_status || 'pending',
+            });
+          }
+        }
+
+        // Carregar dados de Mensagens
+        if (setupData?.step_messages_data) {
+          setMessagesData({
+            total: setupData.step_messages_total || 0,
+            imported: setupData.step_messages_imported || 0,
+            status: setupData.step_messages_status || 'pending',
+          });
+        } else {
+          setMessagesData(null);
+        }
+
+        // Resetar dados se não houver setup
+        if (!setupData) {
+          setContactsData(null);
+          setMessagesData(null);
+          setSetupId(null);
+          setN8nWebhookUrl(null);
+          setSetupStepCreateData(null);
         }
       } catch (error) {
         console.error('Erro ao carregar settings/webhooks:', error);
@@ -455,6 +538,271 @@ export const WhatsAppIntegrationConfig = () => {
       toast.error(error.message || 'Erro ao salvar webhooks');
     } finally {
       setIsSavingSettings(false);
+    }
+  };
+
+  // Função para importar contatos
+  const handleImportContacts = async () => {
+    if (!setupId || !n8nWebhookUrl || !selectedId || !userId || !companyId) {
+      toast.error('Configuração incompleta. Verifique se a instância está configurada.');
+      return;
+    }
+
+    // Verificar se a instância está conectada
+    const { data: setupCheck } = await supabase
+      .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+      .select('step_connect_status')
+      .eq('id', setupId)
+      .maybeSingle();
+
+    if (setupCheck?.step_connect_status !== 'completed') {
+      toast.error('A instância precisa estar conectada antes de importar contatos.');
+      return;
+    }
+
+    setIsImportingContacts(true);
+    try {
+      const result = await executeSetupStep(
+        setupId,
+        'find_contacts',
+        n8nWebhookUrl,
+        {
+          instance_id: selectedId,
+          instance_name: setupStepCreateData?.instance_name || config.instance_name,
+          company_id: companyId,
+          data: {
+            instance_name: setupStepCreateData?.instance_name || config.instance_name,
+            company_id: companyId,
+            action_type: 'find_contacts',
+            import_all: true,
+          },
+        },
+        userId
+      );
+
+      if (result.success && result.data) {
+        const totalContacts = result.data.total || 0;
+        const imported = result.data.imported || 0;
+        const updatedCount = result.data.updated || 0;
+        const addedCount = result.data.added || 0;
+        const deletedCount = result.data.deleted || 0;
+        const reactivatedCount = result.data.reactivated || 0;
+        
+        // Recarregar contatos da tabela dedicada
+        if (selectedId) {
+          const contactsResult = await getContactsByInstance(selectedId, {
+            activeOnly: true,
+            limit: 1000,
+          });
+          
+          if (contactsResult.data) {
+            const isReimport = contactsData && contactsData.contacts && contactsData.contacts.length > 0;
+            
+            setContactsData({
+              contacts: contactsResult.data,
+              total: totalContacts,
+              imported: imported,
+              status: 'completed',
+            });
+
+            // Mensagem diferente para primeira importação vs reimportação
+            let message = '';
+            if (isReimport) {
+              const parts = [];
+              if (updatedCount > 0) parts.push(`${updatedCount} atualizados`);
+              if (addedCount > 0) parts.push(`${addedCount} novos adicionados`);
+              if (reactivatedCount > 0) parts.push(`${reactivatedCount} reativados`);
+              if (deletedCount > 0) parts.push(`${deletedCount} marcados como inativos`);
+              message = `Contatos atualizados! ${parts.join(', ')}. Total: ${imported} contatos ativos.`;
+            } else {
+              message = `${totalContacts} contatos foram encontrados e ${imported} foram importados.`;
+            }
+            
+            toast.success(message);
+          }
+        }
+        
+        // Recarregar dados da tabela dedicada
+        setTimeout(async () => {
+          if (selectedId) {
+            const contactsResult = await getContactsByInstance(selectedId, {
+              activeOnly: true,
+              limit: 1000,
+            });
+            
+            const { data: setupData } = await supabase
+              .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+              .select('step_contacts_total, step_contacts_imported, step_contacts_status')
+              .eq('id', setupId)
+              .maybeSingle();
+            
+            if (contactsResult.data) {
+              setContactsData({
+                contacts: contactsResult.data,
+                total: setupData?.step_contacts_total || contactsResult.count || contactsResult.data.length,
+                imported: setupData?.step_contacts_imported || contactsResult.count || contactsResult.data.length,
+                status: setupData?.step_contacts_status || 'pending',
+              });
+            }
+          }
+        }, 1000);
+      } else {
+        toast.error(result.error || 'Erro ao importar contatos');
+      }
+    } catch (error: any) {
+      console.error('Erro ao importar contatos:', error);
+      toast.error(error.message || 'Erro ao importar contatos');
+    } finally {
+      setIsImportingContacts(false);
+    }
+  };
+
+  const handleDeleteContact = async (contactId: string) => {
+    if (!userId) return;
+
+    setIsDeleting(true);
+    try {
+      const result = await deleteContact(contactId, userId);
+      
+      if (result.success) {
+        toast.success('Contato excluído com sucesso.');
+        setDeleteDialogOpen(false);
+        setContactToDelete(null);
+        
+        // Recarregar contatos
+        if (selectedId) {
+          const contactsResult = await getContactsByInstance(selectedId, {
+            activeOnly: true,
+            limit: 1000,
+          });
+          
+          if (contactsResult.data) {
+            const { data: setupData } = await supabase
+              .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+              .select('step_contacts_total, step_contacts_imported, step_contacts_status')
+              .eq('instance_id', selectedId)
+              .maybeSingle();
+            
+            setContactsData({
+              contacts: contactsResult.data,
+              total: setupData?.step_contacts_total || contactsResult.count || contactsResult.data.length,
+              imported: setupData?.step_contacts_imported || contactsResult.count || contactsResult.data.length,
+              status: setupData?.step_contacts_status || 'pending',
+            });
+          }
+        }
+      } else {
+        toast.error(result.error || 'Erro ao excluir contato');
+      }
+    } catch (error: any) {
+      console.error('Erro ao excluir contato:', error);
+      toast.error(error.message || 'Erro ao excluir contato');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    if (!selectedId || !userId) return;
+
+    setIsDeleting(true);
+    try {
+      const result = await deleteAllContactsFromInstance(selectedId, userId);
+      
+      if (result.success) {
+        toast.success(`${result.deletedCount || 0} contatos foram excluídos com sucesso.`);
+        setDeleteAllDialogOpen(false);
+        
+        // Limpar lista
+        setContactsData({
+          contacts: [],
+          total: contactsData?.total || 0,
+          imported: 0,
+          status: contactsData?.status || 'pending',
+        });
+      } else {
+        toast.error(result.error || 'Erro ao excluir contatos');
+      }
+    } catch (error: any) {
+      console.error('Erro ao excluir todos os contatos:', error);
+      toast.error(error.message || 'Erro ao excluir contatos');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Função para importar mensagens
+  const handleImportMessages = async () => {
+    if (!setupId || !n8nWebhookUrl || !selectedId || !userId || !companyId) {
+      toast.error('Configuração incompleta. Verifique se a instância está configurada.');
+      return;
+    }
+
+    // Verificar se os contatos foram importados primeiro
+    const { data: setupCheck } = await supabase
+      .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+      .select('step_contacts_status')
+      .eq('id', setupId)
+      .maybeSingle();
+
+    if (setupCheck?.step_contacts_status !== 'completed') {
+      toast.error('Importe os contatos antes de importar mensagens.');
+      return;
+    }
+
+    setIsImportingMessages(true);
+    try {
+      const result = await executeSetupStep(
+        setupId,
+        'import_messages',
+        n8nWebhookUrl,
+        {
+          instance_id: selectedId,
+          instance_name: setupStepCreateData?.instance_name || config.instance_name,
+          company_id: companyId,
+          data: {
+            instance_name: setupStepCreateData?.instance_name || config.instance_name,
+            company_id: companyId,
+            days: 30,
+            import_media: true,
+          },
+        },
+        userId
+      );
+
+      if (result.success) {
+        setMessagesData({
+          total: 0,
+          imported: 0,
+          status: 'processing',
+        });
+
+        toast.success('Importação de mensagens iniciada! Este processo pode levar várias horas.');
+        
+        // Recarregar dados após um tempo
+        setTimeout(async () => {
+          const { data: setupData } = await supabase
+            .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+            .select('step_messages_total, step_messages_imported, step_messages_status')
+            .eq('id', setupId)
+            .maybeSingle();
+
+          if (setupData) {
+            setMessagesData({
+              total: setupData.step_messages_total || 0,
+              imported: setupData.step_messages_imported || 0,
+              status: setupData.step_messages_status || 'pending',
+            });
+          }
+        }, 2000);
+      } else {
+        toast.error(result.error || 'Erro ao importar mensagens');
+      }
+    } catch (error: any) {
+      console.error('Erro ao importar mensagens:', error);
+      toast.error(error.message || 'Erro ao importar mensagens');
+    } finally {
+      setIsImportingMessages(false);
     }
   };
 
@@ -692,7 +1040,7 @@ export const WhatsAppIntegrationConfig = () => {
 
           <CardContent className="p-6">
             <Tabs defaultValue="basic" className="w-full">
-              <TabsList className="grid w-full grid-cols-5 mb-6 h-auto">
+              <TabsList className="grid w-full grid-cols-7 mb-6 h-auto">
                 <TabsTrigger value="basic" className="flex items-center gap-2 text-xs">
                   <Settings className="h-4 w-4" />
                   Básica
@@ -712,6 +1060,14 @@ export const WhatsAppIntegrationConfig = () => {
                 <TabsTrigger value="webhooks" className="flex items-center gap-2 text-xs">
                   <Webhook className="h-4 w-4" />
                   Webhooks
+                </TabsTrigger>
+                <TabsTrigger value="contacts" className="flex items-center gap-2 text-xs">
+                  <Users className="h-4 w-4" />
+                  Contatos
+                </TabsTrigger>
+                <TabsTrigger value="messages" className="flex items-center gap-2 text-xs">
+                  <MessageSquare className="h-4 w-4" />
+                  Mensagens
                 </TabsTrigger>
               </TabsList>
 
@@ -1351,6 +1707,500 @@ export const WhatsAppIntegrationConfig = () => {
             </CardContent>
                       </Card>
               </TabsContent>
+
+              {/* Tab: Contatos */}
+              <TabsContent value="contacts" className="space-y-4">
+                <Card>
+                  <CardContent className="pt-6 space-y-4">
+                    {isLoadingSettings ? (
+                      <div className="text-center py-4">Carregando contatos...</div>
+                    ) : contactsData ? (
+                      <>
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-semibold">Estatísticas de Contatos</h3>
+                            <Badge variant={contactsData.status === 'completed' ? 'default' : contactsData.status === 'processing' ? 'secondary' : 'outline'}>
+                              {contactsData.status === 'completed' ? 'Concluído' : contactsData.status === 'processing' ? 'Processando' : 'Pendente'}
+                            </Badge>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-4">
+                            <Card>
+                              <CardContent className="pt-4">
+                                <div className="text-2xl font-bold">{contactsData.total || 0}</div>
+                                <div className="text-sm text-muted-foreground">Total Encontrado</div>
+                              </CardContent>
+                            </Card>
+                            <Card>
+                              <CardContent className="pt-4">
+                                <div className="text-2xl font-bold">{contactsData.imported || 0}</div>
+                                <div className="text-sm text-muted-foreground">Importado</div>
+                              </CardContent>
+                            </Card>
+                          </div>
+
+                          {contactsData.contacts && contactsData.contacts.length > 0 && (
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <Label className="text-sm font-medium">
+                                  Contatos Encontrados ({contactsData.contacts.length})
+                                  <span className="ml-2 text-xs text-muted-foreground font-normal">
+                                    ({contactsData.contacts.filter((c: any) => !c.ev_is_group).length} individuais, {contactsData.contacts.filter((c: any) => c.ev_is_group).length} grupos)
+                                  </span>
+                                </Label>
+                                <div className="flex items-center gap-2">
+                                  {contactsData.contacts.length > 0 && (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setDeleteAllDialogOpen(true)}
+                                      className="text-destructive hover:text-destructive"
+                                    >
+                                      <Trash2 className="h-3 w-3 mr-1" />
+                                      Excluir Todos
+                                    </Button>
+                                  )}
+                                  <Button
+                                    onClick={handleImportContacts}
+                                    disabled={isImportingContacts || !setupId || !n8nWebhookUrl || contactsData?.status === 'processing'}
+                                    size="sm"
+                                    variant="outline"
+                                  >
+                                    {isImportingContacts || contactsData?.status === 'processing' ? (
+                                      <>
+                                        <Loader2 className="h-3 w-3 mr-2 animate-spin" />
+                                        Atualizando...
+                                      </>
+                                    ) : (
+                                      <>
+                                        <RefreshCw className="h-3 w-3 mr-2" />
+                                        Importar Novamente
+                                      </>
+                                    )}
+                                  </Button>
+                                </div>
+                              </div>
+                              
+                              {/* Filtros, busca e ordenação de contatos */}
+                              {(() => {
+                                // Aplicar filtros e busca
+                                const filteredContacts = contactsData.contacts.filter((contact: any) => {
+                                  // Filtro de busca
+                                  const matchesSearch = searchTerm === '' || 
+                                    (contact.ev_push_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                                    (contact.ev_remote_jid || '').toLowerCase().includes(searchTerm.toLowerCase());
+                                  
+                                  // Filtro de tipo
+                                  const matchesType = 
+                                    filterType === 'all' || 
+                                    (filterType === 'individual' && !contact.ev_is_group) ||
+                                    (filterType === 'group' && contact.ev_is_group);
+                                  
+                                  // Filtro de status
+                                  const matchesStatus = 
+                                    filterStatus === 'all' || 
+                                    (filterStatus === 'active' && contact.is_active) ||
+                                    (filterStatus === 'inactive' && !contact.is_active);
+                                  
+                                  return matchesSearch && matchesType && matchesStatus;
+                                });
+                                
+                                // Separar e ordenar contatos filtrados
+                                const individualContacts = filteredContacts
+                                  .filter((c: any) => !c.ev_is_group)
+                                  .sort((a: any, b: any) => {
+                                    const nameA = (a.ev_push_name || 'Sem nome').toLowerCase();
+                                    const nameB = (b.ev_push_name || 'Sem nome').toLowerCase();
+                                    return nameA.localeCompare(nameB, 'pt-BR');
+                                  });
+                                
+                                const groupContacts = filteredContacts
+                                  .filter((c: any) => c.ev_is_group)
+                                  .sort((a: any, b: any) => {
+                                    const nameA = (a.ev_push_name || 'Sem nome').toLowerCase();
+                                    const nameB = (b.ev_push_name || 'Sem nome').toLowerCase();
+                                    return nameA.localeCompare(nameB, 'pt-BR');
+                                  });
+
+                                const renderContact = (contact: any, index: number) => (
+                                  <div
+                                    key={index}
+                                    className="flex items-center space-x-3 p-2 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+                                    onClick={async () => {
+                                      setSelectedContact(contact);
+                                      setContactDetailsOpen(true);
+                                      setIsLoadingHistory(true);
+                                      try {
+                                        const historyResult = await getContactHistory(contact.id, 10);
+                                        if (historyResult.data) {
+                                          setContactHistory(historyResult.data);
+                                        }
+                                      } catch (error) {
+                                        console.error('Erro ao carregar histórico:', error);
+                                      } finally {
+                                        setIsLoadingHistory(false);
+                                      }
+                                    }}
+                                  >
+                                    {contact.ev_profile_pic_url ? (
+                                      <img
+                                        src={contact.ev_profile_pic_url}
+                                        alt={contact.ev_push_name || 'Sem nome'}
+                                        className="h-8 w-8 rounded-full object-cover"
+                                        onError={(e) => {
+                                          (e.target as HTMLImageElement).style.display = 'none';
+                                        }}
+                                      />
+                                    ) : (
+                                      <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
+                                        <Users className="h-4 w-4 text-muted-foreground" />
+                                      </div>
+                                    )}
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm font-medium truncate">
+                                        {contact.ev_push_name || 'Sem nome'}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground truncate">
+                                        {contact.ev_remote_jid?.replace('@s.whatsapp.net', '') || 'N/A'}
+                                      </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      {contact.ev_is_group && (
+                                        <Badge variant="outline" className="text-xs">
+                                          Grupo
+                                        </Badge>
+                                      )}
+                                      {!contact.is_active && (
+                                        <Badge variant="outline" className="text-xs text-gray-600">
+                                          Inativo
+                                        </Badge>
+                                      )}
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={(e) => {
+                                          e.stopPropagation(); // Prevenir que o click abra o modal de detalhes
+                                          setContactToDelete(contact.id);
+                                          setDeleteDialogOpen(true);
+                                        }}
+                                        className="text-destructive hover:text-destructive hover:bg-destructive/10 h-7 w-7 p-0"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                </div>
+                                );
+
+                                return (
+                                  <>
+                                    {/* Barra de Busca e Filtros */}
+                                    <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                                      <div className="relative flex-1">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                          placeholder="Buscar por nome ou número..."
+                                          value={searchTerm}
+                                          onChange={(e) => setSearchTerm(e.target.value)}
+                                          className="pl-9 pr-9"
+                                        />
+                                        {searchTerm && (
+                                          <button
+                                            onClick={() => setSearchTerm('')}
+                                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                          >
+                                            <X className="h-4 w-4" />
+                                          </button>
+                                        )}
+                                      </div>
+                                      
+                                      <Select value={filterType} onValueChange={(value: any) => setFilterType(value)}>
+                                        <SelectTrigger className="w-[180px]">
+                                          <Filter className="h-4 w-4 mr-2" />
+                                          <SelectValue placeholder="Tipo" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="all">Todos os tipos</SelectItem>
+                                          <SelectItem value="individual">💬 Individuais</SelectItem>
+                                          <SelectItem value="group">👥 Grupos</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                      
+                                      <Select value={filterStatus} onValueChange={(value: any) => setFilterStatus(value)}>
+                                        <SelectTrigger className="w-[150px]">
+                                          <SelectValue placeholder="Status" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="all">Todos</SelectItem>
+                                          <SelectItem value="active">✓ Ativos</SelectItem>
+                                          <SelectItem value="inactive">✗ Inativos</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+
+                                    {/* Contador de resultados */}
+                                    {filteredContacts.length > 0 && (
+                                      <div className="flex items-center gap-4 text-xs text-muted-foreground px-1 mb-4">
+                                        <span className="flex items-center gap-1">
+                                          <Users className="h-3 w-3" />
+                                          {individualContacts.length} individuais
+                                        </span>
+                                        <span className="flex items-center gap-1">
+                                          <Users className="h-3 w-3" />
+                                          {groupContacts.length} grupos
+                                        </span>
+                                        {filteredContacts.length < contactsData.contacts.length && (
+                                          <span className="text-xs">
+                                            ({filteredContacts.length} de {contactsData.contacts.length} total)
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    {/* Mensagem de sem resultados */}
+                                    {filteredContacts.length === 0 && (
+                                      <Alert>
+                                        <AlertCircle className="h-4 w-4" />
+                                        <AlertDescription>
+                                          {searchTerm || filterType !== 'all' || filterStatus !== 'all' 
+                                            ? 'Nenhum contato encontrado com os filtros aplicados.'
+                                            : 'Nenhum contato encontrado.'}
+                                        </AlertDescription>
+                                      </Alert>
+                                    )}
+
+                                    {/* Contatos Individuais */}
+                                    {individualContacts.length > 0 && (
+                                      <div className="space-y-2 border rounded-md p-3">
+                                        <div className="flex items-center gap-2">
+                                          <div className="h-px flex-1 bg-border" />
+                                          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-2">
+                                            💬 Contatos Individuais ({individualContacts.length})
+                                          </h4>
+                                          <div className="h-px flex-1 bg-border" />
+                                        </div>
+                                        <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
+                                          {individualContacts.map((contact, index) => renderContact(contact, index))}
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    {/* Grupos */}
+                                    {groupContacts.length > 0 && (
+                                      <div className="space-y-2 border rounded-md p-3 mt-4">
+                                        <div className="flex items-center gap-2">
+                                          <div className="h-px flex-1 bg-border" />
+                                          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-2">
+                                            👥 Grupos ({groupContacts.length})
+                                          </h4>
+                                          <div className="h-px flex-1 bg-border" />
+                                        </div>
+                                        <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
+                                          {groupContacts.map((contact, index) => renderContact(contact, index))}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </>
+                                );
+                              })()}
+                            </div>
+                          )}
+
+                          {(!contactsData.contacts || contactsData.contacts.length === 0) && (
+                            <div className="space-y-3">
+                              <Alert>
+                                <AlertCircle className="h-4 w-4" />
+                                <AlertDescription>
+                                  Nenhum contato importado ainda. Clique no botão abaixo para importar agora.
+                                </AlertDescription>
+                              </Alert>
+                              <Button
+                                onClick={handleImportContacts}
+                                disabled={isImportingContacts || !setupId || !n8nWebhookUrl || contactsData?.status === 'processing'}
+                                className="w-full"
+                                size="lg"
+                              >
+                                {isImportingContacts || contactsData?.status === 'processing' ? (
+                                  <>
+                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                    Importando Contatos...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Users className="h-4 w-4 mr-2" />
+                                    Importar Contatos
+                                  </>
+                                )}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-3">
+                        <Alert>
+                          <AlertCircle className="h-4 w-4" />
+                          <AlertDescription>
+                            Nenhum dado de contatos disponível. Clique no botão abaixo para importar agora.
+                          </AlertDescription>
+                        </Alert>
+                        <Button
+                          onClick={handleImportContacts}
+                          disabled={isImportingContacts || !setupId || !n8nWebhookUrl}
+                          className="w-full"
+                          size="lg"
+                        >
+                          {isImportingContacts ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Importando Contatos...
+                            </>
+                          ) : (
+                            <>
+                              <Users className="h-4 w-4 mr-2" />
+                              Importar Contatos
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Tab: Mensagens */}
+              <TabsContent value="messages" className="space-y-4">
+                <Card>
+                  <CardContent className="pt-6 space-y-4">
+                    {isLoadingSettings ? (
+                      <div className="text-center py-4">Carregando mensagens...</div>
+                    ) : messagesData ? (
+                      <>
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-semibold">Estatísticas de Mensagens</h3>
+                            <Badge variant={messagesData.status === 'completed' ? 'default' : messagesData.status === 'processing' ? 'secondary' : 'outline'}>
+                              {messagesData.status === 'completed' ? 'Concluído' : messagesData.status === 'processing' ? 'Processando' : 'Pendente'}
+                            </Badge>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-4">
+                            <Card>
+                              <CardContent className="pt-4">
+                                <div className="text-2xl font-bold">{messagesData.total || 0}</div>
+                                <div className="text-sm text-muted-foreground">Total de Mensagens</div>
+                              </CardContent>
+                            </Card>
+                            <Card>
+                              <CardContent className="pt-4">
+                                <div className="text-2xl font-bold">{messagesData.imported || 0}</div>
+                                <div className="text-sm text-muted-foreground">Importadas</div>
+                              </CardContent>
+                            </Card>
+                          </div>
+
+                          {messagesData.total > 0 && (
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <Label className="text-sm font-medium">Progresso da Importação</Label>
+                                <span className="text-sm text-muted-foreground">
+                                  {messagesData.imported > 0 && messagesData.total > 0
+                                    ? Math.round((messagesData.imported / messagesData.total) * 100)
+                                    : 0}%
+                                </span>
+                              </div>
+                              <div className="w-full bg-muted rounded-full h-2">
+                                <div
+                                  className="bg-primary h-2 rounded-full transition-all"
+                                  style={{
+                                    width: `${messagesData.imported > 0 && messagesData.total > 0
+                                      ? Math.round((messagesData.imported / messagesData.total) * 100)
+                                      : 0}%`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {messagesData.status === 'processing' && (
+                            <Alert>
+                              <Activity className="h-4 w-4 animate-spin" />
+                              <AlertDescription>
+                                A importação de mensagens está em andamento. Este processo pode levar várias horas dependendo do histórico.
+                              </AlertDescription>
+                            </Alert>
+                          )}
+
+                          {messagesData.total === 0 && messagesData.status !== 'processing' && (
+                            <div className="space-y-3">
+                              <Alert>
+                                <AlertCircle className="h-4 w-4" />
+                                <AlertDescription>
+                                  Nenhuma mensagem importada ainda. Clique no botão abaixo para importar agora.
+                                </AlertDescription>
+                              </Alert>
+                              <Button
+                                onClick={handleImportMessages}
+                                disabled={isImportingMessages || !setupId || !n8nWebhookUrl || !contactsData || contactsData.status !== 'completed'}
+                                className="w-full"
+                                size="lg"
+                              >
+                                {isImportingMessages || messagesData.status === 'processing' ? (
+                                  <>
+                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                    Importando Mensagens...
+                                  </>
+                                ) : (
+                                  <>
+                                    <MessageSquare className="h-4 w-4 mr-2" />
+                                    Importar Mensagens
+                                  </>
+                                )}
+                              </Button>
+                              {(!contactsData || contactsData.status !== 'completed') && (
+                                <p className="text-xs text-muted-foreground text-center">
+                                  ⚠️ Importe os contatos primeiro antes de importar mensagens.
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-3">
+                        <Alert>
+                          <AlertCircle className="h-4 w-4" />
+                          <AlertDescription>
+                            Nenhum dado de mensagens disponível. Clique no botão abaixo para importar agora.
+                          </AlertDescription>
+                        </Alert>
+                        <Button
+                          onClick={handleImportMessages}
+                          disabled={isImportingMessages || !setupId || !n8nWebhookUrl || !contactsData || contactsData.status !== 'completed'}
+                          className="w-full"
+                          size="lg"
+                        >
+                          {isImportingMessages ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Importando Mensagens...
+                            </>
+                          ) : (
+                            <>
+                              <MessageSquare className="h-4 w-4 mr-2" />
+                              Importar Mensagens
+                            </>
+                          )}
+                        </Button>
+                        {(!contactsData || contactsData.status !== 'completed') && (
+                          <p className="text-xs text-muted-foreground text-center">
+                            ⚠️ Importe os contatos primeiro antes de importar mensagens.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
             </Tabs>
           </CardContent>
         </Card>
@@ -1444,6 +2294,336 @@ export const WhatsAppIntegrationConfig = () => {
             >
               {saveIntegration.isPending ? 'Criando...' : 'Criar Nova Integração'}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de confirmação para deletar contato */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir Contato</DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja excluir este contato? Ele será marcado como inativo, mas poderá ser reativado se aparecer novamente em uma nova importação.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDeleteDialogOpen(false);
+                setContactToDelete(null);
+              }}
+              disabled={isDeleting}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => contactToDelete && handleDeleteContact(contactToDelete)}
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Excluindo...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Excluir
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de confirmação para deletar todos */}
+      <Dialog open={deleteAllDialogOpen} onOpenChange={setDeleteAllDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+              Excluir Todos os Contatos
+            </DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja excluir todos os {contactsData?.contacts?.length || 0} contatos desta instância? Eles serão marcados como inativos, mas poderão ser reativados se aparecerem novamente em uma nova importação.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteAllDialogOpen(false)}
+              disabled={isDeleting}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteAll}
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Excluindo...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Excluir Todos
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de detalhes do contato */}
+      <Dialog open={contactDetailsOpen} onOpenChange={setContactDetailsOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Info className="h-5 w-5" />
+              Detalhes do Contato
+            </DialogTitle>
+          </DialogHeader>
+          
+          {selectedContact && (
+            <ScrollArea className="flex-1 pr-4">
+              <div className="space-y-6">
+                {/* Informações Básicas */}
+                <div className="space-y-4">
+                  <div className="flex items-start gap-4">
+                    {selectedContact.ev_profile_pic_url ? (
+                      <img
+                        src={selectedContact.ev_profile_pic_url}
+                        alt={selectedContact.ev_push_name || 'Sem nome'}
+                        className="h-20 w-20 rounded-full object-cover border-2 border-border"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center border-2 border-border">
+                        <Users className="h-10 w-10 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="flex-1 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-xl font-semibold">
+                          {selectedContact.ev_push_name || 'Sem nome'}
+                        </h3>
+                        {selectedContact.ev_is_group && (
+                          <Badge variant="secondary">
+                            <Users className="h-3 w-3 mr-1" />
+                            Grupo
+                          </Badge>
+                        )}
+                        {!selectedContact.is_active && (
+                          <Badge variant="outline">
+                            Inativo
+                          </Badge>
+                        )}
+                        {selectedContact.ev_is_saved && (
+                          <Badge variant="default">
+                            Salvo nos Contatos
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Phone className="h-3 w-3" />
+                          <span>{selectedContact.ev_remote_jid?.replace('@s.whatsapp.net', '') || 'N/A'}</span>
+                        </div>
+                        {selectedContact.ev_type && (
+                          <div className="flex items-center gap-1">
+                            <Tag className="h-3 w-3" />
+                            <span>{selectedContact.ev_type}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Informações da Evolution API */}
+                <div className="space-y-3">
+                  <h4 className="text-sm font-semibold flex items-center gap-2">
+                    <Info className="h-4 w-4" />
+                    Informações da Evolution API
+                  </h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">ID (Evolution):</span>
+                      <p className="font-mono text-xs mt-1 break-all">{selectedContact.ev_id}</p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Remote JID:</span>
+                      <p className="font-mono text-xs mt-1 break-all">{selectedContact.ev_remote_jid || 'N/A'}</p>
+                    </div>
+                    {selectedContact.ev_instance_id && (
+                      <div>
+                        <span className="text-muted-foreground">Instance ID:</span>
+                        <p className="font-mono text-xs mt-1 break-all">{selectedContact.ev_instance_id}</p>
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-muted-foreground">Tipo:</span>
+                      <p className="mt-1">{selectedContact.ev_type || 'N/A'}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Informações do Sistema */}
+                <div className="space-y-3">
+                  <h4 className="text-sm font-semibold flex items-center gap-2">
+                    <FileText className="h-4 w-4" />
+                    Informações do Sistema
+                  </h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">Fonte de Importação:</span>
+                      <p className="mt-1">
+                        {selectedContact.import_source === 'evolution_api' && 'Evolution API'}
+                        {selectedContact.import_source === 'manual' && 'Manual'}
+                        {selectedContact.import_source === 'crm_sync' && 'Sincronização CRM'}
+                        {selectedContact.import_source === 'migration' && 'Migração'}
+                        {!selectedContact.import_source && 'N/A'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Status:</span>
+                      <p className="mt-1">
+                        <Badge variant={selectedContact.is_active ? "default" : "outline"}>
+                          {selectedContact.is_active ? 'Ativo' : 'Inativo'}
+                        </Badge>
+                      </p>
+                    </div>
+                    {selectedContact.created_at && (
+                      <div>
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          Criado em:
+                        </span>
+                        <p className="mt-1 text-xs">
+                          {new Date(selectedContact.created_at).toLocaleString('pt-BR')}
+                        </p>
+                      </div>
+                    )}
+                    {selectedContact.last_seen_at && (
+                      <div>
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          Última vez visto:
+                        </span>
+                        <p className="mt-1 text-xs">
+                          {new Date(selectedContact.last_seen_at).toLocaleString('pt-BR')}
+                        </p>
+                      </div>
+                    )}
+                    {selectedContact.deleted_at && (
+                      <div>
+                        <span className="text-muted-foreground">Marcado como inativo em:</span>
+                        <p className="mt-1 text-xs text-destructive">
+                          {new Date(selectedContact.deleted_at).toLocaleString('pt-BR')}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {selectedContact.tags && selectedContact.tags.length > 0 && (
+                    <div>
+                      <span className="text-muted-foreground text-sm">Tags:</span>
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {selectedContact.tags.map((tag: string, idx: number) => (
+                          <Badge key={idx} variant="outline">{tag}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {selectedContact.notes && (
+                    <div>
+                      <span className="text-muted-foreground text-sm">Notas:</span>
+                      <p className="mt-1 text-sm bg-muted/50 p-2 rounded">{selectedContact.notes}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Histórico de Mudanças */}
+                {contactHistory.length > 0 && (
+                  <>
+                    <Separator />
+                    <div className="space-y-3">
+                      <h4 className="text-sm font-semibold flex items-center gap-2">
+                        <Clock className="h-4 w-4" />
+                        Histórico de Mudanças
+                      </h4>
+                      <div className="space-y-2">
+                        {contactHistory.map((entry: any, idx: number) => (
+                          <div key={idx} className="border rounded p-3 space-y-1">
+                            <div className="flex items-center justify-between">
+                              <Badge variant={
+                                entry.change_type === 'created' ? 'default' :
+                                entry.change_type === 'updated' ? 'secondary' :
+                                entry.change_type === 'deleted' ? 'destructive' :
+                                'outline'
+                              }>
+                                {entry.change_type === 'created' && 'Criado'}
+                                {entry.change_type === 'updated' && 'Atualizado'}
+                                {entry.change_type === 'deleted' && 'Inativado'}
+                                {entry.change_type === 'reactivated' && 'Reativado'}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">
+                                {new Date(entry.changed_at).toLocaleString('pt-BR')}
+                              </span>
+                            </div>
+                            {entry.changed_fields && entry.changed_fields.length > 0 && (
+                              <p className="text-xs text-muted-foreground">
+                                Campos alterados: {entry.changed_fields.join(', ')}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {isLoadingHistory && (
+                  <div className="text-center py-4">
+                    <Loader2 className="h-4 w-4 animate-spin mx-auto" />
+                    <p className="text-xs text-muted-foreground mt-2">Carregando histórico...</p>
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+          )}
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setContactDetailsOpen(false)}>
+              Fechar
+            </Button>
+            {selectedContact && !selectedContact.is_active && (
+              <Button
+                variant="destructive"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setContactDetailsOpen(false);
+                  setContactToDelete(selectedContact.id);
+                  setDeleteDialogOpen(true);
+                }}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Excluir Permanentemente
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

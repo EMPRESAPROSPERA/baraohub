@@ -48,8 +48,8 @@ Configurar para rotear baseado em `action`:
 // Rota 4: WEBHOOKS
 {{ $json.body.action === 'webhooks' }}
 
-// Rota 5: IMPORT_CONTACTS
-{{ $json.body.action === 'import_contacts' }}
+// Rota 5: FIND_CONTACTS
+{{ $json.body.action === 'find_contacts' }}
 
 // Rota 6: IMPORT_MESSAGES
 {{ $json.body.action === 'import_messages' }}
@@ -144,6 +144,75 @@ Se quiser retornar exatamente o array da Evolution:
    Body: {{ $json }}
    Status: 200
 ```
+
+---
+
+### 9. Nó HTTP Request - FIND CONTACTS (Buscar Contatos)
+
+**⚠️ CRÍTICO: Este é o endpoint que deve retornar TODOS os contatos!**
+
+**Configuração:**
+
+- **Method:** GET
+- **URL:** `{{ $json.body.ev_server_url }}/chat/findContacts/{{ $json.body.ev_instance_name }}`
+- **Authentication:** Header Auth
+  - **Name:** `apikey`
+  - **Value:** `{{ $json.body.ev_api_key_global }}`
+
+**Headers:**
+
+```json
+{
+  "apikey": "{{ $json.body.ev_api_key_global }}",
+  "Content-Type": "application/json"
+}
+```
+
+**Nota Importante:**
+
+- Este endpoint **NÃO tem paginação** - retorna TODOS os contatos de uma vez
+- A resposta é um **array direto** de contatos
+- Pode demorar alguns segundos se houver muitos contatos (600+)
+
+**Response Esperado:**
+
+```json
+[
+  {
+    "id": "cmhbc1ddphu64ox4xg0vekasx",
+    "remoteJid": "5524999068490@s.whatsapp.net",
+    "pushName": "Renata Gerhardt",
+    "profilePicUrl": null,
+    "createdAt": "2025-10-29T01:44:17.142Z",
+    "updatedAt": "2025-10-29T01:45:19.043Z",
+    "instanceId": "78a5eaff-ed38-4a86-8766-f9452e8bde1e",
+    "isGroup": false,
+    "isSaved": true,
+    "type": "contact"
+  },
+  {
+    "id": "cmhbc1ddphu5zox4xops3kb4l",
+    "remoteJid": "5515998124427@s.whatsapp.net",
+    "pushName": "Rebeca Ramos Cazula Gobor",
+    "profilePicUrl": "https://pps.whatsapp.net/v/...",
+    "createdAt": "2025-10-29T01:44:17.142Z",
+    "updatedAt": "2025-10-29T01:45:19.043Z",
+    "instanceId": "78a5eaff-ed38-4a86-8766-f9452e8bde1e",
+    "isGroup": false,
+    "isSaved": true,
+    "type": "contact"
+  }
+  // ... todos os outros 600+ contatos ...
+]
+```
+
+**⚠️ ATENÇÃO:**
+Se o N8N retornar apenas 1 contato ao invés do array completo:
+
+1. Verifique se a URL está correta: `/chat/findContacts/{instanceName}`
+2. Verifique se a `apikey` está sendo passada corretamente
+3. Verifique se o "Respond to Webhook" está retornando `{{ $json }}` (todo o array)
+4. **NÃO use** `{{ $json.json }}` ou `{{ $json[0] }}` - isso retorna apenas 1 item!
 
 ---
 

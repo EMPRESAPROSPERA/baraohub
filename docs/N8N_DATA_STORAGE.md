@@ -254,41 +254,75 @@ data:image/png;base64,iVBORw0KGgoAAAANSUhEUg...
 
 ---
 
-### STEP 5: IMPORT CONTACTS
+### STEP 5: IMPORT CONTACTS (find_contacts)
 
 #### Dados esperados do N8N:
 
 ```json
-{
-  "success": true,
-  "total": 150,
-  "imported": 150,
-  "message": "Contatos importados com sucesso"
-}
+[
+  {
+    "id": "cmhbc1ddphu64ox4xg0vekasx",
+    "remoteJid": "5524999068490@s.whatsapp.net",
+    "pushName": "Renata Gerhardt",
+    "profilePicUrl": null,
+    "createdAt": "2025-10-29T01:44:17.142Z",
+    "updatedAt": "2025-10-29T01:45:19.043Z",
+    "instanceId": "78a5eaff-ed38-4a86-8766-f9452e8bde1e",
+    "isGroup": false,
+    "isSaved": true,
+    "type": "contact"
+  },
+  // ... mais contatos
+]
 ```
 
 #### 📁 Tabela: `mod_comercial_atendimento_whatsapp_n8n_setup`
 
 | Campo | Origem | Exemplo |
 |-------|--------|---------|
-| `step_contacts_total` | `response.total` | `150` |
-| `step_contacts_imported` | `response.imported` | `150` |
+| `step_contacts_total` | Contagem total da API | `150` |
+| `step_contacts_imported` | Contagem na tabela | `150` |
 
-**Campo:** `step_contacts_data` (JSONB)
+**Campo:** `step_contacts_data` (JSONB) - **AGORA APENAS METADADOS**
 
 ```json
 {
-  "import_started_at": "2025-10-27T23:00:00.000Z",
-  "import_completed_at": "2025-10-27T23:02:30.000Z",
-  "total_contacts": 150,
-  "imported_contacts": 150,
-  "failed_contacts": 0
+  "total": 150,
+  "imported": 150,
+  "updated": 5,
+  "added": 10,
+  "deleted": 2,
+  "reactivated": 1,
+  "from_api": 150
 }
 ```
+
+**Nota:** Os contatos completos **não são mais salvos** no JSONB. Eles são salvos na tabela dedicada `mod_comercial_atendimento_whatsapp_contacts`.
+
+#### 📁 Tabela: `mod_comercial_atendimento_whatsapp_contacts` (NOVO)
+
+**Cada contato é salvo como um registro separado:**
+
+| Campo | Origem | Exemplo |
+|-------|--------|---------|
+| `instance_id` | Setup | UUID da instância |
+| `company_id` | Setup | UUID da empresa |
+| `ev_id` | `contact.id` | `"cmhbc1ddphu64ox4xg0vekasx"` ⭐ **Chave única** |
+| `ev_remote_jid` | `contact.remoteJid` | `"5524999068490@s.whatsapp.net"` |
+| `ev_push_name` | `contact.pushName` | `"Renata Gerhardt"` |
+| `ev_profile_pic_url` | `contact.profilePicUrl` | URL ou null |
+| `ev_is_group` | `contact.isGroup` | `false` |
+| `ev_is_saved` | `contact.isSaved` | `true` |
+| `ev_type` | `contact.type` | `"contact"` |
+| `is_active` | Sistema | `true` (false se não aparece mais) |
+| `last_seen_at` | Sistema | Última vez que apareceu em busca |
+| `import_source` | Sistema | `"evolution_api"` ou `"migration"` |
 
 **Outros campos:**
 - `step_contacts_status`: `"completed"`
 - `step_contacts_completed_at`: Timestamp automático
+
+**Histórico:** Todas as mudanças são registradas em `mod_comercial_atendimento_whatsapp_contacts_history` automaticamente.
 
 ---
 
@@ -378,6 +412,35 @@ SELECT
 FROM mod_comercial_atendimento_whatsapp_n8n_setup s
 JOIN mod_comercial_atendimento_whatsapp_instances i ON i.id = s.instance_id
 ORDER BY s.created_at DESC;
+```
+
+### Ver contatos importados:
+```sql
+SELECT 
+  c.ev_push_name,
+  c.ev_remote_jid,
+  c.ev_is_group,
+  c.is_active,
+  c.last_seen_at,
+  i.instance_name,
+  c.created_at
+FROM mod_comercial_atendimento_whatsapp_contacts c
+JOIN mod_comercial_atendimento_whatsapp_instances i ON i.id = c.instance_id
+WHERE c.instance_id = 'seu-instance-id'
+ORDER BY c.last_seen_at DESC;
+```
+
+### Ver histórico de um contato:
+```sql
+SELECT 
+  h.change_type,
+  h.changed_fields,
+  h.changed_at,
+  u.email as changed_by
+FROM mod_comercial_atendimento_whatsapp_contacts_history h
+LEFT JOIN auth.users u ON u.id = h.changed_by
+WHERE h.contact_id = 'id-do-contato'
+ORDER BY h.changed_at DESC;
 ```
 
 ### Ver logs de comunicação com N8N:
