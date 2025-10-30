@@ -252,9 +252,20 @@ export const useCompanyScope = () => {
 
   // Get company code for effective company
   const effectiveCompanyCode = useMemo(() => {
+    console.log('[useCompanyScope] 🔧 Calculando effectiveCompanyCode:', {
+      isAdmin,
+      overrideCompanyId,
+      companiesDataLength: companiesQuery.data?.length,
+      userCompanyCode: userQuery.data?.companyCode
+    });
+    
     if (isAdmin && overrideCompanyId) {
-      return companiesQuery.data?.find(c => c.id === overrideCompanyId)?.code ?? null;
+      const foundCompany = companiesQuery.data?.find(c => c.id === overrideCompanyId);
+      console.log('[useCompanyScope] ✅ Admin override - Empresa encontrada:', foundCompany);
+      return foundCompany?.code ?? null;
     }
+    
+    console.log('[useCompanyScope] 👤 Usuário comum - usando RPC code:', userQuery.data?.companyCode);
     return userQuery.data?.companyCode ?? null;
   }, [isAdmin, overrideCompanyId, companiesQuery.data, userQuery.data?.companyCode]);
 
@@ -285,7 +296,9 @@ export const useCompanyScope = () => {
     isLoading: returnData.isLoading,
     isAdmin: returnData.isAdmin,
     companies: returnData.companies.length,
-    companyId: returnData.data.companyId
+    companyId: returnData.data.companyId,
+    companyCode: returnData.data.companyCode,
+    overrideCompanyId: overrideCompanyId
   });
 
   return returnData;
