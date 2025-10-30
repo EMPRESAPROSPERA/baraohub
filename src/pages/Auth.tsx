@@ -28,6 +28,38 @@ const Auth = () => {
     root.setAttribute('data-company', companyCode);
   };
 
+  // Detectar empresa selecionada na tela inicial
+  useEffect(() => {
+    const selectedCode = localStorage.getItem('selected_company');
+    if (selectedCode) {
+      setSelectedCompany(selectedCode);
+      applyCompanyTheme(selectedCode);
+      console.log('🏢 Empresa pré-selecionada:', selectedCode);
+    }
+  }, []);
+
+  // Definir título e subtítulo baseado na empresa selecionada
+  const getCompanyInfo = () => {
+    if (selectedCompany === 'MOVEIS') {
+      return {
+        title: 'Barão dos Móveis',
+        subtitle: 'Sistema de Gestão - Móveis Planejados'
+      };
+    } else if (selectedCompany === 'MADEIRAS') {
+      return {
+        title: 'Barão das Madeiras',
+        subtitle: 'Sistema de Gestão - Comércio de Madeiras'
+      };
+    } else {
+      return {
+        title: 'Grupo Barão',
+        subtitle: 'Sistema de Gestão Empresarial'
+      };
+    }
+  };
+
+  const companyInfo = getCompanyInfo();
+
   useEffect(() => {
     // Verificar se usuário já está autenticado
     const checkAuth = async () => {
@@ -104,9 +136,50 @@ const Auth = () => {
         `)
         .eq('user_id', data.user?.id);
 
+      if (!userCompanies || userCompanies.length === 0) {
+        toast({
+          title: "Erro de acesso",
+          description: "Usuário não tem empresas vinculadas. Contate o administrador.",
+          variant: "destructive",
+        });
+        await supabase.auth.signOut();
+        return;
+      }
+
+      // Verificar qual empresa foi selecionada na tela inicial
+      const selectedCompanyCode = localStorage.getItem('selected_company');
+      let targetCompany = null;
       let welcomeMessage = "Bem-vindo ao Barão Hub";
       
-      if (userCompanies && userCompanies.length === 1) {
+      if (selectedCompanyCode) {
+        // Usuário selecionou uma empresa específica - validar se tem acesso
+        targetCompany = userCompanies.find(
+          uc => (uc as any).core_hub_companies?.code === selectedCompanyCode
+        );
+        
+        if (!targetCompany) {
+          // 🔒 SEGURANÇA: Usuário tentou acessar empresa não autorizada
+          const companyName = selectedCompanyCode === 'MOVEIS' ? 'Barão dos Móveis' : 'Barão das Madeiras';
+          
+          toast({
+            title: "Acesso não autorizado",
+            description: `Você não tem permissão para acessar "${companyName}". Verifique suas permissões.`,
+            variant: "destructive",
+          });
+          await supabase.auth.signOut();
+          
+          // Limpar seleção inválida
+          localStorage.removeItem('selected_company');
+          return;
+        }
+        
+        // ✅ Usuário tem acesso - definir essa empresa
+        const companyName = (targetCompany as any).core_hub_companies?.trade_name || 'Barão Hub';
+        welcomeMessage = `Bem-vindo ao ${companyName}`;
+        localStorage.setItem("currentCompanyId", targetCompany.company_id);
+        console.log('✅ Empresa selecionada validada e definida:', companyName, targetCompany.company_id);
+        
+      } else if (userCompanies.length === 1) {
         // Usuário tem acesso a apenas 1 empresa
         const companyName = (userCompanies[0] as any).core_hub_companies?.trade_name || 'Barão Hub';
         welcomeMessage = `Bem-vindo ao ${companyName}`;
@@ -115,15 +188,21 @@ const Auth = () => {
         const companyId = userCompanies[0].company_id;
         localStorage.setItem("currentCompanyId", companyId);
         console.log('✅ Usuário com 1 empresa - Definindo empresa padrão:', companyId);
-      } else if (userCompanies && userCompanies.length > 1) {
+        
+      } else {
         // Usuário tem múltiplas empresas - usar a padrão
         const defaultCompany = userCompanies.find(uc => uc.is_default);
         if (defaultCompany) {
+          const companyName = (defaultCompany as any).core_hub_companies?.trade_name || 'Barão Hub';
+          welcomeMessage = `Bem-vindo ao ${companyName}`;
           const companyId = defaultCompany.company_id;
           localStorage.setItem("currentCompanyId", companyId);
           console.log('✅ Usuário com múltiplas empresas - Usando empresa padrão:', companyId);
         }
       }
+      
+      // Limpar selected_company após validação
+      localStorage.removeItem('selected_company');
 
       toast({
         title: "Login realizado!",
@@ -269,10 +348,10 @@ const Auth = () => {
           </div>
           <div>
             <CardTitle className="text-3xl font-bold text-gradient-primary">
-              Grupo Barão
+              {companyInfo.title}
             </CardTitle>
             <CardDescription className="text-muted-foreground mt-2">
-              Sistema de Gestão Empresarial
+              {companyInfo.subtitle}
             </CardDescription>
           </div>
         </CardHeader>
