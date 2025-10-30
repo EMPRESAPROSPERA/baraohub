@@ -223,9 +223,9 @@ const Dashboard = () => {
       icon: ShoppingCart,
       route: "/estoque",
       kpis: [
-        `Itens: ${moduleKPIs?.estoque.totalItems?.toFixed(1)}k`,
+        `Peças: ${moduleKPIs?.estoque.totalPieces || 0}`,
         `Baixo: ${moduleKPIs?.estoque.lowStock}`,
-        `Giro: ${moduleKPIs?.estoque.turnoverRate}x`
+        `m³ Total: ${Object.values(moduleKPIs?.estoque.cubicMetersByEssence || {}).reduce((sum: number, e: any) => sum + e.totalM3, 0).toFixed(2)}`
       ],
       active: true,
       options: [

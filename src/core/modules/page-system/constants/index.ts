@@ -15,7 +15,8 @@ export const PAGE_VARIANTS: Record<PageVariant, string> = {
   form: 'Formulários',
   table: 'Tabelas e listagens',
   chat: 'Chat e mensagens',
-  reports: 'Relatórios avançados'
+  reports: 'Relatórios avançados',
+  compact: 'Compacto'
 } as const;
 
 // ============================================================================

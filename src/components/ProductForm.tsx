@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/lib/constants/wood";
+import { WOOD_ESSENCES } from "@/lib/constants/wood";
 import { UNITS_OF_MEASURE, UNIT_LABELS, type UnitOfMeasure } from "@/lib/constants/units";
 import { COMPANY_CODES } from "@/lib/constants/companies";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,14 +8,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Upload, X, Download, QrCode as QrCodeIcon, Settings } from "lucide-react";
+import { Plus, Upload, X, Download, QrCode as QrCodeIcon, Settings, Check, ChevronsUpDown } from "lucide-react";
 import { QRCodeSVG } from 'qrcode.react';
 import { useCompanyScope } from "@/hooks/useCompanyScope";
+import { useWoodCalibers } from "@/hooks/useWoodCalibers";
 import { CategoryManager } from "./CategoryManager";
 import { WoodStockByLengthTable } from "./estoque/WoodStockByLengthTable";
+import { cn } from "@/lib/utils";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -68,6 +72,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const [showCategoryManager, setShowCategoryManager] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryDescription, setNewCategoryDescription] = useState("");
+  const [caliberComboOpen, setCaliberComboOpen] = useState(false);
+
+  // Buscar bitolas existentes
+  const { data: existingCalibers = [] } = useWoodCalibers(currentCompanyId);
 
   // Preencher formulário quando estiver editando
   useEffect(() => {
@@ -887,18 +895,24 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
                 <div className="space-y-2">
                   <Label htmlFor="woodCaliber">Bitola *</Label>
-                  <Input
-                    id="woodCaliber"
-                    value={formData.woodCaliber}
-                    onChange={(e) => handleInputChange("woodCaliber", e.target.value)}
-                    placeholder="Digite a bitola"
-                    list="caliber-options"
-                  />
-                  <datalist id="caliber-options">
-                    {WOOD_CALIBERS.map(caliber => (
-                      <option key={caliber} value={caliber} />
-                    ))}
-                  </datalist>
+                  <div className="relative">
+                    <Input
+                      id="woodCaliber"
+                      value={formData.woodCaliber}
+                      onChange={(e) => handleInputChange("woodCaliber", e.target.value)}
+                      placeholder="Digite a bitola (ex: 5x10, 10x20)"
+                      list="caliber-suggestions"
+                      className="border-green-600/30"
+                    />
+                    <datalist id="caliber-suggestions">
+                      {existingCalibers.map((caliber) => (
+                        <option key={caliber} value={caliber} />
+                      ))}
+                    </datalist>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Digite livremente ou selecione uma bitola já cadastrada
+                  </p>
                 </div>
               </div>
             </>

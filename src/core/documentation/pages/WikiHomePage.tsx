@@ -39,7 +39,7 @@ export const WikiHomePage: React.FC = () => {
     
     // Filtrar por busca
     if (search) {
-      filtered = WikiService.searchDocuments(filtered, search);
+      filtered = WikiService.filterDocuments(filtered, search);
     }
     
     return filtered;

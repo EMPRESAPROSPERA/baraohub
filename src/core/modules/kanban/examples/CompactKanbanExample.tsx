@@ -8,6 +8,7 @@ import { KanbanBoard } from '../components/KanbanBoard';
 import { KANBAN_COMPACT_CONFIG, COMPACT_KANBAN_CLASSES } from '../config/compact-preset';
 import { createKanbanConfig } from '../utils/config';
 import type { KanbanColumn, KanbanItem } from '../types';
+import { Button } from '@/core/ui/library/button';
 
 /**
  * Exemplo 1: Kanban Compacto com Preset
@@ -37,7 +38,7 @@ export const CompactKanbanPresetExample = () => {
       description: 'Bug crítico no sistema',
       stage: 'in-progress',
       value: 800,
-      priority: 'urgent',
+      priority: 'high', // Alterado de 'urgent' para 'high'
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     },

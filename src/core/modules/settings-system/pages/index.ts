@@ -1,3 +1,3 @@
-export { default as DynamicSettingsPage } from './DynamicSettingsPage';
+export { DynamicSettingsPage as default } from './DynamicSettingsPage';
 
 

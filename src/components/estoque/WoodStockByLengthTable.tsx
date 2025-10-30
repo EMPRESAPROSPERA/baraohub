@@ -87,6 +87,7 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
       const upsertData = stockData.map(item => ({
         product_id: productId,
         company_id: companyId,
+        hub_company_id: companyId, // ✅ Multi-tenant
         length: item.length,
         quantity: item.quantity
       }));

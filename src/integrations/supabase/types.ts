@@ -792,84 +792,6 @@ export type Database = {
           },
         ]
       }
-      commercial_leads: {
-        Row: {
-          company_id: string
-          created_at: string
-          document: string | null
-          email: string | null
-          hub_company_id: string | null
-          hub_unit_id: string | null
-          id: string
-          last_contact_at: string | null
-          lead_type: string | null
-          name: string | null
-          notes: string | null
-          owner_id: string | null
-          phone: string
-          priority: string | null
-          source: string | null
-          stage: string | null
-          updated_at: string
-          value: number | null
-        }
-        Insert: {
-          company_id: string
-          created_at?: string
-          document?: string | null
-          email?: string | null
-          hub_company_id?: string | null
-          hub_unit_id?: string | null
-          id?: string
-          last_contact_at?: string | null
-          lead_type?: string | null
-          name?: string | null
-          notes?: string | null
-          owner_id?: string | null
-          phone: string
-          priority?: string | null
-          source?: string | null
-          stage?: string | null
-          updated_at?: string
-          value?: number | null
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          document?: string | null
-          email?: string | null
-          hub_company_id?: string | null
-          hub_unit_id?: string | null
-          id?: string
-          last_contact_at?: string | null
-          lead_type?: string | null
-          name?: string | null
-          notes?: string | null
-          owner_id?: string | null
-          phone?: string
-          priority?: string | null
-          source?: string | null
-          stage?: string | null
-          updated_at?: string
-          value?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "commercial_leads_hub_company_id_fkey"
-            columns: ["hub_company_id"]
-            isOneToOne: false
-            referencedRelation: "core_hub_companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "commercial_leads_hub_unit_id_fkey"
-            columns: ["hub_unit_id"]
-            isOneToOne: false
-            referencedRelation: "core_hub_business_units"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       commission_rules: {
         Row: {
           base_commission_percent: number
@@ -1034,82 +956,6 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
-      }
-      conversations: {
-        Row: {
-          assigned_to: string | null
-          channel: string | null
-          closed_at: string | null
-          company_id: string
-          created_at: string
-          first_response_at: string | null
-          hub_company_id: string | null
-          hub_unit_id: string | null
-          id: string
-          instance_id: string | null
-          last_message_at: string | null
-          lead_id: string
-          opened_at: string
-          status: string | null
-          updated_at: string
-        }
-        Insert: {
-          assigned_to?: string | null
-          channel?: string | null
-          closed_at?: string | null
-          company_id: string
-          created_at?: string
-          first_response_at?: string | null
-          hub_company_id?: string | null
-          hub_unit_id?: string | null
-          id?: string
-          instance_id?: string | null
-          last_message_at?: string | null
-          lead_id: string
-          opened_at?: string
-          status?: string | null
-          updated_at?: string
-        }
-        Update: {
-          assigned_to?: string | null
-          channel?: string | null
-          closed_at?: string | null
-          company_id?: string
-          created_at?: string
-          first_response_at?: string | null
-          hub_company_id?: string | null
-          hub_unit_id?: string | null
-          id?: string
-          instance_id?: string | null
-          last_message_at?: string | null
-          lead_id?: string
-          opened_at?: string
-          status?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "conversations_hub_company_id_fkey"
-            columns: ["hub_company_id"]
-            isOneToOne: false
-            referencedRelation: "core_hub_companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "conversations_hub_unit_id_fkey"
-            columns: ["hub_unit_id"]
-            isOneToOne: false
-            referencedRelation: "core_hub_business_units"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "conversations_lead_id_fkey"
-            columns: ["lead_id"]
-            isOneToOne: false
-            referencedRelation: "commercial_leads"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       core_access_levels: {
         Row: {
@@ -1752,6 +1598,41 @@ export type Database = {
           value?: Json | null
         }
         Relationships: []
+      }
+      core_user_companies: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          is_default: boolean | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "core_user_companies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       core_user_roles: {
         Row: {
@@ -3786,55 +3667,2433 @@ export type Database = {
           },
         ]
       }
-      messages: {
+      mod_comercial_atendimento_chat_conversations: {
         Row: {
-          audio_transcription: string | null
-          author_id: string | null
-          author_role: string | null
-          content: string
-          conversation_id: string
-          created_at: string
-          direction: string
+          assigned_to: string | null
+          company_id: string | null
+          contact_avatar_url: string | null
+          contact_name: string | null
+          contact_phone: string
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
           id: string
-          media_url: string | null
-          message_type: string | null
+          instance_id: string | null
+          is_global: boolean | null
+          last_message: string | null
+          last_message_at: string | null
           metadata: Json | null
-          read_at: string | null
+          negocio_id: string | null
+          scope_set_id: string | null
+          status: string | null
+          tags: string[] | null
+          unread_count: number | null
+          updated_at: string | null
+          whatsapp_id: string
         }
         Insert: {
-          audio_transcription?: string | null
-          author_id?: string | null
-          author_role?: string | null
-          content: string
-          conversation_id: string
-          created_at?: string
-          direction: string
+          assigned_to?: string | null
+          company_id?: string | null
+          contact_avatar_url?: string | null
+          contact_name?: string | null
+          contact_phone: string
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
           id?: string
-          media_url?: string | null
-          message_type?: string | null
+          instance_id?: string | null
+          is_global?: boolean | null
+          last_message?: string | null
+          last_message_at?: string | null
           metadata?: Json | null
-          read_at?: string | null
+          negocio_id?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          tags?: string[] | null
+          unread_count?: number | null
+          updated_at?: string | null
+          whatsapp_id: string
         }
         Update: {
-          audio_transcription?: string | null
-          author_id?: string | null
-          author_role?: string | null
-          content?: string
-          conversation_id?: string
-          created_at?: string
-          direction?: string
+          assigned_to?: string | null
+          company_id?: string | null
+          contact_avatar_url?: string | null
+          contact_name?: string | null
+          contact_phone?: string
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
           id?: string
-          media_url?: string | null
-          message_type?: string | null
+          instance_id?: string | null
+          is_global?: boolean | null
+          last_message?: string | null
+          last_message_at?: string | null
           metadata?: Json | null
-          read_at?: string | null
+          negocio_id?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          tags?: string[] | null
+          unread_count?: number | null
+          updated_at?: string | null
+          whatsapp_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "messages_conversation_id_fkey"
+            foreignKeyName: "mod_comercial_atendimento_chat_conversations_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_chat_conversations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_chat_conversations_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_chat_conversations_negocio_id_fkey"
+            columns: ["negocio_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_negocios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_chat_conversations_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_chat_conversations_messages: {
+        Row: {
+          content: string | null
+          conversation_id: string
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_from_me: boolean | null
+          is_global: boolean | null
+          media_url: string | null
+          message_type: string | null
+          metadata: Json | null
+          scope_set_id: string | null
+          status: string | null
+          whatsapp_message_id: string
+        }
+        Insert: {
+          content?: string | null
+          conversation_id: string
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_from_me?: boolean | null
+          is_global?: boolean | null
+          media_url?: string | null
+          message_type?: string | null
+          metadata?: Json | null
+          scope_set_id?: string | null
+          status?: string | null
+          whatsapp_message_id: string
+        }
+        Update: {
+          content?: string | null
+          conversation_id?: string
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_from_me?: boolean | null
+          is_global?: boolean | null
+          media_url?: string | null
+          message_type?: string | null
+          metadata?: Json | null
+          scope_set_id?: string | null
+          status?: string | null
+          whatsapp_message_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_chat_conversatio_conversation_id_fkey"
             columns: ["conversation_id"]
             isOneToOne: false
-            referencedRelation: "conversations"
+            referencedRelation: "mod_comercial_atendimento_chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_chat_conversations__scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_client_profiles: {
+        Row: {
+          client_id: string
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_global: boolean | null
+          profile_data: Json | null
+          scope_set_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          profile_data?: Json | null
+          scope_set_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          profile_data?: Json | null
+          scope_set_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_client_profiles_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_client_profiles_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_clients: {
+        Row: {
+          address: string | null
+          created_at: string | null
+          document: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email: string | null
+          id: string
+          is_global: boolean | null
+          metadata: Json | null
+          name: string
+          phone: string
+          scope_set_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string | null
+          document?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email?: string | null
+          id?: string
+          is_global?: boolean | null
+          metadata?: Json | null
+          name: string
+          phone: string
+          scope_set_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string | null
+          document?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email?: string | null
+          id?: string
+          is_global?: boolean | null
+          metadata?: Json | null
+          name?: string
+          phone?: string
+          scope_set_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_clients_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_conversation_channels: {
+        Row: {
+          channel_data: Json | null
+          channel_type: string
+          conversation_id: string
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_global: boolean | null
+          scope_set_id: string | null
+        }
+        Insert: {
+          channel_data?: Json | null
+          channel_type: string
+          conversation_id: string
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          scope_set_id?: string | null
+        }
+        Update: {
+          channel_data?: Json | null
+          channel_type?: string
+          conversation_id?: string
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          scope_set_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_conversation_cha_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_conversation_channe_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_conversation_logs: {
+        Row: {
+          action_type: string
+          conversation_id: string
+          created_at: string | null
+          created_by: string
+          description: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_global: boolean | null
+          metadata: Json | null
+          scope_set_id: string | null
+        }
+        Insert: {
+          action_type: string
+          conversation_id: string
+          created_at?: string | null
+          created_by: string
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          metadata?: Json | null
+          scope_set_id?: string | null
+        }
+        Update: {
+          action_type?: string
+          conversation_id?: string
+          created_at?: string | null
+          created_by?: string
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          metadata?: Json | null
+          scope_set_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_conversation_log_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_conversation_logs_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_conversation_participants: {
+        Row: {
+          conversation_id: string
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_global: boolean | null
+          joined_at: string | null
+          left_at: string | null
+          scope_set_id: string | null
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          joined_at?: string | null
+          left_at?: string | null
+          scope_set_id?: string | null
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          joined_at?: string | null
+          left_at?: string | null
+          scope_set_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_conversation_par_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_conversation_partic_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_whatsapp_import_logs: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          import_type: string
+          instance_id: string | null
+          is_global: boolean | null
+          metadata: Json | null
+          scope_set_id: string | null
+          status: string | null
+          total_imported: number | null
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          import_type: string
+          instance_id?: string | null
+          is_global?: boolean | null
+          metadata?: Json | null
+          scope_set_id?: string | null
+          status?: string | null
+          total_imported?: number | null
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          import_type?: string
+          instance_id?: string | null
+          is_global?: boolean | null
+          metadata?: Json | null
+          scope_set_id?: string | null
+          status?: string | null
+          total_imported?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_import_log_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_import_logs_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_whatsapp_import_settings: {
+        Row: {
+          auto_import: boolean | null
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          filters: Json | null
+          id: string
+          import_interval: number | null
+          instance_id: string
+          is_global: boolean | null
+          scope_set_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          auto_import?: boolean | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          filters?: Json | null
+          id?: string
+          import_interval?: number | null
+          instance_id: string
+          is_global?: boolean | null
+          scope_set_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          auto_import?: boolean | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          filters?: Json | null
+          id?: string
+          import_interval?: number | null
+          instance_id?: string
+          is_global?: boolean | null
+          scope_set_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_import_set_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_import_sett_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_whatsapp_instances: {
+        Row: {
+          allowed_roles: string[] | null
+          allowed_users: string[] | null
+          company_id: string | null
+          created_at: string | null
+          created_by: string
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          instance_key: string
+          instance_name: string
+          instance_scope: string | null
+          is_active: boolean | null
+          is_global: boolean | null
+          phone_number: string | null
+          qr_code: string | null
+          scope_set_id: string | null
+          status: string | null
+          updated_at: string | null
+          user_access_type: string | null
+          webhook_url: string | null
+        }
+        Insert: {
+          allowed_roles?: string[] | null
+          allowed_users?: string[] | null
+          company_id?: string | null
+          created_at?: string | null
+          created_by: string
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          instance_key: string
+          instance_name: string
+          instance_scope?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          phone_number?: string | null
+          qr_code?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_access_type?: string | null
+          webhook_url?: string | null
+        }
+        Update: {
+          allowed_roles?: string[] | null
+          allowed_users?: string[] | null
+          company_id?: string | null
+          created_at?: string | null
+          created_by?: string
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          instance_key?: string
+          instance_name?: string
+          instance_scope?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          phone_number?: string | null
+          qr_code?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_access_type?: string | null
+          webhook_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_instances_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_instances_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_whatsapp_integrations: {
+        Row: {
+          api_key: string
+          api_url: string
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          integration_name: string
+          is_active: boolean | null
+          is_global: boolean | null
+          scope_set_id: string | null
+          updated_at: string | null
+          user_id: string
+          webhook_url: string | null
+        }
+        Insert: {
+          api_key: string
+          api_url: string
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          integration_name: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          scope_set_id?: string | null
+          updated_at?: string | null
+          user_id: string
+          webhook_url?: string | null
+        }
+        Update: {
+          api_key?: string
+          api_url?: string
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          integration_name?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          scope_set_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+          webhook_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_integratio_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_whatsapp_metrics: {
+        Row: {
+          avg_response_time_seconds: number | null
+          conversations_closed: number | null
+          conversations_opened: number | null
+          created_at: string | null
+          date: string
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          instance_id: string
+          is_global: boolean | null
+          messages_received: number | null
+          messages_sent: number | null
+          scope_set_id: string | null
+        }
+        Insert: {
+          avg_response_time_seconds?: number | null
+          conversations_closed?: number | null
+          conversations_opened?: number | null
+          created_at?: string | null
+          date?: string
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          instance_id: string
+          is_global?: boolean | null
+          messages_received?: number | null
+          messages_sent?: number | null
+          scope_set_id?: string | null
+        }
+        Update: {
+          avg_response_time_seconds?: number | null
+          conversations_closed?: number | null
+          conversations_opened?: number | null
+          created_at?: string | null
+          date?: string
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          instance_id?: string
+          is_global?: boolean | null
+          messages_received?: number | null
+          messages_sent?: number | null
+          scope_set_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_metrics_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_metrics_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_whatsapp_n8n_logs: {
+        Row: {
+          action_type: string
+          created_at: string | null
+          duration_ms: number | null
+          error_message: string | null
+          id: string
+          instance_id: string | null
+          request_payload: Json
+          response_payload: Json | null
+          setup_id: string | null
+          status_code: number | null
+          success: boolean | null
+        }
+        Insert: {
+          action_type: string
+          created_at?: string | null
+          duration_ms?: number | null
+          error_message?: string | null
+          id?: string
+          instance_id?: string | null
+          request_payload?: Json
+          response_payload?: Json | null
+          setup_id?: string | null
+          status_code?: number | null
+          success?: boolean | null
+        }
+        Update: {
+          action_type?: string
+          created_at?: string | null
+          duration_ms?: number | null
+          error_message?: string | null
+          id?: string
+          instance_id?: string | null
+          request_payload?: Json
+          response_payload?: Json | null
+          setup_id?: string | null
+          status_code?: number | null
+          success?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_n8n_logs_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_n8n_logs_setup_id_fkey"
+            columns: ["setup_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_n8n_setup"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_whatsapp_n8n_setup: {
+        Row: {
+          company_id: string
+          completed_at: string | null
+          created_at: string | null
+          created_by: string
+          id: string
+          instance_id: string | null
+          n8n_webhook_url: string
+          overall_status: string | null
+          step_connect_completed_at: string | null
+          step_connect_data: Json | null
+          step_connect_error: string | null
+          step_connect_qr_code: string | null
+          step_connect_status: string | null
+          step_contacts_completed_at: string | null
+          step_contacts_data: Json | null
+          step_contacts_error: string | null
+          step_contacts_imported: number | null
+          step_contacts_status: string | null
+          step_contacts_total: number | null
+          step_create_completed_at: string | null
+          step_create_data: Json | null
+          step_create_error: string | null
+          step_create_status: string | null
+          step_messages_completed_at: string | null
+          step_messages_data: Json | null
+          step_messages_error: string | null
+          step_messages_imported: number | null
+          step_messages_status: string | null
+          step_messages_total: number | null
+          step_settings_completed_at: string | null
+          step_settings_data: Json | null
+          step_settings_error: string | null
+          step_settings_status: string | null
+          step_webhooks_completed_at: string | null
+          step_webhooks_data: Json | null
+          step_webhooks_error: string | null
+          step_webhooks_status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          company_id: string
+          completed_at?: string | null
+          created_at?: string | null
+          created_by: string
+          id?: string
+          instance_id?: string | null
+          n8n_webhook_url: string
+          overall_status?: string | null
+          step_connect_completed_at?: string | null
+          step_connect_data?: Json | null
+          step_connect_error?: string | null
+          step_connect_qr_code?: string | null
+          step_connect_status?: string | null
+          step_contacts_completed_at?: string | null
+          step_contacts_data?: Json | null
+          step_contacts_error?: string | null
+          step_contacts_imported?: number | null
+          step_contacts_status?: string | null
+          step_contacts_total?: number | null
+          step_create_completed_at?: string | null
+          step_create_data?: Json | null
+          step_create_error?: string | null
+          step_create_status?: string | null
+          step_messages_completed_at?: string | null
+          step_messages_data?: Json | null
+          step_messages_error?: string | null
+          step_messages_imported?: number | null
+          step_messages_status?: string | null
+          step_messages_total?: number | null
+          step_settings_completed_at?: string | null
+          step_settings_data?: Json | null
+          step_settings_error?: string | null
+          step_settings_status?: string | null
+          step_webhooks_completed_at?: string | null
+          step_webhooks_data?: Json | null
+          step_webhooks_error?: string | null
+          step_webhooks_status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string
+          id?: string
+          instance_id?: string | null
+          n8n_webhook_url?: string
+          overall_status?: string | null
+          step_connect_completed_at?: string | null
+          step_connect_data?: Json | null
+          step_connect_error?: string | null
+          step_connect_qr_code?: string | null
+          step_connect_status?: string | null
+          step_contacts_completed_at?: string | null
+          step_contacts_data?: Json | null
+          step_contacts_error?: string | null
+          step_contacts_imported?: number | null
+          step_contacts_status?: string | null
+          step_contacts_total?: number | null
+          step_create_completed_at?: string | null
+          step_create_data?: Json | null
+          step_create_error?: string | null
+          step_create_status?: string | null
+          step_messages_completed_at?: string | null
+          step_messages_data?: Json | null
+          step_messages_error?: string | null
+          step_messages_imported?: number | null
+          step_messages_status?: string | null
+          step_messages_total?: number | null
+          step_settings_completed_at?: string | null
+          step_settings_data?: Json | null
+          step_settings_error?: string | null
+          step_settings_status?: string | null
+          step_webhooks_completed_at?: string | null
+          step_webhooks_data?: Json | null
+          step_webhooks_error?: string | null
+          step_webhooks_status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_n8n_setup_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: true
+            referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_whatsapp_seller_assignments: {
+        Row: {
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          instance_id: string
+          is_active: boolean | null
+          is_global: boolean | null
+          scope_set_id: string | null
+          seller_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          instance_id: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          scope_set_id?: string | null
+          seller_id: string
+        }
+        Update: {
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          instance_id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          scope_set_id?: string | null
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_seller_ass_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_seller_assi_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_seller_assign_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      mod_comercial_crm_activity_log: {
+        Row: {
+          activity_type: string
+          created_at: string | null
+          created_by: string
+          deal_id: string | null
+          description: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_global: boolean | null
+          metadata: Json | null
+          scope_set_id: string | null
+          title: string
+        }
+        Insert: {
+          activity_type: string
+          created_at?: string | null
+          created_by: string
+          deal_id?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          metadata?: Json | null
+          scope_set_id?: string | null
+          title: string
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string | null
+          created_by?: string
+          deal_id?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          metadata?: Json | null
+          scope_set_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_activity_log_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_negocios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_activity_log_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_activity_sequences: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_active: boolean | null
+          is_global: boolean | null
+          name: string
+          scope_set_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name: string
+          scope_set_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name?: string
+          scope_set_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_activity_sequences_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_companies: {
+        Row: {
+          created_at: string | null
+          document: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email: string | null
+          id: string
+          is_global: boolean | null
+          name: string
+          phone: string | null
+          scope_set_id: string | null
+          status: string | null
+          tags: string[] | null
+          type: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          document?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email?: string | null
+          id?: string
+          is_global?: boolean | null
+          name: string
+          phone?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          tags?: string[] | null
+          type?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          document?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email?: string | null
+          id?: string
+          is_global?: boolean | null
+          name?: string
+          phone?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          tags?: string[] | null
+          type?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_companies_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_dados_proposta_cliente: {
+        Row: {
+          agencia: string | null
+          agencia_empresa: string | null
+          api_key_used: string | null
+          bairro: string | null
+          bairro_empresa: string | null
+          banco: string | null
+          banco_empresa: string | null
+          cel: string | null
+          cep: string | null
+          cep_empresa: string | null
+          cidade: string | null
+          cidade_empresa: string | null
+          cnpj: string | null
+          complemento_empresa: string | null
+          conta: string | null
+          conta_empresa: string | null
+          cpf: string | null
+          cpf_conjuge: string | null
+          created_at: string | null
+          data_constituicao: string | null
+          data_emissao_rg: string | null
+          data_nascimento: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email: string | null
+          email_empresa: string | null
+          endereco: string | null
+          endereco_empresa: string | null
+          estado_civil: string | null
+          funnel_id: string | null
+          id: string
+          inscricao_estadual: string | null
+          is_global: boolean | null
+          local_nascimento: string | null
+          nacionalidade: string | null
+          nome: string | null
+          nome_conjuge: string | null
+          nome_mae: string | null
+          numero_empresa: string | null
+          profissao: string | null
+          ramo_atividade: string | null
+          razao_social: string | null
+          receita_mensal: number | null
+          renda_mensal: number | null
+          rg: string | null
+          scope_set_id: string | null
+          socios: Json | null
+          stage: string | null
+          tel_fixo: string | null
+          telefone_celular: string | null
+          telefone_comercial: string | null
+          tipo_pessoa: string
+          ultima_saida_consultor: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          agencia?: string | null
+          agencia_empresa?: string | null
+          api_key_used?: string | null
+          bairro?: string | null
+          bairro_empresa?: string | null
+          banco?: string | null
+          banco_empresa?: string | null
+          cel?: string | null
+          cep?: string | null
+          cep_empresa?: string | null
+          cidade?: string | null
+          cidade_empresa?: string | null
+          cnpj?: string | null
+          complemento_empresa?: string | null
+          conta?: string | null
+          conta_empresa?: string | null
+          cpf?: string | null
+          cpf_conjuge?: string | null
+          created_at?: string | null
+          data_constituicao?: string | null
+          data_emissao_rg?: string | null
+          data_nascimento?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email?: string | null
+          email_empresa?: string | null
+          endereco?: string | null
+          endereco_empresa?: string | null
+          estado_civil?: string | null
+          funnel_id?: string | null
+          id: string
+          inscricao_estadual?: string | null
+          is_global?: boolean | null
+          local_nascimento?: string | null
+          nacionalidade?: string | null
+          nome?: string | null
+          nome_conjuge?: string | null
+          nome_mae?: string | null
+          numero_empresa?: string | null
+          profissao?: string | null
+          ramo_atividade?: string | null
+          razao_social?: string | null
+          receita_mensal?: number | null
+          renda_mensal?: number | null
+          rg?: string | null
+          scope_set_id?: string | null
+          socios?: Json | null
+          stage?: string | null
+          tel_fixo?: string | null
+          telefone_celular?: string | null
+          telefone_comercial?: string | null
+          tipo_pessoa: string
+          ultima_saida_consultor?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          agencia?: string | null
+          agencia_empresa?: string | null
+          api_key_used?: string | null
+          bairro?: string | null
+          bairro_empresa?: string | null
+          banco?: string | null
+          banco_empresa?: string | null
+          cel?: string | null
+          cep?: string | null
+          cep_empresa?: string | null
+          cidade?: string | null
+          cidade_empresa?: string | null
+          cnpj?: string | null
+          complemento_empresa?: string | null
+          conta?: string | null
+          conta_empresa?: string | null
+          cpf?: string | null
+          cpf_conjuge?: string | null
+          created_at?: string | null
+          data_constituicao?: string | null
+          data_emissao_rg?: string | null
+          data_nascimento?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email?: string | null
+          email_empresa?: string | null
+          endereco?: string | null
+          endereco_empresa?: string | null
+          estado_civil?: string | null
+          funnel_id?: string | null
+          id?: string
+          inscricao_estadual?: string | null
+          is_global?: boolean | null
+          local_nascimento?: string | null
+          nacionalidade?: string | null
+          nome?: string | null
+          nome_conjuge?: string | null
+          nome_mae?: string | null
+          numero_empresa?: string | null
+          profissao?: string | null
+          ramo_atividade?: string | null
+          razao_social?: string | null
+          receita_mensal?: number | null
+          renda_mensal?: number | null
+          rg?: string | null
+          scope_set_id?: string | null
+          socios?: Json | null
+          stage?: string | null
+          tel_fixo?: string | null
+          telefone_celular?: string | null
+          telefone_comercial?: string | null
+          tipo_pessoa?: string
+          ultima_saida_consultor?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_dados_proposta_cliente_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_funnels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_dados_proposta_cliente_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "mod_comercial_crm_negocios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_dados_proposta_cliente_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_deals: {
+        Row: {
+          actual_close_date: string | null
+          assigned_to: string
+          client_data: Json | null
+          company_id: string | null
+          created_at: string | null
+          created_by: string
+          description: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estimated_close_date: string | null
+          funnel_id: string
+          id: string
+          is_global: boolean | null
+          legacy_id: string | null
+          legacy_source: string | null
+          origin_deal_id: string | null
+          priority: string | null
+          proposal_data: Json | null
+          scope_set_id: string | null
+          stage: string
+          tags: string[] | null
+          title: string
+          type: string | null
+          updated_at: string | null
+          value: number | null
+        }
+        Insert: {
+          actual_close_date?: string | null
+          assigned_to: string
+          client_data?: Json | null
+          company_id?: string | null
+          created_at?: string | null
+          created_by: string
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estimated_close_date?: string | null
+          funnel_id: string
+          id?: string
+          is_global?: boolean | null
+          legacy_id?: string | null
+          legacy_source?: string | null
+          origin_deal_id?: string | null
+          priority?: string | null
+          proposal_data?: Json | null
+          scope_set_id?: string | null
+          stage: string
+          tags?: string[] | null
+          title: string
+          type?: string | null
+          updated_at?: string | null
+          value?: number | null
+        }
+        Update: {
+          actual_close_date?: string | null
+          assigned_to?: string
+          client_data?: Json | null
+          company_id?: string | null
+          created_at?: string | null
+          created_by?: string
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estimated_close_date?: string | null
+          funnel_id?: string
+          id?: string
+          is_global?: boolean | null
+          legacy_id?: string | null
+          legacy_source?: string | null
+          origin_deal_id?: string | null
+          priority?: string | null
+          proposal_data?: Json | null
+          scope_set_id?: string | null
+          stage?: string
+          tags?: string[] | null
+          title?: string
+          type?: string | null
+          updated_at?: string | null
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_deals_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_deals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_deals_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_deals_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_funnels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_deals_origin_deal_id_fkey"
+            columns: ["origin_deal_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_deals_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_funnel_stages: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          funnel_id: string
+          id: string
+          is_active: boolean | null
+          is_global: boolean | null
+          name: string
+          position: number
+          scope_set_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          funnel_id: string
+          id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name: string
+          position?: number
+          scope_set_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          funnel_id?: string
+          id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name?: string
+          position?: number
+          scope_set_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_funnel_stages_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_funnels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_funnel_stages_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_funnels: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          description: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_active: boolean | null
+          is_global: boolean | null
+          name: string
+          scope_set_id: string | null
+          type: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name: string
+          scope_set_id?: string | null
+          type?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name?: string
+          scope_set_id?: string | null
+          type?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_funnels_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_import_stage_mapping: {
+        Row: {
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          excel_stage_name: string
+          funnel_id: string
+          id: string
+          is_global: boolean | null
+          mapped_stage_name: string
+          scope_set_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          excel_stage_name: string
+          funnel_id: string
+          id?: string
+          is_global?: boolean | null
+          mapped_stage_name: string
+          scope_set_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          excel_stage_name?: string
+          funnel_id?: string
+          id?: string
+          is_global?: boolean | null
+          mapped_stage_name?: string
+          scope_set_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_import_stage_mapping_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_funnels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_import_stage_mapping_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_negocios: {
+        Row: {
+          actual_close_date: string | null
+          assigned_to: string
+          company_id: string | null
+          conversation_id: string | null
+          created_at: string | null
+          created_by: string
+          description: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estimated_close_date: string | null
+          funnel_id: string
+          id: string
+          is_global: boolean | null
+          priority: string | null
+          scope_set_id: string | null
+          sequence_id: string | null
+          stage: string | null
+          title: string
+          updated_at: string | null
+          value: number | null
+        }
+        Insert: {
+          actual_close_date?: string | null
+          assigned_to: string
+          company_id?: string | null
+          conversation_id?: string | null
+          created_at?: string | null
+          created_by: string
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estimated_close_date?: string | null
+          funnel_id: string
+          id?: string
+          is_global?: boolean | null
+          priority?: string | null
+          scope_set_id?: string | null
+          sequence_id?: string | null
+          stage?: string | null
+          title: string
+          updated_at?: string | null
+          value?: number | null
+        }
+        Update: {
+          actual_close_date?: string | null
+          assigned_to?: string
+          company_id?: string | null
+          conversation_id?: string | null
+          created_at?: string | null
+          created_by?: string
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estimated_close_date?: string | null
+          funnel_id?: string
+          id?: string
+          is_global?: boolean | null
+          priority?: string | null
+          scope_set_id?: string | null
+          sequence_id?: string | null
+          stage?: string | null
+          title?: string
+          updated_at?: string | null
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_negocios_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_negocios_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_negocios_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_negocios_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_funnels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_negocios_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_negocios_sequence_id_fkey"
+            columns: ["sequence_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_activity_sequences"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_scheduled_contacts: {
+        Row: {
+          assigned_to: string | null
+          contact_type: string | null
+          created_at: string | null
+          created_by: string
+          deal_id: string | null
+          description: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_global: boolean | null
+          scheduled_date: string
+          scope_set_id: string | null
+          status: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          contact_type?: string | null
+          created_at?: string | null
+          created_by: string
+          deal_id?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          scheduled_date: string
+          scope_set_id?: string | null
+          status?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          contact_type?: string | null
+          created_at?: string | null
+          created_by?: string
+          deal_id?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          scheduled_date?: string
+          scope_set_id?: string | null
+          status?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_scheduled_contacts_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_scheduled_contacts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_scheduled_contacts_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_negocios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_scheduled_contacts_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_sequence_steps: {
+        Row: {
+          activity_type: string
+          created_at: string | null
+          days_after_start: number | null
+          description: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_active: boolean | null
+          is_global: boolean | null
+          scope_set_id: string | null
+          sequence_id: string
+          step_order: number
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          activity_type: string
+          created_at?: string | null
+          days_after_start?: number | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          scope_set_id?: string | null
+          sequence_id: string
+          step_order: number
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string | null
+          days_after_start?: number | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          scope_set_id?: string | null
+          sequence_id?: string
+          step_order?: number
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_sequence_steps_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_sequence_steps_sequence_id_fkey"
+            columns: ["sequence_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_activity_sequences"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_crm_tasks: {
+        Row: {
+          assigned_to: string | null
+          created_at: string | null
+          created_by: string
+          deal_id: string | null
+          description: string | null
+          due_date: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_global: boolean | null
+          priority: string | null
+          scope_set_id: string | null
+          status: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string | null
+          created_by: string
+          deal_id?: string | null
+          description?: string | null
+          due_date?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          priority?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string | null
+          created_by?: string
+          deal_id?: string | null
+          description?: string | null
+          due_date?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          priority?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_crm_tasks_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_tasks_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_crm_negocios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_crm_tasks_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_disparo_campaign_dispatches_history: {
+        Row: {
+          campaign_id: string
+          created_at: string | null
+          dispatched_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          error_message: string | null
+          id: string
+          is_global: boolean | null
+          leads_count: number
+          payload: Json | null
+          scope_set_id: string | null
+          status: string | null
+          user_id: string
+          webhook_url: string | null
+        }
+        Insert: {
+          campaign_id: string
+          created_at?: string | null
+          dispatched_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          error_message?: string | null
+          id?: string
+          is_global?: boolean | null
+          leads_count: number
+          payload?: Json | null
+          scope_set_id?: string | null
+          status?: string | null
+          user_id: string
+          webhook_url?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string | null
+          dispatched_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          error_message?: string | null
+          id?: string
+          is_global?: boolean | null
+          leads_count?: number
+          payload?: Json | null
+          scope_set_id?: string | null
+          status?: string | null
+          user_id?: string
+          webhook_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_disparo_campaign_dispatches_his_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_disparo_mass_campaigns: {
+        Row: {
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          failed_count: number | null
+          id: string
+          is_global: boolean | null
+          leads_count: number | null
+          message_template: string
+          name: string
+          scheduled_for: string | null
+          scope_set_id: string | null
+          sent_count: number | null
+          status: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          failed_count?: number | null
+          id?: string
+          is_global?: boolean | null
+          leads_count?: number | null
+          message_template: string
+          name: string
+          scheduled_for?: string | null
+          scope_set_id?: string | null
+          sent_count?: number | null
+          status?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          failed_count?: number | null
+          id?: string
+          is_global?: boolean | null
+          leads_count?: number | null
+          message_template?: string
+          name?: string
+          scheduled_for?: string | null
+          scope_set_id?: string | null
+          sent_count?: number | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_disparo_mass_campaigns_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_vendas_imported_leads: {
+        Row: {
+          assigned_at: string | null
+          assigned_to: string | null
+          campaign_id: string | null
+          cidade: string | null
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estado: string | null
+          id: string
+          is_global: boolean | null
+          motivo: string | null
+          nome: string
+          obs: string | null
+          produto: string | null
+          responsavel: string | null
+          scope_set_id: string | null
+          status: string | null
+          telefone: string
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_to?: string | null
+          campaign_id?: string | null
+          cidade?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estado?: string | null
+          id?: string
+          is_global?: boolean | null
+          motivo?: string | null
+          nome: string
+          obs?: string | null
+          produto?: string | null
+          responsavel?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          telefone: string
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_to?: string | null
+          campaign_id?: string | null
+          cidade?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estado?: string | null
+          id?: string
+          is_global?: boolean | null
+          motivo?: string | null
+          nome?: string
+          obs?: string | null
+          produto?: string | null
+          responsavel?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          telefone?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_vendas_imported_leads_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "core_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_vendas_imported_leads_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_vendas_sales_goals: {
+        Row: {
+          created_at: string | null
+          current_value: number | null
+          deadline: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          goal_type: string | null
+          id: string
+          is_global: boolean | null
+          scope_set_id: string | null
+          status: string | null
+          target_month: number | null
+          target_value: number
+          target_year: number | null
+          title: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          current_value?: number | null
+          deadline?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          goal_type?: string | null
+          id?: string
+          is_global?: boolean | null
+          scope_set_id?: string | null
+          status?: string | null
+          target_month?: number | null
+          target_value: number
+          target_year?: number | null
+          title: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          current_value?: number | null
+          deadline?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          goal_type?: string | null
+          id?: string
+          is_global?: boolean | null
+          scope_set_id?: string | null
+          status?: string | null
+          target_month?: number | null
+          target_value?: number
+          target_year?: number | null
+          title?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_vendas_sales_goals_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_vendas_tags: {
+        Row: {
+          category: string | null
+          color: string | null
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string
+          is_global: boolean | null
+          name: string
+          scope_set_id: string | null
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          name: string
+          scope_set_id?: string | null
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string
+          is_global?: boolean | null
+          name?: string
+          scope_set_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_vendas_tags_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
             referencedColumns: ["id"]
           },
         ]
@@ -4681,6 +6940,7 @@ export type Database = {
           company_id: string
           created_at: string
           description: string | null
+          hub_company_id: string | null
           id: string
           is_active: boolean
           name: string
@@ -4690,6 +6950,7 @@ export type Database = {
           company_id: string
           created_at?: string
           description?: string | null
+          hub_company_id?: string | null
           id?: string
           is_active?: boolean
           name: string
@@ -4699,12 +6960,21 @@ export type Database = {
           company_id?: string
           created_at?: string
           description?: string | null
+          hub_company_id?: string | null
           id?: string
           is_active?: boolean
           name?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "product_categories_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       production_history: {
         Row: {
@@ -5994,63 +8264,6 @@ export type Database = {
           },
         ]
       }
-      sales_funnels: {
-        Row: {
-          company_id: string
-          created_at: string
-          description: string | null
-          hub_company_id: string | null
-          hub_unit_id: string | null
-          id: string
-          is_active: boolean | null
-          n8n_webhook_url: string | null
-          name: string
-          stages: Json
-          updated_at: string
-        }
-        Insert: {
-          company_id: string
-          created_at?: string
-          description?: string | null
-          hub_company_id?: string | null
-          hub_unit_id?: string | null
-          id?: string
-          is_active?: boolean | null
-          n8n_webhook_url?: string | null
-          name: string
-          stages?: Json
-          updated_at?: string
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          description?: string | null
-          hub_company_id?: string | null
-          hub_unit_id?: string | null
-          id?: string
-          is_active?: boolean | null
-          n8n_webhook_url?: string | null
-          name?: string
-          stages?: Json
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "sales_funnels_hub_company_id_fkey"
-            columns: ["hub_company_id"]
-            isOneToOne: false
-            referencedRelation: "core_hub_companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "sales_funnels_hub_unit_id_fkey"
-            columns: ["hub_unit_id"]
-            isOneToOne: false
-            referencedRelation: "core_hub_business_units"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       scheduled_posts: {
         Row: {
           campaign_id: string | null
@@ -6530,46 +8743,11 @@ export type Database = {
           },
         ]
       }
-      whatsapp_instances: {
-        Row: {
-          company_id: string
-          created_at: string
-          id: string
-          instance_key: string
-          instance_name: string
-          is_active: boolean | null
-          status: string | null
-          updated_at: string
-          webhook_url: string | null
-        }
-        Insert: {
-          company_id: string
-          created_at?: string
-          id?: string
-          instance_key: string
-          instance_name: string
-          is_active?: boolean | null
-          status?: string | null
-          updated_at?: string
-          webhook_url?: string | null
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          id?: string
-          instance_key?: string
-          instance_name?: string
-          is_active?: boolean | null
-          status?: string | null
-          updated_at?: string
-          webhook_url?: string | null
-        }
-        Relationships: []
-      }
       wood_stock_by_length: {
         Row: {
           company_id: string
           created_at: string | null
+          hub_company_id: string | null
           id: string
           length: number
           product_id: string
@@ -6579,6 +8757,7 @@ export type Database = {
         Insert: {
           company_id: string
           created_at?: string | null
+          hub_company_id?: string | null
           id?: string
           length: number
           product_id: string
@@ -6588,6 +8767,7 @@ export type Database = {
         Update: {
           company_id?: string
           created_at?: string | null
+          hub_company_id?: string | null
           id?: string
           length?: number
           product_id?: string
@@ -6600,6 +8780,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wood_stock_by_length_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
             referencedColumns: ["id"]
           },
           {
@@ -6705,23 +8892,15 @@ export type Database = {
           },
         ]
       }
-      vw_commercial_kpis: {
-        Row: {
-          active_conversations: number | null
-          avg_response_time_minutes: number | null
-          company_id: string | null
-          messages_today: number | null
-          revenue_today: number | null
-          unanswered_chats: number | null
-          won_leads_today: number | null
-        }
-        Relationships: []
-      }
     }
     Functions: {
       can_manage_user_roles: { Args: never; Returns: boolean }
       can_view_profile: {
         Args: { _profile_company_id: string; _profile_user_id: string }
+        Returns: boolean
+      }
+      check_user_has_scope_access: {
+        Args: { p_is_global: boolean; p_scope_set_id: string }
         Returns: boolean
       }
       core_check_permission: {
@@ -6793,6 +8972,7 @@ export type Database = {
           violation_date: string
         }[]
       }
+      get_current_user_company_code: { Args: never; Returns: string }
       get_current_user_company_id: { Args: never; Returns: string }
       get_current_user_role: {
         Args: never
@@ -6810,6 +8990,14 @@ export type Database = {
           orders_change: number
         }[]
       }
+      get_resource_scope_info: {
+        Args: {
+          p_effective_scope: Database["public"]["Enums"]["hub_tenant_scope"]
+          p_is_global: boolean
+          p_scope_set_id: string
+        }
+        Returns: Json
+      }
       get_user_company_info: {
         Args: never
         Returns: {
@@ -6824,6 +9012,7 @@ export type Database = {
           role_value: Database["public"]["Enums"]["user_role"]
         }[]
       }
+      has_permission: { Args: { permission_name: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["user_role"]
@@ -6831,6 +9020,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_admin: { Args: never; Returns: boolean }
       is_admin_user: { Args: never; Returns: boolean }
       is_admin_user_v2: { Args: never; Returns: boolean }
       is_financial_manager: { Args: never; Returns: boolean }
@@ -6870,6 +9060,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      validate_scope_creation: {
+        Args: { p_is_global: boolean; p_scope_set_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       core_hub_company_type:
@@ -6884,6 +9078,7 @@ export type Database = {
       core_hub_status: "active" | "inactive" | "archived"
       core_hub_tenant_scope: "global" | "per_company" | "per_unit" | "hybrid"
       core_user_role: "superadmin" | "admin" | "manager" | "user"
+      hub_tenant_scope: "global" | "per_company" | "per_unit" | "hybrid"
       user_role:
         | "admin_grupo"
         | "diretoria_loja"
@@ -7041,6 +9236,7 @@ export const Constants = {
       core_hub_status: ["active", "inactive", "archived"],
       core_hub_tenant_scope: ["global", "per_company", "per_unit", "hybrid"],
       core_user_role: ["superadmin", "admin", "manager", "user"],
+      hub_tenant_scope: ["global", "per_company", "per_unit", "hybrid"],
       user_role: [
         "admin_grupo",
         "diretoria_loja",

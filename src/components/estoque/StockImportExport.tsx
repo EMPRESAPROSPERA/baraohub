@@ -20,7 +20,6 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
       {
         'Nome': 'Eucalipto Tratado',
         'Essência': 'EUCALIPTO',
-        'Tipo': 'ROLIÇO',
         'Bitola': '08 A 10 X 2.50',
         'Categoria': 'RÚSTICA',
         'Preço de Custo': '50.00',
@@ -38,7 +37,6 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
     worksheet['!cols'] = [
       { wch: 25 }, // Nome
       { wch: 15 }, // Essência
-      { wch: 15 }, // Tipo
       { wch: 20 }, // Bitola
       { wch: 15 }, // Categoria
       { wch: 15 }, // Preço Custo
@@ -177,31 +175,50 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
             return `${namePart}${timestamp}`;
           };
 
-          // Normalizar essência da planilha para as essências padronizadas
+          // Normalizar essência da planilha - retorna NULL se vazio
           const normalizeEssence = (essence: string): string | null => {
-            if (!essence) return null;
+            if (!essence || essence.trim() === '') return null;
             
-            const normalized = essence.trim().toUpperCase();
+            // Remove acentos e normaliza
+            const normalized = essence
+              .toUpperCase()
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .trim();
             
-            // Mapeamento de variações para essências padronizadas
-            const essenceMap: Record<string, string> = {
+            // Mapeamento de variações comuns
+            const mapping: Record<string, string> = {
+              'CAMBARA': 'CAMBARA ROSA',
+              'CAMBARA ROSA': 'CAMBARA ROSA',
+              'GARAPEIRA': 'GARAPEIRA',
+              'CEDRINHO': 'CEDRINHO',
+              'CERNI': 'CEDRINHO',
+              'CUMARU': 'CUMARU',
+              'EUCALIPTO': 'EUCALIPTO',
+              'EUCALIPTO TRATADO': 'EUCALIPTO TRATADO',
               'TRATADO': 'EUCALIPTO TRATADO',
+              'PINUS': 'PINUS',
               'PINUS TRATADO': 'PINUS',
               'PINUS COM NO': 'PINUS',
-              'PINUS COM NÓ': 'PINUS',
               'PINUS SEM NO': 'PINUS',
-              'PINUS SEM NÓ': 'PINUS',
-              'CAMBARA': 'CAMBARA ROSA',
+              'ANGELIM': 'ANGELIM'
             };
             
-            // Verificar se existe mapeamento
-            if (essenceMap[normalized]) {
-              return essenceMap[normalized];
-            }
+            return mapping[normalized] || null;
+          };
+
+          // Parser de números no formato PT-BR (vírgula decimal)
+          const parseNumber = (value: string | number): number => {
+            if (typeof value === 'number') return value;
+            if (!value || value.toString().trim() === '') return 0;
             
-            // Verificar se é uma essência válida
-            const validEssence = WOOD_ESSENCES.find(e => e === normalized);
-            return validEssence || null;
+            const cleaned = value.toString()
+              .replace(/R\$/g, '')
+              .replace(/\s/g, '')
+              .replace(',', '.');
+            
+            const parsed = parseFloat(cleaned);
+            return isNaN(parsed) ? 0 : parsed;
           };
 
           const productName = String(row['Nome'] || '');
@@ -211,26 +228,26 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
           
           const productData = {
             company_id: companyId,
-            sku: row['SKU'] ? String(row['SKU']) : generateSKU(productName),
-            name: productName,
+            hub_company_id: companyId, // ✅ CRÍTICO: Multi-tenant
+            sku: row['SKU'] ? String(row['SKU']).trim() : generateSKU(productName),
+            name: productName.trim(),
             wood_essence: normalizeEssence(rawEssence),
             unit_of_measure: String(row['Unidade'] || 'un'),
-            wood_caliber: String(row['Bitola'] || ''),
+            wood_caliber: String(row['Bitola'] || '').trim(),
             category: String(row['Categoria'] || ''),
-            cost: parseFloat(costPriceStr.replace(',', '.')),
-            price: parseFloat(salePriceStr.replace(',', '.')),
-            min_stock_quantity: parseInt(String(row['Estoque Mínimo'] || '0')),
-            stock_quantity: parseInt(String(row['Estoque Atual'] || '0')),
+            cost: parseNumber(costPriceStr),
+            price: parseNumber(salePriceStr),
+            min_stock_quantity: parseNumber(row['Estoque Mínimo']),
+            stock_quantity: parseNumber(row['Estoque Atual']),
             is_active: true
           };
 
-          // Verificar se produto com mesmo nome e bitola já existe
+          // Usar SKU como chave única para evitar duplicatas
           const { data: existing } = await supabase
             .from('products')
             .select('id')
             .eq('hub_company_id', companyId)
-            .eq('name', productData.name)
-            .eq('wood_caliber', productData.wood_caliber)
+            .eq('sku', productData.sku)
             .maybeSingle();
 
           if (existing) {

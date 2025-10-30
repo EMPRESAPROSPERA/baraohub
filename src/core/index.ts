@@ -38,19 +38,19 @@ export * from './systems/database-config';
 // ═══════════════════════════════════════════════════════════
 
 // Users & Access Management
-export type { UserRole, UserStatus, UserPermissions } from './modules/users/types';
-export { AccessLevelService, ModuleAccessService } from './modules/users/services';
-export * from './modules/users/pages';
-export * from './modules/users/components';
-export { 
-  useUserPermissions, 
-  useAllUsers, 
-  usePendingUsers,
-  useIsAdmin,
-  useIsSuperAdmin,
-  useCanAccessModule,
-  useUpdateUserPermissions
-} from './modules/users/hooks';
+// export type { UserRole, UserStatus, UserPermissions } from './modules/users/types';
+// export { AccessLevelService, ModuleAccessService } from './modules/users/services';
+// export * from './modules/users/pages';
+// export * from './modules/users/components';
+// export { 
+//   useUserPermissions, 
+//   useAllUsers, 
+//   usePendingUsers,
+//   useIsAdmin,
+//   useIsSuperAdmin,
+//   useCanAccessModule,
+//   useUpdateUserPermissions
+// } from './modules/users/hooks';
 
 // Debug & Control
 export * from './modules/debug-control';
@@ -66,19 +66,19 @@ export * from './modules/page-system/hooks';
 export * from './modules/kanban';
 
 // Company Management
-export * from './modules/company-management';
+// export * from './modules/company-management';
 
 // Installation
-export * from './modules/installation';
+// export * from './modules/installation';
 
 // Documentation/Wiki
-export * from './modules/documentation';
+// export * from './modules/documentation';
 
 // ═══════════════════════════════════════════════════════════
 // UI & SHARED
 // ═══════════════════════════════════════════════════════════
 
 // UI Components
-export * from './ui';
-export * from './ui/hooks';
+// export { usePageSettings } from './modules/page-system/hooks';
+export * from './modules/page-system/types';
 

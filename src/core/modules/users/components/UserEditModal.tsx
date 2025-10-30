@@ -290,7 +290,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
                   <SelectContent>
                     {roles?.map((role) => (
                       <SelectItem key={role.id} value={role.name}>
-                        {role.display_name} (Nível {role.access_level})
+                        {role.name} (Nível {role.access_level})
                       </SelectItem>
                     ))}
                   </SelectContent>

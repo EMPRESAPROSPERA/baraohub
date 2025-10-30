@@ -14,6 +14,7 @@ import { Button } from '@/core/ui/library/button';
 import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { Card } from '@/core/ui/library/card';
 import { CORE_SUBMODULES, getCoreSubmodule } from '@/core/systems/database/config/coreModules.config';
+import type { DatabaseConfig } from '@/core/systems/module-loader/types';
 
 export default function InstallationPage() {
   const {
@@ -252,9 +253,15 @@ export default function InstallationPage() {
                   const coreConfig = submodule.coreSubmodule;
                   
                   // Criar databaseConfig compatível (incluindo verification!)
-                  const databaseConfig = {
+                  const databaseConfig: DatabaseConfig = {
                     hasMigrations: true,
-                    migrations: coreConfig.migrations,
+                    migrations: coreConfig.migrations.map(m => ({
+                      id: m.id,
+                      name: m.name,
+                      description: m.description,
+                      sqlContent: m.sql || '',
+                      category: (m.category as 'schema' | 'security' | 'storage' | 'seeds') || 'schema'
+                    })),
                     tables: coreConfig.tables,
                     description: coreConfig.description,
                     verification: coreConfig.verification, // ← VERIFICAÇÃO COMPLETA

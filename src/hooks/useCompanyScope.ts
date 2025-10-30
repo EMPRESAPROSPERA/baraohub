@@ -38,60 +38,43 @@ export const useCompanyScope = () => {
       const { data: user } = await supabase.auth.getUser();
       if (!user.user) throw new Error("No authenticated user");
 
-      const { data: profile, error } = await supabase
+      // Buscar perfil + empresa vinculada via função segura
+      const { data: profile, error: profileError } = await supabase
         .from("core_profiles")
         .select("user_id, role, status")
         .eq("user_id", user.user.id)
         .maybeSingle();
       
-      if (error) {
-        console.error('[useCompanyScope] Erro ao buscar perfil:', error);
-        throw error;
+      if (profileError) {
+        console.error('[useCompanyScope] Erro ao buscar perfil:', profileError);
+        throw profileError;
       }
 
-      // Buscar empresa associada ao usuário (para usuários não-admin)
-      let userCompanyId: string | null = null;
-      let userCompanyCode: string | null = null;
+      // Buscar empresa padrão do usuário via funções RPC seguras
+      const { data: userCompanyId, error: companyError } = await supabase
+        .rpc('get_current_user_company_id');
+      
+      const { data: userCompanyCode, error: codeError } = await supabase
+        .rpc('get_current_user_company_code');
 
-      if (profile?.role && !['superadmin', 'admin'].includes(profile.role)) {
-        console.log('[useCompanyScope] Usuário não é admin, buscando empresa associada...');
-        
-        // Buscar empresa padrão do usuário
-        const { data: userCompany } = await supabase
-          .from('core_hub_user_companies')
-          .select('company_id, core_hub_companies!inner(id, code)')
-          .eq('user_id', user.user.id)
-          .eq('is_default', true)
-          .maybeSingle();
-
-        if (userCompany) {
-          userCompanyId = userCompany.company_id;
-          userCompanyCode = (userCompany as any).core_hub_companies?.code || null;
-          console.log('[useCompanyScope] ✅ Empresa encontrada:', { userCompanyId, userCompanyCode });
-        } else {
-          // Se não tem empresa padrão, buscar primeira empresa associada
-          const { data: firstCompany } = await supabase
-            .from('core_hub_user_companies')
-            .select('company_id, core_hub_companies!inner(id, code)')
-            .eq('user_id', user.user.id)
-            .order('created_at', { ascending: true })
-            .limit(1)
-            .maybeSingle();
-
-          if (firstCompany) {
-            userCompanyId = firstCompany.company_id;
-            userCompanyCode = (firstCompany as any).core_hub_companies?.code || null;
-            console.log('[useCompanyScope] ✅ Primeira empresa encontrada:', { userCompanyId, userCompanyCode });
-          } else {
-            console.warn('[useCompanyScope] ⚠️ Usuário não tem empresa associada!');
-          }
-        }
+      if (companyError) {
+        console.warn('[useCompanyScope] ⚠️ Erro ao buscar company_id:', companyError);
+      }
+      if (codeError) {
+        console.warn('[useCompanyScope] ⚠️ Erro ao buscar company_code:', codeError);
       }
 
-      return {
+      console.log('[useCompanyScope] ✅ Dados do usuário:', {
         userId: user.user.id,
         companyId: userCompanyId,
         companyCode: userCompanyCode,
+        role: profile?.role
+      });
+
+      return {
+        userId: user.user.id,
+        companyId: userCompanyId || null,
+        companyCode: userCompanyCode || null,
         role: profile?.role as string | undefined,
         status: profile?.status as string | undefined,
       } as CompanyScopeData;

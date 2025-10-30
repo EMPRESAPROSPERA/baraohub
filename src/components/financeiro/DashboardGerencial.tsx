@@ -130,8 +130,8 @@ export const DashboardGerencial = ({ companyId, companyName }: DashboardGerencia
     }, {} as Record<string, number>);
 
   const costCenterChartData = Object.entries(costCenterData)
-    .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value)
+    .map(([name, value]) => ({ name, value: value as number }))
+    .sort((a, b) => (b.value as number) - (a.value as number))
     .slice(0, 8);
 
   return (

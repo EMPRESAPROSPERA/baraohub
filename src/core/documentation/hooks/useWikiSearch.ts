@@ -15,7 +15,7 @@ export const useWikiSearch = (query: string) => {
     }
     
     console.log(`🔍 [useWikiSearch] Buscando por: "${query}"`);
-    const found = WikiService.searchDocuments(allDocs, query);
+    const found = WikiService.filterDocuments(allDocs, query);
     console.log(`✅ [useWikiSearch] ${found.length} resultados encontrados`);
     
     return found;

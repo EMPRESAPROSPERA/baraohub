@@ -82,7 +82,7 @@ const Estoque = () => {
         const term = debouncedSearch.replace(/'/g, "''");
         query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%`);
       }
-      if (essence) query = query.ilike('wood_essence', `%${essence}%`);
+      if (essence && essence !== 'all') query = query.ilike('wood_essence', `%${essence}%`);
       if (debouncedCaliber) query = query.ilike('wood_caliber', `%${debouncedCaliber}%`);
       if (categoryFilter) query = query.eq('category_id', categoryFilter);
       if (unitFilter) query = query.eq('unit_of_measure', unitFilter);
@@ -134,7 +134,7 @@ const Estoque = () => {
       const { data, error } = await supabase
         .from('product_categories')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('name');
 
@@ -174,7 +174,7 @@ const Estoque = () => {
           event: '*',
           schema: 'public',
           table: 'products',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         (payload) => {
           console.log('Mudança detectada em products:', payload);

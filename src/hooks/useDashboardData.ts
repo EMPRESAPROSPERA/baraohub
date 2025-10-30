@@ -301,10 +301,10 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           .not("delivery_date", "is", null)
           .not("expected_delivery_date", "is", null) : Promise.resolve({ data: null }),
         
-        // Estoque
+        // Estoque - buscar dados completos para calcular peças e m³
         isModuleManager('estoque') ? supabase
           .from("products")
-          .select("stock_quantity, min_stock_quantity")
+          .select("stock_quantity, min_stock_quantity, unit_of_measure, wood_essence, wood_caliber, wood_length")
           .eq("hub_company_id", companyId)
           .eq("is_active", true) : Promise.resolve({ data: null }),
         
@@ -416,11 +416,77 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         ) : 0
       };
 
-      const estoqueKPIs = {
-        totalItems: products.data ? Math.floor(products.data.reduce((sum, p) => sum + p.stock_quantity, 0) / 1000 * 10) / 10 : 0,
-        lowStock: products.data?.filter(p => p.stock_quantity <= p.min_stock_quantity).length || 0,
-        turnoverRate: 2.3
+      // Calcular métricas de estoque incluindo peças e m³
+      const calculateStockMetrics = () => {
+        if (!products.data) return { 
+          totalItems: 0, 
+          lowStock: 0, 
+          totalPieces: 0,
+          cubicMetersByEssence: {},
+          turnoverRate: 2.3 
+        };
+
+        let totalPieces = 0;
+        const cubicMetersByEssence: Record<string, { totalM3: number; totalPieces: number }> = {};
+
+        products.data.forEach(product => {
+          // Contar produtos em unidades (peças)
+          if (product.unit_of_measure === 'un') {
+            totalPieces += product.stock_quantity || 0;
+          }
+
+          // Calcular m³ por essência
+          if (product.wood_essence && product.stock_quantity > 0) {
+            const essence = product.wood_essence.toUpperCase().trim();
+            if (!essence) return;
+
+            if (!cubicMetersByEssence[essence]) {
+              cubicMetersByEssence[essence] = { totalM3: 0, totalPieces: 0 };
+            }
+
+            const quantity = product.stock_quantity || 0;
+
+            // Para m² (Deck, Forro) - converter para m³
+            if (product.unit_of_measure === 'm2') {
+              const volume = quantity * 0.025; // espessura padrão 2.5cm
+              cubicMetersByEssence[essence].totalM3 += volume;
+              cubicMetersByEssence[essence].totalPieces += Math.floor(quantity);
+            } 
+            // Para m³ direto
+            else if (product.unit_of_measure === 'm3') {
+              cubicMetersByEssence[essence].totalM3 += quantity;
+            }
+            // Para produtos com bitola (Caibro, Viga, etc)
+            else if (product.wood_caliber && product.unit_of_measure !== 'un') {
+              const caliberRaw = (product.wood_caliber || '').toString();
+              const nums = caliberRaw.replace(/,/g, '.').match(/\d+(?:[.,]\d+)?/g) || [];
+              
+              const widthCm = nums[0] ? parseFloat(nums[0]) : undefined;
+              const heightCm = nums[1] ? parseFloat(nums[1]) : undefined;
+              let lengthM = typeof product.wood_length === 'number' ? product.wood_length : undefined;
+              if (!lengthM && nums[2]) lengthM = parseFloat(nums[2]);
+
+              if (widthCm && heightCm && lengthM) {
+                const width = widthCm / 100;   // cm -> m
+                const height = heightCm / 100; // cm -> m
+                const volume = width * height * lengthM * quantity;
+                cubicMetersByEssence[essence].totalM3 += volume;
+                cubicMetersByEssence[essence].totalPieces += quantity;
+              }
+            }
+          }
+        });
+
+        return {
+          totalItems: Math.floor(products.data.reduce((sum, p) => sum + p.stock_quantity, 0) / 1000 * 10) / 10,
+          lowStock: products.data.filter(p => p.stock_quantity <= p.min_stock_quantity).length,
+          totalPieces,
+          cubicMetersByEssence,
+          turnoverRate: 2.3
+        };
       };
+
+      const estoqueKPIs = calculateStockMetrics();
 
       const rhKPIs = {
         employees: employees.count || 0,
