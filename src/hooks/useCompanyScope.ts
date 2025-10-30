@@ -51,18 +51,26 @@ export const useCompanyScope = () => {
       }
 
       // Buscar empresa padrão do usuário via funções RPC seguras
+      console.log('[useCompanyScope] 🔍 Buscando company_id via RPC...');
       const { data: userCompanyId, error: companyError } = await supabase
         .rpc('get_current_user_company_id');
       
+      console.log('[useCompanyScope] 🔍 Buscando company_code via RPC...');
       const { data: userCompanyCode, error: codeError } = await supabase
         .rpc('get_current_user_company_code');
 
       if (companyError) {
-        console.warn('[useCompanyScope] ⚠️ Erro ao buscar company_id:', companyError);
+        console.error('[useCompanyScope] ❌ Erro ao buscar company_id:', companyError);
       }
       if (codeError) {
-        console.warn('[useCompanyScope] ⚠️ Erro ao buscar company_code:', codeError);
+        console.error('[useCompanyScope] ❌ Erro ao buscar company_code:', codeError);
       }
+      
+      console.log('[useCompanyScope] 📦 RPC Resultados:', {
+        userCompanyId,
+        userCompanyCode,
+        hasError: !!(companyError || codeError)
+      });
 
       console.log('[useCompanyScope] ✅ Dados do usuário:', {
         userId: user.user.id,
