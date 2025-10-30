@@ -142,6 +142,7 @@ export function WoodQuotationModule() {
         .from("quotes")
         .select("*, quote_items(*)")
         .eq('hub_company_id', userCompany)
+        .eq('quote_type', 'wood')
         .order("created_at", { ascending: false });
       
       if (error) throw error;

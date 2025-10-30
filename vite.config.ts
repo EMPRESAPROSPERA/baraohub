@@ -83,6 +83,8 @@ export default defineConfig(({ mode }) => ({
         ]
       },
       workbox: {
+        // Aumentar limite de tamanho de arquivo para cache
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // 3 MB
         // Cache de assets estáticos
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,ttf}'],
         // Estratégias de cache otimizadas

@@ -33,6 +33,11 @@ const ComercialNew: React.FC = () => {
   // Invalidar cache quando trocar empresa
   useEffect(() => {
     if (companyScopeData.companyId) {
+      console.log('[ComercialNew] 🔄 Empresa mudou - invalidando cache:', {
+        companyId: companyScopeData.companyId,
+        companyCode: companyScopeData.companyCode
+      });
+      
       // Invalidar apenas queries específicas do módulo comercial
       queryClient.invalidateQueries({ queryKey: ['quotations', companyScopeData.companyId] });
       queryClient.invalidateQueries({ queryKey: ['quotes', companyScopeData.companyId] });
@@ -40,6 +45,14 @@ const ComercialNew: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['commercial_leads', companyScopeData.companyId] });
     }
   }, [companyScopeData.companyId, queryClient]);
+
+  // Log para debug: qual módulo está sendo renderizado
+  useEffect(() => {
+    console.log('[ComercialNew] 🎯 Módulo de Orçamentos Ativo:', {
+      companyCode: companyScopeData.companyCode,
+      modulo: companyScopeData.companyCode === "MOVEIS" ? '🪑 QuotationModule (Móveis)' : '🪵 WoodQuotationModule (Madeiras)'
+    });
+  }, [companyScopeData.companyCode]);
 
   if (companyScopeLoading || !companyScopeData.companyId) {
     return (
