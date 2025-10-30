@@ -15,6 +15,7 @@ import { ModularLayout } from "@/core/ui";
 import { AuthProvider } from "@/core/systems/auth";
 import { useDynamicRoutes } from "@/core/systems/routing/DynamicRoutes";
 import { ActiveInstanceProvider } from "@/integrations/evolution";
+import { SidebarPreferenceProvider } from "@/hooks/useSidebarPreference";
 
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
@@ -131,6 +132,7 @@ const App = () => {
       <QueryCacheProvider>
         <AuthProvider>
           <ActiveInstanceProvider>
+          <SidebarPreferenceProvider>
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
@@ -325,6 +327,7 @@ const App = () => {
               </BrowserRouter>
             </TooltipProvider>
           </ThemeProvider>
+          </SidebarPreferenceProvider>
           </ActiveInstanceProvider>
         </AuthProvider>
       </QueryCacheProvider>

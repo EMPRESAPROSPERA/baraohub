@@ -983,7 +983,15 @@ const Configuracoes = () => {
                           render={({ field }) => (
                             <Switch
                               checked={field.value}
-                              onCheckedChange={field.onChange}
+                              onCheckedChange={(checked) => {
+                                field.onChange(checked);
+                                // Aplica a mudança imediatamente
+                                setSidebarVisible(checked);
+                                toast({
+                                  title: "Configuração atualizada",
+                                  description: `Menu lateral ${checked ? 'ativado' : 'desativado'} com sucesso.`,
+                                });
+                              }}
                             />
                           )}
                         />

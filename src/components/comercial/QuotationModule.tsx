@@ -223,7 +223,7 @@ const QuotationModule: React.FC = () => {
   });
 
   // Filtrar produtos por categoria selecionada
-  const products = selectedCategory 
+  const products = selectedCategory && selectedCategory !== 'all'
     ? allProducts.filter(p => p.category_id === selectedCategory)
     : allProducts;
 
@@ -1380,7 +1380,7 @@ const QuotationModule: React.FC = () => {
                           <SelectValue placeholder="Todas as categorias" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">Todas as categorias</SelectItem>
+                          <SelectItem value="all">Todas as categorias</SelectItem>
                           {categories.map((cat) => (
                             <SelectItem key={cat.id} value={cat.id}>
                               {cat.name}

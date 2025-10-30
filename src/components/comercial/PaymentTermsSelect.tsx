@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -35,8 +35,11 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
         .eq('is_active', true)
         .order('name');
 
-      if (error) throw error;
-      return data;
+      if (error) {
+        console.error('[PaymentTermsSelect] Erro ao buscar payment_terms:', error);
+        throw error;
+      }
+      return data || [];
     },
     enabled: !!companyId
   });
@@ -49,7 +52,8 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
       const { data, error } = await supabase
         .from('payment_terms')
         .insert([{
-          company_id: companyId,
+          company_id: companyId, // Sistema antigo (mantido para compatibilidade)
+          hub_company_id: companyId, // Sistema novo ✅
           name: newTermCode,
           description: newTermDescription
         }])
@@ -117,6 +121,9 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Nova Condição de Pagamento</DialogTitle>
+            <DialogDescription>
+              Crie uma nova condição de pagamento para usar em orçamentos
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
