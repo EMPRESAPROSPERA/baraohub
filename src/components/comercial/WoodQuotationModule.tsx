@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/lib/constants/wood";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/lib/supabase-tables";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -122,7 +123,7 @@ export function WoodQuotationModule() {
     queryKey: ["customers", userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("customers")
+        .from(TABLES.CLIENTES)
         .select("*")
         .eq('hub_company_id', userCompany)
         .order("name");
@@ -139,8 +140,8 @@ export function WoodQuotationModule() {
       console.log('[WoodQuotationModule] 🔍 Buscando orçamentos de MADEIRAS para empresa:', userCompany);
       
       const { data, error } = await supabase
-        .from("quotes")
-        .select("*, quote_items(*)")
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .select(`*, ${TABLES.ORCAMENTOS_ITENS}(*)`)
         .eq('hub_company_id', userCompany)
         .eq('quote_type', 'wood')
         .order("created_at", { ascending: false });
@@ -221,7 +222,7 @@ export function WoodQuotationModule() {
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: typeof newCustomerForm) => {
       const { data, error } = await supabase
-        .from("customers")
+        .from(TABLES.CLIENTES)
         .insert([{
           company_id: userCompany,
           name: customerData.name,
@@ -310,10 +311,9 @@ export function WoodQuotationModule() {
 
       // Atualizar o orçamento com dados adicionais
       const { error: updateError } = await supabase
-        .from('quotes')
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .update({
           total: total,
-          total_value: total,
           customer_name: quotationForm.customer_name || null,
           customer_phone: quotationForm.customer_phone || null,
           payment_terms: quotationForm.payment_terms || null,
@@ -345,7 +345,7 @@ export function WoodQuotationModule() {
   const updateQuoteStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
       const { error } = await supabase
-        .from("quotes")
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .update({ status })
         .eq("id", quoteId);
       if (error) throw error;
@@ -428,7 +428,7 @@ export function WoodQuotationModule() {
     mutationFn: async (quoteId: string) => {
       // Primeiro deleta os itens do orçamento
       const { error: itemsError } = await supabase
-        .from("quote_items")
+        .from(TABLES.ORCAMENTOS_ITENS)
         .delete()
         .eq("quote_id", quoteId);
       
@@ -436,7 +436,7 @@ export function WoodQuotationModule() {
 
       // Depois deleta o orçamento
       const { error } = await supabase
-        .from("quotes")
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .delete()
         .eq("id", quoteId);
       
@@ -464,7 +464,7 @@ export function WoodQuotationModule() {
       let customerAddress = '';
       if (quote.customer_id) {
         const { data: customer } = await supabase
-          .from('customers')
+          .from(TABLES.CLIENTES)
           .select('*')
           .eq('id', quote.customer_id)
           .single();
@@ -713,7 +713,7 @@ export function WoodQuotationModule() {
                         <TableCell>{quote.customer_name}</TableCell>
                         <TableCell>{quote.customer_phone}</TableCell>
                         <TableCell className="font-semibold">
-                          R$ {quote.total_value.toFixed(2)}
+                          R$ {(quote.total || 0).toFixed(2)}
                         </TableCell>
                         <TableCell>
                           <Badge variant={status.variant}>{status.label}</Badge>

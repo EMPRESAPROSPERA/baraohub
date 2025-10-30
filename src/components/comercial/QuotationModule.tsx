@@ -35,6 +35,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { cn } from '@/lib/utils';
+import { TABLES } from '@/lib/supabase-tables';
 import { PaymentTermsSelect } from './PaymentTermsSelect';
 import { generateQuotationPDF } from './QuotationPDFGenerator';
 import { QuotationViewDialog } from './QuotationViewDialog';
@@ -173,7 +174,7 @@ const QuotationModule: React.FC = () => {
       if (!companyData?.companyId) return [];
       
       const { data, error } = await supabase
-        .from('customers')
+        .from(TABLES.CLIENTES)
         .select('id, name, phone, email, document, customer_type, street_type, street_name, number, block, lot, km, neighborhood, condominium, city')
         .eq('hub_company_id', companyData.companyId)
         .order('name');
@@ -236,7 +237,7 @@ const QuotationModule: React.FC = () => {
       console.log('[QuotationModule] 🔍 Buscando orçamentos de MÓVEIS para empresa:', companyData.companyId);
 
       const { data, error } = await supabase
-        .from('quotes')
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .select('*, customers(*), quote_items(*)')
         .eq('hub_company_id', companyData.companyId)
         .eq('quote_type', 'furniture')
@@ -293,7 +294,7 @@ const QuotationModule: React.FC = () => {
       if (!companyData?.companyId) throw new Error('Empresa não encontrada');
 
       const { data, error } = await supabase
-        .from('customers')
+        .from(TABLES.CLIENTES)
         .insert({
           company_id: companyData.companyId,
           name: customerData.name,
@@ -374,7 +375,7 @@ const QuotationModule: React.FC = () => {
       
       // Criar orçamento
       const { data: quote, error: quoteError } = await supabase
-        .from('quotes')
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .insert([{
           company_id: companyData.companyId,
           customer_id: quotationData.customer_id,
@@ -453,7 +454,7 @@ const QuotationModule: React.FC = () => {
 
       // Atualizar orçamento
       const { error: updateError } = await supabase
-        .from('quotes')
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .update({
           customer_id: quotationData.customer_id,
           customer_name: quotationData.customer_name,
@@ -517,7 +518,7 @@ const QuotationModule: React.FC = () => {
   const updateQuotationStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
       const { error } = await supabase
-        .from('quotes')
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .update({ status })
         .eq('id', quoteId);
       
@@ -831,7 +832,7 @@ const QuotationModule: React.FC = () => {
     let customerAddress = '';
     if (quotation.customer_id) {
       const { data: customer } = await supabase
-        .from('customers')
+        .from(TABLES.CLIENTES)
         .select('*')
         .eq('id', quotation.customer_id)
         .single();
@@ -882,7 +883,7 @@ const QuotationModule: React.FC = () => {
     let customerAddress = '';
     if (quotation.customer_id) {
       const { data: customer } = await supabase
-        .from('customers')
+        .from(TABLES.CLIENTES)
         .select('*')
         .eq('id', quotation.customer_id)
         .single();

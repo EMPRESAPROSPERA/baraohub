@@ -23,6 +23,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/lib/supabase-tables';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
 
 interface Customer {
@@ -96,7 +97,7 @@ const CustomerManager: React.FC = () => {
       if (!companyData?.companyId) return [];
       
       const { data, error } = await supabase
-        .from('customers')
+        .from(TABLES.CLIENTES)
         .select('*')
         .eq('hub_company_id', companyData.companyId)
         .order('created_at', { ascending: false });
@@ -119,7 +120,7 @@ const CustomerManager: React.FC = () => {
 
       if (editingCustomer) {
         const { error } = await supabase
-          .from('customers')
+          .from(TABLES.CLIENTES)
           .update({
             name: data.name,
             document: data.document,
@@ -142,7 +143,7 @@ const CustomerManager: React.FC = () => {
         if (error) throw error;
       } else {
         const { error } = await supabase
-          .from('customers')
+          .from(TABLES.CLIENTES)
           .insert({
             company_id: companyData.companyId,
             name: data.name,
@@ -186,7 +187,7 @@ const CustomerManager: React.FC = () => {
   const deleteMutation = useMutation({
     mutationFn: async (customerId: string) => {
       const { error } = await supabase
-        .from('customers')
+        .from(TABLES.CLIENTES)
         .delete()
         .eq('id', customerId);
       

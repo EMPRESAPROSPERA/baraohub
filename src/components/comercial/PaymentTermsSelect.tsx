@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/lib/supabase-tables";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +30,7 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
       if (!companyId) return [];
       
       const { data, error } = await supabase
-        .from('payment_terms')
+        .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
@@ -50,7 +51,7 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
       if (!companyId) throw new Error('Company ID is required');
 
       const { data, error } = await supabase
-        .from('payment_terms')
+        .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
         .insert([{
           company_id: companyId, // Sistema antigo (mantido para compatibilidade)
           hub_company_id: companyId, // Sistema novo ✅

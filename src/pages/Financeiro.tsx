@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useForm, Controller } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/lib/supabase-tables";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3, Edit, Trash2, CheckCircle2 } from "lucide-react";
@@ -212,15 +213,19 @@ const Financeiro = () => {
     refetchOnWindowFocus: true
   });
 
-  const { data: cashEntries = [] } = useQuery({
+  const { data: cashEntries = [], isLoading: isLoadingCashEntries, error: cashEntriesError } = useQuery({
     queryKey: ['cash-entries', effectiveCompanyId],
     queryFn: async () => {
       console.log('[Financeiro] 🔍 Buscando cash_entries para company:', effectiveCompanyId);
+      console.log('[Financeiro] 📋 Tabela:', TABLES.FINANCEIRO_LANCAMENTOS_CAIXA);
       
-      if (!effectiveCompanyId) return [];
+      if (!effectiveCompanyId) {
+        console.warn('[Financeiro] ⚠️ effectiveCompanyId está vazio!');
+        return [];
+      }
       
       const { data, error } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .select(`
           *,
           chart_of_accounts:chart_account_id(name, code),
@@ -243,6 +248,7 @@ const Financeiro = () => {
     },
     enabled: !!effectiveCompanyId,
     staleTime: 0, // Dados financeiros sempre frescos
+    gcTime: 0, // Não manter em cache
     refetchInterval: 10000, // Refetch a cada 10 segundos para lançamentos
     refetchOnWindowFocus: true
   });
@@ -379,7 +385,7 @@ const Financeiro = () => {
       }
 
       const { error } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .insert(entries);
 
       if (error) throw error;
@@ -446,7 +452,7 @@ const Financeiro = () => {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
       const { error } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .update({
           ...data,
           type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
@@ -477,7 +483,7 @@ const Financeiro = () => {
   const deleteCashEntryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .delete()
         .eq('id', id);
 
@@ -504,7 +510,7 @@ const Financeiro = () => {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
       const { error } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .update({
           status: 'pago',
           payment_date: getTodayDate()
@@ -536,7 +542,7 @@ const Financeiro = () => {
 
       // Deletar lançamentos financeiros
       const { error } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .delete()
         .eq('hub_company_id', effectiveCompanyId);
 

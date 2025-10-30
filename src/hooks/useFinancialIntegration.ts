@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from './use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/lib/supabase-tables';
 
 export const useFinancialIntegration = () => {
   const { toast } = useToast();
@@ -24,7 +25,7 @@ export const useFinancialIntegration = () => {
     }) => {
       // Create revenue entry
       const { data: cashEntry, error } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .insert([{
           company_id: companyId,
           type: 'receita',
@@ -43,7 +44,7 @@ export const useFinancialIntegration = () => {
 
       // Link financial entry to quote
       const { error: updateError } = await supabase
-        .from('quotes')
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .update({ financial_entry_id: cashEntry.id })
         .eq('id', quoteId);
 
@@ -84,7 +85,7 @@ export const useFinancialIntegration = () => {
       supplierId?: string;
     }) => {
       const { data: cashEntry, error } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .insert([{
           company_id: companyId,
           type: 'despesa',

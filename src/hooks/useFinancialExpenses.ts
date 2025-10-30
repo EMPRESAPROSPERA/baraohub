@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/lib/supabase-tables';
 import { startOfMonth, endOfMonth } from 'date-fns';
 
 interface ExpenseByCategory {
@@ -25,7 +26,7 @@ export const useFinancialExpenses = (companyId: string): FinancialExpensesResult
 
       // Buscar despesas do mês atual (aceita 'despesa' ou 'out')
       const { data: entries, error: entriesError } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .select(`
           *,
           chart_of_accounts:chart_account_id (
