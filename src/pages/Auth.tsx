@@ -94,9 +94,40 @@ const Auth = () => {
         return;
       }
 
+      // Buscar empresas do usuário para validar acesso e mostrar mensagem correta
+      const { data: userCompanies } = await supabase
+        .from('core_user_companies')
+        .select(`
+          company_id,
+          is_default,
+          core_hub_companies!inner(id, trade_name, code)
+        `)
+        .eq('user_id', data.user?.id);
+
+      let welcomeMessage = "Bem-vindo ao Barão Hub";
+      
+      if (userCompanies && userCompanies.length === 1) {
+        // Usuário tem acesso a apenas 1 empresa
+        const companyName = (userCompanies[0] as any).core_hub_companies?.trade_name || 'Barão Hub';
+        welcomeMessage = `Bem-vindo ao ${companyName}`;
+        
+        // Garantir que a empresa padrão está setada corretamente
+        const companyId = userCompanies[0].company_id;
+        localStorage.setItem("currentCompanyId", companyId);
+        console.log('✅ Usuário com 1 empresa - Definindo empresa padrão:', companyId);
+      } else if (userCompanies && userCompanies.length > 1) {
+        // Usuário tem múltiplas empresas - usar a padrão
+        const defaultCompany = userCompanies.find(uc => uc.is_default);
+        if (defaultCompany) {
+          const companyId = defaultCompany.company_id;
+          localStorage.setItem("currentCompanyId", companyId);
+          console.log('✅ Usuário com múltiplas empresas - Usando empresa padrão:', companyId);
+        }
+      }
+
       toast({
         title: "Login realizado!",
-        description: "Bem-vindo ao Barão Hub",
+        description: welcomeMessage,
       });
       
       // Navegar imediatamente sem aguardar
@@ -238,10 +269,10 @@ const Auth = () => {
           </div>
           <div>
             <CardTitle className="text-3xl font-bold text-gradient-primary">
-              Barão Hub
+              Grupo Barão
             </CardTitle>
             <CardDescription className="text-muted-foreground mt-2">
-              Central de Gestão do Grupo Barão
+              Sistema de Gestão Empresarial
             </CardDescription>
           </div>
         </CardHeader>

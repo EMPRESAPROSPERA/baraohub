@@ -203,6 +203,19 @@ export const useCompanyScope = () => {
       // Retornar override mesmo se companies ainda estiver carregando
       return overrideCompanyId;
     }
+    
+    // 🔒 SEGURANÇA: Se não é admin, IGNORAR qualquer override em localStorage
+    // Sempre usar a empresa padrão do RPC (proteção contra tentativas de burlar o sistema)
+    if (!isAdmin && overrideCompanyId && overrideCompanyId !== userQuery.data?.companyId) {
+      console.warn('[useCompanyScope] 🔒 SEGURANÇA: Usuário não-admin tentou acessar empresa não autorizada!');
+      console.warn('[useCompanyScope] 🔒 Override bloqueado:', overrideCompanyId);
+      console.warn('[useCompanyScope] 🔒 Empresa permitida:', userQuery.data?.companyId);
+      
+      // Limpar override inválido
+      setOverrideCompanyId(null);
+      localStorage.removeItem("currentCompanyId");
+    }
+    
     return userQuery.data?.companyId ?? null;
   }, [isAdmin, overrideCompanyId, userQuery.data?.companyId, companiesQuery.data, companiesQuery.status]);
 
