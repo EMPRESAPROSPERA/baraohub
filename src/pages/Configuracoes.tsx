@@ -134,7 +134,6 @@ const Configuracoes = () => {
   });
 
   // Check if user is admin - moved before other queries to avoid conditional hooks
-  const isSuperAdmin = userProfile?.role === 'superadmin';
   const isGroupAdmin = userProfile?.role === 'admin_grupo';
   const isAdmin = isSuperAdmin || isGroupAdmin;
 
