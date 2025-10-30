@@ -59,12 +59,12 @@ const Dashboard = () => {
     'localStorage': localStorage.getItem("currentCompanyId"),
   });
   
-  // Determinar empresa selecionada para admins (para UI) - DINÂMICO
+  // Determinar empresa selecionada (para UI) - DINÂMICO para todos os usuários
   const selectedCompany = useMemo(() => {
     console.log('[Dashboard] 🔄 useMemo EXECUTOU - companyId:', companyId);
     
-    if (!isAdmin || !companyId || companies.length === 0) {
-      console.log('[Dashboard] ❌ useMemo - Sem admin, companyId ou empresas');
+    if (!companyId || companies.length === 0) {
+      console.log('[Dashboard] ❌ useMemo - Sem companyId ou empresas');
       return null;
     }
     
