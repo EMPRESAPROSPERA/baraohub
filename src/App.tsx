@@ -151,6 +151,8 @@ const App = () => {
                     {/* Rotas públicas (sem layout) */}
                     <Route path={ROUTES.HOME} element={<Index />} />
                     <Route path="/auth" element={<Auth />} />
+                    <Route path="/auth/moveis" element={<Auth />} />
+                    <Route path="/auth/madeiras" element={<Auth />} />
                     <Route path="/login" element={<Auth />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
                     

@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Eye, EyeOff, Shield, Sparkles, UserPlus } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
@@ -21,6 +21,7 @@ const Auth = () => {
   const [activeTab, setActiveTab] = useState("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
 
   const applyCompanyTheme = (companyCode: string) => {
@@ -28,15 +29,38 @@ const Auth = () => {
     root.setAttribute('data-company', companyCode);
   };
 
-  // Detectar empresa selecionada na tela inicial
+  // Detectar empresa pela URL ou localStorage
   useEffect(() => {
-    const selectedCode = localStorage.getItem('selected_company');
-    if (selectedCode) {
-      setSelectedCompany(selectedCode);
-      applyCompanyTheme(selectedCode);
-      console.log('🏢 Empresa pré-selecionada:', selectedCode);
+    // Verificar se é uma rota específica de empresa
+    const pathSegments = location.pathname.split('/');
+    const companyPath = pathSegments[2]; // /auth/moveis ou /auth/madeiras
+    
+    let companyCode = '';
+    
+    if (companyPath === 'moveis') {
+      companyCode = 'MOVEIS';
+      console.log('🏢 Rota específica detectada: /auth/moveis');
+    } else if (companyPath === 'madeiras') {
+      companyCode = 'MADEIRAS';
+      console.log('🏢 Rota específica detectada: /auth/madeiras');
+    } else {
+      // Rota genérica /auth - verificar localStorage
+      const selectedCode = localStorage.getItem('selected_company');
+      if (selectedCode) {
+        companyCode = selectedCode;
+        console.log('🏢 Empresa pré-selecionada (localStorage):', selectedCode);
+      } else {
+        console.log('⚪ Rota genérica /auth - sem empresa pré-selecionada');
+      }
     }
-  }, []);
+    
+    if (companyCode) {
+      setSelectedCompany(companyCode);
+      applyCompanyTheme(companyCode);
+      // Salvar em localStorage para validação posterior
+      localStorage.setItem('selected_company', companyCode);
+    }
+  }, [location.pathname]);
 
   // Definir título e subtítulo baseado na empresa selecionada
   const getCompanyInfo = () => {

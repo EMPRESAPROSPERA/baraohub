@@ -14,9 +14,20 @@ const Index = () => {
   };
 
   const handleCompanySelect = (companyCode: string) => {
-    localStorage.setItem('selected_company', companyCode);
+    // Aplicar tema antes de navegar
     applyCompanyTheme(companyCode);
-    navigate("/auth");
+    
+    // Navegar para rota específica da empresa
+    if (companyCode === 'MOVEIS') {
+      console.log('🏢 Redirecionando para: /auth/moveis');
+      navigate("/auth/moveis");
+    } else if (companyCode === 'MADEIRAS') {
+      console.log('🏢 Redirecionando para: /auth/madeiras');
+      navigate("/auth/madeiras");
+    } else {
+      // Fallback para rota genérica
+      navigate("/auth");
+    }
   };
 
   return (
