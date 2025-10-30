@@ -233,6 +233,8 @@ const QuotationModule: React.FC = () => {
     queryFn: async () => {
       if (!companyData?.companyId) return [];
 
+      console.log('[QuotationModule] 🔍 Buscando orçamentos de MÓVEIS para empresa:', companyData.companyId);
+
       const { data, error } = await supabase
         .from('quotes')
         .select('*, customers(*), quote_items(*)')
@@ -241,6 +243,14 @@ const QuotationModule: React.FC = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
+      
+      console.log('[QuotationModule] ✅ Orçamentos encontrados:', data?.length || 0);
+      console.log('[QuotationModule] 📊 Primeiros 3:', data?.slice(0, 3).map(q => ({
+        id: q.id.substring(0, 8),
+        customer: q.customer_name,
+        total: q.total,
+        type: q.quote_type
+      })));
 
       // Buscar payment_terms separadamente se houver IDs
       const paymentTermsIds = (data || [])

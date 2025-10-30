@@ -136,12 +136,24 @@ export function WoodQuotationModule() {
   const { data: quotes = [] } = useQuery({
     queryKey: ["quotes", userCompany],
     queryFn: async () => {
+      console.log('[WoodQuotationModule] 🔍 Buscando orçamentos de MADEIRAS para empresa:', userCompany);
+      
       const { data, error } = await supabase
         .from("quotes")
         .select("*, quote_items(*)")
         .eq('hub_company_id', userCompany)
         .order("created_at", { ascending: false });
+      
       if (error) throw error;
+      
+      console.log('[WoodQuotationModule] ✅ Orçamentos encontrados:', data?.length || 0);
+      console.log('[WoodQuotationModule] 📊 Primeiros 3:', data?.slice(0, 3).map(q => ({
+        id: q.id.substring(0, 8),
+        customer: q.customer_name,
+        total: q.total,
+        type: q.quote_type
+      })));
+      
       return data;
     },
     enabled: !!userCompany,
