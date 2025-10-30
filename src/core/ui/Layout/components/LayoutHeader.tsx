@@ -41,6 +41,12 @@ export function LayoutHeader({
 }: LayoutHeaderProps) {
   const { isSidebarVisible } = useSidebarPreference();
   const isSuperAdmin = useIsSuperAdmin();
+  
+  // Se usuário tem apenas 1 empresa, mostrar nome dela. Caso contrário, mostrar "Barão Hub"
+  const currentCompany = companies.find(c => c.id === currentCompanyId);
+  const displayTitle = companies.length === 1 && currentCompany 
+    ? currentCompany.name 
+    : 'Barão Hub';
 
   return (
     <header className="h-16 flex items-center border-b border-border/40 bg-gradient-to-r from-primary/5 via-primary/3 to-primary/5 backdrop-blur-sm mx-4 mt-2 mb-2 px-6 rounded-2xl shadow-lg sticky top-0 z-40">
@@ -60,7 +66,7 @@ export function LayoutHeader({
             className="w-8 h-8 logo-glow rounded-lg" 
           />
           <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent">
-            Barão Hub
+            {displayTitle}
           </h1>
         </div>
 
