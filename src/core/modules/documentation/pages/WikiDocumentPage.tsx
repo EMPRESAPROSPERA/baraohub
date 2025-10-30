@@ -101,4 +101,4 @@ export const WikiDocumentPage: React.FC = () => {
   );
 };
 
-
+export default WikiDocumentPage;

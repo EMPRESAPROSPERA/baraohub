@@ -125,4 +125,4 @@ export const WikiHomePage: React.FC = () => {
   );
 };
 
-
+export default WikiHomePage;
