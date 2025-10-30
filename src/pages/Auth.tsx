@@ -377,17 +377,15 @@ const Auth = () => {
             </CardDescription>
           </div>
           
-          {/* Botão para voltar à seleção de empresas */}
-          {selectedCompany && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate('/')}
-              className="mt-4 text-muted-foreground hover:text-primary"
-            >
-              ← Voltar à seleção de empresas
-            </Button>
-          )}
+          {/* Botão para voltar à seleção de empresas - aparece em todas as rotas */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/')}
+            className="mt-4 text-muted-foreground hover:text-primary"
+          >
+            ← Voltar à seleção de empresas
+          </Button>
         </CardHeader>
 
         <CardContent>
