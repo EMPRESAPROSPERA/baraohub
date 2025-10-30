@@ -28,7 +28,7 @@ const ComercialNew: React.FC = () => {
   const [activeTab, setActiveTab] = useState('indicators');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: companyScopeData, isLoading: companyScopeLoading, companies, setCompanyId } = useCompanyScope();
+  const { data: companyScopeData, isLoading: companyScopeLoading, companies, setCompanyId, isAdmin } = useCompanyScope();
 
   // Invalidar cache quando trocar empresa
   useEffect(() => {
@@ -69,7 +69,8 @@ const ComercialNew: React.FC = () => {
                     {companies.find(c => c.id === companyScopeData.companyId)?.name || 'Carregando...'}
                   </span>
                 </div>
-                {companies.length > 1 && (
+                {/* Só mostra select para admins com mais de uma empresa */}
+                {isAdmin && companies.length > 1 && (
                   <select 
                     className="text-sm border rounded px-2 py-1"
                     value={companyScopeData.companyId || ''}
