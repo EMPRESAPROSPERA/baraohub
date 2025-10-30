@@ -44,14 +44,12 @@ const Auth = () => {
       companyCode = 'MADEIRAS';
       console.log('🏢 Rota específica detectada: /auth/madeiras');
     } else {
-      // Rota genérica /auth - verificar localStorage
-      const selectedCode = localStorage.getItem('selected_company');
-      if (selectedCode) {
-        companyCode = selectedCode;
-        console.log('🏢 Empresa pré-selecionada (localStorage):', selectedCode);
-      } else {
-        console.log('⚪ Rota genérica /auth - sem empresa pré-selecionada');
-      }
+      // Rota genérica /auth - remover qualquer tema de empresa
+      console.log('⚪ Rota genérica /auth - modo neutro');
+      document.documentElement.removeAttribute('data-company');
+      localStorage.removeItem('selected_company');
+      setSelectedCompany('');
+      return;
     }
     
     if (companyCode) {
