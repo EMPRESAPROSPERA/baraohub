@@ -10,6 +10,8 @@ import { SidebarProvider } from '@/core/ui/library/sidebar';
 import { DynamicSidebar } from '../DynamicSidebar';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
+import { useSidebarPreference } from '@/hooks/useSidebarPreference';
+import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 import { 
   LayoutHeader, 
   NotificationsDialog,
@@ -71,6 +73,8 @@ export function ModularLayout({
 }: ModularLayoutProps) {
   const { signOut, user } = useAuth();
   const { isAdmin, companies, setCompanyId, data: companyScope } = useCompanyScope();
+  const { isSidebarVisible } = useSidebarPreference();
+  const isSuperAdmin = useIsSuperAdmin();
   
   // Estados dos dialogs
   const [searchOpen, setSearchOpen] = useState(false);
@@ -93,8 +97,8 @@ export function ModularLayout({
   return (
     <SidebarProvider>
       <div className={`min-h-screen flex w-full mp-premium-bg ${className || ''}`}>
-        {/* Sidebar - apenas se habilitado */}
-        {(useDynamicSidebar || sidebarComponent) && (
+        {/* Sidebar - apenas se habilitado, visível e usuário for super admin */}
+        {isSuperAdmin && isSidebarVisible && (useDynamicSidebar || sidebarComponent) && (
           sidebarComponent || (
             <DynamicSidebar 
               groupLabel={sidebarLabel || 'Menu Principal'}

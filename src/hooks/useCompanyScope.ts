@@ -49,10 +49,49 @@ export const useCompanyScope = () => {
         throw error;
       }
 
+      // Buscar empresa associada ao usuário (para usuários não-admin)
+      let userCompanyId: string | null = null;
+      let userCompanyCode: string | null = null;
+
+      if (profile?.role && !['superadmin', 'admin'].includes(profile.role)) {
+        console.log('[useCompanyScope] Usuário não é admin, buscando empresa associada...');
+        
+        // Buscar empresa padrão do usuário
+        const { data: userCompany } = await supabase
+          .from('core_hub_user_companies')
+          .select('company_id, core_hub_companies!inner(id, code)')
+          .eq('user_id', user.user.id)
+          .eq('is_default', true)
+          .maybeSingle();
+
+        if (userCompany) {
+          userCompanyId = userCompany.company_id;
+          userCompanyCode = (userCompany as any).core_hub_companies?.code || null;
+          console.log('[useCompanyScope] ✅ Empresa encontrada:', { userCompanyId, userCompanyCode });
+        } else {
+          // Se não tem empresa padrão, buscar primeira empresa associada
+          const { data: firstCompany } = await supabase
+            .from('core_hub_user_companies')
+            .select('company_id, core_hub_companies!inner(id, code)')
+            .eq('user_id', user.user.id)
+            .order('created_at', { ascending: true })
+            .limit(1)
+            .maybeSingle();
+
+          if (firstCompany) {
+            userCompanyId = firstCompany.company_id;
+            userCompanyCode = (firstCompany as any).core_hub_companies?.code || null;
+            console.log('[useCompanyScope] ✅ Primeira empresa encontrada:', { userCompanyId, userCompanyCode });
+          } else {
+            console.warn('[useCompanyScope] ⚠️ Usuário não tem empresa associada!');
+          }
+        }
+      }
+
       return {
         userId: user.user.id,
-        companyId: null, // core_profiles não tem mais company_id
-        companyCode: null,
+        companyId: userCompanyId,
+        companyCode: userCompanyCode,
         role: profile?.role as string | undefined,
         status: profile?.status as string | undefined,
       } as CompanyScopeData;

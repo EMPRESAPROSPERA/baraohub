@@ -16,6 +16,8 @@ import {
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
+import { useSidebarPreference } from '@/hooks/useSidebarPreference';
+import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 import grupoBaraoLogo from '@/assets/grupo-barao-logo.png';
 
 interface LayoutProps {
@@ -25,6 +27,8 @@ interface LayoutProps {
 const Layout = ({ children }: LayoutProps) => {
   const { signOut, user } = useAuth();
   const { isAdmin, companies, setCompanyId, data: companyScope } = useCompanyScope();
+  const { isSidebarVisible } = useSidebarPreference();
+  const isSuperAdmin = useIsSuperAdmin();
 
   // Debug
   console.log('[Layout] useCompanyScope data:', {
@@ -68,16 +72,18 @@ const Layout = ({ children }: LayoutProps) => {
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full mp-premium-bg">
-        <DynamicSidebar autoInit={true} groupLabel="Menu Principal" />
+        {isSuperAdmin && isSidebarVisible && <DynamicSidebar autoInit={true} groupLabel="Menu Principal" />}
         <div className="flex-1 flex flex-col">
           <header className="h-16 flex items-center border-b border-border/40 bg-gradient-to-r from-primary/5 via-background to-primary/5 backdrop-blur-sm mx-4 mt-2 mb-2 px-6 rounded-2xl shadow-lg sticky top-0 z-40">
             <div className="flex h-full w-full items-center justify-between">
               {/* Left Side - Logo e Título */}
               <div className="flex items-center space-x-4">
-                <SidebarTrigger 
-                  className="p-2 hover:bg-accent rounded-lg transition-colors"
-                  aria-label="Alternar menu lateral"
-                />
+                {isSuperAdmin && isSidebarVisible && (
+                  <SidebarTrigger 
+                    className="p-2 rounded-lg transition-all text-foreground hover:text-white hover:bg-gradient-to-r hover:from-primary hover:to-primary-gradient hover:shadow-md hover:scale-105"
+                    aria-label="Alternar menu lateral"
+                  />
+                )}
                 <img 
                   src={grupoBaraoLogo} 
                   alt="Grupo Barão" 

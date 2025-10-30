@@ -9,6 +9,9 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/core/ui/library/button';
 import { Search, Bell, Settings, LogOut } from 'lucide-react';
 import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
+import { SidebarTrigger } from '@/core/ui/library/sidebar';
+import { useSidebarPreference } from '@/hooks/useSidebarPreference';
+import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 import { CompanySelector } from './CompanySelector';
 import { NotificationBadge } from './NotificationBadge';
 import grupoBaraoLogo from '@/assets/grupo-barao-logo.png';
@@ -36,12 +39,21 @@ export function LayoutHeader({
   onNotificationsClick,
   onLogout
 }: LayoutHeaderProps) {
+  const { isSidebarVisible } = useSidebarPreference();
+  const isSuperAdmin = useIsSuperAdmin();
+
   return (
     <header className="h-16 flex items-center border-b border-border/40 bg-gradient-to-r from-primary/5 via-primary/3 to-primary/5 backdrop-blur-sm mx-4 mt-2 mb-2 px-6 rounded-2xl shadow-lg sticky top-0 z-40">
       <div className="flex h-full w-full items-center justify-between gap-6">
         
         {/* LEFT: Brand */}
         <div className="flex items-center space-x-3 flex-shrink-0">
+          {isSuperAdmin && isSidebarVisible && (
+            <SidebarTrigger 
+              className="p-2 rounded-lg transition-all text-foreground hover:text-white hover:bg-gradient-to-r hover:from-primary hover:to-primary-gradient hover:shadow-md hover:scale-105"
+              aria-label="Alternar menu lateral"
+            />
+          )}
           <img 
             src={grupoBaraoLogo} 
             alt="Grupo Barão" 
@@ -131,6 +143,9 @@ export function LayoutHeader({
     </header>
   );
 }
+
+
+
 
 
 

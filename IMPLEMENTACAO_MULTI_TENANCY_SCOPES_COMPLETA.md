@@ -621,3 +621,6 @@ Recursos filhos herdam escopo do pai (ex: funnel_stages → funnel).
 
 
 
+
+
+

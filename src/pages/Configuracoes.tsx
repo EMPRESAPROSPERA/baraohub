@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { useTheme } from "next-themes";
+import { useSidebarPreference } from "@/hooks/useSidebarPreference";
+import { useIsSuperAdmin } from "@/core/modules/users/hooks/useUserPermissions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,6 +62,7 @@ interface SystemSettings {
   theme: string;
   language: string;
   timezone: string;
+  showSidebar: boolean;
 }
 
 const Configuracoes = () => {
@@ -76,6 +79,8 @@ const Configuracoes = () => {
   const [selectedUserCompany, setSelectedUserCompany] = useState("");
   const [selectedCompany, setSelectedCompany] = useState("");
   const { theme, setTheme } = useTheme();
+  const { isSidebarVisible, setSidebarVisible } = useSidebarPreference();
+  const isSuperAdmin = useIsSuperAdmin();
 
   const { register: registerUser, handleSubmit: handleSubmitUser, setValue: setUserValue } = useForm<UserSettings>();
   const { register: registerCompany, handleSubmit: handleSubmitCompany, setValue: setCompanyValue } = useForm<CompanySettings>();
@@ -83,7 +88,8 @@ const Configuracoes = () => {
     defaultValues: {
       theme: theme || 'system',
       language: 'pt-br',
-      timezone: 'america/sao_paulo'
+      timezone: 'america/sao_paulo',
+      showSidebar: isSidebarVisible ?? false
     }
   });
 
@@ -312,9 +318,14 @@ const Configuracoes = () => {
       if (data.theme) {
         setTheme(data.theme);
       }
+
+      // Apply sidebar visibility immediately
+      if (typeof data.showSidebar === 'boolean') {
+        setSidebarVisible(data.showSidebar);
+      }
       
       // Store other settings in localStorage
-      const { theme: _, ...otherSettings } = data;
+      const { theme: _, showSidebar: __, ...otherSettings } = data;
       localStorage.setItem('systemSettings', JSON.stringify(otherSettings));
       
       // Simulate API call delay
@@ -955,6 +966,31 @@ const Configuracoes = () => {
                       )}
                     />
                   </div>
+
+                  <Separator />
+
+                  {isSuperAdmin && (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label className="text-base">Visualização do Menu Lateral</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Ativar ou desativar a visualização global do menu lateral de navegação em todo o sistema. Quando desativado, o menu lateral fica oculto e o botão de alternância no cabeçalho não será exibido.
+                          </p>
+                        </div>
+                        <Controller
+                          name="showSidebar"
+                          control={systemControl}
+                          render={({ field }) => (
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          )}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <Separator />
