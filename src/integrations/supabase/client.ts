@@ -42,7 +42,7 @@ const createSupabaseWrapper = () => {
   });
 };
 
-export const supabase = createSupabaseWrapper() as ReturnType<typeof staticClient>;
+export const supabase = createSupabaseWrapper() as typeof staticClient;
 
 /**
  * Força recarregar as configurações
