@@ -8,44 +8,87 @@ import { WOOD_ESSENCES } from "@/lib/constants/wood";
 
 interface StockImportExportProps {
   companyId: string;
+  companyCode?: string | null;
   products: any[];
 }
 
-export const StockImportExport = ({ companyId, products }: StockImportExportProps) => {
+export const StockImportExport = ({ companyId, companyCode, products }: StockImportExportProps) => {
   const { toast } = useToast();
   const [isImporting, setIsImporting] = useState(false);
+  const isMadereira = companyCode === 'MADEIRAS';
+  const isMoveis = companyCode === 'MOVEIS';
 
   const handleDownloadTemplate = () => {
-    const templateData = [
-      {
-        'Nome': 'Eucalipto Tratado',
-        'Essência': 'EUCALIPTO',
-        'Bitola': '08 A 10 X 2.50',
-        'Categoria': 'RÚSTICA',
-        'Preço de Custo': '50.00',
-        'Preço de Venda': '75.00',
-        'Estoque Mínimo': '10',
-        'Estoque Atual': '100'
-      }
-    ];
+    let templateData: any[];
+    let fileName: string;
+    let columnWidths: any[];
+
+    if (isMoveis) {
+      // Template específico para Barão dos Móveis
+      templateData = [
+        {
+          'Nome': 'Guarda-Roupa 3 Portas',
+          'SKU': 'GR-3P-001',
+          'Tipo de Móvel': 'Guarda-Roupa',
+          'Categoria': 'DORMITÓRIOS',
+          'Dimensões': '2.50m x 2.20m x 0.60m',
+          'Acabamento': 'MDF Branco',
+          'Portas/Gavetas': '3',
+          'Acessórios': 'Puxadores cromados, LED interno',
+          'Preço de Custo': '1500.00',
+          'Preço de Venda': '2500.00',
+          'Estoque Mínimo': '2',
+          'Estoque Atual': '5'
+        }
+      ];
+      fileName = 'template_estoque_moveis.xlsx';
+      columnWidths = [
+        { wch: 30 }, // Nome
+        { wch: 15 }, // SKU
+        { wch: 20 }, // Tipo de Móvel
+        { wch: 20 }, // Categoria
+        { wch: 25 }, // Dimensões
+        { wch: 20 }, // Acabamento
+        { wch: 15 }, // Portas/Gavetas
+        { wch: 35 }, // Acessórios
+        { wch: 15 }, // Preço Custo
+        { wch: 15 }, // Preço Venda
+        { wch: 15 }, // Estoque Mín
+        { wch: 15 }  // Estoque Atual
+      ];
+    } else {
+      // Template para Barão das Madeiras (padrão)
+      templateData = [
+        {
+          'Nome': 'Eucalipto Tratado',
+          'Essência': 'EUCALIPTO',
+          'Bitola': '08 A 10 X 2.50',
+          'Categoria': 'RÚSTICA',
+          'Preço de Custo': '50.00',
+          'Preço de Venda': '75.00',
+          'Estoque Mínimo': '10',
+          'Estoque Atual': '100'
+        }
+      ];
+      fileName = 'template_estoque_madeiras.xlsx';
+      columnWidths = [
+        { wch: 25 }, // Nome
+        { wch: 15 }, // Essência
+        { wch: 20 }, // Bitola
+        { wch: 15 }, // Categoria
+        { wch: 15 }, // Preço Custo
+        { wch: 15 }, // Preço Venda
+        { wch: 15 }, // Estoque Mín
+        { wch: 15 }  // Estoque Atual
+      ];
+    }
 
     const worksheet = XLSX.utils.json_to_sheet(templateData);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Estoque');
+    worksheet['!cols'] = columnWidths;
 
-    // Ajustar largura das colunas
-    worksheet['!cols'] = [
-      { wch: 25 }, // Nome
-      { wch: 15 }, // Essência
-      { wch: 20 }, // Bitola
-      { wch: 15 }, // Categoria
-      { wch: 15 }, // Preço Custo
-      { wch: 15 }, // Preço Venda
-      { wch: 15 }, // Estoque Mín
-      { wch: 15 }  // Estoque Atual
-    ];
-
-    XLSX.writeFile(workbook, 'template_estoque_madereira.xlsx');
+    XLSX.writeFile(workbook, fileName);
     toast({
       title: "Template baixado",
       description: "Preencha a planilha e faça o upload para importar os produtos",
@@ -226,14 +269,13 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
           const salePriceStr = String(row['Preço de Venda'] || '0');
           const rawEssence = String(row['Essência'] || '');
           
-          const productData = {
+          // Preparar dados base
+          const productData: any = {
             company_id: companyId,
             hub_company_id: companyId, // ✅ CRÍTICO: Multi-tenant
             sku: row['SKU'] ? String(row['SKU']).trim() : generateSKU(productName),
             name: productName.trim(),
-            wood_essence: normalizeEssence(rawEssence),
             unit_of_measure: String(row['Unidade'] || 'un'),
-            wood_caliber: String(row['Bitola'] || '').trim(),
             category: String(row['Categoria'] || ''),
             cost: parseNumber(costPriceStr),
             price: parseNumber(salePriceStr),
@@ -241,6 +283,20 @@ export const StockImportExport = ({ companyId, products }: StockImportExportProp
             stock_quantity: parseNumber(row['Estoque Atual']),
             is_active: true
           };
+
+          // Campos específicos por empresa
+          if (isMoveis) {
+            // Campos para Barão dos Móveis
+            productData.furniture_type = String(row['Tipo de Móvel'] || '').trim();
+            productData.dimensions = String(row['Dimensões'] || '').trim();
+            productData.finish = String(row['Acabamento'] || '').trim();
+            productData.doors = String(row['Portas/Gavetas'] || '').trim();
+            productData.accessories = String(row['Acessórios'] || '').trim();
+          } else {
+            // Campos para Barão das Madeiras
+            productData.wood_essence = normalizeEssence(rawEssence);
+            productData.wood_caliber = String(row['Bitola'] || '').trim();
+          }
 
           // Usar SKU como chave única para evitar duplicatas
           const { data: existing } = await supabase
