@@ -178,7 +178,7 @@ export function DynamicSettingsPage() {
                       <span className="truncate">{moduleName}</span>
                       <Badge 
                         variant="outline" 
-                        className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 dark:border-primary/40 text-primary dark:text-primary' : 'border-border/50 dark:border-border/40 text-muted-foreground dark:text-muted-foreground/70'}`}
+                        className={`text-[10px] py-0.5 font-medium flex-shrink-0 ${isActive ? 'bg-primary/15 border-primary/30 dark:border-primary/40 text-primary dark:text-primary' : 'border-border/50 dark:border-border/40 text-muted-foreground dark:text-muted-foreground/70'}`}
                       >
                         {settingsCount}
                       </Badge>
@@ -238,7 +238,7 @@ export function DynamicSettingsPage() {
                             {child.badge && (
                               <Badge 
                                 variant="outline" 
-                                className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 dark:border-primary/40 text-primary dark:text-primary' : 'border-border/50 dark:border-border/40 text-muted-foreground dark:text-muted-foreground/70'}`}
+                                className={`text-[10px] py-0.5 font-medium flex-shrink-0 ${isActive ? 'bg-primary/15 border-primary/30 dark:border-primary/40 text-primary dark:text-primary' : 'border-border/50 dark:border-border/40 text-muted-foreground dark:text-muted-foreground/70'}`}
                               >
                                 {child.badge}
                               </Badge>
@@ -274,7 +274,7 @@ export function DynamicSettingsPage() {
                     {page.badge && (
                       <Badge 
                         variant="outline" 
-                        className={`text-xs flex-shrink-0 ${isActive ? 'border-primary/30 dark:border-primary/40 text-primary dark:text-primary' : 'border-border/50 dark:border-border/40 text-muted-foreground dark:text-muted-foreground/70'}`}
+                        className={`text-[10px] py-0.5 font-medium flex-shrink-0 ${isActive ? 'bg-primary/15 border-primary/30 dark:border-primary/40 text-primary dark:text-primary' : 'border-border/50 dark:border-border/40 text-muted-foreground dark:text-muted-foreground/70'}`}
                       >
                         {page.badge}
                       </Badge>
@@ -294,23 +294,23 @@ export function DynamicSettingsPage() {
                 <div className="p-6 max-w-5xl mx-auto space-y-4 min-h-full">
                   {/* Header integrado ao conteúdo - mais discreto */}
                   {currentPage.description && (
-                    <div className="flex items-start gap-2.5 pb-4 border-b">
+                    <div className="flex items-center gap-3 pb-4 border-b">
                       {currentPage.icon && (
-                        <div className="mt-1">
+                        <div className="flex-shrink-0">
                           {React.createElement(currentPage.icon, { 
                             className: "h-4 w-4 text-primary" 
                           })}
                         </div>
                       )}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-muted-foreground leading-relaxed">
+                      <div className="flex-1 min-w-0 max-w-[280px]">
+                        <p className="text-sm text-muted-foreground leading-snug whitespace-normal">
                           {currentPage.description}
                         </p>
                       </div>
                       
                       {/* Seletor de instâncias e botão para whatsapp-setup */}
                       {currentPage.id === 'whatsapp-setup' && (
-                        <div className="flex items-center gap-2 flex-shrink-0">
+                        <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
                           {/* Seletor de Instâncias (quando houver múltiplas) */}
                           {setupInstances.length > 1 && (
                             <Select
@@ -323,7 +323,7 @@ export function DynamicSettingsPage() {
                                 }));
                               }}
                             >
-                              <SelectTrigger className="w-48 h-8 text-xs">
+                              <SelectTrigger className="w-40 h-7 text-xs">
                                 <SelectValue placeholder="Selecionar instância" />
                               </SelectTrigger>
                               <SelectContent>
@@ -331,7 +331,7 @@ export function DynamicSettingsPage() {
                                   <SelectItem key={instance.id} value={instance.id}>
                                     <div className="flex items-center gap-2 text-xs">
                                       <span>{instance.name}</span>
-                                      <Badge variant="secondary" className="text-[10px] py-0">
+                                      <Badge variant="secondary" className="text-[10px] py-0 bg-primary/15 text-primary dark:text-primary font-medium">
                                         {instance.progress}%
                                       </Badge>
                                     </div>
@@ -344,19 +344,20 @@ export function DynamicSettingsPage() {
                           <Button
                             variant="outline"
                             size="sm"
+                            className="h-7 px-2.5 text-xs text-primary dark:text-primary transition-all duration-200 hover:scale-105 active:scale-95 bg-gradient-to-r from-primary/5 to-primary/10 hover:from-primary hover:to-primary-gradient dark:from-primary/10 dark:to-primary/15 dark:hover:from-primary dark:hover:to-primary-gradient hover:text-white hover:shadow-lg border-primary/20 hover:border-primary"
                             onClick={() => {
                               // Disparar evento customizado para o EvolutionN8nSetup
                               window.dispatchEvent(new CustomEvent('evolution-setup-new-instance'));
                             }}
                           >
-                            <Plus className="h-4 w-4 mr-1.5" />
+                            <Plus className="h-3.5 w-3.5 mr-1.5" />
                             Novo Setup
                           </Button>
                         </div>
                       )}
                       
                       {currentPage.badge && (
-                        <Badge variant="secondary" className="flex-shrink-0 text-xs">
+                        <Badge variant="secondary" className="flex-shrink-0 text-[10px] py-0.5 bg-primary/15 text-primary dark:text-primary font-medium">
                           {currentPage.badge}
                         </Badge>
                       )}

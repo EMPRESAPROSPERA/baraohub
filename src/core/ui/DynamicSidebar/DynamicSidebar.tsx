@@ -147,7 +147,7 @@ export function DynamicSidebar({
                             {Icon && <Icon className="h-4 w-4" />}
                             <span>{item.label}</span>
                             {item.badge && (
-                              <span className="ml-auto mr-2 px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
+                              <span className="ml-auto mr-2 px-2 py-0.5 text-[10px] bg-primary/15 text-primary dark:text-primary font-medium rounded-full">
                                 {item.badge}
                               </span>
                             )}
@@ -177,7 +177,7 @@ export function DynamicSidebar({
                                         {ChildIcon && <ChildIcon className="h-4 w-4 mr-2" />}
                                         {child.label}
                                         {child.badge && (
-                                          <span className="ml-auto px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
+                                          <span className="ml-auto px-2 py-0.5 text-[10px] bg-primary/15 text-primary dark:text-primary font-medium rounded-full">
                                             {child.badge}
                                           </span>
                                         )}
@@ -199,7 +199,7 @@ export function DynamicSidebar({
                         {Icon && <Icon className="h-4 w-4" />}
                         <span>{item.label}</span>
                         {item.badge && (
-                          <span className="ml-auto px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
+                          <span className="ml-auto px-2 py-0.5 text-[10px] bg-primary/15 text-primary dark:text-primary font-medium rounded-full">
                             {item.badge}
                           </span>
                         )}

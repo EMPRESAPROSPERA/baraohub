@@ -615,14 +615,22 @@ const EvolutionN8nSetup: React.FC = () => {
               <div className="flex items-center gap-2 flex-1 min-w-0">
                 <span className="text-base font-semibold">Setup Evolution</span>
                 {currentInstanceName && (
-                  <Badge variant="outline" className="font-normal text-[10px] px-1.5 py-0 h-4 flex-shrink-0">
+                  <Badge variant="outline" className="font-normal text-xs flex-shrink-0">
                     {currentInstanceName}
                   </Badge>
                 )}
                 {!isHeaderExpanded && (
-                  <Badge variant="secondary" className="font-normal text-[10px] px-1.5 py-0 h-4 flex-shrink-0">
-                    {progress}%
-                  </Badge>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <div className="relative w-12 h-1.5 bg-secondary rounded-full overflow-hidden">
+                      <div 
+                        className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary to-primary-gradient transition-all duration-300"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-medium text-primary dark:text-primary min-w-[28px]">
+                      {progress}%
+                    </span>
+                  </div>
                 )}
                 <ChevronDown 
                   className={`h-3.5 w-3.5 text-muted-foreground transition-transform flex-shrink-0 ml-auto ${
