@@ -66,3 +66,9 @@ export const FunnelScopeDisplay: React.FC<FunnelScopeDisplayProps> = ({ funnel }
 
 
 
+
+
+
+
+
+

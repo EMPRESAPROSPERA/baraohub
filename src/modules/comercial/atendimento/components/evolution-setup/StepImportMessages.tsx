@@ -18,12 +18,14 @@ interface StepImportMessagesProps {
   setupData: any;
   onRefresh: () => void;
   instanceId: string | null;
+  onCompleted?: () => void;
 }
 
 const StepImportMessages: React.FC<StepImportMessagesProps> = ({
   setupData,
   onRefresh,
   instanceId,
+  onCompleted,
 }) => {
   const { data } = useCompanyScope();
   const userId = data?.userId;
@@ -76,6 +78,8 @@ const StepImportMessages: React.FC<StepImportMessagesProps> = ({
           title: 'Importação iniciada!',
           description: 'As mensagens estão sendo importadas.',
         });
+        // Chamar callback de conclusão
+        onCompleted?.();
         onRefresh();
       } else {
         toast({

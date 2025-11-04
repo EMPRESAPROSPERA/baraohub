@@ -88,13 +88,24 @@
   "ev_websocket": {},
   "ev_rabbitmq": {},
   "ev_nats": {},
-  "ev_sqs": {}
+  "ev_sqs": {},
+  "ev_qrcode": {
+    "pairingCode": null,
+    "code": "2@AD17o/...",
+    "base64": "data:image/png;base64,iVBORw0KG...",
+    "count": 1
+  }
 }
 ```
 
 **Legenda:**
 - Campos **sem prefixo** (ex: `instance_name`, `company_id`): Dados do nosso sistema
 - Campos **com prefixo `ev_`** (ex: `ev_instance_id`, `ev_hash`): Dados retornados pela Evolution API
+
+**⚠️ Nota sobre QR Code:**
+- O campo `ev_qrcode` é **opcional** e só será incluído se a Evolution API retornar o QR Code durante a criação da instância
+- Quando presente, o sistema automaticamente exibirá o QR Code na etapa de conexão
+- Se não vier na criação, o QR Code será gerado na etapa `CONNECT INSTANCE`
 
 **Outros campos:**
 - `step_create_status`: `"completed"`

@@ -388,3 +388,9 @@ O sistema de multi-tenancy com scopes foi implementado com **100% de sucesso**:
 
 
 
+
+
+
+
+
+

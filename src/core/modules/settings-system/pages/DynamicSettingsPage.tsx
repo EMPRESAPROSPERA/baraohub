@@ -12,8 +12,10 @@ import { Button } from '@/core/ui/library/button';
 import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { 
   Loader2, 
+  Plus,
   Settings as SettingsIcon
 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 
 export function DynamicSettingsPage() {
   const { settingsPages, isLoading } = useModuleSettings();
@@ -21,6 +23,10 @@ export function DynamicSettingsPage() {
   // Estado para controlar módulo selecionado
   const [selectedModule, setSelectedModule] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState<string | null>(null);
+  
+  // Estado para seletor de instâncias (específico para whatsapp-setup)
+  const [setupInstances, setSetupInstances] = useState<Array<{ id: string; name: string; progress: number }>>([]);
+  const [selectedSetupInstance, setSelectedSetupInstance] = useState<string | null>(null);
 
   // Agrupar settings por módulo (category)
   const settingsByModule = useMemo(() => {
@@ -65,6 +71,20 @@ export function DynamicSettingsPage() {
       }
     }
   }, [sortedModules, settingsByModule, selectedModule]);
+  
+  // Escutar evento de atualização de instâncias do EvolutionN8nSetup
+  React.useEffect(() => {
+    const handleInstancesUpdate = (event: CustomEvent) => {
+      const { instances, selectedId } = event.detail || {};
+      if (instances) {
+        setSetupInstances(instances);
+        setSelectedSetupInstance(selectedId);
+      }
+    };
+    
+    window.addEventListener('evolution-setup-instances-updated', handleInstancesUpdate as EventListener);
+    return () => window.removeEventListener('evolution-setup-instances-updated', handleInstancesUpdate as EventListener);
+  }, []);
 
   // Calcular currentSettings e currentPage ANTES de qualquer early return
   const currentSettings = useMemo(() => {
@@ -287,6 +307,54 @@ export function DynamicSettingsPage() {
                           {currentPage.description}
                         </p>
                       </div>
+                      
+                      {/* Seletor de instâncias e botão para whatsapp-setup */}
+                      {currentPage.id === 'whatsapp-setup' && (
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {/* Seletor de Instâncias (quando houver múltiplas) */}
+                          {setupInstances.length > 1 && (
+                            <Select
+                              value={selectedSetupInstance || ''}
+                              onValueChange={(value) => {
+                                setSelectedSetupInstance(value);
+                                // Disparar evento para o EvolutionN8nSetup
+                                window.dispatchEvent(new CustomEvent('evolution-setup-select-instance', {
+                                  detail: { instanceId: value }
+                                }));
+                              }}
+                            >
+                              <SelectTrigger className="w-48 h-8 text-xs">
+                                <SelectValue placeholder="Selecionar instância" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {setupInstances.map((instance) => (
+                                  <SelectItem key={instance.id} value={instance.id}>
+                                    <div className="flex items-center gap-2 text-xs">
+                                      <span>{instance.name}</span>
+                                      <Badge variant="secondary" className="text-[10px] py-0">
+                                        {instance.progress}%
+                                      </Badge>
+                                    </div>
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                          
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              // Disparar evento customizado para o EvolutionN8nSetup
+                              window.dispatchEvent(new CustomEvent('evolution-setup-new-instance'));
+                            }}
+                          >
+                            <Plus className="h-4 w-4 mr-1.5" />
+                            Novo Setup
+                          </Button>
+                        </div>
+                      )}
+                      
                       {currentPage.badge && (
                         <Badge variant="secondary" className="flex-shrink-0 text-xs">
                           {currentPage.badge}

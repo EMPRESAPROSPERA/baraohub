@@ -115,17 +115,30 @@ export async function createSetupProcess(config: N8nSetupConfig) {
  */
 export async function getSetupProcess(instanceId: string) {
   try {
+    console.log('[n8nSetupService] 🔍 getSetupProcess - Buscando setup para instance_id:', instanceId);
+    
     const { data, error } = await supabase
       .from('mod_comercial_atendimento_whatsapp_n8n_setup')
       .select('*')
       .eq('instance_id', instanceId)
       .maybeSingle();
 
+    console.log('[n8nSetupService] 📬 getSetupProcess - Resultado:', {
+      hasData: !!data,
+      hasError: !!error,
+      errorCode: error?.code,
+      data_keys: data ? Object.keys(data) : [],
+      step_create_data_exists: !!data?.step_create_data,
+      step_create_data_type: typeof data?.step_create_data,
+      step_create_data_value: data?.step_create_data,
+      step_create_status: data?.step_create_status,
+    });
+
     if (error && error.code !== 'PGRST116') throw error;
 
     return { success: true, data };
   } catch (error: any) {
-    console.error('[n8nSetupService] Error getting setup process:', error);
+    console.error('[n8nSetupService] ❌ Error getting setup process:', error);
     return { success: false, error: error.message };
   }
 }
@@ -250,10 +263,25 @@ export async function sendToN8n(
   const startTime = Date.now();
   
   try {
-    console.log('[n8nSetupService] Sending to N8N:', {
+    console.log('[n8nSetupService] 🚀 Sending to N8N:', {
       action: payload.action,
       instance: payload.instance_id,
+      webhookUrl,
+      webhookUrl_length: webhookUrl?.length,
+      webhookUrl_valid: webhookUrl?.startsWith('http'),
+      payload_keys: Object.keys(payload),
     });
+    
+    // Validar webhook URL
+    if (!webhookUrl || webhookUrl.trim() === '') {
+      throw new Error('Webhook URL está vazia. Configure o webhook no N8N antes de continuar.');
+    }
+    
+    if (!webhookUrl.startsWith('http://') && !webhookUrl.startsWith('https://')) {
+      throw new Error(`Webhook URL inválida: ${webhookUrl}. Deve começar com http:// ou https://`);
+    }
+
+    console.log('[n8nSetupService] ✅ URL validada, enviando requisição...');
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
@@ -261,6 +289,12 @@ export async function sendToN8n(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
+    });
+    
+    console.log('[n8nSetupService] 📡 Resposta recebida:', {
+      status: response.status,
+      ok: response.ok,
+      statusText: response.statusText,
     });
 
     const duration = Date.now() - startTime;
@@ -311,7 +345,37 @@ export async function sendToN8n(
   } catch (error: any) {
     const duration = Date.now() - startTime;
     
-    console.error('[n8nSetupService] Error sending to N8N:', error);
+    console.error('[n8nSetupService] ❌ Error sending to N8N:', {
+      error,
+      errorMessage: error.message,
+      errorName: error.name,
+      webhookUrl,
+      webhookUrl_reachable: webhookUrl?.startsWith('http'),
+      action: payload.action,
+    });
+    
+    // Identificar tipo específico de erro
+    let errorMessage = error.message || 'Erro desconhecido';
+    
+    if (error.message === 'Failed to fetch') {
+      errorMessage = '❌ Não foi possível conectar ao N8N. Possíveis causas:\n' +
+                     '1. Webhook URL incorreta ou inacessível\n' +
+                     '2. N8N offline ou não está respondendo\n' +
+                     '3. Problema de rede/CORS\n' +
+                     `4. URL: ${webhookUrl}`;
+      
+      console.error('[n8nSetupService] 🔴 FAILED TO FETCH - Detalhes:', {
+        webhookUrl,
+        webhookUrl_valid: webhookUrl?.startsWith('http'),
+        error_name: error.name,
+        error_message: error.message,
+        error_stack: error.stack,
+      });
+    } else if (error.message?.includes('NetworkError')) {
+      errorMessage = 'Erro de rede. Verifique sua conexão com a internet.';
+    } else if (error.message?.includes('CORS')) {
+      errorMessage = 'Erro de CORS. O N8N precisa permitir requisições desta origem.';
+    }
 
     // Log do erro
     if (payload.metadata?.setup_id) {
@@ -329,7 +393,7 @@ export async function sendToN8n(
 
     return {
       success: false,
-      error: error.message,
+      error: errorMessage, // Usar mensagem melhorada em vez de error.message
     };
   }
 }
@@ -372,6 +436,17 @@ function processEvolutionApiResponse(data: any, step: SetupStep): any {
     'qr_code', // Campo de compatibilidade para QR code
   ];
   
+  // Log especial para qrcode
+  const isQrcodeProcessing = step === 'create_instance' && data.qrcode;
+  if (isQrcodeProcessing) {
+    console.log('[processEvolutionApiResponse] 🔍 PROCESSANDO QRCODE:', {
+      input_qrcode: data.qrcode,
+      qrcode_keys: Object.keys(data.qrcode || {}),
+      qrcode_base64_exists: !!data.qrcode?.base64,
+      step,
+    });
+  }
+  
   // Processar cada campo
   for (const [key, value] of Object.entries(data)) {
     // Se for campo do nosso sistema ou já tem prefixo ev_, manter como está
@@ -385,15 +460,48 @@ function processEvolutionApiResponse(data: any, step: SetupStep): any {
     } else {
       // Todos os outros campos são da Evolution API - adicionar prefixo ev_
       const newKey = `ev_${key}`;
+      
+      // Log especial para qrcode
+      if (key === 'qrcode') {
+        console.log('[processEvolutionApiResponse] 🔍 PROCESSANDO campo qrcode:', {
+          key,
+          newKey,
+          value,
+          value_type: typeof value,
+          isObject: typeof value === 'object',
+          value_keys: value && typeof value === 'object' ? Object.keys(value) : [],
+        });
+      }
+      
       // Se o valor for um objeto ou array, processar recursivamente
       if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)) {
         processed[newKey] = processEvolutionApiResponse(value, step);
+        
+        // Log após processar qrcode
+        if (key === 'qrcode') {
+          console.log('[processEvolutionApiResponse] 🔍 QRCODE PROCESSADO:', {
+            output_key: newKey,
+            output_value: processed[newKey],
+            output_keys: processed[newKey] ? Object.keys(processed[newKey]) : [],
+            has_ev_base64: !!processed[newKey]?.ev_base64,
+            ev_base64_preview: processed[newKey]?.ev_base64?.substring(0, 50),
+          });
+        }
       } else if (Array.isArray(value)) {
         processed[newKey] = value.map(item => processEvolutionApiResponse(item, step));
       } else {
         processed[newKey] = value;
       }
     }
+  }
+  
+  // Log final para verificar se ev_qrcode está no resultado
+  if (step === 'create_instance' && processed.ev_qrcode) {
+    console.log('[processEvolutionApiResponse] ✅ ev_qrcode NO RESULTADO FINAL:', {
+      ev_qrcode: processed.ev_qrcode,
+      ev_qrcode_keys: Object.keys(processed.ev_qrcode),
+      has_ev_base64: !!processed.ev_qrcode.ev_base64,
+    });
   }
   
   return processed;
@@ -638,8 +746,63 @@ export async function executeSetupStep(
     let processedData = response.data;
     
     if (response.success) {
+      // Para o step "create_instance", processar QR code se vier na resposta
+      if (step === 'create_instance' && response.data) {
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - response.data:', JSON.stringify(response.data, null, 2));
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - Tipo:', typeof response.data, 'É array?', Array.isArray(response.data));
+        
+        // O retorno pode incluir QR code: [{ instance: {...}, hash: "...", qrcode: { base64, code, ... } }]
+        const responseArray = Array.isArray(response.data) 
+          ? response.data 
+          : [response.data];
+        
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - responseArray length:', responseArray.length);
+        
+        const firstItem = responseArray[0];
+        
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - firstItem:', JSON.stringify(firstItem, null, 2));
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - firstItem keys:', firstItem ? Object.keys(firstItem) : []);
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - Tem firstItem.qrcode?', !!firstItem?.qrcode);
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - Tem firstItem.ev_qrcode?', !!firstItem?.ev_qrcode);
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - firstItem.qrcode:', firstItem?.qrcode);
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - firstItem.qrcode?.base64 existe?', !!firstItem?.qrcode?.base64);
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - firstItem.qrcode?.code existe?', !!firstItem?.qrcode?.code);
+        
+        // Verificar se tem QR code no retorno da criação
+        if (firstItem && firstItem.qrcode && (firstItem.qrcode.base64 || firstItem.qrcode.code)) {
+          console.log('[n8nSetupService] ✅ QR Code detectado na resposta de criação!', {
+            hasBase64: !!firstItem.qrcode.base64,
+            hasCode: !!firstItem.qrcode.code,
+            base64Prefix: firstItem.qrcode.base64?.substring(0, 50),
+            qrcodeKeys: Object.keys(firstItem.qrcode),
+          });
+          
+          // Processar normalmente mas garantir que qrcode é preservado
+          processedData = processEvolutionApiResponse(firstItem, step);
+          
+          console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - processedData após processEvolutionApiResponse:', {
+            keys: Object.keys(processedData),
+            has_ev_qrcode: !!processedData.ev_qrcode,
+            ev_qrcode_keys: processedData.ev_qrcode ? Object.keys(processedData.ev_qrcode) : [],
+            ev_qrcode_base64: processedData.ev_qrcode?.ev_base64 ? processedData.ev_qrcode.ev_base64.substring(0, 50) : null,
+          });
+          
+          // IMPORTANTE: O qrcode já foi processado com prefixo ev_ pelo processEvolutionApiResponse
+          // Adicionar campo de compatibilidade qr_code apontando para ev_qrcode.ev_base64
+          if (processedData.ev_qrcode?.ev_base64) {
+            processedData.qr_code = processedData.ev_qrcode.ev_base64;
+            console.log('[n8nSetupService] ✅ Campo qr_code adicionado para compatibilidade');
+          } else {
+            console.log('[n8nSetupService] ⚠️ processedData.ev_qrcode.ev_base64 não encontrado após processamento!');
+          }
+        } else {
+          console.log('[n8nSetupService] ⚠️ QR Code NÃO encontrado no retorno de criação');
+          // Se não tem QR code, processar normalmente
+          processedData = processEvolutionApiResponse(firstItem || response.data, step);
+        }
+      }
       // Para o step "connect", processar o retorno (pode ser QR code ou connection_state)
-      if (step === 'connect' && response.data) {
+      else if (step === 'connect' && response.data) {
         // O retorno pode ser:
         // 1. QR code: [{ pairingCode, code, base64, count }]
         // 2. Connection state: [{ instance: { instanceName, state: "connecting" | "connected" } }]
@@ -917,6 +1080,18 @@ export async function executeSetupStep(
       
       await updateStepStatus(setupId, step, stepStatus, processedData);
       
+      // Log detalhado antes de retornar (para create_instance)
+      if (step === 'create_instance') {
+        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO RETORNO - processedData antes de retornar:', {
+          processedData_keys: Object.keys(processedData || {}),
+          has_ev_qrcode: !!processedData?.ev_qrcode,
+          ev_qrcode_keys: processedData?.ev_qrcode ? Object.keys(processedData.ev_qrcode) : [],
+          ev_qrcode_base64: processedData?.ev_qrcode?.ev_base64 ? processedData.ev_qrcode.ev_base64.substring(0, 50) : null,
+          has_qr_code: !!processedData?.qr_code,
+          qr_code_preview: processedData?.qr_code?.substring(0, 50),
+        });
+      }
+      
       // Para o step "connect", também salvar o QR code em step_connect_qr_code
       if (step === 'connect' && processedData.qr_code) {
         const { error: qrError } = await supabase
@@ -1170,16 +1345,24 @@ export async function cancelSetup(
 
       // IMPORTANTE: Deletar instância ANTES do setup (FK pode impedir)
       if (instanceId) {
+        console.log('[n8nSetupService] Tentando deletar instância do banco:', instanceId);
         const { error: deleteInstanceError } = await supabase
           .from('mod_comercial_atendimento_whatsapp_instances')
           .delete()
           .eq('id', instanceId);
 
-        if (deleteInstanceError && deleteInstanceError.code !== 'PGRST116') {
-          console.error('[n8nSetupService] Error deleting instance:', deleteInstanceError);
-          // Continuar mesmo se falhar - pode não existir mais
+        if (deleteInstanceError) {
+          if (deleteInstanceError.code === 'PGRST116') {
+            console.log('[n8nSetupService] Instância não encontrada no banco (já deletada?)');
+          } else if (deleteInstanceError.code === '42501') {
+            console.error('[n8nSetupService] ❌ PERMISSÃO NEGADA para deletar instância. Verifique se o usuário é admin.');
+            console.error('[n8nSetupService] Error details:', deleteInstanceError);
+          } else {
+            console.error('[n8nSetupService] Error deleting instance:', deleteInstanceError);
+          }
+          // Continuar mesmo se falhar
         } else {
-          console.log('[n8nSetupService] Instância deletada do banco');
+          console.log('[n8nSetupService] ✅ Instância deletada do banco');
         }
       }
 
@@ -1197,7 +1380,7 @@ export async function cancelSetup(
         };
       }
 
-      console.log('[n8nSetupService] ✅ Setup cancelado com sucesso');
+      console.log('[n8nSetupService] ✅ Setup cancelado com sucesso - Instância deletada da Evolution API e do banco');
       return { success: true };
     } else {
       // Se não conseguiu deletar no Evolution API, ainda assim tentar limpar o banco
@@ -1211,10 +1394,21 @@ export async function cancelSetup(
 
       // Deletar instância
       if (instanceId) {
-        await supabase
+        console.log('[n8nSetupService] Tentando deletar instância do banco (fallback):', instanceId);
+        const { error: deleteInstanceError } = await supabase
           .from('mod_comercial_atendimento_whatsapp_instances')
           .delete()
           .eq('id', instanceId);
+        
+        if (deleteInstanceError) {
+          if (deleteInstanceError.code === '42501') {
+            console.error('[n8nSetupService] ❌ PERMISSÃO NEGADA para deletar instância. Verifique se o usuário é admin.');
+          } else if (deleteInstanceError.code !== 'PGRST116') {
+            console.error('[n8nSetupService] Error deleting instance (fallback):', deleteInstanceError);
+          }
+        } else {
+          console.log('[n8nSetupService] ✅ Instância deletada do banco (fallback)');
+        }
       }
 
       // Deletar setup
@@ -1300,14 +1494,17 @@ export function calculateSetupProgress(setup: any): number {
   let completedSteps = 0;
 
   for (const step of steps) {
-    // Mapear create_instance para create (banco ainda usa step_create_status)
-    // Mapear find_contacts para contacts (banco usa step_contacts_status)
-    let dbStepKey: string = step;
-    if (step === 'create_instance') {
-      dbStepKey = 'create';
-    } else if (step === 'find_contacts') {
-      dbStepKey = 'contacts';
-    }
+    // Mapear IDs de etapas para nomes de campos no banco
+    const stepIdToDbField: Record<string, string> = {
+      'create_instance': 'create',
+      'settings': 'settings',
+      'webhooks': 'webhooks',
+      'connect': 'connect',
+      'find_contacts': 'contacts',
+      'import_messages': 'messages',
+    };
+    
+    const dbStepKey = stepIdToDbField[step] || step;
     const status = setup[`step_${dbStepKey}_status`];
     if (status === 'completed') {
       completedSteps++;
@@ -1323,15 +1520,18 @@ export function calculateSetupProgress(setup: any): number {
 export function areAllStepsCompleted(setup: any): boolean {
   const steps: SetupStep[] = ['create_instance', 'settings', 'webhooks', 'connect', 'find_contacts', 'import_messages'];
   
+  // Mapear IDs de etapas para nomes de campos no banco
+  const stepIdToDbField: Record<string, string> = {
+    'create_instance': 'create',
+    'settings': 'settings',
+    'webhooks': 'webhooks',
+    'connect': 'connect',
+    'find_contacts': 'contacts',
+    'import_messages': 'messages',
+  };
+  
   return steps.every(step => {
-    // Mapear create_instance para create (banco ainda usa step_create_status)
-    // Mapear find_contacts para contacts (banco usa step_contacts_status)
-    let dbStepKey: string = step;
-    if (step === 'create_instance') {
-      dbStepKey = 'create';
-    } else if (step === 'find_contacts') {
-      dbStepKey = 'contacts';
-    }
+    const dbStepKey = stepIdToDbField[step] || step;
     const status = setup[`step_${dbStepKey}_status`];
     return status === 'completed';
   });
@@ -1343,15 +1543,18 @@ export function areAllStepsCompleted(setup: any): boolean {
 export function getNextPendingStep(setup: any): SetupStep | null {
   const stepOrder: SetupStep[] = ['create_instance', 'settings', 'webhooks', 'connect', 'find_contacts', 'import_messages'];
 
+  // Mapear IDs de etapas para nomes de campos no banco
+  const stepIdToDbField: Record<string, string> = {
+    'create_instance': 'create',
+    'settings': 'settings',
+    'webhooks': 'webhooks',
+    'connect': 'connect',
+    'find_contacts': 'contacts',
+    'import_messages': 'messages',
+  };
+
   for (const step of stepOrder) {
-    // Mapear create_instance para create (banco ainda usa step_create_status)
-    // Mapear find_contacts para contacts (banco usa step_contacts_status)
-    let dbStepKey: string = step;
-    if (step === 'create_instance') {
-      dbStepKey = 'create';
-    } else if (step === 'find_contacts') {
-      dbStepKey = 'contacts';
-    }
+    const dbStepKey = stepIdToDbField[step] || step;
     const status = setup[`step_${dbStepKey}_status`];
     if (status !== 'completed') {
       return step;

@@ -15,12 +15,14 @@ interface StepConnectInstanceProps {
   setupData: any;
   onRefresh: () => void;
   instanceId: string | null;
+  onConnected?: () => void;
 }
 
 const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
   setupData,
   onRefresh,
   instanceId,
+  onConnected,
 }) => {
   const { data } = useCompanyScope();
   const userId = data?.userId;
@@ -39,9 +41,15 @@ const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
       has_qr_code_field: !!setupData?.step_connect_qr_code,
       has_step_connect_data: !!setupData?.step_connect_data,
       step_connect_data_keys: setupData?.step_connect_data ? Object.keys(setupData.step_connect_data) : [],
+      has_qr_from_create: !!setupData?.step_create_data?.ev_qrcode?.base64,
+      step_create_data_keys: setupData?.step_create_data ? Object.keys(setupData.step_create_data) : [],
       currentQrCodeInState: qrCode ? qrCode.substring(0, 30) + '...' : null,
       currentConnectionStatus: connectionStatus,
     });
+    
+    console.log('[StepConnectInstance] 🔍 INVESTIGAÇÃO CARREGAMENTO - setupData completo:', JSON.stringify(setupData, null, 2));
+    console.log('[StepConnectInstance] 🔍 INVESTIGAÇÃO CARREGAMENTO - step_create_data:', setupData?.step_create_data);
+    console.log('[StepConnectInstance] 🔍 INVESTIGAÇÃO CARREGAMENTO - step_create_data tipo:', typeof setupData?.step_create_data, 'É array?', Array.isArray(setupData?.step_create_data));
     
     if (!setupData) {
       console.log('[StepConnectInstance] ⚠️ Sem setupData, limpando estado');
@@ -68,12 +76,74 @@ const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
     const qrFromField = setupData?.step_connect_qr_code;
     const qrFromData = setupData?.step_connect_data?.ev_base64 || setupData?.step_connect_data?.base64;
     
+    // Também verificar se veio QR Code na criação da instância
+    // IMPORTANTE: step_create_data pode vir como array ou objeto
+    let qrFromCreate = null;
+    if (Array.isArray(setupData?.step_create_data)) {
+      // Se for array, pegar o primeiro elemento
+      qrFromCreate = setupData.step_create_data[0]?.ev_qrcode?.base64 || null;
+    } else {
+      // Se for objeto, acesso direto
+      qrFromCreate = setupData?.step_create_data?.ev_qrcode?.base64 || null;
+    }
+    
+    console.log('[StepConnectInstance] 🔍 INVESTIGAÇÃO QR CODE - Verificando fontes de QR Code:', {
+      hasQrFromField: !!qrFromField,
+      hasQrFromData: !!qrFromData,
+      hasQrFromCreate: !!qrFromCreate,
+      qrFromCreatePrefix: qrFromCreate ? qrFromCreate.substring(0, 50) : null,
+      qrFromCreateLength: qrFromCreate?.length,
+      step_create_data: setupData?.step_create_data ? Object.keys(setupData.step_create_data) : null,
+      step_create_data_type: Array.isArray(setupData?.step_create_data) ? 'array' : typeof setupData?.step_create_data,
+      ev_qrcode_exists: !!setupData?.step_create_data?.ev_qrcode,
+      ev_qrcode_keys: setupData?.step_create_data?.ev_qrcode ? Object.keys(setupData.step_create_data.ev_qrcode) : null,
+      ev_qrcode_base64_exists: !!setupData?.step_create_data?.ev_qrcode?.base64,
+      // Se step_create_data é array, verificar primeiro elemento
+      array_first_ev_qrcode: Array.isArray(setupData?.step_create_data) && setupData.step_create_data[0]?.ev_qrcode ? Object.keys(setupData.step_create_data[0].ev_qrcode) : null,
+      array_first_ev_qrcode_base64: Array.isArray(setupData?.step_create_data) ? setupData.step_create_data[0]?.ev_qrcode?.base64?.substring(0, 50) : null,
+    });
+    
+    // Log detalhado da estrutura step_create_data
+    if (setupData?.step_create_data) {
+      if (Array.isArray(setupData.step_create_data)) {
+        console.log('[StepConnectInstance] 🔍 INVESTIGAÇÃO - step_create_data é ARRAY:', {
+          length: setupData.step_create_data.length,
+          first_element: setupData.step_create_data[0],
+          first_element_keys: setupData.step_create_data[0] ? Object.keys(setupData.step_create_data[0]) : [],
+          first_element_ev_qrcode: setupData.step_create_data[0]?.ev_qrcode,
+        });
+      } else {
+        console.log('[StepConnectInstance] 🔍 INVESTIGAÇÃO - step_create_data é OBJETO:', {
+          keys: Object.keys(setupData.step_create_data),
+          ev_qrcode: setupData.step_create_data.ev_qrcode,
+          ev_qrcode_keys: setupData.step_create_data.ev_qrcode ? Object.keys(setupData.step_create_data.ev_qrcode) : [],
+          ev_qrcode_base64_preview: setupData.step_create_data.ev_qrcode?.base64?.substring(0, 50),
+        });
+      }
+    }
+    
     // IMPORTANTE: Sempre priorizar dados do banco sobre o estado local
-    if (qrFromField || qrFromData) {
-      const newQrCode = qrFromField || qrFromData;
-      const finalQrCode = newQrCode.startsWith('data:image') 
-        ? newQrCode 
-        : `data:image/png;base64,${newQrCode}`;
+    // Prioridade: step_connect_qr_code > step_connect_data > step_create_data
+    const availableQrCode = qrFromField || qrFromData || qrFromCreate;
+    
+    console.log('[StepConnectInstance] 🔍 INVESTIGAÇÃO - availableQrCode:', {
+      availableQrCode,
+      hasAvailableQrCode: !!availableQrCode,
+      availableQrCodeType: typeof availableQrCode,
+      availableQrCodeLength: availableQrCode?.length,
+      availableQrCodePrefix: availableQrCode?.substring(0, 50),
+    });
+    
+    if (availableQrCode) {
+      const finalQrCode = availableQrCode.startsWith('data:image') 
+        ? availableQrCode 
+        : `data:image/png;base64,${availableQrCode}`;
+      
+      console.log('[StepConnectInstance] 🔍 INVESTIGAÇÃO - finalQrCode antes de setar:', {
+        finalQrCode_length: finalQrCode.length,
+        finalQrCode_prefix: finalQrCode.substring(0, 50),
+        startsWith_data_image: finalQrCode.startsWith('data:image'),
+      });
       
       // SEMPRE atualizar o estado com o QR code do banco
       // Isso garante que ao voltar para a tela, o QR code seja carregado
@@ -81,10 +151,17 @@ const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
       setConnectionStatus('qr');
       
       console.log('[StepConnectInstance] ✅ QR code carregado do banco e atualizado no estado:', {
-        source: qrFromField ? 'step_connect_qr_code (campo dedicado)' : 'step_connect_data.ev_base64',
+        source: qrFromField 
+          ? 'step_connect_qr_code (campo dedicado)' 
+          : qrFromData 
+          ? 'step_connect_data.ev_base64' 
+          : 'step_create_data.ev_qrcode.base64 (veio na criação)',
         length: finalQrCode.length,
         prefix: finalQrCode.substring(0, 50),
         hadPreviousQrInState: !!qrCode,
+        finalQrCodeStartsWith: finalQrCode.substring(0, 30),
+        qrCodeSetado: true,
+        connectionStatusSetado: 'qr',
       });
     } else if (qrCode && qrCode.length > 100) {
       // Se não há QR code no banco mas há no estado, manter temporariamente
@@ -210,6 +287,8 @@ const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
               title: '✅ Conectado!',
               description: 'Instância conectada com sucesso ao WhatsApp.',
             });
+            // Chamar callback de conclusão
+            onConnected?.();
           }
         }
 
@@ -291,6 +370,8 @@ const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
           });
           // Atualizar dados do setup
           onRefresh();
+          // Chamar callback de conclusão
+          onConnected?.();
         } else if (state === 'connecting') {
           toast({
             title: '🔄 Aguardando conexão',
@@ -344,7 +425,31 @@ const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
   const canConnect = setupData?.step_create_status === 'completed';
   
   // Verificar se há QR code disponível (qualquer fonte)
-  const hasQrCode = !!(qrCode || setupData?.step_connect_qr_code || setupData?.step_connect_data?.ev_base64);
+  // IMPORTANTE: step_create_data pode vir como array ou objeto
+  let qrFromCreateForDisplay = null;
+  if (Array.isArray(setupData?.step_create_data)) {
+    qrFromCreateForDisplay = setupData.step_create_data[0]?.ev_qrcode?.base64 || null;
+  } else {
+    qrFromCreateForDisplay = setupData?.step_create_data?.ev_qrcode?.base64 || null;
+  }
+  
+  const hasQrCode = !!(
+    qrCode || 
+    setupData?.step_connect_qr_code || 
+    setupData?.step_connect_data?.ev_base64 || 
+    qrFromCreateForDisplay
+  );
+  
+  console.log('[StepConnectInstance] 🔍 INVESTIGAÇÃO RENDER - Estado atual:', {
+    qrCode_in_state: qrCode ? qrCode.substring(0, 50) : null,
+    has_qrCode_in_state: !!qrCode,
+    qrCode_length: qrCode?.length,
+    hasQrCode: hasQrCode,
+    qrFromCreateForDisplay: qrFromCreateForDisplay ? qrFromCreateForDisplay.substring(0, 50) : null,
+    isCompleted,
+    connectionStatus,
+    willShowQrCode: hasQrCode && !isCompleted,
+  });
 
   return (
     <div className="space-y-6">
@@ -424,7 +529,12 @@ const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
             <div className="flex flex-col items-center space-y-4">
               <div className="p-4 bg-white rounded-lg shadow-sm border border-gray-200">
                 <img 
-                  src={qrCode || setupData?.step_connect_qr_code || setupData?.step_connect_data?.ev_base64} 
+                  src={
+                    qrCode || 
+                    setupData?.step_connect_qr_code || 
+                    setupData?.step_connect_data?.ev_base64 || 
+                    qrFromCreateForDisplay
+                  } 
                   alt="QR Code para conectar WhatsApp" 
                   className="w-64 h-64 object-contain mx-auto"
                   onError={(e) => {
@@ -432,9 +542,19 @@ const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
                       qrCodeInState: qrCode ? qrCode.substring(0, 50) : null,
                       qrCodeInField: setupData?.step_connect_qr_code ? setupData.step_connect_qr_code.substring(0, 50) : null,
                       qrCodeInData: setupData?.step_connect_data?.ev_base64 ? setupData.step_connect_data.ev_base64.substring(0, 50) : null,
+                      qrCodeInCreate: qrFromCreateForDisplay ? qrFromCreateForDisplay.substring(0, 50) : null,
+                      step_create_data_type: Array.isArray(setupData?.step_create_data) ? 'array' : typeof setupData?.step_create_data,
                     });
                     // Tentar carregar do banco em ordem de prioridade se falhar
-                    const fallbackQr = setupData?.step_connect_qr_code || setupData?.step_connect_data?.ev_base64;
+                    let fallbackQrFromCreate = null;
+                    if (Array.isArray(setupData?.step_create_data)) {
+                      fallbackQrFromCreate = setupData.step_create_data[0]?.ev_qrcode?.base64 || null;
+                    } else {
+                      fallbackQrFromCreate = setupData?.step_create_data?.ev_qrcode?.base64 || null;
+                    }
+                    const fallbackQr = setupData?.step_connect_qr_code || 
+                                      setupData?.step_connect_data?.ev_base64 || 
+                                      fallbackQrFromCreate;
                     if (fallbackQr) {
                       const img = e.target as HTMLImageElement;
                       const finalQr = fallbackQr.startsWith('data:image') 
@@ -543,4 +663,3 @@ const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
 };
 
 export default StepConnectInstance;
-

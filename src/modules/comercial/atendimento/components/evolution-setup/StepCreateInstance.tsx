@@ -273,24 +273,41 @@ const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
 
       if (n8nResult.success) {
         // 5. Processar retorno do N8N e atualizar instância
-        console.log('[StepCreateInstance] N8N Result completo:', n8nResult);
-        console.log('[StepCreateInstance] N8N Result.data:', n8nResult.data);
+        console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - N8N Result completo:', JSON.stringify(n8nResult, null, 2));
+        console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - N8N Result.data:', JSON.stringify(n8nResult.data, null, 2));
+        console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - Tipo de n8nResult.data:', typeof n8nResult.data, 'É array?', Array.isArray(n8nResult.data));
         
         // O N8N pode retornar como array [data] ou objeto direto {data}
         const evolutionData = Array.isArray(n8nResult.data) 
           ? n8nResult.data[0] 
           : n8nResult.data;
-        console.log('[StepCreateInstance] Evolution Data extraído:', evolutionData);
+          
+        console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - Evolution Data extraído:', JSON.stringify(evolutionData, null, 2));
+        console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - Chaves do evolutionData:', Object.keys(evolutionData || {}));
+        console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - Tem qrcode?', !!evolutionData?.qrcode);
+        console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - Tem ev_qrcode?', !!evolutionData?.ev_qrcode);
+        console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - evolutionData.qrcode:', evolutionData?.qrcode);
+        console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - evolutionData.ev_qrcode:', evolutionData?.ev_qrcode);
+        console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - evolutionData.instance:', evolutionData?.instance);
+        console.log('[StepCreateInstance] formData.instanceName:', formData.instanceName);
         
-        if (evolutionData?.instance) {
-          const { 
-            instanceId, 
-            status, 
-            integration, 
-            webhookWaBusiness, 
-            accessTokenWaBusiness 
-          } = evolutionData.instance;
-          const { hash } = evolutionData;
+        // IMPORTANTE: instance pode vir com ou sem prefixo ev_
+        const instanceObj = evolutionData?.instance || evolutionData?.ev_instance || {};
+        
+        if (instanceObj && (instanceObj.instanceId || instanceObj.ev_instanceId)) {
+          const instanceId = instanceObj.instanceId || instanceObj.ev_instanceId;
+          const status = instanceObj.status || instanceObj.ev_status;
+          const integration = instanceObj.integration || instanceObj.ev_integration;
+          const webhookWaBusiness = instanceObj.webhookWaBusiness || instanceObj.ev_webhookWaBusiness;
+          const accessTokenWaBusiness = instanceObj.accessTokenWaBusiness || instanceObj.ev_accessTokenWaBusiness;
+          const hash = evolutionData.hash || evolutionData.ev_hash;
+          
+          console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - Dados extraídos do instance:', {
+            instanceId,
+            status,
+            integration,
+            hash,
+          });
           
           console.log('[StepCreateInstance] Dados para salvar:', {
             instanceId,
@@ -317,13 +334,157 @@ const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
             console.log('[StepCreateInstance] Instância atualizada com sucesso');
           }
 
+          // Capturar QR Code se vier na resposta da criação
+          // IMPORTANTE: O processEvolutionApiResponse adiciona prefixo ev_ em tudo
+          // MAS o QR Code pode vir em vários lugares:
+          // 1. evolutionData.qrcode (sem processamento)
+          // 2. evolutionData.ev_qrcode (com processamento)
+          // 3. evolutionData[0].qrcode (se for array)
+          let qrcodeData = null;
+          
+          console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - Buscando QR Code em todas as possibilidades:');
+          console.log('  - evolutionData.qrcode:', evolutionData?.qrcode);
+          console.log('  - evolutionData.ev_qrcode:', evolutionData?.ev_qrcode);
+          console.log('  - evolutionData[0]?.qrcode:', Array.isArray(evolutionData) ? evolutionData[0]?.qrcode : 'N/A');
+          console.log('  - evolutionData[0]?.ev_qrcode:', Array.isArray(evolutionData) ? evolutionData[0]?.ev_qrcode : 'N/A');
+          
+          // Tentar todas as possibilidades
+          if (evolutionData?.qrcode) {
+            qrcodeData = evolutionData.qrcode;
+            console.log('  ✅ ENCONTRADO em evolutionData.qrcode');
+          } else if (evolutionData?.ev_qrcode) {
+            qrcodeData = evolutionData.ev_qrcode;
+            console.log('  ✅ ENCONTRADO em evolutionData.ev_qrcode');
+          } else if (Array.isArray(n8nResult.data) && n8nResult.data[0]?.qrcode) {
+            qrcodeData = n8nResult.data[0].qrcode;
+            console.log('  ✅ ENCONTRADO em n8nResult.data[0].qrcode');
+          } else if (Array.isArray(n8nResult.data) && n8nResult.data[0]?.ev_qrcode) {
+            qrcodeData = n8nResult.data[0].ev_qrcode;
+            console.log('  ✅ ENCONTRADO em n8nResult.data[0].ev_qrcode');
+          } else {
+            console.log('  ❌ QR Code NÃO ENCONTRADO em nenhum lugar');
+          }
+          
+          console.log('[StepCreateInstance] 🔍 INVESTIGAÇÃO QR CODE - qrcodeData final:', {
+            qrcodeData,
+            has_qrcodeData: !!qrcodeData,
+            qrcodeData_type: typeof qrcodeData,
+            qrcodeData_keys: qrcodeData ? Object.keys(qrcodeData) : [],
+            has_base64: !!(qrcodeData?.base64 || qrcodeData?.ev_base64),
+            base64_preview: (qrcodeData?.base64 || qrcodeData?.ev_base64)?.substring(0, 50),
+          });
+
           // Atualizar setup com dados completos da Evolution API
           // Todos os campos da Evolution API têm prefixo ev_ para facilitar manutenção
+          const dataToSave = {
+            // Campos do nosso sistema (sem prefixo)
+            instance_name: formData.instanceName,
+            instance_scope: formData.instanceScope,
+            company_id: formData.companyId,
+            scope_set_id: formData.scopeSetId,
+            user_access_type: formData.userAccessType,
+            allowed_roles: formData.allowedRoles,
+            allowed_users: formData.allowedUsers,
+            created_at: new Date().toISOString(),
+            
+            // Campos da Evolution API (com prefixo ev_)
+            ev_instance_id: instanceId,
+            ev_hash: hash,
+            ev_integration: integration,
+            ev_status: status,
+            ev_webhook_wa_business: webhookWaBusiness || null,
+            ev_access_token_wa_business: accessTokenWaBusiness || '',
+            ev_settings: evolutionData.settings || {},
+            ev_webhook: evolutionData.webhook || {},
+            ev_websocket: evolutionData.websocket || {},
+            ev_rabbitmq: evolutionData.rabbitmq || {},
+            ev_nats: evolutionData.nats || {},
+            ev_sqs: evolutionData.sqs || {},
+            
+            // Dados do QR Code (se vieram na resposta da criação)
+            ...(qrcodeData && {
+              ev_qrcode: {
+                pairingCode: qrcodeData.ev_pairingCode || qrcodeData.pairingCode || null,
+                code: qrcodeData.ev_code || qrcodeData.code || null,
+                base64: qrcodeData.ev_base64 || qrcodeData.base64 || null,
+                count: qrcodeData.ev_count || qrcodeData.count || null,
+              }
+            }),
+          };
+          
+          console.log('[StepCreateInstance] 💾 Salvando step_create_data:', {
+            instance_name: dataToSave.instance_name,
+            ev_instance_id: dataToSave.ev_instance_id,
+            has_qrcode: !!dataToSave.ev_qrcode,
+            qrcode_base64_preview: dataToSave.ev_qrcode?.base64?.substring(0, 50),
+            qrcode_source: qrcodeData.ev_base64 ? 'ev_base64' : qrcodeData.base64 ? 'base64' : 'nenhum',
+            dataType: typeof dataToSave,
+            isArray: Array.isArray(dataToSave),
+          });
+          
           const { error: updateSetupError } = await supabase
             .from('mod_comercial_atendimento_whatsapp_n8n_setup')
             .update({
+              step_create_data: dataToSave,
+              step_create_completed_at: new Date().toISOString(),
+              step_create_status: 'completed',
+            })
+            .eq('id', setupId);
+
+          if (updateSetupError) {
+            console.error('[StepCreateInstance] ❌ Erro ao atualizar setup:', updateSetupError);
+          } else {
+            console.log('[StepCreateInstance] ✅ Setup atualizado com sucesso com dados:', {
+              instance_name: formData.instanceName,
+              ev_instance_id: instanceId,
+              ev_hash: hash,
+              has_qrcode: !!(qrcodeData?.ev_base64 || qrcodeData?.base64),
+              qrcode_source: qrcodeData?.ev_base64 ? 'ev_base64' : qrcodeData?.base64 ? 'base64' : 'nenhum',
+              dataToSave_ev_qrcode: dataToSave.ev_qrcode,
+              dataToSave_ev_qrcode_base64_preview: dataToSave.ev_qrcode?.base64?.substring(0, 50),
+            });
+            
+            // Verificar o que foi realmente salvo no banco
+            const { data: verifyData } = await supabase
+              .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+              .select('step_create_data')
+              .eq('id', setupId)
+              .single();
+            
+            console.log('[StepCreateInstance] 🔍 VERIFICAÇÃO PÓS-SALVAMENTO - Dados no banco:', {
+              step_create_data: verifyData?.step_create_data,
+              step_create_data_type: typeof verifyData?.step_create_data,
+              is_array: Array.isArray(verifyData?.step_create_data),
+              ev_qrcode_no_banco: Array.isArray(verifyData?.step_create_data) 
+                ? verifyData.step_create_data[0]?.ev_qrcode 
+                : verifyData?.step_create_data?.ev_qrcode,
+              ev_qrcode_base64_no_banco: Array.isArray(verifyData?.step_create_data)
+                ? verifyData.step_create_data[0]?.ev_qrcode?.base64?.substring(0, 50)
+                : verifyData?.step_create_data?.ev_qrcode?.base64?.substring(0, 50),
+            });
+          }
+
+          // Informar ao usuário se o QR Code já veio na resposta
+          const hasQrCodeInResponse = !!(qrcodeData?.ev_base64 || qrcodeData?.base64);
+          if (hasQrCodeInResponse) {
+            toast({
+              title: '✅ Instância criada com QR Code!',
+              description: 'A instância foi criada e o QR Code já está disponível. Você pode prosseguir para a próxima etapa.',
+            });
+          } else {
+            toast({
+              title: '✅ Instância criada!',
+              description: 'A instância foi criada com sucesso. Prossiga para gerar o QR Code.',
+            });
+          }
+        } else {
+          console.warn('[StepCreateInstance] evolutionData.instance não encontrado. Data recebido:', n8nResult.data);
+          
+          // Mesmo sem dados da Evolution, salvar o mínimo necessário
+          const { error: fallbackUpdateError } = await supabase
+            .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+            .update({
               step_create_data: {
-                // Campos do nosso sistema (sem prefixo)
                 instance_name: formData.instanceName,
                 instance_scope: formData.instanceScope,
                 company_id: formData.companyId,
@@ -332,42 +493,29 @@ const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
                 allowed_roles: formData.allowedRoles,
                 allowed_users: formData.allowedUsers,
                 created_at: new Date().toISOString(),
-                
-                // Campos da Evolution API (com prefixo ev_)
-                ev_instance_id: instanceId,
-                ev_hash: hash,
-                ev_integration: integration,
-                ev_status: status,
-                ev_webhook_wa_business: webhookWaBusiness || null,
-                ev_access_token_wa_business: accessTokenWaBusiness || '',
-                ev_settings: evolutionData.settings || {},
-                ev_webhook: evolutionData.webhook || {},
-                ev_websocket: evolutionData.websocket || {},
-                ev_rabbitmq: evolutionData.rabbitmq || {},
-                ev_nats: evolutionData.nats || {},
-                ev_sqs: evolutionData.sqs || {},
               },
               step_create_completed_at: new Date().toISOString(),
               step_create_status: 'completed',
             })
             .eq('id', setupId);
-
-          if (updateSetupError) {
-            console.error('[StepCreateInstance] Erro ao atualizar setup:', updateSetupError);
+          
+          if (fallbackUpdateError) {
+            console.error('[StepCreateInstance] Erro ao atualizar setup (fallback):', fallbackUpdateError);
           } else {
-            console.log('[StepCreateInstance] Setup atualizado com sucesso');
+            console.log('[StepCreateInstance] Setup atualizado com sucesso (fallback) com dados:', {
+              instance_name: formData.instanceName,
+            });
           }
-        } else {
-          console.warn('[StepCreateInstance] evolutionData.instance não encontrado. Data recebido:', n8nResult.data);
+          
+          toast({
+            title: 'Instância criada!',
+            description: 'A instância foi criada com sucesso no Evolution.',
+          });
         }
 
-        toast({
-          title: 'Instância criada!',
-          description: 'A instância foi criada com sucesso no Evolution.',
-        });
-
+        // Aguardar refresh dos dados antes de chamar callback
+        await onRefresh();
         onInstanceCreated(instanceData.id);
-        onRefresh();
       } else {
         // Marcar como falha no setup
         await supabase
@@ -399,6 +547,15 @@ const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
   const status = setupData?.step_create_status || 'pending';
   const isCompleted = status === 'completed';
   const isFailed = status === 'failed';
+  
+  // Log para debug
+  console.log('[StepCreateInstance] Render - setupData:', {
+    hasSetupData: !!setupData,
+    status,
+    isCompleted,
+    instance_name: setupData?.step_create_data?.instance_name,
+    step_create_data_keys: setupData?.step_create_data ? Object.keys(setupData.step_create_data) : null,
+  });
 
   return (
     <div className="space-y-6">
@@ -426,9 +583,9 @@ const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
       )}
 
       {!webhookConfig && (
-        <Alert>
-          <Info className="h-4 w-4" />
-          <AlertDescription>
+        <Alert className="py-2">
+          <Info className="h-3.5 w-3.5" />
+          <AlertDescription className="text-[11px]">
             Configure o webhook N8N primeiro antes de criar uma instância.
           </AlertDescription>
         </Alert>

@@ -10,6 +10,7 @@ import { Progress } from '@/components/ui/progress';
 import { Users, Loader2, CheckCircle, AlertCircle, RefreshCw, Trash2, AlertTriangle, Info, Calendar, Clock, User, Phone, Mail, Tag, FileText, Search, Filter, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
+import { supabase } from '@/integrations/supabase/client';
 import { executeSetupStep } from '@/modules/comercial/atendimento/services/n8nSetupService';
 import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/comercial/atendimento/services/contactsService';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -23,12 +24,14 @@ interface StepImportContactsProps {
   setupData: any;
   onRefresh: () => void;
   instanceId: string | null;
+  onCompleted?: () => void;
 }
 
 const StepImportContacts: React.FC<StepImportContactsProps> = ({
   setupData,
   onRefresh,
   instanceId,
+  onCompleted,
 }) => {
   const { data } = useCompanyScope();
   const userId = data?.userId;
@@ -36,6 +39,7 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
   const [isImporting, setIsImporting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [contactsList, setContactsList] = useState<any[]>([]);
+  const [hasTriedImport, setHasTriedImport] = useState(false); // Rastrear se tentou importar nesta sessão
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteAllDialogOpen, setDeleteAllDialogOpen] = useState(false);
   const [contactToDelete, setContactToDelete] = useState<string | null>(null);
@@ -46,6 +50,7 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   
   // Estados para busca e filtros
+  const [totalContactsCount, setTotalContactsCount] = useState(0); // Total real no banco
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'individual' | 'group'>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
@@ -62,22 +67,83 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
     }
   }, [setupData, instanceId]);
 
+  // Verificar se há contatos importados e marcar etapa como concluída se necessário
+  useEffect(() => {
+    const checkAndUpdateStatus = async () => {
+      if (!instanceId || !setupData?.id) return;
+      
+      const status = setupData?.step_contacts_status || 'pending';
+      
+      // Se já está concluído, não precisa fazer nada
+      if (status === 'completed') return;
+      
+      // Se está processando, aguardar conclusão
+      if (status === 'processing') return;
+      
+      try {
+        const result = await getContactsByInstance(instanceId, {
+          activeOnly: true,
+          limit: 1, // Só precisamos saber se existe pelo menos um
+        });
+        
+        // IMPORTANTE: Se há contatos no banco, a etapa DEVE estar como concluída
+        // Mesmo que o status seja "failed", se há contatos, significa que funcionou antes
+        if (result.count && result.count > 0 && status !== 'completed') {
+          console.log('[StepImportContacts] ✅ Contatos encontrados no banco, marcando etapa como concluída:', {
+            contactsCount: result.count,
+            currentStatus: status,
+            willClearError: !!setupData?.step_contacts_error,
+          });
+          
+          const { error } = await supabase
+            .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+            .update({
+              step_contacts_status: 'completed',
+              step_contacts_total: result.count,
+              step_contacts_imported: result.count,
+              step_contacts_error: null, // Limpar erro se houver contatos
+            })
+            .eq('id', setupData.id);
+          
+          if (!error) {
+            console.log('[StepImportContacts] ✅ Status atualizado para completed e erro limpo');
+            onRefresh();
+          } else {
+            console.error('[StepImportContacts] ❌ Erro ao atualizar status:', error);
+          }
+        }
+      } catch (error) {
+        console.error('[StepImportContacts] Erro ao verificar contatos:', error);
+      }
+    };
+    
+    checkAndUpdateStatus();
+  }, [instanceId, setupData?.id, setupData?.step_contacts_status, setupData?.step_contacts_error, onRefresh]);
+
   const loadContactsFromTable = async () => {
     if (!instanceId) return;
     
     try {
       const result = await getContactsByInstance(instanceId, {
         activeOnly: true,
-        limit: 100, // Limitar para preview
+        limit: 1000, // Aumentar limite para exibir todos os contatos
       });
       
       if (result.data) {
         setContactsList(result.data);
+        setTotalContactsCount(result.count || result.data.length); // Usar count real do banco
         console.log('[StepImportContacts] Contatos carregados da tabela:', {
-          total: result.data.length,
+          loaded: result.data.length,
+          totalInDatabase: result.count,
           stepTotal: setupData?.step_contacts_total,
           stepImported: setupData?.step_contacts_imported,
+          showing: `${result.data.length} de ${result.count || result.data.length}`,
         });
+        
+        // Avisar se há mais contatos do que o exibido
+        if (result.count && result.count > result.data.length) {
+          console.warn(`[StepImportContacts] ⚠️ Há ${result.count} contatos no banco, mas só ${result.data.length} foram carregados (limite aplicado)`);
+        }
       }
     } catch (error) {
       console.error('[StepImportContacts] Erro ao carregar contatos:', error);
@@ -85,6 +151,14 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
   };
 
   const handleImport = async () => {
+    console.log('[StepImportContacts] 🔍 handleImport iniciado:', {
+      hasInstanceId: !!instanceId,
+      hasUserId: !!userId,
+      hasSetupData: !!setupData,
+      hasWebhookUrl: !!setupData?.n8n_webhook_url,
+      webhookUrl: setupData?.n8n_webhook_url,
+    });
+    
     if (!instanceId || !userId) {
       toast({
         title: 'Erro',
@@ -93,19 +167,54 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
       });
       return;
     }
+    
+    if (!setupData?.n8n_webhook_url) {
+      console.error('[StepImportContacts] ❌ Webhook URL não encontrado!', {
+        setupData,
+        n8n_webhook_url: setupData?.n8n_webhook_url,
+      });
+      toast({
+        title: 'Erro',
+        description: 'Webhook N8N não configurado. Configure o webhook antes de importar contatos.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
     setIsImporting(true);
+    setHasTriedImport(true); // Marcar que tentou importar nesta sessão
     try {
+      // Extrair instance_name corretamente (pode estar em vários lugares)
+      let instanceName = null;
+      if (Array.isArray(setupData.step_create_data)) {
+        instanceName = setupData.step_create_data[0]?.instance_name 
+                    || setupData.step_create_data[0]?.ev_instance?.ev_instanceName
+                    || null;
+      } else {
+        instanceName = setupData.step_create_data?.instance_name 
+                    || setupData.step_create_data?.ev_instance?.ev_instanceName
+                    || null;
+      }
+      
+      console.log('[StepImportContacts] 🚀 Chamando executeSetupStep com:', {
+        setupId: setupData.id,
+        webhookUrl: setupData.n8n_webhook_url,
+        instanceId,
+        instanceName,
+        companyId: setupData.company_id,
+        step_create_data_type: Array.isArray(setupData.step_create_data) ? 'array' : 'object',
+      });
+      
       const result = await executeSetupStep(
         setupData.id,
         'find_contacts',
         setupData.n8n_webhook_url,
         {
           instance_id: instanceId,
-          instance_name: setupData.step_create_data?.instance_name,
+          instance_name: instanceName,
           company_id: setupData.company_id,
           data: {
-            instance_name: setupData.step_create_data?.instance_name,
+            instance_name: instanceName,
             company_id: setupData.company_id,
             action_type: 'find_contacts',
             import_all: true,
@@ -113,6 +222,13 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
         },
         userId
       );
+      
+      console.log('[StepImportContacts] 📬 Resultado de executeSetupStep:', {
+        success: result.success,
+        hasData: !!result.data,
+        data: result.data,
+        error: result.error,
+      });
 
       if (result.success && result.data) {
         const totalContacts = result.data.total || 0;
@@ -143,6 +259,11 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
           title: isReimport ? 'Contatos atualizados!' : 'Contatos encontrados!',
           description: message,
         });
+        
+        // Chamar callback de conclusão (apenas na primeira importação)
+        if (!isReimport) {
+          onCompleted?.();
+        }
         
         // Aguardar um pouco antes de recarregar para garantir que o banco foi atualizado
         setTimeout(() => {
@@ -241,27 +362,127 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
   const isProcessing = status === 'processing';
   const isFailed = status === 'failed';
   const canImport = setupData?.step_connect_status === 'completed';
+  
+  // Só mostrar erro se:
+  // 1. Status é "failed" E
+  // 2. Tentou importar nesta sessão E
+  // 3. NÃO há contatos importados (se houver contatos, mesmo que tenha falhado antes, não mostrar erro)
+  const shouldShowError = isFailed && 
+    hasTriedImport && 
+    (!totalContactsCount || totalContactsCount === 0) && 
+    !!setupData?.step_contacts_error;
 
   return (
     <div className="space-y-6">
       {isCompleted && (
-        <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900">
-          <CheckCircle className="h-4 w-4 text-green-600" />
-          <AlertDescription className="text-green-800 dark:text-green-200">
-            Contatos importados com sucesso!
-            <br />
-            <span className="text-sm">
-              Total: {setupData.step_contacts_imported} de {setupData.step_contacts_total}
+        <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900 py-2">
+          <CheckCircle className="h-3.5 w-3.5 text-green-600" />
+          <AlertDescription className="text-green-800 dark:text-green-200 text-[11px]">
+            <span className="font-medium">Contatos importados com sucesso!</span>
+            {' '}
+            <span className="text-green-700 dark:text-green-300">
+              ({setupData.step_contacts_imported} de {setupData.step_contacts_total})
             </span>
           </AlertDescription>
         </Alert>
       )}
 
-      {isFailed && (
+      {shouldShowError && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            Erro: {setupData.step_contacts_error}
+            <div className="space-y-3">
+              <div>
+                <strong>Erro ao importar contatos:</strong>
+                <p className="mt-1 text-sm">{setupData.step_contacts_error}</p>
+              </div>
+              
+              {setupData.step_contacts_error?.includes('Failed to fetch') && (
+                <div className="text-xs bg-destructive/10 p-3 rounded-md border border-destructive/20">
+                  <p className="font-semibold mb-2">🔴 Não foi possível conectar ao N8N</p>
+                  <p className="mb-2"><strong>Webhook URL:</strong> {setupData.n8n_webhook_url}</p>
+                  <p className="mb-2"><strong>Possíveis causas:</strong></p>
+                  <ul className="list-disc list-inside space-y-1 ml-2">
+                    <li>N8N está offline ou inacessível</li>
+                    <li>URL do webhook incorreta</li>
+                    <li>Firewall bloqueando a conexão</li>
+                    <li>Problema de rede/CORS</li>
+                  </ul>
+                  <p className="mt-3"><strong>Solução:</strong> Verifique se o N8N está rodando e acessível, depois clique em "Importar Novamente"</p>
+                </div>
+              )}
+              
+              <div className="flex gap-2 mt-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    // Testar conectividade com o webhook
+                    toast({
+                      title: 'Testando webhook...',
+                      description: 'Verificando se o N8N está acessível',
+                    });
+                    
+                    try {
+                      const testResponse = await fetch(setupData.n8n_webhook_url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ test: true }),
+                      });
+                      
+                      if (testResponse.ok) {
+                        toast({
+                          title: '✅ Webhook acessível!',
+                          description: `N8N respondeu com status ${testResponse.status}. Você pode tentar importar novamente.`,
+                        });
+                      } else {
+                        toast({
+                          title: '⚠️ Webhook respondeu com erro',
+                          description: `Status: ${testResponse.status}. Verifique a configuração do N8N.`,
+                          variant: 'destructive',
+                        });
+                      }
+                    } catch (error: any) {
+                      toast({
+                        title: '❌ Webhook inacessível',
+                        description: `Erro: ${error.message}. Verifique se o N8N está rodando.`,
+                        variant: 'destructive',
+                      });
+                    }
+                  }}
+                >
+                  <AlertCircle className="h-4 w-4 mr-2" />
+                  Testar Webhook
+                </Button>
+                
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    // Limpar erro para permitir nova tentativa
+                    const { error } = await supabase
+                      .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                      .update({
+                        step_contacts_status: 'pending',
+                        step_contacts_error: null,
+                      })
+                      .eq('id', setupData.id);
+                    
+                    if (!error) {
+                      setHasTriedImport(false); // Resetar flag de tentativa
+                      toast({
+                        title: 'Erro limpo',
+                        description: 'Você pode tentar importar novamente.',
+                      });
+                      onRefresh();
+                    }
+                  }}
+                >
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Limpar Erro
+                </Button>
+              </div>
+            </div>
           </AlertDescription>
         </Alert>
       )}
@@ -324,12 +545,12 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
                   {isImporting || isProcessing ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Atualizando Contatos...
+                      Reimportando Contatos...
                     </>
                   ) : (
                     <>
                       <RefreshCw className="h-4 w-4 mr-2" />
-                      Importar Novamente
+                      Reimportar Contatos
                     </>
                   )}
                 </Button>
@@ -459,7 +680,12 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
                         <h3 className="text-lg font-semibold">Contatos Encontrados</h3>
                         <div className="flex items-center gap-2">
                           <span className="text-sm text-muted-foreground">
-                            {contactsList.length} total
+                            {totalContactsCount} total
+                            {contactsList.length < totalContactsCount && (
+                              <span className="ml-2 text-xs text-orange-600">
+                                (mostrando {contactsList.length})
+                              </span>
+                            )}
                             {filteredContacts.length < contactsList.length && (
                               <span className="ml-2 text-xs">
                                 ({filteredContacts.length} filtrados)

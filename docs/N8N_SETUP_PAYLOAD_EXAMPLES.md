@@ -74,10 +74,22 @@
       "readStatus": false,
       "syncFullHistory": true,
       "wavoipToken": ""
+    },
+    "qrcode": {
+      "pairingCode": null,
+      "code": "2@AD17o/...",
+      "base64": "data:image/png;base64,iVBORw0KG...",
+      "count": 1
     }
   }
 ]
 ```
+
+**⚠️ Nota sobre QR Code na Criação:**
+- O campo `qrcode` é **opcional** e pode ou não vir na resposta da criação
+- Quando presente, o frontend armazena em `step_create_data.ev_qrcode` para uso posterior
+- O componente de conexão verifica automaticamente se há QR Code já disponível
+- Se não vier na criação, será gerado na etapa `CONNECT INSTANCE`
 
 ### O que o Frontend faz com o Response:
 
@@ -128,11 +140,19 @@
        "ev_rabbitmq": {},
        "ev_nats": {},
        "ev_sqs": {},
+       "ev_qrcode": {
+         "pairingCode": null,
+         "code": "2@AD17o/...",
+         "base64": "data:image/png;base64,iVBORw0KG...",
+         "count": 1
+       },
        "created_at": "2025-10-27T22:00:00.000Z"
      },
      step_create_completed_at = NOW()
    WHERE id = '8a3f9d2e-1234-5678-9abc-def012345678'
    ```
+   
+   **Nota:** O campo `ev_qrcode` só é incluído se vier na resposta da Evolution API.
 
 ---
 
