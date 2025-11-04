@@ -24,6 +24,7 @@ import {
   Loader2,
   X,
   ChevronRight,
+  ChevronDown,
 } from 'lucide-react';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { useToast } from '@/hooks/use-toast';
@@ -101,6 +102,7 @@ const EvolutionN8nSetup: React.FC = () => {
   const [isCompleting, setIsCompleting] = useState(false);
   const [hasInitializedTab, setHasInitializedTab] = useState(false);
   const [availableInstances, setAvailableInstances] = useState<any[]>([]);
+  const [isHeaderExpanded, setIsHeaderExpanded] = useState(false);
 
   // Escutar evento "Novo Setup" vindo do botão no header da página
   useEffect(() => {
@@ -600,39 +602,46 @@ const EvolutionN8nSetup: React.FC = () => {
     <div className="space-y-4">
       {/* Header com progresso */}
       <Card className="border-border/60 dark:border-border/40 shadow-sm">
-        <CardHeader className="pb-3 space-y-3">
-          {/* Linha 1: Título e Ações */}
+        <CardHeader className={isHeaderExpanded ? "px-6 pt-4 pb-3 space-y-3" : "px-6 py-2.5"}>
           <div className="flex items-center justify-between gap-4">
-            {/* Título */}
-            <div className="flex items-center gap-2.5">
-              <div className="p-1.5 bg-primary/10 rounded-lg">
+            {/* Título com botão de expandir/colapsar */}
+            <button 
+              className="flex items-center gap-2.5 hover:opacity-80 transition-opacity text-left flex-1"
+              onClick={() => setIsHeaderExpanded(!isHeaderExpanded)}
+            >
+              <div className="p-1.5 bg-primary/10 rounded-lg flex-shrink-0">
                 <Zap className="h-4 w-4 text-primary" />
               </div>
-              <div>
-                <CardTitle className="text-base flex items-center gap-2">
-                  Setup Evolution
-                  {currentInstanceName && (
-                    <Badge variant="outline" className="font-normal text-xs">
-                      {currentInstanceName}
-                    </Badge>
-                  )}
-                </CardTitle>
-                <CardDescription className="text-[11px] mt-0">
-                  Configure sua instância WhatsApp
-                </CardDescription>
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                <span className="text-base font-semibold">Setup Evolution</span>
+                {currentInstanceName && (
+                  <Badge variant="outline" className="font-normal text-[10px] px-1.5 py-0 h-4 flex-shrink-0">
+                    {currentInstanceName}
+                  </Badge>
+                )}
+                {!isHeaderExpanded && (
+                  <Badge variant="secondary" className="font-normal text-[10px] px-1.5 py-0 h-4 flex-shrink-0">
+                    {progress}%
+                  </Badge>
+                )}
+                <ChevronDown 
+                  className={`h-3.5 w-3.5 text-muted-foreground transition-transform flex-shrink-0 ml-auto ${
+                    isHeaderExpanded ? 'rotate-180' : ''
+                  }`} 
+                />
               </div>
-            </div>
+            </button>
 
             {/* Botões de Ação */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-shrink-0">
               {/* Botão Concluir Setup - aparece quando a conexão foi estabelecida */}
               {setupData && 
                setupData.overall_status !== 'completed' && 
                getStepStatus('connect') === 'completed' && (
                 <Button
-                  variant="default"
+                  variant="ghost"
                   size="sm"
-                  className="h-7 px-2.5 text-xs bg-green-600 hover:bg-green-700 text-white gap-1"
+                  className="h-7 px-2.5 text-xs text-green-600 dark:text-green-500 hover:bg-green-600 hover:text-white dark:hover:text-white gap-1 font-medium"
                   onClick={completeSetup}
                   disabled={isCompleting}
                 >
@@ -739,65 +748,74 @@ const EvolutionN8nSetup: React.FC = () => {
             </div>
           </div>
 
-          {/* Linha 2: Barra de Progresso */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <div className="flex items-center gap-1.5">
-                <span className="text-muted-foreground text-[11px]">
-                  Progresso das etapas essenciais
-                </span>
-                {optionalProgress.completed > 0 && (
-                  <Badge variant="secondary" className="text-[9px] px-1 py-0 h-3.5">
-                    +{optionalProgress.completed} opcional{optionalProgress.completed > 1 ? 'is' : ''}
-                  </Badge>
+          {/* Detalhes expandíveis */}
+          {isHeaderExpanded && (
+            <>
+              {/* Barra de Progresso */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-muted-foreground text-[11px]">
+                      Progresso das etapas essenciais
+                    </span>
+                    {optionalProgress.completed > 0 && (
+                      <Badge variant="secondary" className="text-[9px] px-1 py-0 h-3.5">
+                        +{optionalProgress.completed} opcional{optionalProgress.completed > 1 ? 'is' : ''}
+                      </Badge>
+                    )}
+                  </div>
+                  <span className="text-muted-foreground font-medium text-[11px]">
+                    {progress === 100 
+                      ? '✓ Completo' 
+                      : `${progress}%`}
+                  </span>
+                </div>
+                <Progress value={progress} className="h-1.5" />
+                
+                {/* Indicador visual de opcionais */}
+                {optionalProgress.completed < optionalProgress.total && progress === 100 && (
+                  <p className="text-[10px] text-muted-foreground/60 text-center">
+                    Você pode configurar {optionalProgress.total - optionalProgress.completed} etapa{optionalProgress.total - optionalProgress.completed > 1 ? 's' : ''} opcional{optionalProgress.total - optionalProgress.completed > 1 ? 'is' : ''} adicional{optionalProgress.total - optionalProgress.completed > 1 ? 'is' : ''}
+                  </p>
                 )}
               </div>
-              <span className="text-muted-foreground font-medium text-[11px]">
-                {progress === 100 
-                  ? '✓ Completo' 
-                  : `${progress}%`}
-              </span>
-            </div>
-            <Progress value={progress} className="h-1.5" />
-            
-            {/* Indicador visual de opcionais */}
-            {optionalProgress.completed < optionalProgress.total && progress === 100 && (
-              <p className="text-[10px] text-muted-foreground/60 text-center">
-                Você pode configurar {optionalProgress.total - optionalProgress.completed} etapa{optionalProgress.total - optionalProgress.completed > 1 ? 's' : ''} opcional{optionalProgress.total - optionalProgress.completed > 1 ? 'is' : ''} adicional{optionalProgress.total - optionalProgress.completed > 1 ? 'is' : ''}
-              </p>
-            )}
-            
-            {/* Indicador de conclusão rápida disponível */}
-            {setupData && 
-             setupData.overall_status !== 'completed' && 
-             getStepStatus('connect') === 'completed' && 
-             progress < 100 && (
-              <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50/50 dark:bg-green-950/10 border border-green-200/50 dark:border-green-900/50 rounded-md">
-                <CheckCircle className="h-3 w-3 text-green-600 flex-shrink-0" />
-                <p className="text-[11px] text-green-800 dark:text-green-200">
-                  <strong>Instância conectada!</strong> Você pode concluir o setup agora ou continuar para importar contatos e mensagens.
-                </p>
-              </div>
-            )}
-          </div>
+              
+              {/* Mensagens de Status - Com controle de espaçamento */}
+              <div className="space-y-1 mt-3">
+                {/* Indicador de conclusão rápida disponível */}
+                {setupData && 
+                 setupData.overall_status !== 'completed' && 
+                 getStepStatus('connect') === 'completed' && 
+                 progress < 100 && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50/50 dark:bg-green-950/10 border border-green-200/50 dark:border-green-900/50 rounded-md">
+                    <CheckCircle className="h-3 w-3 text-green-600 flex-shrink-0" />
+                    <p className="text-[11px] text-green-800 dark:text-green-200">
+                      <strong>Instância conectada!</strong> Você pode concluir o setup agora ou continuar para importar contatos e mensagens.
+                    </p>
+                  </div>
+                )}
 
-          {/* Linha 3: Alerta Compacto de Status */}
-          {setupData && setupData.overall_status !== 'completed' && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-50/50 dark:bg-blue-950/10 border border-blue-200/50 dark:border-blue-900/50 rounded-md">
-              <Clock className="h-3 w-3 text-blue-600" />
-              <p className="text-[11px] text-blue-900 dark:text-blue-100">
-                <strong>Setup em andamento</strong> • Continue na próxima etapa ou configure as opcionais
-              </p>
-            </div>
-          )}
-          
-          {setupData?.overall_status === 'completed' && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50/50 dark:bg-green-950/10 border border-green-200/50 dark:border-green-900/50 rounded-md">
-              <CheckCircle className="h-3 w-3 text-green-600" />
-              <p className="text-[11px] text-green-900 dark:text-green-100">
-                <strong>Setup concluído!</strong> • Instância {currentInstanceName || 'configurada'} pronta para uso
-              </p>
-            </div>
+                {/* Alerta de Setup em andamento */}
+                {setupData && setupData.overall_status !== 'completed' && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-50/50 dark:bg-blue-950/10 border border-blue-200/50 dark:border-blue-900/50 rounded-md">
+                    <Clock className="h-3 w-3 text-blue-600" />
+                    <p className="text-[11px] text-blue-900 dark:text-blue-100">
+                      <strong>Setup em andamento</strong> • Continue na próxima etapa ou configure as opcionais
+                    </p>
+                  </div>
+                )}
+                
+                {/* Setup concluído */}
+                {setupData?.overall_status === 'completed' && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50/50 dark:bg-green-950/10 border border-green-200/50 dark:border-green-900/50 rounded-md">
+                    <CheckCircle className="h-3 w-3 text-green-600" />
+                    <p className="text-[11px] text-green-900 dark:text-green-100">
+                      <strong>Setup concluído!</strong> • Instância {currentInstanceName || 'configurada'} pronta para uso
+                    </p>
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </CardHeader>
       </Card>
@@ -817,19 +835,22 @@ const EvolutionN8nSetup: React.FC = () => {
                   <TabsTrigger
                     key={step.id}
                     value={step.id}
-                    className={`flex flex-col items-center gap-0.5 p-2 h-auto data-[state=active]:bg-primary data-[state=active]:text-primary-foreground relative ${
-                      isOptional && status === 'pending' ? 'opacity-50' : ''
-                    }`}
+                    className={`flex flex-col items-center p-2 h-auto data-[state=active]:bg-primary data-[state=active]:text-primary-foreground relative ${
+                      isOptional ? 'gap-1.5' : 'gap-0.5'
+                    } ${isOptional && status === 'pending' ? 'opacity-50' : ''}`}
                   >
-                    {isOptional && (
+                    {isOptional ? (
                       <Badge 
                         variant="outline" 
-                        className="absolute top-0.5 left-1/2 -translate-x-1/2 text-[8px] px-1 py-0 h-4 bg-muted text-muted-foreground border-muted-foreground/20"
+                        className="text-[8px] px-1 py-0 h-4 bg-muted text-muted-foreground border-muted-foreground/20"
                       >
                         Opcional
                       </Badge>
+                    ) : (
+                      // Espaçador invisível para alinhamento
+                      <div className="h-4" />
                     )}
-                    <div className="relative mt-1.5">
+                    <div className="relative">
                       <StepIcon className="h-4 w-4" />
                       <StatusIcon 
                         className={`h-2.5 w-2.5 absolute -top-0.5 -right-0.5 ${getStepIconColor(step.id)}`} 
@@ -840,6 +861,73 @@ const EvolutionN8nSetup: React.FC = () => {
                 );
               })}
             </TabsList>
+
+            {/* Mensagem de sucesso da etapa atual */}
+            {setupData && (
+              <div className="mt-3">
+                {getStepStatus('create_instance') === 'completed' && activeTab === 'create_instance' && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50/50 dark:bg-green-950/10 border border-green-200/50 dark:border-green-900/50 rounded-md">
+                    <CheckCircle className="h-3 w-3 text-green-600 flex-shrink-0" />
+                    <p className="text-[11px] text-green-900 dark:text-green-100">
+                      <span className="font-medium">Instância criada com sucesso!</span>
+                    </p>
+                  </div>
+                )}
+                
+                {getStepStatus('connect') === 'completed' && activeTab === 'connect' && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50/50 dark:bg-green-950/10 border border-green-200/50 dark:border-green-900/50 rounded-md">
+                    <CheckCircle className="h-3 w-3 text-green-600 flex-shrink-0" />
+                    <p className="text-[11px] text-green-900 dark:text-green-100">
+                      <span className="font-medium">Instância conectada com sucesso!</span>
+                    </p>
+                  </div>
+                )}
+                
+                {getStepStatus('find_contacts') === 'completed' && activeTab === 'find_contacts' && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50/50 dark:bg-green-950/10 border border-green-200/50 dark:border-green-900/50 rounded-md">
+                    <CheckCircle className="h-3 w-3 text-green-600 flex-shrink-0" />
+                    <p className="text-[11px] text-green-900 dark:text-green-100">
+                      <span className="font-medium">Contatos importados com sucesso!</span>
+                      {' '}
+                      <span className="text-green-700 dark:text-green-300">
+                        ({setupData.step_contacts_imported} contatos)
+                      </span>
+                    </p>
+                  </div>
+                )}
+                
+                {getStepStatus('import_messages') === 'completed' && activeTab === 'import_messages' && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50/50 dark:bg-green-950/10 border border-green-200/50 dark:border-green-900/50 rounded-md">
+                    <CheckCircle className="h-3 w-3 text-green-600 flex-shrink-0" />
+                    <p className="text-[11px] text-green-900 dark:text-green-100">
+                      <span className="font-medium">Mensagens importadas com sucesso!</span>
+                      {' '}
+                      <span className="text-green-700 dark:text-green-300">
+                        ({setupData.step_messages_imported} mensagens)
+                      </span>
+                    </p>
+                  </div>
+                )}
+                
+                {getStepStatus('settings') === 'completed' && activeTab === 'settings' && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50/50 dark:bg-green-950/10 border border-green-200/50 dark:border-green-900/50 rounded-md">
+                    <CheckCircle className="h-3 w-3 text-green-600 flex-shrink-0" />
+                    <p className="text-[11px] text-green-900 dark:text-green-100">
+                      <span className="font-medium">Configurações aplicadas com sucesso!</span>
+                    </p>
+                  </div>
+                )}
+                
+                {getStepStatus('webhooks') === 'completed' && activeTab === 'webhooks' && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50/50 dark:bg-green-950/10 border border-green-200/50 dark:border-green-900/50 rounded-md">
+                    <CheckCircle className="h-3 w-3 text-green-600 flex-shrink-0" />
+                    <p className="text-[11px] text-green-900 dark:text-green-100">
+                      <span className="font-medium">Webhooks configurados com sucesso!</span>
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Conteúdo das abas */}
             <TabsContent value="create_instance" className="mt-4">

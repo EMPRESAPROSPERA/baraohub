@@ -452,21 +452,8 @@ const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
   });
 
   return (
-    <div className="space-y-6">
-      {/* Status */}
-      {isCompleted && (
-        <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900">
-          <CheckCircle className="h-4 w-4 text-green-600" />
-          <AlertDescription className="text-green-800 dark:text-green-200">
-            Instância conectada com sucesso!
-            <br />
-            <span className="text-sm">
-              Telefone: {setupData.step_connect_data?.ev_phone_number || setupData.step_connect_data?.phone_number || 'Conectado'}
-            </span>
-          </AlertDescription>
-        </Alert>
-      )}
-
+    <div className="space-y-4">
+      {/* Mensagens de Status */}
       {isFailed && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />

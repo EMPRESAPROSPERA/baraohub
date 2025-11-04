@@ -399,6 +399,28 @@ export async function sendToN8n(
 }
 
 /**
+ * Extrai o nome da instância de step_create_data
+ * Suporta diferentes formatos: objeto, array, com/sem prefixo ev_
+ */
+export function extractInstanceName(setupData: any): string | null {
+  if (!setupData?.step_create_data) return null;
+  
+  let createData = setupData.step_create_data;
+  
+  // Se for array, pegar primeiro elemento
+  if (Array.isArray(createData)) {
+    createData = createData[0] || {};
+  }
+  
+  // Tentar múltiplos caminhos possíveis
+  return createData.instance_name 
+    || createData.ev_instance?.ev_instanceName
+    || createData.ev_instance?.instanceName
+    || createData.instance?.instanceName
+    || null;
+}
+
+/**
  * Processa dados retornados pela Evolution API adicionando prefixo ev_
  * Todos os campos retornados pela Evolution API devem ter prefixo ev_ para padronização
  */

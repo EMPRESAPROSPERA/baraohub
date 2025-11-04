@@ -107,20 +107,8 @@ const StepImportMessages: React.FC<StepImportMessagesProps> = ({
   const canImport = setupData?.step_contacts_status === 'completed';
 
   return (
-    <div className="space-y-6">
-      {isCompleted && (
-        <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900">
-          <CheckCircle className="h-4 w-4 text-green-600" />
-          <AlertDescription className="text-green-800 dark:text-green-200">
-            Mensagens importadas com sucesso!
-            <br />
-            <span className="text-sm">
-              Total: {setupData.step_messages_imported} de {setupData.step_messages_total}
-            </span>
-          </AlertDescription>
-        </Alert>
-      )}
-
+    <div className="space-y-4">
+      {/* Mensagens de Status */}
       {isFailed && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />

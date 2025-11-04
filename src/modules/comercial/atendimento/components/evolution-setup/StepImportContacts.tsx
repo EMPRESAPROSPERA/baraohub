@@ -373,20 +373,8 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
     !!setupData?.step_contacts_error;
 
   return (
-    <div className="space-y-6">
-      {isCompleted && (
-        <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900 py-2">
-          <CheckCircle className="h-3.5 w-3.5 text-green-600" />
-          <AlertDescription className="text-green-800 dark:text-green-200 text-[11px]">
-            <span className="font-medium">Contatos importados com sucesso!</span>
-            {' '}
-            <span className="text-green-700 dark:text-green-300">
-              ({setupData.step_contacts_imported} de {setupData.step_contacts_total})
-            </span>
-          </AlertDescription>
-        </Alert>
-      )}
-
+    <div className="space-y-4">
+      {/* Mensagens de Status */}
       {shouldShowError && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />

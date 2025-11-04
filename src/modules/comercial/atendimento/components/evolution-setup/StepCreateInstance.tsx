@@ -558,37 +558,24 @@ const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
   });
 
   return (
-    <div className="space-y-6">
-      {/* Status */}
-      {isCompleted && (
-        <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900">
-          <CheckCircle className="h-4 w-4 text-green-600" />
-          <AlertDescription className="text-green-800 dark:text-green-200">
-            Instância criada com sucesso!
-            <br />
-            <span className="text-sm">
-              Nome: {setupData.step_create_data?.instance_name || 'N/A'}
-            </span>
-          </AlertDescription>
-        </Alert>
-      )}
-
+    <div className="space-y-4">
+      {/* Mensagens de Status */}
       {isFailed && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Erro ao criar instância: {setupData.step_create_error}
+        <Alert variant="destructive" className="py-2">
+          <AlertCircle className="h-3.5 w-3.5" />
+          <AlertDescription className="text-[11px]">
+            <strong>Erro ao criar instância:</strong> {setupData.step_create_error}
           </AlertDescription>
         </Alert>
       )}
 
       {!webhookConfig && (
-        <Alert className="py-2">
-          <Info className="h-3.5 w-3.5" />
-          <AlertDescription className="text-[11px]">
+        <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-50/50 dark:bg-blue-950/10 border border-blue-200/50 dark:border-blue-900/50 rounded-md">
+          <Info className="h-3 w-3 text-blue-600 flex-shrink-0" />
+          <p className="text-[11px] text-blue-900 dark:text-blue-100">
             Configure o webhook N8N primeiro antes de criar uma instância.
-          </AlertDescription>
-        </Alert>
+          </p>
+        </div>
       )}
 
       {/* Formulário */}
