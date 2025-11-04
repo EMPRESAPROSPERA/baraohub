@@ -619,19 +619,6 @@ const EvolutionN8nSetup: React.FC = () => {
                     {currentInstanceName}
                   </Badge>
                 )}
-                {!isHeaderExpanded && (
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <div className="relative w-12 h-1.5 bg-secondary rounded-full overflow-hidden">
-                      <div 
-                        className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary to-primary-gradient transition-all duration-300"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-                    <span className="text-[10px] font-medium text-primary dark:text-primary min-w-[28px]">
-                      {progress}%
-                    </span>
-                  </div>
-                )}
                 <ChevronDown 
                   className={`h-3.5 w-3.5 text-muted-foreground transition-transform flex-shrink-0 ml-auto ${
                     isHeaderExpanded ? 'rotate-180' : ''

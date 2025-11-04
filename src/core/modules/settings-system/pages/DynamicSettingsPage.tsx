@@ -323,17 +323,25 @@ export function DynamicSettingsPage() {
                                 }));
                               }}
                             >
-                              <SelectTrigger className="w-40 h-7 text-xs">
+                              <SelectTrigger className="w-auto min-w-[160px] max-w-[280px] h-7 text-xs bg-white dark:bg-background">
                                 <SelectValue placeholder="Selecionar instância" />
                               </SelectTrigger>
                               <SelectContent>
                                 {setupInstances.map((instance) => (
-                                  <SelectItem key={instance.id} value={instance.id}>
-                                    <div className="flex items-center gap-2 text-xs">
-                                      <span>{instance.name}</span>
-                                      <Badge variant="secondary" className="text-[10px] py-0 bg-primary/15 text-primary dark:text-primary font-medium">
-                                        {instance.progress}%
-                                      </Badge>
+                                  <SelectItem key={instance.id} value={instance.id} className="group/item">
+                                    <div className="flex items-center gap-2 text-xs w-full">
+                                      <span className="flex-shrink-0">{instance.name}</span>
+                                      <div className="flex items-center gap-1.5 ml-auto">
+                                        <div className="relative w-12 h-1.5 bg-secondary group-data-[highlighted]/item:bg-white/90 dark:group-data-[highlighted]/item:bg-white/30 rounded-full overflow-hidden transition-all duration-200">
+                                          <div 
+                                            className="absolute inset-y-0 left-0 bg-primary/60 group-data-[highlighted]/item:bg-green-500 dark:group-data-[highlighted]/item:bg-green-400 transition-all duration-300"
+                                            style={{ width: `${instance.progress}%` }}
+                                          />
+                                        </div>
+                                        <span className="text-[10px] font-medium text-primary dark:text-primary group-data-[highlighted]/item:text-white min-w-[28px] transition-colors duration-200">
+                                          {instance.progress}%
+                                        </span>
+                                      </div>
                                     </div>
                                   </SelectItem>
                                 ))}
@@ -344,7 +352,7 @@ export function DynamicSettingsPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-7 px-2.5 text-xs text-primary dark:text-primary transition-all duration-200 hover:scale-105 active:scale-95 bg-gradient-to-r from-primary/5 to-primary/10 hover:from-primary hover:to-primary-gradient dark:from-primary/10 dark:to-primary/15 dark:hover:from-primary dark:hover:to-primary-gradient hover:text-white hover:shadow-lg border-primary/20 hover:border-primary"
+                            className="h-7 px-2.5 text-xs text-primary dark:text-primary transition-all duration-200 hover:scale-105 active:scale-95 bg-gradient-to-r from-primary/5 to-primary/10 hover:from-primary hover:to-primary-gradient dark:from-primary/10 dark:to-primary/15 dark:hover:from-primary dark:hover:to-primary-gradient hover:text-white hover:shadow-lg border-primary/20 dark:border-primary/30 hover:border-primary dark:hover:border-primary"
                             onClick={() => {
                               // Disparar evento customizado para o EvolutionN8nSetup
                               window.dispatchEvent(new CustomEvent('evolution-setup-new-instance'));
