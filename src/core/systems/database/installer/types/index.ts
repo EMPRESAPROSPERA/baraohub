@@ -14,7 +14,7 @@ export interface VerificationResult {
   functionsStatus?: { functionsFound: string[]; functionsMissing: string[] };
   typesStatus?: { typesFound: string[]; typesMissing: string[] };
   indexesStatus?: { indexesFound: Array<string | { table: string; name: string }>; indexesMissing: Array<string | { table: string; name: string }>; };
-  triggersStatus?: { triggersFound: string[]; triggersMissing: string[] };
+  triggersStatus?: { triggersFound: Array<string | { table: string; name: string }>; triggersMissing: Array<string | { table: string; name: string }> };
   policiesStatus?: { policiesFound: Array<string | { table: string; policy: string }>; policiesMissing: Array<string | { table: string; expected: string }> };
 }
 

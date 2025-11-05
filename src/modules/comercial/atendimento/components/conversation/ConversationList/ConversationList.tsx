@@ -1,6 +1,6 @@
 import React from 'react';
-import { ConversationCard } from './ConversationCard';
-import { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversationsSegmented';
+import { ConversationCard } from '../ConversationCard/ConversationCard';
+import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import styles from './ConversationList.module.css';
 
 interface ConversationListProps {

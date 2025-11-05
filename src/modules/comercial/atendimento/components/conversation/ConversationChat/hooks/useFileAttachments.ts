@@ -2,7 +2,7 @@
  * Hook privado para gerenciar anexos de arquivo
  */
 import { useCallback } from 'react';
-import { useFileUpload } from '../hooks/useFileUpload';
+import { useFileUpload } from '@/modules/comercial/atendimento/hooks/useFileUpload';
 import { toast } from 'sonner';
 
 interface UploadedAttachment {

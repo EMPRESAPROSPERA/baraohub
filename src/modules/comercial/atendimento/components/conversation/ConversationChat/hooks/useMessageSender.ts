@@ -2,7 +2,7 @@
  * Hook privado para gerenciar envio de mensagens
  */
 import { useCallback } from 'react';
-import { useSendMessage } from '@/modules/comercial/atendimento/hooks/useConversationActions';
+import { useSendMessage } from '@/modules/comercial/atendimento/hooks/useAssignConversation';
 import { debug } from '@/core/modules/debug-control';
 import { toast } from 'sonner';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
@@ -53,7 +53,7 @@ export const useMessageSender = (
       console.log('📤 Preparando para enviar mensagem...');
       
       // Se for uma conversa do WhatsApp, enviar via Evolution API
-      if (conversation.conv_channel === 'whatsapp' && conversation.client_phone) {
+      if (conversation.channel === 'whatsapp' && conversation.client_phone) {
         console.log('📱 CANAL: WhatsApp detectado');
         
         if (!instanceConfig) {
@@ -73,8 +73,7 @@ export const useMessageSender = (
         if (messageText) {
           await sendMessageMutation.mutateAsync({
             conversationId: conversation.id,
-            message: messageText,
-            senderType: 'agent'
+            message: messageText
           });
           console.log('✅ Mensagem de texto salva no banco via WhatsApp');
         }
@@ -122,13 +121,12 @@ export const useMessageSender = (
               
               await sendMessageMutation.mutateAsync({
                 conversationId: conversation.id,
-                message: `[${attachment.type.toUpperCase()}] ${attachment.name}`,
-                senderType: 'agent'
+                message: `[${attachment.type.toUpperCase()}] ${attachment.name}`
               });
               
             } catch (error) {
               console.error(`❌ Erro ao enviar anexo ${attachment.name}:`, error);
-              toast.error(`Erro ao enviar anexo ${attachment.name}: ${error instanceof Error ? error.msg_content : 'Erro desconhecido'}`);
+              toast.error(`Erro ao enviar anexo ${attachment.name}: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
             }
           }
         }
@@ -140,8 +138,7 @@ export const useMessageSender = (
         
         await sendMessageMutation.mutateAsync({
           conversationId: conversation.id,
-          message: messageText,
-          senderType: 'agent'
+          message: messageText
         });
         
         console.log('✅ Mensagem salva no banco via sistema interno');
@@ -154,7 +151,7 @@ export const useMessageSender = (
       console.error('❌ ERRO CRÍTICO no envio de mensagem:', error);
       console.error('❌ Stack trace:', error instanceof Error ? error.stack : 'N/A');
       setMessage(messageText);
-      toast.error(`❌ Erro ao enviar: ${error instanceof Error ? error.msg_content : 'Erro desconhecido'}`);
+      toast.error(`❌ Erro ao enviar: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
     }
   }, [conversation, instanceConfig, sendMessageMutation]);
 

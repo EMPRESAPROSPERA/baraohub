@@ -100,7 +100,7 @@ export const ConversationInbox: React.FC<ConversationInboxProps> = ({
   };
 
   const getLastMessage = (conversation: ChatConversation) => {
-    return conversation.conv_last_message || 'Nenhuma mensagem';
+    return conversation.last_message || 'Nenhuma mensagem';
   };
 
   // Função para calcular mensagens não visualizadas (baseada em dados reais)
@@ -110,8 +110,8 @@ export const ConversationInbox: React.FC<ConversationInboxProps> = ({
     // Em produção, isso deveria vir de uma query real para mensagens não lidas
     
     // Se a conversa tem um campo de mensagens não lidas, usar ele
-    if (conversation.conv_unread_count !== undefined) {
-      return conversation.conv_unread_count;
+    if (conversation.unread_count !== undefined) {
+      return conversation.unread_count;
     }
     
     // Verificar se há um campo de última mensagem lida

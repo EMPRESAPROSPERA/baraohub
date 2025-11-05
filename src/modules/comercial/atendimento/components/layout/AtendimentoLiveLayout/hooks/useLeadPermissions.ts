@@ -10,12 +10,12 @@ export const useLeadPermissions = (
 ) => {
   const canSendMessages = useMemo(() => {
     if (!leadConversation || !userId) return false;
-    return leadConversation.conv_assigned_to === userId;
+    return leadConversation.assigned_to === userId;
   }, [leadConversation, userId]);
 
   const isLeadAssigned = useMemo(() => {
     if (!leadConversation) return false;
-    return !!leadConversation.conv_assigned_to;
+    return !!leadConversation.assigned_to;
   }, [leadConversation]);
 
   return {

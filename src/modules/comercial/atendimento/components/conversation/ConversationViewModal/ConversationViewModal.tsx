@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { User, Phone, MessageCircle, Clock, Tag, Bot, Briefcase, Plus } from 'lucide-react';
-import type { ChatConversation } from '@/modules/comercial/atendimento/hooks/useConversationsSegmented';
+import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import { getStatusColorClass } from '../utils/stageUtils';
 import { ConversationChat } from '../ConversationChat';
 import { CreateNegocioForm } from '../../business/CreateNegocioForm';

@@ -73,7 +73,7 @@ export const SellerDashboard = () => {
                 <Badge variant={myAssignment.is_active ? "default" : "secondary"} className="w-fit">
                   {myAssignment.is_active ? 'Ativo' : 'Inativo'}
                 </Badge>
-                {canSeeAllInstances() && (
+                {canSeeAllInstances && (
                   <Badge variant="outline" className="bg-blue-50 w-fit">
                     <Shield className="h-3 w-3 mr-1" />
                     Todas Instâncias
