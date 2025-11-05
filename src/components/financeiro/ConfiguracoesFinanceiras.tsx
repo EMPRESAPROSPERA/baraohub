@@ -593,7 +593,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
           </div>
 
           <div className="grid gap-3">
-            {console.log('[ConfigFinanceiras] 🎨 RENDERIZANDO - chartOfAccounts.length:', chartOfAccounts?.length || 0)}
+            {/* render */}
             {(!chartOfAccounts || chartOfAccounts.length === 0) && (
               <Card>
                 <CardContent className="pt-6 text-center">

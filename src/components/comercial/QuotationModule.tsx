@@ -387,8 +387,7 @@ const QuotationModule: React.FC = () => {
           total: quotationData.total,
           notes: quotationData.observations,
           quote_type: 'furniture',
-          status: 'draft',
-          number: quotationData.number
+          status: 'draft'
         }])
         .select()
         .single();

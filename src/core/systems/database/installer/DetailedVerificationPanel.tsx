@@ -16,7 +16,7 @@ import {
   Zap, 
   FileKey 
 } from 'lucide-react';
-import type { VerificationResult } from '../types';
+import type { VerificationResult } from './types';
 
 interface DetailedVerificationPanelProps {
   verification: VerificationResult | null;
