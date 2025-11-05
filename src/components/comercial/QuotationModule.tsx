@@ -249,7 +249,7 @@ const QuotationModule: React.FC = () => {
       console.log('[QuotationModule] 🔍 Buscando orçamentos de MÓVEIS para empresa:', companyData.companyId);
 
       const { data, error } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .from('quotes') // VIEW para leitura (com joins)
         .select('*, customers(*), quote_items(*)')
         .eq('hub_company_id', companyData.companyId)
         .eq('quote_type', 'furniture')
@@ -385,17 +385,18 @@ const QuotationModule: React.FC = () => {
         throw new Error('Company ID não encontrado');
       }
       
-      // Criar orçamento
+      // Usar tabela base para INSERT (não a view)
       const { data: quote, error: quoteError } = await supabase
         .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .insert([{
+          hub_company_id: companyData.companyId, // ✅ Corrigido: usar hub_company_id
           company_id: companyData.companyId,
           customer_id: quotationData.customer_id,
           customer_name: quotationData.customer_name,
           customer_phone: quotationData.customer_phone,
           customer_email: quotationData.customer_email,
           payment_terms: quotationData.payment_terms,
-          valid_until: quotationData.valid_until || null, // FIX: null se vazio
+          valid_until: quotationData.valid_until || null,
           total: quotationData.total,
           notes: quotationData.observations,
           quote_type: 'furniture',
@@ -419,7 +420,7 @@ const QuotationModule: React.FC = () => {
       }));
 
       const { error: itemsError } = await supabase
-        .from('quote_items')
+        .from(TABLES.ORCAMENTOS_ITENS)
         .insert(itemsData);
 
       if (itemsError) throw itemsError;
@@ -457,7 +458,7 @@ const QuotationModule: React.FC = () => {
 
       // Deletar itens antigos
       const { error: deleteError } = await supabase
-        .from('quote_items')
+        .from(TABLES.ORCAMENTOS_ITENS)
         .delete()
         .eq('quote_id', selectedQuotation.id);
 
@@ -494,7 +495,7 @@ const QuotationModule: React.FC = () => {
       }));
 
       const { error: insertError } = await supabase
-        .from('quote_items')
+        .from(TABLES.ORCAMENTOS_ITENS)
         .insert(itemsData);
 
       if (insertError) throw insertError;

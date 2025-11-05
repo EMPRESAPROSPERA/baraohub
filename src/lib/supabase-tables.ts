@@ -41,15 +41,15 @@ export const TABLES = {
   
   /**
    * Orçamentos/Propostas comerciais
-   * TEMPORÁRIO: Usando tabela legada quotes até criar mod_comercial_orcamentos_propostas
+   * CORRIGIDO: Usando tabela base para suportar INSERT/UPDATE
    */
-  ORCAMENTOS_PROPOSTAS: 'quotes',
+  ORCAMENTOS_PROPOSTAS: 'mod_comercial_orcamentos_propostas',
   
   /**
    * Itens/produtos dos orçamentos
-   * TEMPORÁRIO: Usando tabela legada quote_items até criar mod_comercial_orcamentos_itens
+   * CORRIGIDO: Usando tabela base para suportar INSERT/UPDATE
    */
-  ORCAMENTOS_ITENS: 'quote_items',
+  ORCAMENTOS_ITENS: 'mod_comercial_orcamentos_itens',
   
   /**
    * Condições de pagamento para orçamentos
