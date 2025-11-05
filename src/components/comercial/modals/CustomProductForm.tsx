@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Wrench } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Wrench, Package } from "lucide-react";
 import { formatCurrency } from "@/modules/dashboard/utils/formatters";
 
 interface CustomProductFormProps {
@@ -22,7 +23,8 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
     accessories: '',
     description: '',
     unit_price: 0,
-    quantity: 1
+    quantity: 1,
+    convert_to_stock: false
   });
 
   const handleSubmit = () => {
@@ -45,7 +47,8 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
       accessories: '',
       description: '',
       unit_price: 0,
-      quantity: 1
+      quantity: 1,
+      convert_to_stock: false
     });
     onOpenChange(false);
   };
@@ -148,6 +151,26 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
                 <div className="font-bold text-xl text-blue-600 dark:text-blue-400 pt-2">
                   {formatCurrency(total)}
                 </div>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-2 mt-4 p-3 rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/30">
+              <Checkbox
+                id="convert_to_stock"
+                checked={formData.convert_to_stock}
+                onCheckedChange={(checked) => setFormData({ ...formData, convert_to_stock: checked as boolean })}
+              />
+              <div className="flex-1">
+                <Label
+                  htmlFor="convert_to_stock"
+                  className="text-sm font-medium leading-none cursor-pointer flex items-center gap-2"
+                >
+                  <Package className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                  <span>Converter para Estoque após conclusão</span>
+                </Label>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Este produto será cadastrado automaticamente no estoque quando a fabricação for concluída
+                </p>
               </div>
             </div>
           </div>
