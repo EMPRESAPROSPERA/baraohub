@@ -25,6 +25,8 @@ import MIGRATION_011 from './migrations/011_update_action_type_find_contacts.sql
 import MIGRATION_012 from './migrations/012_whatsapp_contacts.sql?raw';
 import MIGRATION_013 from './migrations/013_whatsapp_contacts_rls.sql?raw';
 import MIGRATION_014 from './migrations/014_migrate_contacts_to_table.sql?raw';
+import MIGRATION_015 from './migrations/015_add_import_progress_fields.sql?raw';
+import MIGRATION_017 from './migrations/017_messages_extended_fields.sql?raw';
 
 // ✅ Configuração de nomenclatura do módulo
 const ATENDIMENTO_CONFIG: ModuleNamingConfig = {
@@ -190,6 +192,22 @@ export const atendimentoDatabaseConfig: DatabaseConfig = {
       sqlContent: MIGRATION_014,
       category: 'data',
       dependencies: ['012']
+    },
+    {
+      id: '015',
+      name: 'Import Progress Fields',
+      description: '✅ APLICADA - Campos de progresso em tempo real (import_progress, import_progress_current, import_progress_total) para importação de contatos com batch processing otimizado',
+      sqlContent: MIGRATION_015,
+      category: 'schema',
+      dependencies: ['005_n8n']
+    },
+    {
+      id: '017',
+      name: 'Messages Extended Fields',
+      description: '✅ Campos estendidos para mensagens: instance_id, timestamps (NUMERIC com decimais), mídia, delivery, interações. Constraint message_type removida para aceitar todos os tipos do WhatsApp.',
+      sqlContent: MIGRATION_017,
+      category: 'schema',
+      dependencies: ['001']
     }
   ]
 };

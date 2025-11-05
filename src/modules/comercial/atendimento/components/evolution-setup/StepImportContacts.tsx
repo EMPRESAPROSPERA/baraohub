@@ -12,13 +12,15 @@ import { useToast } from '@/hooks/use-toast';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
 import { executeSetupStep } from '@/modules/comercial/atendimento/services/n8nSetupService';
-import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/comercial/atendimento/services/contactsService';
+import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory, reactivateAllContacts } from '@/modules/comercial/atendimento/services/contactsService';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface StepImportContactsProps {
   setupData: any;
@@ -38,6 +40,8 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
   const { toast } = useToast();
   const [isImporting, setIsImporting] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [importProgressCurrent, setImportProgressCurrent] = useState(0);
+  const [importProgressTotal, setImportProgressTotal] = useState(0);
   const [contactsList, setContactsList] = useState<any[]>([]);
   const [hasTriedImport, setHasTriedImport] = useState(false); // Rastrear se tentou importar nesta sessão
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -51,14 +55,30 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
   
   // Estados para busca e filtros
   const [totalContactsCount, setTotalContactsCount] = useState(0); // Total real no banco
+  const [inactiveContactsCount, setInactiveContactsCount] = useState(0); // Total de contatos inativos
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'individual' | 'group'>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [activeContactTab, setActiveContactTab] = useState<'individual' | 'group'>('individual');
+  
+  // Estados para paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [contactsPerPage, setContactsPerPage] = useState<number>(50);
 
   useEffect(() => {
     if (setupData?.step_contacts_total && setupData?.step_contacts_imported) {
       const calc = Math.round((setupData.step_contacts_imported / setupData.step_contacts_total) * 100);
       setProgress(calc);
+    }
+    
+    // Atualizar progresso em tempo real
+    if (setupData?.import_progress !== undefined) {
+      setProgress(setupData.import_progress);
+    }
+    if (setupData?.import_progress_current !== undefined) {
+      setImportProgressCurrent(setupData.import_progress_current);
+    }
+    if (setupData?.import_progress_total !== undefined) {
+      setImportProgressTotal(setupData.import_progress_total);
     }
     
     // Carregar contatos da tabela dedicada quando o componente é montado
@@ -124,29 +144,78 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
     if (!instanceId) return;
     
     try {
-      const result = await getContactsByInstance(instanceId, {
-        activeOnly: true,
-        limit: 1000, // Aumentar limite para exibir todos os contatos
-      });
+      // Buscar TODOS os contatos usando paginação para suportar mais de 1000
+      let allContactsData: any[] = [];
+      let totalCount = 0;
+      const pageSize = 1000;
+      let currentPage = 0;
+      let hasMore = true;
       
-      if (result.data) {
-        setContactsList(result.data);
-        setTotalContactsCount(result.count || result.data.length); // Usar count real do banco
-        console.log('[StepImportContacts] Contatos carregados da tabela:', {
-          loaded: result.data.length,
-          totalInDatabase: result.count,
-          stepTotal: setupData?.step_contacts_total,
-          stepImported: setupData?.step_contacts_imported,
-          showing: `${result.data.length} de ${result.count || result.data.length}`,
-        });
+      // Fazer paginação para buscar TODOS os contatos (sem limite)
+      while (hasMore) {
+        const { data, count, error } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_contacts')
+          .select('*', { count: 'exact' })
+          .eq('instance_id', instanceId)
+          .order('last_seen_at', { ascending: false, nullsFirst: false })
+          .order('created_at', { ascending: false })
+          .range(currentPage * pageSize, (currentPage + 1) * pageSize - 1);
         
-        // Avisar se há mais contatos do que o exibido
-        if (result.count && result.count > result.data.length) {
-          console.warn(`[StepImportContacts] ⚠️ Há ${result.count} contatos no banco, mas só ${result.data.length} foram carregados (limite aplicado)`);
+        if (error) throw error;
+        
+        if (data && data.length > 0) {
+          allContactsData = [...allContactsData, ...data];
+          totalCount = count || allContactsData.length;
+          currentPage++;
+          hasMore = data.length === pageSize; // Se retornou menos que pageSize, não há mais
+        } else {
+          hasMore = false;
         }
       }
+      
+      // Separar contatos ativos e inativos
+      const activeContacts = allContactsData.filter(c => c.is_active);
+      const inactiveContacts = allContactsData.filter(c => !c.is_active);
+      
+      // Mostrar TODOS os contatos (ativos + inativos)
+      setContactsList(allContactsData);
+      setTotalContactsCount(totalCount);
+      setInactiveContactsCount(inactiveContacts.length);
     } catch (error) {
       console.error('[StepImportContacts] Erro ao carregar contatos:', error);
+    }
+  };
+  
+  const handleReactivateInactive = async () => {
+    if (!instanceId || !userId) return;
+    
+    setIsDeleting(true);
+    try {
+      const result = await reactivateAllContacts(instanceId, userId);
+      
+      if (result.success) {
+        toast({
+          title: 'Contatos reativados!',
+          description: `${result.count || 0} contatos foram reativados com sucesso.`,
+        });
+        await loadContactsFromTable();
+        onRefresh();
+      } else {
+        toast({
+          title: 'Erro ao reativar contatos',
+          description: result.error || 'Erro desconhecido.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error: any) {
+      console.error('Error reactivating contacts:', error);
+      toast({
+        title: 'Erro',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -184,40 +253,36 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
     setIsImporting(true);
     setHasTriedImport(true); // Marcar que tentou importar nesta sessão
     try {
-      // Extrair instance_name corretamente (pode estar em vários lugares)
-      let instanceName = null;
-      if (Array.isArray(setupData.step_create_data)) {
-        instanceName = setupData.step_create_data[0]?.instance_name 
-                    || setupData.step_create_data[0]?.ev_instance?.ev_instanceName
-                    || null;
-      } else {
-        instanceName = setupData.step_create_data?.instance_name 
-                    || setupData.step_create_data?.ev_instance?.ev_instanceName
-                    || null;
-      }
-      
-      console.log('[StepImportContacts] 🚀 Chamando executeSetupStep com:', {
-        setupId: setupData.id,
-        webhookUrl: setupData.n8n_webhook_url,
-        instanceId,
-        instanceName,
-        companyId: setupData.company_id,
-        step_create_data_type: Array.isArray(setupData.step_create_data) ? 'array' : 'object',
+      console.log('[StepImportContacts] 🔍 Iniciando importação de contatos...');
+      console.log('[StepImportContacts] 📋 Dados do setup (replicando padrão handleCheckStatus):', {
+        instance_id: instanceId,
+        instance_name: setupData.step_create_data?.instance_name,
+        company_id: setupData.company_id,
+        webhook_url: setupData.n8n_webhook_url,
       });
       
+      // WORKAROUND TEMPORÁRIO: Aguardar um pouco para dar tempo do cache CORS ativar
+      // Se "Verificar Status" foi clicado antes, o cache pode estar ativo
+      console.log('[StepImportContacts] ⏳ Aguardando 500ms para sincronizar cache CORS...');
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // REPLICAR EXATAMENTE O PADRÃO DO handleCheckStatus QUE FUNCIONA
+      // Usar instance_name diretamente de step_create_data (sem extração complexa)
       const result = await executeSetupStep(
         setupData.id,
         'find_contacts',
         setupData.n8n_webhook_url,
         {
           instance_id: instanceId,
-          instance_name: instanceName,
+          instance_name: setupData.step_create_data?.instance_name,
           company_id: setupData.company_id,
           data: {
-            instance_name: instanceName,
+            instance_name: setupData.step_create_data?.instance_name,
             company_id: setupData.company_id,
+            // ev_instance_key será preenchido automaticamente pelo executeSetupStep
             action_type: 'find_contacts',
-            import_all: true,
+            // Removendo import_all temporariamente para replicar exatamente o padrão que funciona
+            // Se necessário, o N8N pode usar valor padrão ou podemos adicionar depois
           },
         },
         userId
@@ -360,7 +425,8 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
   const status = setupData?.step_contacts_status || 'pending';
   const isCompleted = status === 'completed';
   const isProcessing = status === 'processing';
-  const isFailed = status === 'failed';
+  // Só mostrar como "failed" se realmente falhou E não tem contatos importados
+  const isFailed = status === 'failed' && !isCompleted && totalContactsCount === 0;
   const canImport = setupData?.step_connect_status === 'completed';
   
   // Só mostrar erro se:
@@ -484,6 +550,42 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
         </Alert>
       )}
 
+      {inactiveContactsCount > 0 && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <strong>⚠️ {inactiveContactsCount} contatos foram marcados como inativos</strong>
+                <p className="mt-1 text-sm">
+                  Isso pode ter acontecido porque o N8N retornou apenas uma parte dos contatos durante a última importação.
+                  Os contatos não foram deletados, apenas ocultados. Clique em "Reativar Contatos" para restaurá-los.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleReactivateInactive}
+                disabled={isDeleting}
+                className="ml-4"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Reativando...
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Reativar Contatos
+                  </>
+                )}
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <Card>
         <CardContent className="pt-6">
           <div className="space-y-4">
@@ -495,7 +597,10 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
                 </div>
                 <Progress value={progress} />
                 <p className="text-xs text-muted-foreground text-center">
-                  {setupData.step_contacts_imported || 0} de {setupData.step_contacts_total || 0} contatos
+                  {importProgressTotal > 0 
+                    ? `${importProgressCurrent} de ${importProgressTotal} contatos processados`
+                    : `${setupData.step_contacts_imported || 0} de ${setupData.step_contacts_total || 0} contatos`
+                  }
                 </p>
               </div>
             )}
@@ -560,19 +665,13 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
                     (contact.ev_push_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                     (contact.ev_remote_jid || '').toLowerCase().includes(searchTerm.toLowerCase());
                   
-                  // Filtro de tipo
-                  const matchesType = 
-                    filterType === 'all' || 
-                    (filterType === 'individual' && !contact.ev_is_group) ||
-                    (filterType === 'group' && contact.ev_is_group);
-                  
                   // Filtro de status
                   const matchesStatus = 
                     filterStatus === 'all' || 
                     (filterStatus === 'active' && contact.is_active) ||
                     (filterStatus === 'inactive' && !contact.is_active);
                   
-                  return matchesSearch && matchesType && matchesStatus;
+                  return matchesSearch && matchesStatus;
                 });
                 
                 // Separar e ordenar contatos filtrados
@@ -591,11 +690,28 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
                     const nameB = (b.ev_push_name || 'Sem nome').toLowerCase();
                     return nameA.localeCompare(nameB, 'pt-BR');
                   });
+                
+                // Selecionar contatos baseado na tab ativa
+                const currentTabContacts = activeContactTab === 'individual' ? individualContacts : groupContacts;
+                
+                // Aplicar paginação
+                const totalPages = Math.ceil(currentTabContacts.length / contactsPerPage);
+                
+                // Resetar página se estiver além do total
+                if (currentPage > totalPages && totalPages > 0) {
+                  setCurrentPage(totalPages);
+                }
+                
+                const startIndex = (currentPage - 1) * contactsPerPage;
+                const endIndex = startIndex + contactsPerPage;
+                const paginatedContacts = currentTabContacts.slice(startIndex, endIndex);
 
                 const renderContact = (contact: any, index: number) => (
                   <div
                     key={index}
-                    className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+                    className={`flex items-center space-x-3 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors ${
+                      !contact.is_active ? 'opacity-60 bg-gray-50 dark:bg-gray-900/30 border-gray-300 dark:border-gray-700' : ''
+                    }`}
                     onClick={async () => {
                       setSelectedContact(contact);
                       setContactDetailsOpen(true);
@@ -627,7 +743,7 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">
+                      <p className={`text-sm font-medium truncate ${!contact.is_active ? 'line-through text-gray-500' : ''}`}>
                         {contact.ev_push_name || 'Sem nome'}
                       </p>
                       <p className="text-xs text-muted-foreground truncate">
@@ -641,9 +757,9 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
                         </span>
                       )}
                       {!contact.is_active && (
-                        <span className="text-xs bg-gray-100 text-gray-600 dark:bg-gray-900 dark:text-gray-400 px-2 py-1 rounded">
+                        <Badge variant="outline" className="text-xs bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border-orange-300 dark:border-orange-700">
                           Inativo
-                        </span>
+                        </Badge>
                       )}
                       <Button
                         variant="ghost"
@@ -664,49 +780,59 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
                 return (
                   <>
                     <div className="space-y-4">
-                      <div className="flex justify-between items-center">
-                        <h3 className="text-lg font-semibold">Contatos Encontrados</h3>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-muted-foreground">
-                            {totalContactsCount} total
-                            {contactsList.length < totalContactsCount && (
-                              <span className="ml-2 text-xs text-orange-600">
-                                (mostrando {contactsList.length})
-                              </span>
+                      {/* Header com Estatísticas */}
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b">
+                        <div>
+                          <h3 className="text-lg font-semibold">Contatos Encontrados</h3>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                            <Badge variant="secondary" className="font-normal">
+                              {totalContactsCount} total
+                            </Badge>
+                            {inactiveContactsCount > 0 && (
+                              <>
+                                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-400 dark:border-green-800 font-normal">
+                                  {totalContactsCount - inactiveContactsCount} ativos
+                                </Badge>
+                                <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-400 dark:border-orange-800 font-normal">
+                                  {inactiveContactsCount} inativos
+                                </Badge>
+                              </>
                             )}
-                            {filteredContacts.length < contactsList.length && (
-                              <span className="ml-2 text-xs">
-                                ({filteredContacts.length} filtrados)
-                              </span>
-                            )}
-                          </span>
-                          {contactsList.length > 0 && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setDeleteAllDialogOpen(true)}
-                              className="text-destructive hover:text-destructive"
-                            >
-                              <Trash2 className="h-4 w-4 mr-1" />
-                              Excluir Todos
-                            </Button>
-                          )}
+                          </div>
                         </div>
+                        
+                        {contactsList.length > 0 && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setDeleteAllDialogOpen(true)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Excluir Todos
+                          </Button>
+                        )}
                       </div>
 
-                      {/* Barra de Busca e Filtros */}
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        <div className="relative flex-1">
+                      {/* Filtros Compactos */}
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <div className="relative sm:col-span-6">
                           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                           <Input
                             placeholder="Buscar por nome ou número..."
                             value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-9 pr-9"
+                            onChange={(e) => {
+                              setSearchTerm(e.target.value);
+                              setCurrentPage(1);
+                            }}
+                            className="pl-9 pr-9 h-9"
                           />
                           {searchTerm && (
                             <button
-                              onClick={() => setSearchTerm('')}
+                              onClick={() => {
+                                setSearchTerm('');
+                                setCurrentPage(1);
+                              }}
                               className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
                             >
                               <X className="h-4 w-4" />
@@ -714,88 +840,223 @@ const StepImportContacts: React.FC<StepImportContactsProps> = ({
                           )}
                         </div>
                         
-                        <Select value={filterType} onValueChange={(value: any) => setFilterType(value)}>
-                          <SelectTrigger className="w-[180px]">
-                            <Filter className="h-4 w-4 mr-2" />
-                            <SelectValue placeholder="Tipo" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">Todos os tipos</SelectItem>
-                            <SelectItem value="individual">💬 Individuais</SelectItem>
-                            <SelectItem value="group">👥 Grupos</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <div className="sm:col-span-3">
+                          <Select value={filterStatus} onValueChange={(value: any) => {
+                            setFilterStatus(value);
+                            setCurrentPage(1);
+                          }}>
+                            <SelectTrigger className="h-9">
+                              <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">Todos</SelectItem>
+                              <SelectItem value="active">✓ Ativos</SelectItem>
+                              <SelectItem value="inactive">✗ Inativos</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                         
-                        <Select value={filterStatus} onValueChange={(value: any) => setFilterStatus(value)}>
-                          <SelectTrigger className="w-[150px]">
-                            <SelectValue placeholder="Status" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">Todos</SelectItem>
-                            <SelectItem value="active">✓ Ativos</SelectItem>
-                            <SelectItem value="inactive">✗ Inativos</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <div className="sm:col-span-3">
+                          <Select value={contactsPerPage.toString()} onValueChange={(value: string) => {
+                            const newValue = value === 'all' ? 999999 : parseInt(value);
+                            setContactsPerPage(newValue);
+                            setCurrentPage(1);
+                          }}>
+                            <SelectTrigger className="h-9">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="10">10 por página</SelectItem>
+                              <SelectItem value="20">20 por página</SelectItem>
+                              <SelectItem value="50">50 por página</SelectItem>
+                              <SelectItem value="100">100 por página</SelectItem>
+                              <SelectItem value="all">Exibir todos</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
 
-                      {/* Contador de resultados */}
-                      {filteredContacts.length > 0 && (
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground px-1">
-                          <span className="flex items-center gap-1">
-                            <Users className="h-3 w-3" />
-                            {individualContacts.length} individuais
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Users className="h-3 w-3" />
-                            {groupContacts.length} grupos
-                          </span>
-                        </div>
-                      )}
+                      {/* Tabs para Individuais vs Grupos */}
+                      <Tabs value={activeContactTab} onValueChange={(value: any) => {
+                        setActiveContactTab(value);
+                        setCurrentPage(1);
+                      }}>
+                        <TabsList className="grid w-full grid-cols-2">
+                          <TabsTrigger value="individual" className="gap-2">
+                            <User className="h-4 w-4" />
+                            Individuais ({individualContacts.length})
+                          </TabsTrigger>
+                          <TabsTrigger value="group" className="gap-2">
+                            <Users className="h-4 w-4" />
+                            Grupos ({groupContacts.length})
+                          </TabsTrigger>
+                        </TabsList>
+                        
+                        <TabsContent value="individual" className="mt-4">
+                          {paginatedContacts.length === 0 ? (
+                            <Alert>
+                              <Info className="h-4 w-4" />
+                              <AlertDescription>
+                                {searchTerm || filterStatus !== 'all' 
+                                  ? 'Nenhum contato individual encontrado com os filtros aplicados.'
+                                  : 'Nenhum contato individual encontrado.'}
+                              </AlertDescription>
+                            </Alert>
+                          ) : (
+                            <>
+                              <div className="space-y-2">
+                                {paginatedContacts.map((contact, index) => renderContact(contact, startIndex + index))}
+                              </div>
+                              
+                              {/* Paginação */}
+                              {totalPages > 1 && (
+                                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 pt-4 border-t">
+                                  <div className="text-xs text-muted-foreground order-2 sm:order-1">
+                                    Exibindo <span className="font-semibold text-foreground">{paginatedContacts.length}</span> de{' '}
+                                    <span className="font-semibold text-foreground">{currentTabContacts.length}</span> contatos
+                                  </div>
+                                  
+                                  <div className="flex items-center gap-2 order-1 sm:order-2">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                                      disabled={currentPage === 1}
+                                      className="h-8 w-8 p-0"
+                                    >
+                                      <ChevronLeft className="h-4 w-4" />
+                                    </Button>
+                                    
+                                    <div className="flex items-center gap-1">
+                                      {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                        let pageNum;
+                                        if (totalPages <= 5) {
+                                          pageNum = i + 1;
+                                        } else if (currentPage <= 3) {
+                                          pageNum = i + 1;
+                                        } else if (currentPage >= totalPages - 2) {
+                                          pageNum = totalPages - 4 + i;
+                                        } else {
+                                          pageNum = currentPage - 2 + i;
+                                        }
+                                        return (
+                                          <Button
+                                            key={pageNum}
+                                            variant={currentPage === pageNum ? 'default' : 'ghost'}
+                                            size="sm"
+                                            onClick={() => setCurrentPage(pageNum)}
+                                            className="h-8 w-8 p-0 text-xs"
+                                          >
+                                            {pageNum}
+                                          </Button>
+                                        );
+                                      })}
+                                    </div>
+                                    
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                                      disabled={currentPage === totalPages}
+                                      className="h-8 w-8 p-0"
+                                    >
+                                      <ChevronRight className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                  
+                                  <div className="text-xs text-muted-foreground order-3 hidden sm:block">
+                                    Página <span className="font-semibold text-foreground">{currentPage}</span> de{' '}
+                                    <span className="font-semibold text-foreground">{totalPages}</span>
+                                  </div>
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </TabsContent>
+                        
+                        <TabsContent value="group" className="mt-4">
+                          {paginatedContacts.length === 0 ? (
+                            <Alert>
+                              <Info className="h-4 w-4" />
+                              <AlertDescription>
+                                {searchTerm || filterStatus !== 'all' 
+                                  ? 'Nenhum grupo encontrado com os filtros aplicados.'
+                                  : 'Nenhum grupo encontrado.'}
+                              </AlertDescription>
+                            </Alert>
+                          ) : (
+                            <>
+                              <div className="space-y-2">
+                                {paginatedContacts.map((contact, index) => renderContact(contact, startIndex + index))}
+                              </div>
+                              
+                              {/* Paginação */}
+                              {totalPages > 1 && (
+                                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 pt-4 border-t">
+                                  <div className="text-xs text-muted-foreground order-2 sm:order-1">
+                                    Exibindo <span className="font-semibold text-foreground">{paginatedContacts.length}</span> de{' '}
+                                    <span className="font-semibold text-foreground">{currentTabContacts.length}</span> grupos
+                                  </div>
+                                  
+                                  <div className="flex items-center gap-2 order-1 sm:order-2">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                                      disabled={currentPage === 1}
+                                      className="h-8 w-8 p-0"
+                                    >
+                                      <ChevronLeft className="h-4 w-4" />
+                                    </Button>
+                                    
+                                    <div className="flex items-center gap-1">
+                                      {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                        let pageNum;
+                                        if (totalPages <= 5) {
+                                          pageNum = i + 1;
+                                        } else if (currentPage <= 3) {
+                                          pageNum = i + 1;
+                                        } else if (currentPage >= totalPages - 2) {
+                                          pageNum = totalPages - 4 + i;
+                                        } else {
+                                          pageNum = currentPage - 2 + i;
+                                        }
+                                        return (
+                                          <Button
+                                            key={pageNum}
+                                            variant={currentPage === pageNum ? 'default' : 'ghost'}
+                                            size="sm"
+                                            onClick={() => setCurrentPage(pageNum)}
+                                            className="h-8 w-8 p-0 text-xs"
+                                          >
+                                            {pageNum}
+                                          </Button>
+                                        );
+                                      })}
+                                    </div>
+                                    
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                                      disabled={currentPage === totalPages}
+                                      className="h-8 w-8 p-0"
+                                    >
+                                      <ChevronRight className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                  
+                                  <div className="text-xs text-muted-foreground order-3 hidden sm:block">
+                                    Página <span className="font-semibold text-foreground">{currentPage}</span> de{' '}
+                                    <span className="font-semibold text-foreground">{totalPages}</span>
+                                  </div>
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </TabsContent>
+                      </Tabs>
                     </div>
-
-                    {/* Mensagem de sem resultados */}
-                    {filteredContacts.length === 0 && (
-                      <Alert>
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertDescription>
-                          {searchTerm || filterType !== 'all' || filterStatus !== 'all' 
-                            ? 'Nenhum contato encontrado com os filtros aplicados.'
-                            : 'Nenhum contato encontrado.'}
-                        </AlertDescription>
-                      </Alert>
-                    )}
-
-                    {/* Contatos Individuais */}
-                    {individualContacts.length > 0 && (
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 sticky top-0 bg-background py-2 z-10">
-                          <div className="h-px flex-1 bg-border" />
-                          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-2">
-                            💬 Contatos Individuais ({individualContacts.length})
-                          </h4>
-                          <div className="h-px flex-1 bg-border" />
-                        </div>
-                        <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
-                          {individualContacts.map((contact, index) => renderContact(contact, index))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Grupos */}
-                    {groupContacts.length > 0 && (
-                      <div className="space-y-2 mt-6">
-                        <div className="flex items-center gap-2 sticky top-0 bg-background py-2 z-10">
-                          <div className="h-px flex-1 bg-border" />
-                          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-2">
-                            👥 Grupos ({groupContacts.length})
-                          </h4>
-                          <div className="h-px flex-1 bg-border" />
-                        </div>
-                        <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
-                          {groupContacts.map((contact, index) => renderContact(contact, index))}
-                        </div>
-                      </div>
-                    )}
                   </>
                 );
               })()}

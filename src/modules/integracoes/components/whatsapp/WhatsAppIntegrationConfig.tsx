@@ -17,6 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { executeSetupStep } from '@/modules/comercial/atendimento/services/n8nSetupService';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
 import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/comercial/atendimento/services/contactsService';
+import { saveMessagesInBatches, normalizeMessagesFromN8n } from '@/modules/comercial/atendimento/services/messageImportService';
 import { Separator } from '@/core/ui/library/separator';
 import { ScrollArea } from '@/core/ui/library/scroll-area';
 
@@ -733,70 +734,190 @@ export const WhatsAppIntegrationConfig = () => {
 
   // Função para importar mensagens
   const handleImportMessages = async () => {
+    console.log('🚀 [WhatsAppConfig] IMPORTAR MENSAGENS clicado!', {
+      setupId,
+      n8nWebhookUrl,
+      selectedId,
+      userId,
+      companyId,
+    });
+    
     if (!setupId || !n8nWebhookUrl || !selectedId || !userId || !companyId) {
       toast.error('Configuração incompleta. Verifique se a instância está configurada.');
       return;
     }
 
-    // Verificar se os contatos foram importados primeiro
-    const { data: setupCheck } = await supabase
-      .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-      .select('step_contacts_status')
-      .eq('id', setupId)
-      .maybeSingle();
-
-    if (setupCheck?.step_contacts_status !== 'completed') {
-      toast.error('Importe os contatos antes de importar mensagens.');
-      return;
-    }
-
     setIsImportingMessages(true);
+    
     try {
-      const result = await executeSetupStep(
-        setupId,
-        'import_messages',
-        n8nWebhookUrl,
-        {
-          instance_id: selectedId,
-          instance_name: setupStepCreateData?.instance_name || config.instance_name,
-          company_id: companyId,
-          data: {
+      console.log('[WhatsAppConfig] Resetando status...');
+      
+      // Resetar status para permitir reimportação
+      await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .update({
+          step_messages_status: 'processing',
+          step_messages_imported: 0,
+          step_messages_total: 0,
+          step_messages_error: null,
+        })
+        .eq('id', setupId);
+
+      toast.info('Buscando mensagens paginadas...');
+
+      // PAGINAÇÃO: Buscar todas as páginas
+      let allMessages: any[] = [];
+      let currentPage = 1;
+      let totalPages = 1;
+      let hasNextPage = true;
+
+      console.log('[WhatsAppConfig] 🔄 Iniciando loop de paginação...');
+
+      while (hasNextPage) {
+        console.log('[WhatsAppConfig] 📄 Buscando página', currentPage);
+        
+        const result = await executeSetupStep(
+          setupId,
+          'import_messages',
+          n8nWebhookUrl,
+          {
+            instance_id: selectedId,
             instance_name: setupStepCreateData?.instance_name || config.instance_name,
             company_id: companyId,
-            days: 30,
-            import_media: true,
+            data: {
+              instance_name: setupStepCreateData?.instance_name || config.instance_name,
+              company_id: companyId,
+              import_media: true,
+              page: currentPage,
+            },
           },
-        },
-        userId
-      );
+          userId
+        );
 
-      if (result.success) {
+        if (!result.success) {
+          throw new Error(result.error || `Falha ao buscar página ${currentPage}`);
+        }
+
+        // DEBUG: Ver resposta do N8N
+        console.log('[WhatsAppConfig] Resposta N8N página', currentPage, ':', {
+          success: result.success,
+          has_data: !!result.data,
+          data_is_array: Array.isArray(result.data),
+          data_keys: result.data ? Object.keys(result.data) : [],
+          messages_count: Array.isArray(result.data?.messages) ? result.data.messages.length : 0,
+          first_item: result.data?.[0],
+        });
+
+        // Extrair mensagens - N8N pode retornar data como array direto OU data.messages
+        let pageMessages: any[] = [];
+        
+        if (Array.isArray(result.data)) {
+          // N8N retornou array direto: { success: true, data: [...] }
+          console.log('[WhatsAppConfig] ✓ Formato: data é array direto com', result.data.length, 'mensagens');
+          pageMessages = result.data;
+        } else if (Array.isArray(result.data?.messages)) {
+          // N8N retornou objeto: { success: true, data: { messages: [...], pagination: {...} } }
+          console.log('[WhatsAppConfig] ✓ Formato: data.messages com', result.data.messages.length, 'mensagens');
+          pageMessages = result.data.messages;
+        } else {
+          console.log('[WhatsAppConfig] ⚠️ Formato desconhecido:', result.data);
+          pageMessages = [];
+        }
+
+        // Verificar paginação nos campos ev__page_* das mensagens (EVOLUTION)
+        const firstMessage = pageMessages[0];
+        if (firstMessage) {
+          // Ler com prefixo ev_ (2 underscores: ev__page_)
+          const pageCurrent = firstMessage.ev__page_current || currentPage;
+          const pageTotal = firstMessage.ev__page_total || 1;
+          const pageInfo = firstMessage.ev__page_info || '';
+          
+          console.log('[WhatsAppConfig] 📋 Info de paginação nas mensagens:', {
+            ev__page_current: pageCurrent,
+            ev__page_total: pageTotal,
+            ev__page_info: pageInfo,
+          });
+          
+          // Atualizar total de páginas
+          if (pageTotal > totalPages) {
+            totalPages = pageTotal;
+            console.log('[WhatsAppConfig] ✓ Total de páginas atualizado:', totalPages);
+          }
+          
+          // Determinar se tem próxima página
+          hasNextPage = pageCurrent < pageTotal;
+          console.log('[WhatsAppConfig] ✓ has_next_page calculado:', hasNextPage, `(${pageCurrent} < ${pageTotal})`);
+        } else if (pageMessages.length > 0) {
+          // Sem info de paginação - continuar
+          hasNextPage = true;
+          console.log('[WhatsAppConfig] ⚠️ SEM info ev__page_* - continuando');
+        } else {
+          hasNextPage = false;
+          console.log('[WhatsAppConfig] ⚠️ Página vazia - fim');
+        }
+
+        // Acumular mensagens
+        if (pageMessages.length > 0) {
+          allMessages = allMessages.concat(pageMessages);
+          console.log('[WhatsAppConfig] ✓ Acumuladas:', allMessages.length, 'mensagens');
+          
+          const pageCurrent = firstMessage?.ev__page_current || currentPage;
+          toast.info(`Página ${pageCurrent} de ${totalPages} - ${allMessages.length} mensagens carregadas`);
+        } else {
+          console.log('[WhatsAppConfig] 🛑 Página vazia - fim do loop');
+          break;
+        }
+
+        console.log('[WhatsAppConfig] ➡️ Continuando para página', currentPage + 1);
+        currentPage++;
+      }
+
+      if (allMessages.length === 0) {
         setMessagesData({
           total: 0,
           imported: 0,
-          status: 'processing',
+          status: 'completed',
         });
+        toast.info('Nenhuma mensagem encontrada.');
+        return;
+      }
 
-        toast.success('Importação de mensagens iniciada! Este processo pode levar várias horas.');
+      // Atualizar status para salvar mensagens
+      setMessagesData({
+        total: allMessages.length,
+        imported: 0,
+        status: 'processing',
+      });
+
+      toast.success(`${allMessages.length} mensagens encontradas em ${totalPages} página(s)! Salvando no banco...`);
+
+      // Normalizar todas as mensagens
+      const normalizedMessages = normalizeMessagesFromN8n(allMessages);
+
+      // Salvar em lotes com callback de progresso
+      const saveResult = await saveMessagesInBatches(
+        normalizedMessages,
+        selectedId,
+        setupId,
+        (progressData) => {
+          setMessagesData({
+            total: progressData.total,
+            imported: progressData.current,
+            status: progressData.status,
+          });
+        }
+      );
+
+      if (saveResult.success) {
+        toast.success(`Importação concluída! ${normalizedMessages.length} mensagens importadas.`);
         
-        // Recarregar dados após um tempo
-        setTimeout(async () => {
-          const { data: setupData } = await supabase
-            .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-            .select('step_messages_total, step_messages_imported, step_messages_status')
-            .eq('id', setupId)
-            .maybeSingle();
-
-          if (setupData) {
-            setMessagesData({
-              total: setupData.step_messages_total || 0,
-              imported: setupData.step_messages_imported || 0,
-              status: setupData.step_messages_status || 'pending',
-            });
-          }
-        }, 2000);
+        setMessagesData({
+          total: normalizedMessages.length,
+          imported: normalizedMessages.length,
+          status: 'completed',
+        });
       } else {
-        toast.error(result.error || 'Erro ao importar mensagens');
+        throw new Error(saveResult.error || 'Erro ao salvar mensagens');
       }
     } catch (error: any) {
       console.error('Erro ao importar mensagens:', error);
@@ -2128,6 +2249,29 @@ export const WhatsAppIntegrationConfig = () => {
                                 A importação de mensagens está em andamento. Este processo pode levar várias horas dependendo do histórico.
                               </AlertDescription>
                             </Alert>
+                          )}
+
+                          {messagesData.status === 'completed' && messagesData.total > 0 && (
+                            <div className="flex gap-2">
+                              <Button
+                                onClick={handleImportMessages}
+                                disabled={isImportingMessages || !setupId || !n8nWebhookUrl}
+                                variant="outline"
+                                className="flex-1"
+                                size="lg"
+                              >
+                                {isImportingMessages ? (
+                                  <>
+                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                    Reimportando...
+                                  </>
+                                ) : (
+                                  <>
+                                    🔄 Reimportar Mensagens
+                                  </>
+                                )}
+                              </Button>
+                            </div>
                           )}
 
                           {messagesData.total === 0 && messagesData.status !== 'processing' && (

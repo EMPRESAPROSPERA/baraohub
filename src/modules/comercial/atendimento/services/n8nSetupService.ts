@@ -90,11 +90,13 @@ export interface N8nWebhookResponse {
  */
 export async function createSetupProcess(config: N8nSetupConfig) {
   try {
+    const currentWebhookUrl = await getCurrentWebhookUrl(config.company_id);
+    
     const { data, error } = await supabase
       .from('mod_comercial_atendimento_whatsapp_n8n_setup')
       .insert({
         company_id: config.company_id,
-        n8n_webhook_url: config.webhookUrl,
+        n8n_webhook_url: currentWebhookUrl || config.webhookUrl, // Usar URL atual, fallback para URL passada
         created_by: config.created_by,
         overall_status: 'in_progress',
       })
@@ -115,24 +117,11 @@ export async function createSetupProcess(config: N8nSetupConfig) {
  */
 export async function getSetupProcess(instanceId: string) {
   try {
-    console.log('[n8nSetupService] 🔍 getSetupProcess - Buscando setup para instance_id:', instanceId);
-    
     const { data, error } = await supabase
       .from('mod_comercial_atendimento_whatsapp_n8n_setup')
       .select('*')
       .eq('instance_id', instanceId)
       .maybeSingle();
-
-    console.log('[n8nSetupService] 📬 getSetupProcess - Resultado:', {
-      hasData: !!data,
-      hasError: !!error,
-      errorCode: error?.code,
-      data_keys: data ? Object.keys(data) : [],
-      step_create_data_exists: !!data?.step_create_data,
-      step_create_data_type: typeof data?.step_create_data,
-      step_create_data_value: data?.step_create_data,
-      step_create_status: data?.step_create_status,
-    });
 
     if (error && error.code !== 'PGRST116') throw error;
 
@@ -180,11 +169,14 @@ export async function updateStepStatus(
   try {
     // Mapear create_instance para create (banco ainda usa step_create_status)
     // Mapear find_contacts para contacts (banco usa step_contacts_status)
+    // Mapear import_messages para messages (banco usa step_messages_status)
     let dbStepKey: string = step;
     if (step === 'create_instance') {
       dbStepKey = 'create';
     } else if (step === 'find_contacts') {
       dbStepKey = 'contacts';
+    } else if (step === 'import_messages') {
+      dbStepKey = 'messages';
     }
     
     const updates: Record<string, any> = {
@@ -250,6 +242,41 @@ export async function updateOverallStatus(
 }
 
 // ==========================================
+// N8N WEBHOOK CONFIGURATION
+// ==========================================
+
+/**
+ * Busca a URL ATUAL do webhook N8N da configuração
+ * SEMPRE usa a URL atual da configuração, não a URL salva quando o setup foi criado
+ */
+export async function getCurrentWebhookUrl(companyId: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase
+      .from('integration_configs')
+      .select('config_data')
+      .eq('company_id', companyId)
+      .eq('integration_type', 'n8n_webhook')
+      .maybeSingle();
+
+    if (error && error.code !== 'PGRST116') {
+      console.error('[n8nSetupService] Erro ao buscar webhook URL:', error);
+      return null;
+    }
+
+    if (!data) {
+      console.warn('[n8nSetupService] Configuração N8N não encontrada para company_id:', companyId);
+      return null;
+    }
+
+    const webhookUrl = (data.config_data as any)?.webhookUrl;
+    return webhookUrl || null;
+  } catch (error) {
+    console.error('[n8nSetupService] Erro ao buscar webhook URL:', error);
+    return null;
+  }
+}
+
+// ==========================================
 // N8N WEBHOOK COMMUNICATION
 // ==========================================
 
@@ -263,15 +290,6 @@ export async function sendToN8n(
   const startTime = Date.now();
   
   try {
-    console.log('[n8nSetupService] 🚀 Sending to N8N:', {
-      action: payload.action,
-      instance: payload.instance_id,
-      webhookUrl,
-      webhookUrl_length: webhookUrl?.length,
-      webhookUrl_valid: webhookUrl?.startsWith('http'),
-      payload_keys: Object.keys(payload),
-    });
-    
     // Validar webhook URL
     if (!webhookUrl || webhookUrl.trim() === '') {
       throw new Error('Webhook URL está vazia. Configure o webhook no N8N antes de continuar.');
@@ -281,30 +299,18 @@ export async function sendToN8n(
       throw new Error(`Webhook URL inválida: ${webhookUrl}. Deve começar com http:// ou https://`);
     }
 
-    console.log('[n8nSetupService] ✅ URL validada, enviando requisição...');
-
+    const payloadString = JSON.stringify(payload);
+    
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(payload),
-    });
-    
-    console.log('[n8nSetupService] 📡 Resposta recebida:', {
-      status: response.status,
-      ok: response.ok,
-      statusText: response.statusText,
+      body: payloadString,
     });
 
     const duration = Date.now() - startTime;
     const responseData = await response.json();
-
-    console.log('[n8nSetupService] Response recebido:', {
-      status: response.status,
-      ok: response.ok,
-      data: responseData,
-    });
 
     // Log da requisição
     if (payload.metadata?.setup_id) {
@@ -322,20 +328,12 @@ export async function sendToN8n(
     }
 
     if (!response.ok) {
-      console.error('[n8nSetupService] Request falhou:', {
-        status: response.status,
-        error: responseData.error,
-        message: responseData.message,
-      });
-      
       return {
         success: false,
         error: responseData.error || `HTTP ${response.status}`,
         message: responseData.message,
       };
     }
-
-    console.log('[n8nSetupService] Request bem-sucedido, retornando data:', responseData);
 
     return {
       success: true,
@@ -344,34 +342,39 @@ export async function sendToN8n(
     };
   } catch (error: any) {
     const duration = Date.now() - startTime;
-    
-    console.error('[n8nSetupService] ❌ Error sending to N8N:', {
-      error,
-      errorMessage: error.message,
-      errorName: error.name,
-      webhookUrl,
-      webhookUrl_reachable: webhookUrl?.startsWith('http'),
-      action: payload.action,
-    });
-    
-    // Identificar tipo específico de erro
     let errorMessage = error.message || 'Erro desconhecido';
     
-    if (error.message === 'Failed to fetch') {
+    // Detectar tipo específico de erro
+    const isCorsError = error.message === 'Failed to fetch' && 
+                       typeof window !== 'undefined' && 
+                       webhookUrl.startsWith('http');
+    
+    const isNetworkError = error.message?.includes('NetworkError') || 
+                          error.message?.includes('ERR_NETWORK');
+    
+    if (isCorsError) {
+      // Erro CORS - muito específico para desenvolvimento local
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'desconhecida';
+      errorMessage = `❌ Erro de CORS bloqueando a requisição.\n\n` +
+                     `🔍 Diagnóstico:\n` +
+                     `• Origin: ${origin}\n` +
+                     `• Webhook: ${webhookUrl}\n` +
+                     `• Ação: ${payload.action}\n\n` +
+                     `✅ Solução:\n` +
+                     `Configure o webhook N8N para aceitar requisições de ${origin}:\n` +
+                     `1. Abra o workflow no N8N\n` +
+                     `2. Configure Response Headers no nó Webhook:\n` +
+                     `   - Access-Control-Allow-Origin: ${origin} (ou *)\n` +
+                     `   - Access-Control-Allow-Methods: POST, OPTIONS\n` +
+                     `   - Access-Control-Allow-Headers: Content-Type\n` +
+                     `3. Adicione tratamento para requisições OPTIONS (preflight)`;
+    } else if (error.message === 'Failed to fetch') {
       errorMessage = '❌ Não foi possível conectar ao N8N. Possíveis causas:\n' +
                      '1. Webhook URL incorreta ou inacessível\n' +
                      '2. N8N offline ou não está respondendo\n' +
                      '3. Problema de rede/CORS\n' +
                      `4. URL: ${webhookUrl}`;
-      
-      console.error('[n8nSetupService] 🔴 FAILED TO FETCH - Detalhes:', {
-        webhookUrl,
-        webhookUrl_valid: webhookUrl?.startsWith('http'),
-        error_name: error.name,
-        error_message: error.message,
-        error_stack: error.stack,
-      });
-    } else if (error.message?.includes('NetworkError')) {
+    } else if (isNetworkError) {
       errorMessage = 'Erro de rede. Verifique sua conexão com a internet.';
     } else if (error.message?.includes('CORS')) {
       errorMessage = 'Erro de CORS. O N8N precisa permitir requisições desta origem.';
@@ -458,17 +461,6 @@ function processEvolutionApiResponse(data: any, step: SetupStep): any {
     'qr_code', // Campo de compatibilidade para QR code
   ];
   
-  // Log especial para qrcode
-  const isQrcodeProcessing = step === 'create_instance' && data.qrcode;
-  if (isQrcodeProcessing) {
-    console.log('[processEvolutionApiResponse] 🔍 PROCESSANDO QRCODE:', {
-      input_qrcode: data.qrcode,
-      qrcode_keys: Object.keys(data.qrcode || {}),
-      qrcode_base64_exists: !!data.qrcode?.base64,
-      step,
-    });
-  }
-  
   // Processar cada campo
   for (const [key, value] of Object.entries(data)) {
     // Se for campo do nosso sistema ou já tem prefixo ev_, manter como está
@@ -483,32 +475,9 @@ function processEvolutionApiResponse(data: any, step: SetupStep): any {
       // Todos os outros campos são da Evolution API - adicionar prefixo ev_
       const newKey = `ev_${key}`;
       
-      // Log especial para qrcode
-      if (key === 'qrcode') {
-        console.log('[processEvolutionApiResponse] 🔍 PROCESSANDO campo qrcode:', {
-          key,
-          newKey,
-          value,
-          value_type: typeof value,
-          isObject: typeof value === 'object',
-          value_keys: value && typeof value === 'object' ? Object.keys(value) : [],
-        });
-      }
-      
       // Se o valor for um objeto ou array, processar recursivamente
       if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)) {
         processed[newKey] = processEvolutionApiResponse(value, step);
-        
-        // Log após processar qrcode
-        if (key === 'qrcode') {
-          console.log('[processEvolutionApiResponse] 🔍 QRCODE PROCESSADO:', {
-            output_key: newKey,
-            output_value: processed[newKey],
-            output_keys: processed[newKey] ? Object.keys(processed[newKey]) : [],
-            has_ev_base64: !!processed[newKey]?.ev_base64,
-            ev_base64_preview: processed[newKey]?.ev_base64?.substring(0, 50),
-          });
-        }
       } else if (Array.isArray(value)) {
         processed[newKey] = value.map(item => processEvolutionApiResponse(item, step));
       } else {
@@ -535,7 +504,7 @@ function processEvolutionApiResponse(data: any, step: SetupStep): any {
 export async function executeSetupStep(
   setupId: string,
   step: SetupStep,
-  webhookUrl: string,
+  webhookUrl: string, // DEPRECATED: será ignorado, busca da configuração
   data: Record<string, any>,
   userId: string
 ): Promise<N8nWebhookResponse> {
@@ -555,7 +524,13 @@ export async function executeSetupStep(
       .eq('id', setupId)
       .single();
     
-    const createData = setupData?.step_create_data || {};
+    const currentWebhookUrl = await getCurrentWebhookUrl(setupData?.company_id);
+    if (!currentWebhookUrl) {
+      throw new Error('Webhook N8N não configurado. Configure em Configurações → Integrações.');
+    }
+    
+    const rawCreateData = setupData?.step_create_data || {};
+    const { ev_qrcode, qr_code, qrcode, ...createData } = rawCreateData;
     const setupInstanceId = setupData?.instance_id || data.instance_id;
     const companyId = setupData?.company_id || data.company_id;
     
@@ -607,24 +582,14 @@ export async function executeSetupStep(
                        || data.data?.instance_name 
                        || null;
     
-    console.log('[n8nSetupService] Dados extraídos para payload:', {
-      instanceName,
-      instanceKey: instanceKey?.substring(0, 20) + '...',
-      evInstanceId,
-      evStatus,
-      evIntegration,
-      serverUrl: serverUrl ? serverUrl.substring(0, 30) + '...' : '(vazio)',
-      apiKeyGlobal: apiKeyGlobal ? apiKeyGlobal.substring(0, 10) + '...' : '(vazio)',
-      createDataKeys: Object.keys(createData),
-      hasEvInstance: !!createData.ev_instance,
-      evInstanceKeys: createData.ev_instance ? Object.keys(createData.ev_instance) : [],
-    });
-    
     // 4. Montar estrutura padronizada de dados
     // TODOS os campos relacionados à Evolution API devem ter prefixo ev_
+    // IMPORTANTE: Manter payload < 512 bytes para evitar preflight OPTIONS (que causa CORS)
+    const actionType = data.data?.action_type || (step === 'create_instance' ? 'create_instance' : step);
+    
     let evolutionData: Record<string, any> = {
       // Action type primeiro (sempre presente)
-      action_type: step === 'create_instance' ? 'create_instance' : step,
+      action_type: actionType,
       
       // Configuração global da Evolution API (com prefixo ev_)
       ev_server_url: serverUrl,
@@ -637,11 +602,16 @@ export async function executeSetupStep(
       // Campos individuais da Evolution API (com prefixo ev_)
       ev_instance_id: evInstanceId || data.instance_id || null,
       ev_instance_key: instanceKey,
-      ev_status: evStatus,
-      ev_integration: evIntegration,
-      ev_webhook_wa_business: evWebhookWaBusiness,
-      ev_access_token_wa_business: evAccessTokenWaBusiness || '',
     };
+    
+    // Adicionar campos adicionais SOMENTE quando necessários (para manter payload pequeno)
+    // Para connection_state, só precisamos de: server_url, api_key, instance_name, instance_key
+    if (actionType !== 'connection_state') {
+      evolutionData.ev_status = evStatus;
+      evolutionData.ev_integration = evIntegration;
+      evolutionData.ev_webhook_wa_business = evWebhookWaBusiness;
+      evolutionData.ev_access_token_wa_business = evAccessTokenWaBusiness || '';
+    }
     
     // 7. Processar campos específicos do step atual
     if (data.data) {
@@ -728,41 +698,41 @@ export async function executeSetupStep(
     }
     
     // 8. Payload final com estrutura padronizada
+    // QR Code já foi removido em createData (linha 621), então evolutionData não contém mais QR Code
+    // IMPORTANTE: Manter payload < 512 bytes para evitar preflight OPTIONS
     const payload: N8nWebhookPayload = {
       // Nosso sistema (controle) - nível raiz
       action: step,
       instance_id: data.instance_id,
-      metadata: {
-        setup_id: setupId,
-        timestamp: new Date().toISOString(),
-        user_id: userId,
-      },
       
       // Evolution API (dados) - TODOS com prefixo ev_ quando aplicável
-      // Garantir que action_type está presente (sempre deve estar)
+      // SEM QR CODE e SEM METADATA para manter payload pequeno (<512 bytes = sem preflight)
       data: {
         ...evolutionData,
         action_type: evolutionData.action_type || (step === 'create_instance' ? 'create_instance' : step),
       },
     };
     
-    // Log final do payload antes de enviar (sem dados sensíveis completos)
-    console.log('[n8nSetupService] Payload final para N8N:', {
-      action: payload.action,
-      instance_id: payload.instance_id,
-      data_action_type: payload.data.action_type,
-      ev_instance_name: payload.data.ev_instance_name,
-      ev_instance_id: payload.data.ev_instance_id,
-      ev_instance_key: payload.data.ev_instance_key ? payload.data.ev_instance_key.substring(0, 20) + '...' : null,
-      ev_server_url: payload.data.ev_server_url || '(vazio)',
-      ev_api_key_global: payload.data.ev_api_key_global ? '***' : '(vazio)',
-      ev_status: payload.data.ev_status,
-      ev_integration: payload.data.ev_integration,
-      dataKeys: Object.keys(payload.data),
-    });
+    // Adicionar metadata SOMENTE para steps críticos (não para connection_state)
+    if (evolutionData.action_type !== 'connection_state') {
+      payload.metadata = {
+        setup_id: setupId,
+        timestamp: new Date().toISOString(),
+        user_id: userId,
+      };
+    }
+    
+    // VALIDAÇÃO CRÍTICA: ev_instance_name é OBRIGATÓRIO para todos os steps exceto create_instance
+    if (step !== 'create_instance' && !payload.data.ev_instance_name) {
+      return {
+        success: false,
+        error: `Nome da instância não encontrado. Verifique se a instância foi criada corretamente. Step: ${step}`,
+        data: null,
+      };
+    }
 
-    // Envia para N8N
-    const response = await sendToN8n(webhookUrl, payload);
+    // Envia para N8N usando URL ATUAL da configuração
+    const response = await sendToN8n(currentWebhookUrl, payload);
 
     // Atualiza o status baseado na resposta
     let processedData = response.data;
@@ -770,56 +740,17 @@ export async function executeSetupStep(
     if (response.success) {
       // Para o step "create_instance", processar QR code se vier na resposta
       if (step === 'create_instance' && response.data) {
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - response.data:', JSON.stringify(response.data, null, 2));
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - Tipo:', typeof response.data, 'É array?', Array.isArray(response.data));
-        
-        // O retorno pode incluir QR code: [{ instance: {...}, hash: "...", qrcode: { base64, code, ... } }]
-        const responseArray = Array.isArray(response.data) 
-          ? response.data 
-          : [response.data];
-        
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - responseArray length:', responseArray.length);
-        
+        const responseArray = Array.isArray(response.data) ? response.data : [response.data];
         const firstItem = responseArray[0];
-        
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - firstItem:', JSON.stringify(firstItem, null, 2));
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - firstItem keys:', firstItem ? Object.keys(firstItem) : []);
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - Tem firstItem.qrcode?', !!firstItem?.qrcode);
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - Tem firstItem.ev_qrcode?', !!firstItem?.ev_qrcode);
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - firstItem.qrcode:', firstItem?.qrcode);
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - firstItem.qrcode?.base64 existe?', !!firstItem?.qrcode?.base64);
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - firstItem.qrcode?.code existe?', !!firstItem?.qrcode?.code);
         
         // Verificar se tem QR code no retorno da criação
         if (firstItem && firstItem.qrcode && (firstItem.qrcode.base64 || firstItem.qrcode.code)) {
-          console.log('[n8nSetupService] ✅ QR Code detectado na resposta de criação!', {
-            hasBase64: !!firstItem.qrcode.base64,
-            hasCode: !!firstItem.qrcode.code,
-            base64Prefix: firstItem.qrcode.base64?.substring(0, 50),
-            qrcodeKeys: Object.keys(firstItem.qrcode),
-          });
-          
-          // Processar normalmente mas garantir que qrcode é preservado
           processedData = processEvolutionApiResponse(firstItem, step);
           
-          console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO CREATE - processedData após processEvolutionApiResponse:', {
-            keys: Object.keys(processedData),
-            has_ev_qrcode: !!processedData.ev_qrcode,
-            ev_qrcode_keys: processedData.ev_qrcode ? Object.keys(processedData.ev_qrcode) : [],
-            ev_qrcode_base64: processedData.ev_qrcode?.ev_base64 ? processedData.ev_qrcode.ev_base64.substring(0, 50) : null,
-          });
-          
-          // IMPORTANTE: O qrcode já foi processado com prefixo ev_ pelo processEvolutionApiResponse
-          // Adicionar campo de compatibilidade qr_code apontando para ev_qrcode.ev_base64
           if (processedData.ev_qrcode?.ev_base64) {
             processedData.qr_code = processedData.ev_qrcode.ev_base64;
-            console.log('[n8nSetupService] ✅ Campo qr_code adicionado para compatibilidade');
-          } else {
-            console.log('[n8nSetupService] ⚠️ processedData.ev_qrcode.ev_base64 não encontrado após processamento!');
           }
         } else {
-          console.log('[n8nSetupService] ⚠️ QR Code NÃO encontrado no retorno de criação');
-          // Se não tem QR code, processar normalmente
           processedData = processEvolutionApiResponse(firstItem || response.data, step);
         }
       }
@@ -857,11 +788,6 @@ export async function executeSetupStep(
             processedData.ev_status = 'connected';
             processedData.status = 'connected'; // Compatibilidade
           }
-          
-          console.log('[n8nSetupService] Connection state processado:', {
-            state: connectionState,
-            instanceName: firstItem.instance.instanceName,
-          });
         }
         // Fallback: processar qualquer outro formato
         else if (response.data) {
@@ -891,13 +817,6 @@ export async function executeSetupStep(
           contactsArray = [response.data];
         }
         
-        console.log('[n8nSetupService] 📇 Contatos brutos recebidos:', {
-          isArray: Array.isArray(response.data),
-          length: contactsArray.length,
-          firstItem: contactsArray[0],
-          sampleKeys: contactsArray[0] ? Object.keys(contactsArray[0]) : [],
-        });
-        
         if (!setupInstanceId || !companyId) {
           throw new Error('instance_id e company_id são obrigatórios para importar contatos');
         }
@@ -910,13 +829,6 @@ export async function executeSetupStep(
           .eq('is_active', true);
         
         const existingContactsList = existingContacts || [];
-        
-        console.log('[n8nSetupService] 📇 Fazendo merge de contatos na tabela:', {
-          existingCount: existingContactsList.length,
-          newCount: contactsArray.length,
-          instanceId: setupInstanceId,
-          companyId: companyId,
-        });
         
         // Criar um Map usando ev_id como chave (IMPORTANTE: usa ID da Evolution, não JID)
         const existingContactsMap = new Map<string, any>();
@@ -932,9 +844,23 @@ export async function executeSetupStep(
         let addedCount = 0;
         let reactivatedCount = 0;
         
-        // Processar cada contato recebido
+        // Atualizar progresso inicial
+        await supabase
+          .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+          .update({
+            import_progress: 0,
+            import_progress_current: 0,
+            import_progress_total: contactsArray.length,
+          })
+          .eq('id', setupId);
+        
+        // OTIMIZAÇÃO: Separar contatos para UPDATE (um por um) vs INSERT (em batch)
         console.log('[n8nSetupService] 📇 Iniciando processamento de', contactsArray.length, 'contatos...');
         
+        const contactsToInsert: any[] = [];
+        const contactsToUpdate: { id: string; data: any }[] = [];
+        
+        // Primeira passada: classificar contatos entre novos e existentes
         for (let i = 0; i < contactsArray.length; i++) {
           const contact = contactsArray[i];
           
@@ -962,87 +888,136 @@ export async function executeSetupStep(
           
           const existingContact = existingContactsMap.get(evId);
           
-          try {
-            if (existingContact) {
-              // Contato existe - fazer UPDATE
-              // Se estava inativo, reativar
-              const isReactivation = !existingContact.is_active;
-              if (isReactivation) {
-                reactivatedCount++;
-              } else {
-                updatedCount++;
-              }
-              
-              const { error: updateError } = await supabase
-                .from('mod_comercial_atendimento_whatsapp_contacts')
-                .update({
-                  ...contactData,
-                  is_active: true,
-                  deleted_at: null, // Remover soft delete se foi reativado
-                })
-                .eq('id', existingContact.id);
-              
-              if (updateError) {
-                console.error(`[n8nSetupService] ❌ Erro ao atualizar contato ${i + 1}/${contactsArray.length} (${evId}):`, updateError);
-                // Continuar processando mesmo com erro
-              }
+          if (existingContact) {
+            // Contato existe - adicionar à lista de updates
+            const isReactivation = !existingContact.is_active;
+            if (isReactivation) {
+              reactivatedCount++;
             } else {
-              // Contato novo - fazer INSERT
-              addedCount++;
-              
-              const { error: insertError } = await supabase
-                .from('mod_comercial_atendimento_whatsapp_contacts')
-                .insert({
-                  ...contactData,
-                  instance_id: setupInstanceId,
-                  company_id: companyId,
-                  is_active: true,
-                  import_source: 'evolution_api',
-                  created_by: userId,
-                });
-              
-              if (insertError) {
-                console.error(`[n8nSetupService] ❌ Erro ao inserir contato ${i + 1}/${contactsArray.length} (${evId}):`, insertError);
-                console.error(`[n8nSetupService] ❌ Dados do contato que falhou:`, { contactData, setupInstanceId, companyId, userId });
-                addedCount--; // Decrementar pois falhou
-                // Continuar processando mesmo com erro
-              } else {
-                if ((i + 1) % 50 === 0 || i === contactsArray.length - 1) {
-                  console.log(`[n8nSetupService] ✅ Processado ${i + 1}/${contactsArray.length} contatos...`);
-                }
-              }
+              updatedCount++;
             }
-          } catch (error) {
-            console.error(`[n8nSetupService] ❌ Exceção ao processar contato ${i + 1}/${contactsArray.length}:`, error);
-            // Continuar processando mesmo com exceção
+            
+            contactsToUpdate.push({
+              id: existingContact.id,
+              data: {
+                ...contactData,
+                is_active: true,
+                deleted_at: null,
+              }
+            });
+          } else {
+            // Contato novo - adicionar à lista de inserts
+            addedCount++;
+            contactsToInsert.push({
+              ...contactData,
+              instance_id: setupInstanceId,
+              company_id: companyId,
+              is_active: true,
+              import_source: 'evolution_api',
+              created_by: userId,
+            });
           }
         }
         
-        console.log('[n8nSetupService] 📇 Processamento concluído:', {
-          total: contactsArray.length,
-          added: addedCount,
-          updated: updatedCount,
-          reactivated: reactivatedCount,
+        // Segunda passada: Salvar contatos em batches (MUITO MAIS RÁPIDO)
+        console.log('[n8nSetupService] 💾 Salvando contatos:', {
+          toInsert: contactsToInsert.length,
+          toUpdate: contactsToUpdate.length,
         });
         
-        // Marcar contatos não encontrados como inativos
+        // INSERT em batches de 100 (muito mais eficiente)
+        const insertBatchSize = 100;
+        for (let i = 0; i < contactsToInsert.length; i += insertBatchSize) {
+          const batch = contactsToInsert.slice(i, i + insertBatchSize);
+          
+          const { error: insertError } = await supabase
+            .from('mod_comercial_atendimento_whatsapp_contacts')
+            .insert(batch);
+          
+          if (insertError) {
+            console.error(`[n8nSetupService] ❌ Erro ao inserir batch ${i}-${i + batch.length}:`, insertError);
+          }
+          
+          // Atualizar progresso
+          const progressCurrent = i + batch.length + contactsToUpdate.length;
+          const progressPercent = Math.round((progressCurrent / contactsArray.length) * 100);
+          
+          await supabase
+            .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+            .update({
+              import_progress: progressPercent,
+              import_progress_current: progressCurrent,
+              import_progress_total: contactsArray.length,
+            })
+            .eq('id', setupId);
+          
+          console.log(`[n8nSetupService] ✅ Inseridos ${Math.min(i + insertBatchSize, contactsToInsert.length)}/${contactsToInsert.length} novos contatos (${progressPercent}%)...`);
+        }
+        
+        // UPDATE em batches de 50 (updates são mais lentos que inserts)
+        const updateBatchSize = 50;
+        for (let i = 0; i < contactsToUpdate.length; i += updateBatchSize) {
+          const batch = contactsToUpdate.slice(i, i + updateBatchSize);
+          
+          // Fazer updates em paralelo dentro do batch
+          await Promise.all(
+            batch.map(({ id, data }) =>
+              supabase
+                .from('mod_comercial_atendimento_whatsapp_contacts')
+                .update(data)
+                .eq('id', id)
+            )
+          );
+          
+          // Atualizar progresso
+          const progressCurrent = contactsToInsert.length + i + batch.length;
+          const progressPercent = Math.round((progressCurrent / contactsArray.length) * 100);
+          
+          await supabase
+            .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+            .update({
+              import_progress: progressPercent,
+              import_progress_current: progressCurrent,
+              import_progress_total: contactsArray.length,
+            })
+            .eq('id', setupId);
+          
+          console.log(`[n8nSetupService] ✅ Atualizados ${Math.min(i + updateBatchSize, contactsToUpdate.length)}/${contactsToUpdate.length} contatos existentes (${progressPercent}%)...`);
+        }
+        
+        // IMPORTANTE: NÃO marcar contatos como inativos durante importação normal
+        // O N8N pode retornar apenas uma parte dos contatos (limite/paginação)
+        // Só marcar como inativo se tivermos certeza de que recebemos TODOS os contatos
+        // Por segurança, vamos apenas atualizar/adicionar os que vieram, sem deletar os outros
         let deletedCount = 0;
-        for (const existingContact of existingContactsList) {
-          if (!foundEvIds.has(existingContact.ev_id)) {
-            deletedCount++;
-            
-            const { error: deleteError } = await supabase
-              .from('mod_comercial_atendimento_whatsapp_contacts')
-              .update({
-                is_active: false,
-                deleted_at: now,
-              })
-              .eq('id', existingContact.id);
-            
-            if (deleteError) {
-              console.error('[n8nSetupService] ❌ Erro ao marcar contato como inativo:', deleteError, existingContact.id);
+        
+        // VERIFICAÇÃO: Só marcar como inativo se recebemos uma quantidade significativa
+        // Isso evita deletar contatos quando o N8N retorna apenas uma amostra
+        const shouldMarkInactive = contactsArray.length >= 500; // Se recebemos pelo menos 500, assumir que é uma lista completa
+        
+        if (shouldMarkInactive) {
+          // Apenas se recebemos uma quantidade grande, assumir que é a lista completa
+          for (const existingContact of existingContactsList) {
+            if (!foundEvIds.has(existingContact.ev_id)) {
+              deletedCount++;
+              
+              const { error: deleteError } = await supabase
+                .from('mod_comercial_atendimento_whatsapp_contacts')
+                .update({
+                  is_active: false,
+                  deleted_at: now,
+                })
+                .eq('id', existingContact.id);
+              
+              if (deleteError) {
+                console.error('[n8nSetupService] ❌ Erro ao marcar contato como inativo:', deleteError, existingContact.id);
+              }
             }
           }
+        } else {
+          // Se recebemos poucos contatos (< 500), não marcar outros como inativos
+          // Provavelmente é uma importação parcial ou há limite no N8N
+          console.warn(`[n8nSetupService] ⚠️ Recebidos apenas ${contactsArray.length} contatos. Não marcando outros como inativos para evitar perda de dados.`);
         }
         
         // Buscar total atualizado de contatos ativos
@@ -1066,15 +1041,6 @@ export async function executeSetupStep(
           reactivated: reactivatedCount,
           from_api: totalFromApi,
         };
-        
-        console.log('[n8nSetupService] ✅ Contatos processados e salvos na tabela:', {
-          finalTotal,
-          totalActive,
-          updated: updatedCount,
-          added: addedCount,
-          deleted: deletedCount,
-          reactivated: reactivatedCount,
-        });
       }
       else if (response.data) {
         // Para todos os outros steps, processar dados da Evolution API
@@ -1092,27 +1058,12 @@ export async function executeSetupStep(
         
         if (connectionState === 'connected' || connectionState === 'open') {
           stepStatus = 'completed';
-          console.log('[n8nSetupService] ✅ Instância conectada, marcando step como completed. State:', connectionState);
         } else {
-          // QR code gerado ou ainda conectando - manter como processing
           stepStatus = 'processing';
-          console.log('[n8nSetupService] 📋 Instância não conectada ainda, mantendo status como processing. State atual:', connectionState);
         }
       }
       
       await updateStepStatus(setupId, step, stepStatus, processedData);
-      
-      // Log detalhado antes de retornar (para create_instance)
-      if (step === 'create_instance') {
-        console.log('[n8nSetupService] 🔍 INVESTIGAÇÃO RETORNO - processedData antes de retornar:', {
-          processedData_keys: Object.keys(processedData || {}),
-          has_ev_qrcode: !!processedData?.ev_qrcode,
-          ev_qrcode_keys: processedData?.ev_qrcode ? Object.keys(processedData.ev_qrcode) : [],
-          ev_qrcode_base64: processedData?.ev_qrcode?.ev_base64 ? processedData.ev_qrcode.ev_base64.substring(0, 50) : null,
-          has_qr_code: !!processedData?.qr_code,
-          qr_code_preview: processedData?.qr_code?.substring(0, 50),
-        });
-      }
       
       // Para o step "connect", também salvar o QR code em step_connect_qr_code
       if (step === 'connect' && processedData.qr_code) {
@@ -1142,6 +1093,9 @@ export async function executeSetupStep(
             step_contacts_total: finalTotal,
             step_contacts_imported: totalImported,
             step_contacts_data: processedData, // Metadados: updated, added, deleted, reactivated
+            import_progress: 100, // Finalizar progresso
+            import_progress_current: processedData.from_api || 0,
+            import_progress_total: processedData.from_api || 0,
           })
           .eq('id', setupId);
         
@@ -1184,27 +1138,14 @@ export async function executeSetupStep(
  */
 export async function cancelSetup(
   setupId: string,
-  webhookUrl: string,
+  webhookUrl: string, // DEPRECATED: será ignorado, busca da configuração
   instanceId: string | null,
   instanceName: string | null,
   companyId: string,
   userId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    console.log('[n8nSetupService] Iniciando cancelSetup:', {
-      setupId,
-      instanceId,
-      instanceName,
-      companyId,
-      userId: userId?.substring(0, 8) + '...',
-    });
-    
-    // IMPORTANTE: Permitir cancelar mesmo sem instanceId/instanceName se necessário
-    // Isso permite limpar o setup do banco mesmo se a instância não existe mais
-    if (!instanceId) {
-      console.warn('[n8nSetupService] instanceId não fornecido, tentando cancelar apenas no banco');
-      // Continuar para limpar o setup do banco mesmo sem instanceId
-    }
+    const currentWebhookUrl = await getCurrentWebhookUrl(companyId);
 
     // 1. Buscar dados completos do setup (step_create_data)
     const { data: setupData } = await supabase
@@ -1276,57 +1217,34 @@ export async function cancelSetup(
       },
     };
 
-    // Enviar para N8N
-    const response = await sendToN8n(webhookUrl, payload);
-
-    // Verificar se o retorno indica sucesso
-    // O N8N retorna: [[{ status: "SUCCESS", error: false, response: { message: "Instance deleted" } }]]
-    // Pode vir como array aninhado ou objeto direto
+    // Enviar para N8N usando URL ATUAL da configuração (se disponível)
     let deleteSuccess = false;
     
-    console.log('[n8nSetupService] Verificando resposta de delete:', {
-      success: response.success,
-      hasData: !!response.data,
-      dataType: Array.isArray(response.data) ? 'array' : typeof response.data,
-      dataPreview: response.data ? JSON.stringify(response.data).substring(0, 200) : null,
-    });
-    
-    if (response.success && response.data) {
-      // O retorno pode ser um array aninhado: [[{...}]] ou array simples: [{...}] ou objeto direto
-      let responseData = response.data;
+    if (currentWebhookUrl) {
+      const response = await sendToN8n(currentWebhookUrl, payload);
       
-      // Se for array, pegar o primeiro elemento
-      if (Array.isArray(response.data)) {
-        responseData = response.data[0];
-        // Se ainda for array (array aninhado), pegar o primeiro novamente
-        if (Array.isArray(responseData)) {
-          responseData = responseData[0];
+      if (response.success && response.data) {
+        let responseData = response.data;
+        
+        if (Array.isArray(response.data)) {
+          responseData = response.data[0];
+          if (Array.isArray(responseData)) {
+            responseData = responseData[0];
+          }
+        }
+        
+        if (responseData?.status === 'SUCCESS' && responseData?.error === false) {
+          deleteSuccess = true;
+        } else if (responseData?.response?.message === 'Instance deleted') {
+          deleteSuccess = true;
+        } else if (responseData?.message === 'Instance deleted') {
+          deleteSuccess = true;
         }
       }
-      
-      console.log('[n8nSetupService] responseData processado:', {
-        status: responseData?.status,
-        error: responseData?.error,
-        message: responseData?.message,
-        responseMessage: responseData?.response?.message,
-      });
-      
-      if (responseData?.status === 'SUCCESS' && responseData?.error === false) {
-        deleteSuccess = true;
-      } else if (responseData?.response?.message === 'Instance deleted') {
-        deleteSuccess = true;
-      } else if (responseData?.message === 'Instance deleted') {
-        deleteSuccess = true;
-      }
-      
-      console.log('[n8nSetupService] deleteSuccess:', deleteSuccess);
     }
 
-    // IMPORTANTE: Se não há instanceId, deletar apenas do banco (instância pode não ter sido criada)
-    // Isso permite limpar o setup mesmo se a instância não foi criada ainda
+    // IMPORTANTE: Se não há instanceId, deletar apenas do banco
     if (!instanceId || !instanceName) {
-      console.log('[n8nSetupService] Limpando setup do banco sem deletar instância (instanceId/instanceName não disponíveis)');
-      
       // Deletar logs primeiro (FK depende de setup)
       await supabase
         .from('mod_comercial_atendimento_whatsapp_n8n_logs')
@@ -1352,8 +1270,6 @@ export async function cancelSetup(
     
     // Se delete foi bem-sucedido no Evolution API, deletar tudo do banco
     if (deleteSuccess) {
-      console.log('[n8nSetupService] Instância deletada no Evolution API, limpando banco...');
-      
       // Deletar logs primeiro (FK depende de setup)
       const { error: deleteLogsError } = await supabase
         .from('mod_comercial_atendimento_whatsapp_n8n_logs')
@@ -1367,24 +1283,19 @@ export async function cancelSetup(
 
       // IMPORTANTE: Deletar instância ANTES do setup (FK pode impedir)
       if (instanceId) {
-        console.log('[n8nSetupService] Tentando deletar instância do banco:', instanceId);
         const { error: deleteInstanceError } = await supabase
           .from('mod_comercial_atendimento_whatsapp_instances')
           .delete()
           .eq('id', instanceId);
 
         if (deleteInstanceError) {
-          if (deleteInstanceError.code === 'PGRST116') {
-            console.log('[n8nSetupService] Instância não encontrada no banco (já deletada?)');
-          } else if (deleteInstanceError.code === '42501') {
+          if (deleteInstanceError.code === '42501') {
             console.error('[n8nSetupService] ❌ PERMISSÃO NEGADA para deletar instância. Verifique se o usuário é admin.');
             console.error('[n8nSetupService] Error details:', deleteInstanceError);
           } else {
             console.error('[n8nSetupService] Error deleting instance:', deleteInstanceError);
           }
           // Continuar mesmo se falhar
-        } else {
-          console.log('[n8nSetupService] ✅ Instância deletada do banco');
         }
       }
 
@@ -1402,12 +1313,9 @@ export async function cancelSetup(
         };
       }
 
-      console.log('[n8nSetupService] ✅ Setup cancelado com sucesso - Instância deletada da Evolution API e do banco');
       return { success: true };
     } else {
       // Se não conseguiu deletar no Evolution API, ainda assim tentar limpar o banco
-      console.log('[n8nSetupService] ⚠️ Falha ao deletar no Evolution API, mas limpando setup do banco mesmo assim');
-      
       // Deletar logs
       await supabase
         .from('mod_comercial_atendimento_whatsapp_n8n_logs')
@@ -1416,7 +1324,6 @@ export async function cancelSetup(
 
       // Deletar instância
       if (instanceId) {
-        console.log('[n8nSetupService] Tentando deletar instância do banco (fallback):', instanceId);
         const { error: deleteInstanceError } = await supabase
           .from('mod_comercial_atendimento_whatsapp_instances')
           .delete()
@@ -1428,8 +1335,6 @@ export async function cancelSetup(
           } else if (deleteInstanceError.code !== 'PGRST116') {
             console.error('[n8nSetupService] Error deleting instance (fallback):', deleteInstanceError);
           }
-        } else {
-          console.log('[n8nSetupService] ✅ Instância deletada do banco (fallback)');
         }
       }
 

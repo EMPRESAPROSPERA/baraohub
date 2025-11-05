@@ -282,6 +282,36 @@ export async function getContactsByInstance(
 }
 
 /**
+ * Reativa todos os contatos inativos de uma instância
+ * Útil quando contatos foram marcados como inativos incorretamente
+ */
+export async function reactivateAllContacts(
+  instanceId: string,
+  userId: string
+): Promise<{ success: boolean; error?: string; count?: number }> {
+  try {
+    const { data, error, count } = await supabase
+      .from('mod_comercial_atendimento_whatsapp_contacts')
+      .update({
+        is_active: true,
+        deleted_at: null,
+      })
+      .eq('instance_id', instanceId)
+      .eq('is_active', false)
+      .select('id');
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, count: count || data?.length || 0 };
+  } catch (error: any) {
+    console.error('[contactsService] Erro ao reativar contatos:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
  * Busca um contato por ev_id e instance_id
  */
 export async function getContactByEvId(
