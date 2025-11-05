@@ -1,4 +1,4 @@
-import { evo } from "../base";
+import { evo } from "./base";
 import { SendMessagePayload, SendMessageResponse } from "./types";
 
 export async function sendText(payload: SendMessagePayload): Promise<SendMessageResponse> {

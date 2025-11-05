@@ -31,13 +31,14 @@ export class PermissionService {
         user_id: '',
         role: role as any,
         status: status as any,
+        access_level: 99,
         ...basePermissions
       };
     } else {
       switch (role) {
         case 'superadmin':
           defaultPermissions = {
-            user_id: '', role: 'superadmin', status: status as any,
+            user_id: '', role: 'superadmin', status: status as any, access_level: 0,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
             can_see_all_deals: true, can_create_campaigns: true, can_access_proposals: true,
@@ -46,7 +47,7 @@ export class PermissionService {
           break;
         case 'admin':
           defaultPermissions = {
-            user_id: '', role: 'admin', status: status as any,
+            user_id: '', role: 'admin', status: status as any, access_level: 1,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
             can_see_all_deals: true, can_create_campaigns: true, can_access_proposals: true,
@@ -55,7 +56,7 @@ export class PermissionService {
           break;
         case 'supervisor':
           defaultPermissions = {
-            user_id: '', role: 'supervisor', status: status as any,
+            user_id: '', role: 'supervisor', status: status as any, access_level: 2,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
             can_see_all_deals: true, can_create_campaigns: true, can_access_proposals: true,
@@ -64,7 +65,7 @@ export class PermissionService {
           break;
         case 'marketing':
           defaultPermissions = {
-            user_id: '', role: 'marketing', status: status as any,
+            user_id: '', role: 'marketing', status: status as any, access_level: 3,
             can_access_crm: false, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: true,
             can_see_all_deals: false, can_create_campaigns: true, can_access_proposals: false,
@@ -73,7 +74,7 @@ export class PermissionService {
           break;
         case 'parceiro':
           defaultPermissions = {
-            user_id: '', role: 'parceiro', status: status as any,
+            user_id: '', role: 'parceiro', status: status as any, access_level: 4,
             can_access_crm: true, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: false,
             can_see_all_deals: false, can_create_campaigns: false, can_access_proposals: true,
@@ -82,7 +83,7 @@ export class PermissionService {
           break;
         case 'indicador':
           defaultPermissions = {
-            user_id: '', role: 'indicador', status: status as any,
+            user_id: '', role: 'indicador', status: status as any, access_level: 5,
             can_access_crm: false, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: false,
             can_see_all_deals: false, can_create_campaigns: false, can_access_proposals: false,
@@ -91,7 +92,7 @@ export class PermissionService {
           break;
         case 'vendedor':
           defaultPermissions = {
-            user_id: '', role: 'vendedor', status: status as any,
+            user_id: '', role: 'vendedor', status: status as any, access_level: 6,
             can_access_crm: true, can_import_leads: false, can_mass_whatsapp: true,
             can_mass_email: false, can_see_financial: false, can_see_reports: false,
             can_see_all_deals: true, can_create_campaigns: false, can_access_proposals: true,
@@ -101,6 +102,7 @@ export class PermissionService {
         default:
           defaultPermissions = {
             user_id: '', role: 'vendedor', status: status as any,
+            access_level: 99,
             ...basePermissions
           };
       }

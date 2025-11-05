@@ -76,7 +76,7 @@ export const CreateClientDialog: React.FC<CreateClientDialogProps> = ({
         .limit(1)
         .maybeSingle();
         
-      const userId = currentUserId || integration?.conv_owner_id;
+      const userId = currentUserId || integration?.user_id;
 
       // Criar cliente
       const { data: inserted, error } = await supabase

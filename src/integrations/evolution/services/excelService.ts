@@ -12,7 +12,8 @@ export class ExcelService {
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const rawData = XLSX.utils.sheet_to_json(worksheet);
 
-      const processedData = rawData.map((row: any) => ({
+      const processedData = rawData.map((row: any, index: number) => ({
+        id: `lead-${Date.now()}-${index}`,
         NOME: row.NOME || '',
         TELEFONE: row.TELEFONE || '',
         EMAIL: row.EMAIL || '',

@@ -15,7 +15,7 @@ export interface VerificationResult {
   typesStatus?: { typesFound: string[]; typesMissing: string[] };
   indexesStatus?: { indexesFound: Array<string | { table: string; name: string }>; indexesMissing: Array<string | { table: string; name: string }>; };
   triggersStatus?: { triggersFound: string[]; triggersMissing: string[] };
-  policiesStatus?: { policiesFound: string[]; policiesMissing: string[] };
+  policiesStatus?: { policiesFound: Array<string | { table: string; policy: string }>; policiesMissing: Array<string | { table: string; expected: string }> };
 }
 
 export interface TableVerification {

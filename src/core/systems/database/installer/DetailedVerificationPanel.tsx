@@ -227,12 +227,12 @@ export const DetailedVerificationPanel: React.FC<DetailedVerificationPanelProps>
             <div className="space-y-1">
               {policiesStatus.policiesFound.map((pol, i) => (
                 <div key={i} className="text-xs text-green-700 dark:text-green-400 font-mono">
-                  ✅ {pol.table}.{pol.policy}
+                  ✅ {typeof pol === 'string' ? pol : `${pol.table}.${pol.policy}`}
                 </div>
               ))}
               {policiesStatus.policiesMissing.map((pol, i) => (
                 <div key={i} className="text-xs text-orange-700 dark:text-orange-400 font-mono">
-                  ⚠️ {pol.table}.{pol.expected}
+                  ⚠️ {typeof pol === 'string' ? pol : `${pol.table}.${pol.expected}`}
                 </div>
               ))}
             </div>
