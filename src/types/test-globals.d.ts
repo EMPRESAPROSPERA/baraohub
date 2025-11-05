@@ -7,6 +7,8 @@ declare var expect: any;
 declare var jest: any;
 
 declare module '@testing-library/react' {
-  const TestingLibraryReact: any;
-  export = TestingLibraryReact;
+  export const render: any;
+  export const screen: any;
+  export const fireEvent: any;
+  export const waitFor: any;
 }

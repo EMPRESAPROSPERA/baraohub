@@ -6,6 +6,12 @@ export interface ChatConversation {
   client_email?: string;
   channel: string;
   status: 'aberta' | 'em_atendimento' | 'finalizada' | 'direcionada_crm' | 'pending' | 'open' | 'assigned' | 'closed' | 'archived' | 'aguardando' | 'atribuida' | 'ativa' | 'fechada';
+  // Campos alternativos usados por componentes legados (opcionais)
+  conv_status?: string;
+  conv_category?: string;
+  conv_channel?: string;
+  conv_created_at?: string;
+  conv_updated_at?: string;
   last_message?: string;
   last_message_at?: string;
   last_contact?: string;

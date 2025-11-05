@@ -3,9 +3,19 @@
  */
 
 export interface VerificationResult {
-  success: boolean;
-  message: string;
+  success?: boolean;
+  message?: string;
   details?: any;
+  // Campos detalhados opcionais para o painel
+  isInstalled?: boolean;
+  tablesFound?: string[];
+  tablesMissing?: string[];
+  rlsStatus?: { rlsEnabled: string[]; rlsDisabled: string[] };
+  functionsStatus?: { functionsFound: string[]; functionsMissing: string[] };
+  typesStatus?: { typesFound: string[]; typesMissing: string[] };
+  indexesStatus?: { indexesFound: Array<string | { table: string; name: string }>; indexesMissing: Array<string | { table: string; name: string }>; };
+  triggersStatus?: { triggersFound: string[]; triggersMissing: string[] };
+  policiesStatus?: { policiesFound: string[]; policiesMissing: string[] };
 }
 
 export interface TableVerification {
