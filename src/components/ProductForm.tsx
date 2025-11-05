@@ -354,6 +354,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           qr_code_generated_at: new Date().toISOString(),
           is_active: true,
           company_id: currentCompanyId,
+          hub_company_id: currentCompanyId, // ✅ RLS requer este campo
           wood_essence: productData.woodEssence || null,
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
