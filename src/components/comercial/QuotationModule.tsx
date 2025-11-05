@@ -41,6 +41,7 @@ import { generateQuotationPDF } from './QuotationPDFGenerator';
 import { QuotationViewDialog } from './QuotationViewDialog';
 import { useFinancialIntegration } from '@/hooks/useFinancialIntegration';
 import { usePricingCalculation } from '@/hooks/usePricingCalculation';
+import { FurnitureInventoryModal } from './FurnitureInventoryModal';
 
 interface FurnitureItem {
   id: string;
@@ -142,6 +143,7 @@ const QuotationModule: React.FC = () => {
   });
   const [openCustomerCombo, setOpenCustomerCombo] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [inventoryModalOpen, setInventoryModalOpen] = useState(false);
 
   const { data: companyData } = useCompanyScope();
   const { toast } = useToast();
@@ -1382,22 +1384,45 @@ const QuotationModule: React.FC = () => {
                   {categories && categories.length > 0 && (
                     <div className="pb-4">
                       <Label className="mb-2 block">📂 Filtrar por Categoria</Label>
-                      <Select
-                        value={selectedCategory}
-                        onValueChange={setSelectedCategory}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Todas as categorias" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">Todas as categorias</SelectItem>
-                          {categories.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id}>
-                              {cat.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <div className="flex gap-2">
+                        <Select
+                          value={selectedCategory}
+                          onValueChange={(value) => {
+                            setSelectedCategory(value);
+                            if (value && value !== 'all') {
+                              setInventoryModalOpen(true);
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Selecione uma categoria..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">Todas as categorias</SelectItem>
+                            {categories.map((cat) => (
+                              <SelectItem key={cat.id} value={cat.id}>
+                                {cat.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {selectedCategory && selectedCategory !== 'all' && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setInventoryModalOpen(true)}
+                            className="whitespace-nowrap text-blue-600 border-blue-600 hover:bg-blue-50"
+                          >
+                            <Package className="h-4 w-4 mr-2" />
+                            Ver Estoque
+                          </Button>
+                        )}
+                      </div>
+                      {selectedCategory && selectedCategory !== 'all' && (
+                        <p className="text-xs text-muted-foreground mt-2">
+                          💡 Clique em "Ver Estoque" para consultar ou cadastrar móveis desta categoria
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -2277,6 +2302,32 @@ const QuotationModule: React.FC = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Modal de Inventário de Móveis */}
+      <FurnitureInventoryModal
+        open={inventoryModalOpen}
+        onOpenChange={setInventoryModalOpen}
+        products={products}
+        categoryName={categories?.find(c => c.id === selectedCategory)?.name || 'Categoria'}
+        onSelectProduct={(product) => {
+          setCurrentFurniture({
+            furniture_type: product.furniture_type || product.name,
+            dimensions: product.dimensions || '',
+            finish: product.finish || '',
+            doors: product.doors || 1,
+            accessories: product.accessories || '',
+            unit_price: product.price || 0,
+            quantity: 1,
+            unit: product.unit_of_measure || 'un',
+            product_id: product.id
+          } as any);
+          toast({
+            title: "Móvel selecionado!",
+            description: `${product.name} adicionado ao formulário`
+          });
+        }}
+        companyId={companyData?.companyId || ''}
+      />
     </div>
   );
 };
