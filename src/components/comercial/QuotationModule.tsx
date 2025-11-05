@@ -1444,209 +1444,33 @@ const QuotationModule: React.FC = () => {
                     Adicionar Móvel ao Orçamento
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Filtro por Categoria */}
-                  {categories && categories.length > 0 && (
-                    <div className="pb-4">
-                      <Label className="mb-2 block">📂 Filtrar por Categoria</Label>
-                      <div className="flex gap-2">
-                        <Select
-                          value={selectedCategory}
-                          onValueChange={(value) => {
-                            setSelectedCategory(value);
-                            if (value && value !== 'all') {
-                              setInventoryModalOpen(true);
-                            }
-                          }}
-                        >
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Selecione uma categoria..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">Todas as categorias</SelectItem>
-                            {categories.map((cat) => (
-                              <SelectItem key={cat.id} value={cat.id}>
-                                {cat.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {selectedCategory && selectedCategory !== 'all' && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setInventoryModalOpen(true)}
-                            className="whitespace-nowrap text-blue-600 border-blue-600 hover:bg-blue-50"
-                          >
-                            <Package className="h-4 w-4 mr-2" />
-                            Ver Estoque
-                          </Button>
-                        )}
-                      </div>
-                      {selectedCategory && selectedCategory !== 'all' && (
-                        <p className="text-xs text-muted-foreground mt-2">
-                          💡 Clique em "Ver Estoque" para consultar ou cadastrar móveis desta categoria
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Seletor de Produto do Estoque */}
-                  {allProducts && allProducts.length > 0 && (
-                    <div className="pb-4 border-b border-green-200 dark:border-green-800">
-                      <Label className="mb-2 block">Selecionar do Estoque (Opcional)</Label>
-                      {selectedCategory && products.length === 0 ? (
-                        <p className="text-sm text-muted-foreground py-2">
-                          Nenhum produto encontrado nesta categoria
-                        </p>
-                      ) : (
-                        <>
-                          <Select
-                            value=""
-                            onValueChange={(productId) => {
-                              const product = allProducts.find(p => p.id === productId);
-                              if (product) {
-                                setCurrentFurniture({
-                                  furniture_type: product.furniture_type || product.name,
-                                  dimensions: product.dimensions || '',
-                                  finish: product.finish || '',
-                                  doors: product.doors || 1,
-                                  accessories: product.accessories || '',
-                                  unit_price: product.price || 0,
-                                  quantity: 1,
-                                  unit: product.unit_of_measure || 'un', // Capturar unidade
-                                  product_id: product.id
-                                } as any);
-                                toast({
-                                  title: "Produto carregado!",
-                                  description: `${product.name} - Dados preenchidos automaticamente`
-                                });
-                              }
-                            }}
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder={`Selecione um móvel${selectedCategory ? ' da categoria' : ' ou preencha manualmente'}...`} />
-                            </SelectTrigger>
-                            <SelectContent className="max-h-80">
-                              {products.map((product) => (
-                                <SelectItem key={product.id} value={product.id}>
-                                  <div className="flex items-center gap-3 py-1">
-                                    {product.image_url && (
-                                      <img
-                                        src={product.image_url}
-                                        alt={product.name}
-                                        className="h-12 w-12 rounded object-cover border"
-                                      />
-                                    )}
-                                    <div className="flex flex-col">
-                                      <span className="font-medium">{product.name}</span>
-                                      <div className="text-xs text-muted-foreground space-y-0.5">
-                                        {product.dimensions && <div>📐 {product.dimensions}</div>}
-                                        {product.finish && <div>🎨 {product.finish}</div>}
-                                        <div className="font-semibold text-green-600">
-                                          R$ {(product.price || 0).toFixed(2)}
-                                        </div>
-                                        {product.stock_quantity !== null && (
-                                          <div className={product.stock_quantity > 0 ? "text-green-600" : "text-red-600"}>
-                                            Estoque: {product.stock_quantity}
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            💡 {selectedCategory 
-                              ? `Mostrando ${products.length} produto(s) desta categoria`
-                              : 'Selecione uma categoria para filtrar ou escolha um produto'
-                            }
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Campos Manuais */}
-                  <div className="grid grid-cols-3 gap-4">
-                    <div>
-                      <Label>Tipo de Móvel *</Label>
-                      <Input
-                        placeholder="Ex: Guarda-roupa, Cozinha Planejada"
-                        value={currentFurniture.furniture_type}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, furniture_type: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Dimensões *</Label>
-                      <Input
-                        placeholder="Ex: 2.50m x 2.20m x 0.60m"
-                        value={currentFurniture.dimensions}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, dimensions: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Acabamento *</Label>
-                      <Input
-                        placeholder="Ex: MDF Branco, Madeira Natural"
-                        value={currentFurniture.finish}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, finish: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Portas/Gavetas</Label>
-                      <Input
-                        type="number"
-                        min="0"
-                        value={currentFurniture.doors}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, doors: Number(e.target.value) })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Acessórios</Label>
-                      <Input
-                        placeholder="Ex: Puxadores cromados, LED interno"
-                        value={currentFurniture.accessories}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, accessories: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Valor Unitário (R$)</Label>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={currentFurniture.unit_price}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, unit_price: Number(e.target.value) })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Quantidade</Label>
-                      <Input
-                        type="number"
-                        min="1"
-                        value={currentFurniture.quantity}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, quantity: Number(e.target.value) })}
-                      />
-                    </div>
-                    <div className="flex items-end gap-2 col-span-2">
+                <CardContent>
+                  <div className="flex flex-col gap-3">
+                    <p className="text-sm text-muted-foreground">
+                      Escolha como deseja adicionar os itens ao orçamento
+                    </p>
+                    <div className="flex gap-2">
                       <Button 
                         onClick={() => setSourceModalOpen(true)} 
-                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white h-auto py-4"
                       >
-                        <Plus className="h-4 w-4 mr-1" />
-                        Adicionar Item ao Orçamento
+                        <Plus className="h-5 w-5 mr-2" />
+                        <div className="text-left">
+                          <div className="font-semibold">Adicionar Item ao Orçamento</div>
+                          <div className="text-xs opacity-90">Produto de estoque ou sob medida</div>
+                        </div>
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
                         onClick={() => setIsProductFormOpen(true)}
-                        className="border-blue-600 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950"
+                        className="border-blue-600 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950 h-auto py-4 px-6"
                       >
-                        <PackagePlus className="h-4 w-4 mr-1" />
-                        Cadastrar no Estoque
+                        <PackagePlus className="h-5 w-5 mr-2" />
+                        <div className="text-left">
+                          <div className="font-semibold">Cadastrar</div>
+                          <div className="text-xs">no Estoque</div>
+                        </div>
                       </Button>
                     </div>
                   </div>
