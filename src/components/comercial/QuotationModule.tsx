@@ -42,19 +42,23 @@ import { QuotationViewDialog } from './QuotationViewDialog';
 import { useFinancialIntegration } from '@/hooks/useFinancialIntegration';
 import { usePricingCalculation } from '@/hooks/usePricingCalculation';
 import { FurnitureInventoryModal } from './FurnitureInventoryModal';
+import { ProductSourceModal } from './modals/ProductSourceModal';
+import { StockProductSearch } from './modals/StockProductSearch';
+import { CustomProductForm } from './modals/CustomProductForm';
 
 interface FurnitureItem {
   id: string;
-  furniture_type: string; // Tipo de móvel (ex: Guarda-roupa, Cozinha, etc)
-  dimensions: string; // Dimensões (ex: 2.50m x 2.20m)
-  finish: string; // Acabamento (ex: MDF Branco, Madeira Natural)
-  doors: number; // Número de portas/gavetas
-  accessories: string; // Acessórios (ex: Puxadores cromados, dobradiças)
+  furniture_type: string;
+  dimensions: string;
+  finish: string;
+  doors: number;
+  accessories: string;
   unit_price: number;
   quantity: number;
   total: number;
-  unit: string; // Unidade de medida do produto
-  product_id?: string; // ID do produto no estoque (se selecionado)
+  unit: string;
+  product_id?: string;
+  is_custom?: boolean; // NOVO: Flag para produtos a fabricar
   calc_snapshot?: {
     price: number;
     direct_cost: number;
@@ -96,6 +100,12 @@ const QuotationModule: React.FC = () => {
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  
+  // NOVOS Estados para modais de produto
+  const [sourceModalOpen, setSourceModalOpen] = useState(false);
+  const [stockSearchOpen, setStockSearchOpen] = useState(false);
+  const [customFormOpen, setCustomFormOpen] = useState(false);
+  
   const [quotationForm, setQuotationForm] = useState({
     customer_id: '',
     customer_name: '',
@@ -385,7 +395,7 @@ const QuotationModule: React.FC = () => {
           customer_phone: quotationData.customer_phone,
           customer_email: quotationData.customer_email,
           payment_terms: quotationData.payment_terms,
-          valid_until: quotationData.valid_until,
+          valid_until: quotationData.valid_until || null, // FIX: null se vazio
           total: quotationData.total,
           notes: quotationData.observations,
           quote_type: 'furniture',
@@ -462,7 +472,7 @@ const QuotationModule: React.FC = () => {
           customer_phone: quotationData.customer_phone,
           customer_email: quotationData.customer_email,
           payment_terms: quotationData.payment_terms,
-          valid_until: quotationData.valid_until,
+          valid_until: quotationData.valid_until || null, // FIX: null se vazio
           total: quotationData.total,
           notes: quotationData.observations,
           updated_at: new Date().toISOString()
@@ -731,6 +741,61 @@ const QuotationModule: React.FC = () => {
 
   const removeItem = (id: string) => {
     setItems(items.filter(item => item.id !== id));
+  };
+
+  // NOVOS Handlers para modais de produto
+  const handleSelectSource = (source: 'stock' | 'custom') => {
+    setSourceModalOpen(false);
+    if (source === 'stock') {
+      setStockSearchOpen(true);
+    } else {
+      setCustomFormOpen(true);
+    }
+  };
+
+  const handleSelectStockProduct = (product: any, quantity: number) => {
+    const newItem: FurnitureItem = {
+      id: Date.now().toString(),
+      furniture_type: product.furniture_type || product.name,
+      dimensions: product.dimensions || '',
+      finish: product.finish || '',
+      doors: product.doors || 0,
+      accessories: product.accessories || '',
+      unit_price: product.price || 0,
+      quantity,
+      total: (product.price || 0) * quantity,
+      unit: product.unit_of_measure || 'un',
+      product_id: product.id,
+      is_custom: false
+    };
+
+    setItems([...items, newItem]);
+    toast({
+      title: "Produto adicionado!",
+      description: `${product.name} foi adicionado ao orçamento`
+    });
+  };
+
+  const handleCreateCustomProduct = (productData: any) => {
+    const newItem: FurnitureItem = {
+      id: Date.now().toString(),
+      furniture_type: productData.furniture_type,
+      dimensions: productData.dimensions,
+      finish: productData.finish || '',
+      doors: productData.doors || 0,
+      accessories: productData.accessories || '',
+      unit_price: productData.unit_price,
+      quantity: productData.quantity,
+      total: productData.total,
+      unit: 'un',
+      is_custom: true
+    };
+
+    setItems([...items, newItem]);
+    toast({
+      title: "Produto a Fabricar adicionado!",
+      description: `${productData.furniture_type} foi adicionado como produto sob medida`
+    });
   };
 
   const calculateSubtotal = () => {
@@ -1568,18 +1633,17 @@ const QuotationModule: React.FC = () => {
                     </div>
                     <div className="flex items-end gap-2 col-span-2">
                       <Button 
-                        onClick={addFurnitureItem} 
-                        className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                        disabled={!currentFurniture.furniture_type || !currentFurniture.dimensions || !currentFurniture.finish}
+                        onClick={() => setSourceModalOpen(true)} 
+                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
                       >
                         <Plus className="h-4 w-4 mr-1" />
-                        Adicionar Móvel
+                        Adicionar Item ao Orçamento
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
                         onClick={() => setIsProductFormOpen(true)}
-                        className="border-green-600 text-green-600 hover:bg-green-50 dark:hover:bg-green-950"
+                        className="border-blue-600 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950"
                       >
                         <PackagePlus className="h-4 w-4 mr-1" />
                         Cadastrar no Estoque
@@ -1616,7 +1680,20 @@ const QuotationModule: React.FC = () => {
                         <div key={item.id} className="grid grid-cols-12 gap-2 items-end p-3 border border-green-200 dark:border-green-800 rounded-lg bg-green-50/30 dark:bg-green-950/10">
                           <div className="col-span-5">
                             <Label className="text-xs">Móvel</Label>
-                            <p className="font-medium text-green-700 dark:text-green-400">{item.furniture_type}</p>
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium text-blue-700 dark:text-blue-400">{item.furniture_type}</p>
+                              {item.is_custom ? (
+                                <Badge variant="outline" className="text-xs border-blue-500 text-blue-600 dark:text-blue-400">
+                                  <Wrench className="h-3 w-3 mr-1" />
+                                  A FABRICAR
+                                </Badge>
+                              ) : item.product_id ? (
+                                <Badge variant="outline" className="text-xs border-blue-500 text-blue-600 dark:text-blue-400">
+                                  <Package className="h-3 w-3 mr-1" />
+                                  ESTOQUE
+                                </Badge>
+                              ) : null}
+                            </div>
                             <p className="text-xs text-muted-foreground">
                               {item.dimensions} • {item.finish} • {item.doors} portas/gavetas
                             </p>
@@ -2302,6 +2379,25 @@ const QuotationModule: React.FC = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* NOVOS Modais de Produto */}
+      <ProductSourceModal
+        open={sourceModalOpen}
+        onOpenChange={setSourceModalOpen}
+        onSelectSource={handleSelectSource}
+      />
+
+      <StockProductSearch
+        open={stockSearchOpen}
+        onOpenChange={setStockSearchOpen}
+        onSelectProduct={handleSelectStockProduct}
+      />
+
+      <CustomProductForm
+        open={customFormOpen}
+        onOpenChange={setCustomFormOpen}
+        onCreateProduct={handleCreateCustomProduct}
+      />
 
       {/* Modal de Inventário de Móveis */}
       <FurnitureInventoryModal
