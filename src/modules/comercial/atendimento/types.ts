@@ -53,7 +53,7 @@ export interface ChatConversation {
   deal_id?: string;
   moved_to_crm?: boolean;
   moved_to_crm_at?: string;
-  conversation_type?: 'individual' | 'group' | 'direct';
+  conversation_type?: 'individual' | 'group';
   ai_active?: boolean;
   origin_number?: string;
   integration_id?: string;

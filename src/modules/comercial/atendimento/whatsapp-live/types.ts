@@ -7,8 +7,13 @@ export interface LiveConversation extends ChatConversation {
 
 export interface ConversationSelection {
   conversationId: string;
-  action: 'view' | 'assign' | 'transfer';
+  action?: 'view' | 'assign' | 'transfer';
   jid?: string;
   lid?: string;
-  instance?: string;
+  instance: string;
+  name?: string;
+  pushName?: string;
+  isGroup?: boolean;
+  participantCount?: number;
+  profilePicUrl?: string;
 }
