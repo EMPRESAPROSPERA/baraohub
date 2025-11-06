@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Search, Package, AlertCircle } from "lucide-react";
+import { Search, Package, AlertCircle, Plus } from "lucide-react";
 import { useCurrentCompany } from "@/hooks/useCurrentCompany";
 import { useCompanyProducts } from "@/hooks/useCompanyProducts";
 import { formatCurrency } from "@/modules/dashboard/utils/formatters";
@@ -79,14 +79,9 @@ export const StockProductSearch = ({ open, onOpenChange, onSelectProduct }: Stoc
                 {filteredProducts.map((product) => (
                   <div
                     key={product.id}
-                    onClick={() => setSelectedProduct(product)}
-                    className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                      selectedProduct?.id === product.id
-                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-950'
-                        : 'border-border hover:border-blue-300 hover:bg-accent'
-                    }`}
+                    className="p-4 border rounded-lg border-border hover:border-blue-300 hover:bg-accent transition-colors"
                   >
-                    <div className="flex items-start justify-between">
+                    <div className="flex items-start justify-between gap-3">
                       <div className="flex-1">
                         <div className="font-semibold">{product.name}</div>
                         {product.sku && (
@@ -98,13 +93,26 @@ export const StockProductSearch = ({ open, onOpenChange, onSelectProduct }: Stoc
                           </div>
                         )}
                       </div>
-                      <div className="text-right ml-4">
+                      <div className="text-right ml-4 flex flex-col items-end gap-2">
                         <div className="font-bold text-blue-600 dark:text-blue-400">
                           {formatCurrency(product.price || 0)}
                         </div>
-                        <Badge variant={product.stock_quantity > 0 ? "default" : "destructive"} className="mt-1">
+                        <Badge variant={product.stock_quantity > 0 ? "default" : "destructive"}>
                           Estoque: {product.stock_quantity || 0}
                         </Badge>
+                        <Button
+                          onClick={() => {
+                            onSelectProduct(product, 1);
+                            setSearchTerm("");
+                            onOpenChange(false);
+                          }}
+                          disabled={product.stock_quantity === 0}
+                          className="bg-green-600 hover:bg-green-700 text-white gap-1 h-9 px-4"
+                          size="sm"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Adicionar ao Orçamento
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -113,38 +121,6 @@ export const StockProductSearch = ({ open, onOpenChange, onSelectProduct }: Stoc
             )}
           </ScrollArea>
 
-          {/* Quantidade e Ações */}
-          {selectedProduct && (
-            <div className="border-t pt-4 space-y-4">
-              <div className="flex items-end gap-4">
-                <div className="flex-1">
-                  <Label>Quantidade</Label>
-                  <Input
-                    type="number"
-                    min="1"
-                    max={selectedProduct.stock_quantity || 999}
-                    value={quantity}
-                    onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
-                  />
-                </div>
-                <div className="flex-1">
-                  <Label>Total</Label>
-                  <div className="font-bold text-xl text-blue-600 dark:text-blue-400">
-                    {formatCurrency((selectedProduct.price || 0) * quantity)}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1">
-                  Cancelar
-                </Button>
-                <Button onClick={handleSelectProduct} className="flex-1 bg-blue-600 hover:bg-blue-700">
-                  Adicionar ao Orçamento
-                </Button>
-              </div>
-            </div>
-          )}
         </div>
       </DialogContent>
     </Dialog>
