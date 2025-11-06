@@ -37,12 +37,58 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const isMadereira = currentCompanyCode === COMPANY_CODES.MADEIRAS;
   const isMoveis = currentCompanyCode === COMPANY_CODES.MOVEIS;
   
+  // Estado para controlar retry de empresa
+  const [retryCount, setRetryCount] = useState(0);
+  const [isRetrying, setIsRetrying] = useState(false);
+  
   // Debug log para verificar empresa
   useEffect(() => {
     if (isOpen) {
-      console.log('[ProductForm] Empresa:', { currentCompanyCode, isMadereira, isMoveis });
+      console.log('[ProductForm] Empresa:', { currentCompanyCode, isMadereira, isMoveis, currentCompanyId });
     }
-  }, [isOpen, currentCompanyCode, isMadereira, isMoveis]);
+  }, [isOpen, currentCompanyCode, isMadereira, isMoveis, currentCompanyId]);
+  
+  // ✅ RETRY AUTOMÁTICO: Detectar quando empresa não carrega
+  useEffect(() => {
+    if (!isOpen) {
+      setRetryCount(0);
+      setIsRetrying(false);
+      return;
+    }
+
+    // Aguardar 2 segundos após abrir o modal
+    const timeoutId = setTimeout(() => {
+      if (!currentCompanyId && !isRetrying && retryCount < 3) {
+        console.log('[ProductForm] ⚠️ Empresa não carregada, tentando retry...', retryCount + 1);
+        setIsRetrying(true);
+        
+        // Invalidar queries para forçar reload
+        queryClient.invalidateQueries({ queryKey: ['user-company'] });
+        queryClient.invalidateQueries({ queryKey: ['company-scope'] });
+        
+        toast({
+          title: "Recarregando empresa...",
+          description: `Tentativa ${retryCount + 1} de 3`,
+        });
+        
+        setRetryCount(prev => prev + 1);
+        
+        // Resetar isRetrying após 1 segundo
+        setTimeout(() => {
+          setIsRetrying(false);
+        }, 1000);
+      } else if (!currentCompanyId && retryCount >= 3) {
+        console.error('[ProductForm] ❌ Falha ao carregar empresa após 3 tentativas');
+        toast({
+          title: "Erro ao carregar empresa",
+          description: "Por favor, recarregue a página ou entre em contato com o suporte.",
+          variant: "destructive"
+        });
+      }
+    }, 2000);
+
+    return () => clearTimeout(timeoutId);
+  }, [isOpen, currentCompanyId, isRetrying, retryCount, queryClient, toast]);
   
   const [formData, setFormData] = useState({
     name: "",
