@@ -1,0 +1,2 @@
+export { WhatsAppSyncButton } from './WhatsAppSyncButton';
+

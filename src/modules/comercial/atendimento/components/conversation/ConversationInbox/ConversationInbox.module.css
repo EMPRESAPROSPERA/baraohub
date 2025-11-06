@@ -1,0 +1,284 @@
+/**
+ * CSS Module para ConversationInbox
+ * Inbox de conversas com filtros e busca
+ */
+
+/* ===== CONTAINER ===== */
+.container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: rgb(var(--background));
+}
+
+/* ===== HEADER ===== */
+.header {
+  padding: 1rem;
+  border-bottom: 1px solid rgb(243, 244, 246);
+  flex-shrink: 0;
+}
+
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.title {
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: rgb(17, 24, 39);
+}
+
+.countBadge {
+  background-color: rgb(37, 99, 235);
+  color: rgb(var(--foreground));
+}
+
+/* ===== FILTERS ===== */
+.filtersContainer {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.filtersContainer::-webkit-scrollbar {
+  height: 4px;
+}
+
+.filtersContainer::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+.filtersContainer::-webkit-scrollbar-thumb {
+  background-color: rgb(209, 213, 219);
+  border-radius: 2px;
+}
+
+.filterButton {
+  font-size: 0.75rem;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  flex-shrink: 0;
+}
+
+.filterCountBadge {
+  margin-left: 0.25rem;
+  height: 1rem;
+  width: 1rem;
+  padding: 0;
+  font-size: 0.75rem;
+}
+
+/* ===== SEARCH ===== */
+.searchContainer {
+  position: relative;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 1rem;
+  width: 1rem;
+  color: rgb(var(--muted-foreground));
+}
+
+.searchInput {
+  padding-left: 2.5rem;
+}
+
+/* ===== CONVERSATIONS LIST ===== */
+.listContainer {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.listContainer::-webkit-scrollbar {
+  width: 6px;
+}
+
+.listContainer::-webkit-scrollbar-track {
+  background-color: rgb(243, 244, 246);
+}
+
+.listContainer::-webkit-scrollbar-thumb {
+  background-color: rgb(209, 213, 219);
+  border-radius: 3px;
+}
+
+.listContainer::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--muted-foreground));
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* ===== EMPTY STATE ===== */
+.emptyState {
+  padding: 1rem;
+  text-align: center;
+  color: rgb(var(--muted-foreground));
+}
+
+.emptyIcon {
+  height: 2rem;
+  width: 2rem;
+  margin: 0 auto 0.5rem;
+  opacity: 0.5;
+}
+
+.emptyText {
+  font-size: 0.875rem;
+}
+
+.emptySubtext {
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+/* ===== LOADING STATE ===== */
+.loadingContainer {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loadingText {
+  font-size: 0.875rem;
+  color: rgb(var(--muted-foreground));
+}
+
+/* ===== CONVERSATION ITEM ===== */
+.conversationItem {
+  padding: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.conversationItemSelected {
+  background-color: rgb(239, 246, 255);
+  border-right: 2px solid rgb(59, 130, 246);
+}
+
+.conversationItemUnread {
+  background-color: rgb(254, 249, 195);
+  border-right: 2px solid rgb(250, 204, 21);
+}
+
+.conversationItemUnread:hover {
+  background-color: rgb(254, 240, 138);
+}
+
+.conversationItemDefault:hover {
+  background: rgb(var(--background));
+}
+
+.conversationContent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* ===== AVATAR ===== */
+.avatar {
+  height: 2.5rem;
+  width: 2.5rem;
+  flex-shrink: 0;
+}
+
+.avatarFallbackUnread {
+  background-color: rgb(254, 243, 199);
+  color: rgb(161, 98, 7);
+}
+
+.avatarFallbackDefault {
+  background-color: rgb(219, 234, 254);
+  color: rgb(37, 99, 235);
+}
+
+/* ===== INFO ===== */
+.info {
+  flex: 1;
+  min-width: 0;
+}
+
+.infoHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+
+.infoName {
+  font-weight: 500;
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(55, 65, 81);
+}
+
+.infoNameUnread {
+  font-weight: 600;
+  color: rgb(17, 24, 39);
+}
+
+.infoMetadata {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.unreadBadge {
+  height: 1.25rem;
+  width: 1.25rem;
+  padding: 0;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.timestamp {
+  font-size: 0.75rem;
+  color: rgb(var(--muted-foreground));
+}
+
+/* ===== TAGS ===== */
+.tags {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.tagBadge {
+  font-size: 0.75rem;
+}
+
+/* ===== LAST MESSAGE ===== */
+.lastMessage {
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(var(--muted-foreground));
+}
+
+.lastMessageUnread {
+  color: rgb(17, 24, 39);
+  font-weight: 500;
+}
+

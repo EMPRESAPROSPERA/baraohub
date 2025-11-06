@@ -1,0 +1,60 @@
+/**
+ * CSS Module para ChatArea
+ * Estilos para a área de chat
+ */
+
+/* ===== CONTAINER PRINCIPAL ===== */
+.container {
+  height: 100%;
+}
+
+/* ===== EMPTY STATE ===== */
+.emptyState {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--background);
+}
+
+.emptyContent {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.emptyIcon {
+  margin: 0 auto;
+  width: 4rem;
+  height: 4rem;
+  background-color: hsl(var(--muted));
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emptyIcon svg {
+  height: 2rem;
+  width: 2rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.emptyTextSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.emptyTitle {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.emptyDescription {
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+  max-width: 28rem;
+}
+

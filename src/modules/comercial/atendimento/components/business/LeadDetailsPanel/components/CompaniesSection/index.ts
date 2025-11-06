@@ -1,0 +1,2 @@
+export { CompaniesSection } from './CompaniesSection';
+

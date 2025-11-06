@@ -1,0 +1,750 @@
+import React from 'react';
+import { MessageCircle, Clock, MessageSquare, AlertTriangle, Building2, Headphones } from 'lucide-react';
+import type { ChatConversation } from '@/hooks/useConversations';
+import { ConversationListConfig } from './ConversasListaBase';
+import { ConversationActions } from '../conversation/ConversationActions';
+import { WhatsAppActions } from '../integration/WhatsAppActions';
+
+/**
+ * CLASSES DE CONFIGURAÇÃO - STRATEGY PATTERN
+ * 
+ * Este arquivo contém as implementações específicas da classe abstrata
+ * ConversationListConfig. Cada classe define comportamentos únicos para
+ * diferentes tipos de listas de conversas.
+ * 
+ * PADRÃO STRATEGY:
+ * - ConversationListConfig: Interface comum (Strategy)
+ * - ConversasAtivasConfig: Implementação para conversas ativas (ConcreteStrategy)
+ * - ConversasFilaConfig: Implementação para fila de atendimento (ConcreteStrategy)
+ * - ConversasTodasConfig: Implementação para todas as conversas (ConcreteStrategy)
+ * 
+ * BENEFÍCIOS:
+ * - Encapsula algoritmos específicos em classes separadas
+ * - Facilita adição de novos tipos sem modificar código existente
+ * - Permite troca de comportamento em tempo de execução
+ * - Melhora testabilidade isolando lógicas específicas
+ */
+
+// ====== CONVERSAS ATIVAS ======
+
+/**
+ * Configuração para conversas que estão sendo atendidas ativamente.
+ * 
+ * CARACTERÍSTICAS:
+ * - Filtra conversas com status de atendimento (assigned, atribuida, ativa)
+ * - Exibe apenas conversas que têm responsável atribuído
+ * - Ordena por prioridade (casos urgentes primeiro)
+ * - Não permite assumir conversas (já estão atribuídas)
+ * - Mostra badges de atribuição e tags
+ */
+export class ConversasAtivasConfig extends ConversationListConfig {
+  // ====== CONFIGURAÇÕES VISUAIS ======
+  title = 'Conversas Ativas';
+  icon = MessageCircle;                        // Ícone de mensagem circular
+  emptyStateMessage = 'Nenhuma conversa ativa';
+  emptyStateSubMessage = 'As conversas ativas aparecerão aqui';
+  borderColor = 'border-green-400';            // Verde indica atividade
+
+  /**
+   * FILTRO: Conversas em atendimento ativo
+   * 
+   * CRITÉRIOS:
+   * - Status deve ser 'assigned', 'atribuida' ou 'ativa'
+   * - Deve ter um responsável atribuído (assigned_to)
+   * 
+   * @param conversations Lista completa de conversas
+   * @returns Conversas que estão sendo atendidas
+   */
+  filterConversations(conversations: ChatConversation[]): ChatConversation[] {
+    return conversations.filter(conv => 
+      (conv.status === 'assigned' || conv.status === 'atribuida' || conv.status === 'ativa') && 
+      conv.assigned_to
+    );
+  }
+
+  /**
+   * ORDENAÇÃO: Por prioridade (alta → baixa)
+   * 
+   * LÓGICA:
+   * - Conversas com prioridade 3 (alta) aparecem primeiro
+   * - Conversas sem prioridade definida são tratadas como prioridade 1
+   * 
+   * @param conversations Conversas já filtradas
+   * @returns Conversas ordenadas por prioridade decrescente
+   */
+  sortConversations(conversations: ChatConversation[]): ChatConversation[] {
+    return conversations.sort((a, b) => (b.priority || 1) - (a.priority || 1));
+  }
+
+  /**
+   * BOTÃO ASSUMIR: Não disponível
+   * 
+   * JUSTIFICATIVA:
+   * Conversas ativas já têm responsável, não faz sentido "assumir"
+   * 
+   * @param conversation Conversa individual
+   * @returns false - nunca mostra botão
+   */
+  showAssignButton(conversation: ChatConversation): boolean {
+    return !conversation.assigned_to;
+  }
+
+  /**
+   * BADGES ESPECÍFICAS: Atribuição e Tags
+   * 
+   * BADGES EXIBIDAS:
+   * - "Atribuída" se tem responsável (azul)
+   * - Tags personalizadas se existirem (roxo)
+   * 
+   * @param conversation Conversa para criar badges
+   * @returns Array de configurações de badge
+   */
+
+  getAdditionalBadges(conversation: ChatConversation) {
+    const badges = [];
+    
+    // Badge de vendedor - mostra nome do responsável de forma destacada
+    if (conversation.assigned_to && conversation.assigned_to_name) {
+      badges.push({
+        variant: 'default' as const,
+        className: 'bg-green-500 text-white font-semibold',
+        icon: '👨‍💼',
+        label: conversation.assigned_to_name
+      });
+    } else if (conversation.assigned_to) {
+      badges.push({
+        variant: 'outline' as const,
+        className: 'bg-blue-50 text-blue-700 border-blue-300',
+        icon: '👤',
+        label: 'Atribuída'
+      });
+    }
+
+    // Badge de tags - mostra categorização adicional
+    if (conversation.tags && conversation.tags.length > 0) {
+      badges.push({
+        variant: 'secondary' as const,
+        className: 'bg-purple-100 text-purple-800 border-purple-300',
+        icon: '🏷️',
+        label: conversation.tags.join(', ')
+      });
+    }
+
+    return badges;
+  }
+
+  /**
+   * AÇÕES CUSTOMIZADAS: Ações básicas de conversa
+   * 
+   * IMPLEMENTAÇÃO:
+   * - Usa ConversationActions com isActiveConversation=true
+   * - Estilo visual arredondado e compacto
+   * - Não mostra botão de visualização (redundante)
+   * 
+   * @param conversation Conversa para criar ações
+   * @param handlers Callbacks disponíveis
+   * @returns Elemento com ações específicas para conversas ativas
+   */
+  getCustomActions(conversation: ChatConversation, handlers: any): React.ReactNode {
+    return (
+      <div className="h-7 w-7 rounded-full bg-gray-100 border border-gray-300 flex items-center justify-center hover:bg-gray-200 transition-colors">
+        <ConversationActions
+          conversation={conversation}
+          onView={() => handlers.onSelectConversation(conversation.id)}
+          showViewButton={false}
+          isActiveConversation={true}
+        />
+      </div>
+    );
+  }
+}
+
+// ====== FILA DE ATENDIMENTO ======
+
+/**
+ * Configuração para conversas aguardando atendimento.
+ * 
+ * CARACTERÍSTICAS:
+ * - Filtra conversas abertas sem responsável (open, pending)
+ * - Prioriza por urgência (casos críticos primeiro)
+ * - Sempre permite assumir conversas
+ * - Mostra posição na fila quando disponível
+ * - Exibe tempo de espera customizado
+ */
+export class ConversasFilaConfig extends ConversationListConfig {
+  // ====== CONFIGURAÇÕES VISUAIS ======
+  title = 'Fila de Atendimento';
+  icon = Clock;                                // Ícone de relógio indica espera
+  emptyStateMessage = 'Nenhuma conversa na fila';
+  emptyStateSubMessage = 'As conversas em espera aparecerão aqui';
+  borderColor = 'border-yellow-400';           // Amarelo indica atenção/espera
+
+  /**
+   * FILTRO: Conversas aguardando atendimento
+   * 
+   * CRITÉRIOS:
+   * - Status deve ser 'open' ou 'pending'
+   * - NÃO deve ter responsável atribuído (!assigned_to)
+   * 
+   * @param conversations Lista completa de conversas
+   * @returns Conversas esperando na fila de atendimento
+   */
+  filterConversations(conversations: ChatConversation[]): ChatConversation[] {
+    return conversations.filter(conv => 
+      (conv.status === 'open' || conv.status === 'pending') && 
+      !conv.assigned_to
+    );
+  }
+
+  /**
+   * ORDENAÇÃO: Por prioridade (urgente → normal)
+   * 
+   * ESTRATÉGIA:
+   * - Casos urgentes (prioridade 3) aparecem no topo
+   * - Importante para garantir SLA de atendimento
+   * 
+   * @param conversations Conversas já filtradas
+   * @returns Conversas ordenadas por prioridade decrescente
+   */
+  sortConversations(conversations: ChatConversation[]): ChatConversation[] {
+    return conversations.sort((a, b) => (b.priority || 1) - (a.priority || 1));
+  }
+
+  /**
+   * BOTÃO ASSUMIR: Sempre disponível
+   * 
+   * JUSTIFICATIVA:
+   * Na fila, todas as conversas precisam ser assumidas por alguém
+   * 
+   * @param conversation Conversa individual
+   * @returns true - sempre mostra botão
+   */
+  showAssignButton(conversation: ChatConversation): boolean {
+    return true;
+  }
+
+  /**
+   * BADGES ESPECÍFICAS: Posição na fila
+   * 
+   * INFORMAÇÕES EXIBIDAS:
+   * - Posição na fila (quando disponível) - laranja
+   * 
+   * @param conversation Conversa para criar badges
+   * @returns Array com badge de posição quando aplicável
+   */
+
+  getAdditionalBadges(conversation: ChatConversation) {
+    const badges = [];
+    
+    // Badge de posição na fila - usa a posição já calculada no hook
+    if (conversation.queue_position) {
+      badges.push({
+        variant: 'outline' as const,
+        className: 'bg-orange-50 text-orange-700 border-orange-300',
+        icon: '📍',
+        label: `#${conversation.queue_position} na fila`
+      });
+    }
+
+    // Badge de tempo de espera para conversas na fila
+    const waitTime = this.getWaitTime(conversation.created_at);
+    badges.push({
+      variant: 'outline' as const,
+      className: 'bg-yellow-50 text-yellow-700 border-yellow-300',
+      icon: '⏰',
+      label: `Aguarda: ${waitTime}`
+    });
+
+    return badges;
+  }
+
+  /**
+   * AÇÕES CUSTOMIZADAS: Ações de atribuição
+   * 
+   * IMPLEMENTAÇÃO:
+   * - Usa ConversationActions com isActiveConversation=false
+   * - Foco em permitir assumir conversa rapidamente
+   * - Não mostra botão de visualização para economizar espaço
+   * 
+   * @param conversation Conversa para criar ações
+   * @param handlers Callbacks disponíveis
+   * @returns Elemento com ações específicas para fila
+   */
+  getCustomActions(conversation: ChatConversation, handlers: any): React.ReactNode {
+    return (
+      <ConversationActions
+        conversation={conversation}
+        onView={() => handlers.onSelectConversation(conversation.id)}
+        showViewButton={false}
+        isActiveConversation={false}
+      />
+    );
+  }
+
+  /**
+   * TEMPO DE CONTATO CUSTOMIZADO: Mostra tempo de espera
+   * 
+   * OVERRIDE:
+   * - Sobrescreve método da classe base
+   * - Prefixo "Aguarda:" deixa claro que é tempo de espera
+   * - Usa getWaitTime() para formato compacto
+   * 
+   * @param lastContact Data/hora do último contato
+   * @returns String formatada como "Aguarda: Xmin"
+   */
+  getLastContactTime(lastContact: string): string {
+    return `Aguarda: ${this.getWaitTime(lastContact)}`;
+  }
+}
+
+// ====== TODAS AS CONVERSAS ======
+
+/**
+ * Configuração para visualização completa de conversas.
+ * 
+ * CARACTERÍSTICAS:
+ * - Não aplica filtros (mostra todas as conversas)
+ * - Ordena por prioridade e depois por data
+ * - Botão assumir apenas para não atribuídas
+ * - Badges completas de status e atribuição
+ * - Ações avançadas com WhatsApp integration
+ */
+export class ConversasTodasConfig extends ConversationListConfig {
+  // ====== CONFIGURAÇÕES VISUAIS ======
+  title = 'Todas as Conversas';
+  icon = MessageSquare;                        // Ícone de mensagem quadrada (mais genérico)
+  emptyStateMessage = 'Nenhuma conversa encontrada';
+  emptyStateSubMessage = 'As conversas aparecerão aqui quando disponíveis';
+  borderColor = 'border-blue-400';             // Azul neutro para visão geral
+
+  /**
+   * FILTRO: Sem filtros aplicados
+   * 
+   * ESTRATÉGIA:
+   * - Retorna todas as conversas sem modificação
+   * - Útil para visão geral e administração
+   * 
+   * @param conversations Lista completa de conversas
+   * @returns Todas as conversas (sem filtro)
+   */
+  filterConversations(conversations: ChatConversation[]): ChatConversation[] {
+    return conversations; // Mostra todas as conversas
+  }
+
+  /**
+   * ORDENAÇÃO: Híbrida por prioridade e data
+   * 
+   * ALGORITMO:
+   * 1. Primeiro por prioridade (alta → baixa)
+   * 2. Se prioridades iguais, por data do último contato (recente → antigo)
+   * 
+   * BENEFÍCIO:
+   * - Casos urgentes sempre visíveis
+   * - Conversas recentes ganham destaque
+   * 
+   * @param conversations Conversas já filtradas (todas)
+   * @returns Conversas ordenadas por prioridade e data
+   */
+  sortConversations(conversations: ChatConversation[]): ChatConversation[] {
+    return conversations.sort((a, b) => {
+      // Primeira prioridade: ordenação por prioridade
+      const priorityDiff = (b.priority || 1) - (a.priority || 1);
+      if (priorityDiff !== 0) return priorityDiff;
+      
+      // Segunda prioridade: ordenação por data do último contato
+      return new Date(b.last_contact).getTime() - new Date(a.last_contact).getTime();
+    });
+  }
+
+  /**
+   * BOTÃO ASSUMIR: Apenas para não atribuídas
+   * 
+   * LÓGICA:
+   * - Se já tem responsável, não precisa assumir
+   * - Se não tem responsável, permite assumir
+   * 
+   * @param conversation Conversa individual
+   * @returns false se já atribuída, true caso contrário
+   */
+  showAssignButton(conversation: ChatConversation): boolean {
+    return !conversation.assigned_to;
+  }
+
+  /**
+   * BADGES ESPECÍFICAS: Status completo + Atribuição
+   * 
+   * BADGES EXIBIDAS:
+   * - Status da conversa com ícones visuais e cores
+   * - Indicador de atribuição quando aplicável
+   * 
+   * MAPEAMENTO DE STATUS:
+   * - assigned: "🎧 Atendendo" (padrão/azul)
+   * - open: "🟢 Aberta" (secundário/cinza)
+   * - pending: "⏳ Aguardando" (destrutivo/vermelho)
+   * 
+   * @param conversation Conversa para criar badges
+   * @returns Array completo de badges informativas
+   */
+
+  getAdditionalBadges(conversation: ChatConversation) {
+    const badges = [];
+    
+    // Badge de status com ícones visuais intuitivos
+    let statusBadge;
+    if (conversation.status === 'assigned') {
+      statusBadge = {
+        variant: 'default' as const,
+        className: '',
+        icon: '🎧',
+        label: 'Atendendo'
+      };
+    } else if (conversation.status === 'open') {
+      statusBadge = {
+        variant: 'secondary' as const,
+        className: '',
+        icon: '🟢',
+        label: 'Aberta'
+      };
+    } else if (conversation.status === 'pending') {
+      statusBadge = {
+        variant: 'destructive' as const,
+        className: '',
+        icon: '⏳',
+        label: 'Aguardando'
+      };
+    }
+    
+    if (statusBadge) {
+      badges.push(statusBadge);
+    }
+
+    // Badge de atribuição - complementa informação de status
+    if (conversation.assigned_to) {
+      badges.push({
+        variant: 'outline' as const,
+        className: 'bg-blue-50 text-blue-700 border-blue-300',
+        icon: '👤',
+        label: 'Atribuída'
+      });
+    }
+
+    return badges;
+  }
+
+  /**
+   * AÇÕES CUSTOMIZADAS: WhatsApp Actions avançadas
+   * 
+   * IMPLEMENTAÇÃO:
+   * - Usa WhatsAppActions para funcionalidades completas
+   * - Permite mudança de status diretamente
+   * - Integração completa com WhatsApp API
+   * - Mais opções que outros tipos de conversa
+   * 
+   * FUNCIONALIDADES:
+   * - Envio de mensagens
+   * - Mudança de status
+   * - Ações específicas do WhatsApp
+   * 
+   * @param conversation Conversa para criar ações
+   * @param handlers Callbacks disponíveis (inclui handleStatusChange)
+   * @returns Elemento com ações avançadas do WhatsApp
+   */
+  getCustomActions(conversation: ChatConversation, handlers: any): React.ReactNode {
+    return (
+      <WhatsAppActions
+        conversationId={conversation.id}
+        status={conversation.status || 'open'}
+        clientPhone={conversation.client_phone}
+        onStatusChange={(newStatus) => handlers.handleStatusChange?.(conversation.id, newStatus)}
+      />
+    );
+  }
+}
+
+// ====== CONVERSAS CRM ======
+
+/**
+ * Configuração para conversas vindas do CRM.
+ * 
+ * CARACTERÍSTICAS:
+ * - Filtra conversas categorizadas como 'crm'
+ * - Mostra dados de negócio quando disponível
+ * - Prioriza conversas com maior potencial de fechamento
+ * - Badge específica para leads convertidos
+ * - Ações integradas com dados do negócio
+ */
+export class ConversasCRMConfig extends ConversationListConfig {
+  // ====== CONFIGURAÇÕES VISUAIS ======
+  title = 'Conversas CRM';
+  icon = Building2;                            // Ícone de prédio para negócios
+  emptyStateMessage = 'Nenhuma conversa do CRM';
+  emptyStateSubMessage = 'Conversas vindas do CRM aparecerão aqui';
+  borderColor = 'border-blue-500';             // Azul profissional para CRM
+
+  /**
+   * FILTRO: Apenas conversas do CRM
+   * 
+   * CRITÉRIOS:
+   * - conversation_category = 'crm'
+   * - Pode ter negocio_id ou moved_to_crm = true
+   * 
+   * @param conversations Lista completa de conversas
+   * @returns Conversas categorizadas como CRM
+   */
+  filterConversations(conversations: ChatConversation[]): ChatConversation[] {
+    return conversations.filter(conv => 
+      conv.conversation_category === 'crm' ||
+      conv.negocio_id || 
+      conv.moved_to_crm
+    );
+  }
+
+  /**
+   * ORDENAÇÃO: Por prioridade e potencial
+   * 
+   * LÓGICA:
+   * - Conversas com negócio ativo primeiro
+   * - Depois por prioridade
+   * - Por último por data do último contato
+   * 
+   * @param conversations Conversas já filtradas
+   * @returns Conversas ordenadas por relevância de negócio
+   */
+  sortConversations(conversations: ChatConversation[]): ChatConversation[] {
+    return conversations.sort((a, b) => {
+      // Prioridade 1: conversas com negócio ativo
+      const aHasNegocio = a.negocio_id ? 1 : 0;
+      const bHasNegocio = b.negocio_id ? 1 : 0;
+      if (aHasNegocio !== bHasNegocio) return bHasNegocio - aHasNegocio;
+      
+      // Prioridade 2: por prioridade da conversa
+      const priorityDiff = (b.priority || 1) - (a.priority || 1);
+      if (priorityDiff !== 0) return priorityDiff;
+      
+      // Prioridade 3: por data do último contato
+      return new Date(b.last_contact).getTime() - new Date(a.last_contact).getTime();
+    });
+  }
+
+  /**
+   * BOTÃO ASSUMIR: Disponível se não atribuída
+   * 
+   * @param conversation Conversa individual
+   * @returns true se não tiver responsável
+   */
+  showAssignButton(conversation: ChatConversation): boolean {
+    return !conversation.assigned_to;
+  }
+
+  /**
+   * BADGES ESPECÍFICAS: CRM + Negócio
+   * 
+   * @param conversation Conversa para criar badges
+   * @returns Array de badges específicas do CRM
+   */
+  getAdditionalBadges(conversation: ChatConversation) {
+    const badges = [];
+    
+    // Badge CRM
+    badges.push({
+      variant: 'default' as const,
+      className: 'bg-blue-600 text-white border-blue-700',
+      icon: '🏢',
+      label: 'CRM'
+    });
+
+    // Badge de negócio ativo
+    if (conversation.negocio_id) {
+      badges.push({
+        variant: 'outline' as const,
+        className: 'bg-green-50 text-green-700 border-green-300',
+        icon: '💼',
+        label: 'Negócio Ativo'
+      });
+    }
+
+    // Badge de atribuição
+    if (conversation.assigned_to) {
+      badges.push({
+        variant: 'outline' as const,
+        className: 'bg-blue-50 text-blue-700 border-blue-300',
+        icon: '👤',
+        label: 'Atribuída'
+      });
+    }
+
+    return badges;
+  }
+
+  /**
+   * AÇÕES CUSTOMIZADAS: CRM específicas
+   * 
+   * @param conversation Conversa para criar ações
+   * @param handlers Callbacks disponíveis
+   * @returns Elemento com ações específicas do CRM
+   */
+  getCustomActions(conversation: ChatConversation, handlers: any): React.ReactNode {
+    return (
+      <ConversationActions
+        conversation={conversation}
+        onView={() => handlers.onSelectConversation(conversation.id)}
+        showViewButton={false}
+        isActiveConversation={!!conversation.assigned_to}
+      />
+    );
+  }
+}
+
+// ====== CONVERSAS PÓS-VENDA ======
+
+/**
+ * Configuração para conversas de clientes pós-venda.
+ * 
+ * CARACTERÍSTICAS:
+ * - Filtra conversas categorizadas como 'pos_venda'
+ * - Mostra dados do cliente e contratos
+ * - Prioriza por situação de cobrança
+ * - Badge específica para pós-venda
+ * - Ações integradas com dados do cliente
+ */
+export class ConversasPosVendaConfig extends ConversationListConfig {
+  // ====== CONFIGURAÇÕES VISUAIS ======
+  title = 'Conversas Pós-Venda';
+  icon = Headphones;                           // Ícone de headset para suporte
+  emptyStateMessage = 'Nenhuma conversa pós-venda';
+  emptyStateSubMessage = 'Conversas de clientes pós-venda aparecerão aqui';
+  borderColor = 'border-purple-500';           // Roxo para diferenciação
+
+  /**
+   * FILTRO: Apenas conversas pós-venda
+   * 
+   * CRITÉRIOS:
+   * - conversation_category = 'pos_venda'
+   * - Relacionadas com clientes em clientes_pos_venda
+   * 
+   * @param conversations Lista completa de conversas
+   * @returns Conversas categorizadas como pós-venda
+   */
+  filterConversations(conversations: ChatConversation[]): ChatConversation[] {
+    return conversations.filter(conv => 
+      conv.conversation_category === 'pos_venda'
+    );
+  }
+
+  /**
+   * ORDENAÇÃO: Por urgência de cobrança
+   * 
+   * LÓGICA:
+   * - Conversas com maior prioridade primeiro
+   * - Por data do último contato (mais recente primeiro)
+   * 
+   * @param conversations Conversas já filtradas
+   * @returns Conversas ordenadas por urgência
+   */
+  sortConversations(conversations: ChatConversation[]): ChatConversation[] {
+    return conversations.sort((a, b) => {
+      // Prioridade por urgência
+      const priorityDiff = (b.priority || 1) - (a.priority || 1);
+      if (priorityDiff !== 0) return priorityDiff;
+      
+      // Por data do último contato
+      return new Date(b.last_contact).getTime() - new Date(a.last_contact).getTime();
+    });
+  }
+
+  /**
+   * BOTÃO ASSUMIR: Disponível se não atribuída
+   * 
+   * @param conversation Conversa individual
+   * @returns true se não tiver responsável
+   */
+  showAssignButton(conversation: ChatConversation): boolean {
+    return !conversation.assigned_to;
+  }
+
+  /**
+   * BADGES ESPECÍFICAS: Pós-venda + Status
+   * 
+   * @param conversation Conversa para criar badges
+   * @returns Array de badges específicas do pós-venda
+   */
+  getAdditionalBadges(conversation: ChatConversation) {
+    const badges = [];
+    
+    // Badge Pós-venda
+    badges.push({
+      variant: 'default' as const,
+      className: 'bg-purple-600 text-white border-purple-700',
+      icon: '📞',
+      label: 'Pós-Venda'
+    });
+
+    // Badge de atribuição
+    if (conversation.assigned_to) {
+      badges.push({
+        variant: 'outline' as const,
+        className: 'bg-blue-50 text-blue-700 border-blue-300',
+        icon: '👤',
+        label: 'Atribuída'
+      });
+    }
+
+    return badges;
+  }
+
+  /**
+   * AÇÕES CUSTOMIZADAS: Pós-venda específicas
+   * 
+   * @param conversation Conversa para criar ações
+   * @param handlers Callbacks disponíveis
+   * @returns Elemento com ações específicas do pós-venda
+   */
+  getCustomActions(conversation: ChatConversation, handlers: any): React.ReactNode {
+    return (
+      <ConversationActions
+        conversation={conversation}
+        onView={() => handlers.onSelectConversation(conversation.id)}
+        showViewButton={false}
+        isActiveConversation={!!conversation.assigned_to}
+      />
+    );
+  }
+}
+
+/**
+ * ====== GUIA DE USO DAS CONFIGURAÇÕES ======
+ * 
+ * COMO USAR:
+ * 
+ * 1. Importe a configuração desejada:
+ *    import { ConversasAtivasConfig } from './ConversationConfigs';
+ * 
+ * 2. Instancie a configuração:
+ *    const config = new ConversasAtivasConfig();
+ * 
+ * 3. Passe para o componente base:
+ *    <ConversationListBase config={config} {...props} />
+ * 
+ * EXTENSIBILIDADE:
+ * 
+ * Para criar novo tipo de conversa:
+ * 
+ * 1. Crie nova classe estendendo ConversationListConfig
+ * 2. Implemente todos os métodos abstratos
+ * 3. Configure propriedades visuais (title, icon, cores)
+ * 4. Defina lógicas específicas (filtros, ordenação, ações)
+ * 
+ * EXEMPLO:
+ * 
+ * export class ConversasUrgentesConfig extends ConversationListConfig {
+ *   title = 'Conversas Urgentes';
+ *   icon = AlertTriangle;
+ *   borderColor = 'border-red-500';
+ *   
+ *   filterConversations(conversations) {
+ *     return conversations.filter(conv => conv.priority === 3);
+ *   }
+ *   
+ *   // ... implementar outros métodos
+ * }
+ */

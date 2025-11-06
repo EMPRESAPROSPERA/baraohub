@@ -1,0 +1,30 @@
+/**
+ * CSS Module para RealTimeIndicator
+ * Indicador simples de conexão real-time
+ */
+
+/* ===== CONTAINER ===== */
+.container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ===== BADGE ===== */
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.badgeIcon {
+  height: 0.75rem;
+  width: 0.75rem;
+}
+
+/* ===== LAST UPDATE TEXT ===== */
+.lastUpdate {
+  font-size: 0.75rem;
+  color: rgb(var(--muted-foreground));
+}
+

@@ -1,3 +1,4 @@
 export { default as DebugAndSettingsPage } from './DebugAndSettingsPage';
-// MediaDebug removido temporariamente
+export { default as MediaDebug } from './MediaDebug';
+
 

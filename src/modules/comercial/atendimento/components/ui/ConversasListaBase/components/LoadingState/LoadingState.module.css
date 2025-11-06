@@ -1,0 +1,64 @@
+/**
+ * CSS Module para LoadingState
+ */
+
+.card {
+  background: rgb(var(--background));
+  border: 1px solid rgb(var(--border));
+  border-radius: 0.5rem;
+}
+
+.card[data-theme="dark"] {
+  background: rgb(var(--background));
+  border-color: rgb(var(--border));
+}
+
+.header {
+  padding: 1rem;
+  border-bottom: 1px solid rgb(243, 244, 246);
+}
+
+.header[data-theme="dark"] {
+  border-bottom-color: rgb(var(--border));
+}
+
+.headerContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: rgb(17, 24, 39);
+}
+
+.title[data-theme="dark"] {
+  color: rgb(var(--foreground));
+}
+
+.icon {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.content {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+}
+
+.text {
+  color: rgb(var(--muted-foreground));
+  font-size: 0.875rem;
+}
+
+.text[data-theme="dark"] {
+  color: rgb(var(--muted-foreground));
+}
+

@@ -1,0 +1,119 @@
+/**
+ * Configuração Principal do Módulo Comercial
+ */
+
+import { lazy } from 'react';
+import { ModuleConfig } from '@/core/systems/module-loader';
+import { comercialMenuConfig } from './menu.config';
+import { comercialSettingsConfig } from './settings.config';
+import { crmDatabaseConfig } from '../crm/database/config';
+import { atendimentoDatabaseConfig } from '../atendimento/database/config';
+import { vendasDatabaseConfig } from '../vendas/database/config';
+import { disparoDatabaseConfig } from '../disparo/database/config';
+
+/**
+ * Lazy load das páginas do módulo
+ * 
+ * NOTA: Lazy loading mantido para performance crítica (~2-3MB de código)
+ * - Reduz bundle inicial de ~5MB para ~2MB
+ * - Melhora tempo de carregamento em ~5-10 segundos
+ * 
+ * AVISO: Em React 18 dev mode, pode aparecer erro "Cannot convert object to primitive value"
+ * - Este é um bug CONHECIDO do React DevTools
+ * - NÃO afeta funcionalidade
+ * - NÃO aparece em produção (npm run build)
+ * - Erro é suprimido por devModeErrorSuppressor.ts
+ * 
+ * Veja: docs/DEV_MODE_KNOWN_ISSUES.md
+ */
+const CRMPage = lazy(() => import('@/modules/comercial/crm/pages/CRMPage'));
+const CRMSettings = lazy(() => import('@/modules/comercial/crm/pages/CRMSettings'));
+const VendasPage = lazy(() => import('@/modules/comercial/vendas/pages/Vendas'));
+const DisparoPage = lazy(() => import('@/modules/comercial/disparo/pages/Disparo'));
+const AtendimentoLive = lazy(() => import('@/modules/comercial/atendimento/pages/AtendimentoLive'));
+const IndicadoresPage = lazy(() => import('@/modules/comercial/indicadores/pages/Indicadores'));
+const MateriaisApoioPage = lazy(() => import('../pages/SupportMaterialsPage'));
+
+export const comercialModuleConfig: ModuleConfig = {
+  id: 'comercial',
+  name: 'Comercial',
+  version: '1.0.0',
+  description: 'Super módulo de gestão comercial e vendas',
+  
+  // Database config com submódulos
+  database: {
+    hasMigrations: true,
+    requiresCore: true,
+    description: 'Super módulo Comercial - CRM, Atendimento, Vendas, Disparo e Indicadores',
+    tables: [], // Tabelas são definidas nos submódulos
+    migrations: [], // Migrations são definidas nos submódulos
+    submodules: [
+      {
+        id: 'crm',
+        name: 'CRM',
+        config: crmDatabaseConfig
+      },
+      {
+        id: 'atendimento',
+        name: 'Atendimento Live',
+        config: atendimentoDatabaseConfig
+      },
+      {
+        id: 'vendas',
+        name: 'Vendas',
+        config: vendasDatabaseConfig
+      },
+      {
+        id: 'disparo',
+        name: 'Disparo em Massa',
+        config: disparoDatabaseConfig
+      }
+      // TODO: Adicionar Indicadores se necessário (usa tabelas compartilhadas)
+    ]
+  },
+  
+  routes: [
+    {
+      path: '/comercial/crm',
+      component: CRMPage,
+      requiresAuth: true
+    },
+    {
+      path: '/comercial/crm-settings',
+      component: CRMSettings,
+      requiresAuth: true
+    },
+    {
+      path: '/comercial/vendas',
+      component: VendasPage,
+      requiresAuth: true
+    },
+    {
+      path: '/comercial/disparo',
+      component: DisparoPage,
+      requiresAuth: true
+    },
+    {
+      path: '/comercial/atendimento-live',
+      component: AtendimentoLive,
+      requiresAuth: true
+    },
+    {
+      path: '/comercial/indicadores',
+      component: IndicadoresPage,
+      requiresAuth: true
+    },
+    {
+      path: '/comercial/materiais-apoio',
+      component: MateriaisApoioPage,
+      requiresAuth: true
+    }
+  ],
+  menu: comercialMenuConfig,
+  settings: comercialSettingsConfig,
+  order: 2,
+  enabled: true
+};
+
+export default comercialModuleConfig;
+

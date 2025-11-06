@@ -1,0 +1,204 @@
+/**
+ * CSS Module para SellerDashboard
+ * Dashboard do vendedor com métricas e informações
+ */
+
+/* ===== CONTAINER ===== */
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* ===== HEADER CARD ===== */
+.headerCard {
+  border: 1px solid rgb(var(--border));
+  border-radius: 0.5rem;
+  background: rgb(var(--background));
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+.headerTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.headerTitleLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.headerIcon {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+/* ===== GRID INFORMAÇÕES ===== */
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .infoGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.infoSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.infoLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(55, 65, 81);
+}
+
+.instanceInfo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.statusConnected {
+  font-size: 0.75rem;
+  color: rgb(22, 163, 74);
+}
+
+.statusDisconnected {
+  font-size: 0.75rem;
+  color: rgb(220, 38, 38);
+}
+
+.permissionsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* ===== METRICS GRID ===== */
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .metricsGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.metricCard {
+  border: 1px solid rgb(var(--border));
+  border-radius: 0.5rem;
+  background: rgb(var(--background));
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+.metricHeader {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.5rem;
+}
+
+.metricTitle {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.metricIcon {
+  height: 1rem;
+  width: 1rem;
+  color: rgb(var(--muted-foreground));
+}
+
+.metricValue {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: rgb(17, 24, 39);
+}
+
+.metricDescription {
+  font-size: 0.75rem;
+  color: rgb(var(--muted-foreground));
+}
+
+/* ===== INFO CARD ===== */
+.infoCard {
+  border: 1px solid rgb(var(--border));
+  border-radius: 0.5rem;
+  background: rgb(var(--background));
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+.infoContent {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.sectionsGrid {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .sectionsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+}
+
+.sectionTitle {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: rgb(17, 24, 39);
+}
+
+.sectionList {
+  font-size: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: rgb(75, 85, 99);
+}
+
+.sectionListItem {
+  padding-left: 0.25rem;
+}
+
+/* ===== ALERT ===== */
+.disconnectedAlert {
+  margin-top: 1rem;
+  border: 1px solid rgb(254, 202, 202);
+  background-color: rgb(254, 242, 242);
+  border-radius: 0.375rem;
+  padding: 1rem;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .headerTitleLeft {
+    font-size: 0.875rem;
+  }
+  
+  .metricValue {
+    font-size: 1.25rem;
+  }
+}
+

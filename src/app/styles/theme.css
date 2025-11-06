@@ -3,8 +3,7 @@
  * Definições específicas de tema que complementam o color-system.css
  */
 
-@tailwind base;
-
+@layer base {
   /* === CONFIGURAÇÕES ESPECÍFICAS DO TEMA === */
   :root {
     /* Configurações específicas que não estão no color-system */

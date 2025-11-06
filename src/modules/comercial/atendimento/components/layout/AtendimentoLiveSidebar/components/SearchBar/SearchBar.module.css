@@ -1,0 +1,28 @@
+/**
+ * CSS Module para SearchBar
+ * Campo de busca de conversas
+ */
+
+.searchInput {
+  background: rgba(248, 250, 252, 0.95) !important; /* Fundo cinza claro igual aos dropdowns */
+  border-color: rgb(191, 219, 254) !important; /* Borda azul igual aos dropdowns */
+  border-radius: 0.5rem !important; /* Bordas arredondadas */
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06) !important; /* Sombra sutil */
+  transition: all 0.2s ease !important;
+  height: 2.5rem !important; /* Altura aumentada para consistência */
+  font-size: 0.875rem !important;
+  padding: 0.5rem 0.75rem !important; /* Padding ajustado para melhor espaçamento */
+}
+
+.searchInput:hover {
+  background: rgba(219, 234, 254, 0.3) !important; /* Fundo azul claro no hover */
+  border-color: rgb(147, 197, 253) !important; /* Borda mais forte no hover */
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important; /* Sombra mais forte no hover */
+}
+
+.searchInput:focus {
+  outline: 2px solid rgb(191, 219, 254) !important;
+  outline-offset: 2px !important;
+  border-color: rgb(147, 197, 253) !important;
+  box-shadow: 0 0 0 3px rgba(191, 219, 254, 0.1) !important; /* Sombra de foco azul */
+}

@@ -1,0 +1,147 @@
+/**
+ * CSS Module para DealsSection
+ * Gestão de negócios vinculados
+ */
+
+/* ===== CONTAINER ===== */
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* ===== HEADER ===== */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.titleIcon {
+  padding: 0.375rem;
+  background-color: rgb(220, 252, 231);
+  border-radius: 0.5rem;
+}
+
+/* ===== SEARCH MODE ===== */
+.searchContainer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 28rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.searchInput {
+  height: 2rem;
+  font-size: 0.875rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.searchButton {
+  height: 2rem;
+  padding: 0 0.5rem;
+}
+
+.cancelButton {
+  height: 2rem;
+}
+
+/* ===== ACTION BUTTONS ===== */
+.actionButtons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.createButton,
+.linkButton {
+  height: 2rem;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
+}
+
+/* ===== CONTENT ===== */
+.content {
+  padding-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* ===== EMPTY STATE ===== */
+.emptyState {
+  font-size: 0.875rem;
+  color: rgb(75, 85, 99);
+}
+
+/* ===== SEARCH RESULTS ===== */
+.searchResults {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.searchResult {
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgb(var(--border));
+  background: rgb(var(--background));
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.searchResultInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.searchResultTitle {
+  font-weight: 500;
+  color: rgb(17, 24, 39);
+}
+
+.searchResultDetails {
+  font-size: 0.75rem;
+  color: rgb(var(--muted-foreground));
+}
+
+.searchResultButton {
+  height: 2rem;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .searchContainer {
+    max-width: 100%;
+  }
+  
+  .actionButtons {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
