@@ -5,8 +5,8 @@
  */
 
 import React from 'react';
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/core/ui/library/accordion';
-import { Badge } from '@/core/ui/library/badge';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/core/ui/library/accordion";
+import { Badge } from "@/core/ui/library/badge";
 import { 
   Database, 
   Shield, 

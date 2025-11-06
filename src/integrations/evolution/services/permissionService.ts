@@ -1,5 +1,5 @@
 
-import { UserPermissions } from '@/types';
+import { UserPermissions } from "@/core/types";
 
 export class PermissionService {
   static calculatePermissions(

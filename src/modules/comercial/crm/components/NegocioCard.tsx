@@ -1,8 +1,8 @@
-Ôªø
+
 import React from 'react';
 import { Calendar, DollarSign, User, Check, Square, Share2 } from 'lucide-react';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
 import { Negocio } from '../hooks/useNegocios';
 import { formatCurrency } from '../utils/formatters';
 
@@ -40,7 +40,7 @@ export const NegocioCard = ({
       isSelected ? 'ring-2 ring-blue-500 bg-blue-50/30' : ''
     }`}>
       <div className="space-y-3">
-        {/* Header com sele√ß√£o */}
+        {/* Header com seleÁ„o */}
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-2 flex-1">
             {isSelectionMode && (
@@ -98,7 +98,7 @@ export const NegocioCard = ({
           </div>
         )}
 
-        {/* Respons√°vel */}
+        {/* Respons·vel */}
         {negocio.assigned_user && (
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">

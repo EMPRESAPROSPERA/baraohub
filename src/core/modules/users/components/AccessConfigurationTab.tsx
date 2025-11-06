@@ -5,11 +5,11 @@
  */
 
 import { useState } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Badge } from '@/core/ui/library/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Badge } from "@/core/ui/library/badge";
 import { 
   Shield, 
   Package, 

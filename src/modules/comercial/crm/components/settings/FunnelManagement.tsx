@@ -1,10 +1,10 @@
-Ôªøimport React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Plus, Edit, Trash2, GripVertical, Save, X, Globe, Building2 } from 'lucide-react';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Label } from '@/core/ui/library/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Badge } from '@/components/ui/badge';
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Badge } from "@/core/ui/library/badge";
 import { useFunnels, useDeleteFunnel, Funnel } from '../../hooks/useFunnels';
 import { useFunnelStages, useCreateFunnelStage, useUpdateFunnelStage, useDeleteFunnelStage } from '../../hooks/useFunnelStages';
 import { EditFunnelModal } from './EditFunnelModal';
@@ -67,7 +67,7 @@ export const FunnelManagement = () => {
   };
 
   const handleDeleteFunnel = (funnel: Funnel) => {
-    if (window.confirm(`Tem certeza que deseja excluir o funil "${funnel.name}"? Esta a√ß√£o n√£o pode ser desfeita.`)) {
+    if (window.confirm(`Tem certeza que deseja excluir o funil "${funnel.name}"? Esta aÁ„o n„o pode ser desfeita.`)) {
       deleteFunnel.mutate(funnel.id);
     }
   };
@@ -165,7 +165,7 @@ export const FunnelManagement = () => {
         </div>
       </div>
 
-      {/* Sele√ß√£o de Funil para Gerenciar Etapas */}
+      {/* SeleÁ„o de Funil para Gerenciar Etapas */}
       <div>
         <Label htmlFor="funnel-select">Selecione um Funil para Gerenciar Etapas</Label>
         <select
@@ -210,7 +210,7 @@ export const FunnelManagement = () => {
                   style={{ backgroundColor: stage.color }}
                 />
                 
-                {/* Nome da etapa - edit√°vel */}
+                {/* Nome da etapa - edit·vel */}
                 {editingStageId === stage.id ? (
                   <div className="flex-1 flex items-center gap-2">
                     <Input
@@ -258,7 +258,7 @@ export const FunnelManagement = () => {
                   </div>
                 )}
                 
-                <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Posi√ß√£o {stage.position}</span>
+                <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">PosiÁ„o {stage.position}</span>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -333,7 +333,7 @@ export const FunnelManagement = () => {
         </div>
       )}
 
-      {/* Modal de Edi√ß√£o */}
+      {/* Modal de EdiÁ„o */}
       <EditFunnelModal
         funnel={editingFunnel}
         isOpen={isEditModalOpen}

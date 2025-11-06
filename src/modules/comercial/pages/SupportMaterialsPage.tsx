@@ -1,14 +1,14 @@
-ï»¿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Label } from '@/core/ui/library/label';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/core/ui/library/dialog';
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { 
   Plus, 
@@ -65,7 +65,7 @@ const SupportMaterialsPage: React.FC = () => {
     }
   });
 
-  // MutaÃ§Ã£o para deletar material
+  // Mutação para deletar material
   const deleteMaterialMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
@@ -102,10 +102,10 @@ const SupportMaterialsPage: React.FC = () => {
     return matchesSearch && matchesCategory;
   });
 
-  // Categorias Ãºnicas
+  // Categorias únicas
   const categories = ['all', ...Array.from(new Set(materials.map(m => m.category)))];
 
-  // FunÃ§Ã£o para obter Ã­cone baseado no tipo de arquivo
+  // Função para obter ícone baseado no tipo de arquivo
   const getFileIcon = (fileType: string) => {
     if (fileType.startsWith('image/')) return <Image className="h-5 w-5" />;
     if (fileType.startsWith('video/')) return <Video className="h-5 w-5" />;
@@ -114,7 +114,7 @@ const SupportMaterialsPage: React.FC = () => {
     return <Archive className="h-5 w-5" />;
   };
 
-  // FunÃ§Ã£o para formatar tamanho do arquivo
+  // Função para formatar tamanho do arquivo
   const formatFileSize = (bytes?: number) => {
     if (!bytes) return 'N/A';
     const sizes = ['Bytes', 'KB', 'MB', 'GB'];
@@ -153,7 +153,7 @@ const SupportMaterialsPage: React.FC = () => {
     </div>
   );
 
-  // ConteÃºdo principal
+  // Conteúdo principal
   const renderContent = () => {
     if (filteredMaterials.length === 0) {
       return (
@@ -268,7 +268,7 @@ const SupportMaterialsPage: React.FC = () => {
                 <DialogHeader>
                   <DialogTitle>Adicionar Material de Apoio</DialogTitle>
                   <DialogDescription>
-                    FaÃ§a upload de um arquivo e configure as informaÃ§Ãµes do material
+                    Faça upload de um arquivo e configure as informações do material
                   </DialogDescription>
                 </DialogHeader>
                 <MaterialUploadForm 
@@ -344,7 +344,7 @@ const MaterialUploadForm: React.FC<{
 
       if (uploadError) throw uploadError;
 
-      // Obter URL pÃºblica
+      // Obter URL pública
       const { data: { publicUrl } } = supabase.storage
         .from('support-materials')
         .getPublicUrl(uploadData.path);
@@ -385,7 +385,7 @@ const MaterialUploadForm: React.FC<{
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <Label htmlFor="title">TÃ­tulo *</Label>
+        <Label htmlFor="title">Título *</Label>
         <Input
           id="title"
           value={formData.title}
@@ -395,7 +395,7 @@ const MaterialUploadForm: React.FC<{
       </div>
 
       <div>
-        <Label htmlFor="description">DescriÃ§Ã£o</Label>
+        <Label htmlFor="description">Descrição</Label>
         <Textarea
           id="description"
           value={formData.description}
@@ -413,8 +413,8 @@ const MaterialUploadForm: React.FC<{
           <SelectContent>
             <SelectItem value="geral">Geral</SelectItem>
             <SelectItem value="produtos">Produtos</SelectItem>
-            <SelectItem value="servicos">ServiÃ§os</SelectItem>
-            <SelectItem value="promocoes">PromoÃ§Ãµes</SelectItem>
+            <SelectItem value="servicos">Serviços</SelectItem>
+            <SelectItem value="promocoes">Promoções</SelectItem>
             <SelectItem value="treinamento">Treinamento</SelectItem>
             <SelectItem value="suporte">Suporte</SelectItem>
           </SelectContent>
@@ -422,7 +422,7 @@ const MaterialUploadForm: React.FC<{
       </div>
 
       <div>
-        <Label htmlFor="tags">Tags (separadas por vÃ­rgula)</Label>
+        <Label htmlFor="tags">Tags (separadas por vírgula)</Label>
         <Input
           id="tags"
           value={formData.conv_tags}

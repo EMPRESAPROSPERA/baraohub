@@ -1,9 +1,9 @@
-ï»¿
+
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { TrendingUp, TrendingDown, Target, Users, FileText, Calendar } from 'lucide-react';
 import { useNegocios } from '@/modules/comercial/crm/hooks/useNegocios';
@@ -50,7 +50,7 @@ export const SalesReports = () => {
 
   const funnelChartData = Object.values(funnelData);
 
-  // Cores para os grÃ¡ficos
+  // Cores para os gráficos
   const COLORS = ['#8B5CF6', '#A78BFA', '#C4B5FD', '#DDD6FE', '#EDE9FE', '#F3F4F6'];
 
   // Meta atual
@@ -61,8 +61,8 @@ export const SalesReports = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground dark:text-foreground">RelatÃ³rios de Vendas</h1>
-          <p className="text-muted-foreground dark:text-muted-foreground/80">AnÃ¡lise completa do desempenho do funil</p>
+          <h1 className="text-3xl font-bold text-foreground dark:text-foreground">Relatórios de Vendas</h1>
+          <p className="text-muted-foreground dark:text-muted-foreground/80">Análise completa do desempenho do funil</p>
         </div>
         <div className="flex gap-2">
           <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
@@ -70,8 +70,8 @@ export const SalesReports = () => {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="current-month">MÃªs Atual</SelectItem>
-              <SelectItem value="last-month">MÃªs Passado</SelectItem>
+              <SelectItem value="current-month">Mês Atual</SelectItem>
+              <SelectItem value="last-month">Mês Passado</SelectItem>
               <SelectItem value="current-quarter">Trimestre Atual</SelectItem>
               <SelectItem value="current-year">Ano Atual</SelectItem>
             </SelectContent>
@@ -90,7 +90,7 @@ export const SalesReports = () => {
             <div className="text-2xl font-bold">{totalLeads}</div>
             <p className="text-xs text-muted-foreground">
               <TrendingUp className="inline h-3 w-3 mr-1" />
-              +12% desde o mÃªs passado
+              +12% desde o mês passado
             </p>
           </CardContent>
         </Card>
@@ -104,28 +104,28 @@ export const SalesReports = () => {
             <div className="text-2xl font-bold">{formatCurrency(totalValue)}</div>
             <p className="text-xs text-muted-foreground">
               <TrendingUp className="inline h-3 w-3 mr-1" />
-              +8% desde o mÃªs passado
+              +8% desde o mês passado
             </p>
           </CardContent>
         </Card>
 
         <Card className="mp-glass-card">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Ticket MÃ©dio</CardTitle>
+            <CardTitle className="text-sm font-medium">Ticket Médio</CardTitle>
             <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatCurrency(avgDealValue)}</div>
             <p className="text-xs text-muted-foreground">
               <TrendingDown className="inline h-3 w-3 mr-1" />
-              -3% desde o mÃªs passado
+              -3% desde o mês passado
             </p>
           </CardContent>
         </Card>
 
         <Card className="mp-glass-card">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Meta do MÃªs</CardTitle>
+            <CardTitle className="text-sm font-medium">Meta do Mês</CardTitle>
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -142,12 +142,12 @@ export const SalesReports = () => {
         </Card>
       </div>
 
-      {/* GrÃ¡ficos */}
+      {/* Gráficos */}
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="mp-glass-card">
           <CardHeader>
-            <CardTitle>NegÃ³cios por Etapa</CardTitle>
-            <CardDescription>DistribuiÃ§Ã£o dos leads no funil</CardDescription>
+            <CardTitle>Negócios por Etapa</CardTitle>
+            <CardDescription>Distribuição dos leads no funil</CardDescription>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
@@ -169,7 +169,7 @@ export const SalesReports = () => {
 
         <Card className="mp-glass-card">
           <CardHeader>
-            <CardTitle>DistribuiÃ§Ã£o por Funil</CardTitle>
+            <CardTitle>Distribuição por Funil</CardTitle>
             <CardDescription>Leads por funil de vendas</CardDescription>
           </CardHeader>
           <CardContent>
@@ -200,7 +200,7 @@ export const SalesReports = () => {
       <Card className="mp-glass-card">
         <CardHeader>
           <CardTitle>Detalhamento por Etapa</CardTitle>
-          <CardDescription>AnÃ¡lise detalhada de cada etapa do funil</CardDescription>
+          <CardDescription>Análise detalhada de cada etapa do funil</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -210,7 +210,7 @@ export const SalesReports = () => {
                   <th className="text-left p-2">Etapa</th>
                   <th className="text-right p-2">Quantidade</th>
                   <th className="text-right p-2">Valor Total</th>
-                  <th className="text-right p-2">Ticket MÃ©dio</th>
+                  <th className="text-right p-2">Ticket Médio</th>
                   <th className="text-right p-2">% do Total</th>
                 </tr>
               </thead>

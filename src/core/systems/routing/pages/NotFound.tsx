@@ -1,95 +1,106 @@
-
+import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo } from "react";
 import { Button } from "@/core/ui/library/button";
-import { useNavigate } from "react-router-dom";
-import { Home, ArrowLeft, Search } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { AlertCircle, Home, ArrowLeft, Settings } from "lucide-react";
 
 const NotFound = () => {
+  const location = useLocation();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
+  }, [location.pathname]);
+
+  // Sugestões de rotas baseadas no caminho tentado
+  const suggestions = useMemo(() => {
+    const path = location.pathname.toLowerCase();
+    const routes = [];
+
+    if (path.includes('configuracoes') || path.includes('config')) {
+      routes.push(
+        { label: 'Instalação do Sistema', path: '/configuracoes/instalacao' },
+        { label: 'Integrações', path: '/configuracoes/integracoes' },
+        { label: 'Debug e Configurações', path: '/configuracoes/debug' },
+        { label: 'Permissões de Usuário', path: '/configuracoes/permissoes' },
+        { label: 'Gestão de Usuários', path: '/configuracoes/usuarios' },
+        { label: 'Visão Geral de Módulos', path: '/configuracoes/modules-overview' }
+      );
+    } else if (path.includes('comercial')) {
+      routes.push(
+        { label: 'CRM', path: '/comercial/crm' },
+        { label: 'Atendimento Live', path: '/comercial/atendimento-live' },
+        { label: 'Vendas', path: '/comercial/vendas' }
+      );
+    } else {
+      routes.push(
+        { label: 'Dashboard', path: '/dashboard' },
+        { label: 'Configurações', path: '/configuracoes/integracoes' }
+      );
+    }
+
+    return routes;
+  }, [location.pathname]);
+
   return (
-    <div className="min-h-screen premium-bg flex items-center justify-center p-6">
-      {/* Elementos decorativos de fundo */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-[#A48CF0]/20 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-20 right-20 w-96 h-96 bg-[#91C8F6]/20 rounded-full blur-3xl animate-pulse" style={{animationDelay: '1s'}}></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#B9FBC0]/15 rounded-full blur-3xl animate-pulse" style={{animationDelay: '2s'}}></div>
-      </div>
-
-      <div className="glass-card p-12 max-w-2xl w-full text-center animate-fade-in-up hover-lift">
-        {/* Ícone 404 Premium */}
-        <div className="mb-8">
-          <div className="text-9xl font-bold text-gradient mb-4">404</div>
-          <div className="w-24 h-1 bg-gradient-to-r from-[#A48CF0] to-[#91C8F6] mx-auto rounded-full"></div>
-        </div>
-
-        {/* Título e Descrição */}
-        <h1 className="heading-premium text-gradient mb-4">
-          Página Não Encontrada
-        </h1>
-        <p className="subheading-premium mb-8 max-w-md mx-auto">
-          A página que você está procurando não existe ou foi movida para outro local.
-        </p>
-
-        {/* Sugestões Premium */}
-        <div className="glass-section mb-8">
-          <h3 className="text-lg font-semibold text-gradient mb-4">
-            Sugestões para você:
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="glass-button p-4 rounded-xl hover:scale-105 transition-transform">
-              <Home className="w-6 h-6 text-[#A48CF0] mx-auto mb-2" />
-              <p className="text-sm font-medium">Voltar ao Dashboard</p>
-            </div>
-            <div className="glass-button p-4 rounded-xl hover:scale-105 transition-transform">
-              <Search className="w-6 h-6 text-[#91C8F6] mx-auto mb-2" />
-              <p className="text-sm font-medium">Procurar no Sistema</p>
-            </div>
-            <div className="glass-button p-4 rounded-xl hover:scale-105 transition-transform">
-              <ArrowLeft className="w-6 h-6 text-[#B9FBC0] mx-auto mb-2" />
-              <p className="text-sm font-medium">Página Anterior</p>
-            </div>
+    <div className="flex min-h-screen items-center justify-center bg-background p-6">
+      <Card className="w-full max-w-2xl">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
+            <AlertCircle className="h-8 w-8 text-destructive" />
           </div>
-        </div>
+          <CardTitle className="text-4xl font-bold">404</CardTitle>
+          <CardDescription className="text-lg">
+            Página não encontrada
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="rounded-lg bg-muted/50 p-4">
+            <p className="text-sm text-muted-foreground">
+              A rota <code className="rounded bg-background px-2 py-1 font-mono text-sm">{location.pathname}</code> não existe no sistema.
+            </p>
+          </div>
 
-        {/* Botões de Ação Premium */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button
-            onClick={() => navigate("/")}
-            size="lg"
-            className="gentle-glow"
-          >
-            <Home className="w-5 h-5 mr-2" />
-            Voltar ao Dashboard
-          </Button>
-          <Button
-            onClick={() => navigate(-1)}
-            variant="outline"
-            size="lg"
-            className="gentle-glow"
-          >
-            <ArrowLeft className="w-5 h-5 mr-2" />
-            Página Anterior
-          </Button>
-        </div>
-
-        {/* Footer Premium */}
-        <div className="mt-12 pt-8 border-t border-[#A48CF0]/10">
-          <div className="flex items-center justify-center space-x-3 mb-4">
-            <div className="w-8 h-8 bg-gradient-to-r from-[#A48CF0] to-[#91C8F6] rounded-xl flex items-center justify-center">
-              <span className="text-white font-bold text-sm">MP</span>
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-gradient">
-                MP Consórcios ERP
+          {suggestions.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <Settings className="h-4 w-4" />
+                Você pode estar procurando por:
               </h3>
-              <p className="text-xs text-soft">Sistema Premium</p>
+              <div className="grid gap-2">
+                {suggestions.map((route, index) => (
+                  <Button
+                    key={index}
+                    variant="outline"
+                    className="justify-start"
+                    onClick={() => navigate(route.path)}
+                  >
+                    {route.label}
+                  </Button>
+                ))}
+              </div>
             </div>
+          )}
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button
+              variant="outline"
+              onClick={() => navigate(-1)}
+              className="flex items-center gap-2"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Voltar
+            </Button>
+            <Button
+              onClick={() => navigate('/dashboard')}
+              className="flex items-center gap-2"
+            >
+              <Home className="h-4 w-4" />
+              Ir para Dashboard
+            </Button>
           </div>
-          <p className="text-sm text-soft">
-            Precisa de ajuda? Entre em contato com o suporte técnico.
-          </p>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };

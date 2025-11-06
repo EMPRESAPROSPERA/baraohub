@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '@/core/ui/library/button';
+import { Button } from "@/core/ui/library/button";
 import styles from './ActionButtons.module.css';
 
 export interface ActionButtonsProps {

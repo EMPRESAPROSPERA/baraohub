@@ -4,7 +4,7 @@ import { AuthProvider } from '@/core/systems/auth/context/AuthContext';
 import { ThemeProvider } from '@/core/ui/context/ThemeProvider';
 import { ActiveInstanceProvider } from '@/integrations/evolution';
 import { ErrorBoundary } from '@/core/ui/components/ErrorBoundary';
-import { Toaster } from '@/core/ui/library/toaster';
+import { Toaster } from "@/core/ui/library/toaster";
 import { queryClient } from './queryClient';
 import { router } from './router';
 

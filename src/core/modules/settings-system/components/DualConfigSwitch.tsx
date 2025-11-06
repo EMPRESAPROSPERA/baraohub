@@ -5,10 +5,10 @@
  */
 
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Switch } from '@/core/ui/library/switch';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Switch } from "@/core/ui/library/switch";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Badge } from "@/core/ui/library/badge";
 import { Settings2, Sparkles } from 'lucide-react';
 
 export interface DualConfigSwitchProps {

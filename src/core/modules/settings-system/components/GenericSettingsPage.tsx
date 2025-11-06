@@ -13,9 +13,9 @@ import { useDualConfig } from '../hooks/useDualConfig';
 import { GenericSettingsForm } from './GenericSettingsForm';
 import { DualConfigSwitch } from './DualConfigSwitch';
 import { DualConfigDisplay } from './DualConfigDisplay';
-import { Card, CardContent } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { Save, TestTube, RefreshCw, Sparkles, Settings2, Database } from 'lucide-react';
 
 interface GenericSettingsPageProps {

@@ -1,9 +1,9 @@
-ï»¿
+
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Shield, AlertTriangle, Database, Users, Activity, Eye, CheckCircle } from 'lucide-react';
 import { useSecurityMetrics, useSecurityAuditSummary } from '@/modules/gestao/hooks/useSecurityMetrics';
-import { Skeleton } from '@/core/ui/library/skeleton';
+import { Skeleton } from "@/core/ui/library/skeleton";
 
 export const SecurityAudit = () => {
   const { data: metrics, isLoading: metricsLoading } = useSecurityMetrics();
@@ -30,8 +30,8 @@ export const SecurityAudit = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold mb-2">Auditoria de SeguranÃ§a</h2>
-        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Status detalhado do sistema de seguranÃ§a</p>
+        <h2 className="text-xl font-semibold mb-2">Auditoria de Segurança</h2>
+        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Status detalhado do sistema de segurança</p>
       </div>
 
       {/* Security Overview Cards */}
@@ -82,7 +82,7 @@ export const SecurityAudit = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5 text-green-600" />
-            Status de SeguranÃ§a Detalhado
+            Status de Segurança Detalhado
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -90,9 +90,9 @@ export const SecurityAudit = () => {
             <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
               <div className="flex items-center gap-2">
                 <Shield className="h-4 w-4 text-green-600" />
-                <span className="font-medium text-green-800">AutenticaÃ§Ã£o Supabase</span>
+                <span className="font-medium text-green-800">Autenticação Supabase</span>
               </div>
-              <span className="text-green-600 font-semibold">âœ… Ativo</span>
+              <span className="text-green-600 font-semibold">? Ativo</span>
             </div>
 
             <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
@@ -100,7 +100,7 @@ export const SecurityAudit = () => {
                 <Database className="h-4 w-4 text-green-600" />
                 <span className="font-medium text-green-800">Row Level Security</span>
               </div>
-              <span className="text-green-600 font-semibold">âœ… {tablesWithRLS}/{totalTables} Tabelas</span>
+              <span className="text-green-600 font-semibold">? {tablesWithRLS}/{totalTables} Tabelas</span>
             </div>
 
             <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
@@ -108,7 +108,7 @@ export const SecurityAudit = () => {
                 <Eye className="h-4 w-4 text-green-600" />
                 <span className="font-medium text-green-800">Isolamento de Dados</span>
               </div>
-              <span className="text-green-600 font-semibold">âœ… Configurado</span>
+              <span className="text-green-600 font-semibold">? Configurado</span>
             </div>
 
             <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
@@ -116,7 +116,7 @@ export const SecurityAudit = () => {
                 <Activity className="h-4 w-4 text-green-600" />
                 <span className="font-medium text-green-800">Logs de Auditoria</span>
               </div>
-              <span className="text-green-600 font-semibold">âœ… Ativo</span>
+              <span className="text-green-600 font-semibold">? Ativo</span>
             </div>
           </div>
         </CardContent>
@@ -128,7 +128,7 @@ export const SecurityAudit = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-blue-600" />
-              Atividade Recente (Ãšltimos 7 dias)
+              Atividade Recente (Últimos 7 dias)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -147,7 +147,7 @@ export const SecurityAudit = () => {
       {/* Tables Security Overview */}
       <Card>
         <CardHeader>
-          <CardTitle>SeguranÃ§a por Tabela</CardTitle>
+          <CardTitle>Segurança por Tabela</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -169,7 +169,7 @@ export const SecurityAudit = () => {
                     <span className="text-red-600 text-sm font-medium">RLS Inativo</span>
                   )}
                   <span className="text-muted-foreground dark:text-muted-foreground/70 text-sm">
-                    {metric.policy_count} polÃ­tica{metric.policy_count !== 1 ? 's' : ''}
+                    {metric.policy_count} política{metric.policy_count !== 1 ? 's' : ''}
                   </span>
                 </div>
               </div>

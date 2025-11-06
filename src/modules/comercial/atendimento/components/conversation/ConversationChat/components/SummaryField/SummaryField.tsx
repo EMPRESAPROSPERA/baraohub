@@ -1,7 +1,7 @@
 import React from 'react';
-import { Label } from '@/core/ui/library/label';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Button } from '@/core/ui/library/button';
+import { Label } from "@/core/ui/library/label";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Button } from "@/core/ui/library/button";
 import { MessageCircle } from 'lucide-react';
 import styles from './SummaryField.module.css';
 

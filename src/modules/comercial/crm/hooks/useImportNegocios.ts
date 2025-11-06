@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
-import type { ImportNegocioData } from '@/types/negocios';
+import type { ImportNegocioData } from '../types';
 
 export const useImportNegocios = () => {
   const queryClient = useQueryClient();

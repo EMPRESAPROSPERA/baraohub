@@ -1,12 +1,12 @@
 
 import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Skeleton } from '@/core/ui/library/skeleton';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Skeleton } from "@/core/ui/library/skeleton";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { 
   TrendingUp, 
   TrendingDown, 

@@ -3,11 +3,11 @@
  */
 
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Label } from '@/core/ui/library/label';
-import { Textarea } from '@/core/ui/library/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Textarea } from "@/core/ui/library/textarea";
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { HubOrgGroup } from '../hooks/useHubOrganization';

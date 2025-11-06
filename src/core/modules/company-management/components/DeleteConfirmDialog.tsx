@@ -12,7 +12,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/core/ui/library/alert-dialog';
+} from "@/core/ui/library/alert-dialog";
 
 interface DeleteConfirmDialogProps {
   isOpen: boolean;

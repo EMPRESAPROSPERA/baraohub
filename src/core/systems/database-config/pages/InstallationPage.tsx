@@ -7,9 +7,9 @@
 import React from 'react';
 import { DatabaseConfigUI } from '../components';
 import { DatabaseConfig } from '../types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Badge } from "@/core/ui/library/badge";
 import { Info, Rocket, Database } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 

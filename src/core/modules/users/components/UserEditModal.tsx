@@ -1,26 +1,26 @@
-Ôªøimport React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/core/ui/library/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { Label } from '@/core/ui/library/label';
-import { Input } from '@/core/ui/library/input';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Button } from '@/core/ui/library/button';
-import { Switch } from '@/core/ui/library/switch';
+} from "@/core/ui/library/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Label } from "@/core/ui/library/label";
+import { Input } from "@/core/ui/library/input";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Button } from "@/core/ui/library/button";
+import { Switch } from "@/core/ui/library/switch";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/core/ui/library/select';
-import { Badge } from '@/core/ui/library/badge';
-import { Separator } from '@/core/ui/library/separator';
+} from "@/core/ui/library/select";
+import { Badge } from "@/core/ui/library/badge";
+import { Separator } from "@/core/ui/library/separator";
 import { AvatarUpload } from './AvatarUpload';
 import { useUpdateUserProfile } from '../hooks/useUserProfileManagement';
 import { useAllRoles } from '../hooks/useRoleManagement';
@@ -105,10 +105,10 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <User className="h-5 w-5" />
-            Editar Usu√°rio
+            Editar Usu·rio
           </DialogTitle>
           <DialogDescription>
-            Gerencie informa√ß√µes, permiss√µes e configura√ß√µes do usu√°rio
+            Gerencie informaÁıes, permissıes e configuraÁıes do usu·rio
           </DialogDescription>
         </DialogHeader>
 
@@ -116,7 +116,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="profile">Perfil</TabsTrigger>
             <TabsTrigger value="work">Trabalho</TabsTrigger>
-            <TabsTrigger value="permissions">Permiss√µes</TabsTrigger>
+            <TabsTrigger value="permissions">Permissıes</TabsTrigger>
             <TabsTrigger value="activity">Atividade</TabsTrigger>
           </TabsList>
 
@@ -190,7 +190,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
                     value={formData.bio}
                     onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                     rows={3}
-                    placeholder="Conte um pouco sobre voc√™..."
+                    placeholder="Conte um pouco sobre vocÍ..."
                   />
                 </div>
               </div>
@@ -211,7 +211,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
             <div className="space-y-4">
               <div className="flex items-center gap-2 mb-4">
                 <Briefcase className="h-5 w-5 text-blue-600" />
-                <h3 className="font-medium">Informa√ß√µes Profissionais</h3>
+                <h3 className="font-medium">InformaÁıes Profissionais</h3>
               </div>
 
               <div className="space-y-2">
@@ -268,17 +268,17 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
             </div>
           </TabsContent>
 
-          {/* Tab: Permiss√µes */}
+          {/* Tab: Permissıes */}
           <TabsContent value="permissions" className="space-y-4">
             <div className="space-y-4">
               <div className="flex items-center gap-2 mb-4">
                 <Shield className="h-5 w-5 text-purple-600" />
-                <h3 className="font-medium">Roles e Permiss√µes</h3>
+                <h3 className="font-medium">Roles e Permissıes</h3>
               </div>
 
               {/* Role Selector */}
               <div className="space-y-2">
-                <Label>Role / Fun√ß√£o</Label>
+                <Label>Role / FunÁ„o</Label>
                 <Select
                   value={user.role}
                   onValueChange={handleRoleChange}
@@ -290,7 +290,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
                   <SelectContent>
                     {roles?.map((role) => (
                       <SelectItem key={role.id} value={role.name}>
-                        {role.name} (N√≠vel {role.access_level})
+                        {role.name} (NÌvel {role.access_level})
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -304,11 +304,11 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
 
               <Separator />
 
-              {/* Permiss√µes Individuais */}
+              {/* Permissıes Individuais */}
               <div>
-                <h4 className="text-sm font-medium mb-3">Permiss√µes Individuais</h4>
+                <h4 className="text-sm font-medium mb-3">Permissıes Individuais</h4>
                 <p className="text-xs text-muted-foreground mb-4">
-                  Override manual das permiss√µes padr√£o do role
+                  Override manual das permissıes padr„o do role
                 </p>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -317,9 +317,9 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
                     { key: 'can_import_leads', label: 'Importar Leads' },
                     { key: 'can_mass_whatsapp', label: 'Disparo WhatsApp' },
                     { key: 'can_mass_email', label: 'Disparo Email' },
-                    { key: 'can_see_financial', label: '√Årea Financeira' },
-                    { key: 'can_see_reports', label: 'Relat√≥rios' },
-                    { key: 'can_see_all_deals', label: 'Ver Todos os Neg√≥cios' },
+                    { key: 'can_see_financial', label: '¡rea Financeira' },
+                    { key: 'can_see_reports', label: 'RelatÛrios' },
+                    { key: 'can_see_all_deals', label: 'Ver Todos os NegÛcios' },
                     { key: 'can_create_campaigns', label: 'Criar Campanhas' },
                     { key: 'can_access_proposals', label: 'Acessar Propostas' },
                   ].map((perm) => (
@@ -337,9 +337,9 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
 
               <Separator />
 
-              {/* Status do Usu√°rio */}
+              {/* Status do Usu·rio */}
               <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/30 dark:bg-muted/20">
-                <span className="text-sm font-medium">Usu√°rio Ativo</span>
+                <span className="text-sm font-medium">Usu·rio Ativo</span>
                 <Switch
                   checked={user.is_active !== false}
                   onCheckedChange={(checked) => handlePermissionToggle('is_active', checked)}
@@ -354,7 +354,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
             <div className="space-y-4">
               <div className="flex items-center gap-2 mb-4">
                 <Clock className="h-5 w-5 text-green-600" />
-                <h3 className="font-medium">Informa√ß√µes de Atividade</h3>
+                <h3 className="font-medium">InformaÁıes de Atividade</h3>
               </div>
 
               <div className="space-y-3">
@@ -367,7 +367,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
 
                 {user.last_login && (
                   <div className="flex justify-between p-3 rounded-lg border">
-                    <span className="text-sm text-muted-foreground">√öltimo login</span>
+                    <span className="text-sm text-muted-foreground">⁄ltimo login</span>
                     <span className="text-sm font-medium">
                       {new Date(user.last_login).toLocaleDateString('pt-BR')}
                     </span>
@@ -382,9 +382,9 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
                 </div>
 
                 <div className="flex justify-between p-3 rounded-lg border">
-                  <span className="text-sm text-muted-foreground">N√≠vel de Acesso</span>
+                  <span className="text-sm text-muted-foreground">NÌvel de Acesso</span>
                   <Badge variant="outline">
-                    N√≠vel {user.access_level || '7'}
+                    NÌvel {user.access_level || '7'}
                   </Badge>
                 </div>
               </div>

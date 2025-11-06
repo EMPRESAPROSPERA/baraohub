@@ -1,10 +1,10 @@
-ï»¿
+
 import React, { useState, useCallback } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Input } from '@/core/ui/library/input';
-import { Label } from '@/core/ui/library/label';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
 import { ArrowLeft, ArrowRight, Upload, X, Image, Video, Loader2 } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useFileUpload } from '../../hooks/useFileUpload';
@@ -40,8 +40,8 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
     
     if (type === 'image' && !isImage) {
       toast({
-        title: "Tipo de arquivo invÃ¡lido",
-        description: "Por favor, selecione uma imagem vÃ¡lida.",
+        title: "Tipo de arquivo inválido",
+        description: "Por favor, selecione uma imagem válida.",
         variant: "destructive",
       });
       return;
@@ -49,19 +49,19 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
     
     if (type === 'video' && !isVideo) {
       toast({
-        title: "Tipo de arquivo invÃ¡lido", 
-        description: "Por favor, selecione um vÃ­deo vÃ¡lido.",
+        title: "Tipo de arquivo inválido", 
+        description: "Por favor, selecione um vídeo válido.",
         variant: "destructive",
       });
       return;
     }
 
-    // Validar tamanho (10MB para imagem, 50MB para vÃ­deo)
+    // Validar tamanho (10MB para imagem, 50MB para vídeo)
     const maxSize = type === 'image' ? 10 * 1024 * 1024 : 50 * 1024 * 1024;
     if (file.size > maxSize) {
       toast({
         title: "Arquivo muito grande",
-        description: `O arquivo deve ter no mÃ¡ximo ${type === 'image' ? '10MB' : '50MB'}.`,
+        description: `O arquivo deve ter no máximo ${type === 'image' ? '10MB' : '50MB'}.`,
         variant: "destructive",
       });
       return;
@@ -86,9 +86,9 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
         const updateKey = type === 'image' ? 'image_url' : 'video_url';
         updateCampaignData({ [updateKey]: publicUrl });
         
-        console.log('CreativeTab: Upload concluÃ­do. URL:', publicUrl);
+        console.log('CreativeTab: Upload concluído. URL:', publicUrl);
         toast({
-          title: `${type === 'image' ? 'Imagem' : 'VÃ­deo'} carregado!`,
+          title: `${type === 'image' ? 'Imagem' : 'Vídeo'} carregado!`,
           description: "Arquivo enviado com sucesso.",
         });
       }
@@ -125,7 +125,7 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
       updateCampaignData({ [updateKey]: null });
       
       toast({
-        title: `${type === 'image' ? 'Imagem' : 'VÃ­deo'} removido`,
+        title: `${type === 'image' ? 'Imagem' : 'Vídeo'} removido`,
         description: "Arquivo removido com sucesso.",
       });
     } catch (error: any) {
@@ -141,18 +141,18 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
   }, [campaignData, updateCampaignData, deleteFile, toast]);
 
   const handleNext = useCallback(() => {
-    console.log('CreativeTab: Validando dados para prÃ³xima etapa');
+    console.log('CreativeTab: Validando dados para próxima etapa');
     
     if (!campaignData.message?.trim()) {
       toast({
-        title: "Mensagem obrigatÃ³ria",
+        title: "Mensagem obrigatória",
         description: "Por favor, escreva a mensagem da campanha.",
         variant: "destructive",
       });
       return;
     }
 
-    console.log('CreativeTab: Dados vÃ¡lidos, avanÃ§ando para prÃ³xima etapa');
+    console.log('CreativeTab: Dados válidos, avançando para próxima etapa');
     onNext();
   }, [campaignData.message, onNext, toast]);
 
@@ -163,30 +163,30 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
       {/* Mensagem */}
       <Card>
         <CardHeader>
-          <CardTitle>ðŸ’¬ Mensagem da Campanha</CardTitle>
+          <CardTitle>?? Mensagem da Campanha</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="message">Mensagem *</Label>
             <Textarea
               id="message"
-              placeholder="Digite aqui a mensagem que serÃ¡ enviada para os leads..."
+              placeholder="Digite aqui a mensagem que será enviada para os leads..."
               value={campaignData.message || ''}
               onChange={(e) => updateCampaignData({ message: e.target.value })}
               className="min-h-[120px]"
               disabled={isProcessing || isUploading}
             />
             <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">
-              Dica: Use uma linguagem clara e objetiva. A mensagem serÃ¡ enviada via WhatsApp ou email.
+              Dica: Use uma linguagem clara e objetiva. A mensagem será enviada via WhatsApp ou email.
             </p>
           </div>
         </CardContent>
       </Card>
 
-      {/* Upload de MÃ­dia */}
+      {/* Upload de Mídia */}
       <Card>
         <CardHeader>
-          <CardTitle>ðŸŽ¨ MÃ­dia da Campanha</CardTitle>
+          <CardTitle>?? Mídia da Campanha</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Upload de Imagem */}
@@ -200,7 +200,7 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
               <div className="relative border rounded-lg p-4 bg-muted/30 dark:bg-muted/20">
                 <img 
                   src={campaignData.image_url} 
-                  alt="VisualizaÃ§Ã£o da imagem da campanha de marketing - conteÃºdo criativo selecionado"
+                  alt="Visualização da imagem da campanha de marketing - conteúdo criativo selecionado"
                   className="max-w-full max-h-48 rounded-lg mx-auto"
                 />
                 <Button
@@ -220,7 +220,7 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
                   Adicione uma imagem para acompanhar sua mensagem
                 </p>
                 <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mb-4">
-                  Formatos: JPG, PNG, GIF â€¢ Tamanho mÃ¡ximo: 10MB
+                  Formatos: JPG, PNG, GIF • Tamanho máximo: 10MB
                 </p>
                 
                 <input
@@ -250,11 +250,11 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
             )}
           </div>
 
-          {/* Upload de VÃ­deo */}
+          {/* Upload de Vídeo */}
           <div className="space-y-4">
             <h4 className="font-medium flex items-center gap-2">
               <Video className="h-4 w-4" />
-              VÃ­deo (Opcional)
+              Vídeo (Opcional)
             </h4>
             
             {campaignData.video_url ? (
@@ -278,10 +278,10 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
               <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
                 <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
                 <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mb-4">
-                  Adicione um vÃ­deo para sua campanha
+                  Adicione um vídeo para sua campanha
                 </p>
                 <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mb-4">
-                  Formatos: MP4, MOV, AVI â€¢ Tamanho mÃ¡ximo: 50MB
+                  Formatos: MP4, MOV, AVI • Tamanho máximo: 50MB
                 </p>
                 
                 <input
@@ -304,18 +304,18 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
                       Enviando...
                     </>
                   ) : (
-                    'Selecionar VÃ­deo'
+                    'Selecionar Vídeo'
                   )}
                 </Button>
               </div>
             )}
           </div>
 
-          {/* Aviso sobre mÃ­dia */}
+          {/* Aviso sobre mídia */}
           <div className="bg-blue-50 p-4 rounded-lg">
             <p className="text-sm text-blue-700">
-              <strong>ðŸ’¡ Dica:</strong> Imagens e vÃ­deos podem aumentar significativamente o engajamento de suas campanhas. 
-              Certifique-se de que o conteÃºdo seja relevante para sua mensagem.
+              <strong>?? Dica:</strong> Imagens e vídeos podem aumentar significativamente o engajamento de suas campanhas. 
+              Certifique-se de que o conteúdo seja relevante para sua mensagem.
             </p>
           </div>
         </CardContent>
@@ -324,13 +324,13 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
       {/* Preview da Campanha */}
       <Card>
         <CardHeader>
-          <CardTitle>ðŸ‘€ Preview da Campanha</CardTitle>
+          <CardTitle>?? Preview da Campanha</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="bg-muted/30 dark:bg-muted/20 p-4 rounded-lg space-y-4">
             <div className="bg-background dark:bg-background p-3 rounded-lg shadow-sm">
               <p className="text-sm whitespace-pre-wrap">
-                {campaignData.message || 'Sua mensagem aparecerÃ¡ aqui...'}
+                {campaignData.message || 'Sua mensagem aparecerá aqui...'}
               </p>
               
               {campaignData.image_url && (
@@ -351,13 +351,13 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
             </div>
             
             <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 text-center">
-              Preview de como a mensagem aparecerÃ¡ no WhatsApp
+              Preview de como a mensagem aparecerá no WhatsApp
             </p>
           </div>
         </CardContent>
       </Card>
 
-      {/* NavegaÃ§Ã£o */}
+      {/* Navegação */}
       <div className="flex justify-between">
         <Button variant="outline" onClick={onBack} disabled={isProcessing || isUploading}>
           <ArrowLeft className="mr-2 h-4 w-4" />
@@ -373,7 +373,7 @@ export const CreativeTab: React.FC<CreativeTabProps> = ({
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
             <>
-              PrÃ³ximo: Enviar
+              Próximo: Enviar
               <ArrowRight className="ml-2 h-4 w-4" />
             </>
           )}

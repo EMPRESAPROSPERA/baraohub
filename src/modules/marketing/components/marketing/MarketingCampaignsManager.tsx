@@ -24,7 +24,7 @@ import { useCampaigns, useDeleteCampaign, type CampaignFilters } from '../../hoo
 import { MarketingCampaignForm } from './MarketingCampaignForm';
 import { CampaignMetrics } from './CampaignMetrics';
 import { useNavigate } from 'react-router-dom';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { formatCurrency } from '../../utils/formatters';
 import {
   AlertDialog,

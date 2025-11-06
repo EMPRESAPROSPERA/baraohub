@@ -1,9 +1,9 @@
-Ôªøimport React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Badge } from '@/core/ui/library/badge';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import React, { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Badge } from "@/core/ui/library/badge";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { CheckCircle, AlertTriangle, X, ArrowRight, Lightbulb } from 'lucide-react';
 import { useStageSimilarity } from '../../hooks/useStageSimilarity';
 
@@ -34,7 +34,7 @@ export const StageSuggestionModal = ({
   const [resolutions, setResolutions] = useState<Record<number, string | null>>({});
   const { findStageSuggestions, getBestSuggestion } = useStageSimilarity();
 
-  // Auto-aplicar sugest√µes autom√°ticas ao abrir
+  // Auto-aplicar sugestıes autom·ticas ao abrir
   React.useEffect(() => {
     if (isOpen && issues.length > 0) {
       const autoResolutions: Record<number, string | null> = {};
@@ -79,7 +79,7 @@ export const StageSuggestionModal = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-yellow-600" />
-            Etapas N√£o Reconhecidas
+            Etapas N„o Reconhecidas
             <Badge variant="outline" className="ml-2">
               {resolvedCount}/{issues.length} resolvidas
             </Badge>
@@ -90,8 +90,8 @@ export const StageSuggestionModal = ({
           <Alert>
             <Lightbulb className="h-4 w-4" />
             <AlertDescription>
-              Algumas etapas da planilha n√£o foram encontradas no funil selecionado. 
-              Revise as sugest√µes abaixo e escolha como proceder com cada lead.
+              Algumas etapas da planilha n„o foram encontradas no funil selecionado. 
+              Revise as sugestıes abaixo e escolha como proceder com cada lead.
             </AlertDescription>
           </Alert>
 
@@ -129,7 +129,7 @@ export const StageSuggestionModal = ({
                   <div className="mb-4">
                     <div className="flex items-center gap-2 mb-2">
                       <Badge variant="destructive">
-                        Etapa n√£o encontrada: "{issue.inputStage}"
+                        Etapa n„o encontrada: "{issue.inputStage}"
                       </Badge>
                       {resolution && (
                         <>
@@ -144,10 +144,10 @@ export const StageSuggestionModal = ({
 
                   {!isResolved && (
                     <div className="space-y-3">
-                      {/* Sugest√µes autom√°ticas */}
+                      {/* Sugestıes autom·ticas */}
                       {suggestions.length > 0 && (
                         <div>
-                          <h4 className="text-sm font-medium mb-2">Sugest√µes baseadas em similaridade:</h4>
+                          <h4 className="text-sm font-medium mb-2">Sugestıes baseadas em similaridade:</h4>
                           <div className="flex flex-wrap gap-2">
                             {suggestions.map((suggestion, idx) => (
                               <Button
@@ -169,7 +169,7 @@ export const StageSuggestionModal = ({
                         </div>
                       )}
 
-                      {/* Sele√ß√£o manual */}
+                      {/* SeleÁ„o manual */}
                       <div>
                         <h4 className="text-sm font-medium mb-2">Ou escolha manualmente:</h4>
                         <Select onValueChange={(value) => handleStageSelection(issue.rowIndex, value)}>
@@ -186,7 +186,7 @@ export const StageSuggestionModal = ({
                         </Select>
                       </div>
 
-                      {/* A√ß√µes */}
+                      {/* AÁıes */}
                       <div className="flex gap-2 pt-2">
                         {bestSuggestion && (
                           <Button
@@ -194,7 +194,7 @@ export const StageSuggestionModal = ({
                             onClick={() => handleAcceptSuggestion(issue.rowIndex, bestSuggestion.stage)}
                             className="bg-blue-600 hover:bg-blue-700"
                           >
-                            ‚úÖ Aceitar "{bestSuggestion.stage}"
+                            ? Aceitar "{bestSuggestion.stage}"
                           </Button>
                         )}
                         <Button
@@ -223,7 +223,7 @@ export const StageSuggestionModal = ({
               disabled={resolvedCount === 0}
               className="bg-gradient-to-r from-blue-500 to-purple-600 text-white hover:from-blue-600 hover:to-purple-700"
             >
-              Aplicar Resolu√ß√µes ({resolvedCount})
+              Aplicar ResoluÁıes ({resolvedCount})
             </Button>
           </div>
         </div>

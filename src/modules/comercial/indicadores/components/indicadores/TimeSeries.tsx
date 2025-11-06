@@ -1,7 +1,7 @@
-Ôªøimport React, { useState } from 'react';
+import React, { useState } from 'react';
 import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { TrendingUp, BarChart3 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -32,7 +32,7 @@ export function TimeSeries({ data }: TimeSeriesProps) {
     { key: 'taxa_resposta', label: 'Taxa Resposta (%)', color: '#F59E0B' }, // amber
   ];
 
-  // Processar dados para exibi√ß√£o
+  // Processar dados para exibiÁ„o
   const processedData = data.map(item => ({
     ...item,
     date_formatted: format(new Date(item.date), 'dd/MM', { locale: ptBR }),
@@ -98,7 +98,7 @@ export function TimeSeries({ data }: TimeSeriesProps) {
             className="h-7 px-3 text-xs"
           >
             <BarChart3 className="w-3 h-3 mr-1" />
-            √Årea
+            ¡rea
           </Button>
           <Button
             variant={chartType === 'line' ? 'default' : 'outline'}
@@ -111,7 +111,7 @@ export function TimeSeries({ data }: TimeSeriesProps) {
           </Button>
         </div>
 
-        {/* Seletor de M√©tricas */}
+        {/* Seletor de MÈtricas */}
         <div className="flex items-center gap-1 flex-wrap">
           {metrics.map(metric => (
             <Badge
@@ -134,7 +134,7 @@ export function TimeSeries({ data }: TimeSeriesProps) {
         </div>
       </div>
 
-      {/* Gr√°fico */}
+      {/* Gr·fico */}
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           {chartType === 'area' ? (
@@ -204,7 +204,7 @@ export function TimeSeries({ data }: TimeSeriesProps) {
         </ResponsiveContainer>
       </div>
 
-      {/* Resumo Estat√≠stico */}
+      {/* Resumo EstatÌstico */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-slate-700/50">
         {metrics.map(metric => {
           if (!selectedMetrics.includes(metric.key)) return null;
@@ -218,10 +218,10 @@ export function TimeSeries({ data }: TimeSeriesProps) {
             <div key={metric.key} className="text-center">
               <div className="text-xs text-slate-400 mb-1">{metric.label}</div>
               <div className="text-sm font-medium text-slate-300">
-                M√©dia: {metric.key === 'taxa_resposta' ? `${average.toFixed(1)}%` : average.toFixed(0)}
+                MÈdia: {metric.key === 'taxa_resposta' ? `${average.toFixed(1)}%` : average.toFixed(0)}
               </div>
               <div className="text-xs text-muted-foreground dark:text-muted-foreground/70">
-                M√°x: {metric.key === 'taxa_resposta' ? `${max.toFixed(1)}%` : max.toLocaleString('pt-BR')}
+                M·x: {metric.key === 'taxa_resposta' ? `${max.toFixed(1)}%` : max.toLocaleString('pt-BR')}
               </div>
             </div>
           );

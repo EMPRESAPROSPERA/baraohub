@@ -1,9 +1,9 @@
-ï»¿import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import React from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { User, Building2, Mail, Phone, Calendar, DollarSign } from 'lucide-react';
-import { Negocio } from '@/types';
+import { Negocio } from '../../types';
 
 interface ClientDetailsModalProps {
   open: boolean;
@@ -32,21 +32,21 @@ export const ClientDetailsModal = ({
         </DialogHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* InformaÃ§Ãµes BÃ¡sicas */}
+          {/* Informações Básicas */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">InformaÃ§Ãµes BÃ¡sicas</CardTitle>
+              <CardTitle className="text-lg">Informações Básicas</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex justify-between">
-                <span className="font-medium">Nome/RazÃ£o Social:</span>
+                <span className="font-medium">Nome/Razão Social:</span>
                 <span>{company?.name || clientData.title}</span>
               </div>
               
               <div className="flex justify-between">
                 <span className="font-medium">Tipo:</span>
                 <Badge variant={isCompany ? "default" : "secondary"}>
-                  {isCompany ? "Pessoa JurÃ­dica" : "Pessoa FÃ­sica"}
+                  {isCompany ? "Pessoa Jurídica" : "Pessoa Física"}
                 </Badge>
               </div>
               
@@ -64,7 +64,7 @@ export const ClientDetailsModal = ({
             </CardContent>
           </Card>
 
-          {/* InformaÃ§Ãµes de Contato */}
+          {/* Informações de Contato */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Contato</CardTitle>
@@ -86,10 +86,10 @@ export const ClientDetailsModal = ({
             </CardContent>
           </Card>
 
-          {/* InformaÃ§Ãµes do NegÃ³cio */}
+          {/* Informações do Negócio */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">NegÃ³cio</CardTitle>
+              <CardTitle className="text-lg">Negócio</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex justify-between">
@@ -116,13 +116,13 @@ export const ClientDetailsModal = ({
                   clientData.priority === 'medium' ? 'default' : 'secondary'
                 }>
                   {clientData.priority === 'high' ? 'Alta' :
-                   clientData.priority === 'medium' ? 'MÃ©dia' : 'Baixa'}
+                   clientData.priority === 'medium' ? 'Média' : 'Baixa'}
                 </Badge>
               </div>
             </CardContent>
           </Card>
 
-          {/* InformaÃ§Ãµes de Data */}
+          {/* Informações de Data */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Datas</CardTitle>
@@ -155,11 +155,11 @@ export const ClientDetailsModal = ({
           </Card>
         </div>
 
-        {/* DescriÃ§Ã£o */}
+        {/* Descrição */}
         {clientData.description && (
           <Card className="mt-6">
             <CardHeader>
-              <CardTitle className="text-lg">DescriÃ§Ã£o</CardTitle>
+              <CardTitle className="text-lg">Descrição</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground dark:text-muted-foreground/80">{clientData.description}</p>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { DebugLogControl } from '@/core/modules/debug-control';
 import { Bug, Settings, Database, Activity, Zap, FileCode } from 'lucide-react';
 import { ScriptsPage } from '../scripts/pages/ScriptsPage';

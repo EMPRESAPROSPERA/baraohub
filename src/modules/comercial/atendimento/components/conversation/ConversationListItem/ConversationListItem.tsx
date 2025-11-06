@@ -1,6 +1,6 @@
 import React from 'react';
-import { Avatar, AvatarFallback } from '@/core/ui/library/avatar';
-import { Badge } from '@/core/ui/library/badge';
+import { Avatar, AvatarFallback } from "@/core/ui/library/avatar";
+import { Badge } from "@/core/ui/library/badge";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Bot, Clock, Users } from 'lucide-react';

@@ -31,8 +31,8 @@ import {
 import { useCampaignAnalytics } from '../../hooks/useMarketingCampaignsOptimized';
 import { format, subDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Skeleton } from '@/core/ui/library/skeleton';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Skeleton } from "@/core/ui/library/skeleton";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { AIAnalysisModal } from './AIAnalysisModal';
 import { formatCurrency } from '../../utils/formatters';
 

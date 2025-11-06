@@ -4,12 +4,12 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Badge } from "@/core/ui/library/badge";
+import { Progress } from "@/core/ui/library/progress";
+import { Button } from "@/core/ui/library/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import {
   Zap,
   Plus,
@@ -26,8 +26,8 @@ import {
   ChevronRight,
   ChevronDown,
 } from 'lucide-react';
-import { useCompanyScope } from '@/hooks/useCompanyScope';
-import { useToast } from '@/hooks/use-toast';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { useToast } from "@/core/ui/hooks/useToast";
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 

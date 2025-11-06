@@ -15,8 +15,8 @@ import {
 } from "@/core/ui/library/dropdown-menu";
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
-import { useCompanyScope } from '@/hooks/useCompanyScope';
-import { useSidebarPreference } from '@/hooks/useSidebarPreference';
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { useSidebarPreference } from "@/core/hooks/useSidebarPreference";
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 import grupoBaraoLogo from '@/assets/grupo-barao-logo.png';
 

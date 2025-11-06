@@ -1,5 +1,5 @@
-锘縤mport React from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
+import React from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { CRMKanban } from '@/modules/comercial/crm/components/kanban/CRMKanban';
 import { ProposalsManager } from '@/modules/comercial/crm/components/ProposalsManager';
 import { GoalsManager } from '../components/GoalsManager';
@@ -13,10 +13,10 @@ const Vendas = () => {
       {/* Header */}
       <div className="flex-shrink-0 px-6 py-4 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-accent/20 dark:from-accent/10 via-background dark:via-background to-accent/20 dark:to-accent/10">
         <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-          M贸dulo de Vendas
+          M骴ulo de Vendas
         </h1>
         <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-          Gerencie seu processo comercial completo - CRM, Propostas, Metas e Relat贸rios
+          Gerencie seu processo comercial completo - CRM, Propostas, Metas e Relat髍ios
         </p>
       </div>
       
@@ -57,7 +57,7 @@ const Vendas = () => {
             className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
           >
             <BarChart3 className="w-3 h-3" />
-            Relat贸rios
+            Relat髍ios
           </TabsTrigger>
         </TabsList>
 
@@ -68,8 +68,8 @@ const Vendas = () => {
               <div className="flex items-center gap-2">
                 <Kanban className="w-5 h-5 text-blue-600" />
                 <div>
-                  <h3 className="text-base font-bold text-foreground dark:text-foreground">CRM - M煤ltiplos Funis</h3>
-                  <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Visualize e gerencie seus neg贸cios em m煤ltiplos funis de vendas</p>
+                  <h3 className="text-base font-bold text-foreground dark:text-foreground">CRM - M鷏tiplos Funis</h3>
+                  <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Visualize e gerencie seus neg骳ios em m鷏tiplos funis de vendas</p>
                 </div>
               </div>
             </div>
@@ -147,8 +147,8 @@ const Vendas = () => {
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-orange-600" />
                 <div>
-                  <h3 className="text-base font-bold text-foreground dark:text-foreground">Relat贸rios de Vendas</h3>
-                  <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">An谩lise completa do desempenho comercial</p>
+                  <h3 className="text-base font-bold text-foreground dark:text-foreground">Relat髍ios de Vendas</h3>
+                  <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">An醠ise completa do desempenho comercial</p>
                 </div>
               </div>
             </div>

@@ -1,7 +1,7 @@
-﻿
+
 import React, { useState } from 'react';
-import { Card } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
+import { Card } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
 import { Phone, DollarSign, User } from 'lucide-react';
 import { Negocio } from '../hooks/useNegocios';
 import { useCreateConversationFromNegocio } from '../hooks/useCRMIntegration';
@@ -48,7 +48,7 @@ export const CRMDealCardKommo = ({ negocio, onViewDetails }: CRMDealCardKommoPro
             {negocio.companies?.name || negocio.title}
           </h3>
           <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
-            Negócio #{negocio.id.slice(-8).toUpperCase()}
+            Neg�cio #{negocio.id.slice(-8).toUpperCase()}
           </p>
         </div>
         <div className="flex items-center gap-1">

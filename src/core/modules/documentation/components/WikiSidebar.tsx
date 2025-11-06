@@ -3,9 +3,9 @@
  */
 
 import React from 'react';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { ScrollArea } from "@/core/ui/library/scroll-area";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import type { WikiDocument } from '../types';
 import { 
   BookOpen, Database, FileCode, AlertCircle, 

@@ -93,6 +93,7 @@ export function usePendingUsers() {
  * Hook principal para buscar permissões do usuário
  */
 export function useUserPermissions() {
+  // useAuth agora retorna valores padrão se AuthProvider não estiver disponível
   const { user } = useAuth();
 
   return useQuery({
@@ -246,6 +247,7 @@ export function useUserPermissions() {
     },
     enabled: !!user,
     staleTime: 5 * 60 * 1000, // 5 minutos
+    retry: false, // Não tentar novamente se falhar
   });
 }
 

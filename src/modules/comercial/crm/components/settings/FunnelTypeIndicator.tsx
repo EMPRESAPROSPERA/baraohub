@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge } from '@/core/ui/library/badge';
+import { Badge } from "@/core/ui/library/badge";
 import { Building2 } from 'lucide-react';
 import { AvailableFunnel } from '../../hooks/useAvailableFunnels';
 

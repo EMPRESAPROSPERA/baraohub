@@ -1,8 +1,8 @@
-﻿
+
 import React, { useState } from 'react';
-import { Card, CardContent } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
+import { Card, CardContent } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
 import { User, Calendar, AlertCircle, MessageSquare, MoveRight } from 'lucide-react';
 import { PostSaleClient } from '@/modules/pos-venda/hooks/usePostSaleClients';
 import { format, isValid, parseISO } from 'date-fns';
@@ -37,17 +37,17 @@ export const ClientCard: React.FC<ClientCardProps> = ({
   const getProductIcon = (produto: string) => {
     switch (produto) {
       case 'AUT':
-        return '🚗';
+        return '??';
       case 'IMV':
-        return '🏠';
+        return '??';
       case 'PES':
-        return '👤';
+        return '??';
       case 'Seguro':
-        return '🛡️';
-      case 'Plano de Saúde':
-        return '🏥';
+        return '???';
+      case 'Plano de Sa�de':
+        return '??';
       default:
-        return '📋';
+        return '??';
     }
   };
 
@@ -97,23 +97,23 @@ export const ClientCard: React.FC<ClientCardProps> = ({
           )}
         </div>
 
-        {/* Informações do cliente */}
+        {/* Informa��es do cliente */}
         <div className="space-y-1 mb-3">
           {client.telefone && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
-              <span className="text-xs">📱</span>
+              <span className="text-xs">??</span>
               <span>{client.telefone}</span>
             </div>
           )}
           {client.email && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
-              <span className="text-xs">📧</span>
+              <span className="text-xs">??</span>
               <span>{client.email}</span>
             </div>
           )}
           {client.cpf_cnpj && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
-              <span className="text-xs">📄</span>
+              <span className="text-xs">??</span>
               <span>{client.cpf_cnpj}</span>
             </div>
           )}
@@ -125,30 +125,30 @@ export const ClientCard: React.FC<ClientCardProps> = ({
           )}
           {client.cota && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
-              <span className="text-xs">📋</span>
+              <span className="text-xs">??</span>
               <span>Cota: {client.cota}</span>
             </div>
           )}
           {client.contratos && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
-              <span className="text-xs">📄</span>
+              <span className="text-xs">??</span>
               <span>Contrato: {client.contratos}</span>
             </div>
           )}
         </div>
 
-        {/* Informações financeiras */}
+        {/* Informa��es financeiras */}
         <div className="mb-3 p-2 bg-muted/30 dark:bg-muted/20 rounded text-xs">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <span className="text-green-600">✅ Pagas: {client.parcelas_pagas || 0}</span>
+              <span className="text-green-600">? Pagas: {client.parcelas_pagas || 0}</span>
             </div>
             <div>
-              <span className="text-red-600">⚠️ Atraso: {client.parcelas_atraso || 0}</span>
+              <span className="text-red-600">?? Atraso: {client.parcelas_atraso || 0}</span>
             </div>
             {client.credito && client.credito > 0 && (
               <div className="col-span-2">
-                <span className="text-blue-600">💰 Crédito: {formatCurrency(client.credito)}</span>
+                <span className="text-blue-600">?? Cr�dito: {formatCurrency(client.credito)}</span>
               </div>
             )}
           </div>
@@ -177,16 +177,16 @@ export const ClientCard: React.FC<ClientCardProps> = ({
           </div>
         )}
 
-        {/* Situação de cobrança */}
+        {/* Situa��o de cobran�a */}
         {client.situacao_cobranca && (
           <div className="mb-3 p-2 bg-yellow-50 rounded text-xs">
             <p className="text-foreground dark:text-foreground">
-              <strong>Cobrança:</strong> {client.situacao_cobranca}
+              <strong>Cobran�a:</strong> {client.situacao_cobranca}
             </p>
           </div>
         )}
 
-        {/* Botões de ação */}
+        {/* Bot�es de a��o */}
         <div className="flex gap-1">
           <Button
             variant="outline"

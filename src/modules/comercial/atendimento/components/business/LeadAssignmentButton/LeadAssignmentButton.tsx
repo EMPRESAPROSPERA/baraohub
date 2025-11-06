@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from 'react';
-import { Button } from '@/core/ui/library/button';
+import { Button } from "@/core/ui/library/button";
 import { useLeadAssignment } from '../../../hooks/useLeadAssignment';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { UserCheck, Loader2 } from 'lucide-react';

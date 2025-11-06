@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
 import { User, Building2, Save, X } from 'lucide-react';
 import { UnifiedCardView } from './components/UnifiedCardView';
 import { ActionButtons } from './components/ActionButtons';
@@ -10,7 +10,7 @@ import { unifyData, denormalizeData, type UnifiedClientData } from './utils/data
 import { useUpdateNegocio } from '@/modules/comercial/crm/hooks/useNegocioMutations';
 import { useUpdatePropostaCliente } from './hooks/useUpdatePropostaCliente';
 import { toast } from 'sonner';
-import type { Negocio } from '@/modules/comercial/crm/hooks/useNegocios';
+import type { Negocio } from '@/modules/comercial/shared/types';
 import type { PropostaClienteData } from '../types/PropostaClienteData';
 
 export interface UnifiedClientDetailsModalProps {

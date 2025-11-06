@@ -1,6 +1,6 @@
 import React from 'react';
 import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { AlertCircle, Megaphone } from 'lucide-react';
 
 interface MarketingPermissionGuardProps {

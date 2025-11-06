@@ -1,10 +1,10 @@
-ï»¿
+
 import { useState } from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Card, CardContent } from '@/core/ui/library/card';
-import { Calendar } from '@/core/ui/library/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/core/ui/library/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Button } from "@/core/ui/library/button";
+import { Card, CardContent } from "@/core/ui/library/card";
+import { Calendar } from "@/core/ui/library/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { CalendarIcon, FilterIcon, X } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, subMonths, startOfYear, endOfYear } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -54,7 +54,7 @@ export const FinancialFilters = ({ onFilterChange, categories, costCenters }: Fi
         end = endOfYear(now);
         break;
       case 'custom':
-        return; // NÃ£o atualiza datas automÃ¡ticas
+        return; // Não atualiza datas automáticas
       default:
         start = startOfMonth(now);
         end = endOfMonth(now);
@@ -128,30 +128,30 @@ export const FinancialFilters = ({ onFilterChange, categories, costCenters }: Fi
             <span className="text-sm font-medium">Filtros:</span>
           </div>
 
-          {/* PerÃ­odo */}
+          {/* Período */}
           <Select
             value={filters.period}
             onValueChange={handlePeriodChange}
           >
             <SelectTrigger className="w-[140px]">
-              <SelectValue placeholder="PerÃ­odo" />
+              <SelectValue placeholder="Período" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="week">Ãšltima semana</SelectItem>
-              <SelectItem value="month">MÃªs atual</SelectItem>
-              <SelectItem value="quarter">Ãšltimo trimestre</SelectItem>
+              <SelectItem value="week">Última semana</SelectItem>
+              <SelectItem value="month">Mês atual</SelectItem>
+              <SelectItem value="quarter">Último trimestre</SelectItem>
               <SelectItem value="year">Ano atual</SelectItem>
               <SelectItem value="custom">Personalizado</SelectItem>
             </SelectContent>
           </Select>
 
-          {/* Data InÃ­cio */}
+          {/* Data Início */}
           {filters.period === 'custom' && (
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" className="w-[140px] justify-start text-left font-normal">
                   <CalendarIcon className="mr-2 h-4 w-4" />
-                  {startDate ? format(startDate, 'dd/MM/yyyy', { locale: ptBR }) : 'Data inÃ­cio'}
+                  {startDate ? format(startDate, 'dd/MM/yyyy', { locale: ptBR }) : 'Data início'}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
@@ -185,7 +185,7 @@ export const FinancialFilters = ({ onFilterChange, categories, costCenters }: Fi
             </Popover>
           )}
 
-          {/* Tipo de TransaÃ§Ã£o */}
+          {/* Tipo de Transação */}
           <Select
             value={filters.transactionType}
             onValueChange={(value) => handleFilterUpdate('transactionType', value as any)}

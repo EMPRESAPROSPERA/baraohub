@@ -1,8 +1,8 @@
-Ôªø
+
 import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/core/ui/library/dialog';
-import { Badge } from '@/core/ui/library/badge';
-import { Card, CardContent } from '@/core/ui/library/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
+import { Badge } from "@/core/ui/library/badge";
+import { Card, CardContent } from "@/core/ui/library/card";
 import { Calendar, Clock, Target, User, CheckCircle, AlertCircle, Pause, XCircle } from 'lucide-react';
 import { usePostSaleEvents } from '@/modules/pos-venda/hooks/usePostSaleClients';
 import { format } from 'date-fns';
@@ -25,7 +25,7 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
     switch (tipo) {
       case 'Contato':
         return <User className="w-4 h-4" />;
-      case 'Reuni√£o':
+      case 'Reuni„o':
         return <Calendar className="w-4 h-4" />;
       case 'Follow-up':
         return <Clock className="w-4 h-4" />;
@@ -42,7 +42,7 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
     switch (tipo) {
       case 'Contato':
         return 'bg-blue-100 text-blue-800';
-      case 'Reuni√£o':
+      case 'Reuni„o':
         return 'bg-green-100 text-green-800';
       case 'Follow-up':
         return 'bg-yellow-100 text-yellow-800';
@@ -57,7 +57,7 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'Conclu√≠do':
+      case 'ConcluÌdo':
         return <CheckCircle className="w-4 h-4 text-green-600" />;
       case 'Pendente':
         return <AlertCircle className="w-4 h-4 text-yellow-600" />;
@@ -140,14 +140,14 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
                           {event.proximo_contato && (
                             <div className="flex items-center gap-1 text-sm text-blue-600 mb-2">
                               <Clock className="w-3 h-3" />
-                              Pr√≥ximo contato: {format(new Date(event.proximo_contato), 'dd/MM/yyyy', { locale: ptBR })}
+                              PrÛximo contato: {format(new Date(event.proximo_contato), 'dd/MM/yyyy', { locale: ptBR })}
                             </div>
                           )}
                           
                           {event.proxima_acao && (
                             <div className="flex items-center gap-1 text-sm text-green-600">
                               <Target className="w-3 h-3" />
-                              Pr√≥xima a√ß√£o: {event.proxima_acao}
+                              PrÛxima aÁ„o: {event.proxima_acao}
                             </div>
                           )}
                         </div>
@@ -159,9 +159,9 @@ export const ClientTimelineModal: React.FC<ClientTimelineModalProps> = ({
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground dark:text-muted-foreground/70">
-              <div className="text-4xl mb-4">üìù</div>
+              <div className="text-4xl mb-4">??</div>
               <p className="text-lg font-medium">Nenhum evento registrado</p>
-              <p className="text-sm">Este cliente ainda n√£o possui hist√≥rico de intera√ß√µes.</p>
+              <p className="text-sm">Este cliente ainda n„o possui histÛrico de interaÁıes.</p>
             </div>
           )}
         </div>

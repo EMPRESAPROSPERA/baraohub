@@ -3,8 +3,8 @@ import { useInstallation } from './useInstallation';
 import { VerificationPanel } from './VerificationPanel';
 import { ProgressTracker } from './ProgressTracker';
 import { ManualInstallationGuide } from './ManualInstallationGuide';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Database, Code } from 'lucide-react';
 
 export const CoreDatabaseInstaller: React.FC = () => {

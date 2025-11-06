@@ -1,0 +1,197 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Separator } from "@/core/ui/library/separator";
+import { Button } from "@/core/ui/library/button";
+import { 
+  User, 
+  Mail, 
+  Phone, 
+  Calendar, 
+  MapPin, 
+  Briefcase, 
+  Building, 
+  DollarSign,
+  Edit,
+  Trash2,
+  Archive,
+  ArrowLeft
+} from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+interface EmployeeDetailsProps {
+  employee: any;
+  onEdit: () => void;
+  onDelete: () => void;
+  onArchive: () => void;
+  onBack: () => void;
+}
+
+export const EmployeeDetails = ({ 
+  employee, 
+  onEdit, 
+  onDelete, 
+  onArchive,
+  onBack 
+}: EmployeeDetailsProps) => {
+  const formatDate = (date: string | null) => {
+    if (!date) return '-';
+    try {
+      return format(new Date(date), "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
+    } catch {
+      return '-';
+    }
+  };
+
+  const formatCurrency = (value: number | null) => {
+    if (!value) return '-';
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL'
+    }).format(value);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Voltar
+        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={onEdit}>
+            <Edit className="h-4 w-4 mr-2" />
+            Editar
+          </Button>
+          <Button variant="outline" size="sm" onClick={onArchive}>
+            <Archive className="h-4 w-4 mr-2" />
+            {employee.is_archived ? 'Desarquivar' : 'Arquivar'}
+          </Button>
+          <Button variant="destructive" size="sm" onClick={onDelete}>
+            <Trash2 className="h-4 w-4 mr-2" />
+            Excluir
+          </Button>
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle className="text-2xl">{employee.name}</CardTitle>
+              <CardDescription>{employee.position || 'Cargo não definido'}</CardDescription>
+            </div>
+            <Badge variant={employee.is_archived ? "secondary" : "default"}>
+              {employee.is_archived ? 'Arquivado' : 'Ativo'}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Informações de Contato */}
+          <div>
+            <h3 className="text-lg font-semibold mb-3">Informações de Contato</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex items-center gap-3">
+                <Mail className="h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-sm text-muted-foreground">E-mail</p>
+                  <p className="font-medium">{employee.email}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Phone className="h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-sm text-muted-foreground">Telefone</p>
+                  <p className="font-medium">{employee.phone || '-'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Informações Pessoais */}
+          <div>
+            <h3 className="text-lg font-semibold mb-3">Informações Pessoais</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex items-center gap-3">
+                <User className="h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-sm text-muted-foreground">CPF</p>
+                  <p className="font-medium">{employee.cpf || '-'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-sm text-muted-foreground">Data de Nascimento</p>
+                  <p className="font-medium">{formatDate(employee.birth_date)}</p>
+                </div>
+              </div>
+            </div>
+            {employee.address && (
+              <div className="flex items-start gap-3 mt-4">
+                <MapPin className="h-4 w-4 text-muted-foreground mt-1" />
+                <div>
+                  <p className="text-sm text-muted-foreground">Endereço</p>
+                  <p className="font-medium">{employee.address}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <Separator />
+
+          {/* Informações Profissionais */}
+          <div>
+            <h3 className="text-lg font-semibold mb-3">Informações Profissionais</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex items-center gap-3">
+                <Briefcase className="h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-sm text-muted-foreground">Cargo</p>
+                  <p className="font-medium">{employee.position || '-'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Building className="h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-sm text-muted-foreground">Departamento</p>
+                  <p className="font-medium">{employee.department || '-'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-sm text-muted-foreground">Data de Admissão</p>
+                  <p className="font-medium">{formatDate(employee.hire_date)}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-sm text-muted-foreground">Salário</p>
+                  <p className="font-medium">{formatCurrency(employee.salary)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Permissões no Sistema */}
+          <div>
+            <h3 className="text-lg font-semibold mb-3">Permissões no Sistema</h3>
+            <div className="flex items-center gap-3">
+              <User className="h-4 w-4 text-muted-foreground" />
+              <div>
+                <p className="text-sm text-muted-foreground">Função</p>
+                <p className="font-medium">{employee.role}</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};

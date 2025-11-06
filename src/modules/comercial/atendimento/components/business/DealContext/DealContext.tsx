@@ -1,12 +1,12 @@
 // @ts-nocheck
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Label } from '@/core/ui/library/label';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Label } from "@/core/ui/library/label";
 import { 
   Building2, 
   DollarSign, 

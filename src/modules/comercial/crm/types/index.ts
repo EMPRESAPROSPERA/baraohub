@@ -1,7 +1,8 @@
 ﻿/**
- * Tipos do mÃ³dulo
+ * Tipos do módulo CRM
  */
 
 export * from './PropostaClienteData';
-export type { Negocio, Stage } from '@/types';
+export * from './ImportNegocioData';
+export type { Negocio, Stage, NegocioInsert, NegocioUpdate, FunnelStage } from '../../shared/types';
 

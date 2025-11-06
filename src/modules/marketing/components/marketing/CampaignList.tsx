@@ -48,8 +48,8 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Skeleton } from '@/core/ui/library/skeleton';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Skeleton } from "@/core/ui/library/skeleton";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { useToast } from "@/core/ui/hooks/useToast";
 
 const ITEMS_PER_PAGE = 12;

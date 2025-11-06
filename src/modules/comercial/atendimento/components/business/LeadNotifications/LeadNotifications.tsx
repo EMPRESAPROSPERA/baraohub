@@ -4,9 +4,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { ATENDIMENTO_LIVE_PATH } from '../../../constants/routes';
 import { Bell, Phone, User } from 'lucide-react';
-import { Button } from '@/core/ui/library/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import { Button } from "@/core/ui/library/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import styles from './LeadNotifications.module.css';
 
 interface LeadNotification {

@@ -17,7 +17,7 @@ import {
 import { useCampaigns, useSyncCampaignData } from '../../hooks/useCampaigns';
 import { useApiCredentials } from '../../hooks/useApiCredentials';
 import { useToast } from "@/core/ui/hooks/useToast";
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { ApiCredentialsDialog } from './ApiCredentialsDialog';
 
 const getSyncStatusIcon = (status: string) => {

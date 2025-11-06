@@ -1,6 +1,6 @@
-ï»¿
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/core/ui/library/chart';
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/core/ui/library/chart";
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, BarChart, Bar, ReferenceLine } from 'recharts';
 import { useCashFlowReports } from '@/modules/financeiro/hooks/useFinancialReports';
 import { formatCurrency } from '../../utils/formatters';
@@ -45,7 +45,7 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
   const latestData = cashFlowData[cashFlowData.length - 1];
   const currentBalance = latestData?.saldo_acumulado || 0;
   
-  // Calcular tendÃªncia
+  // Calcular tendência
   const previousBalance = cashFlowData.length > 1 
     ? cashFlowData[cashFlowData.length - 2]?.saldo_acumulado || 0 
     : 0;
@@ -77,7 +77,7 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Entradas do MÃªs</p>
+                <p className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Entradas do Mês</p>
                 <p className="text-2xl font-bold text-green-600">
                   {formatCurrency(latestData?.entradas || 0)}
                 </p>
@@ -91,7 +91,7 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">SaÃ­das do MÃªs</p>
+                <p className="text-sm font-medium text-muted-foreground dark:text-muted-foreground/80">Saídas do Mês</p>
                 <p className="text-2xl font-bold text-red-600">
                   {formatCurrency(latestData?.saidas || 0)}
                 </p>
@@ -102,11 +102,11 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
         </Card>
       </div>
 
-      {/* GrÃ¡fico de Fluxo de Caixa */}
+      {/* Gráfico de Fluxo de Caixa */}
       <Card className="hover-lift">
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
-            <span>EvoluÃ§Ã£o do Fluxo de Caixa</span>
+            <span>Evolução do Fluxo de Caixa</span>
             {trend !== 0 && (
               <div className="flex items-center gap-1 text-sm">
                 {trend > 0 ? (
@@ -126,7 +126,7 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
             config={{
               saldo_acumulado: { label: "Saldo Acumulado", color: "#8B5CF6" },
               entradas: { label: "Entradas", color: "#10B981" },
-              saidas: { label: "SaÃ­das", color: "#EF4444" },
+              saidas: { label: "Saídas", color: "#EF4444" },
             }}
             className="h-80"
           >
@@ -155,7 +155,7 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
                   formatter={(value, name) => [
                     formatCurrency(Number(value)),
                     name === 'saldo_acumulado' ? 'Saldo Acumulado' :
-                    name === 'entradas' ? 'Entradas' : 'SaÃ­das'
+                    name === 'entradas' ? 'Entradas' : 'Saídas'
                   ]}
                 />
                 <ReferenceLine y={0} stroke="#666" strokeDasharray="3 3" />
@@ -173,16 +173,16 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
         </CardContent>
       </Card>
 
-      {/* GrÃ¡fico de Barras - Entradas vs SaÃ­das */}
+      {/* Gráfico de Barras - Entradas vs Saídas */}
       <Card className="hover-lift">
         <CardHeader>
-          <CardTitle>Entradas vs SaÃ­das por PerÃ­odo</CardTitle>
+          <CardTitle>Entradas vs Saídas por Período</CardTitle>
         </CardHeader>
         <CardContent>
           <ChartContainer
             config={{
               entradas: { label: "Entradas", color: "#10B981" },
-              saidas: { label: "SaÃ­das", color: "#EF4444" },
+              saidas: { label: "Saídas", color: "#EF4444" },
             }}
             className="h-64"
           >
@@ -210,7 +210,7 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
                   content={<ChartTooltipContent />}
                   formatter={(value, name) => [
                     formatCurrency(Number(value)),
-                    name === 'entradas' ? 'Entradas' : 'SaÃ­das'
+                    name === 'entradas' ? 'Entradas' : 'Saídas'
                   ]}
                 />
                 <Bar 
@@ -222,7 +222,7 @@ export const CashFlowChart = ({ startDate, endDate }: CashFlowChartProps) => {
                 <Bar 
                   dataKey="saidas" 
                   fill="#EF4444" 
-                  name="SaÃ­das"
+                  name="Saídas"
                   radius={[2, 2, 0, 0]}
                 />
               </BarChart>

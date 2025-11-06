@@ -11,9 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+} from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { Bell, Store } from 'lucide-react';
 
 interface NotificationsDialogProps {

@@ -1,8 +1,8 @@
-ï»¿import React, { useState } from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Separator } from '@/core/ui/library/separator';
+import React, { useState } from 'react';
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Separator } from "@/core/ui/library/separator";
 import { User, Phone, Mail, Edit3, Save, X } from 'lucide-react';
 import { formatPhone } from '../../utils/formatters';
 import { DealsSection } from '../DealsSection';
@@ -74,7 +74,7 @@ export const ClientInfoPF: React.FC<ClientInfoPFProps> = ({
     );
   }
 
-  // Cliente nÃ£o tem flag PF
+  // Cliente não tem flag PF
   if (!client?.pf) {
     return (
       <Card className={styles.emptyCard}>
@@ -84,23 +84,23 @@ export const ClientInfoPF: React.FC<ClientInfoPFProps> = ({
               <div className={styles.titleIcon}>
                 <User className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </div>
-              Pessoa FÃ­sica
+              Pessoa Física
             </CardTitle>
             <Button size="sm" onClick={onCreateClient}>
-              Cadastrar Pessoa FÃ­sica
+              Cadastrar Pessoa Física
             </Button>
           </div>
         </CardHeader>
         <CardContent className="pt-4">
           <div className={styles.emptyMessage}>
-            Nenhum cadastro de Pessoa FÃ­sica vinculado a este chat.
+            Nenhum cadastro de Pessoa Física vinculado a este chat.
           </div>
         </CardContent>
       </Card>
     );
   }
 
-  // Cliente PF existe - mostrar informaÃ§Ãµes
+  // Cliente PF existe - mostrar informações
   return (
     <div className={styles.container}>
       {/* Header com edit */}
@@ -109,7 +109,7 @@ export const ClientInfoPF: React.FC<ClientInfoPFProps> = ({
           <div className={styles.titleIcon}>
             <User className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           </div>
-          InformaÃ§Ãµes
+          Informações
         </div>
         {!isEditing ? (
           <Button size="sm" variant="outline" onClick={() => setIsEditing(true)} className="h-7 px-2 text-xs">
@@ -132,7 +132,7 @@ export const ClientInfoPF: React.FC<ClientInfoPFProps> = ({
       
       <Separator />
 
-      {/* InformaÃ§Ãµes do cliente */}
+      {/* Informações do cliente */}
       <div className={styles.fieldsGrid}>
         <div className={styles.field}>
           <label className={styles.fieldLabel}>
@@ -191,7 +191,7 @@ export const ClientInfoPF: React.FC<ClientInfoPFProps> = ({
 
       <Separator className="bg-muted/50 dark:bg-muted/30 dark:bg-gray-700" />
 
-      {/* SeÃ§Ã£o de NegÃ³cios */}
+      {/* Seção de Negócios */}
       <DealsSection 
         conversationId={conversationId}
         negocioId={negocioId}

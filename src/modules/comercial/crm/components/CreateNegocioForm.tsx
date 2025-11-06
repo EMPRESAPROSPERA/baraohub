@@ -1,11 +1,11 @@
-Ôªø
+
 import React, { useState } from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Label } from '@/core/ui/library/label';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { useCreateNegocioFromConversation } from '../hooks/useCreateNegocioFromConversation';
 import { useAvailableFunnels } from '../hooks/useAvailableFunnels';
 import { useFunnelStages } from '../hooks/useFunnelStages';
@@ -39,7 +39,7 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
   const { data: companies, isLoading: companiesLoading } = useCompanies();
   const { data: funnelStages, isLoading: stagesLoading, error: stagesError } = useFunnelStages(formData.funnel_id);
 
-  console.log('üîç CreateNegocioForm Debug:', {
+  console.log('?? CreateNegocioForm Debug:', {
     funnels,
     funnelsLoading,
     funnelsError,
@@ -54,19 +54,19 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Valida√ß√£o b√°sica
+    // ValidaÁ„o b·sica
     if (!formData.title.trim()) {
-      toast.error('T√≠tulo √© obrigat√≥rio');
+      toast.error('TÌtulo È obrigatÛrio');
       return;
     }
 
     if (!formData.funnel_id) {
-      toast.error('Funil √© obrigat√≥rio');
+      toast.error('Funil È obrigatÛrio');
       return;
     }
 
     if (!formData.stage && funnelStages && funnelStages.length > 0) {
-      toast.error('Etapa √© obrigat√≥ria');
+      toast.error('Etapa È obrigatÛria');
       return;
     }
 
@@ -82,14 +82,14 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
         estimated_close_date: formData.estimated_close_date || undefined
       };
 
-      console.log('üì§ Enviando dados do neg√≥cio:', negocioData);
+      console.log('?? Enviando dados do negÛcio:', negocioData);
 
       await createNegocio.mutateAsync({
         negocioData,
         conversationId
       });
 
-      // Resetar formul√°rio
+      // Resetar formul·rio
       setFormData({
         title: '',
         description: '',
@@ -101,11 +101,11 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
         estimated_close_date: ''
       });
 
-      toast.success('Neg√≥cio criado e vinculado ao atendimento!');
+      toast.success('NegÛcio criado e vinculado ao atendimento!');
       onSuccess?.();
     } catch (error) {
-      console.error('‚ùå Erro no formul√°rio:', error);
-      toast.error('Erro ao criar neg√≥cio. Tente novamente.');
+      console.error('? Erro no formul·rio:', error);
+      toast.error('Erro ao criar negÛcio. Tente novamente.');
     }
   };
 
@@ -114,7 +114,7 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
   };
 
   const handleFunnelChange = (funnelId: string) => {
-    console.log('üîÑ Mudan√ßa de funil:', funnelId);
+    console.log('?? MudanÁa de funil:', funnelId);
     
     setFormData(prev => ({
       ...prev,
@@ -123,17 +123,17 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
     }));
   };
 
-  // Verificar se n√£o h√° funis dispon√≠veis
+  // Verificar se n„o h· funis disponÌveis
   if (!funnelsLoading && (!funnels || funnels.length === 0)) {
     return (
       <Card className="w-full max-w-2xl mx-auto">
         <CardHeader>
-          <CardTitle>Criar Neg√≥cio a partir do Atendimento</CardTitle>
+          <CardTitle>Criar NegÛcio a partir do Atendimento</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-center py-8">
             <p className="text-muted-foreground dark:text-muted-foreground/80 mb-4">
-              Nenhum funil encontrado. √â necess√°rio criar pelo menos um funil para criar neg√≥cios.
+              Nenhum funil encontrado. … necess·rio criar pelo menos um funil para criar negÛcios.
             </p>
             <div className="flex gap-3 justify-center">
               <Button variant="outline" onClick={onCancel}>
@@ -152,28 +152,28 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
   return (
     <Card className="w-full max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle>Criar Neg√≥cio a partir do Atendimento</CardTitle>
+        <CardTitle>Criar NegÛcio a partir do Atendimento</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="title">T√≠tulo *</Label>
+            <Label htmlFor="title">TÌtulo *</Label>
             <Input
               id="title"
               value={formData.title}
               onChange={(e) => handleInputChange('title', e.target.value)}
-              placeholder="Digite o t√≠tulo do neg√≥cio"
+              placeholder="Digite o tÌtulo do negÛcio"
               required
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Descri√ß√£o</Label>
+            <Label htmlFor="description">DescriÁ„o</Label>
             <Textarea
               id="description"
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
-              placeholder="Descreva o neg√≥cio"
+              placeholder="Descreva o negÛcio"
               rows={3}
             />
           </div>
@@ -217,7 +217,7 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
                 ) : funnelsError ? (
                   <SelectItem value="error" disabled>Erro ao carregar funis</SelectItem>
                 ) : !funnels || funnels.length === 0 ? (
-                  <SelectItem value="empty" disabled>Nenhum funil dispon√≠vel</SelectItem>
+                  <SelectItem value="empty" disabled>Nenhum funil disponÌvel</SelectItem>
                 ) : (
                   funnels.map((funnel) => (
                     <SelectItem key={funnel.id} value={funnel.id}>
@@ -229,12 +229,12 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
             </Select>
             {funnelsError && (
               <p className="text-sm text-red-600">
-                Erro ao carregar funis. Verifique sua conex√£o.
+                Erro ao carregar funis. Verifique sua conex„o.
               </p>
             )}
           </div>
 
-          {/* Etapa - s√≥ aparece quando um funil est√° selecionado */}
+          {/* Etapa - sÛ aparece quando um funil est· selecionado */}
           {formData.funnel_id && (
             <div className="space-y-2">
               <Label htmlFor="stage">Etapa *</Label>
@@ -251,7 +251,7 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
                   ) : stagesError ? (
                     <SelectItem value="error" disabled>Erro ao carregar etapas</SelectItem>
                   ) : !funnelStages || funnelStages.length === 0 ? (
-                    <SelectItem value="empty" disabled>Nenhuma etapa dispon√≠vel</SelectItem>
+                    <SelectItem value="empty" disabled>Nenhuma etapa disponÌvel</SelectItem>
                   ) : (
                     funnelStages.map((stage) => (
                       <SelectItem key={stage.id} value={stage.name}>
@@ -263,12 +263,12 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
               </Select>
               {stagesError && (
                 <p className="text-sm text-red-600">
-                  Erro ao carregar etapas. Verifique sua conex√£o.
+                  Erro ao carregar etapas. Verifique sua conex„o.
                 </p>
               )}
               {funnelStages && funnelStages.length === 0 && !stagesLoading && (
                 <p className="text-sm text-amber-600">
-                  Este funil n√£o possui etapas configuradas.
+                  Este funil n„o possui etapas configuradas.
                 </p>
               )}
             </div>
@@ -309,7 +309,7 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="low">Baixa</SelectItem>
-                <SelectItem value="medium">M√©dia</SelectItem>
+                <SelectItem value="medium">MÈdia</SelectItem>
                 <SelectItem value="high">Alta</SelectItem>
                 <SelectItem value="urgent">Urgente</SelectItem>
               </SelectContent>
@@ -327,7 +327,7 @@ export const CreateNegocioForm: React.FC<CreateNegocioFormProps> = ({
               }
               className="flex-1"
             >
-              {createNegocio.isPending ? 'Criando...' : 'Criar Neg√≥cio'}
+              {createNegocio.isPending ? 'Criando...' : 'Criar NegÛcio'}
             </Button>
             {onCancel && (
               <Button 

@@ -1,6 +1,6 @@
 import React from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { Users, User } from 'lucide-react';
 import { getDisplayName, getAvatarInitials, isGroupJid, truncateText } from '../../../../../whatsapp-live/utils';
 import { formatMessageTime } from '../../../../../utils/messageUtils';

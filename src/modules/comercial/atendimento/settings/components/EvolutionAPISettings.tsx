@@ -4,10 +4,10 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent } from '@/core/ui/library/card';
-import { Input } from '@/core/ui/library/input';
-import { Button } from '@/core/ui/library/button';
-import { Label } from '@/core/ui/library/label';
+import { Card, CardContent } from "@/core/ui/library/card";
+import { Input } from "@/core/ui/library/input";
+import { Button } from "@/core/ui/library/button";
+import { Label } from "@/core/ui/library/label";
 import { Save, TestTube, Eye, EyeOff, CheckCircle, XCircle } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '../../services/database';

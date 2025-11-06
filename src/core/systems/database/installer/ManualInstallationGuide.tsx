@@ -1,8 +1,8 @@
-Ôªøimport React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { Button } from '@/core/ui/library/button';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import React, { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Button } from "@/core/ui/library/button";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Copy, ExternalLink, Info, CheckCircle } from 'lucide-react';
 import { MIGRATIONS } from './migrations';
 
@@ -14,8 +14,8 @@ interface Migration {
 }
 
 interface ManualInstallationGuideProps {
-  migrations?: Migration[]; // Array de migrations customizado (padr√£o: MIGRATIONS do Core)
-  moduleName?: string; // Nome do m√≥dulo/sistema (padr√£o: "Core Database")
+  migrations?: Migration[]; // Array de migrations customizado (padr„o: MIGRATIONS do Core)
+  moduleName?: string; // Nome do mÛdulo/sistema (padr„o: "Core Database")
 }
 
 export function ManualInstallationGuide({ 
@@ -42,25 +42,25 @@ export function ManualInstallationGuide({
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-primary-gradient flex items-center justify-center shadow-md flex-shrink-0">
               <ExternalLink className="h-5 w-5 text-white" />
             </div>
-            Instala√ß√£o Manual via SQL Editor
+            InstalaÁ„o Manual via SQL Editor
           </CardTitle>
           <CardDescription className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-2">
             Copie e execute cada migration no Supabase SQL Editor na ordem apresentada
           </CardDescription>
         </CardHeader>
         <CardContent className="pt-6 space-y-6 w-full min-w-0">
-        {/* Alert com instru√ß√µes */}
+        {/* Alert com instruÁıes */}
         <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
           <Info className="h-4 w-4 text-primary dark:text-primary" />
           <AlertDescription className="text-foreground dark:text-foreground/90 text-sm">
             <strong className="font-bold">Como usar:</strong>
             <ol className="list-decimal list-inside mt-2 space-y-1 text-sm">
-              <li>Abra o <strong>Supabase Dashboard</strong> ‚Üí <strong>SQL Editor</strong></li>
+              <li>Abra o <strong>Supabase Dashboard</strong> ? <strong>SQL Editor</strong></li>
               <li>Para cada migration abaixo, clique em "Copiar SQL"</li>
               <li>Cole o SQL no editor e clique em "Run"</li>
-              <li>Aguarde a confirma√ß√£o de sucesso</li>
-              <li>Repita para a pr√≥xima migration</li>
-              <li>Ap√≥s executar todas, volte √† aba "Verificar Status" e clique em "Verificar"</li>
+              <li>Aguarde a confirmaÁ„o de sucesso</li>
+              <li>Repita para a prÛxima migration</li>
+              <li>ApÛs executar todas, volte ‡ aba "Verificar Status" e clique em "Verificar"</li>
             </ol>
           </AlertDescription>
         </Alert>
@@ -139,8 +139,8 @@ export function ManualInstallationGuide({
           <Alert className="border-orange-200 dark:border-orange-800/50 bg-orange-50 dark:bg-orange-950/30">
             <Info className="h-4 w-4 text-orange-600 dark:text-orange-500" />
             <AlertDescription className="text-orange-800 dark:text-orange-300 text-xs font-medium">
-              <strong className="font-bold">‚ö†Ô∏è Importante:</strong> Execute as migrations na ordem num√©rica. 
-              N√£o pule nenhuma, pois elas t√™m depend√™ncias entre si.
+              <strong className="font-bold">?? Importante:</strong> Execute as migrations na ordem numÈrica. 
+              N„o pule nenhuma, pois elas tÍm dependÍncias entre si.
             </AlertDescription>
           </Alert>
         </CardContent>

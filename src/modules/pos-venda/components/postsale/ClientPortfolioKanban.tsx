@@ -1,7 +1,7 @@
-﻿
+
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { PostSaleClient } from '@/modules/pos-venda/hooks/usePostSaleClients';
 import { ClientCard } from './ClientCard';
 import { ClientActionModals } from './ClientActionModals';
@@ -70,7 +70,7 @@ export const ClientPortfolioKanban: React.FC<ClientPortfolioKanbanProps> = ({
     setShowTimelineModal(false);
   };
 
-  // LÓGICA DE AGRUPAMENTO DEFINITIVA - Baseada nos dados reais
+  // L�GICA DE AGRUPAMENTO DEFINITIVA - Baseada nos dados reais
   const getColumnClients = (tipo: string) => {
     switch (tipo) {
       case 'ativo':
@@ -90,12 +90,12 @@ export const ClientPortfolioKanban: React.FC<ClientPortfolioKanbanProps> = ({
   const emRiscoClients = getColumnClients('em_risco');
   const perdidoClients = getColumnClients('perdido');
 
-  console.log('🎯 KANBAN SOLUÇÃO DEFINITIVA - Distribuição dos clientes:', {
+  console.log('?? KANBAN SOLU��O DEFINITIVA - Distribui��o dos clientes:', {
     total: clients.length,
     ativo: ativoClients.length,
     emRisco: emRiscoClients.length,
     perdido: perdidoClients.length,
-    validacao: ativoClients.length + perdidoClients.length === clients.length ? '✅' : '❌'
+    validacao: ativoClients.length + perdidoClients.length === clients.length ? '?' : '?'
   });
 
   const KanbanColumn: React.FC<{
@@ -128,7 +128,7 @@ export const ClientPortfolioKanban: React.FC<ClientPortfolioKanbanProps> = ({
             ))}
             {clients.length === 0 && (
               <div className="text-center py-8 text-muted-foreground dark:text-muted-foreground/70">
-                <div className="text-3xl mb-2">📋</div>
+                <div className="text-3xl mb-2">??</div>
                 <p className="text-sm">Nenhum cliente nesta etapa</p>
               </div>
             )}

@@ -9,8 +9,8 @@ import { WikiSearch } from '../components/WikiSearch';
 import { WikiDocCard } from '../components/WikiDocCard';
 import { useWikiDocuments } from '../hooks/useWikiDocuments';
 import { WikiService } from '../services/wikiService';
-import { Skeleton } from '@/core/ui/library/skeleton';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Skeleton } from "@/core/ui/library/skeleton";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { BookOpen, AlertCircle } from 'lucide-react';
 
 export const WikiHomePage: React.FC = () => {

@@ -1,7 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { Button } from '@/core/ui/library/button';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Button } from "@/core/ui/library/button";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 
 interface Props {
   children: ReactNode;

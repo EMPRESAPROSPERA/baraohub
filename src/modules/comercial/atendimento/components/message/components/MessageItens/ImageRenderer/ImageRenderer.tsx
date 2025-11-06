@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AlertCircle, Download, Eye } from 'lucide-react';
 import { useSupabaseImage } from '../../../../../../hooks/useSupabaseImage';
 import { safePreviewSrc, isWhatsAppCdnHost } from '../../../../../whatsapp-live/utils/safePreview';
-import { SafeImage } from '@/core/ui/library/SafeImage';
+import { SafeImage } from "@/core/ui/library/SafeImage";
 import { AttachmentRendererProps } from '../../../utils/types';
 import styles from './ImageRenderer.module.css';
 

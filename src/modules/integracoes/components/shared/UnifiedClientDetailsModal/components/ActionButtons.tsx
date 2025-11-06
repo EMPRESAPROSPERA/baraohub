@@ -1,7 +1,7 @@
 import React from 'react';
-import { Button } from '@/core/ui/library/button';
+import { Button } from "@/core/ui/library/button";
 import { MessageCircle, Edit, Trash2 } from 'lucide-react';
-import type { Negocio } from '@/modules/comercial/crm/hooks/useNegocios';
+import type { Negocio } from '@/modules/comercial/shared/types';
 import type { PropostaClienteData } from '../types/PropostaClienteData';
 
 interface ActionButtonsProps {

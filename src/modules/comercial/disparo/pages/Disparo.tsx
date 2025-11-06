@@ -1,12 +1,12 @@
-﻿import React, { useState, useCallback, useMemo } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
+import React, { useState, useCallback, useMemo } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { PenTool, Image, Send } from 'lucide-react';
 import { CopyTab } from '../components/disparo/CopyTab';
 import { CreativeTab } from '../components/disparo/CreativeTab';
 import { SendTab } from '../components/disparo/SendTab';
 import { ErrorBoundary } from '../components/disparo/ErrorBoundary';
 import { shallowEqual, debounce, logWithTimestamp } from '../utils/objectUtils';
-import { CampaignData } from '@/types';
+import { CampaignData } from '../types';
 
 const ComercialDisparo = () => {
   logWithTimestamp('ComercialDisparo', 'Componente inicializado');
@@ -58,12 +58,12 @@ const ComercialDisparo = () => {
   const memoizedCampaignData = useMemo(() => campaignData, [campaignData]);
 
   return (
-    <ErrorBoundary fallbackMessage="Erro no módulo de Disparo em Massa. Tente recarregar a página.">
+    <ErrorBoundary fallbackMessage="Erro no m�dulo de Disparo em Massa. Tente recarregar a p�gina.">
       <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border/60 dark:border-border/40">
         {/* Header */}
         <div className="flex-shrink-0 px-6 py-4 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-accent/20 dark:from-accent/10 via-background dark:via-background to-accent/20 dark:to-accent/10">
           <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            📤 Disparo em Massa
+            ?? Disparo em Massa
           </h1>
           <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
             Crie campanhas de disparo segmentadas por etapa de funil
@@ -79,21 +79,21 @@ const ComercialDisparo = () => {
                 className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
               >
                 <PenTool className="h-3 w-3" />
-                ✍️ Copy
+                ?? Copy
               </TabsTrigger>
               <TabsTrigger 
                 value="creative" 
                 className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
               >
                 <Image className="h-3 w-3" />
-                🖼️ Criativo
+                ??? Criativo
               </TabsTrigger>
               <TabsTrigger 
                 value="send" 
                 className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
               >
                 <Send className="h-3 w-3" />
-                📈 Envio
+                ?? Envio
               </TabsTrigger>
             </TabsList>
 

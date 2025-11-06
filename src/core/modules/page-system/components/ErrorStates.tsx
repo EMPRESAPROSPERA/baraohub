@@ -1,7 +1,7 @@
-Ôªøimport React from 'react';
+import React from 'react';
 import { AlertCircle, RefreshCw, ArrowLeft, Home, Wifi, Database } from 'lucide-react';
-import { Button } from '@/core/ui/library/button';
-import { Card, CardContent } from '@/core/ui/library/card';
+import { Button } from "@/core/ui/library/button";
+import { Card, CardContent } from "@/core/ui/library/card";
 import type { ErrorStateProps } from '../types';
 
 // Re-export do tipo para componentes externos
@@ -10,20 +10,20 @@ export type { ErrorStateProps };
 const errorConfigs = {
   network: {
     icon: Wifi,
-    title: 'Problemas de Conex√£o',
-    message: 'Verifique sua conex√£o com a internet e tente novamente.',
+    title: 'Problemas de Conex„o',
+    message: 'Verifique sua conex„o com a internet e tente novamente.',
     color: 'text-orange-500'
   },
   permission: {
     icon: AlertCircle,
     title: 'Acesso Negado',
-    message: 'Voc√™ n√£o tem permiss√£o para acessar este recurso.',
+    message: 'VocÍ n„o tem permiss„o para acessar este recurso.',
     color: 'text-red-500'
   },
   notfound: {
     icon: AlertCircle,
-    title: 'P√°gina N√£o Encontrada',
-    message: 'O recurso solicitado n√£o foi encontrado.',
+    title: 'P·gina N„o Encontrada',
+    message: 'O recurso solicitado n„o foi encontrado.',
     color: 'text-gray-500'
   },
   server: {
@@ -35,13 +35,13 @@ const errorConfigs = {
   timeout: {
     icon: RefreshCw,
     title: 'Tempo Limite Excedido',
-    message: 'A opera√ß√£o demorou mais tempo do que o esperado.',
+    message: 'A operaÁ„o demorou mais tempo do que o esperado.',
     color: 'text-yellow-500'
   },
   generic: {
     icon: AlertCircle,
     title: 'Algo deu errado',
-    message: 'Ocorreu um erro inesperado. Tente recarregar a p√°gina.',
+    message: 'Ocorreu um erro inesperado. Tente recarregar a p·gina.',
     color: 'text-red-500'
   }
 };
@@ -98,7 +98,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
                 {onGoHome && (
                   <Button variant="outline" onClick={onGoHome} className="flex-1">
                     <Home className="w-4 h-4 mr-2" />
-                    In√≠cio
+                    InÌcio
                   </Button>
                 )}
               </div>
@@ -124,8 +124,8 @@ export const ErrorBoundaryFallback: React.FC<{
 }> = ({ error, onRetry }) => (
   <ErrorState
     variant="generic"
-    title="Erro na Aplica√ß√£o"
-    message={`${error.message || 'Erro inesperado na aplica√ß√£o'}`}
+    title="Erro na AplicaÁ„o"
+    message={`${error.message || 'Erro inesperado na aplicaÁ„o'}`}
     onRetry={onRetry}
     onGoHome={() => window.location.href = '/'}
   />

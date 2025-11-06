@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { Card } from '@/components/ui/card';
+import { Card } from "@/core/ui/library/card";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 

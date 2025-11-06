@@ -1,21 +1,21 @@
-Ôªø// @ts-nocheck
+// @ts-nocheck
 /**
- * P√°gina de Vis√£o Geral dos M√≥dulos
+ * P·gina de Vis„o Geral dos MÛdulos
  * 
- * Exibe todos os m√≥dulos instalados no sistema com suas informa√ß√µes,
- * status, funcionalidades e estat√≠sticas.
+ * Exibe todos os mÛdulos instalados no sistema com suas informaÁıes,
+ * status, funcionalidades e estatÌsticas.
  */
 
 import React, { useState } from 'react';
 import { useModulesList } from '../hooks/useModulesList';
 import { Package, ChevronDown, ChevronUp, Settings } from 'lucide-react';
-import { Card, CardContent } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { Skeleton } from '@/core/ui/library/skeleton';
-import { Switch } from '@/core/ui/library/switch';
-import { Label } from '@/core/ui/library/label';
-import { Separator } from '@/core/ui/library/separator';
+import { Card, CardContent } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { Skeleton } from "@/core/ui/library/skeleton";
+import { Switch } from "@/core/ui/library/switch";
+import { Label } from "@/core/ui/library/label";
+import { Separator } from "@/core/ui/library/separator";
 import { toast } from 'sonner';
 import { ModuleAccessConfigModal } from '@/core/modules/users/components/ModuleAccessConfigModal';
 import { useModulesList as useModulesListWithRules } from '@/core/modules/users/hooks/useModuleAccessManagement';
@@ -50,10 +50,10 @@ export default function ModulesOverview() {
       [moduleId]: !currentStatus
     }));
     toast.success(
-      !currentStatus ? `M√≥dulo ${moduleId} ativado!` : `M√≥dulo ${moduleId} desativado!`
+      !currentStatus ? `MÛdulo ${moduleId} ativado!` : `MÛdulo ${moduleId} desativado!`
     );
-    // TODO: Integrar com API para persistir mudan√ßa
-    console.log(`M√≥dulo ${moduleId} ${!currentStatus ? 'ativado' : 'desativado'}`);
+    // TODO: Integrar com API para persistir mudanÁa
+    console.log(`MÛdulo ${moduleId} ${!currentStatus ? 'ativado' : 'desativado'}`);
   };
 
   const isModuleActive = (module: any) => {
@@ -61,15 +61,15 @@ export default function ModulesOverview() {
   };
 
   const handleConfigureModule = (module: any) => {
-    // Buscar o m√≥dulo com regras correspondente
+    // Buscar o mÛdulo com regras correspondente
     let moduleWithRules = modulesWithRules.find(m => m.id === module.id);
     
-    // Se n√£o encontrar, criar um objeto compat√≠vel com regras padr√£o
+    // Se n„o encontrar, criar um objeto compatÌvel com regras padr„o
     if (!moduleWithRules) {
       moduleWithRules = {
         id: module.id,
         name: module.name,
-        description: module.description || 'Sem descri√ß√£o',
+        description: module.description || 'Sem descriÁ„o',
         version: module.version || '1.0.0',
         status: module.status || 'active',
         features: module.features || [],
@@ -101,10 +101,10 @@ export default function ModulesOverview() {
           </div>
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent">
-              Gerenciamento de M√≥dulos
+              Gerenciamento de MÛdulos
             </h1>
             <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-              Gerencie status, permiss√µes e configura√ß√µes dos m√≥dulos do sistema
+              Gerencie status, permissıes e configuraÁıes dos mÛdulos do sistema
             </p>
           </div>
         </div>
@@ -126,19 +126,19 @@ export default function ModulesOverview() {
               <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50 hover:shadow-lg transition-all">
                 <CardContent className="pt-6">
                   <div className="text-3xl font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent">{modules.length}</div>
-                  <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-1">Total de M√≥dulos</p>
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-1">Total de MÛdulos</p>
                 </CardContent>
               </Card>
               <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50 hover:shadow-lg transition-all">
                 <CardContent className="pt-6">
                   <div className="text-3xl font-bold text-primary dark:text-primary">{activeModules}</div>
-                  <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-1">M√≥dulos Ativos</p>
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-1">MÛdulos Ativos</p>
                 </CardContent>
               </Card>
               <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50 hover:shadow-lg transition-all">
                 <CardContent className="pt-6">
                   <div className="text-3xl font-bold text-primary-gradient dark:text-primary-gradient">{totalSettings}</div>
-                  <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-1">Configura√ß√µes</p>
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-1">ConfiguraÁıes</p>
                 </CardContent>
               </Card>
               <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50 hover:shadow-lg transition-all">
@@ -149,12 +149,12 @@ export default function ModulesOverview() {
               </Card>
             </div>
 
-            {/* Grid de m√≥dulos */}
+            {/* Grid de mÛdulos */}
             {modules.length > 0 ? (
               <div>
                 <div className="mb-4">
-                  <h3 className="text-lg font-semibold">M√≥dulos Instalados ({modules.length})</h3>
-                  <p className="text-sm text-muted-foreground">Visualize informa√ß√µes sobre cada m√≥dulo</p>
+                  <h3 className="text-lg font-semibold">MÛdulos Instalados ({modules.length})</h3>
+                  <p className="text-sm text-muted-foreground">Visualize informaÁıes sobre cada mÛdulo</p>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -172,12 +172,12 @@ export default function ModulesOverview() {
                         }`} />
                         
                         <CardContent className="pt-6 pb-4">
-                          {/* Header - Sempre vis√≠vel */}
+                          {/* Header - Sempre visÌvel */}
                           <div 
                             className="flex items-start gap-3 cursor-pointer hover:opacity-80 transition-opacity"
                             onClick={() => toggleExpanded(module.id)}
                           >
-                            {/* √çcone do m√≥dulo */}
+                            {/* Õcone do mÛdulo */}
                             <div className={`h-12 w-12 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md transition-all duration-200 ${
                               isActive
                                 ? 'bg-gradient-to-br from-primary/20 via-primary/15 to-primary-gradient/20 dark:from-primary/30 dark:via-primary/25 dark:to-primary-gradient/30 border-2 border-primary/30 dark:border-primary/40' 
@@ -220,7 +220,7 @@ export default function ModulesOverview() {
                             </div>
                           </div>
 
-                          {/* Conte√∫do Expandido */}
+                          {/* Conte˙do Expandido */}
                           {isExpanded && (
                             <div className="space-y-4 mt-4">
                               <Separator />
@@ -241,11 +241,11 @@ export default function ModulesOverview() {
                                       <div className="flex items-center gap-2 mb-1">
                                         <div className={`w-2 h-2 rounded-full ${isActive ? 'bg-primary animate-pulse' : 'bg-muted-foreground'}`} />
                                         <span className="font-bold text-sm text-foreground dark:text-foreground">
-                                          {isActive ? 'M√≥dulo Ativo' : 'M√≥dulo Inativo'}
+                                          {isActive ? 'MÛdulo Ativo' : 'MÛdulo Inativo'}
                                         </span>
                                       </div>
                                       <span className="text-xs text-muted-foreground dark:text-muted-foreground/80 ml-4">
-                                        {isActive ? 'Vis√≠vel e operacional no sistema' : 'Oculto para todos os usu√°rios'}
+                                        {isActive ? 'VisÌvel e operacional no sistema' : 'Oculto para todos os usu·rios'}
                                       </span>
                                     </Label>
                                   </div>
@@ -258,17 +258,17 @@ export default function ModulesOverview() {
                                 </div>
                               </div>
 
-                              {/* Section 2: Informa√ß√µes T√©cnicas */}
+                              {/* Section 2: InformaÁıes TÈcnicas */}
                               <div className="space-y-3">
-                                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Informa√ß√µes T√©cnicas</h4>
+                                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">InformaÁıes TÈcnicas</h4>
                                 
-                                {/* Grid de Info T√©cnicas */}
+                                {/* Grid de Info TÈcnicas */}
                                 <div className="grid grid-cols-2 gap-3">
-                                  {/* Vers√£o e ID */}
+                                  {/* Vers„o e ID */}
                                   <div className="col-span-2 p-3 bg-gradient-to-br from-muted/50 to-muted/30 dark:from-muted/30 dark:to-muted/15 rounded-lg border border-border/50 dark:border-border/30">
                                     <div className="grid grid-cols-2 gap-3">
                                       <div>
-                                        <p className="text-[10px] text-muted-foreground dark:text-muted-foreground/80 uppercase tracking-wider mb-1">Vers√£o</p>
+                                        <p className="text-[10px] text-muted-foreground dark:text-muted-foreground/80 uppercase tracking-wider mb-1">Vers„o</p>
                                         <p className="font-mono text-sm font-bold text-foreground dark:text-foreground">{module.version || '1.0.0'}</p>
                                       </div>
                                       <div>
@@ -278,9 +278,9 @@ export default function ModulesOverview() {
                                     </div>
                                   </div>
 
-                                  {/* Configura√ß√µes */}
+                                  {/* ConfiguraÁıes */}
                                   <div className="p-3 bg-gradient-to-br from-primary/10 to-primary-gradient/10 dark:from-primary/20 dark:to-primary-gradient/20 rounded-lg border-2 border-primary/30 dark:border-primary/40 shadow-sm">
-                                    <p className="text-[10px] text-primary dark:text-primary uppercase tracking-wider mb-1 font-semibold">Configura√ß√µes</p>
+                                    <p className="text-[10px] text-primary dark:text-primary uppercase tracking-wider mb-1 font-semibold">ConfiguraÁıes</p>
                                     <p className="text-2xl font-extrabold text-primary dark:text-primary">
                                       {module.settingsCount || 0}
                                     </p>
@@ -321,12 +321,12 @@ export default function ModulesOverview() {
                                 </div>
                               )}
 
-                              {/* Section 4: Informa√ß√£o do Desenvolvedor */}
+                              {/* Section 4: InformaÁ„o do Desenvolvedor */}
                               {module.author && (
                                 <div className="px-3 py-2 bg-muted/30 dark:bg-muted/20 rounded-lg border border-border/50 dark:border-border/30">
                                   <div className="flex items-center gap-2">
                                     <div className="w-6 h-6 rounded-full bg-primary/15 dark:bg-primary/25 flex items-center justify-center flex-shrink-0">
-                                      <span className="text-xs">üë®‚Äçüíª</span>
+                                      <span className="text-xs">?????</span>
                                     </div>
                                     <div>
                                       <p className="text-[10px] text-muted-foreground dark:text-muted-foreground/80">Desenvolvido por</p>
@@ -338,7 +338,7 @@ export default function ModulesOverview() {
 
                               <Separator />
 
-                              {/* Section 5: A√ß√µes */}
+                              {/* Section 5: AÁıes */}
                               <Button
                                 variant="default"
                                 size="sm"
@@ -349,7 +349,7 @@ export default function ModulesOverview() {
                                 }}
                               >
                                 <Settings className="h-4 w-4 mr-2" />
-                                Configura√ß√£o Avan√ßada
+                                ConfiguraÁ„o AvanÁada
                               </Button>
                             </div>
                           )}
@@ -364,10 +364,10 @@ export default function ModulesOverview() {
                 <div className="h-20 w-20 rounded-full bg-muted mx-auto mb-4 flex items-center justify-center">
                   <Package className="h-10 w-10 text-muted-foreground" />
                 </div>
-                <h3 className="text-lg font-semibold mb-2">Nenhum m√≥dulo encontrado</h3>
+                <h3 className="text-lg font-semibold mb-2">Nenhum mÛdulo encontrado</h3>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  Adicione m√≥dulos em <code className="bg-muted px-2 py-1 rounded font-mono">src/modules/</code> 
-                  para come√ßar a usar o sistema
+                  Adicione mÛdulos em <code className="bg-muted px-2 py-1 rounded font-mono">src/modules/</code> 
+                  para comeÁar a usar o sistema
                 </p>
               </Card>
             )}
@@ -376,7 +376,7 @@ export default function ModulesOverview() {
         </div>
       </div>
 
-      {/* Modal de Configura√ß√£o Avan√ßada */}
+      {/* Modal de ConfiguraÁ„o AvanÁada */}
       <ModuleAccessConfigModal
         module={selectedModule}
         isOpen={isConfigModalOpen}

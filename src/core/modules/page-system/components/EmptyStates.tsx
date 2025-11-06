@@ -1,4 +1,4 @@
-ï»¿import React from 'react';
+import React from 'react';
 import { 
   FileText, 
   Users, 
@@ -13,8 +13,8 @@ import {
   Target,
   TrendingUp
 } from 'lucide-react';
-import { Button } from '@/core/ui/library/button';
-import { Card, CardContent } from '@/core/ui/library/card';
+import { Button } from "@/core/ui/library/button";
+import { Card, CardContent } from "@/core/ui/library/card";
 import type { EmptyStateProps } from '../types';
 
 // Re-export do tipo para componentes externos
@@ -24,7 +24,7 @@ const emptyConfigs = {
   nodata: {
     icon: Database,
     title: 'Nenhum dado encontrado',
-    message: 'NÃ£o hÃ¡ informaÃ§Ãµes disponÃ­veis no momento.',
+    message: 'Não há informações disponíveis no momento.',
     actionLabel: 'Recarregar',
     color: 'text-gray-400'
   },
@@ -45,14 +45,14 @@ const emptyConfigs = {
   create: {
     icon: Plus,
     title: 'Comece criando o primeiro item',
-    message: 'Parece que vocÃª ainda nÃ£o tem nenhum item aqui.',
+    message: 'Parece que você ainda não tem nenhum item aqui.',
     actionLabel: 'Criar primeiro item',
     color: 'text-green-400'
   },
   inbox: {
     icon: Inbox,
     title: 'Caixa de entrada vazia',
-    message: 'VocÃª estÃ¡ em dia! Nenhuma nova mensagem.',
+    message: 'Você está em dia! Nenhuma nova mensagem.',
     actionLabel: 'Atualizar',
     color: 'text-indigo-400'
   },
@@ -73,7 +73,7 @@ const emptyConfigs = {
   events: {
     icon: Calendar,
     title: 'Nenhum evento agendado',
-    message: 'Sua agenda estÃ¡ livre neste perÃ­odo.',
+    message: 'Sua agenda está livre neste período.',
     actionLabel: 'Agendar evento',
     color: 'text-blue-400'
   },
@@ -87,8 +87,8 @@ const emptyConfigs = {
   metrics: {
     icon: TrendingUp,
     title: 'Dados insuficientes',
-    message: 'Aguarde mais dados para gerar mÃ©tricas.',
-    actionLabel: 'Ver configuraÃ§Ãµes',
+    message: 'Aguarde mais dados para gerar métricas.',
+    actionLabel: 'Ver configurações',
     color: 'text-yellow-400'
   }
 };
@@ -157,7 +157,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   );
 };
 
-// Componente especÃ­fico para listas vazias com card
+// Componente específico para listas vazias com card
 export const EmptyList: React.FC<EmptyStateProps> = (props) => (
   <Card className="w-full">
     <CardContent className="p-0">

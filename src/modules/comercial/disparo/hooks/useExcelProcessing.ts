@@ -1,7 +1,7 @@
 
 import { useState, useCallback } from 'react';
 import { ExcelService } from '@/integrations/evolution';
-import { ProcessedLead } from '@/types';
+import { ProcessedLead } from '../types';
 import { useToast } from "@/core/ui/hooks/useToast";
 
 export const useExcelProcessing = () => {

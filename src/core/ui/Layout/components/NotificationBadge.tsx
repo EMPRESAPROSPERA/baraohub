@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { Badge } from '@/core/ui/library/badge';
+import { Badge } from "@/core/ui/library/badge";
 
 interface NotificationBadgeProps {
   count: number;

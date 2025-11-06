@@ -1,7 +1,7 @@
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
 import { Eye, User, Building, Calendar, Phone, Mail } from 'lucide-react';
 import { usePropostaCliente } from '@/modules/comercial/crm/hooks/usePropostaCliente';
 import { format } from 'date-fns';

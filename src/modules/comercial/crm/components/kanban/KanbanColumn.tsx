@@ -1,9 +1,9 @@
-Ôªø
+
 import React, { useState, useEffect, useRef } from 'react';
 import { Droppable, Draggable } from '@hello-pangea/dnd';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { Plus, CheckSquare, Square, GripVertical } from 'lucide-react';
 import { KanbanCardList } from './KanbanCardList';
 import { Negocio } from '../../hooks/useNegocios';
@@ -272,7 +272,7 @@ export const KanbanColumn = ({
                         snapshot.isDraggingOver ? 'bg-gradient-to-br from-blue-50/80 to-purple-50/80 ring-2 ring-blue-300' : ''
                       }`}
                       style={{
-                        maxHeight: 'calc(100% - 40px)' // Reserva espa√ßo para o bot√£o
+                        maxHeight: 'calc(100% - 40px)' // Reserva espaÁo para o bot„o
                       }}
                     >
                       <KanbanCardList
@@ -288,7 +288,7 @@ export const KanbanColumn = ({
                       {provided.placeholder}
                     </div>
                     
-                    {/* Bot√£o Add Task - Fixo na parte inferior */}
+                    {/* Bot„o Add Task - Fixo na parte inferior */}
                     <div className="flex-shrink-0 p-1.5">
                       <Button 
                         variant="ghost" 
@@ -307,7 +307,7 @@ export const KanbanColumn = ({
             </CardContent>
           </Card>
 
-          {/* Bot√£o Nova Proposta para etapa GANHO do funil VENDAS ADM */}
+          {/* Bot„o Nova Proposta para etapa GANHO do funil VENDAS ADM */}
           {selectedFunnelId === '4086e01a-3316-414e-8cf7-491695e8fa9f' && 
            stage.name.toUpperCase() === 'GANHO' && 
            onCreateNegocio && (

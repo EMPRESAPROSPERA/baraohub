@@ -1,11 +1,11 @@
-ï»¿
+
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Badge } from '@/core/ui/library/badge';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
-import { Checkbox } from '@/core/ui/library/checkbox';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Badge } from "@/core/ui/library/badge";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
+import { Checkbox } from "@/core/ui/library/checkbox";
 import { useImportedLeads } from '../hooks/useImportedLeads';
 import { useConvertLeadsToNegocios } from '../hooks/useImportedLeadsToNegocios';
 import { useFunnelStages } from '../hooks/useFunnelStages';
@@ -25,7 +25,7 @@ export const LeadConversionModal = ({ isOpen, onClose, selectedFunnelId }: LeadC
   const { data: stages = [] } = useFunnelStages(selectedFunnelId);
   const convertLeads = useConvertLeadsToNegocios();
 
-  // Filtrar apenas leads nÃ£o convertidos
+  // Filtrar apenas leads não convertidos
   const unconvertedLeads = leads.filter(lead => lead.status !== 'convertido');
 
   const handleToggleLead = (leadId: string) => {
@@ -70,7 +70,7 @@ export const LeadConversionModal = ({ isOpen, onClose, selectedFunnelId }: LeadC
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[80vh]">
         <DialogHeader>
-          <DialogTitle>Converter Leads para NegÃ³cios</DialogTitle>
+          <DialogTitle>Converter Leads para Negócios</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -110,7 +110,7 @@ export const LeadConversionModal = ({ isOpen, onClose, selectedFunnelId }: LeadC
           <ScrollArea className="h-96 border rounded-lg p-4">
             {unconvertedLeads.length === 0 ? (
               <div className="text-center text-muted-foreground dark:text-muted-foreground/70 py-8">
-                Nenhum lead disponÃ­vel para conversÃ£o
+                Nenhum lead disponível para conversão
               </div>
             ) : (
               <div className="space-y-2">
@@ -151,7 +151,7 @@ export const LeadConversionModal = ({ isOpen, onClose, selectedFunnelId }: LeadC
             )}
           </ScrollArea>
 
-          {/* AÃ§Ãµes */}
+          {/* Ações */}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>
               Cancelar

@@ -1,9 +1,9 @@
-ï»¿
+
 import React, { useState } from 'react';
 import { Plus, X, Tag } from 'lucide-react';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Badge } from '@/core/ui/library/badge';
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Badge } from "@/core/ui/library/badge";
 import { useTags, useCreateTag, useUpdateClientTags } from '../../hooks/useTags';
 
 interface TagManagerProps {
@@ -108,10 +108,10 @@ export const TagManager = ({
         </div>
       )}
 
-      {/* Tags disponÃ­veis */}
+      {/* Tags disponíveis */}
       {availableTags && availableTags.length > 0 && (
         <div className="space-y-2">
-          <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">Tags disponÃ­veis:</span>
+          <span className="text-xs text-muted-foreground dark:text-muted-foreground/70">Tags disponíveis:</span>
           <div className="flex flex-wrap gap-1">
             {availableTags
               .filter(tag => !selectedTags.includes(tag.name))

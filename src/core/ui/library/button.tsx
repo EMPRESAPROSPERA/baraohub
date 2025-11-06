@@ -38,9 +38,20 @@ export interface ButtonProps
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, children, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button"
+    if (asChild) {
+      return (
+        <Slot
+          className={cn(buttonVariants({ variant, size, className }))}
+          ref={ref}
+          {...props}
+        >
+          {children}
+        </Slot>
+      )
+    }
+    
     return (
-      <Comp
+      <button
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
@@ -49,7 +60,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {variant === "default" && (
           <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-background dark:via-background/20 to-white/0 translate-x-[-100%] hover:translate-x-[100%] transition-transform duration-700 ease-out" />
         )}
-      </Comp>
+      </button>
     )
   }
 )

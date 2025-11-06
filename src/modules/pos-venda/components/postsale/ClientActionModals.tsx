@@ -1,10 +1,10 @@
-Ôªø
+
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Label } from '@/core/ui/library/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Label } from "@/core/ui/library/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { PostSaleClient } from '@/modules/pos-venda/hooks/usePostSaleClients';
 
 interface ClientActionModalsProps {
@@ -25,8 +25,8 @@ export const ClientActionModals: React.FC<ClientActionModalsProps> = ({
     e.preventDefault();
     if (!client) return;
 
-    // Como removemos os hooks de a√ß√£o, apenas fechamos o modal por agora
-    // Os hooks podem ser implementados posteriormente se necess√°rio
+    // Como removemos os hooks de aÁ„o, apenas fechamos o modal por agora
+    // Os hooks podem ser implementados posteriormente se necess·rio
     handleClose();
   };
 
@@ -44,8 +44,8 @@ export const ClientActionModals: React.FC<ClientActionModalsProps> = ({
         <DialogHeader>
           <DialogTitle>
             {modalType === 'contact' && 'Registrar Contato'}
-            {modalType === 'observation' && 'Adicionar Observa√ß√£o'}
-            {modalType === 'move' && 'Alterar Situa√ß√£o'}
+            {modalType === 'observation' && 'Adicionar ObservaÁ„o'}
+            {modalType === 'move' && 'Alterar SituaÁ„o'}
           </DialogTitle>
         </DialogHeader>
 
@@ -56,7 +56,7 @@ export const ClientActionModals: React.FC<ClientActionModalsProps> = ({
 
           {modalType === 'contact' && (
             <div>
-              <Label htmlFor="observacao">Observa√ß√£o do Contato</Label>
+              <Label htmlFor="observacao">ObservaÁ„o do Contato</Label>
               <Textarea
                 id="observacao"
                 value={observacao}
@@ -69,12 +69,12 @@ export const ClientActionModals: React.FC<ClientActionModalsProps> = ({
 
           {modalType === 'observation' && (
             <div>
-              <Label htmlFor="observacao">Observa√ß√£o</Label>
+              <Label htmlFor="observacao">ObservaÁ„o</Label>
               <Textarea
                 id="observacao"
                 value={observacao}
                 onChange={(e) => setObservacao(e.target.value)}
-                placeholder="Adicione uma observa√ß√£o sobre o cliente..."
+                placeholder="Adicione uma observaÁ„o sobre o cliente..."
                 className="mt-1"
                 required
               />
@@ -83,10 +83,10 @@ export const ClientActionModals: React.FC<ClientActionModalsProps> = ({
 
           {modalType === 'move' && (
             <div>
-              <Label htmlFor="situacao">Nova Situa√ß√£o</Label>
+              <Label htmlFor="situacao">Nova SituaÁ„o</Label>
               <Select value={newSituacao} onValueChange={setNewSituacao}>
                 <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Selecione a nova situa√ß√£o" />
+                  <SelectValue placeholder="Selecione a nova situaÁ„o" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Ativo">Ativo</SelectItem>
@@ -104,8 +104,8 @@ export const ClientActionModals: React.FC<ClientActionModalsProps> = ({
             </Button>
             <Button type="submit" className="flex-1">
               {modalType === 'contact' && 'Registrar Contato'}
-              {modalType === 'observation' && 'Adicionar Observa√ß√£o'}
-              {modalType === 'move' && 'Alterar Situa√ß√£o'}
+              {modalType === 'observation' && 'Adicionar ObservaÁ„o'}
+              {modalType === 'move' && 'Alterar SituaÁ„o'}
             </Button>
           </div>
         </form>

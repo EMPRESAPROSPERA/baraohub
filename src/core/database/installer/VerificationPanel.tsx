@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { CheckCircle, XCircle, AlertCircle, RefreshCw, Wrench, Copy } from 'lucide-react';
 import { VerificationResult } from './useInstallation';
 

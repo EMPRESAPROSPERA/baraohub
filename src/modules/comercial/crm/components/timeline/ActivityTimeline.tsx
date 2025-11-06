@@ -1,4 +1,4 @@
-Ôªøimport React, { useState } from 'react';
+import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { 
@@ -15,9 +15,9 @@ import {
   ChevronUp
 } from 'lucide-react';
 import { useActivityLog } from '../../hooks/useActivityLog';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/core/ui/library/collapsible';
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 
 interface ActivityTimelineProps {
   dealId: string;
@@ -72,11 +72,11 @@ const getActivityColor = (type: string) => {
 const getActivityTypeLabel = (type: string) => {
   const labels = {
     task: 'Tarefa',
-    meeting: 'Reuni√£o',
+    meeting: 'Reuni„o',
     tag: 'Tag',
-    stage_change: 'Mudan√ßa de Stage',
+    stage_change: 'MudanÁa de Stage',
     note: 'Nota',
-    call: 'Liga√ß√£o',
+    call: 'LigaÁ„o',
     email: 'Email',
     proposal: 'Proposta'
   };
@@ -117,7 +117,7 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({ dealId }) =>
       <div className="text-center py-8 text-muted-foreground">
         <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
         <p>Nenhuma atividade registrada ainda</p>
-        <p className="text-sm">As atividades aparecer√£o aqui conforme voc√™ interage com o neg√≥cio</p>
+        <p className="text-sm">As atividades aparecer„o aqui conforme vocÍ interage com o negÛcio</p>
       </div>
     );
   }
@@ -182,11 +182,11 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({ dealId }) =>
                       
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
                         <span>
-                          Usu√°rio
+                          Usu·rio
                         </span>
-                        <span>‚Ä¢</span>
+                        <span>ï</span>
                         <span>
-                          {format(new Date(activity.created_at), "dd/MM/yyyy '√†s' HH:mm", { locale: ptBR })}
+                          {format(new Date(activity.created_at), "dd/MM/yyyy '‡s' HH:mm", { locale: ptBR })}
                         </span>
                       </div>
 

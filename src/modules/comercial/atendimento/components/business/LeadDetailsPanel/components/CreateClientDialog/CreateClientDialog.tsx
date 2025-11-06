@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Separator } from '@/core/ui/library/separator';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Separator } from "@/core/ui/library/separator";
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import styles from './CreateClientDialog.module.css';

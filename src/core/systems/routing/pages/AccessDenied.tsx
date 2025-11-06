@@ -4,8 +4,8 @@
  */
 
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Card } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
+import { Card } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
 import { ShieldAlert, Home, ArrowLeft, Mail } from 'lucide-react';
 
 export function AccessDenied() {

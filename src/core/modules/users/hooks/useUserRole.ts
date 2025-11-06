@@ -15,11 +15,23 @@ export function useUserRole() {
   const { data: permissions, isLoading } = useUserPermissions();
   const role = (permissions?.role || 'vendedor') as UserRole;
   
+  // Retornar estratégias vazias se não houver permissões
+  const strategies = permissions ? {
+    canViewAllFunnels: permissions.isAdmin || permissions.isSuperAdmin,
+    canViewCorporateFunnels: permissions.isAdmin || permissions.isSuperAdmin || permissions.role === 'supervisor',
+    canViewOwnFunnels: true,
+  } : {
+    canViewAllFunnels: false,
+    canViewCorporateFunnels: false,
+    canViewOwnFunnels: true,
+  };
+  
   return {
     role,
     isLoading,
     isAdmin: role === 'admin' || role === 'superadmin',
     isSupervisor: role === 'supervisor',
+    strategies,
   };
 }
 

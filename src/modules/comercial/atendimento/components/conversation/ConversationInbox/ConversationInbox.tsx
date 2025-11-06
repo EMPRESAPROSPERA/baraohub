@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import { Avatar, AvatarFallback } from '@/core/ui/library/avatar';
-import { Badge } from '@/core/ui/library/badge';
-import { Input } from '@/core/ui/library/input';
-import { Button } from '@/core/ui/library/button';
+import { Avatar, AvatarFallback } from "@/core/ui/library/avatar";
+import { Badge } from "@/core/ui/library/badge";
+import { Input } from "@/core/ui/library/input";
+import { Button } from "@/core/ui/library/button";
 import { Search, MessageCircle, Clock, User, Filter, Bell } from 'lucide-react';
 import { ChatConversation } from '@/modules/comercial/atendimento/types';
 import styles from './ConversationInbox.module.css';

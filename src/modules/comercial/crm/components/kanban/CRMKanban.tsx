@@ -5,10 +5,10 @@ import { useAvailableFunnels } from '../../hooks/useAvailableFunnels';
 import { useUserRole } from '@/core/modules/users/hooks/useUserRole';
 import { Negocio } from '../../hooks/useNegocios';
 import { useToast } from "@/core/ui/hooks/useToast";
-import { Button } from '@/core/ui/library/button';
+import { Button } from "@/core/ui/library/button";
 import { Plus } from 'lucide-react';
 import { CreateFunnelForm } from '../settings/CreateFunnelForm';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 
 export const CRMKanban = () => {
   const [selectedFunnelId, setSelectedFunnelId] = useState('');

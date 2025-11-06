@@ -1,11 +1,11 @@
-Ôªø
+
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { usePendingUsers } from '../hooks/useUserPermissions';
 import { UserApprovalModal } from './UserApprovalModal';
-import { Skeleton } from '@/core/ui/library/skeleton';
+import { Skeleton } from "@/core/ui/library/skeleton";
 import { Users, Clock, CheckCircle, XCircle } from 'lucide-react';
 
 export const PendingUsersPanel = () => {
@@ -64,9 +64,9 @@ export const PendingUsersPanel = () => {
               <Clock className="h-5 w-5 text-yellow-600" />
             </div>
             <div>
-              <CardTitle className="text-xl">Usu√°rios Pendentes de Aprova√ß√£o</CardTitle>
+              <CardTitle className="text-xl">Usu·rios Pendentes de AprovaÁ„o</CardTitle>
               <CardDescription>
-                {pendingUsers?.length || 0} usu√°rios aguardando aprova√ß√£o para acessar o sistema
+                {pendingUsers?.length || 0} usu·rios aguardando aprovaÁ„o para acessar o sistema
               </CardDescription>
             </div>
           </div>
@@ -76,8 +76,8 @@ export const PendingUsersPanel = () => {
           {!pendingUsers?.length ? (
             <div className="text-center py-12">
               <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-muted-foreground dark:text-muted-foreground/70 text-lg">Nenhum usu√°rio pendente de aprova√ß√£o</p>
-              <p className="text-gray-400 text-sm">Novos cadastros aparecer√£o aqui para aprova√ß√£o</p>
+              <p className="text-muted-foreground dark:text-muted-foreground/70 text-lg">Nenhum usu·rio pendente de aprovaÁ„o</p>
+              <p className="text-gray-400 text-sm">Novos cadastros aparecer„o aqui para aprovaÁ„o</p>
             </div>
           ) : (
             <div className="space-y-4">

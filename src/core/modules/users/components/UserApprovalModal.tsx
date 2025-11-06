@@ -1,10 +1,10 @@
-Ôªø
+
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Label } from '@/core/ui/library/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Label } from "@/core/ui/library/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useUpdateUserPermissions } from '../hooks/useUserPermissions';
 import type { UserRole } from '../hooks/useUserRole';
 
@@ -79,12 +79,12 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {action === 'approve' ? 'Aprovar Usu√°rio' : 'Rejeitar Usu√°rio'}
+            {action === 'approve' ? 'Aprovar Usu·rio' : 'Rejeitar Usu·rio'}
           </DialogTitle>
           <DialogDescription>
             {action === 'approve' 
-              ? 'Selecione o papel e confirme a aprova√ß√£o deste usu√°rio.'
-              : 'Tem certeza que deseja rejeitar este usu√°rio?'
+              ? 'Selecione o papel e confirme a aprovaÁ„o deste usu·rio.'
+              : 'Tem certeza que deseja rejeitar este usu·rio?'
             }
           </DialogDescription>
         </DialogHeader>
@@ -102,7 +102,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
 
           {action === 'approve' && (
             <div className="space-y-2">
-              <Label htmlFor="role">Papel do Usu√°rio</Label>
+              <Label htmlFor="role">Papel do Usu·rio</Label>
               <Select value={selectedRole} onValueChange={(value) => setSelectedRole(value as UserRole)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o papel" />
@@ -120,10 +120,10 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
 
           {action === 'reject' && (
             <div className="space-y-2">
-              <Label htmlFor="reason">Motivo da rejei√ß√£o (opcional)</Label>
+              <Label htmlFor="reason">Motivo da rejeiÁ„o (opcional)</Label>
               <Textarea
                 id="reason"
-                placeholder="Explique o motivo da rejei√ß√£o..."
+                placeholder="Explique o motivo da rejeiÁ„o..."
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={3}

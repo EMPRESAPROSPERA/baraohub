@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Building2, Factory, Globe2, Network, Plus, Edit, Trash2 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { Skeleton } from '@/core/ui/library/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { Skeleton } from "@/core/ui/library/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { useHubOrganization, useHubScopeSets } from '../hooks/useHubOrganization';
 import { EditGroupModal } from '../components/EditGroupModal';
 import { AddGroupModal } from '../components/AddGroupModal';

@@ -1,9 +1,9 @@
-ï»¿
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
 import { useDREReports } from '@/modules/financeiro/hooks/useFinancialReports';
 import { formatCurrency } from '../../utils/formatters';
-// Nota: exportToPDF e exportToExcel devem ser implementados localmente se necessÃ¡rio
+// Nota: exportToPDF e exportToExcel devem ser implementados localmente se necessário
 import { Download, FileSpreadsheet, Loader2, TrendingUp, TrendingDown } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -21,7 +21,7 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
     try {
       setIsExporting(true);
       await exportToPDF('dre-report', 'DRE-Relatorio');
-      toast.success('RelatÃ³rio DRE exportado em PDF!');
+      toast.success('Relatório DRE exportado em PDF!');
     } catch (error) {
       toast.error('Erro ao exportar PDF');
     } finally {
@@ -32,23 +32,23 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
   const handleExportExcel = () => {
     try {
       if (!dreData || dreData.length === 0) {
-        toast.error('NÃ£o hÃ¡ dados para exportar');
+        toast.error('Não há dados para exportar');
         return;
       }
 
       const excelData = dreData.map(item => ({
-        'PerÃ­odo': item.month,
+        'Período': item.month,
         'Receita Bruta': item.receita_bruta,
         'Custos Diretos': item.custos_diretos,
         'Lucro Bruto': item.lucro_bruto,
         'Despesas Operacionais': item.despesas_operacionais,
-        'Lucro LÃ­quido': item.lucro_liquido,
+        'Lucro Líquido': item.lucro_liquido,
         'Margem Bruta (%)': item.receita_bruta > 0 ? ((item.lucro_bruto / item.receita_bruta) * 100).toFixed(2) : '0',
-        'Margem LÃ­quida (%)': item.receita_bruta > 0 ? ((item.lucro_liquido / item.receita_bruta) * 100).toFixed(2) : '0',
+        'Margem Líquida (%)': item.receita_bruta > 0 ? ((item.lucro_liquido / item.receita_bruta) * 100).toFixed(2) : '0',
       }));
 
       exportToExcel(excelData, 'DRE-Relatorio', 'DRE');
-      toast.success('RelatÃ³rio DRE exportado em Excel!');
+      toast.success('Relatório DRE exportado em Excel!');
     } catch (error) {
       toast.error('Erro ao exportar Excel');
     }
@@ -75,7 +75,7 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground dark:text-muted-foreground/80">
-            NÃ£o foi possÃ­vel carregar os dados do relatÃ³rio DRE.
+            Não foi possível carregar os dados do relatório DRE.
           </p>
         </CardContent>
       </Card>
@@ -87,7 +87,7 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
 
   return (
     <div className="space-y-6">
-      {/* BotÃµes de ExportaÃ§Ã£o */}
+      {/* Botões de Exportação */}
       <div className="flex gap-2 justify-end">
         <Button
           variant="outline"
@@ -114,11 +114,11 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
         </Button>
       </div>
 
-      {/* RelatÃ³rio DRE */}
+      {/* Relatório DRE */}
       <Card id="dre-report">
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
-            <span>DRE - Demonstrativo de Resultado do ExercÃ­cio</span>
+            <span>DRE - Demonstrativo de Resultado do Exercício</span>
             {latestDRE && (
               <span className="text-sm font-normal text-muted-foreground dark:text-muted-foreground/80">
                 {latestDRE.month}
@@ -138,7 +138,7 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
                     {previousDRE && (
                       <div className="text-xs text-green-600">
                         {latestDRE.receita_bruta > previousDRE.receita_bruta ? '+' : ''}
-                        {formatCurrency(latestDRE.receita_bruta - previousDRE.receita_bruta)} vs mÃªs anterior
+                        {formatCurrency(latestDRE.receita_bruta - previousDRE.receita_bruta)} vs mês anterior
                       </div>
                     )}
                   </div>
@@ -184,10 +184,10 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
 
               <hr className="border-2 border-gray-300" />
 
-              {/* Lucro LÃ­quido */}
+              {/* Lucro Líquido */}
               <div className="flex justify-between items-center p-6 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg border-2">
                 <div>
-                  <span className="text-lg font-bold text-purple-800">= Lucro LÃ­quido</span>
+                  <span className="text-lg font-bold text-purple-800">= Lucro Líquido</span>
                   <div className="text-sm text-purple-600">
                     Margem: {latestDRE.receita_bruta > 0 
                       ? ((latestDRE.lucro_liquido / latestDRE.receita_bruta) * 100).toFixed(1) 
@@ -204,30 +204,30 @@ export const DREReport = ({ startDate, endDate }: DREReportProps) => {
           ) : (
             <div className="text-center py-8">
               <p className="text-muted-foreground dark:text-muted-foreground/70">
-                Nenhum dado encontrado para o perÃ­odo selecionado.
+                Nenhum dado encontrado para o período selecionado.
               </p>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* HistÃ³rico DRE */}
+      {/* Histórico DRE */}
       {dreData.length > 1 && (
         <Card>
           <CardHeader>
-            <CardTitle>HistÃ³rico DRE - Ãšltimos Meses</CardTitle>
+            <CardTitle>Histórico DRE - Últimos Meses</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-left py-2">PerÃ­odo</th>
+                    <th className="text-left py-2">Período</th>
                     <th className="text-right py-2">Receita</th>
                     <th className="text-right py-2">Custos</th>
                     <th className="text-right py-2">L. Bruto</th>
                     <th className="text-right py-2">Despesas</th>
-                    <th className="text-right py-2">L. LÃ­quido</th>
+                    <th className="text-right py-2">L. Líquido</th>
                     <th className="text-right py-2">Margem</th>
                   </tr>
                 </thead>

@@ -1,8 +1,8 @@
-ï»¿import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { Progress } from '@/core/ui/library/progress';
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { Progress } from "@/core/ui/library/progress";
 import { useSystemHealth } from '@/modules/gestao/hooks/useSystemHealth';
 import { 
   Activity, 
@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 /**
- * Dashboard para monitoramento da saÃºde do sistema
+ * Dashboard para monitoramento da saúde do sistema
  */
 export const SystemHealthDashboard = () => {
   const {
@@ -67,7 +67,7 @@ export const SystemHealthDashboard = () => {
       <div className="space-y-6">
         <div className="text-center">
           <Activity className="h-8 w-8 animate-spin mx-auto mb-2" />
-          <p>Carregando informaÃ§Ãµes do sistema...</p>
+          <p>Carregando informações do sistema...</p>
         </div>
       </div>
     );
@@ -80,7 +80,7 @@ export const SystemHealthDashboard = () => {
         <div>
           <h2 className="text-2xl font-bold">Monitoramento do Sistema</h2>
           <p className="text-muted-foreground">
-            Acompanhe a saÃºde e performance do sistema em tempo real
+            Acompanhe a saúde e performance do sistema em tempo real
           </p>
         </div>
         
@@ -128,19 +128,19 @@ export const SystemHealthDashboard = () => {
           
           {systemHealth && (
             <div className="mt-4 text-sm text-muted-foreground">
-              Ãšltima verificaÃ§Ã£o: {new Date(systemHealth.timestamp).toLocaleString()}
+              Última verificação: {new Date(systemHealth.timestamp).toLocaleString()}
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* MÃ©tricas Principais */}
+      {/* Métricas Principais */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-blue-500" />
-              <span className="text-sm font-medium">UsuÃ¡rios Ativos</span>
+              <span className="text-sm font-medium">Usuários Ativos</span>
             </div>
             <p className="text-2xl font-bold mt-2">
               {systemHealth?.active_users || 0}
@@ -164,7 +164,7 @@ export const SystemHealthDashboard = () => {
           <CardContent className="p-6">
             <div className="flex items-center gap-2">
               <Smartphone className="h-5 w-5 text-purple-500" />
-              <span className="text-sm font-medium">IntegraÃ§Ãµes</span>
+              <span className="text-sm font-medium">Integrações</span>
             </div>
             <p className="text-2xl font-bold mt-2">
               {systemHealth?.active_integrations || 0}
@@ -237,17 +237,17 @@ export const SystemHealthDashboard = () => {
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-600" />
               <span className="font-medium text-amber-800">
-                {systemHealth.system_alerts} alertas nÃ£o lidos
+                {systemHealth.system_alerts} alertas não lidos
               </span>
             </div>
             <p className="text-sm text-amber-700 mt-1">
-              Verifique a seÃ§Ã£o de alertas para mais detalhes.
+              Verifique a seção de alertas para mais detalhes.
             </p>
           </CardContent>
         </Card>
       )}
 
-      {/* AÃ§Ãµes de Controle */}
+      {/* Ações de Controle */}
       <Card>
         <CardHeader>
           <CardTitle>Controles do Sistema</CardTitle>
@@ -261,7 +261,7 @@ export const SystemHealthDashboard = () => {
               disabled={isForcingHealthCheck}
             >
               <Activity className="h-4 w-4 mr-2" />
-              ForÃ§ar Health Check
+              Forçar Health Check
             </Button>
             
             <Button

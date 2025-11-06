@@ -1,8 +1,8 @@
-ï»¿import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
-import { Skeleton } from '@/core/ui/library/skeleton';
+import React from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
+import { Skeleton } from "@/core/ui/library/skeleton";
 import { useUserHistory, formatHistoryEntry } from '../hooks/useUserHistory';
 import { Clock, User, FileEdit } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -21,7 +21,7 @@ export const UserHistoryPanel: React.FC<UserHistoryPanelProps> = ({ userId }) =>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Clock className="h-5 w-5" />
-            HistÃ³rico de AlteraÃ§Ãµes
+            Histórico de Alterações
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -47,16 +47,16 @@ export const UserHistoryPanel: React.FC<UserHistoryPanelProps> = ({ userId }) =>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Clock className="h-5 w-5" />
-            HistÃ³rico de AlteraÃ§Ãµes
+            Histórico de Alterações
           </CardTitle>
           <CardDescription>
-            Registro de todas as mudanÃ§as feitas neste perfil
+            Registro de todas as mudanças feitas neste perfil
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center justify-center py-8 text-center">
             <FileEdit className="h-12 w-12 text-gray-400 mb-4" />
-            <p className="text-muted-foreground">Nenhuma alteraÃ§Ã£o registrada</p>
+            <p className="text-muted-foreground">Nenhuma alteração registrada</p>
           </div>
         </CardContent>
       </Card>
@@ -76,10 +76,10 @@ export const UserHistoryPanel: React.FC<UserHistoryPanelProps> = ({ userId }) =>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Clock className="h-5 w-5" />
-          HistÃ³rico de AlteraÃ§Ãµes
+          Histórico de Alterações
         </CardTitle>
         <CardDescription>
-          {history.length} alteraÃ§Ãµes registradas
+          {history.length} alterações registradas
         </CardDescription>
       </CardHeader>
       <CardContent>

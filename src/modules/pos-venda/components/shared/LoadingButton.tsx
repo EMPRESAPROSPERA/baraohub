@@ -1,7 +1,7 @@
 
 import { ReactNode } from 'react';
 import { Loader } from 'lucide-react';
-import { Button } from '@/core/ui/library/button';
+import { Button } from "@/core/ui/library/button";
 
 interface LoadingButtonProps {
   loading?: boolean;

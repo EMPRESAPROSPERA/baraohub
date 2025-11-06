@@ -1,8 +1,8 @@
-ï»¿
+
 import React from 'react';
-import { Badge } from '@/core/ui/library/badge';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
-import { Progress } from '@/core/ui/library/progress';
+import { Badge } from "@/core/ui/library/badge";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
+import { Progress } from "@/core/ui/library/progress";
 import { CheckCircle, XCircle, AlertTriangle, Users, DollarSign } from 'lucide-react';
 import { ExcelNegocioData } from '../../hooks/useExcelUploadNegocios';
 import { formatCurrency } from '../../utils/formatters';
@@ -20,7 +20,7 @@ export const OptimizedImportPreview = ({
   duplicates = 0, 
   errors = [], 
   isProcessing = false,
-  title = "Preview da ImportaÃ§Ã£o Otimizada de NegÃ³cios" 
+  title = "Preview da Importação Otimizada de Negócios" 
 }: OptimizedImportPreviewProps) => {
   const totalValue = data.reduce((sum, negocio) => sum + (negocio.VALOR || 0), 0);
   const uniqueClients = new Set(data.map(negocio => negocio.NOME_CLIENTE)).size;
@@ -33,13 +33,13 @@ export const OptimizedImportPreview = ({
 
   return (
     <div className="space-y-6">
-      {/* Header com estatÃ­sticas principais */}
+      {/* Header com estatísticas principais */}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">{title}</h3>
         <div className="flex gap-2">
           <Badge variant="secondary" className="bg-blue-100 text-blue-800">
             <Users className="h-3 w-3 mr-1" />
-            {data.length} negÃ³cios
+            {data.length} negócios
           </Badge>
           <Badge variant="secondary" className="bg-green-100 text-green-800">
             <DollarSign className="h-3 w-3 mr-1" />
@@ -62,7 +62,7 @@ export const OptimizedImportPreview = ({
         />
       </div>
 
-      {/* EstatÃ­sticas detalhadas */}
+      {/* Estatísticas detalhadas */}
       <div className="grid grid-cols-3 gap-4">
         <div className="bg-green-50 border border-green-200 rounded-lg p-3">
           <div className="flex items-center gap-2 text-green-800">
@@ -91,9 +91,9 @@ export const OptimizedImportPreview = ({
         </div>
       </div>
 
-      {/* DistribuiÃ§Ã£o por etapa */}
+      {/* Distribuição por etapa */}
       <div className="space-y-2">
-        <h4 className="font-medium">DistribuiÃ§Ã£o por Etapa</h4>
+        <h4 className="font-medium">Distribuição por Etapa</h4>
         <div className="flex flex-wrap gap-2">
           {Object.entries(stageDistribution).map(([stage, count]) => (
             <Badge key={stage} variant="outline" className="text-xs">
@@ -113,7 +113,7 @@ export const OptimizedImportPreview = ({
           <ScrollArea className="max-h-32">
             <ul className="text-sm text-red-700 space-y-1">
               {errors.slice(0, 10).map((error, index) => (
-                <li key={index}>â€¢ {error}</li>
+                <li key={index}>• {error}</li>
               ))}
               {errors.length > 10 && (
                 <li className="text-red-600 font-medium">
@@ -129,7 +129,7 @@ export const OptimizedImportPreview = ({
       <div className="border rounded-lg overflow-hidden">
         <div className="bg-muted/30 dark:bg-muted/20 px-3 py-2 border-b">
           <span className="font-medium text-sm">
-            Preview dos Dados ({uniqueClients} clientes Ãºnicos)
+            Preview dos Dados ({uniqueClients} clientes únicos)
           </span>
         </div>
         <ScrollArea className="max-h-64">
@@ -173,7 +173,7 @@ export const OptimizedImportPreview = ({
           
           {data.length > 10 && (
             <div className="p-2 text-center text-sm text-muted-foreground dark:text-muted-foreground/70 bg-muted/30 dark:bg-muted/20">
-              Mostrando primeiros 10 de {data.length} negÃ³cios
+              Mostrando primeiros 10 de {data.length} negócios
             </div>
           )}
         </ScrollArea>

@@ -1,9 +1,9 @@
 
 import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { CreateNegocioForm } from '@/modules/comercial/atendimento/components/business/CreateNegocioForm';
 import { BulkDeleteModal } from './BulkDeleteModal';
-import { Negocio } from '@/types';
+import { Negocio } from '../types';
 
 interface CRMModalsProps {
   selectedFunnelId: string;

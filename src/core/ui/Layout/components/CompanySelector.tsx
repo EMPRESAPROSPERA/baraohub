@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { Button } from '@/core/ui/library/button';
+import { Button } from "@/core/ui/library/button";
 import { Store, Factory } from 'lucide-react';
 
 interface Company {

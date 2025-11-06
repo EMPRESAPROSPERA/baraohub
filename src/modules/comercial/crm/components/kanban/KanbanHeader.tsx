@@ -1,10 +1,10 @@
-Ôªø
+
 import React, { useState } from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Plus, Users, X, Trash2, MoreVertical, ChevronDown, Download, Trash2 as TrashIcon, Zap } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/core/ui/library/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/core/ui/library/dropdown-menu";
 import { ExcelUploadDownload } from '@/components/ExcelUploadDownload';
 import { LeadConversionModal } from '../LeadConversionModal';
 import { LeadImportModal } from '../LeadImportModal';
@@ -18,7 +18,7 @@ import { useAutoConvertLeadsAfterImport } from '../../hooks/useImportedLeadsToNe
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useQueryClient } from '@tanstack/react-query';
 import { AvailableFunnel } from '../../hooks/useAvailableFunnels';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 
 interface KanbanHeaderProps {
   selectedFunnelId: string;
@@ -67,7 +67,7 @@ export const KanbanHeader = ({
   const handleImportComplete = () => {
     onImportComplete();
     
-    // Auto-converter leads ap√≥s importa√ß√£o se houver funil selecionado
+    // Auto-converter leads apÛs importaÁ„o se houver funil selecionado
     if (selectedFunnelId && unconvertedLeads.length > 0) {
       autoConvert.mutate({
         funnelId: selectedFunnelId,
@@ -79,7 +79,7 @@ export const KanbanHeader = ({
   const handleDownloadModel = () => {
     if (!hasFunnelSelected) {
       toast({
-        title: '‚ö†Ô∏è Selecione um funil',
+        title: '?? Selecione um funil',
         description: 'Por favor, selecione um funil antes de baixar o modelo.',
         variant: 'warning',
       });
@@ -101,7 +101,7 @@ export const KanbanHeader = ({
     <>
       {/* Header Principal com Design Moderno */}
       <div className="relative overflow-hidden bg-gradient-to-r from-blue-50/80 via-background dark:via-background to-purple-50/80 rounded-xl shadow-lg border border-border/60 dark:border-border/40 backdrop-blur-sm">
-        {/* Decora√ß√£o de fundo */}
+        {/* DecoraÁ„o de fundo */}
         <div className="absolute inset-0 bg-gradient-to-r from-blue-500/8 via-purple-500/8 to-pink-500/8"></div>
         <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-400/15 to-purple-600/15 rounded-full -translate-y-12 translate-x-12"></div>
         <div className="absolute bottom-0 left-0 w-20 h-20 bg-gradient-to-tr from-green-400/15 to-blue-600/15 rounded-full translate-y-10 -translate-x-10"></div>
@@ -110,9 +110,9 @@ export const KanbanHeader = ({
           {/* Layout Principal */}
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-1.5">
             
-            {/* Se√ß√£o Esquerda - Sele√ß√£o de Funil */}
+            {/* SeÁ„o Esquerda - SeleÁ„o de Funil */}
             <div className="flex flex-col lg:flex-row items-start lg:items-center gap-2 min-w-0 flex-1">
-              {/* T√≠tulo e Seletor */}
+              {/* TÌtulo e Seletor */}
               <div className="flex items-center gap-2 min-w-0 w-full lg:w-auto">
                 <div className="flex items-center gap-1.5 px-2 py-1 bg-white/90 rounded-lg border border-border/60 dark:border-border/40 shadow-sm">
                   <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full"></div>
@@ -128,7 +128,7 @@ export const KanbanHeader = ({
                     {funnels && funnels.length > 0 && (
                       <>
                         <div className="px-3 py-2 text-xs font-semibold text-muted-foreground dark:text-muted-foreground/70 bg-slate-50/80 border-b border-border/60 dark:border-border/40">
-                          üìä Funis Dispon√≠veis
+                          ?? Funis DisponÌveis
                         </div>
                         {funnels.map((funnel) => (
                           <SelectItem key={funnel.id} value={funnel.id} className="rounded-lg mx-2 my-1">
@@ -158,7 +158,7 @@ export const KanbanHeader = ({
                 )}
               </div>
 
-              {/* Indicador de Leads N√£o Convertidos */}
+              {/* Indicador de Leads N„o Convertidos */}
               {unconvertedLeads.length > 0 && (
                 <Button
                   variant="outline"
@@ -175,11 +175,11 @@ export const KanbanHeader = ({
               )}
             </div>
 
-            {/* Se√ß√£o Direita - A√ß√µes */}
+            {/* SeÁ„o Direita - AÁıes */}
             <div className="flex items-center gap-3">
               {isSelectionMode ? (
                 <>
-                  {/* Modo Sele√ß√£o Ativo */}
+                  {/* Modo SeleÁ„o Ativo */}
                   <div className="flex items-center gap-3 px-4 py-2 bg-gradient-to-r from-red-50 to-pink-50 border border-red-200/60 rounded-xl">
                     <Badge variant="outline" className="px-3 py-1 bg-white/80 border-red-200/60 text-red-700">
                       {totalSelected} selecionados
@@ -223,7 +223,7 @@ export const KanbanHeader = ({
                     <DropdownMenuContent align="end" className="w-56">
                       <DropdownMenuItem onClick={onToggleSelectionMode}>
                         <Users className="h-4 w-4 mr-2" />
-                        <span>Selecionar Neg√≥cios</span>
+                        <span>Selecionar NegÛcios</span>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={handleDownloadModel} disabled={!hasFunnelSelected || isExporting}>
@@ -232,7 +232,7 @@ export const KanbanHeader = ({
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleCleanup} disabled={isCleaningUp}>
                         <TrashIcon className="h-4 w-4 mr-2" />
-                        <span>{isCleaningUp ? 'Limpando...' : 'Limpar √ìrf√£s'}</span>
+                        <span>{isCleaningUp ? 'Limpando...' : 'Limpar ”rf„s'}</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setIsLeadImportOpen(true)} disabled={!hasFunnelSelected}>
                         <Users className="h-4 w-4 mr-2" />
@@ -240,12 +240,12 @@ export const KanbanHeader = ({
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setIsOptimizedImportOpen(true)} disabled={!hasFunnelSelected}>
                         <Zap className="h-4 w-4 mr-2" />
-                        <span>Importa√ß√£o Otimizada</span>
+                        <span>ImportaÁ„o Otimizada</span>
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
 
-                  {/* Bot√£o de Edi√ß√£o de Colunas */}
+                  {/* Bot„o de EdiÁ„o de Colunas */}
                   {onToggleColumnEditMode && (
                     <Button
                       variant="outline"
@@ -256,7 +256,7 @@ export const KanbanHeader = ({
                           ? 'bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 text-blue-700' 
                           : 'bg-white/90'
                       }`}
-                      title={isColumnEditMode ? 'Sair do modo de edi√ß√£o de colunas' : 'Editar colunas'}
+                      title={isColumnEditMode ? 'Sair do modo de ediÁ„o de colunas' : 'Editar colunas'}
                     >
                       <MoreVertical className="h-3 w-3" />
                     </Button>
@@ -268,14 +268,14 @@ export const KanbanHeader = ({
         </div>
       </div>
 
-      {/* Modal de Convers√£o de Leads */}
+      {/* Modal de Convers„o de Leads */}
       <LeadConversionModal
         isOpen={isLeadConversionOpen}
         onClose={() => setIsLeadConversionOpen(false)}
         selectedFunnelId={selectedFunnelId}
       />
 
-      {/* Modal de Importa√ß√£o de Leads */}
+      {/* Modal de ImportaÁ„o de Leads */}
       <LeadImportModal
         isOpen={isLeadImportOpen}
         onClose={() => setIsLeadImportOpen(false)}
@@ -283,13 +283,13 @@ export const KanbanHeader = ({
         onImportComplete={handleLeadImportComplete}
       />
 
-      {/* Modal de Importa√ß√£o Otimizada */}
+      {/* Modal de ImportaÁ„o Otimizada */}
       <Dialog open={isOptimizedImportOpen} onOpenChange={setIsOptimizedImportOpen}>
         <DialogContent className="mp-glass-card max-w-5xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Zap className="h-5 w-5 text-blue-600" />
-              Importa√ß√£o Otimizada de Neg√≥cios
+              ImportaÁ„o Otimizada de NegÛcios
             </DialogTitle>
           </DialogHeader>
           <OptimizedImportPreview 

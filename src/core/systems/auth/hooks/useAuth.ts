@@ -1,6 +1,27 @@
 
 import { useAuth as useAuthContext } from '../context/AuthContext';
+import { useContext } from 'react';
+import { AuthContext } from '../context/AuthContext';
 
-export const useAuth = useAuthContext;
+/**
+ * Hook para usar autenticação
+ * Retorna null se AuthProvider não estiver disponível (ao invés de lançar erro)
+ */
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    // Retornar valores padrão ao invés de lançar erro
+    console.warn('[useAuth] AuthProvider não disponível, retornando valores padrão');
+    return {
+      user: null,
+      session: null,
+      loading: true,
+      signIn: async () => ({ error: new Error('AuthProvider não disponível') }),
+      signUp: async () => ({ error: new Error('AuthProvider não disponível') }),
+      signOut: async () => {},
+    };
+  }
+  return context;
+};
 
 export default useAuth;

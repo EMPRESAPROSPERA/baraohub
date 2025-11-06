@@ -1,20 +1,20 @@
-Ôªø/**
- * DatabaseConfigUI - UI Gen√©rica para Configura√ß√£o de Banco
+/**
+ * DatabaseConfigUI - UI GenÈrica para ConfiguraÁ„o de Banco
  * 
- * Componente completamente gen√©rico para configurar qualquer banco de dados
+ * Componente completamente genÈrico para configurar qualquer banco de dados
  */
 
 import React, { useState } from 'react';
 import { DatabaseConfig, DatabaseCredentials, ConnectionTestResult } from '../types';
 import { useDatabaseConfig } from '../hooks/useDatabaseConfig';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Input } from '@/core/ui/library/input';
-import { Button } from '@/core/ui/library/button';
-import { Label } from '@/core/ui/library/label';
-import { Badge } from '@/core/ui/library/badge';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Separator } from '@/core/ui/library/separator';
-import { Switch } from '@/core/ui/library/switch';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Input } from "@/core/ui/library/input";
+import { Button } from "@/core/ui/library/button";
+import { Label } from "@/core/ui/library/label";
+import { Badge } from "@/core/ui/library/badge";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Separator } from "@/core/ui/library/separator";
+import { Switch } from "@/core/ui/library/switch";
 import { 
   Database, 
   CheckCircle, 
@@ -37,7 +37,7 @@ interface DatabaseConfigUIProps {
 }
 
 /**
- * UI gen√©rica para configurar banco de dados
+ * UI genÈrica para configurar banco de dados
  * 
  * @example
  * ```tsx
@@ -51,7 +51,7 @@ interface DatabaseConfigUIProps {
 export function DatabaseConfigUI({
   initialConfig,
   configKey = 'database',
-  title = 'Configura√ß√£o de Banco de Dados',
+  title = 'ConfiguraÁ„o de Banco de Dados',
   description
 }: DatabaseConfigUIProps) {
   const {
@@ -128,7 +128,7 @@ export function DatabaseConfigUI({
         </AlertDescription>
       </Alert>
 
-      {/* Formul√°rio de credenciais */}
+      {/* Formul·rio de credenciais */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Credenciais</CardTitle>
@@ -189,7 +189,7 @@ export function DatabaseConfigUI({
               <Separator />
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="db-user">Usu√°rio</Label>
+                  <Label htmlFor="db-user">Usu·rio</Label>
                   <Input
                     id="db-user"
                     value={config.credentials.user || ''}
@@ -228,7 +228,7 @@ export function DatabaseConfigUI({
         </CardContent>
       </Card>
 
-      {/* Resultado do √∫ltimo teste */}
+      {/* Resultado do ˙ltimo teste */}
       {lastTestResult && (
         <Alert variant={lastTestResult.success ? 'default' : 'destructive'}>
           {lastTestResult.success ? (
@@ -237,12 +237,12 @@ export function DatabaseConfigUI({
             <AlertTriangle className="h-4 w-4" />
           )}
           <AlertDescription>
-            <strong>{lastTestResult.success ? '‚úÖ Sucesso:' : '‚ùå Erro:'}</strong> {lastTestResult.message}
+            <strong>{lastTestResult.success ? '? Sucesso:' : '? Erro:'}</strong> {lastTestResult.message}
           </AlertDescription>
         </Alert>
       )}
 
-      {/* Bot√µes de a√ß√£o */}
+      {/* Botıes de aÁ„o */}
       <div className="flex gap-3">
         <Button
           onClick={save}
@@ -250,7 +250,7 @@ export function DatabaseConfigUI({
           className="flex-1"
         >
           <Save className="h-4 w-4 mr-2" />
-          Salvar Configura√ß√£o
+          Salvar ConfiguraÁ„o
         </Button>
 
         <Button
@@ -267,18 +267,18 @@ export function DatabaseConfigUI({
           ) : (
             <>
               <TestTube className="h-4 w-4 mr-2" />
-              Testar Conex√£o
+              Testar Conex„o
             </>
           )}
         </Button>
       </div>
 
-      {/* Alerta de mudan√ßas */}
+      {/* Alerta de mudanÁas */}
       {hasChanges && (
         <Alert>
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>
-            ‚ö†Ô∏è Voc√™ tem altera√ß√µes n√£o salvas!
+            ?? VocÍ tem alteraÁıes n„o salvas!
           </AlertDescription>
         </Alert>
       )}

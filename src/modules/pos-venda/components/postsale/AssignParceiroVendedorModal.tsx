@@ -4,10 +4,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Badge } from '@/core/ui/library/badge';
+} from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Badge } from "@/core/ui/library/badge";
 import { Loader2, User, UserCheck, X } from 'lucide-react';
 import { useVendedoresParceiros } from '@/modules/parceiros/hooks/useVendedoresParceiros';
 import { useAssignParceiroVendedor, useRemoveParceiroVendedor } from '@/modules/pos-venda/hooks/useAssignParceiroVendedor';

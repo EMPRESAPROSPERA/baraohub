@@ -1,12 +1,12 @@
-Ôªø
+
 import React from 'react';
 import { useForm } from 'react-hook-form';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Label } from '@/core/ui/library/label';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useCreateProposal } from '../hooks/useProposals';
 
 interface CreateProposalModalProps {
@@ -85,11 +85,11 @@ export const CreateProposalModal = ({ isOpen, onClose, dealId }: CreateProposalM
         
         <form className="space-y-4">
           <div>
-            <Label htmlFor="title">T√≠tulo da Proposta</Label>
+            <Label htmlFor="title">TÌtulo da Proposta</Label>
             <Input
               id="title"
-              {...register('title', { required: 'T√≠tulo √© obrigat√≥rio' })}
-              placeholder="Ex: Proposta Comercial - Cons√≥rcio Imobili√°rio"
+              {...register('title', { required: 'TÌtulo È obrigatÛrio' })}
+              placeholder="Ex: Proposta Comercial - ConsÛrcio Imobili·rio"
             />
             {errors.title && (
               <p className="text-sm text-red-500 mt-1">{errors.title.message}</p>
@@ -97,7 +97,7 @@ export const CreateProposalModal = ({ isOpen, onClose, dealId }: CreateProposalM
           </div>
 
           <div>
-            <Label htmlFor="description">Descri√ß√£o</Label>
+            <Label htmlFor="description">DescriÁ„o</Label>
             <Textarea
               id="description"
               {...register('description')}
@@ -113,7 +113,7 @@ export const CreateProposalModal = ({ isOpen, onClose, dealId }: CreateProposalM
               type="number"
               step="0.01"
               {...register('value', { 
-                required: 'Valor √© obrigat√≥rio',
+                required: 'Valor È obrigatÛrio',
                 min: { value: 0, message: 'Valor deve ser positivo' }
               })}
               placeholder="0,00"
@@ -132,7 +132,7 @@ export const CreateProposalModal = ({ isOpen, onClose, dealId }: CreateProposalM
               placeholder="https://sua-api.com/webhook/proposta"
             />
             <p className="text-sm text-muted-foreground dark:text-muted-foreground/70 mt-1">
-              URL para notifica√ß√£o autom√°tica quando a proposta for enviada
+              URL para notificaÁ„o autom·tica quando a proposta for enviada
             </p>
           </div>
 

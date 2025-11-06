@@ -1,9 +1,9 @@
-ï»¿
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
+import { Card } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
 import { DollarSign, User, Loader2, Tag, Trash2, Check, Phone } from 'lucide-react';
 import { Negocio } from '../../hooks/useNegocios';
 import { formatCurrency } from '../../utils/formatters';
@@ -131,7 +131,7 @@ export const NegocioCard = ({
             className="h-6 w-6 p-0 bg-red-500 hover:bg-red-600 text-white transition-all opacity-80 hover:opacity-100"
             onClick={handleDeleteClick}
             disabled={isUpdating}
-            title="Excluir negÃ³cio"
+            title="Excluir negócio"
           >
             <Trash2 className="h-3 w-3" />
           </Button>
@@ -145,7 +145,7 @@ export const NegocioCard = ({
             {negocio.companies?.name || negocio.title}
           </h3>
           <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
-            NegÃ³cio #{negocio.id.slice(-8).toUpperCase()}
+            Negócio #{negocio.id.slice(-8).toUpperCase()}
           </p>
         </div>
         <div className="flex items-center gap-1">

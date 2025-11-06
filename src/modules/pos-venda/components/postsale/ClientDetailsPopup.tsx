@@ -1,13 +1,13 @@
-Ôªøimport React from 'react';
+import React from 'react';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
-import { Separator } from '@/core/ui/library/separator';
+} from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
+import { Separator } from "@/core/ui/library/separator";
 import { User, Calendar, AlertCircle, MessageSquare, MoveRight, Phone, Mail, FileText, CreditCard, UserCheck, Clock } from 'lucide-react';
 import { PostSaleClient } from '@/modules/pos-venda/hooks/usePostSaleClients';
 import { format, isValid, parseISO } from 'date-fns';
@@ -51,17 +51,17 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
   const getProductIcon = (produto: string) => {
     switch (produto) {
       case 'AUT':
-        return 'üöó';
+        return '??';
       case 'IMV':
-        return 'üè†';
+        return '??';
       case 'PES':
-        return 'üë§';
+        return '??';
       case 'Seguro':
-        return 'üõ°Ô∏è';
-      case 'Plano de Sa√∫de':
-        return 'üè•';
+        return '???';
+      case 'Plano de Sa˙de':
+        return '??';
       default:
-        return 'üìã';
+        return '??';
     }
   };
 
@@ -86,7 +86,7 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Informa√ß√µes Principais */}
+          {/* InformaÁıes Principais */}
           <div className="bg-muted/50 p-4 rounded-lg">
             <div className="flex items-start justify-between mb-3">
               <div className="flex-1">
@@ -104,7 +104,7 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
               )}
             </div>
 
-            {/* Bot√£o Atender Principal */}
+            {/* Bot„o Atender Principal */}
             <Button 
               onClick={() => onAtender(client)}
               className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
@@ -168,10 +168,10 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
             </>
           )}
 
-          {/* Informa√ß√µes Financeiras */}
+          {/* InformaÁıes Financeiras */}
           <Separator />
           <div className="space-y-3">
-            <h4 className="font-medium text-sm text-foreground">Informa√ß√µes Financeiras</h4>
+            <h4 className="font-medium text-sm text-foreground">InformaÁıes Financeiras</h4>
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-green-50 p-3 rounded border border-green-200">
                 <div className="text-sm font-medium text-green-700">Parcelas Pagas</div>
@@ -186,7 +186,7 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
               <div className="bg-blue-50 p-3 rounded border border-blue-200">
                 <div className="flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-blue-600" />
-                  <span className="text-sm font-medium text-blue-700">Cr√©dito Dispon√≠vel</span>
+                  <span className="text-sm font-medium text-blue-700">CrÈdito DisponÌvel</span>
                 </div>
                 <div className="text-lg font-bold text-blue-800">
                   R$ {client.credito.toLocaleString('pt-BR')}
@@ -195,12 +195,12 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
             )}
           </div>
 
-          {/* Situa√ß√£o de Cobran√ßa */}
+          {/* SituaÁ„o de CobranÁa */}
           {client.situacao_cobranca && (
             <>
               <Separator />
               <div className="space-y-2">
-                <h4 className="font-medium text-sm text-foreground">Situa√ß√£o de Cobran√ßa</h4>
+                <h4 className="font-medium text-sm text-foreground">SituaÁ„o de CobranÁa</h4>
                 <div className="bg-yellow-50 p-3 rounded border border-yellow-200">
                   <p className="text-sm text-yellow-800">{client.situacao_cobranca}</p>
                 </div>
@@ -213,7 +213,7 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
             <>
               <Separator />
               <div className="space-y-2">
-                <h4 className="font-medium text-sm text-foreground">Respons√°vel</h4>
+                <h4 className="font-medium text-sm text-foreground">Respons·vel</h4>
                 <div className="flex items-center gap-2">
                   <UserCheck className="w-4 h-4 text-muted-foreground" />
                   <Badge variant={client.parceiro_vendedor_tipo === 'vendedor' ? 'default' : 'secondary'}>
@@ -239,12 +239,12 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
             </>
           )}
 
-          {/* A√ß√µes */}
+          {/* AÁıes */}
           <Separator />
           <div className="space-y-3">
-            <h4 className="font-medium text-sm text-foreground">A√ß√µes</h4>
+            <h4 className="font-medium text-sm text-foreground">AÁıes</h4>
             
-            {/* Primeira linha de a√ß√µes */}
+            {/* Primeira linha de aÁıes */}
             <div className="grid grid-cols-3 gap-2">
               <Button
                 variant="outline"
@@ -262,7 +262,7 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
                 className="flex-1"
               >
                 <MessageSquare className="w-4 h-4 mr-1" />
-                Observa√ß√£o
+                ObservaÁ„o
               </Button>
               <Button
                 variant="outline"
@@ -275,7 +275,7 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
               </Button>
             </div>
 
-            {/* Segunda linha de a√ß√µes */}
+            {/* Segunda linha de aÁıes */}
             <div className="grid grid-cols-2 gap-2">
               {onAssignParceiro && (
                 <Button
@@ -296,7 +296,7 @@ export const ClientDetailsPopup: React.FC<ClientDetailsPopupProps> = ({
                   className="flex-1"
                 >
                   <Clock className="w-4 h-4 mr-1" />
-                  Hist√≥rico
+                  HistÛrico
                 </Button>
               )}
             </div>

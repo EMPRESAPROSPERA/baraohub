@@ -3,9 +3,9 @@
  * Exibe informações do nível com ações
  */
 
-import { Card } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Card } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { 
   Edit, 
   Power, 

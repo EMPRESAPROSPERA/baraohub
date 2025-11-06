@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Switch } from '@/core/ui/library/switch';
-import { Input } from '@/core/ui/library/input';
-import { Button } from '@/core/ui/library/button';
-import { Label } from '@/core/ui/library/label';
-import { Progress } from '@/core/ui/library/progress';
-import { Badge } from '@/core/ui/library/badge';
-import { Separator } from '@/core/ui/library/separator';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Switch } from "@/core/ui/library/switch";
+import { Input } from "@/core/ui/library/input";
+import { Button } from "@/core/ui/library/button";
+import { Label } from "@/core/ui/library/label";
+import { Progress } from "@/core/ui/library/progress";
+import { Badge } from "@/core/ui/library/badge";
+import { Separator } from "@/core/ui/library/separator";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { 
   Settings, 
   TestTube, 

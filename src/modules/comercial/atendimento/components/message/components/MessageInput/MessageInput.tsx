@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Textarea } from '@/core/ui/library/textarea';
+import { Button } from "@/core/ui/library/button";
+import { Textarea } from "@/core/ui/library/textarea";
 import { 
   Send, 
   Paperclip, 

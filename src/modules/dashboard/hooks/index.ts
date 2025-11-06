@@ -1,3 +1,6 @@
-export * from './useDashboardMetrics';
-export * from './useEnhancedDashboardMetrics';
+/**
+ * Dashboard Hooks
+ */
 
+export * from './useDashboardData';
+export * from './useSalesMetrics';

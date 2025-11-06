@@ -3,7 +3,7 @@
  */
 
 import React from 'react';
-import { Input } from '@/core/ui/library/input';
+import { Input } from "@/core/ui/library/input";
 import { Search } from 'lucide-react';
 
 interface WikiSearchProps {

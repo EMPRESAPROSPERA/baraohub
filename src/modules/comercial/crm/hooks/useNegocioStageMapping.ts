@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Negocio } from '@/types';
+import { Negocio } from '../types';
 
 export interface StageMapping {
   stage_id: string;

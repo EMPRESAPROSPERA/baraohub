@@ -1,7 +1,7 @@
-ï»¿import React, { useState } from 'react';
-import { Card } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
+import React, { useState } from 'react';
+import { Card } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
 import { DollarSign, Loader2, Check, Trash2, Calendar } from 'lucide-react';
 import { Negocio } from '../../hooks/useNegocios';
 import { formatCurrency } from '../../utils/formatters';
@@ -109,12 +109,12 @@ export const ModernNegocioCard = ({
         </div>
       )}
 
-      {/* ConteÃºdo Principal */}
+      {/* Conteúdo Principal */}
       <div className="p-4 space-y-3">
-        {/* TÃ­tulo e AÃ§Ãµes */}
+        {/* Título e Ações */}
         <div className="flex items-start justify-between">
           <h3 className="font-semibold text-foreground dark:text-foreground text-sm leading-tight line-clamp-2 flex-1 pr-2">
-            {negocio.title || 'Sem tÃ­tulo'}
+            {negocio.title || 'Sem título'}
           </h3>
           {!isSelectionMode && !isUpdating && (
             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

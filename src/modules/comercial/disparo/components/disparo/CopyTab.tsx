@@ -1,10 +1,10 @@
-Ôªø
+
 import React, { useState, useCallback, useMemo, useRef } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Label } from '@/core/ui/library/label';
-import { Textarea } from '@/core/ui/library/textarea';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Textarea } from "@/core/ui/library/textarea";
 import { Upload, X, ArrowRight } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { logWithTimestamp } from '../../utils/objectUtils';
@@ -54,7 +54,7 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
     
     if (type === 'image' && !file.type.startsWith('image/')) {
       toast({
-        title: "Arquivo inv√°lido",
+        title: "Arquivo inv·lido",
         description: "Por favor, selecione apenas arquivos de imagem.",
         variant: "destructive",
       });
@@ -63,8 +63,8 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
 
     if (type === 'video' && !file.type.startsWith('video/')) {
       toast({
-        title: "Arquivo inv√°lido",
-        description: "Por favor, selecione apenas arquivos de v√≠deo.",
+        title: "Arquivo inv·lido",
+        description: "Por favor, selecione apenas arquivos de vÌdeo.",
         variant: "destructive",
       });
       return;
@@ -81,7 +81,7 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
       logWithTimestamp('CopyTab', `Upload de ${type} realizado com sucesso`);
       toast({
         title: "Upload realizado!",
-        description: `${type === 'image' ? 'Imagem' : 'V√≠deo'} carregado com sucesso.`,
+        description: `${type === 'image' ? 'Imagem' : 'VÌdeo'} carregado com sucesso.`,
       });
     } catch (error) {
       logWithTimestamp('CopyTab', `Erro no upload de ${type}`, error);
@@ -108,11 +108,11 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
   }, [campaignData.message, campaignData.image_url, campaignData.video_url]);
 
   const handleNext = useCallback(() => {
-    logWithTimestamp('CopyTab', 'Validando dados antes de avan√ßar');
+    logWithTimestamp('CopyTab', 'Validando dados antes de avanÁar');
     
     if (!campaignData.name?.trim()) {
       toast({
-        title: "Nome obrigat√≥rio",
+        title: "Nome obrigatÛrio",
         description: "Por favor, informe o nome da campanha.",
         variant: "destructive",
       });
@@ -121,7 +121,7 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
 
     if (!campaignData.message?.trim()) {
       toast({
-        title: "Mensagem obrigat√≥ria",
+        title: "Mensagem obrigatÛria",
         description: "Por favor, digite a mensagem principal.",
         variant: "destructive",
       });
@@ -130,19 +130,19 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
 
     // Update JSON config and proceed
     updateCampaignData({ json_config: jsonConfig });
-    logWithTimestamp('CopyTab', 'Avan√ßando para pr√≥xima aba');
+    logWithTimestamp('CopyTab', 'AvanÁando para prÛxima aba');
     onNext();
   }, [campaignData.name, campaignData.message, jsonConfig, updateCampaignData, onNext, toast]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Formul√°rio */}
+      {/* Formul·rio */}
       <div className="space-y-6">
         <div className="space-y-2">
           <Label htmlFor="campaign-name">Nome da Campanha *</Label>
           <Input
             id="campaign-name"
-            placeholder="Ex: Promo√ß√£o Black Friday 2024"
+            placeholder="Ex: PromoÁ„o Black Friday 2024"
             value={campaignData.name || ''}
             onChange={(e) => updateCampaignData({ name: e.target.value })}
           />
@@ -175,7 +175,7 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
               <div className="relative">
                 <img 
                   src={campaignData.image_url} 
-                  alt="Visualiza√ß√£o da imagem anexada √† campanha de disparos" 
+                  alt="VisualizaÁ„o da imagem anexada ‡ campanha de disparos" 
                   className="max-h-32 mx-auto rounded"
                 />
                 <Button
@@ -211,9 +211,9 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
           </div>
         </div>
 
-        {/* Upload de V√≠deo */}
+        {/* Upload de VÌdeo */}
         <div className="space-y-2">
-          <Label>V√≠deo (Opcional)</Label>
+          <Label>VÌdeo (Opcional)</Label>
           <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
             {campaignData.video_url ? (
               <div className="relative">
@@ -234,7 +234,7 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
             ) : (
               <>
                 <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mb-2">Selecionar v√≠deo</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mb-2">Selecionar vÌdeo</p>
                 <Input
                   type="file"
                   accept="video/*"
@@ -246,7 +246,7 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
                   variant="outline"
                   onClick={() => document.getElementById('video-upload')?.click()}
                 >
-                  Selecionar V√≠deo
+                  Selecionar VÌdeo
                 </Button>
               </>
             )}
@@ -254,7 +254,7 @@ export const CopyTab: React.FC<CopyTabProps> = React.memo(({
         </div>
 
         <Button onClick={handleNext} className="w-full">
-          Pr√≥ximo: Visualizar Criativo
+          PrÛximo: Visualizar Criativo
           <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>

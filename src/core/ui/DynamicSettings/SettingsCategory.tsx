@@ -11,10 +11,10 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from '@/core/ui/library/accordion';
-import { Badge } from '@/core/ui/library/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
+} from "@/core/ui/library/accordion";
+import { Badge } from "@/core/ui/library/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Loader2, Box, Package } from 'lucide-react';
 import { Suspense } from 'react';
 import { getModuleColors, getSourceIcon } from './moduleHelpers';

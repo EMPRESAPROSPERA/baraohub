@@ -75,10 +75,38 @@ export * from './modules/kanban';
 // export * from './modules/documentation';
 
 // ═══════════════════════════════════════════════════════════
-// UI & SHARED
+// TYPES - Tipos compartilhados do core
 // ═══════════════════════════════════════════════════════════
 
-// UI Components
-// export { usePageSettings } from './modules/page-system/hooks';
-export * from './modules/page-system/types';
+export * from './types';
+
+// ═══════════════════════════════════════════════════════════
+// CONSTANTS - Constantes compartilhadas do core
+// ═══════════════════════════════════════════════════════════
+
+export * from './constants';
+
+// ═══════════════════════════════════════════════════════════
+// HOOKS - Hooks compartilhados do core
+// ═══════════════════════════════════════════════════════════
+
+export * from './hooks';
+
+// ═══════════════════════════════════════════════════════════
+// CONTEXTS - Contextos compartilhados do core
+// ═══════════════════════════════════════════════════════════
+
+export * from './contexts';
+
+// ═══════════════════════════════════════════════════════════
+// UTILS - Utilitários compartilhados do core
+// ═══════════════════════════════════════════════════════════
+
+export * from './utils';
+
+// ═══════════════════════════════════════════════════════════
+// PAGES - Páginas compartilhadas do core
+// ═══════════════════════════════════════════════════════════
+
+export * from './pages';
 

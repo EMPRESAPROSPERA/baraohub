@@ -1,11 +1,11 @@
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Separator } from '@/core/ui/library/separator';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Separator } from "@/core/ui/library/separator";
 import { Edit3, Save, X, Info, Tag, Clock, Smartphone } from 'lucide-react';
 import { getStatusColor, getStatusLabel, getCategoryColor, getCategoryLabel, getLeadCategoryColor, getLeadCategoryLabel } from '../../utils/statusHelpers';
 import { formatDate, formatCurrency } from '../../utils/formatters';

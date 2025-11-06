@@ -1,4 +1,4 @@
-ï»¿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useIndicadoresData } from '../hooks/useIndicadoresData';
 import { IndicadoresFilters as IndicadoresFiltersComponent } from '../components/indicadores/IndicadoresFilters';
 import { KpiCard } from '../components/indicadores/KpiCard';
@@ -8,10 +8,10 @@ import { TimeSeries } from '../components/indicadores/TimeSeries';
 import { TasksBar } from '../components/indicadores/TasksBar';
 import { ValueCard } from '../components/indicadores/ValueCard';
 import { DrawerList } from '../components/indicadores/DrawerList';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { Skeleton } from '@/core/ui/library/skeleton';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { Skeleton } from "@/core/ui/library/skeleton";
 import { useTheme } from '@/core/ui/context/ThemeProvider';
 import { 
   MessageSquare, 
@@ -111,7 +111,7 @@ export default function Indicadores() {
     }
   };
 
-  // AÃ§Ãµes do header
+  // Ações do header
   const headerActions = (
     <div className="flex items-center gap-2">
       {/* Auto-refresh com visual melhorado */}
@@ -134,7 +134,7 @@ export default function Indicadores() {
         )}
       </Button>
       
-      {/* BotÃ£o manual de refresh */}
+      {/* Botão manual de refresh */}
       <Button 
         variant="outline" 
         size="sm"
@@ -150,8 +150,8 @@ export default function Indicadores() {
     </div>
   );
 
-  // DescriÃ§Ã£o do header (depende de lastUpdate)
-  const headerDescription = `Ãšltima atualizaÃ§Ã£o: ${formatLastUpdate(lastUpdate)}`;
+  // Descrição do header (depende de lastUpdate)
+  const headerDescription = `Última atualização: ${formatLastUpdate(lastUpdate)}`;
 
   return (
     <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border/60 dark:border-border/40">
@@ -160,7 +160,7 @@ export default function Indicadores() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              MP Especialista em ConsÃ³rcio â€” Indicadores
+              MP Especialista em Consórcio — Indicadores
             </h1>
             <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
               {headerDescription}
@@ -252,7 +252,7 @@ export default function Indicadores() {
               <KpiCard
                 title="MAIS TEMPO ESPERANDO"
                 value={data?.maiorEspera?.seconds || 0}
-                subtitle="tempo mÃ¡ximo"
+                subtitle="tempo máximo"
                 icon={<Clock className="w-6 h-6" />}
                 onClick={() => handleCardClick('maior-espera', 'Mais Tempo Esperando')}
                 format="duration"
@@ -335,13 +335,13 @@ export default function Indicadores() {
               />
             </div>
 
-            {/* SeÃ§Ã£o AnalÃ­tica */}
+            {/* Seção Analítica */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {/* SÃ©ries Temporais */}
+              {/* Séries Temporais */}
               <Card className="bg-card/50 dark:bg-card/30 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50">
                 <CardHeader>
                   <CardTitle className="text-foreground dark:text-foreground dark:text-slate-300">
-                    EvoluÃ§Ã£o Temporal
+                    Evolução Temporal
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -357,9 +357,9 @@ export default function Indicadores() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {/* Implementar grÃ¡fico de barras empilhadas */}
+                  {/* Implementar gráfico de barras empilhadas */}
                   <div className="text-muted-foreground dark:text-muted-foreground/70 dark:text-slate-400 text-center py-8">
-                    GrÃ¡fico de Pipeline em desenvolvimento
+                    Gráfico de Pipeline em desenvolvimento
                   </div>
                 </CardContent>
               </Card>

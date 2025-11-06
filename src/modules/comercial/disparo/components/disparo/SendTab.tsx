@@ -1,9 +1,9 @@
-Ôªø
+
 import React, { useState, useCallback, useMemo } from 'react';
-import { Card, CardContent } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
+import { Card, CardContent } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
 import { Loader2, AlertCircle, RefreshCw, History, MessageSquare, Mail } from 'lucide-react';
-import { useFunnels } from '@/modules/comercial/crm/hooks/useFunnels';
+import { useFunnels } from '../../../crm/hooks/useFunnels';
 import { useImportedLeads, useImportLeads } from '../../hooks/useImportedLeads';
 import { useSettings } from '../../hooks/useSettings';
 import { LeadPreviewModal } from './LeadPreviewModal';
@@ -15,7 +15,7 @@ import { DispatchControls } from './DispatchControls';
 import { useCampaignCreation } from '@/modules/comercial/disparo/hooks/useCampaignCreation';
 import { useExcelProcessing } from '@/modules/comercial/disparo/hooks/useExcelProcessing';
 import { useDispatch } from '@/modules/comercial/disparo/hooks/useDispatch';
-import { CampaignData } from '@/types';
+import { CampaignData } from '../../types';
 
 interface SendTabProps {
   campaignData: CampaignData;
@@ -43,7 +43,7 @@ export const SendTab: React.FC<SendTabProps> = React.memo(({
   const { processExcelFile, processedData, isProcessing, clearProcessedData } = useExcelProcessing();
   const { dispatchCampaign, isDispatching, dispatchChannel, setDispatchChannel } = useDispatch();
 
-  // Configura√ß√µes memoizadas
+  // ConfiguraÁıes memoizadas
   const integrationConfig = useMemo(() => {
     if (!integrationSettings) return { whatsapp: false, email: false };
     
@@ -153,9 +153,9 @@ export const SendTab: React.FC<SendTabProps> = React.memo(({
   }
 
   return (
-    <ErrorBoundary fallbackMessage="Erro no componente de envio. Tente recarregar a p√°gina.">
+    <ErrorBoundary fallbackMessage="Erro no componente de envio. Tente recarregar a p·gina.">
       <div className="space-y-6">
-        {/* Bot√£o de Hist√≥rico */}
+        {/* Bot„o de HistÛrico */}
         <div className="flex justify-end">
           <Button
             variant="outline"
@@ -163,11 +163,11 @@ export const SendTab: React.FC<SendTabProps> = React.memo(({
             className="flex items-center gap-2"
           >
             <History className="h-4 w-4" />
-            Ver Hist√≥rico de Campanhas
+            Ver HistÛrico de Campanhas
           </Button>
         </div>
 
-        {/* Status das Integra√ß√µes */}
+        {/* Status das IntegraÁıes */}
         <div className="grid gap-4 md:grid-cols-2">
           {!integrationConfig.whatsapp && (
             <Card className="border-amber-200 bg-amber-50">
@@ -176,7 +176,7 @@ export const SendTab: React.FC<SendTabProps> = React.memo(({
                   <MessageSquare className="h-5 w-5 text-amber-600" />
                   <div className="flex-1">
                     <p className="text-sm font-medium text-amber-800">
-                      ‚ö†Ô∏è WhatsApp n√£o configurado
+                      ?? WhatsApp n„o configurado
                     </p>
                     <p className="text-xs text-amber-700">
                       Configure o webhook para habilitar disparo via WhatsApp.
@@ -194,7 +194,7 @@ export const SendTab: React.FC<SendTabProps> = React.memo(({
                   <Mail className="h-5 w-5 text-amber-600" />
                   <div className="flex-1">
                     <p className="text-sm font-medium text-amber-800">
-                      ‚ö†Ô∏è E-mail n√£o configurado
+                      ?? E-mail n„o configurado
                     </p>
                     <p className="text-xs text-amber-700">
                       Configure o SendGrid para habilitar disparo via e-mail.

@@ -1,10 +1,10 @@
-ï»¿
+
 import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Clock, Users, Send, AlertCircle, CheckCircle, RefreshCw, Eye } from 'lucide-react';
 import { useCampaignHistory } from '../../hooks/useCampaignHistory';
 import { useMassCampaigns } from '../../hooks/useMassCampaigns';
@@ -56,7 +56,7 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
       <Dialog open={isOpen} onOpenChange={onClose}>
         <DialogContent className="max-w-4xl max-h-[80vh]">
           <DialogHeader>
-            <DialogTitle>HistÃ³rico de Campanhas</DialogTitle>
+            <DialogTitle>Histórico de Campanhas</DialogTitle>
           </DialogHeader>
           <div className="flex items-center justify-center p-8">
             <RefreshCw className="h-8 w-8 animate-spin text-blue-500" />
@@ -71,7 +71,7 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[80vh]">
         <DialogHeader>
-          <DialogTitle>ðŸ“Š HistÃ³rico de Campanhas</DialogTitle>
+          <DialogTitle>?? Histórico de Campanhas</DialogTitle>
         </DialogHeader>
         
         <ScrollArea className="h-[60vh]">
@@ -110,7 +110,7 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
                           </div>
                           
                           <div>
-                            <span className="text-muted-foreground dark:text-muted-foreground/70">Ãšltimo Disparo:</span>
+                            <span className="text-muted-foreground dark:text-muted-foreground/70">Último Disparo:</span>
                             <p className="font-medium">
                               {campaign.last_dispatched_at 
                                 ? format(new Date(campaign.last_dispatched_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })
@@ -129,13 +129,13 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
                             
                             {campaign.image_url && (
                               <span className="flex items-center gap-1">
-                                ðŸ“· Imagem
+                                ?? Imagem
                               </span>
                             )}
                             
                             {campaign.video_url && (
                               <span className="flex items-center gap-1">
-                                ðŸŽ¥ VÃ­deo
+                                ?? Vídeo
                               </span>
                             )}
                           </div>
@@ -162,9 +162,9 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
               )}
             </div>
 
-            {/* HistÃ³rico de Disparos */}
+            {/* Histórico de Disparos */}
             <div className="space-y-4">
-              <h3 className="text-lg font-semibold">HistÃ³rico de Disparos</h3>
+              <h3 className="text-lg font-semibold">Histórico de Disparos</h3>
               
               {history && history.length > 0 ? (
                 <div className="space-y-4">
@@ -176,7 +176,7 @@ export const CampaignHistoryModal: React.FC<CampaignHistoryModalProps> = ({
                         <CardContent className="pt-4">
                           <div className="flex items-center justify-between mb-3">
                             <h4 className="font-medium">
-                              {campaign?.name || 'Campanha nÃ£o encontrada'}
+                              {campaign?.name || 'Campanha não encontrada'}
                             </h4>
                             {getStatusBadge(dispatch.status)}
                           </div>

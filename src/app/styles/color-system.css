@@ -109,21 +109,21 @@
   }
 
   .mp-glass-card-hover-safe {
-    background: var(--glass-bg-light);
+    background: hsl(var(--card));
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
     border-radius: 20px;
-    border: 1px solid var(--glass-border);
+    border: 1px solid hsl(var(--border));
     box-shadow: var(--glass-shadow);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    color: rgb(var(--mp-text-primary));
+    color: hsl(var(--card-foreground));
   }
 
   .mp-glass-card-hover-safe:hover {
     box-shadow: var(--glass-shadow-hover);
     transform: translateY(-2px);
-    border-color: rgba(164, 140, 240, 0.4);
-    background: var(--glass-bg-medium);
+    border-color: hsl(var(--primary) / 0.4);
+    background: hsl(var(--card) / 0.95);
   }
 
   /* === BOTÕES PREMIUM === */

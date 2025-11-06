@@ -1,8 +1,8 @@
-﻿
+
 import React, { useState } from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import { Button } from "@/core/ui/library/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { Plus, ExternalLink, Edit, FileText } from 'lucide-react';
 import { useProposals } from '../hooks/useProposals';
 import { CreateProposalModal } from './CreateProposalModal';

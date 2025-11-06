@@ -1,9 +1,9 @@
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Label } from '@/core/ui/library/label';
-import { CampaignData } from '@/types';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Label } from "@/core/ui/library/label";
+import { CampaignData } from '../../types';
 
 interface CampaignFormProps {
   campaignData: CampaignData;

@@ -1,8 +1,8 @@
 import React from 'react';
-import { Input } from '@/core/ui/library/input';
-import { Button } from '@/core/ui/library/button';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Badge } from '@/core/ui/library/badge';
+import { Input } from "@/core/ui/library/input";
+import { Button } from "@/core/ui/library/button";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Badge } from "@/core/ui/library/badge";
 import { Send, MessageCircle } from 'lucide-react';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import styles from './MessageInput.module.css';

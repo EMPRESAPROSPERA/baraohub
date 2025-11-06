@@ -1,7 +1,7 @@
-ï»¿// Componente de header do Kanban
+// Componente de header do Kanban
 import React from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { MoreVertical, Users } from 'lucide-react';
 import { KanbanColumn as KanbanColumnType, KanbanConfig } from '../types';
 
@@ -28,23 +28,23 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
 
   return (
     <div className="relative overflow-hidden bg-gradient-to-r from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 rounded-lg shadow-sm border border-border/60 dark:border-border/40 backdrop-blur-sm">
-      {/* DecoraÃ§Ã£o de fundo */}
+      {/* Decoração de fundo */}
       <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5"></div>
       
       <div className="relative z-10 px-3 py-2">
         {/* Layout Principal */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2">
           
-          {/* SeÃ§Ã£o Esquerda - InformaÃ§Ãµes */}
+          {/* Seção Esquerda - Informações */}
           <div className="flex flex-col lg:flex-row items-start lg:items-center gap-2 min-w-0 flex-1">
-            {/* TÃ­tulo e EstatÃ­sticas */}
+            {/* Título e Estatísticas */}
             <div className="flex items-center gap-2 min-w-0 w-full lg:w-auto">
               <div className="flex items-center gap-2 px-2 py-1.5 bg-white/80 rounded-lg border border-border/60 dark:border-border/40 shadow-sm">
                 <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full"></div>
                 <span className="text-xs font-semibold text-foreground dark:text-foreground">Kanban Board</span>
               </div>
               
-              {/* EstatÃ­sticas */}
+              {/* Estatísticas */}
               <div className="flex items-center gap-1.5">
                 <Badge variant="secondary" className="text-[10px] bg-blue-50 text-blue-700 border-blue-200 px-1.5 py-0">
                   {columns.length} colunas
@@ -56,11 +56,11 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
             </div>
           </div>
 
-          {/* SeÃ§Ã£o Direita - AÃ§Ãµes */}
+          {/* Seção Direita - Ações */}
           <div className="flex items-center gap-2">
             {isSelectionMode ? (
               <>
-                {/* Modo SeleÃ§Ã£o Ativo */}
+                {/* Modo Seleção Ativo */}
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-red-50 to-pink-50 border border-red-200/60 rounded-lg">
                   <Badge variant="outline" className="px-2 py-0.5 bg-white/80 border-red-200/60 text-red-700 text-[10px]">
                     {selectedCount} selecionados
@@ -89,7 +89,7 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
                   <span className="font-medium">Selecionar</span>
                 </Button>
 
-                {/* BotÃ£o de EdiÃ§Ã£o de Colunas */}
+                {/* Botão de Edição de Colunas */}
                 {config.allowColumnEdit && (
                   <Button
                     variant="outline"
@@ -100,7 +100,7 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
                         ? 'bg-blue-50 border-blue-200 text-blue-700' 
                         : 'bg-white/80'
                     }`}
-                    title={isColumnEditMode ? 'Sair do modo de ediÃ§Ã£o de colunas' : 'Editar colunas'}
+                    title={isColumnEditMode ? 'Sair do modo de edição de colunas' : 'Editar colunas'}
                   >
                     <MoreVertical className="h-3.5 w-3.5" />
                   </Button>

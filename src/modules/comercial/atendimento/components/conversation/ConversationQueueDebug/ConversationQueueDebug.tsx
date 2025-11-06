@@ -1,8 +1,8 @@
 import React from 'react';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useConversations } from '@/modules/comercial/atendimento/hooks/useConversations';
-import { Card, CardHeader, CardTitle, CardContent } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardHeader, CardTitle, CardContent } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import styles from './ConversationQueueDebug.module.css';

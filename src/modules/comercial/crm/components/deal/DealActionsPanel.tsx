@@ -1,9 +1,9 @@
-Ôªø
+
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { 
   CheckSquare, 
   Calendar, 
@@ -48,18 +48,18 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
   const tasks = tasksResult?.data || [];
   const contacts = contactsResult?.data || [];
 
-  // Garantir que tasks e contacts s√£o arrays v√°lidos antes de filtrar
+  // Garantir que tasks e contacts s„o arrays v·lidos antes de filtrar
   const pendingTasks = Array.isArray(tasks) ? tasks.filter(task => task?.status !== 'completed') : [];
   const completedTasks = Array.isArray(tasks) ? tasks.filter(task => task?.status === 'completed') : [];
   const upcomingContacts = Array.isArray(contacts) ? contacts.filter(contact => 
     contact?.status === 'scheduled' && contact?.scheduled_date && new Date(contact.scheduled_date) > new Date()
   ) : [];
 
-  // Early return se dealId n√£o existir
+  // Early return se dealId n„o existir
   if (!dealId) {
     return (
       <div className="p-4 text-center text-muted-foreground dark:text-muted-foreground/70">
-        <p>ID do neg√≥cio n√£o encontrado</p>
+        <p>ID do negÛcio n„o encontrado</p>
       </div>
     );
   }
@@ -71,7 +71,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center gap-2">
             <Settings className="h-5 w-5" />
-            A√ß√µes R√°pidas
+            AÁıes R·pidas
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -89,7 +89,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
-            Vis√£o Geral
+            Vis„o Geral
           </TabsTrigger>
           <TabsTrigger value="tasks" className="flex items-center gap-2">
             <CheckSquare className="h-4 w-4" />
@@ -123,7 +123,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
                     <Badge variant="secondary">{pendingTasks.length}</Badge>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Conclu√≠das</span>
+                    <span className="text-sm text-muted-foreground">ConcluÌdas</span>
                     <Badge variant="outline">{completedTasks.length}</Badge>
                   </div>
                   <Button 
@@ -149,7 +149,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
               <CardContent>
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Pr√≥ximos</span>
+                    <span className="text-sm text-muted-foreground">PrÛximos</span>
                     <Badge variant="secondary">{upcomingContacts.length}</Badge>
                   </div>
                   <div className="flex justify-between items-center">
@@ -173,7 +173,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <TrendingUp className="h-4 w-4" />
-                  Neg√≥cio
+                  NegÛcio
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -202,7 +202,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
         {/* Tasks Tab */}
         <TabsContent value="tasks" className="space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="text-lg font-medium">Tarefas do Neg√≥cio</h3>
+            <h3 className="text-lg font-medium">Tarefas do NegÛcio</h3>
             <Button onClick={() => setIsTaskModalOpen(true)}>
               <Plus className="h-4 w-4 mr-2" />
               Nova Tarefa
@@ -230,7 +230,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
                             )}
                           </div>
                           <Badge variant={task.priority === 'high' ? 'destructive' : task.priority === 'medium' ? 'default' : 'secondary'}>
-                            {task.priority === 'high' ? 'Alta' : task.priority === 'medium' ? 'M√©dia' : 'Baixa'}
+                            {task.priority === 'high' ? 'Alta' : task.priority === 'medium' ? 'MÈdia' : 'Baixa'}
                           </Badge>
                         </div>
                       </CardContent>
@@ -242,7 +242,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
 
             {completedTasks.length > 0 && (
               <div>
-                <h4 className="font-medium mb-3 text-green-600">Conclu√≠das ({completedTasks.length})</h4>
+                <h4 className="font-medium mb-3 text-green-600">ConcluÌdas ({completedTasks.length})</h4>
                 <div className="space-y-2">
                   {completedTasks.slice(0, 3).map(task => (
                     <Card key={task.id} className="opacity-75">
@@ -254,7 +254,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
                               <p className="text-sm text-muted-foreground mt-1">{task.description}</p>
                             )}
                           </div>
-                          <Badge variant="outline">Conclu√≠da</Badge>
+                          <Badge variant="outline">ConcluÌda</Badge>
                         </div>
                       </CardContent>
                     </Card>
@@ -267,7 +267,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
               <div className="text-center py-8 text-muted-foreground">
                 <CheckSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p>Nenhuma tarefa criada ainda</p>
-                <p className="text-sm">Crie a primeira tarefa para este neg√≥cio</p>
+                <p className="text-sm">Crie a primeira tarefa para este negÛcio</p>
               </div>
             )}
           </div>
@@ -286,7 +286,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
           <div className="space-y-4">
             {upcomingContacts.length > 0 && (
               <div>
-                <h4 className="font-medium mb-3 text-blue-600">Pr√≥ximos ({upcomingContacts.length})</h4>
+                <h4 className="font-medium mb-3 text-blue-600">PrÛximos ({upcomingContacts.length})</h4>
                 <div className="space-y-2">
                   {upcomingContacts.map(contact => (
                     <Card key={contact.id}>
@@ -298,10 +298,10 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
                               <p className="text-sm text-muted-foreground mt-1">{contact.description}</p>
                             )}
                             <p className="text-sm font-medium text-blue-600 mt-2">
-                              {format(new Date(contact.scheduled_date), "dd/MM/yyyy '√†s' HH:mm", { locale: ptBR })}
+                              {format(new Date(contact.scheduled_date), "dd/MM/yyyy '‡s' HH:mm", { locale: ptBR })}
                             </p>
                           </div>
-                          <Badge variant="secondary">{contact.contact_type || 'Reuni√£o'}</Badge>
+                          <Badge variant="secondary">{contact.contact_type || 'Reuni„o'}</Badge>
                         </div>
                       </CardContent>
                     </Card>
@@ -314,7 +314,7 @@ export const DealActionsPanel: React.FC<DealActionsPanelProps> = ({
               <div className="text-center py-8 text-muted-foreground">
                 <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p>Nenhum agendamento criado ainda</p>
-                <p className="text-sm">Agende o primeiro contato para este neg√≥cio</p>
+                <p className="text-sm">Agende o primeiro contato para este negÛcio</p>
               </div>
             )}
           </div>

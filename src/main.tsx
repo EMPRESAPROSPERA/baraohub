@@ -2,8 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
-import { reportWebVitals, requestIdleCallback } from "./utils/performance";
-import { initPWA } from "./pwa";
+import { reportWebVitals, requestIdleCallback } from "@/core/utils/performance";
+import { initPWA } from "@/core/utils/pwa";
 
 // OTIMIZAÇÃO FASE 3: Monitorar Web Vitals em produção
 if (import.meta.env.PROD) {

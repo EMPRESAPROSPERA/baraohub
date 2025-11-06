@@ -20,8 +20,8 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   useSidebar,
-} from '@/core/ui/library/sidebar';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/core/ui/library/collapsible';
+} from "@/core/ui/library/sidebar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { ChevronRight, Loader2 } from 'lucide-react';
 import { useModuleMenu } from '@/core/systems/module-loader';
 import { initializeApp } from '@/core/systems/bootstrap';

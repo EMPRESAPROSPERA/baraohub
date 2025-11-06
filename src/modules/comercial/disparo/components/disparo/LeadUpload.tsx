@@ -1,9 +1,9 @@
-ï»¿
+
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
 import { Upload, Users, Eye, Loader2 } from 'lucide-react';
-import { ProcessedLead } from '@/types';
+import { ProcessedLead } from '../../types';
 
 interface LeadUploadProps {
   processedData: ProcessedLead[] | null;
@@ -21,13 +21,13 @@ export const LeadUpload: React.FC<LeadUploadProps> = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>ðŸ“Š ImportaÃ§Ã£o de Leads</CardTitle>
+        <CardTitle>?? Importação de Leads</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
           <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
           <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mb-4">
-            FaÃ§a upload da planilha com os leads para disparo
+            Faça upload da planilha com os leads para disparo
           </p>
           <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mb-4">
             Colunas: NOME, TELEFONE, EMAIL (opcional), PRODUTO, STATUS, RESPONSAVEL, MOTIVO, ESTADO, CIDADE, OBS

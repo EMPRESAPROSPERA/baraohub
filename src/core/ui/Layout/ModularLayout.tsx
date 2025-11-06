@@ -6,11 +6,11 @@
  */
 
 import React, { ReactNode, useState } from 'react';
-import { SidebarProvider } from '@/core/ui/library/sidebar';
+import { SidebarProvider } from "@/core/ui/library/sidebar";
 import { DynamicSidebar } from '../DynamicSidebar';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
-import { useCompanyScope } from '@/hooks/useCompanyScope';
-import { useSidebarPreference } from '@/hooks/useSidebarPreference';
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { useSidebarPreference } from "@/core/hooks/useSidebarPreference";
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 import { 
   LayoutHeader, 

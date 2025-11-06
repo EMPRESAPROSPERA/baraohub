@@ -6,11 +6,11 @@
  */
 
 import React, { useRef, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { 
   CheckCircle, 
   Code,
@@ -21,7 +21,7 @@ import {
   XCircle,
   Info
 } from 'lucide-react';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { VerificationPanel } from './VerificationPanel';
 import { DetailedVerificationPanel } from './DetailedVerificationPanel';
 import { ManualInstallationGuide } from './ManualInstallationGuide';

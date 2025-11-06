@@ -4,11 +4,11 @@
  */
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
-import { Switch } from '@/core/ui/library/switch';
-import { Label } from '@/core/ui/library/label';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { Switch } from "@/core/ui/library/switch";
+import { Label } from "@/core/ui/library/label";
 import { Package, Settings } from 'lucide-react';
 import { useUpdateModuleRule, type ModuleInfo } from '@/core/modules/users/hooks/useModuleAccessManagement';
 import { toast } from 'sonner';

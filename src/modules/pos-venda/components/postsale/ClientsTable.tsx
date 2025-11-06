@@ -1,9 +1,9 @@
 
 import React, { useState } from 'react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/core/ui/library/table';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Eye, Phone, Mail, Calendar, Target, Users, UserCheck, MessageCircle } from 'lucide-react';
 import { PostSaleClient, usePostSaleEvents } from '@/modules/pos-venda/hooks/usePostSaleClients';
 import { ClientTimelineModal } from './ClientTimelineModal';

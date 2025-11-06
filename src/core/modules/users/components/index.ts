@@ -15,3 +15,7 @@ export * from './ModuleAccessConfigModal';
 export * from './AccessConfigurationTab';
 export { ApiKeysManager } from './ApiKeysManager';
 
+// Componentes Admin movidos de src/components/admin/
+export { default as CompanyUserManager } from './CompanyUserManager';
+export { default as SecurityAuditDashboard } from './SecurityAuditDashboard';
+

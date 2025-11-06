@@ -5,14 +5,14 @@ import { TrendingUp, TrendingDown, Eye, MousePointer, Target, DollarSign } from 
 import { useCampaignAnalytics } from '../../hooks/useMarketingCampaignsOptimized';
 import { useState } from 'react';
 import { DateRange } from 'react-day-picker';
-import { Button } from '@/core/ui/library/button';
-import { Calendar } from '@/core/ui/library/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/core/ui/library/popover';
+import { Button } from "@/core/ui/library/button";
+import { Calendar } from "@/core/ui/library/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Skeleton } from '@/core/ui/library/skeleton';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Skeleton } from "@/core/ui/library/skeleton";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { formatCurrency } from '../../utils/formatters';
 
 const COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff7c7c', '#8dd1e1'];

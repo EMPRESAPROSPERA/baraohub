@@ -1,19 +1,19 @@
-ï»¿import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { Shield, GripVertical, Lock } from 'lucide-react';
 import { CustomRole } from '../hooks/useRoleManagement';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 
 const levelColumns = [
-  { level: 0, label: 'NÃ­vel 0 - SuperAdmin', color: 'purple', gradient: 'from-purple-600 to-pink-600' },
-  { level: 1, label: 'NÃ­vel 1 - Admin', color: 'red', gradient: 'from-red-500 to-orange-500' },
-  { level: 2, label: 'NÃ­vel 2 - Supervisor', color: 'blue', gradient: 'from-blue-500 to-cyan-500' },
-  { level: 3, label: 'NÃ­vel 3 - Marketing', color: 'pink', gradient: 'from-pink-500 to-rose-500' },
-  { level: 4, label: 'NÃ­vel 4 - Vendedor', color: 'green', gradient: 'from-green-500 to-emerald-500' },
-  { level: 5, label: 'NÃ­vel 5 - Parceiro', color: 'indigo', gradient: 'from-purple-500 to-indigo-500' },
-  { level: 6, label: 'NÃ­vel 6 - Indicador', color: 'orange', gradient: 'from-orange-500 to-yellow-500' },
-  { level: 7, label: 'NÃ­vel 7 - Sem Acesso', color: 'gray', gradient: 'from-gray-500 to-gray-600' },
+  { level: 0, label: 'Nível 0 - SuperAdmin', color: 'purple', gradient: 'from-purple-600 to-pink-600' },
+  { level: 1, label: 'Nível 1 - Admin', color: 'red', gradient: 'from-red-500 to-orange-500' },
+  { level: 2, label: 'Nível 2 - Supervisor', color: 'blue', gradient: 'from-blue-500 to-cyan-500' },
+  { level: 3, label: 'Nível 3 - Marketing', color: 'pink', gradient: 'from-pink-500 to-rose-500' },
+  { level: 4, label: 'Nível 4 - Vendedor', color: 'green', gradient: 'from-green-500 to-emerald-500' },
+  { level: 5, label: 'Nível 5 - Parceiro', color: 'indigo', gradient: 'from-purple-500 to-indigo-500' },
+  { level: 6, label: 'Nível 6 - Indicador', color: 'orange', gradient: 'from-orange-500 to-yellow-500' },
+  { level: 7, label: 'Nível 7 - Sem Acesso', color: 'gray', gradient: 'from-gray-500 to-gray-600' },
 ];
 
 interface RoleKanbanViewProps {
@@ -57,7 +57,7 @@ export const RoleKanbanView: React.FC<RoleKanbanViewProps> = ({
                   >
                     {column.roles.length === 0 && !snapshot.isDraggingOver && (
                       <div className="text-center py-12 text-muted-foreground text-sm">
-                        Nenhum role neste nÃ­vel
+                        Nenhum role neste nível
                       </div>
                     )}
                     
@@ -87,7 +87,7 @@ export const RoleKanbanView: React.FC<RoleKanbanViewProps> = ({
                               </div>
                             )}
 
-                            {/* ConteÃºdo */}
+                            {/* Conteúdo */}
                             <div className="flex items-start gap-3">
                               <div className={`h-10 w-10 rounded-lg bg-gradient-to-br ${column.gradient} flex items-center justify-center flex-shrink-0 shadow-md`}>
                                 {role.is_system ? (
@@ -107,7 +107,7 @@ export const RoleKanbanView: React.FC<RoleKanbanViewProps> = ({
                                   )}
                                 </div>
                                 <p className="text-xs text-muted-foreground line-clamp-2">
-                                  {role.description || 'Sem descriÃ§Ã£o'}
+                                  {role.description || 'Sem descrição'}
                                 </p>
                               </div>
                             </div>

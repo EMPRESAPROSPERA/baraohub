@@ -1,9 +1,9 @@
-Ôªø// Componente de coluna do Kanban
+// Componente de coluna do Kanban
 import React, { useState, useEffect, useRef } from 'react';
 import { Droppable, Draggable } from '@hello-pangea/dnd';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { Plus, CheckSquare, Square } from 'lucide-react';
 import { KanbanCard } from './KanbanCard';
 import { KanbanItem, KanbanColumn as KanbanColumnType, KanbanConfig } from '../types';
@@ -24,14 +24,14 @@ export interface KanbanColumnProps {
   onToggleItemSelection: (itemId: string) => void;
   isItemSelected: (itemId: string) => boolean;
   
-  // Renderiza√ß√£o customizada
+  // RenderizaÁ„o customizada
   renderItem?: (item: KanbanItem) => React.ReactNode;
   
   // Classes CSS
   columnClassName?: string;
   itemClassName?: string;
   
-  // Configura√ß√£o
+  // ConfiguraÁ„o
   config: KanbanConfig;
 }
 
@@ -78,7 +78,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
     };
   }, [isColorPickerOpen]);
 
-  // Cores dispon√≠veis para o seletor
+  // Cores disponÌveis para o seletor
   const colors = [
     // Grayscale
     '#000000', '#1a1a1a', '#333333', '#4d4d4d', '#666666', '#808080', '#999999', '#b3b3b3', '#cccccc', '#e6e6e6',
@@ -294,7 +294,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
                         snapshot.isDraggingOver ? 'bg-gradient-to-br from-blue-50/80 to-purple-50/80 ring-2 ring-blue-300' : ''
                       }`}
                       style={{
-                        maxHeight: 'calc(100% - 40px)' // Reserva espa√ßo para o bot√£o (reduzido)
+                        maxHeight: 'calc(100% - 40px)' // Reserva espaÁo para o bot„o (reduzido)
                       }}
                     >
                       {items.map((item, itemIndex) => (
@@ -320,7 +320,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
                       {provided.placeholder}
                     </div>
                     
-                    {/* Bot√£o Add Item - Fixo na parte inferior */}
+                    {/* Bot„o Add Item - Fixo na parte inferior */}
                     <div className="flex-shrink-0 p-1.5">
                       <Button 
                         variant="ghost" 

@@ -3,8 +3,8 @@
  */
 
 import React from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { FileText, Calendar, Tag } from 'lucide-react';
 import type { WikiDocument } from '../types';
 

@@ -1,12 +1,12 @@
-ï»¿import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from "@/core/ui/utils";
 
 interface ValueCardProps {
   title: string;
-  value: number; // Valor monetÃ¡rio em centavos
+  value: number; // Valor monetário em centavos
   count: number; // Quantidade de itens
   trend?: {
     value: number;
@@ -170,12 +170,12 @@ export function ValueCard({
           </div>
         </div>
 
-        {/* Linha divisÃ³ria sutil */}
+        {/* Linha divisória sutil */}
         <div className="w-full h-px bg-gradient-to-r from-transparent via-slate-300 dark:via-slate-600 to-transparent mb-3" />
 
-        {/* InformaÃ§Ãµes adicionais */}
+        {/* Informações adicionais */}
         <div className="space-y-2">
-          {/* Valor completo para referÃªncia */}
+          {/* Valor completo para referência */}
           {value >= 100000 && (
             <div className="text-xs text-muted-foreground dark:text-muted-foreground/70 dark:text-muted-foreground dark:text-muted-foreground/70">
               Total: {formatCurrency(value)}
@@ -203,10 +203,10 @@ export function ValueCard({
             </div>
           )}
 
-          {/* Ticket mÃ©dio */}
+          {/* Ticket médio */}
           {count > 0 && (
             <div className="flex justify-between items-center text-xs">
-              <span className="text-muted-foreground dark:text-muted-foreground/70 dark:text-slate-400">Ticket mÃ©dio:</span>
+              <span className="text-muted-foreground dark:text-muted-foreground/70 dark:text-slate-400">Ticket médio:</span>
               <span className={styles.count}>
                 {formatCurrency(value / count)}
               </span>

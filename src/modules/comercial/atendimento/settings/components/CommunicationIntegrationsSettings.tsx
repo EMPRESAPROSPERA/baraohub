@@ -1,10 +1,10 @@
 import React from 'react';
 import { Save, TestTube, MessageSquare } from 'lucide-react';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Label } from '@/core/ui/library/label';
-import { Switch } from '@/core/ui/library/switch';
-import { Card, CardContent } from '@/core/ui/library/card';
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Switch } from "@/core/ui/library/switch";
+import { Card, CardContent } from "@/core/ui/library/card";
 import { useSettings, useSaveSetting } from '@/modules/integracoes/hooks/useSettings';
 import { useForm } from 'react-hook-form';
 import { useToast } from "@/core/ui/hooks/useToast";

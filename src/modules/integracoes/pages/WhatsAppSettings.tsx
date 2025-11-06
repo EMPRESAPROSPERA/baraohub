@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { Button } from '@/core/ui/library/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Button } from "@/core/ui/library/button";
 import { WhatsAppIntegrationConfig } from '../components/whatsapp/WhatsAppIntegrationConfig';
 import { UnifiedEvolutionConfig } from '../components/evolution/UnifiedEvolutionConfig';
 import { SellerAssignmentManager } from '../components/sellers/SellerAssignmentManager';

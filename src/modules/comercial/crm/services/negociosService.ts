@@ -1,6 +1,6 @@
 
 import { supabase } from '@/integrations/supabase/client';
-import { Negocio } from '@/types';
+import { Negocio } from '../types';
 
 export interface CreateNegocioData {
   title: string;

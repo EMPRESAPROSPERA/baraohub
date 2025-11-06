@@ -12,14 +12,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { MessageCircle, Settings, Phone, CheckCircle, AlertCircle, Activity, Trash2, Copy, Building2, Users, Webhook, MessageSquare, Loader2, RefreshCw, AlertTriangle, Info, Calendar, Clock, Tag, FileText, Search, Filter, X } from 'lucide-react';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/core/ui/library/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/core/ui/library/dialog";
 import { supabase } from '@/integrations/supabase/client';
 import { executeSetupStep } from '@/modules/comercial/atendimento/services/n8nSetupService';
-import { useCompanyScope } from '@/hooks/useCompanyScope';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/comercial/atendimento/services/contactsService';
 import { saveMessagesInBatches, normalizeMessagesFromN8n } from '@/modules/comercial/atendimento/services/messageImportService';
-import { Separator } from '@/core/ui/library/separator';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
+import { Separator } from "@/core/ui/library/separator";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
 
 // Todos os eventos disponíveis da Evolution API
 const AVAILABLE_EVENTS = [

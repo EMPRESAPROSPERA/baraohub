@@ -1,23 +1,23 @@
-ï»¿/**
- * DualConfigDisplay - Exibe configuraÃ§Ãµes Lovable e Custom lado a lado
+/**
+ * DualConfigDisplay - Exibe configurações Lovable e Custom lado a lado
  * 
- * Mostra ambas as configuraÃ§Ãµes com indicaÃ§Ã£o visual de qual estÃ¡ ativa
+ * Mostra ambas as configurações com indicação visual de qual está ativa
  */
 
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Separator } from '@/core/ui/library/separator';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Separator } from "@/core/ui/library/separator";
 import { SettingField } from '../types';
 import { GenericSettingsForm } from './GenericSettingsForm';
 import { LovableConfigField } from './LovableConfigField';
 import { Sparkles, Settings2, Lock, Database, Key, Link as LinkIcon, Server } from 'lucide-react';
 
 export interface DualConfigDisplayProps {
-  /** ConfiguraÃ§Ãµes do Lovable (read-only) */
+  /** Configurações do Lovable (read-only) */
   lovableConfig: Record<string, any>;
   
-  /** ConfiguraÃ§Ãµes customizadas (editÃ¡vel) */
+  /** Configurações customizadas (editável) */
   customConfig: Record<string, any>;
   
   /** Modo ativo */
@@ -31,7 +31,7 @@ export interface DualConfigDisplayProps {
 }
 
 /**
- * Exibe configuraÃ§Ãµes Lovable e Custom lado a lado
+ * Exibe configurações Lovable e Custom lado a lado
  * 
  * @example
  * ```tsx
@@ -58,7 +58,7 @@ export function DualConfigDisplay({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* ConfiguraÃ§Ãµes Lovable (read-only) - MELHORADO */}
+      {/* Configurações Lovable (read-only) - MELHORADO */}
       <Card 
         className={`transition-all ${
           activeMode === 'lovable' 
@@ -78,18 +78,18 @@ export function DualConfigDisplay({
             </Badge>
           </div>
           <CardTitle className="flex items-center gap-2">
-            ConfiguraÃ§Ãµes AutomÃ¡ticas
+            Configurações Automáticas
           </CardTitle>
           <CardDescription>
             Geradas e gerenciadas automaticamente pelo Lovable
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* ConfiguraÃ§Ãµes Principais */}
+          {/* Configurações Principais */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
               <Database className="h-4 w-4" />
-              ConfiguraÃ§Ãµes Principais
+              Configurações Principais
             </div>
             
             <LovableConfigField
@@ -103,16 +103,16 @@ export function DualConfigDisplay({
             <LovableConfigField
               label="Project Reference"
               value={lovableConfig.project_ref || ''}
-              description="Identificador Ãºnico do projeto"
+              description="Identificador único do projeto"
               highlighted={activeMode === 'lovable'}
             />
             
             <LovableConfigField
-              label="Chave AnÃ´nima (anon/public)"
+              label="Chave Anônima (anon/public)"
               value={lovableConfig.anon_key || ''}
               sensitive
               type="key"
-              description="Chave pÃºblica para operaÃ§Ãµes anÃ´nimas"
+              description="Chave pública para operações anônimas"
               highlighted={activeMode === 'lovable'}
             />
           </div>
@@ -132,14 +132,14 @@ export function DualConfigDisplay({
                   label="REST API"
                   value={lovableConfig.rest_url || ''}
                   type="url"
-                  description="Endpoint para operaÃ§Ãµes REST"
+                  description="Endpoint para operações REST"
                 />
                 
                 <LovableConfigField
                   label="Auth API"
                   value={lovableConfig.auth_url || ''}
                   type="url"
-                  description="Endpoint para autenticaÃ§Ã£o"
+                  description="Endpoint para autenticação"
                 />
                 
                 <LovableConfigField
@@ -173,13 +173,13 @@ export function DualConfigDisplay({
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
                 <Server className="h-4 w-4" />
-                InformaÃ§Ãµes do Ambiente
+                Informações do Ambiente
               </div>
               
               <LovableConfigField
-                label="RegiÃ£o"
+                label="Região"
                 value={lovableConfig.region || 'us-east-1'}
-                description="RegiÃ£o do datacenter"
+                description="Região do datacenter"
               />
               
               <LovableConfigField
@@ -201,14 +201,14 @@ export function DualConfigDisplay({
             <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-md">
               <p className="text-sm text-blue-700 dark:text-blue-300 flex items-center gap-2">
                 <Sparkles className="h-4 w-4" />
-                <span><strong>Ativo:</strong> Usando estas configuraÃ§Ãµes</span>
+                <span><strong>Ativo:</strong> Usando estas configurações</span>
               </p>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* ConfiguraÃ§Ãµes Custom (editÃ¡vel) */}
+      {/* Configurações Custom (editável) */}
       <Card 
         className={`transition-all ${
           activeMode === 'custom' 
@@ -224,15 +224,15 @@ export function DualConfigDisplay({
             </Badge>
             {activeMode === 'custom' && (
               <Badge variant="default" className="mb-2 bg-orange-500">
-                EditÃ¡vel
+                Editável
               </Badge>
             )}
           </div>
           <CardTitle className="flex items-center gap-2">
-            ConfiguraÃ§Ãµes Personalizadas
+            Configurações Personalizadas
           </CardTitle>
           <CardDescription>
-            ConfiguraÃ§Ãµes manuais que vocÃª pode editar
+            Configurações manuais que você pode editar
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -247,7 +247,7 @@ export function DualConfigDisplay({
             <div className="mt-4 p-3 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-md">
               <p className="text-sm text-orange-700 dark:text-orange-300 flex items-center gap-2">
                 <Settings2 className="h-4 w-4" />
-                <span><strong>Ativo:</strong> Usando estas configuraÃ§Ãµes</span>
+                <span><strong>Ativo:</strong> Usando estas configurações</span>
               </p>
             </div>
           )}
@@ -255,7 +255,7 @@ export function DualConfigDisplay({
           {activeMode !== 'custom' && (
             <div className="mt-4 p-3 bg-muted/30 dark:bg-muted/20 dark:bg-gray-900/20 border border-border/60 dark:border-border/40 dark:border-gray-800 rounded-md">
               <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">
-                Ative o modo Custom no switch acima para editar estas configuraÃ§Ãµes
+                Ative o modo Custom no switch acima para editar estas configurações
               </p>
             </div>
           )}

@@ -1,10 +1,10 @@
-Ôªøimport React, { useState } from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Separator } from '@/core/ui/library/separator';
+import React, { useState } from 'react';
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Separator } from "@/core/ui/library/separator";
 import { 
   Play, 
   Image as ImageIcon, 
@@ -115,7 +115,7 @@ export function DebugMedia() {
     const startTime = Date.now();
 
     try {
-      // Detectar tipo de m√≠dia pela URL
+      // Detectar tipo de mÌdia pela URL
       const mediaKind = inputUrl.includes('audio') || inputUrl.includes('.ogg') || inputUrl.includes('.mp3') 
         ? 'audio' 
         : inputUrl.includes('video') || inputUrl.includes('.mp4') || inputUrl.includes('.webm')
@@ -170,7 +170,7 @@ export function DebugMedia() {
     try {
       const result = await MediaDecryptionService.decryptMediaUrl(
         inputUrl,
-        'ANNAMP', // Inst√¢ncia padr√£o
+        'ANNAMP', // Inst‚ncia padr„o
         {} // Message data mock
       );
 
@@ -217,14 +217,14 @@ export function DebugMedia() {
     }
   };
 
-  // URLs de teste pr√©-definidas
+  // URLs de teste prÈ-definidas
   const testUrls = [
     {
       name: 'Imagem de teste (HTTPS)',
       url: 'https://picsum.photos/400/300.jpg'
     },
     {
-      name: '√Åudio de teste (Opus)',
+      name: '¡udio de teste (Opus)',
       url: 'https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3'
     },
     {
@@ -236,9 +236,9 @@ export function DebugMedia() {
   return (
     <div className="container mx-auto p-6 max-w-6xl">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">üß™ Debug de M√≠dia WhatsApp</h1>
+        <h1 className="text-3xl font-bold mb-2">?? Debug de MÌdia WhatsApp</h1>
         <p className="text-muted-foreground dark:text-muted-foreground/80">
-          Ferramenta de debug para testar carregamento, descriptografia e reprodu√ß√£o de m√≠dia
+          Ferramenta de debug para testar carregamento, descriptografia e reproduÁ„o de mÌdia
         </p>
       </div>
 
@@ -253,7 +253,7 @@ export function DebugMedia() {
         <CardContent className="space-y-4">
           <div className="flex gap-2">
             <Input
-              placeholder="Cole aqui a mediaUrl original ou qualquer URL de m√≠dia..."
+              placeholder="Cole aqui a mediaUrl original ou qualquer URL de mÌdia..."
               value={inputUrl}
               onChange={(e) => setInputUrl(e.target.value)}
               className="flex-1"
@@ -264,9 +264,9 @@ export function DebugMedia() {
             </Button>
           </div>
 
-          {/* URLs de teste r√°pido */}
+          {/* URLs de teste r·pido */}
           <div className="flex flex-wrap gap-2">
-            <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Testes r√°pidos:</span>
+            <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Testes r·pidos:</span>
             {testUrls.map((test, index) => (
               <Button
                 key={index}
@@ -283,7 +283,7 @@ export function DebugMedia() {
           {inputUrl && (
             <div className="flex items-center gap-2 text-sm">
               <Badge variant={needsDecryption(inputUrl) ? 'destructive' : 'default'}>
-                {needsDecryption(inputUrl) ? 'üîí Cifrada' : 'üîì P√∫blica'}
+                {needsDecryption(inputUrl) ? '?? Cifrada' : '?? P˙blica'}
               </Badge>
               <span className="text-muted-foreground dark:text-muted-foreground/70">
                 {inputUrl.length > 60 ? inputUrl.substring(0, 60) + '...' : inputUrl}
@@ -293,12 +293,12 @@ export function DebugMedia() {
         </CardContent>
       </Card>
 
-      {/* Bot√µes de A√ß√£o */}
+      {/* Botıes de AÁ„o */}
       <Card className="mb-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Play className="w-5 h-5" />
-            A√ß√µes de Teste
+            AÁıes de Teste
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -352,7 +352,7 @@ export function DebugMedia() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Play className="w-5 h-5" />
-              Preview da M√≠dia
+              Preview da MÌdia
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -371,35 +371,35 @@ export function DebugMedia() {
                 />
               </div>
 
-              {/* √Åudio */}
+              {/* ¡udio */}
               <div className="space-y-2">
                 <h4 className="font-medium flex items-center gap-2">
                   <Music className="w-4 h-4" />
-                  Como √Åudio
+                  Como ¡udio
                 </h4>
                 <audio
                   src={currentObjectUrl}
                   controls
                   className="w-full"
-                  onError={() => console.error('Erro ao carregar como √°udio')}
+                  onError={() => console.error('Erro ao carregar como ·udio')}
                 >
-                  Seu navegador n√£o suporta √°udio HTML5.
+                  Seu navegador n„o suporta ·udio HTML5.
                 </audio>
               </div>
 
-              {/* V√≠deo */}
+              {/* VÌdeo */}
               <div className="space-y-2">
                 <h4 className="font-medium flex items-center gap-2">
                   <Video className="w-4 h-4" />
-                  Como V√≠deo
+                  Como VÌdeo
                 </h4>
                 <video
                   src={currentObjectUrl}
                   controls
                   className="w-full max-h-48"
-                  onError={() => console.error('Erro ao carregar como v√≠deo')}
+                  onError={() => console.error('Erro ao carregar como vÌdeo')}
                 >
-                  Seu navegador n√£o suporta v√≠deo HTML5.
+                  Seu navegador n„o suporta vÌdeo HTML5.
                 </video>
               </div>
             </div>
@@ -430,7 +430,7 @@ export function DebugMedia() {
         <CardContent>
           {results.length === 0 ? (
             <p className="text-muted-foreground dark:text-muted-foreground/70 text-center py-8">
-              Nenhum teste executado ainda. Digite uma URL e clique em um dos bot√µes acima.
+              Nenhum teste executado ainda. Digite uma URL e clique em um dos botıes acima.
             </p>
           ) : (
             <div className="space-y-4">

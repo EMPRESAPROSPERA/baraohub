@@ -1,8 +1,8 @@
-ï»¿import React, { useState } from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Separator } from '@/core/ui/library/separator';
+import React, { useState } from 'react';
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Separator } from "@/core/ui/library/separator";
 import { Building2, User, Phone, Mail, Edit3, Save, X } from 'lucide-react';
 import { formatPhone } from '../../utils/formatters';
 import { CompaniesSection } from '../CompaniesSection';
@@ -70,7 +70,7 @@ export const ClientInfoPJ: React.FC<ClientInfoPJProps> = ({
     );
   }
 
-  // Cliente nÃ£o tem flag PJ
+  // Cliente não tem flag PJ
   if (!client?.pj) {
     return (
       <Card className={styles.emptyCard}>
@@ -80,23 +80,23 @@ export const ClientInfoPJ: React.FC<ClientInfoPJProps> = ({
               <div className={styles.titleIcon}>
                 <Building2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </div>
-              Pessoa JurÃ­dica
+              Pessoa Jurídica
             </CardTitle>
             <Button size="sm" variant="outline" onClick={onCreateClient}>
-              Cadastrar Pessoa JurÃ­dica
+              Cadastrar Pessoa Jurídica
             </Button>
           </div>
         </CardHeader>
         <CardContent className="pt-4">
           <div className={styles.emptyMessage}>
-            Nenhum cadastro de Pessoa JurÃ­dica vinculado a este chat.
+            Nenhum cadastro de Pessoa Jurídica vinculado a este chat.
           </div>
         </CardContent>
       </Card>
     );
   }
 
-  // Cliente PJ existe - mostrar informaÃ§Ãµes
+  // Cliente PJ existe - mostrar informações
   return (
     <div className={styles.container}>
       {/* Header com edit */}
@@ -105,7 +105,7 @@ export const ClientInfoPJ: React.FC<ClientInfoPJProps> = ({
           <div className={styles.titleIcon}>
             <User className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           </div>
-          InformaÃ§Ãµes
+          Informações
         </div>
         {!isEditing ? (
           <Button size="sm" variant="outline" onClick={() => setIsEditing(true)} className="h-7 px-2 text-xs">
@@ -128,7 +128,7 @@ export const ClientInfoPJ: React.FC<ClientInfoPJProps> = ({
       
       <Separator />
 
-      {/* InformaÃ§Ãµes do cliente */}
+      {/* Informações do cliente */}
       <div className={styles.fieldsGrid}>
         <div className={styles.field}>
           <label className={styles.fieldLabel}>
@@ -187,7 +187,7 @@ export const ClientInfoPJ: React.FC<ClientInfoPJProps> = ({
 
       <Separator className="bg-muted/50 dark:bg-muted/30 dark:bg-gray-700" />
 
-      {/* SeÃ§Ã£o de Empresas Vinculadas */}
+      {/* Seção de Empresas Vinculadas */}
       <CompaniesSection
         conversation={{ id: conversationId, wa_remote_jid: conversationPhone }}
       />

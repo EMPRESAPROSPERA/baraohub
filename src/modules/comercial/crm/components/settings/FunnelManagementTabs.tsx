@@ -1,11 +1,11 @@
-﻿
+
 import React, { useState } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { CRMKanban } from '../kanban/CRMKanban';
 import { FunnelManagement } from './FunnelManagement';
 import { CreateFunnelForm } from './CreateFunnelForm';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
 import { Plus, Settings } from 'lucide-react';
 
 export const FunnelManagementTabs = () => {
@@ -19,13 +19,13 @@ export const FunnelManagementTabs = () => {
             value="kanban" 
             className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-xs"
           >
-            📋 Visualizar Kanban
+            ?? Visualizar Kanban
           </TabsTrigger>
           <TabsTrigger 
             value="manage" 
             className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-xs"
           >
-            ⚙️ Gerenciar Funis
+            ?? Gerenciar Funis
           </TabsTrigger>
         </TabsList>
 

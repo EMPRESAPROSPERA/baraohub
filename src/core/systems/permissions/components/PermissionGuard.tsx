@@ -1,7 +1,7 @@
-ï»¿import React from 'react';
+import React from 'react';
 import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
 import { Loader2, Shield } from 'lucide-react';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 
 interface PermissionGuardProps {
   children: React.ReactNode;
@@ -30,19 +30,19 @@ export function PermissionGuard({
     });
   }, [isLoading, permissions]);
 
-  // ValidaÃ§Ã£o de acesso
+  // Validação de acesso
   const hasAccess = React.useMemo(() => {
-    // Se ainda estÃ¡ loading, nÃ£o validar (vai mostrar spinner)
+    // Se ainda está loading, não validar (vai mostrar spinner)
     if (isLoading) {
       return false;
     }
     
     if (!permissions) {
-      console.log('[PermissionGuard] âŒ Sem permissÃµes carregadas (apÃ³s loading)');
+      console.log('[PermissionGuard] ? Sem permissões carregadas (após loading)');
       return false;
     }
     
-    console.log('[PermissionGuard] ğŸ” Validando acesso:', {
+    console.log('[PermissionGuard] ?? Validando acesso:', {
       userRole: permissions.role,
       accessLevel: permissions.access_level,
       requiredRole,
@@ -50,13 +50,13 @@ export function PermissionGuard({
       requiredPermission
     });
 
-    // ğŸ”‘ SuperAdmin SEMPRE tem acesso (bypass total)
+    // ?? SuperAdmin SEMPRE tem acesso (bypass total)
     if (permissions.access_level === 0 || permissions.role === 'superadmin') {
-      console.log('[PermissionGuard] ğŸ”‘ SuperAdmin detectado - ACESSO TOTAL GARANTIDO');
+      console.log('[PermissionGuard] ?? SuperAdmin detectado - ACESSO TOTAL GARANTIDO');
       return true;
     }
 
-    // VerificaÃ§Ã£o por nÃ­vel
+    // Verificação por nível
     if (requiredLevel !== undefined) {
       if (permissions.access_level > requiredLevel) {
         return false;
@@ -66,40 +66,40 @@ export function PermissionGuard({
       }
     }
 
-    // VerificaÃ§Ã£o por role (hierarquia: menor Ã­ndice = maior privilÃ©gio)
+    // Verificação por role (hierarquia: menor índice = maior privilégio)
     if (requiredRole) {
       const roleHierarchy = ['superadmin', 'admin', 'manager', 'user'];
       const userRoleIndex = roleHierarchy.indexOf(permissions.role);
       const requiredRoleIndex = roleHierarchy.indexOf(requiredRole);
       
-      // Se role nÃ£o existe na hierarquia, bloqueia
+      // Se role não existe na hierarquia, bloqueia
       if (userRoleIndex === -1) {
-        console.log('[PermissionGuard] âŒ Role desconhecida:', permissions.role);
+        console.log('[PermissionGuard] ? Role desconhecida:', permissions.role);
         return false;
       }
       
       // SuperAdmin (0) tem acesso a tudo que Admin (1) tem
-      // Se userRoleIndex > requiredRoleIndex â†’ privilÃ©gio MENOR â†’ bloqueia
+      // Se userRoleIndex > requiredRoleIndex ? privilégio MENOR ? bloqueia
       if (userRoleIndex > requiredRoleIndex) {
-        console.log(`[PermissionGuard] âŒ Role insuficiente: ${permissions.role} (${userRoleIndex}) precisa <= ${requiredRole} (${requiredRoleIndex})`);
+        console.log(`[PermissionGuard] ? Role insuficiente: ${permissions.role} (${userRoleIndex}) precisa <= ${requiredRole} (${requiredRoleIndex})`);
         return false;
       }
       
-      console.log(`[PermissionGuard] âœ… Role OK: ${permissions.role} (${userRoleIndex}) >= ${requiredRole} (${requiredRoleIndex})`);
+      console.log(`[PermissionGuard] ? Role OK: ${permissions.role} (${userRoleIndex}) >= ${requiredRole} (${requiredRoleIndex})`);
     }
 
-    // VerificaÃ§Ã£o por permissÃ£o especÃ­fica
+    // Verificação por permissão específica
     if (requiredPermission) {
       const customPermissions = (permissions as any).custom_permissions || {};
       const hasSpecificPermission = customPermissions[requiredPermission] === true;
       if (!hasSpecificPermission) {
-        console.log(`[PermissionGuard] âŒ PermissÃ£o especÃ­fica negada: ${requiredPermission}`);
+        console.log(`[PermissionGuard] ? Permissão específica negada: ${requiredPermission}`);
         return false;
       }
-      console.log(`[PermissionGuard] âœ… PermissÃ£o especÃ­fica OK: ${requiredPermission}`);
+      console.log(`[PermissionGuard] ? Permissão específica OK: ${requiredPermission}`);
     }
 
-    console.log('[PermissionGuard] âœ… ACESSO CONCEDIDO - Todas as verificaÃ§Ãµes passaram');
+    console.log('[PermissionGuard] ? ACESSO CONCEDIDO - Todas as verificações passaram');
     return true;
   }, [permissions, isLoading, requiredLevel, requiredRole, requiredPermission]);
 
@@ -108,7 +108,7 @@ export function PermissionGuard({
     return (
       <div className="flex items-center justify-center p-8">
         <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-        <span className="ml-2 text-muted-foreground">Verificando permissÃµes...</span>
+        <span className="ml-2 text-muted-foreground">Verificando permissões...</span>
       </div>
     );
   }
@@ -120,8 +120,8 @@ export function PermissionGuard({
         <Shield className="h-4 w-4" />
         <AlertDescription>
           <div>
-            <h3 className="font-medium text-red-800">Erro de AutenticaÃ§Ã£o</h3>
-            <p className="text-sm text-red-600">NÃ£o foi possÃ­vel verificar suas permissÃµes</p>
+            <h3 className="font-medium text-red-800">Erro de Autenticação</h3>
+            <p className="text-sm text-red-600">Não foi possível verificar suas permissões</p>
           </div>
         </AlertDescription>
       </Alert>
@@ -130,7 +130,7 @@ export function PermissionGuard({
 
   // Access denied
   if (!hasAccess) {
-    console.error('[PermissionGuard] ğŸš« ACESSO NEGADO:', {
+    console.error('[PermissionGuard] ?? ACESSO NEGADO:', {
       userRole: permissions?.role,
       accessLevel: permissions?.access_level,
       requiredRole,
@@ -151,12 +151,12 @@ export function PermissionGuard({
             <h3 className="font-medium">Acesso Negado</h3>
             <p className="text-sm text-muted-foreground">
               {requiredLevel !== undefined && permissions?.access_level > requiredLevel
-                ? `Este recurso requer nÃ­vel ${requiredLevel} ou superior (vocÃª tem nÃ­vel ${permissions.access_level})`
+                ? `Este recurso requer nível ${requiredLevel} ou superior (você tem nível ${permissions.access_level})`
                 : requiredRole
-                ? `VocÃª precisa ser ${requiredRole} para acessar este recurso (vocÃª Ã©: ${permissions?.role || 'desconhecido'})`
+                ? `Você precisa ser ${requiredRole} para acessar este recurso (você é: ${permissions?.role || 'desconhecido'})`
                 : requiredPermission
-                ? `VocÃª nÃ£o tem a permissÃ£o "${requiredPermission}"`
-                : 'VocÃª nÃ£o tem permissÃ£o para acessar este recurso'
+                ? `Você não tem a permissão "${requiredPermission}"`
+                : 'Você não tem permissão para acessar este recurso'
               }
             </p>
           </div>
@@ -165,7 +165,7 @@ export function PermissionGuard({
     );
   }
 
-  console.log('[PermissionGuard] âœ… RENDERIZANDO CHILDREN');
+  console.log('[PermissionGuard] ? RENDERIZANDO CHILDREN');
   return <>{children}</>;
 }
 

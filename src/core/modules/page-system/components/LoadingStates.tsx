@@ -1,6 +1,6 @@
 import React from 'react';
-import { Skeleton } from '@/core/ui/library/skeleton';
-import { Card, CardContent, CardHeader } from '@/core/ui/library/card';
+import { Skeleton } from "@/core/ui/library/skeleton";
+import { Card, CardContent, CardHeader } from "@/core/ui/library/card";
 import type { LoadingStateProps } from '../types';
 
 // Re-export do tipo para componentes externos

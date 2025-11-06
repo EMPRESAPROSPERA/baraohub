@@ -7,24 +7,24 @@ import { useScripts } from '../hooks/useScripts';
 import { ScriptService } from '../services/scriptService';
 import { ScriptCard } from '../components/ScriptCard';
 import { WikiViewer } from '@/core/documentation/components/WikiViewer';
-import { Input } from '@/core/ui/library/input';
-import { Button } from '@/core/ui/library/button';
-import { Skeleton } from '@/core/ui/library/skeleton';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Input } from "@/core/ui/library/input";
+import { Button } from "@/core/ui/library/button";
+import { Skeleton } from "@/core/ui/library/skeleton";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/core/ui/library/select';
+} from "@/core/ui/library/select";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from '@/core/ui/library/dialog';
+} from "@/core/ui/library/dialog";
 import { Search, FileCode, AlertCircle, X } from 'lucide-react';
 import type { Script, ScriptCategory } from '../types';
 

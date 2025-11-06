@@ -3,9 +3,9 @@
  * Exibe informações do módulo e suas permissões
  */
 
-import { Card } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Card } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { Settings, Package, CheckCircle2, XCircle } from 'lucide-react';
 import type { ModuleInfo } from '../hooks/useModuleAccessManagement';
 import { useAccessLevels } from '../hooks/useAccessLevelManagement';

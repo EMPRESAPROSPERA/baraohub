@@ -1,10 +1,10 @@
 // @ts-nocheck
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { useImportedLeads } from '../hooks/useImportedLeads';
 import { useLeadAssignment } from '../hooks/useLeadAssignment';
-import { Button } from '@/core/ui/library/button';
+import { Button } from "@/core/ui/library/button";
 import { UserCheck, Phone, MapPin, Clock } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';

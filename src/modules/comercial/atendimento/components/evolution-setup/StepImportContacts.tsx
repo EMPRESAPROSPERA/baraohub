@@ -3,23 +3,23 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Progress } from '@/components/ui/progress';
+import { Button } from "@/core/ui/library/button";
+import { Card, CardContent } from "@/core/ui/library/card";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Progress } from "@/core/ui/library/progress";
 import { Users, Loader2, CheckCircle, AlertCircle, RefreshCw, Trash2, AlertTriangle, Info, Calendar, Clock, User, Phone, Mail, Tag, FileText, Search, Filter, X } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { useCompanyScope } from '@/hooks/useCompanyScope';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
 import { executeSetupStep } from '@/modules/comercial/atendimento/services/n8nSetupService';
 import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory, reactivateAllContacts } from '@/modules/comercial/atendimento/services/contactsService';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/core/ui/library/dialog";
+import { Badge } from "@/core/ui/library/badge";
+import { Separator } from "@/core/ui/library/separator";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
+import { Input } from "@/core/ui/library/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface StepImportContactsProps {

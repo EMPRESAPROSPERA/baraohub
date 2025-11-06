@@ -9,4 +9,4 @@ export {
 } from './useNegocioMutations';
 
 // Re-export do tipo para compatibilidade
-export type { Negocio } from '@/types';
+export type { Negocio } from '../types';

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Separator } from '@/core/ui/library/separator';
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/core/ui/library/accordion';
-import { Card, CardContent } from '@/core/ui/library/card';
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Separator } from "@/core/ui/library/separator";
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/core/ui/library/accordion";
+import { Card, CardContent } from "@/core/ui/library/card";
 import { DollarSign, Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';

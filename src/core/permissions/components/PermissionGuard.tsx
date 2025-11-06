@@ -1,16 +1,16 @@
-Ôªø/**
+/**
  * UPDATED: 2025-10-26 23:25 - Corrigida ordem dos hooks (useMemo antes useEffect)
  */
 import React from 'react';
 import { useUserPermissions } from '@/core/users/hooks/useUserPermissions';
-import { Card, CardContent } from '@/core/ui/library/card';
+import { Card, CardContent } from "@/core/ui/library/card";
 import { Shield, Clock, XCircle } from 'lucide-react';
 
 interface PermissionGuardProps {
   children: React.ReactNode;
   requiredPermission?: string;
   requiredRole?: 'superadmin' | 'admin' | 'manager' | 'user';
-  requiredLevel?: number; // Novo: verifica√ß√£o por n√≠vel (0-99)
+  requiredLevel?: number; // Novo: verificaÁ„o por nÌvel (0-99)
   fallback?: React.ReactNode;
   showMessage?: boolean;
 }
@@ -26,37 +26,37 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
   const { data: permissions, isLoading } = useUserPermissions();
 
   /**
-   * NOVA L√ìGICA H√çBRIDA DE VERIFICA√á√ÉO
+   * NOVA L”GICA HÕBRIDA DE VERIFICA«√O
    * 
    * IMPORTANTE: useMemo DEVE vir ANTES de useEffect para manter ordem dos hooks
    * 
-   * Ordem de verifica√ß√£o:
-   * 1Ô∏è‚É£ Verifica n√≠vel (se requiredLevel foi passado)
-   * 2Ô∏è‚É£ Verifica role (se requiredRole foi passado)
-   * 3Ô∏è‚É£ Verifica permiss√£o espec√≠fica (se requiredPermission foi passado)
+   * Ordem de verificaÁ„o:
+   * 1?? Verifica nÌvel (se requiredLevel foi passado)
+   * 2?? Verifica role (se requiredRole foi passado)
+   * 3?? Verifica permiss„o especÌfica (se requiredPermission foi passado)
    */
   const hasAccess = React.useMemo(() => {
     if (!permissions) return false;
 
-    // 1Ô∏è‚É£ VERIFICA√á√ÉO POR N√çVEL
+    // 1?? VERIFICA«√O POR NÕVEL
     if (requiredLevel !== undefined) {
-      // N√≠vel insuficiente? Bloqueia
+      // NÌvel insuficiente? Bloqueia
       if (permissions.access_level > requiredLevel) {
-        console.log(`üîê PermissionGuard: ‚ùå N√≠vel ${permissions.access_level} > ${requiredLevel} (bloqueado)`);
+        console.log(`?? PermissionGuard: ? NÌvel ${permissions.access_level} > ${requiredLevel} (bloqueado)`);
         return false;
       }
       
-      // N√≠vel OK + role n√£o-custom? Aprova direto
+      // NÌvel OK + role n„o-custom? Aprova direto
       if (!permissions.is_custom) {
-        console.log(`üîê PermissionGuard: ‚úÖ N√≠vel OK + role n√£o-custom (aprovado)`);
+        console.log(`?? PermissionGuard: ? NÌvel OK + role n„o-custom (aprovado)`);
         return true;
       }
       
-      // N√≠vel OK + role custom: continua para verificar permiss√£o espec√≠fica
-      console.log(`üîê PermissionGuard: ‚è≠Ô∏è N√≠vel OK, verificando permiss√£o custom...`);
+      // NÌvel OK + role custom: continua para verificar permiss„o especÌfica
+      console.log(`?? PermissionGuard: ?? NÌvel OK, verificando permiss„o custom...`);
     }
     
-    // 2Ô∏è‚É£ VERIFICA√á√ÉO POR ROLE (legacy)
+    // 2?? VERIFICA«√O POR ROLE (legacy)
     if (requiredRole) {
       const roleMatch = 
         permissions.role === requiredRole || 
@@ -64,33 +64,33 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
         (permissions.role === 'admin' && requiredRole !== 'superadmin');
       
       if (!roleMatch) {
-        console.log(`üîê PermissionGuard: ‚ùå Role ${permissions.role} !== ${requiredRole}`);
+        console.log(`?? PermissionGuard: ? Role ${permissions.role} !== ${requiredRole}`);
         return false;
       }
       
-      console.log(`üîê PermissionGuard: ‚úÖ Role match: ${permissions.role}`);
+      console.log(`?? PermissionGuard: ? Role match: ${permissions.role}`);
     }
     
-    // 3Ô∏è‚É£ VERIFICA√á√ÉO POR PERMISS√ÉO ESPEC√çFICA
+    // 3?? VERIFICA«√O POR PERMISS√O ESPECÕFICA
     if (requiredPermission) {
       const hasSpecificPermission = permissions.hasPermission(requiredPermission);
       
       if (!hasSpecificPermission) {
-        console.log(`üîê PermissionGuard: ‚ùå Permiss√£o ${requiredPermission} negada`);
+        console.log(`?? PermissionGuard: ? Permiss„o ${requiredPermission} negada`);
         return false;
       }
       
-      console.log(`üîê PermissionGuard: ‚úÖ Permiss√£o ${requiredPermission} concedida`);
+      console.log(`?? PermissionGuard: ? Permiss„o ${requiredPermission} concedida`);
     }
     
-    // ‚úÖ Passou todas as verifica√ß√µes
+    // ? Passou todas as verificaÁıes
     return true;
   }, [permissions, requiredLevel, requiredRole, requiredPermission]);
 
   // Debug detalhado (DEPOIS do useMemo)
   React.useEffect(() => {
     if (permissions) {
-      console.log('üîê PermissionGuard - Permiss√µes carregadas:', {
+      console.log('?? PermissionGuard - Permissıes carregadas:', {
         role: permissions.role,
         access_level: permissions.access_level,
         is_custom: permissions.is_custom,
@@ -108,7 +108,7 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
     return (
       <div className="flex items-center justify-center p-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        <span className="ml-2 text-muted-foreground dark:text-muted-foreground/80">Verificando permiss√µes...</span>
+        <span className="ml-2 text-muted-foreground dark:text-muted-foreground/80">Verificando permissıes...</span>
       </div>
     );
   }
@@ -119,8 +119,8 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
         <CardContent className="flex items-center gap-3 p-6">
           <XCircle className="h-6 w-6 text-red-600" />
           <div>
-            <h3 className="font-medium text-red-800">Erro de Autentica√ß√£o</h3>
-            <p className="text-sm text-red-600">N√£o foi poss√≠vel verificar suas permiss√µes</p>
+            <h3 className="font-medium text-red-800">Erro de AutenticaÁ„o</h3>
+            <p className="text-sm text-red-600">N„o foi possÌvel verificar suas permissıes</p>
           </div>
         </CardContent>
       </Card>
@@ -136,12 +136,12 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
             <h3 className="font-medium text-orange-800">Acesso Restrito</h3>
             <p className="text-sm text-orange-600">
               {requiredLevel !== undefined && permissions.access_level > requiredLevel
-                ? `Este recurso requer n√≠vel ${requiredLevel} ou superior (voc√™ tem n√≠vel ${permissions.access_level})`
+                ? `Este recurso requer nÌvel ${requiredLevel} ou superior (vocÍ tem nÌvel ${permissions.access_level})`
                 : requiredRole
-                ? `Voc√™ precisa ser ${requiredRole} para acessar este recurso`
+                ? `VocÍ precisa ser ${requiredRole} para acessar este recurso`
                 : requiredPermission
-                ? `Voc√™ n√£o tem a permiss√£o "${requiredPermission}"`
-                : 'Voc√™ n√£o tem permiss√£o para acessar este recurso'
+                ? `VocÍ n„o tem a permiss„o "${requiredPermission}"`
+                : 'VocÍ n„o tem permiss„o para acessar este recurso'
               }
             </p>
           </div>

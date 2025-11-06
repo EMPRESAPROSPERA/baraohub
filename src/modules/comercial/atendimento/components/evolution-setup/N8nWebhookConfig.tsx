@@ -4,15 +4,15 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
 import { Save, Zap, CheckCircle, AlertCircle, Loader2, Eye, EyeOff, TestTube } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { Badge } from '@/components/ui/badge';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { Badge } from "@/core/ui/library/badge";
 import { supabase } from '@/integrations/supabase/client';
-import { useCompanyScope } from '@/hooks/useCompanyScope';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 interface N8nWebhookConfig {
   webhookUrl: string;

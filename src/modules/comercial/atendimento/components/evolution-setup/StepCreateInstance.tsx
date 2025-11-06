@@ -3,17 +3,17 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Badge } from '@/components/ui/badge';
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Card, CardContent } from "@/core/ui/library/card";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Checkbox } from "@/core/ui/library/checkbox";
+import { Badge } from "@/core/ui/library/badge";
 import { Plus, Loader2, CheckCircle, AlertCircle, Info, Building2, Users } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { useCompanyScope } from '@/hooks/useCompanyScope';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
 import {
   createSetupProcess,

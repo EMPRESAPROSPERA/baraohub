@@ -1,12 +1,12 @@
-Ôªøimport React, { useState } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Label } from '@/core/ui/library/label';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Badge } from '@/core/ui/library/badge';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
+import React, { useState } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Badge } from "@/core/ui/library/badge";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { AlertCircle, CheckCircle, Info, XCircle, Settings, MessageSquare, Smartphone, Activity, Database } from 'lucide-react';
 
 import { useEvolutionAPI } from '../hooks/useEvolutionAPI';
@@ -54,7 +54,7 @@ export const EvolutionAPIPanel: React.FC = () => {
 
     const validation = validateMessage(message);
     if (!validation.valid) {
-      evolution.addLog?.('error', `Mensagem inv√°lida: ${validation.errors.join(', ')}`);
+      evolution.addLog?.('error', `Mensagem inv·lida: ${validation.errors.join(', ')}`);
       return;
     }
 
@@ -140,7 +140,7 @@ export const EvolutionAPIPanel: React.FC = () => {
             Evolution API - WhatsApp Integration
           </CardTitle>
           <CardDescription>
-            Gerenciamento completo da integra√ß√£o WhatsApp via Evolution API
+            Gerenciamento completo da integraÁ„o WhatsApp via Evolution API
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -148,15 +148,15 @@ export const EvolutionAPIPanel: React.FC = () => {
             <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="config" className="flex items-center gap-2">
                 <Settings className="w-4 h-4" />
-                Configura√ß√£o
+                ConfiguraÁ„o
               </TabsTrigger>
               <TabsTrigger value="connection" className="flex items-center gap-2">
                 <Activity className="w-4 h-4" />
-                Conex√£o
+                Conex„o
               </TabsTrigger>
               <TabsTrigger value="instance" className="flex items-center gap-2">
                 <Smartphone className="w-4 h-4" />
-                Inst√¢ncia
+                Inst‚ncia
               </TabsTrigger>
               <TabsTrigger value="messages" className="flex items-center gap-2">
                 <MessageSquare className="w-4 h-4" />
@@ -172,9 +172,9 @@ export const EvolutionAPIPanel: React.FC = () => {
             <TabsContent value="config" className="mt-4">
               <Card>
                 <CardHeader>
-                  <CardTitle>Configura√ß√£o da API</CardTitle>
+                  <CardTitle>ConfiguraÁ„o da API</CardTitle>
                   <CardDescription>
-                    Configure os par√¢metros de conex√£o com a Evolution API
+                    Configure os par‚metros de conex„o com a Evolution API
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -189,7 +189,7 @@ export const EvolutionAPIPanel: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="instanceName">Nome da Inst√¢ncia</Label>
+                      <Label htmlFor="instanceName">Nome da Inst‚ncia</Label>
                       <Input
                         id="instanceName"
                         value={newConfig.instanceName}
@@ -209,7 +209,7 @@ export const EvolutionAPIPanel: React.FC = () => {
                     />
                   </div>
                   <Button onClick={handleConfigSave} disabled={evolution.isLoading}>
-                    {evolution.isLoading ? 'Salvando...' : 'Salvar Configura√ß√£o'}
+                    {evolution.isLoading ? 'Salvando...' : 'Salvar ConfiguraÁ„o'}
                   </Button>
                 </CardContent>
               </Card>
@@ -219,16 +219,16 @@ export const EvolutionAPIPanel: React.FC = () => {
             <TabsContent value="connection" className="mt-4">
               <Card>
                 <CardHeader>
-                  <CardTitle>Status da Conex√£o</CardTitle>
+                  <CardTitle>Status da Conex„o</CardTitle>
                   <CardDescription>
-                    Teste e monitore a conex√£o com a Evolution API
+                    Teste e monitore a conex„o com a Evolution API
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="flex items-center space-x-2">
                       <Badge variant={statusFlags.configured ? "default" : "secondary"}>
-                        {statusFlags.configured ? "Configurado" : "N√£o Configurado"}
+                        {statusFlags.configured ? "Configurado" : "N„o Configurado"}
                       </Badge>
                     </div>
                     <div className="flex items-center space-x-2">
@@ -245,13 +245,13 @@ export const EvolutionAPIPanel: React.FC = () => {
                   
                   {statusFlags.lastCheck && (
                     <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">
-                      √öltima verifica√ß√£o: {statusFlags.lastCheck.toLocaleString()}
+                      ⁄ltima verificaÁ„o: {statusFlags.lastCheck.toLocaleString()}
                     </p>
                   )}
 
                   <div className="flex gap-2">
                     <Button onClick={handleTestConnection} disabled={evolution.isLoading}>
-                      {evolution.isLoading ? 'Testando...' : 'Testar Conex√£o'}
+                      {evolution.isLoading ? 'Testando...' : 'Testar Conex„o'}
                     </Button>
                     <Button onClick={handleGetQRCode} disabled={evolution.isLoading} variant="outline">
                       Obter QR Code
@@ -260,7 +260,7 @@ export const EvolutionAPIPanel: React.FC = () => {
 
                   {evolution.lastResponse && (
                     <div className="mt-4 p-4 border rounded-lg">
-                      <h4 className="font-medium mb-2">√öltima Resposta:</h4>
+                      <h4 className="font-medium mb-2">⁄ltima Resposta:</h4>
                       <pre className="text-sm bg-muted/30 dark:bg-muted/20 p-2 rounded overflow-auto">
                         {JSON.stringify(evolution.lastResponse, null, 2)}
                       </pre>
@@ -274,26 +274,26 @@ export const EvolutionAPIPanel: React.FC = () => {
             <TabsContent value="instance" className="mt-4">
               <Card>
                 <CardHeader>
-                  <CardTitle>Gerenciamento de Inst√¢ncia</CardTitle>
+                  <CardTitle>Gerenciamento de Inst‚ncia</CardTitle>
                   <CardDescription>
-                    Criar e gerenciar inst√¢ncias WhatsApp
+                    Criar e gerenciar inst‚ncias WhatsApp
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex gap-2">
                     <Button onClick={handleCreateInstance} disabled={evolution.isLoading}>
-                      {evolution.isLoading ? 'Criando...' : 'Criar Inst√¢ncia'}
+                      {evolution.isLoading ? 'Criando...' : 'Criar Inst‚ncia'}
                     </Button>
                     <Button onClick={handleGetInstance} disabled={evolution.isLoading} variant="outline">
-                      Obter Informa√ß√µes
+                      Obter InformaÁıes
                     </Button>
                   </div>
 
                   {/* Integration Management */}
                   <div className="mt-6">
-                    <h4 className="font-medium mb-4">Integra√ß√µes Salvas</h4>
+                    <h4 className="font-medium mb-4">IntegraÁıes Salvas</h4>
                     {integration.isLoading ? (
-                      <p>Carregando integra√ß√µes...</p>
+                      <p>Carregando integraÁıes...</p>
                     ) : integration.integrations?.length > 0 ? (
                       <div className="space-y-2">
                         {integration.integrations.map((int) => (
@@ -325,7 +325,7 @@ export const EvolutionAPIPanel: React.FC = () => {
                         ))}
                       </div>
                     ) : (
-                      <p>Nenhuma integra√ß√£o encontrada</p>
+                      <p>Nenhuma integraÁ„o encontrada</p>
                     )}
                   </div>
                 </CardContent>
@@ -338,13 +338,13 @@ export const EvolutionAPIPanel: React.FC = () => {
                 <CardHeader>
                   <CardTitle>Envio de Mensagens</CardTitle>
                   <CardDescription>
-                    Envie mensagens WhatsApp atrav√©s da Evolution API
+                    Envie mensagens WhatsApp atravÈs da Evolution API
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="messageNumber">N√∫mero do WhatsApp</Label>
+                      <Label htmlFor="messageNumber">N˙mero do WhatsApp</Label>
                       <Input
                         id="messageNumber"
                         value={messageNumber}
@@ -392,7 +392,7 @@ export const EvolutionAPIPanel: React.FC = () => {
                     <div>
                       <CardTitle>Logs e Atividade</CardTitle>
                       <CardDescription>
-                        Monitoramento em tempo real das opera√ß√µes
+                        Monitoramento em tempo real das operaÁıes
                       </CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
@@ -431,7 +431,7 @@ export const EvolutionAPIPanel: React.FC = () => {
                         ))
                       ) : (
                         <p className="text-center text-muted-foreground dark:text-muted-foreground/70 py-8">
-                          Nenhum log dispon√≠vel
+                          Nenhum log disponÌvel
                         </p>
                       )}
                     </div>

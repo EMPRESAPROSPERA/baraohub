@@ -13,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useCreateConversationFromNegocio } from '../hooks/useCRMIntegration';
-import { Negocio } from '@/types';
+import { Negocio } from '../types';
 
 interface RefactoredKanbanProps {
   selectedFunnelId: string;

@@ -1,6 +1,69 @@
-# 🎁 CORE - Sistema Modular Portável
+# 🎁 Baron Hub Core - Sistema Modular Enterprise
 
-Este é um sistema completo e 100% portável que pode ser copiado para qualquer projeto React + TypeScript.
+> Sistema completo, modular e (quase) portável para aplicações React + TypeScript
+
+**Versão**: 1.0.0  
+**Status**: 87% Auto-Contido  
+**Qualidade**: Enterprise Grade  
+**Documentação**: [docs/](./docs/)
+
+---
+
+## 🚀 Quick Start
+
+### Instalação Rápida (15 minutos)
+
+```bash
+# 1. Copiar core para seu projeto
+cp -r caminho/para/core ./src/core
+
+# 2. Instalar dependências
+npm install react-router-dom @supabase/supabase-js @tanstack/react-query lucide-react sonner
+
+# 3. Configurar .env
+# Veja: docs/guides/ENV_VARS.md
+
+# 4. Usar no App.tsx
+# Veja: docs/guides/QUICKSTART.md
+```
+
+👉 **[Guia Completo de Instalação →](./docs/guides/QUICKSTART.md)**
+
+---
+
+## 📚 Documentação Completa
+
+### 🎯 Para Começar
+
+- **[Quick Start](./docs/guides/QUICKSTART.md)** - Setup em 15 minutos
+- **[Variáveis de Ambiente](./docs/guides/ENV_VARS.md)** - Configuração
+
+### 👨‍💻 Para Desenvolvedores
+
+- **[Como Usar o Core](./docs/guides/COMO_USAR.md)** - Guia de uso
+- **[Como Desenvolver](./docs/guides/COMO_DESENVOLVER.md)** - Melhorias e ajustes
+- **[Criar Funcionalidades](./docs/guides/CRIAR_FUNCIONALIDADES.md)** - Novos recursos
+
+### 🏗️ Arquitetura
+
+- **[Visão Geral](./docs/architecture/README.md)** - Arquitetura do sistema
+- **[Decisões Técnicas](./docs/architecture/DECISOES.md)** - ADRs
+- **[Estrutura Completa](./docs/auditoria/ESTRUTURA_COMPLETA.md)** - Todos os arquivos
+
+### 🤝 Contribuindo
+
+- **[Como Contribuir](./docs/contributing/README.md)** - Guia de contribuição
+- **[Plano de Correção](./docs/auditoria/PLANO_CORRECAO.md)** - Próximas melhorias
+
+### 📊 Auditoria (06/11/2025)
+
+- **[Leia Primeiro](./docs/auditoria/LEIA_PRIMEIRO.md)** - Resumo executivo
+- **[Relatório Completo](./docs/auditoria/AUDITORIA.md)** - Análise detalhada
+- **[Plano de Correção](./docs/auditoria/PLANO_CORRECAO.md)** - Roadmap para 100%
+
+---
+
+## 📦 O Que Está Incluído
 
 ## ✨ O Que Está Incluído
 

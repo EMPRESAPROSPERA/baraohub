@@ -1,7 +1,7 @@
 import React from 'react';
-import { Avatar, AvatarFallback } from '@/core/ui/library/avatar';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
+import { Avatar, AvatarFallback } from "@/core/ui/library/avatar";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
 import { Phone, RefreshCw, Trash2, ArrowLeft, ArrowRight } from 'lucide-react';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import styles from './ChatHeader.module.css';

@@ -1,4 +1,4 @@
-Ôªø/**
+/**
  * CompactKanban Example
  * Demonstra o uso do KANBAN_COMPACT_CONFIG e COMPACT_KANBAN_CLASSES
  */
@@ -8,7 +8,7 @@ import { KanbanBoard } from '../components/KanbanBoard';
 import { KANBAN_COMPACT_CONFIG, COMPACT_KANBAN_CLASSES } from '../config/compact-preset';
 import { createKanbanConfig } from '../utils/config';
 import type { KanbanColumn, KanbanItem } from '../types';
-import { Button } from '@/core/ui/library/button';
+import { Button } from "@/core/ui/library/button";
 
 /**
  * Exemplo 1: Kanban Compacto com Preset
@@ -25,7 +25,7 @@ export const CompactKanbanPresetExample = () => {
     {
       id: '1',
       title: 'Implementar feature X',
-      description: 'Descri√ß√£o detalhada',
+      description: 'DescriÁ„o detalhada',
       stage: 'todo',
       value: 1500,
       priority: 'high',
@@ -35,7 +35,7 @@ export const CompactKanbanPresetExample = () => {
     {
       id: '2',
       title: 'Corrigir bug Y',
-      description: 'Bug cr√≠tico no sistema',
+      description: 'Bug crÌtico no sistema',
       stage: 'in-progress',
       value: 800,
       priority: 'high', // Alterado de 'urgent' para 'high'
@@ -70,7 +70,7 @@ export const CompactKanbanPresetExample = () => {
           Kanban Compacto - Exemplo
         </h1>
         <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-          Demonstra√ß√£o do preset compacto com design moderno
+          DemonstraÁ„o do preset compacto com design moderno
         </p>
       </div>
       
@@ -105,7 +105,7 @@ export const CompactKanbanClassesExample = () => {
         </div>
       </div>
       
-      {/* Demonstra√ß√£o de outras classes */}
+      {/* DemonstraÁ„o de outras classes */}
       <div className="grid grid-cols-3 gap-3">
         {['Column 1', 'Column 2', 'Column 3'].map((title, i) => (
           <div key={i} className={COMPACT_KANBAN_CLASSES.columnCard}>
@@ -130,7 +130,7 @@ export const CompactKanbanClassesExample = () => {
 };
 
 /**
- * Exemplo 3: Compara√ß√£o Compact vs Default
+ * Exemplo 3: ComparaÁ„o Compact vs Default
  */
 export const KanbanComparisonExample = () => {
   const [preset, setPreset] = React.useState<'compact' | 'default'>('compact');
@@ -166,7 +166,7 @@ export const KanbanComparisonExample = () => {
           variant={preset === 'default' ? 'default' : 'outline'}
           onClick={() => setPreset('default')}
         >
-          Default (padr√£o)
+          Default (padr„o)
         </Button>
       </div>
       

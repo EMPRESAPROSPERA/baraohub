@@ -5,9 +5,9 @@
 
 import React from 'react';
 import { CompactPage, StandardPage } from '@/core/modules/page-system';
-import { Button } from '@/core/ui/library/button';
-import { Card, CardHeader, CardTitle, CardContent } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import { Button } from "@/core/ui/library/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { Save, RefreshCw, Plus } from 'lucide-react';
 import { COMPACT_STYLES } from '@/core/ui/design-tokens';
 

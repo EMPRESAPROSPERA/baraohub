@@ -1,13 +1,13 @@
 import { Suspense, lazy, useEffect } from "react";
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/core/ui/library/toaster";
+import { Toaster as Sonner } from "@/core/ui/library/sonner";
+import { TooltipProvider } from "@/core/ui/library/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { Skeleton } from "@/components/ui/skeleton";
-import ProtectedRoute from "./components/ProtectedRoute";
-import { QueryCacheProvider } from "./contexts/QueryCacheContext";
+import { Skeleton } from "@/core/ui/library/skeleton";
+import { ProtectedRoute } from "@/core/systems/routing";
+import { QueryCacheProvider } from "@/core/contexts/QueryCacheContext";
 
 // 🎯 SISTEMA CORE - Integração Modular
 import { initializeApp } from "@/core/systems/bootstrap";
@@ -15,7 +15,7 @@ import { ModularLayout } from "@/core/ui";
 import { AuthProvider } from "@/core/systems/auth";
 import { useDynamicRoutes } from "@/core/systems/routing/DynamicRoutes";
 import { ActiveInstanceProvider } from "@/integrations/evolution";
-import { SidebarPreferenceProvider } from "@/hooks/useSidebarPreference";
+import { SidebarPreferenceProvider } from "@/core/hooks/useSidebarPreference";
 
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
@@ -36,25 +36,25 @@ const ROUTES = {
 } as const;
 
 // Lazy load pages for better performance
-const Index = lazy(() => import("./pages/Index.tsx"));
-const Auth = lazy(() => import("./pages/Auth.tsx"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
-const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
-const Marketing = lazy(() => import("./pages/Marketing.tsx"));
-const Comercial = lazy(() => import("./pages/ComercialNew.tsx"));
-const ConfiguracoesComercial = lazy(() => import("./pages/ConfiguracoesComercial.tsx"));
-const Financeiro = lazy(() => import("./pages/Financeiro.tsx"));
-const Estoque = lazy(() => import("./pages/Estoque.tsx"));
-const Producao = lazy(() => import("./pages/Producao.tsx"));
-const Fornecedores = lazy(() => import("./pages/Fornecedores.tsx"));
-const RH = lazy(() => import("./pages/RH.tsx"));
-const Logistica = lazy(() => import("./pages/Logistica.tsx"));
-const Relatorios = lazy(() => import("./pages/Relatorios.tsx"));
-const GestaoInterna = lazy(() => import("./pages/GestaoInterna.tsx"));
-const Configuracoes = lazy(() => import("./pages/Configuracoes.tsx"));
-const Precificacao = lazy(() => import("./pages/Precificacao.tsx"));
-const PrecificacaoMoveis = lazy(() => import("./pages/PrecificacaoMoveis.tsx"));
-const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+const Index = lazy(() => import("@/core/pages/Index.tsx"));
+const Auth = lazy(() => import("@/core/pages/Auth.tsx"));
+const ResetPassword = lazy(() => import("@/core/pages/ResetPassword.tsx"));
+const Dashboard = lazy(() => import("@/modules/dashboard/pages/Dashboard.tsx"));
+const Marketing = lazy(() => import("@/modules/marketing/pages/Marketing.tsx"));
+const Comercial = lazy(() => import("@/modules/comercial/pages/Comercial.tsx"));
+const ConfiguracoesComercial = lazy(() => import("@/modules/comercial/crm/pages/Settings.tsx"));
+const Financeiro = lazy(() => import("@/modules/financeiro/pages/Financeiro.tsx"));
+const Estoque = lazy(() => import("@/modules/estoque/pages/Estoque.tsx"));
+const Producao = lazy(() => import("@/modules/producao/pages/Producao.tsx"));
+const Fornecedores = lazy(() => import("@/modules/fornecedores/pages/Fornecedores.tsx"));
+const RH = lazy(() => import("@/modules/rh/pages/RH.tsx"));
+const Logistica = lazy(() => import("@/modules/logistica/pages/Logistica.tsx"));
+const Relatorios = lazy(() => import("@/modules/relatorios/pages/Relatorios.tsx"));
+const GestaoInterna = lazy(() => import("@/modules/gestao-interna/pages/GestaoInterna.tsx"));
+const Configuracoes = lazy(() => import("@/modules/configuracoes/pages/Configuracoes.tsx"));
+const Precificacao = lazy(() => import("@/modules/precificacao/pages/Precificacao.tsx"));
+const PrecificacaoMoveis = lazy(() => import("@/modules/precificacao-moveis/pages/PrecificacaoMoveis.tsx"));
+const NotFound = lazy(() => import("@/core/systems/routing/pages/NotFound.tsx"));
 
 // 🎯 Módulos do Core - Comercial
 const CRMPage = lazy(() => import("./modules/comercial/crm/pages/CRMPage"));

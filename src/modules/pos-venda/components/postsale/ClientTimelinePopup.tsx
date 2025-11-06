@@ -1,7 +1,7 @@
-Ôªøimport React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Badge } from '@/core/ui/library/badge';
-import { Card, CardContent } from '@/core/ui/library/card';
+import React from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Badge } from "@/core/ui/library/badge";
+import { Card, CardContent } from "@/core/ui/library/card";
 import { Calendar, Clock, Target, User, CheckCircle, AlertCircle, Pause, XCircle } from 'lucide-react';
 import { usePostSaleEvents } from '@/modules/pos-venda/hooks/usePostSaleClients';
 import { format } from 'date-fns';
@@ -26,11 +26,11 @@ export const ClientTimelinePopup: React.FC<ClientTimelinePopupProps> = ({
     switch (tipoEvento) {
       case 'Contato':
         return <User className="w-4 h-4" />;
-      case 'Reuni√£o':
+      case 'Reuni„o':
         return <Calendar className="w-4 h-4" />;
       case 'Follow-up':
         return <Target className="w-4 h-4" />;
-      case 'Observa√ß√£o':
+      case 'ObservaÁ„o':
         return <Clock className="w-4 h-4" />;
       default:
         return <Clock className="w-4 h-4" />;
@@ -41,11 +41,11 @@ export const ClientTimelinePopup: React.FC<ClientTimelinePopupProps> = ({
     switch (tipoEvento) {
       case 'Contato':
         return 'bg-blue-100 text-blue-800';
-      case 'Reuni√£o':
+      case 'Reuni„o':
         return 'bg-green-100 text-green-800';
       case 'Follow-up':
         return 'bg-orange-100 text-orange-800';
-      case 'Observa√ß√£o':
+      case 'ObservaÁ„o':
         return 'bg-purple-100 text-purple-800';
       default:
         return 'bg-muted/50 dark:bg-muted/30 text-gray-800';
@@ -54,7 +54,7 @@ export const ClientTimelinePopup: React.FC<ClientTimelinePopupProps> = ({
 
   const getStatusIcon = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'conclu√≠do':
+      case 'concluÌdo':
       case 'concluido':
         return <CheckCircle className="w-4 h-4 text-green-600" />;
       case 'pendente':
@@ -74,7 +74,7 @@ export const ClientTimelinePopup: React.FC<ClientTimelinePopupProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Clock className="h-5 w-5" />
-            Hist√≥rico de {clientName}
+            HistÛrico de {clientName}
           </DialogTitle>
         </DialogHeader>
 
@@ -145,7 +145,7 @@ export const ClientTimelinePopup: React.FC<ClientTimelinePopupProps> = ({
                 Nenhum evento registrado
               </h3>
               <p className="text-sm text-muted-foreground">
-                Este cliente ainda n√£o possui hist√≥rico de eventos.
+                Este cliente ainda n„o possui histÛrico de eventos.
               </p>
             </div>
           )}

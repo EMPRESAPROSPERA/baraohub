@@ -1,10 +1,10 @@
-ï»¿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Badge } from "@/core/ui/library/badge";
 import { 
   FileText, 
   Image, 
@@ -18,7 +18,7 @@ import {
   File,
   Eye
 } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import styles from './SupportMaterialsPanel.module.css';
 
 export interface SupportMaterial {
@@ -75,10 +75,10 @@ export const SupportMaterialsPanel: React.FC<SupportMaterialsPanelProps> = ({
     return matchesSearch && matchesCategory;
   });
 
-  // Categorias Ãºnicas
+  // Categorias únicas
   const categories = ['all', ...Array.from(new Set(materials.map(m => m.category)))];
 
-  // FunÃ§Ã£o para obter Ã­cone baseado no tipo de arquivo
+  // Função para obter ícone baseado no tipo de arquivo
   const getFileIcon = (fileType: string) => {
     if (fileType.startsWith('image/')) return <Image className="h-4 w-4" />;
     if (fileType.startsWith('video/')) return <Video className="h-4 w-4" />;
@@ -87,7 +87,7 @@ export const SupportMaterialsPanel: React.FC<SupportMaterialsPanelProps> = ({
     return <Archive className="h-4 w-4" />;
   };
 
-  // FunÃ§Ã£o para formatar tamanho do arquivo
+  // Função para formatar tamanho do arquivo
   const formatFileSize = (bytes?: number) => {
     if (!bytes) return 'N/A';
     const sizes = ['Bytes', 'KB', 'MB', 'GB'];
@@ -95,7 +95,7 @@ export const SupportMaterialsPanel: React.FC<SupportMaterialsPanelProps> = ({
     return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
   };
 
-  // FunÃ§Ã£o para obter cor do badge baseada na categoria
+  // Função para obter cor do badge baseada na categoria
   const getCategoryColor = (category: string) => {
     const colors: Record<string, string> = {
       'geral': 'bg-muted/50 dark:bg-muted/30 text-gray-800',
@@ -163,7 +163,7 @@ export const SupportMaterialsPanel: React.FC<SupportMaterialsPanelProps> = ({
             <p className={styles.emptyText}>
               {searchTerm || selectedCategory !== 'all' 
                 ? 'Nenhum material encontrado'
-                : 'Nenhum material disponÃ­vel'
+                : 'Nenhum material disponível'
               }
             </p>
           </div>

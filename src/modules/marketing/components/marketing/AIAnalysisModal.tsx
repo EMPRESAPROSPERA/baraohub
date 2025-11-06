@@ -1,10 +1,10 @@
 
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Card, CardContent } from '@/core/ui/library/card';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Card, CardContent } from "@/core/ui/library/card";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Brain, Send, Loader2, Sparkles } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";

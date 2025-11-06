@@ -1,6 +1,6 @@
 import React from 'react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Badge } from '@/core/ui/library/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Badge } from "@/core/ui/library/badge";
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import styles from './SellerSelect.module.css';
 

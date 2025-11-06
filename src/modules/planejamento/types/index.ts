@@ -1,6 +1,6 @@
-﻿/**
- * Tipos do mÃ³dulo
+/**
+ * Tipos do módulo
  */
 
 export * from './PropostaClienteData';
-export type { Negocio, Stage } from '@/types';
+export type { Negocio, Stage } from "@/core/types";

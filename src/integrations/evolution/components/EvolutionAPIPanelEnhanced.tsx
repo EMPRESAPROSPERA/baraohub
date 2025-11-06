@@ -1,21 +1,21 @@
-ï»¿import React, { useState, useEffect } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Input } from '@/core/ui/library/input';
-import { Label } from '@/core/ui/library/label';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Badge } from '@/core/ui/library/badge';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import React, { useState, useEffect } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Badge } from "@/core/ui/library/badge";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { AlertCircle, CheckCircle, Info, XCircle, Settings, MessageSquare, MessageCircle, Smartphone, Activity, Database, Wifi, WifiOff, RefreshCw, ExternalLink, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useEvolutionAPI } from '../hooks/useEvolutionAPI';
 import { useWhatsAppIntegration, type WhatsAppIntegration } from '../hooks/useWhatsAppIntegration';
 import { useWhatsAppRealtime } from '../hooks/useWhatsAppRealtime';
-import { useConversations } from '@/hooks/useConversations';
+import { useConversations } from "@/modules/comercial/atendimento/hooks/useConversations";
 import { validateMessage } from '../lib/utils';
 import { WhatsAppSyncButton } from '@/modules/comercial/atendimento/components/integration/WhatsAppSyncButton';
 import { useActiveInstance } from '../contexts/ActiveInstanceContext';
@@ -57,7 +57,7 @@ function getStatusFlags(status: unknown) {
 
 /**
  * Enhanced Evolution API Management Panel
- * Trabalha com instÃ¢ncias jÃ¡ existentes no sistema
+ * Trabalha com instâncias já existentes no sistema
  */
 export const EvolutionAPIPanelEnhanced: React.FC = () => {
   const [messageText, setMessageText] = useState('');
@@ -70,7 +70,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
   const realtime = useWhatsAppRealtime();
   const { data: conversations, isLoading: conversationsLoading } = useConversations();
   
-  // Usar contexto global para instÃ¢ncia ativa
+  // Usar contexto global para instância ativa
   const { activeInstance, setActiveInstance } = useActiveInstance();
   const selectedInstance = activeInstance;
 
@@ -82,7 +82,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
         : lastCheck.toLocaleString())
     : null;
 
-  // ConfiguraÃ§Ã£o baseada na instÃ¢ncia selecionada
+  // Configuração baseada na instância selecionada
   const [instanceConfig, setInstanceConfig] = useState({
     apiUrl: '',
     apiKey: '',
@@ -90,20 +90,20 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
     webhookUrl: ''
   });
 
-  // Logs especÃ­ficos da instÃ¢ncia selecionada
+  // Logs específicos da instância selecionada
   const [instanceLogs, setInstanceLogs] = useState<any[]>([]);
 
-  // Selecionar primeira instÃ¢ncia por padrÃ£o
+  // Selecionar primeira instância por padrão
   useEffect(() => {
     if (integration.integrations && integration.integrations.length > 0 && !selectedInstance) {
-      // Priorizar instÃ¢ncias conectadas
+      // Priorizar instâncias conectadas
       const connectedInstance = integration.integrations.find(i => i.is_connected);
       const firstInstance = connectedInstance || integration.integrations[0];
       setActiveInstance(firstInstance);
     }
   }, [integration.integrations, selectedInstance, setActiveInstance]);
 
-  // Atualizar configuraÃ§Ã£o quando instÃ¢ncia mudar
+  // Atualizar configuração quando instância mudar
   useEffect(() => {
     if (selectedInstance) {
       setInstanceConfig({
@@ -113,7 +113,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
         webhookUrl: selectedInstance.webhook_url || ''
       });
       
-      // Filtrar logs para esta instÃ¢ncia
+      // Filtrar logs para esta instância
       const filteredLogs = evolution.logs?.filter(log => 
         log.data?.instance === selectedInstance.instance_name ||
         log.message.includes(selectedInstance.instance_name)
@@ -122,7 +122,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
     }
   }, [selectedInstance, evolution.logs]);
 
-  // SOLUÃ‡ÃƒO CRÃTICA: Reconfigurar Evolution API quando instÃ¢ncia mudar
+  // SOLUÇÃO CRÍTICA: Reconfigurar Evolution API quando instância mudar
   useEffect(() => {
     const configureAPI = async () => {
       if (selectedInstance && selectedInstance.api_url && selectedInstance.api_key && selectedInstance.instance_name) {
@@ -132,15 +132,15 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
           instanceName: selectedInstance.instance_name
         };
         
-        console.log('ðŸ”„ Reconfigurando Evolution API para instÃ¢ncia:', selectedInstance.instance_name);
+        console.log('?? Reconfigurando Evolution API para instância:', selectedInstance.instance_name);
         
         try {
         await evolution.setConfig?.(newConfig);
-        evolution.addLog?.('success', `API Evolution reconfigurada para instÃ¢ncia: ${selectedInstance.instance_name}`);
-        console.log('âœ… Evolution API reconfigurada com sucesso para:', selectedInstance.instance_name);
+        evolution.addLog?.('success', `API Evolution reconfigurada para instância: ${selectedInstance.instance_name}`);
+        console.log('? Evolution API reconfigurada com sucesso para:', selectedInstance.instance_name);
       } catch (error) {
         evolution.addLog?.('error', `Erro ao reconfigurar API Evolution: ${error}`);
-          console.error('âŒ Erro ao reconfigurar Evolution API:', error);
+          console.error('? Erro ao reconfigurar Evolution API:', error);
         }
       }
     };
@@ -152,7 +152,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
     const instance = integration.integrations?.find(i => i.id === instanceId);
     if (instance) {
       setActiveInstance(instance);
-      console.log('ðŸŽ¯ InstÃ¢ncia selecionada manualmente:', instance.instance_name);
+      console.log('?? Instância selecionada manualmente:', instance.instance_name);
     }
   };
 
@@ -168,50 +168,50 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
         webhook_url: instanceConfig.webhookUrl
       });
       
-      evolution.addLog?.('success', `ConfiguraÃ§Ã£o da instÃ¢ncia ${selectedInstance.instance_name} atualizada`);
+      evolution.addLog?.('success', `Configuração da instância ${selectedInstance.instance_name} atualizada`);
     } catch (error) {
-      evolution.addLog?.('error', `Erro ao atualizar configuraÃ§Ã£o: ${error}`);
+      evolution.addLog?.('error', `Erro ao atualizar configuração: ${error}`);
     }
   };
 
   const handleTestConnection = async () => {
     if (!selectedInstance) {
-      evolution.addLog?.('error', 'Nenhuma instÃ¢ncia selecionada para teste');
+      evolution.addLog?.('error', 'Nenhuma instância selecionada para teste');
       return;
     }
 
     try {
-      // Usar a configuraÃ§Ã£o da instÃ¢ncia selecionada
+      // Usar a configuração da instância selecionada
       const tempConfig = {
         apiUrl: instanceConfig.apiUrl || selectedInstance.api_url,
         apiKey: instanceConfig.apiKey || selectedInstance.api_key,
         instanceName: instanceConfig.instanceName || selectedInstance.instance_name
       };
       
-      evolution.addLog?.('info', `Testando conexÃ£o da instÃ¢ncia: ${tempConfig.instanceName}`);
-      console.log('ðŸ” Testando conexÃ£o com configuraÃ§Ã£o:', { instanceName: tempConfig.instanceName, apiUrl: tempConfig.apiUrl });
+      evolution.addLog?.('info', `Testando conexão da instância: ${tempConfig.instanceName}`);
+      console.log('?? Testando conexão com configuração:', { instanceName: tempConfig.instanceName, apiUrl: tempConfig.apiUrl });
       
       await evolution.setConfig?.(tempConfig);
       const result = await evolution.testConnection?.();
       
       if (result?.success) {
-        evolution.addLog?.('success', `ConexÃ£o testada com sucesso para ${tempConfig.instanceName}`);
+        evolution.addLog?.('success', `Conexão testada com sucesso para ${tempConfig.instanceName}`);
       } else {
-        evolution.addLog?.('error', `Teste de conexÃ£o falhou: ${result?.error || 'Erro desconhecido'}`);
+        evolution.addLog?.('error', `Teste de conexão falhou: ${result?.error || 'Erro desconhecido'}`);
       }
     } catch (error) {
-      evolution.addLog?.('error', `Erro no teste de conexÃ£o: ${error}`);
-      console.error('âŒ Erro no teste de conexÃ£o:', error);
+      evolution.addLog?.('error', `Erro no teste de conexão: ${error}`);
+      console.error('? Erro no teste de conexão:', error);
     }
   };
 
   const handleSendMessage = async () => {
     if (!selectedInstance) {
-      evolution.addLog?.('error', 'Nenhuma instÃ¢ncia selecionada');
+      evolution.addLog?.('error', 'Nenhuma instância selecionada');
       return;
     }
 
-    // Garantir que a API estÃ¡ configurada com a instÃ¢ncia atual
+    // Garantir que a API está configurada com a instância atual
     if (!configured) {
       evolution.addLog?.('warning', 'Reconfigurando API antes do envio...');
       const newConfig = {
@@ -238,7 +238,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
 
     const validation = validateMessage(message);
     if (!validation.valid) {
-      evolution.addLog?.('error', `Mensagem invÃ¡lida: ${validation.errors.join(', ')}`);
+      evolution.addLog?.('error', `Mensagem inválida: ${validation.errors.join(', ')}`);
       return;
     }
 
@@ -282,7 +282,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
         <CardContent className="p-8">
           <div className="flex items-center justify-center gap-2">
             <Activity className="h-4 w-4 animate-spin" />
-            <span>Carregando instÃ¢ncias...</span>
+            <span>Carregando instâncias...</span>
           </div>
         </CardContent>
       </Card>
@@ -295,15 +295,15 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <AlertCircle className="h-5 w-5 text-yellow-500" />
-            Nenhuma InstÃ¢ncia Encontrada
+            Nenhuma Instância Encontrada
           </CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground dark:text-muted-foreground/80 mb-4">
-            NÃ£o hÃ¡ instÃ¢ncias WhatsApp configuradas no sistema.
+            Não há instâncias WhatsApp configuradas no sistema.
           </p>
           <Button onClick={() => window.location.href = '/integrations-settings'}>
-            Configurar InstÃ¢ncias
+            Configurar Instâncias
           </Button>
         </CardContent>
       </Card>
@@ -312,24 +312,24 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
 
   return (
     <div className="w-full space-y-6">
-      {/* Seletor de InstÃ¢ncia */}
+      {/* Seletor de Instância */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Smartphone className="w-5 h-5" />
-            Gerenciamento de InstÃ¢ncias WhatsApp
+            Gerenciamento de Instâncias WhatsApp
           </CardTitle>
           <CardDescription>
-            Selecione uma instÃ¢ncia para gerenciar e monitorar
+            Selecione uma instância para gerenciar e monitorar
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-4">
             <div className="flex-1">
-              <Label htmlFor="instance-select">InstÃ¢ncia Ativa:</Label>
+              <Label htmlFor="instance-select">Instância Ativa:</Label>
               <Select value={selectedInstance?.id || ''} onValueChange={handleInstanceSelect}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecione uma instÃ¢ncia" />
+                  <SelectValue placeholder="Selecione uma instância" />
                 </SelectTrigger>
                 <SelectContent>
                   {integration.integrations.map((instance) => (
@@ -367,11 +367,11 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                 </TabsTrigger>
                 <TabsTrigger value="config" className="flex items-center gap-2">
                   <Settings className="w-4 h-4" />
-                  ConfiguraÃ§Ã£o
+                  Configuração
                 </TabsTrigger>
                 <TabsTrigger value="connection" className="flex items-center gap-2">
                   <Wifi className="w-4 h-4" />
-                  ConexÃ£o
+                  Conexão
                 </TabsTrigger>
                 <TabsTrigger value="messages" className="flex items-center gap-2">
                   <MessageSquare className="w-4 h-4" />
@@ -388,7 +388,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm">InformaÃ§Ãµes da InstÃ¢ncia</CardTitle>
+                      <CardTitle className="text-sm">Informações da Instância</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
                       <div className="flex justify-between">
@@ -403,10 +403,10 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground dark:text-muted-foreground/80">URL da API:</span>
-                        <span className="text-sm">{selectedInstance.api_url || 'NÃ£o configurada'}</span>
+                        <span className="text-sm">{selectedInstance.api_url || 'Não configurada'}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground dark:text-muted-foreground/80">Ãšltima Atividade:</span>
+                        <span className="text-muted-foreground dark:text-muted-foreground/80">Última Atividade:</span>
                         <span className="text-sm">
                           {selectedInstance.updated_at ? 
                             new Date(selectedInstance.updated_at).toLocaleString() : 
@@ -419,7 +419,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
 
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm">ConfiguraÃ§Ãµes</CardTitle>
+                      <CardTitle className="text-sm">Configurações</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
                       <div className="flex justify-between">
@@ -430,11 +430,11 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground dark:text-muted-foreground/80">Webhook URL:</span>
-                        <span className="text-xs">{selectedInstance.webhook_url ? 'âœ“ Configurado' : 'âœ— NÃ£o configurado'}</span>
+                        <span className="text-xs">{selectedInstance.webhook_url ? '? Configurado' : '? Não configurado'}</span>
                       </div>
                       {selectedInstance.business_hours_start && selectedInstance.business_hours_end && (
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground dark:text-muted-foreground/80">HorÃ¡rio Comercial:</span>
+                          <span className="text-muted-foreground dark:text-muted-foreground/80">Horário Comercial:</span>
                           <Badge variant="outline">Ativo</Badge>
                         </div>
                       )}
@@ -446,10 +446,10 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                   </Card>
                 </div>
 
-                {/* AÃ§Ãµes RÃ¡pidas */}
+                {/* Ações Rápidas */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">AÃ§Ãµes RÃ¡pidas</CardTitle>
+                    <CardTitle className="text-sm">Ações Rápidas</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="flex flex-wrap gap-2">
@@ -461,7 +461,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                         className="flex items-center gap-2"
                       >
                         <Wifi className="h-4 w-4" />
-                        Testar ConexÃ£o
+                        Testar Conexão
                       </Button>
                       <Button 
                         size="sm" 
@@ -490,12 +490,12 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
               {/* Configuration Tab */}
               <TabsContent value="config" className="p-6 space-y-4">
                 <div className="space-y-6">
-                  {/* ConfiguraÃ§Ãµes da API */}
+                  {/* Configurações da API */}
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm">ConfiguraÃ§Ã£o da API Evolution</CardTitle>
+                      <CardTitle className="text-sm">Configuração da API Evolution</CardTitle>
                       <CardDescription>
-                        Configure os parÃ¢metros de conexÃ£o com a API da instÃ¢ncia {selectedInstance.instance_name}
+                        Configure os parâmetros de conexão com a API da instância {selectedInstance.instance_name}
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -512,7 +512,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">URL base da API Evolution</p>
                         </div>
                         <div>
-                          <Label htmlFor="instanceName">Nome da InstÃ¢ncia *</Label>
+                          <Label htmlFor="instanceName">Nome da Instância *</Label>
                           <Input
                             id="instanceName"
                             value={instanceConfig.instanceName}
@@ -520,7 +520,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                             placeholder="minha-instancia"
                             className={!instanceConfig.instanceName ? 'border-yellow-300 bg-yellow-50' : ''}
                           />
-                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">Nome Ãºnico da instÃ¢ncia</p>
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">Nome único da instância</p>
                         </div>
                       </div>
                       <div>
@@ -533,7 +533,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           placeholder="sua-chave-api"
                           className={!instanceConfig.apiKey ? 'border-yellow-300 bg-yellow-50' : ''}
                         />
-                        <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">Chave de autenticaÃ§Ã£o da API</p>
+                        <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">Chave de autenticação da API</p>
                       </div>
                       <div>
                         <Label htmlFor="webhookUrl">URL do Webhook</Label>
@@ -548,18 +548,18 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                       
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                         <p className="text-sm text-blue-800">
-                          <strong>Importante:</strong> ApÃ³s salvar as configuraÃ§Ãµes, teste a conexÃ£o para verificar se tudo estÃ¡ funcionando corretamente.
+                          <strong>Importante:</strong> Após salvar as configurações, teste a conexão para verificar se tudo está funcionando corretamente.
                         </p>
                       </div>
 
                       <div className="flex gap-2">
                         <Button onClick={handleConfigUpdate} disabled={evolution.isLoading}>
                           <Settings className="h-4 w-4 mr-2" />
-                          Salvar ConfiguraÃ§Ã£o
+                          Salvar Configuração
                         </Button>
                         <Button variant="outline" onClick={handleTestConnection} disabled={evolution.isLoading}>
                           <Wifi className="h-4 w-4 mr-2" />
-                          Testar ConexÃ£o
+                          Testar Conexão
                         </Button>
                       </div>
                     </CardContent>
@@ -587,7 +587,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">ConfiguraÃ§Ã£o</p>
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Configuração</p>
                           <p className="text-sm font-semibold">{configured ? 'Configurado' : 'Pendente'}</p>
                         </div>
                         <Settings className={`h-5 w-5 ${configured ? 'text-green-500' : 'text-gray-400'}`} />
@@ -611,7 +611,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">OperaÃ§Ã£o</p>
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Operação</p>
                           <p className="text-sm font-semibold">{operating ? 'Normal' : 'Problema'}</p>
                         </div>
                         <MessageSquare className={`h-5 w-5 ${operating ? 'text-green-500' : 'text-gray-400'}`} />
@@ -620,41 +620,41 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                   </Card>
                 </div>
 
-                {/* InformaÃ§Ãµes de ConexÃ£o */}
+                {/* Informações de Conexão */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">InformaÃ§Ãµes de ConexÃ£o</CardTitle>
+                    <CardTitle className="text-sm">Informações de Conexão</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <Label>Status da InstÃ¢ncia</Label>
-                        <p className="text-sm">{selectedInstance.is_connected ? 'ðŸŸ¢ Online' : 'ðŸ”´ Offline'}</p>
+                        <Label>Status da Instância</Label>
+                        <p className="text-sm">{selectedInstance.is_connected ? '?? Online' : '?? Offline'}</p>
                       </div>
                       <div>
-                        <Label>Ãšltima VerificaÃ§Ã£o</Label>
+                        <Label>Última Verificação</Label>
                         <p className="text-sm">{new Date().toLocaleTimeString()}</p>
                       </div>
                     </div>
                     {lastCheck && (
                       <div>
-                        <Label>Ãšltimo Teste</Label>
+                        <Label>Último Teste</Label>
                         <p className="text-sm">{lastCheckText}</p>
                       </div>
                     )}
                   </CardContent>
                 </Card>
 
-                {/* AÃ§Ãµes de ConexÃ£o */}
+                {/* Ações de Conexão */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">Testes e AÃ§Ãµes</CardTitle>
+                    <CardTitle className="text-sm">Testes e Ações</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="flex flex-wrap gap-2">
                       <Button onClick={handleTestConnection} disabled={evolution.isLoading}>
                         <Wifi className="h-4 w-4 mr-2" />
-                        Testar ConexÃ£o
+                        Testar Conexão
                       </Button>
                       <Button onClick={() => evolution.getQRCode?.(selectedInstance.instance_name)} disabled={evolution.isLoading} variant="outline">
                         <Smartphone className="h-4 w-4 mr-2" />
@@ -662,7 +662,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                       </Button>
                       <Button onClick={() => evolution.getInstance?.(selectedInstance.instance_name)} disabled={evolution.isLoading} variant="outline">
                         <Info className="h-4 w-4 mr-2" />
-                        InformaÃ§Ãµes da InstÃ¢ncia
+                        Informações da Instância
                       </Button>
                       <Button onClick={() => window.location.reload()} variant="outline">
                         <RefreshCw className="h-4 w-4 mr-2" />
@@ -672,11 +672,11 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                   </CardContent>
                 </Card>
 
-                {/* Ãšltima Resposta da API */}
+                {/* Última Resposta da API */}
                 {evolution.lastResponse && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm">Ãšltima Resposta da API</CardTitle>
+                      <CardTitle className="text-sm">Última Resposta da API</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <ScrollArea className="h-40 w-full">
@@ -691,13 +691,13 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
 
               {/* Messages Tab */}
               <TabsContent value="messages" className="p-6 space-y-4">
-                {/* InformaÃ§Ãµes da InstÃ¢ncia */}
+                {/* Informações da Instância */}
                 <Card className="border-blue-200 bg-blue-50">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <MessageSquare className="h-5 w-5 text-blue-600" />
-                        <span className="font-medium text-blue-800">InstÃ¢ncia: {selectedInstance.instance_name}</span>
+                        <span className="font-medium text-blue-800">Instância: {selectedInstance.instance_name}</span>
                       </div>
                       <Badge variant={selectedInstance.is_connected ? 'default' : 'destructive'}>
                         {selectedInstance.is_connected ? 'Online' : 'Offline'}
@@ -706,18 +706,18 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                   </CardContent>
                 </Card>
 
-                {/* FormulÃ¡rio de Envio */}
+                {/* Formulário de Envio */}
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-sm">Enviar Mensagem WhatsApp</CardTitle>
                     <CardDescription>
-                      Envie mensagens de teste atravÃ©s da instÃ¢ncia {selectedInstance.instance_name}
+                      Envie mensagens de teste através da instância {selectedInstance.instance_name}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="messageNumber">NÃºmero WhatsApp *</Label>
+                        <Label htmlFor="messageNumber">Número WhatsApp *</Label>
                         <Input
                           id="messageNumber"
                           value={messageNumber}
@@ -726,7 +726,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           className={!messageNumber ? 'border-yellow-300 bg-yellow-50' : ''}
                         />
                         <p className="text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">
-                          Formato: cÃ³digo do paÃ­s + DDD + nÃºmero (sem espaÃ§os ou sÃ­mbolos)
+                          Formato: código do país + DDD + número (sem espaços ou símbolos)
                         </p>
                       </div>
                       <div>
@@ -756,14 +756,14 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                         className={!messageText ? 'border-yellow-300 bg-yellow-50' : ''}
                       />
                       <div className="flex justify-between text-xs text-muted-foreground dark:text-muted-foreground/70 mt-1">
-                        <span>MÃ¡ximo: 4096 caracteres</span>
+                        <span>Máximo: 4096 caracteres</span>
                         <span>{messageText.length}/4096</span>
                       </div>
                     </div>
 
-                    {/* ValidaÃ§Ã£o em tempo real */}
+                    {/* Validação em tempo real */}
                     <div className="bg-muted/30 dark:bg-muted/20 border rounded-lg p-3">
-                      <h4 className="text-sm font-medium mb-2">ValidaÃ§Ã£o da Mensagem</h4>
+                      <h4 className="text-sm font-medium mb-2">Validação da Mensagem</h4>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
                         <div className="flex items-center gap-2">
                           {messageNumber && messageNumber.length >= 13 ? (
@@ -771,7 +771,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           ) : (
                             <XCircle className="h-3 w-3 text-red-500" />
                           )}
-                          <span>NÃºmero vÃ¡lido</span>
+                          <span>Número válido</span>
                         </div>
                         <div className="flex items-center gap-2">
                           {messageText && messageText.length > 0 ? (
@@ -787,7 +787,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           ) : (
                             <XCircle className="h-3 w-3 text-red-500" />
                           )}
-                          <span>InstÃ¢ncia conectada</span>
+                          <span>Instância conectada</span>
                         </div>
                       </div>
                     </div>
@@ -830,12 +830,12 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                   </CardContent>
                 </Card>
 
-                {/* SincronizaÃ§Ã£o WhatsApp */}
+                {/* Sincronização WhatsApp */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">SincronizaÃ§Ã£o WhatsApp</CardTitle>
+                    <CardTitle className="text-sm">Sincronização WhatsApp</CardTitle>
                     <CardDescription>
-                      Sincronize contatos e conversas da instÃ¢ncia {selectedInstance.instance_name}
+                      Sincronize contatos e conversas da instância {selectedInstance.instance_name}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -849,12 +849,12 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                   </CardContent>
                 </Card>
 
-                {/* HistÃ³rico de Mensagens Enviadas */}
+                {/* Histórico de Mensagens Enviadas */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">HistÃ³rico de Mensagens</CardTitle>
+                    <CardTitle className="text-sm">Histórico de Mensagens</CardTitle>
                     <CardDescription>
-                      Ãšltimas mensagens enviadas atravÃ©s desta instÃ¢ncia
+                      Últimas mensagens enviadas através desta instância
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -879,7 +879,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           <div className="text-center text-muted-foreground dark:text-muted-foreground/70 py-4">
                             <MessageSquare className="h-6 w-6 mx-auto mb-2 opacity-50" />
                             <p className="text-sm">Nenhuma mensagem enviada ainda</p>
-                            <p className="text-xs">Envie uma mensagem de teste para ver o histÃ³rico</p>
+                            <p className="text-xs">Envie uma mensagem de teste para ver o histórico</p>
                           </div>
                         )}
                       </div>
@@ -893,9 +893,9 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                 {/* Header com controles */}
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-medium">Logs da InstÃ¢ncia: {selectedInstance.instance_name}</h4>
+                    <h4 className="font-medium">Logs da Instância: {selectedInstance.instance_name}</h4>
                     <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                      Ãšltimas atividades e eventos desta instÃ¢ncia
+                      Últimas atividades e eventos desta instância
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -952,8 +952,8 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                         ) : (
                           <div className="text-center text-muted-foreground dark:text-muted-foreground/70 py-8">
                             <Database className="h-8 w-8 mx-auto mb-3 opacity-50" />
-                            <p className="text-sm">Nenhum log encontrado para esta instÃ¢ncia</p>
-                            <p className="text-xs">Execute algumas aÃ§Ãµes para gerar logs</p>
+                            <p className="text-sm">Nenhum log encontrado para esta instância</p>
+                            <p className="text-xs">Execute algumas ações para gerar logs</p>
                           </div>
                         )}
                       </div>
@@ -961,11 +961,11 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                   </CardContent>
                 </Card>
 
-                {/* EstatÃ­sticas dos Logs */}
+                {/* Estatísticas dos Logs */}
                 {instanceLogs.length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm">EstatÃ­sticas</CardTitle>
+                      <CardTitle className="text-sm">Estatísticas</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
@@ -991,7 +991,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                           <div className="text-2xl font-bold text-blue-600">
                             {instanceLogs.filter(log => log.type === 'info').length}
                           </div>
-                          <div className="text-xs text-blue-700">InformaÃ§Ãµes</div>
+                          <div className="text-xs text-blue-700">Informações</div>
                         </div>
                       </div>
                     </CardContent>

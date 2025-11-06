@@ -1,8 +1,8 @@
-Ôªøimport React from 'react';
+import React from 'react';
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { 
   Play, 
   Trash2, 
@@ -19,7 +19,7 @@ interface InstallationWizardProps {
   hasVerified: boolean;
   onInstall: () => void;
   onRollback: () => void;
-  isModuleInstallation?: boolean; // true = instala√ß√£o manual apenas
+  isModuleInstallation?: boolean; // true = instalaÁ„o manual apenas
   moduleName?: string;
 }
 
@@ -32,34 +32,34 @@ export const InstallationWizard: React.FC<InstallationWizardProps> = ({
   isModuleInstallation = false,
   moduleName = "Core Database"
 }) => {
-  // S√≥ renderiza se passou pela verifica√ß√£o e n√£o est√° instalado
+  // SÛ renderiza se passou pela verificaÁ„o e n„o est· instalado
   if (!hasVerified || isInstalled) {
     return null;
     }
 
-  // Para instala√ß√£o de m√≥dulos (manual apenas)
+  // Para instalaÁ„o de mÛdulos (manual apenas)
   if (isModuleInstallation) {
   return (
       <Card className="border-primary/40 dark:border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
             <Code className="h-5 w-5 text-primary dark:text-primary" />
-            Instala√ß√£o Manual Necess√°ria
+            InstalaÁ„o Manual Necess·ria
           </CardTitle>
           <CardDescription className="text-muted-foreground dark:text-muted-foreground/80">
-            Este m√≥dulo requer instala√ß√£o manual via Supabase SQL Editor
+            Este mÛdulo requer instalaÁ„o manual via Supabase SQL Editor
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Alert className="border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30">
             <FileCode className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <AlertDescription className="text-blue-800 dark:text-blue-200">
-              <strong className="block mb-2">üìù Passo a Passo:</strong>
+              <strong className="block mb-2">?? Passo a Passo:</strong>
               <ol className="list-decimal list-inside space-y-1 text-sm">
-                <li>Clique na aba <strong>"Instala√ß√£o Manual"</strong> acima</li>
+                <li>Clique na aba <strong>"InstalaÁ„o Manual"</strong> acima</li>
                 <li>Copie e execute cada migration no <strong>Supabase SQL Editor</strong></li>
-                <li>Aguarde confirma√ß√£o de sucesso para cada migration</li>
-                <li>Volte √† aba <strong>"Verificar Status"</strong></li>
+                <li>Aguarde confirmaÁ„o de sucesso para cada migration</li>
+                <li>Volte ‡ aba <strong>"Verificar Status"</strong></li>
                 <li>Clique em <strong>"Verificar"</strong> novamente</li>
               </ol>
             </AlertDescription>
@@ -69,16 +69,16 @@ export const InstallationWizard: React.FC<InstallationWizardProps> = ({
     );
   }
 
-  // Para Core Database e M√≥dulos (instala√ß√£o autom√°tica dispon√≠vel)
+  // Para Core Database e MÛdulos (instalaÁ„o autom·tica disponÌvel)
   return (
     <Card className="border-primary/40 dark:border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/5 shadow-md">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
           <Database className="h-5 w-5 text-primary dark:text-primary" />
-          A√ß√µes de Instala√ß√£o
+          AÁıes de InstalaÁ„o
         </CardTitle>
         <CardDescription className="text-muted-foreground dark:text-muted-foreground/80">
-          Instala√ß√£o autom√°tica via sistema Baron Hub
+          InstalaÁ„o autom·tica via sistema Baron Hub
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -86,15 +86,15 @@ export const InstallationWizard: React.FC<InstallationWizardProps> = ({
         <Alert className="border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30">
           <Database className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           <AlertDescription className="text-blue-800 dark:text-blue-200 text-sm">
-            <strong>‚ÑπÔ∏è Instala√ß√£o Autom√°tica:</strong> O sistema executar√° todas as migrations automaticamente via fun√ß√£o <code className="bg-blue-100 dark:bg-blue-900/50 px-1 rounded">exec_sql</code>.
+            <strong>?? InstalaÁ„o Autom·tica:</strong> O sistema executar· todas as migrations automaticamente via funÁ„o <code className="bg-blue-100 dark:bg-blue-900/50 px-1 rounded">exec_sql</code>.
             <div className="mt-2 text-xs">
-              <strong>Pr√©-requisito:</strong> A fun√ß√£o <code>exec_sql</code> deve estar instalada no Supabase.
-              Se ainda n√£o instalou, execute o arquivo <code>CORRIGIR_EXEC_SQL.sql</code> antes.
+              <strong>PrÈ-requisito:</strong> A funÁ„o <code>exec_sql</code> deve estar instalada no Supabase.
+              Se ainda n„o instalou, execute o arquivo <code>CORRIGIR_EXEC_SQL.sql</code> antes.
             </div>
           </AlertDescription>
         </Alert>
 
-        {/* Bot√µes de a√ß√£o */}
+        {/* Botıes de aÁ„o */}
           <div className="flex gap-2">
             <Button
               onClick={onInstall}
@@ -110,7 +110,7 @@ export const InstallationWizard: React.FC<InstallationWizardProps> = ({
             ) : (
               <>
               <Play className="h-4 w-4 mr-2" />
-                {isInstalled ? 'J√° Instalado' : 'Iniciar Instala√ß√£o Autom√°tica'}
+                {isInstalled ? 'J· Instalado' : 'Iniciar InstalaÁ„o Autom·tica'}
               </>
             )}
             </Button>
@@ -132,7 +132,7 @@ export const InstallationWizard: React.FC<InstallationWizardProps> = ({
           <Alert className="border-orange-200 dark:border-orange-800/50 bg-orange-50 dark:bg-orange-950/30">
             <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
             <AlertDescription className="text-orange-800 dark:text-orange-300">
-              <strong>‚ö†Ô∏è Aten√ß√£o:</strong> Remover o {moduleName} ir√° deletar TODAS as tabelas e dados relacionados. Esta a√ß√£o n√£o pode ser desfeita!
+              <strong>?? AtenÁ„o:</strong> Remover o {moduleName} ir· deletar TODAS as tabelas e dados relacionados. Esta aÁ„o n„o pode ser desfeita!
               </AlertDescription>
             </Alert>
           )}

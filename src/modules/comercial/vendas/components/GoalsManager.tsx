@@ -1,9 +1,9 @@
-ï»¿
+
 import React, { useState } from 'react';
-import { Button } from '@/core/ui/library/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Progress } from '@/core/ui/library/progress';
+import { Button } from "@/core/ui/library/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Progress } from "@/core/ui/library/progress";
 import { Plus, Target, TrendingUp, Calendar } from 'lucide-react';
 import { useSalesGoals } from '@/modules/comercial/vendas/hooks/useSalesGoals';
 import { CreateGoalModal } from './CreateGoalModal';
@@ -18,7 +18,7 @@ export const GoalsManager = () => {
   const getStatusText = (status: string) => {
     switch (status) {
       case 'active': return 'Ativa';
-      case 'completed': return 'ConcluÃ­da';
+      case 'completed': return 'Concluída';
       case 'cancelled': return 'Cancelada';
       default: return status;
     }
@@ -72,8 +72,8 @@ export const GoalsManager = () => {
                   <div className="space-y-1">
                     <CardTitle className="text-lg">{goal.title}</CardTitle>
                     <CardDescription className="text-sm">
-                      {getTypeText(goal.goal_type)} â€¢ {goal.target_year}
-                      {goal.target_month && ` â€¢ ${goal.target_month.toString().padStart(2, '0')}`}
+                      {getTypeText(goal.goal_type)} • {goal.target_year}
+                      {goal.target_month && ` • ${goal.target_month.toString().padStart(2, '0')}`}
                     </CardDescription>
                   </div>
                   <Badge className={getStatusColorClass(goal.status)}>

@@ -1,7 +1,7 @@
-ï»¿import React from 'react';
+import React from 'react';
 import { Content } from '../components/ContentPage';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Button } from '@/core/ui/library/button';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
 import { 
   BarChart3, 
   Users, 
@@ -19,12 +19,12 @@ import {
   Zap
 } from 'lucide-react';
 
-// Exemplo 1: Dashboard com mÃ©tricas (4 colunas)
+// Exemplo 1: Dashboard com métricas (4 colunas)
 export const DashboardMetricsPage: React.FC = () => {
   const metrics = [
     { title: 'Total de Vendas', value: 'R$ 125.430', icon: DollarSign, change: '+12%', color: 'text-green-600' },
     { title: 'Novos Clientes', value: '1.254', icon: Users, change: '+5%', color: 'text-blue-600' },
-    { title: 'Taxa de ConversÃ£o', value: '24.5%', icon: TrendingUp, change: '+2%', color: 'text-purple-600' },
+    { title: 'Taxa de Conversão', value: '24.5%', icon: TrendingUp, change: '+2%', color: 'text-purple-600' },
     { title: 'Tickets Ativos', value: '89', icon: Activity, change: '-8%', color: 'text-orange-600' }
   ];
 
@@ -39,7 +39,7 @@ export const DashboardMetricsPage: React.FC = () => {
             {metric.value}
           </p>
           <p className={`text-sm ${metric.color}`}>
-            {metric.change} vs Ãºltimo mÃªs
+            {metric.change} vs último mês
           </p>
         </div>
         <div className={`p-3 rounded-full bg-muted/50 dark:bg-muted/30 dark:bg-gray-700 ${metric.color}`}>
@@ -57,17 +57,17 @@ export const DashboardMetricsPage: React.FC = () => {
   );
 };
 
-// Exemplo 2: RelatÃ³rio com sidebar (2 colunas)
+// Exemplo 2: Relatório com sidebar (2 colunas)
 export const ReportWithSidebarPage: React.FC = () => {
   const sidebar = (
     <Content.Section title="Filtros" className="space-y-4">
       <Card>
         <CardContent className="p-4 space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-2">PerÃ­odo</label>
+            <label className="block text-sm font-medium mb-2">Período</label>
             <select className="w-full p-2 border rounded-lg">
-              <option>Ãšltimos 30 dias</option>
-              <option>Ãšltimos 90 dias</option>
+              <option>Últimos 30 dias</option>
+              <option>Últimos 90 dias</option>
               <option>Este ano</option>
             </select>
           </div>
@@ -76,7 +76,7 @@ export const ReportWithSidebarPage: React.FC = () => {
             <select className="w-full p-2 border rounded-lg">
               <option>Todos</option>
               <option>Ativos</option>
-              <option>ConcluÃ­dos</option>
+              <option>Concluídos</option>
             </select>
           </div>
           <Button className="w-full">Aplicar Filtros</Button>
@@ -86,18 +86,18 @@ export const ReportWithSidebarPage: React.FC = () => {
   );
 
   const main = (
-    <Content.Section title="RelatÃ³rio de Vendas" description="AnÃ¡lise detalhada das vendas do perÃ­odo">
+    <Content.Section title="Relatório de Vendas" description="Análise detalhada das vendas do período">
       <div className="space-y-6">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BarChart3 className="h-5 w-5" />
-              GrÃ¡fico de Vendas
+              Gráfico de Vendas
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-64 bg-muted/50 dark:bg-muted/30 dark:bg-gray-700 rounded-lg flex items-center justify-center">
-              <p className="text-muted-foreground dark:text-muted-foreground/70">GrÃ¡fico aqui</p>
+              <p className="text-muted-foreground dark:text-muted-foreground/70">Gráfico aqui</p>
             </div>
           </CardContent>
         </Card>
@@ -120,7 +120,7 @@ export const ReportWithSidebarPage: React.FC = () => {
                 <tbody>
                   <tr className="border-b">
                     <td className="p-2">01/12/2024</td>
-                    <td className="p-2">JoÃ£o Silva</td>
+                    <td className="p-2">João Silva</td>
                     <td className="p-2">R$ 1.250,00</td>
                     <td className="p-2">
                       <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">
@@ -156,14 +156,14 @@ export const ReportWithSidebarPage: React.FC = () => {
   );
 };
 
-// Exemplo 3: ConfiguraÃ§Ãµes em 3 colunas
+// Exemplo 3: Configurações em 3 colunas
 export const SettingsThreeColumnPage: React.FC = () => {
   const leftColumn = (
     <Content.Section title="Perfil" className="space-y-4">
       <Card>
         <CardContent className="p-4 text-center">
           <div className="w-20 h-20 bg-gray-300 rounded-full mx-auto mb-4"></div>
-          <h3 className="font-semibold">JoÃ£o Silva</h3>
+          <h3 className="font-semibold">João Silva</h3>
           <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Administrador</p>
           <Button variant="outline" className="mt-4 w-full">
             Editar Perfil
@@ -174,7 +174,7 @@ export const SettingsThreeColumnPage: React.FC = () => {
   );
 
   const centerColumn = (
-    <Content.Section title="ConfiguraÃ§Ãµes Gerais" className="space-y-4">
+    <Content.Section title="Configurações Gerais" className="space-y-4">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -184,7 +184,7 @@ export const SettingsThreeColumnPage: React.FC = () => {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
-            <span>NotificaÃ§Ãµes</span>
+            <span>Notificações</span>
             <input type="checkbox" className="toggle" defaultChecked />
           </div>
           <div className="flex items-center justify-between">
@@ -206,15 +206,15 @@ export const SettingsThreeColumnPage: React.FC = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Activity className="h-5 w-5" />
-            Ãšltimas AÃ§Ãµes
+            Últimas Ações
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
             {[
-              { action: 'Login realizado', time: '2 min atrÃ¡s', icon: Bell },
-              { action: 'RelatÃ³rio gerado', time: '1 hora atrÃ¡s', icon: FileText },
-              { action: 'ConfiguraÃ§Ã£o alterada', time: '3 horas atrÃ¡s', icon: Settings }
+              { action: 'Login realizado', time: '2 min atrás', icon: Bell },
+              { action: 'Relatório gerado', time: '1 hora atrás', icon: FileText },
+              { action: 'Configuração alterada', time: '3 horas atrás', icon: Settings }
             ].map((item, index) => (
               <div key={index} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/30 dark:bg-muted/20 dark:hover:bg-gray-700">
                 <item.icon className="h-4 w-4 text-muted-foreground dark:text-muted-foreground/70" />
@@ -239,7 +239,7 @@ export const SettingsThreeColumnPage: React.FC = () => {
   );
 };
 
-// Exemplo 4: PÃ¡gina simples (1 coluna)
+// Exemplo 4: Página simples (1 coluna)
 export const SimpleFormPage: React.FC = () => {
   return (
     <Content.SingleColumn className="max-w-2xl mx-auto">
@@ -259,7 +259,7 @@ export const SimpleFormPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">OrÃ§amento</label>
+                <label className="block text-sm font-medium mb-2">Orçamento</label>
                 <input 
                   type="number" 
                   className="w-full p-3 border rounded-lg"
@@ -269,7 +269,7 @@ export const SimpleFormPage: React.FC = () => {
             </div>
             
             <div>
-              <label className="block text-sm font-medium mb-2">DescriÃ§Ã£o</label>
+              <label className="block text-sm font-medium mb-2">Descrição</label>
               <textarea 
                 className="w-full p-3 border rounded-lg h-32"
                 placeholder="Descreva os objetivos da campanha..."
@@ -278,7 +278,7 @@ export const SimpleFormPage: React.FC = () => {
 
             <div className="grid gap-4 md:grid-cols-3">
               <div>
-                <label className="block text-sm font-medium mb-2">Data de InÃ­cio</label>
+                <label className="block text-sm font-medium mb-2">Data de Início</label>
                 <input type="date" className="w-full p-3 border rounded-lg" />
               </div>
               <div>
@@ -289,7 +289,7 @@ export const SimpleFormPage: React.FC = () => {
                 <label className="block text-sm font-medium mb-2">Prioridade</label>
                 <select className="w-full p-3 border rounded-lg">
                   <option>Alta</option>
-                  <option>MÃ©dia</option>
+                  <option>Média</option>
                   <option>Baixa</option>
                 </select>
               </div>
@@ -312,12 +312,12 @@ export const FullDashboardPage: React.FC = () => {
     <Content.Section title="Menu">
       <div className="space-y-2">
         {[
-          { label: 'VisÃ£o Geral', icon: BarChart3, active: true },
+          { label: 'Visão Geral', icon: BarChart3, active: true },
           { label: 'Vendas', icon: DollarSign },
           { label: 'Clientes', icon: Users },
           { label: 'Campanhas', icon: Target },
-          { label: 'RelatÃ³rios', icon: FileText },
-          { label: 'ConfiguraÃ§Ãµes', icon: Settings }
+          { label: 'Relatórios', icon: FileText },
+          { label: 'Configurações', icon: Settings }
         ].map((item, index) => (
           <button
             key={index}
@@ -339,21 +339,21 @@ export const FullDashboardPage: React.FC = () => {
     <div className="space-y-6">
       <Content.Section 
         title="Dashboard de Vendas" 
-        description="VisÃ£o geral do desempenho das vendas"
+        description="Visão geral do desempenho das vendas"
         headerActions={
           <div className="flex gap-2">
             <Button variant="outline" size="sm">Exportar</Button>
-            <Button size="sm">Novo RelatÃ³rio</Button>
+            <Button size="sm">Novo Relatório</Button>
           </div>
         }
       >
-        {/* MÃ©tricas principais */}
+        {/* Métricas principais */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {[
             { title: 'Receita Total', value: 'R$ 45.231,89', change: '+12%', color: 'text-green-600' },
             { title: 'Vendas Hoje', value: '23', change: '+5%', color: 'text-blue-600' },
-            { title: 'ConversÃ£o', value: '3.24%', change: '+0.5%', color: 'text-purple-600' },
-            { title: 'Ticket MÃ©dio', value: 'R$ 1.967', change: '+8%', color: 'text-orange-600' }
+            { title: 'Conversão', value: '3.24%', change: '+0.5%', color: 'text-purple-600' },
+            { title: 'Ticket Médio', value: 'R$ 1.967', change: '+8%', color: 'text-orange-600' }
           ].map((metric, index) => (
             <Card key={index}>
               <CardContent className="p-4">
@@ -365,15 +365,15 @@ export const FullDashboardPage: React.FC = () => {
           ))}
         </div>
 
-        {/* GrÃ¡ficos */}
+        {/* Gráficos */}
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Vendas por MÃªs</CardTitle>
+              <CardTitle>Vendas por Mês</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-64 bg-muted/50 dark:bg-muted/30 dark:bg-gray-700 rounded-lg flex items-center justify-center">
-                <p className="text-muted-foreground dark:text-muted-foreground/70">GrÃ¡fico de barras aqui</p>
+                <p className="text-muted-foreground dark:text-muted-foreground/70">Gráfico de barras aqui</p>
               </div>
             </CardContent>
           </Card>

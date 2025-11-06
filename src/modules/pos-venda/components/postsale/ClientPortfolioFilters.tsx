@@ -1,10 +1,10 @@
-﻿
+
 import React from 'react';
-import { Card, CardContent } from '@/core/ui/library/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Input } from '@/core/ui/library/input';
-import { Button } from '@/core/ui/library/button';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent } from "@/core/ui/library/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Input } from "@/core/ui/library/input";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { Search, Filter, X } from 'lucide-react';
 import { ClientFilters } from '@/modules/pos-venda/hooks/usePostSaleClients';
 
@@ -81,11 +81,11 @@ export const ClientPortfolioFilters: React.FC<ClientPortfolioFiltersProps> = ({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os produtos</SelectItem>
-              <SelectItem value="AUT">🚗 AUT</SelectItem>
-              <SelectItem value="IMV">🏠 IMV</SelectItem>
-              <SelectItem value="PES">👤 PES</SelectItem>
-              <SelectItem value="Seguro">🛡️ Seguro</SelectItem>
-              <SelectItem value="Plano de Saúde">🏥 Plano de Saúde</SelectItem>
+              <SelectItem value="AUT">?? AUT</SelectItem>
+              <SelectItem value="IMV">?? IMV</SelectItem>
+              <SelectItem value="PES">?? PES</SelectItem>
+              <SelectItem value="Seguro">??? Seguro</SelectItem>
+              <SelectItem value="Plano de Sa�de">?? Plano de Sa�de</SelectItem>
             </SelectContent>
           </Select>
 

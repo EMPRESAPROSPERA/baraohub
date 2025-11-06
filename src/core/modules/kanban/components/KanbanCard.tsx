@@ -1,9 +1,9 @@
-Ôªø// Componente de card do Kanban
+// Componente de card do Kanban
 import React, { useState } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
-import { Card } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
-import { Button } from '@/core/ui/library/button';
+import { Card } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
 import { DollarSign, User, Check, Phone, Calendar, Tag } from 'lucide-react';
 import { KanbanItem } from '../types';
 
@@ -162,7 +162,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
               {/* Footer com Avatar e Valor */}
               <div className="flex items-center justify-between pt-1">
                 <div className="flex items-center -space-x-1">
-                  {/* Avatar do usu√°rio atribu√≠do */}
+                  {/* Avatar do usu·rio atribuÌdo */}
                   {item.assigned_to ? (
                     <div className="w-6 h-6 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold ring-2 ring-white">
                       {getInitials(item.assigned_to)}

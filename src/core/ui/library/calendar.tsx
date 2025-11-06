@@ -1,7 +1,7 @@
 import React from 'react';
 import { DayPicker } from 'react-day-picker';
 import { cn } from "@/core/ui/utils";
-import { buttonVariants } from '@/core/ui/library/button';
+import { buttonVariants } from "@/core/ui/library/button";
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;

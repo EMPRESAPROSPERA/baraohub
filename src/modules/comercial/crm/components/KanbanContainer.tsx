@@ -2,7 +2,7 @@
 import React from 'react';
 import { DragDropContext, Droppable, DropResult } from '@hello-pangea/dnd';
 import { KanbanColumn } from './kanban/KanbanColumn';
-import { Stage } from '@/types';
+import { Stage } from '../types';
 
 interface KanbanContainerProps {
   mappedStages: (Stage & { negocios?: any[] })[];

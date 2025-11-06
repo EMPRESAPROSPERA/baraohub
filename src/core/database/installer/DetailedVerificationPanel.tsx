@@ -11,11 +11,11 @@
  */
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Badge } from '@/core/ui/library/badge';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Badge } from "@/core/ui/library/badge";
 import { Shield, Database, Zap, Code, FileType, Key, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { ModuleVerificationResult } from './useModuleInstallation';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/core/ui/library/accordion';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/core/ui/library/accordion";
 
 interface DetailedVerificationPanelProps {
   verification: ModuleVerificationResult;

@@ -1,77 +1,182 @@
-import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { z } from 'zod';
+
+// Schema de validação para Evolution API
+const evolutionApiSchema = z.object({
+  url: z.string().url('URL da API inválida').min(1, 'URL é obrigatória'),
+  apiKey: z.string().min(1, 'Token da API é obrigatório'),
+  instanceName: z.string().min(1, 'Nome da instância é obrigatório'),
+});
+
+export type EvolutionApiConfig = z.infer<typeof evolutionApiSchema>;
 
 interface IntegrationConfig {
-  instanceName: string;
-  serverUrl: string;
-  apiKey: string;
+  id?: string;
+  integration_type: string;
+  config_data: Record<string, any>;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
-export const useIntegrationConfig = (conversationId: string) => {
-  const [config, setConfig] = useState<IntegrationConfig | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export const useIntegrationConfig = (integrationType: string) => {
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    const fetchConfig = async () => {
-      try {
-        setLoading(true);
-        setError(null);
+  // Query para buscar configuração existente
+  const { data: config, isLoading, error } = useQuery({
+    queryKey: ['integration-config', companyId, integrationType],
+    queryFn: async () => {
+      if (!companyId) throw new Error('Company not found');
 
-        // Buscar a conversa para obter o user_id
-        const { data: conversation, error: conversationError } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations')
-          .select('user_id')
-          .eq('id', conversationId)
-          .single();
+      const { data, error} = await supabase
+        .from('integration_configs')
+        .select('*')
+        .eq('hub_company_id', companyId)
+        .eq('integration_type', integrationType)
+        .maybeSingle();
 
-        if (conversationError) {
-          throw new Error('Conversa não encontrada');
-        }
+      if (error) throw error;
+      return data as IntegrationConfig | null;
+    },
+    enabled: !!companyId,
+  });
 
-        // Buscar a integração ativa do usuário
-        const { data: integration, error: integrationError } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
-          .select('instance_name, api_url, api_key')
-          .eq('user_id', conversation.user_id)
-          .eq('is_active', true)
-          .single();
+  // Mutation para salvar configuração
+  const saveConfigMutation = useMutation({
+    mutationFn: async (configData: Record<string, any>) => {
+      if (!companyId) throw new Error('Company not found');
 
-        if (integrationError) {
-          // Fallback para configurações padrão
-          console.warn('Integração não encontrada, usando configurações padrão');
-          setConfig({
-            instanceName: process.env.NEXT_PUBLIC_DEFAULT_INSTANCE_NAME || 'default',
-            serverUrl: process.env.NEXT_PUBLIC_EVOLUTION_API_URL || '',
-            apiKey: process.env.NEXT_PUBLIC_EVOLUTION_API_KEY || ''
-          });
-        } else {
-          setConfig({
-            instanceName: integration.instance_name,
-            serverUrl: (integration as any).server_url || integration.api_url,
-            apiKey: integration.api_key
-          });
-        }
-
-      } catch (err) {
-        console.error('Erro ao buscar configuração da integração:', err);
-        setError(err instanceof Error ? err.message : 'Erro desconhecido');
-        
-        // Fallback para configurações padrão
-        setConfig({
-          instanceName: process.env.NEXT_PUBLIC_DEFAULT_INSTANCE_NAME || 'default',
-          serverUrl: process.env.NEXT_PUBLIC_EVOLUTION_API_URL || '',
-          apiKey: process.env.NEXT_PUBLIC_EVOLUTION_API_KEY || ''
-        });
-      } finally {
-        setLoading(false);
+      // Validação específica para Evolution API
+      if (integrationType === 'evolution_api') {
+        evolutionApiSchema.parse(configData);
       }
-    };
 
-    if (conversationId) {
-      fetchConfig();
-    }
-  }, [conversationId]);
+      const payload = {
+        company_id: companyId,
+        integration_type: integrationType,
+        config_data: configData,
+        is_active: true,
+      };
 
-  return { config, loading, error };
+      if (config?.id) {
+        // Update existing config
+        const { data, error } = await supabase
+          .from('integration_configs')
+          .update({
+            config_data: configData,
+            is_active: true,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', config.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+        return data;
+      } else {
+        // Insert new config
+        const { data, error } = await supabase
+          .from('integration_configs')
+          .insert(payload)
+          .select()
+          .single();
+
+        if (error) throw error;
+        return data;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ 
+        queryKey: ['integration-config', companyId, integrationType] 
+      });
+      
+      toast({
+        title: 'Configuração salva!',
+        description: `As configurações da ${integrationType === 'evolution_api' ? 'Evolution API' : integrationType} foram salvas com sucesso.`,
+      });
+    },
+    onError: (error: any) => {
+      console.error('Error saving integration config:', error);
+      
+      let errorMessage = 'Erro ao salvar configurações.';
+      
+      if (error instanceof z.ZodError) {
+        errorMessage = error.errors[0]?.message || 'Dados inválidos fornecidos.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast({
+        title: 'Erro ao salvar',
+        description: errorMessage,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Mutation para testar configuração
+  const testConfigMutation = useMutation({
+    mutationFn: async (configData: EvolutionApiConfig) => {
+      // Validar dados antes do teste
+      evolutionApiSchema.parse(configData);
+
+      // Tentar fazer uma requisição de teste para a Evolution API
+      const cleanInstanceName = configData.instanceName.trim().replace(/\s+/g, '%20');
+      const testUrl = `${configData.url}/instance/connectionState/${cleanInstanceName}`;
+      
+      const response = await fetch(testUrl, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': configData.apiKey,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Erro na conexão: ${response.status} ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      return result;
+    },
+    onSuccess: (result) => {
+      toast({
+        title: 'Teste realizado!',
+        description: `Conexão com a Evolution API estabelecida. Status: ${result.state || 'conectado'}`,
+      });
+    },
+    onError: (error: any) => {
+      console.error('Error testing Evolution API:', error);
+      
+      let errorMessage = 'Erro ao testar conexão com a Evolution API.';
+      
+      if (error instanceof z.ZodError) {
+        errorMessage = error.errors[0]?.message || 'Dados inválidos para teste.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast({
+        title: 'Erro no teste',
+        description: errorMessage,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  return {
+    config,
+    isLoading,
+    error,
+    saveConfig: saveConfigMutation.mutate,
+    isSaving: saveConfigMutation.isPending,
+    testConfig: testConfigMutation.mutate,
+    isTesting: testConfigMutation.isPending,
+  };
 };

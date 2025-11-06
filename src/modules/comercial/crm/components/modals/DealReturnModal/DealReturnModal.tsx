@@ -1,10 +1,10 @@
-Ôªø
+
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Textarea } from '@/core/ui/library/textarea';
-import { Label } from '@/core/ui/library/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Label } from "@/core/ui/library/label";
 import { useAvailableFunnels } from '@/modules/comercial/crm/hooks/useAvailableFunnels';
 import { useFunnelStages } from '@/modules/comercial/crm/hooks/useFunnelStages';
 import { useUpdateNegocioFromConversation } from '@/modules/comercial/crm/hooks/useCRMIntegration';
@@ -38,10 +38,10 @@ export const DealReturnModal = ({
   const { data: stages } = useFunnelStages(selectedFunnelId);
   const updateDeal = useUpdateNegocioFromConversation();
 
-  // Valida√ß√£o mais flex√≠vel - verificar apenas se dealId existe e n√£o est√° vazio
+  // ValidaÁ„o mais flexÌvel - verificar apenas se dealId existe e n„o est· vazio
   const isValidDealId = dealId && dealId.trim().length > 0;
 
-  console.log('üîç DealReturnModal Debug:', { 
+  console.log('?? DealReturnModal Debug:', { 
     dealId: dealId ? dealId.slice(0, 8) + '...' : 'undefined',
     isValidDealId, 
     conversationId: conversationId ? conversationId.slice(0, 8) + '...' : 'undefined',
@@ -53,17 +53,17 @@ export const DealReturnModal = ({
 
   const handleReturnToCRM = async () => {
     if (!selectedStageId || !isValidDealId) {
-      console.error('‚ùå Stage ID ou Deal ID inv√°lido:', { selectedStageId, isValidDealId });
+      console.error('? Stage ID ou Deal ID inv·lido:', { selectedStageId, isValidDealId });
       return;
     }
 
     const selectedStage = stages?.find(stage => stage.id === selectedStageId);
     if (!selectedStage) {
-      console.error('‚ùå Stage n√£o encontrada na lista');
+      console.error('? Stage n„o encontrada na lista');
       return;
     }
 
-    console.log('üöÄ Iniciando devolu√ß√£o para CRM:', {
+    console.log('?? Iniciando devoluÁ„o para CRM:', {
       dealId,
       conversationId,
       selectedStage: selectedStage.name,
@@ -77,13 +77,13 @@ export const DealReturnModal = ({
         stageName: selectedStage.name,
         funnelId: selectedFunnelId,
         conversationId: conversationId,
-        notes: returnNotes.trim() ? `[RETORNO P√ìS-ATENDIMENTO] ${returnNotes}\n\nRetornado do atendimento para nova etapa no CRM.` : undefined
+        notes: returnNotes.trim() ? `[RETORNO P”S-ATENDIMENTO] ${returnNotes}\n\nRetornado do atendimento para nova etapa no CRM.` : undefined
       });
       
       handleCloseModal();
       
     } catch (error) {
-      console.error('‚ùå Erro ao retornar deal para CRM:', error);
+      console.error('? Erro ao retornar deal para CRM:', error);
     }
   };
 
@@ -110,12 +110,12 @@ export const DealReturnModal = ({
           <DialogHeader>
             <DialogTitle className={`${styles.headerTitle} text-red-600`}>
               <AlertTriangle className={styles.headerIconError} />
-              Erro: Deal Inv√°lido
+              Erro: Deal Inv·lido
             </DialogTitle>
           </DialogHeader>
           <div className={styles.content}>
             <div className={styles.errorBox}>
-              <p className={styles.errorText}>Deal ID inv√°lido ou vazio. N√£o √© poss√≠vel devolver ao CRM.</p>
+              <p className={styles.errorText}>Deal ID inv·lido ou vazio. N„o È possÌvel devolver ao CRM.</p>
               <p className={styles.errorId}>ID recebido: {dealId || 'null'}</p>
             </div>
             <Button onClick={handleCloseModal} className="w-full">
@@ -138,7 +138,7 @@ export const DealReturnModal = ({
         </DialogHeader>
         
         <div className={styles.content}>
-          {/* Informa√ß√µes do Cliente/Deal */}
+          {/* InformaÁıes do Cliente/Deal */}
           <div className={styles.infoBox}>
             <h4 className={styles.dealTitle}>{dealTitle}</h4>
             <p className={styles.dealClient}>Cliente: {clientName}</p>
@@ -151,12 +151,12 @@ export const DealReturnModal = ({
             )}
             {conversationId && (
               <p className={styles.conversationNotice}>
-                ‚ÑπÔ∏è Esta a√ß√£o fechar√° o atendimento ativo
+                ?? Esta aÁ„o fechar· o atendimento ativo
               </p>
             )}
           </div>
 
-          {/* Sele√ß√£o de Funil */}
+          {/* SeleÁ„o de Funil */}
           <div className={styles.formField}>
             <Label htmlFor="return-funnel" className={styles.formLabel}>Selecionar Funil de Destino</Label>
             <Select value={selectedFunnelId} onValueChange={setSelectedFunnelId}>
@@ -179,13 +179,13 @@ export const DealReturnModal = ({
             </Select>
           </div>
 
-          {/* Sele√ß√£o de Etapa */}
+          {/* SeleÁ„o de Etapa */}
           {selectedFunnelId && (
             <div className={styles.formField}>
               <Label htmlFor="return-stage" className={styles.formLabel}>Etapa de Destino</Label>
               <Select value={selectedStageId} onValueChange={setSelectedStageId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Escolha a etapa espec√≠fica no funil" />
+                  <SelectValue placeholder="Escolha a etapa especÌfica no funil" />
                 </SelectTrigger>
                 <SelectContent>
                   {stages?.map(stage => (
@@ -204,19 +204,19 @@ export const DealReturnModal = ({
             </div>
           )}
 
-          {/* Observa√ß√µes do Retorno */}
+          {/* ObservaÁıes do Retorno */}
           <div className={styles.formField}>
-            <Label htmlFor="return-notes" className={styles.formLabel}>Observa√ß√µes do Atendimento</Label>
+            <Label htmlFor="return-notes" className={styles.formLabel}>ObservaÁıes do Atendimento</Label>
             <Textarea
               id="return-notes"
               value={returnNotes}
               onChange={(e) => setReturnNotes(e.target.value)}
-              placeholder="Descreva o que foi tratado no atendimento e pr√≥ximos passos necess√°rios..."
+              placeholder="Descreva o que foi tratado no atendimento e prÛximos passos necess·rios..."
               rows={3}
             />
           </div>
 
-          {/* A√ß√µes */}
+          {/* AÁıes */}
           <div className={styles.actions}>
             <Button
               onClick={handleReturnToCRM}

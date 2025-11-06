@@ -1,11 +1,11 @@
-Ôªø
+
 import React, { useState, useRef } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Button } from '@/core/ui/library/button';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Badge } from '@/core/ui/library/badge';
-import { Progress } from '@/core/ui/library/progress';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Button } from "@/core/ui/library/button";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Badge } from "@/core/ui/library/badge";
+import { Progress } from "@/core/ui/library/progress";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Upload, Download, CheckCircle, AlertTriangle, XCircle, Building, Users } from 'lucide-react';
 import { useExcelLeadImport } from '../hooks/useExcelLeadImport';
 import { useLeadImport } from '../hooks/useLeadImport';
@@ -76,12 +76,12 @@ export const LeadImportModal = ({
       setImportResults(result);
       setImportStep('results');
       
-      // S√≥ chamar onImportComplete se pelo menos alguns neg√≥cios foram criados
+      // SÛ chamar onImportComplete se pelo menos alguns negÛcios foram criados
       if (result.negociosCreated > 0) {
         onImportComplete?.();
       }
     } catch (error) {
-      console.error('Erro na importa√ß√£o:', error);
+      console.error('Erro na importaÁ„o:', error);
       setImportStep('preview'); // Voltar para preview em caso de erro
     }
   };
@@ -135,7 +135,7 @@ export const LeadImportModal = ({
           {/* Barra de Progresso */}
           <div className="space-y-2">
             <div className="flex justify-between text-sm text-muted-foreground dark:text-muted-foreground/80">
-              <span>Progresso da Importa√ß√£o</span>
+              <span>Progresso da ImportaÁ„o</span>
               <span>{getImportProgress()}%</span>
             </div>
             <Progress value={getImportProgress()} className="h-2" />
@@ -145,7 +145,7 @@ export const LeadImportModal = ({
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                Selecione um funil espec√≠fico antes de importar leads. A op√ß√£o "Todos os Funis" n√£o √© suportada para importa√ß√£o.
+                Selecione um funil especÌfico antes de importar leads. A opÁ„o "Todos os Funis" n„o È suportada para importaÁ„o.
               </AlertDescription>
             </Alert>
           )}
@@ -157,12 +157,12 @@ export const LeadImportModal = ({
                 <Upload className="h-4 w-4" />
                 <AlertDescription>
                   Selecione uma planilha Excel (.xlsx) com os dados dos leads. 
-                  M√°ximo de 500 linhas por upload. As etapas ser√£o validadas contra o funil selecionado.
+                  M·ximo de 500 linhas por upload. As etapas ser„o validadas contra o funil selecionado.
                 </AlertDescription>
               </Alert>
 
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <h4 className="font-medium text-blue-800 mb-2">Colunas Obrigat√≥rias:</h4>
+                <h4 className="font-medium text-blue-800 mb-2">Colunas ObrigatÛrias:</h4>
                 <div className="grid grid-cols-3 gap-2 text-sm text-blue-700">
                   <Badge variant="outline" className="justify-start">NOME_CLIENTE</Badge>
                   <Badge variant="outline" className="justify-start">TELEFONE</Badge>
@@ -206,13 +206,13 @@ export const LeadImportModal = ({
                 </div>
               )}
 
-              {/* Mostrar erros de valida√ß√£o */}
+              {/* Mostrar erros de validaÁ„o */}
               {validationErrors.length > 0 && (
                 <div className="bg-red-50 border border-red-200 rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-3">
                     <XCircle className="h-4 w-4 text-red-600" />
                     <h4 className="font-medium text-red-800">
-                      {validationErrors.length} Erros de Valida√ß√£o Encontrados
+                      {validationErrors.length} Erros de ValidaÁ„o Encontrados
                     </h4>
                   </div>
                   <ScrollArea className="max-h-32">
@@ -225,7 +225,7 @@ export const LeadImportModal = ({
                     </div>
                   </ScrollArea>
                   <p className="text-sm text-red-600 mt-2">
-                    Corrija os erros na planilha e fa√ßa o upload novamente.
+                    Corrija os erros na planilha e faÁa o upload novamente.
                   </p>
                 </div>
               )}
@@ -240,7 +240,7 @@ export const LeadImportModal = ({
                 <div className="flex gap-2">
                   <Badge variant="secondary" className="bg-green-100 text-green-800">
                     <CheckCircle className="h-3 w-3 mr-1" />
-                    {processedData.length} leads v√°lidos
+                    {processedData.length} leads v·lidos
                   </Badge>
                 </div>
               </div>
@@ -249,7 +249,7 @@ export const LeadImportModal = ({
                 <CheckCircle className="h-4 w-4" />
                 <AlertDescription>
                   Todos os leads foram validados e as etapas verificadas contra o funil selecionado. 
-                  Etapas n√£o encontradas foram automaticamente ajustadas para a primeira etapa do funil.
+                  Etapas n„o encontradas foram automaticamente ajustadas para a primeira etapa do funil.
                 </AlertDescription>
               </Alert>
 
@@ -304,7 +304,7 @@ export const LeadImportModal = ({
             <div className="text-center py-10">
               <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto"></div>
               <p className="mt-6 text-xl font-semibold text-blue-600">Importando Leads...</p>
-              <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-2">Criando companies e neg√≥cios no sistema</p>
+              <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-2">Criando companies e negÛcios no sistema</p>
               <div className="mt-4">
                 <Badge className="bg-blue-100 text-blue-800">
                   {processedData.length} leads sendo processados
@@ -318,7 +318,7 @@ export const LeadImportModal = ({
             <div className="space-y-6">
               <div className="text-center">
                 <h3 className="text-2xl font-bold text-green-600 mb-2">
-                  Importa√ß√£o Finalizada!
+                  ImportaÁ„o Finalizada!
                 </h3>
               </div>
 
@@ -329,7 +329,7 @@ export const LeadImportModal = ({
                   <div className="text-2xl font-bold text-green-600">
                     {importResults.negociosCreated}
                   </div>
-                  <div className="text-sm text-green-700">Neg√≥cios Criados</div>
+                  <div className="text-sm text-green-700">NegÛcios Criados</div>
                 </div>
                 
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center">
@@ -362,7 +362,7 @@ export const LeadImportModal = ({
                 <Alert variant="destructive">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertDescription>
-                    <strong>Aten√ß√£o:</strong> Nenhum neg√≥cio foi criado. Companies foram processadas, mas houve falhas na cria√ß√£o dos neg√≥cios. 
+                    <strong>AtenÁ„o:</strong> Nenhum negÛcio foi criado. Companies foram processadas, mas houve falhas na criaÁ„o dos negÛcios. 
                     Verifique os erros detalhados abaixo.
                   </AlertDescription>
                 </Alert>
@@ -372,7 +372,7 @@ export const LeadImportModal = ({
                 <Alert>
                   <AlertTriangle className="h-4 w-4" />
                   <AlertDescription>
-                    <strong>Importa√ß√£o parcial:</strong> {importResults.negociosCreated} neg√≥cios criados com sucesso, 
+                    <strong>ImportaÁ„o parcial:</strong> {importResults.negociosCreated} negÛcios criados com sucesso, 
                     mas {importResults.errors} leads falharam. Verifique os detalhes abaixo.
                   </AlertDescription>
                 </Alert>
@@ -382,7 +382,7 @@ export const LeadImportModal = ({
                 <Alert>
                   <CheckCircle className="h-4 w-4" />
                   <AlertDescription>
-                    <strong>Sucesso total:</strong> Todos os {importResults.negociosCreated} neg√≥cios foram criados com sucesso!
+                    <strong>Sucesso total:</strong> Todos os {importResults.negociosCreated} negÛcios foram criados com sucesso!
                   </AlertDescription>
                 </Alert>
               )}
@@ -413,7 +413,7 @@ export const LeadImportModal = ({
                                 <Badge variant="secondary" className="text-xs">Company criada</Badge>
                               )}
                               {detail.negocioCreated && (
-                                <Badge variant="secondary" className="text-xs">Neg√≥cio criado</Badge>
+                                <Badge variant="secondary" className="text-xs">NegÛcio criado</Badge>
                               )}
                             </div>
                           </div>
@@ -433,14 +433,14 @@ export const LeadImportModal = ({
           )}
         </div>
 
-        {/* Modal de Sugest√£o de Etapas */}
+        {/* Modal de Sugest„o de Etapas */}
         <StageSuggestionModal
           isOpen={showStageMappingModal}
           onClose={() => setShowStageMappingModal(false)}
           issues={stageMappingIssues}
           validStages={availableStages}
           onResolveIssue={(rowIndex, stage) => {
-            // Implementar resolu√ß√£o individual se necess√°rio
+            // Implementar resoluÁ„o individual se necess·rio
           }}
           onResolveAll={handleStageMappingResolved}
         />

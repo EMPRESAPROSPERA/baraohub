@@ -5,14 +5,14 @@
  */
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
-import { Input } from '@/core/ui/library/input';
-import { Button } from '@/core/ui/library/button';
-import { Label } from '@/core/ui/library/label';
-import { Switch } from '@/core/ui/library/switch';
-import { Separator } from '@/core/ui/library/separator';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Input } from "@/core/ui/library/input";
+import { Button } from "@/core/ui/library/button";
+import { Label } from "@/core/ui/library/label";
+import { Switch } from "@/core/ui/library/switch";
+import { Separator } from "@/core/ui/library/separator";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Info, Save, TestTube } from 'lucide-react';
 import { toast } from 'sonner';
 

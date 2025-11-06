@@ -11,8 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from '@/core/ui/library/dialog';
-import { Input } from '@/core/ui/library/input';
+} from "@/core/ui/library/dialog";
+import { Input } from "@/core/ui/library/input";
 
 interface SearchDialogProps {
   open: boolean;

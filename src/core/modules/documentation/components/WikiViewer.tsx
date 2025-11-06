@@ -6,7 +6,7 @@
 
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
+import { ScrollArea } from "@/core/ui/library/scroll-area";
 import remarkGfm from 'remark-gfm';
 
 interface WikiViewerProps {

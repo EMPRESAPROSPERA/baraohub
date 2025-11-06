@@ -6,11 +6,11 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/core/ui/library/button';
+import { Button } from "@/core/ui/library/button";
 import { Search, Bell, Settings, LogOut } from 'lucide-react';
 import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
-import { SidebarTrigger } from '@/core/ui/library/sidebar';
-import { useSidebarPreference } from '@/hooks/useSidebarPreference';
+import { SidebarTrigger } from "@/core/ui/library/sidebar";
+import { useSidebarPreference } from "@/core/hooks/useSidebarPreference";
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 import { CompanySelector } from './CompanySelector';
 import { NotificationBadge } from './NotificationBadge';
