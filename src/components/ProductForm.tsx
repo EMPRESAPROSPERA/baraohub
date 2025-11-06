@@ -484,6 +484,16 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // ✅ VALIDAÇÃO CRÍTICA: Verificar se empresa está carregada
+    if (!currentCompanyId) {
+      toast({
+        title: "Empresa não identificada",
+        description: "Aguarde o carregamento da empresa ou recarregue a página.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     // Validação específica para móveis
     if (isMoveis) {
       if (!formData.furniture_type || !formData.sku) {
