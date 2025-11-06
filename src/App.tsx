@@ -57,7 +57,11 @@ const PrecificacaoMoveis = lazy(() => import("./pages/PrecificacaoMoveis.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 // 🎯 Módulos do Core - Comercial
-// Temporariamente desabilitados módulos comerciais complexos para estabilizar o build
+const CRMPage = lazy(() => import("./modules/comercial/crm/pages/CRMPage"));
+// const AtendimentoLive = lazy(() => import("./modules/comercial/atendimento/pages/AtendimentoLive")); // REMOVIDO
+const VendasPage = lazy(() => import("./modules/comercial/vendas/pages/Vendas"));
+const DisparoPage = lazy(() => import("./modules/comercial/disparo/pages/Disparo"));
+const IndicadoresPage = lazy(() => import("./modules/comercial/indicadores/pages/Indicadores"));
 
 // 🎯 Módulos Core - Documentação
 const WikiHomePage = lazy(() => import("./core/modules/documentation/pages/WikiHomePage"));
@@ -261,6 +265,42 @@ const App = () => {
                       </ProtectedRoute>
                     } />
                     
+                    {/* 🎯 Módulos Core - Comercial */}
+                    <Route path="/comercial/crm" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <CRMPage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/atendimento-live" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <AtendimentoLive />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/vendas" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <VendasPage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/disparo" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <DisparoPage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/indicadores" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <IndicadoresPage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
                     
                     {/* 🎯 Módulos Core - Documentação (Wiki) */}
                     <Route path="/configuracoes/wiki" element={

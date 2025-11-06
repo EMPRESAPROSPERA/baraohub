@@ -1,0 +1,2 @@
+export { DisparoIntegrationsSettings } from './DisparoIntegrationsSettings';
+
