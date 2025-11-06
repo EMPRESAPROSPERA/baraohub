@@ -802,14 +802,34 @@ const Estoque = () => {
                            </div>
                          )}
 
-                        <Button 
-                          variant="outline" 
-                          className="w-full mt-2"
-                          onClick={() => setEditingProduct(product)}
-                        >
-                          <Pencil className="h-4 w-4 mr-2" />
-                          Editar Produto
-                        </Button>
+                         <div className="flex gap-2 mt-2">
+                          <Button 
+                            variant="outline" 
+                            className="flex-1"
+                            onClick={() => setEditingProduct(product)}
+                          >
+                            <Pencil className="h-4 w-4 mr-2" />
+                            Editar
+                          </Button>
+                          <Button 
+                            className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                            onClick={() => {
+                              // Armazenar produto para adicionar ao orçamento
+                              localStorage.setItem('pendingQuotationProduct', JSON.stringify({
+                                id: product.id,
+                                name: product.name,
+                                price: product.sellPrice,
+                                stock_quantity: product.currentStock,
+                                sku: product.sku
+                              }));
+                              navigate('/comercial');
+                            }}
+                            disabled={product.currentStock === 0}
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Adicionar ao Orçamento
+                          </Button>
+                        </div>
                       </CardContent>
                     </Card>
                   );
