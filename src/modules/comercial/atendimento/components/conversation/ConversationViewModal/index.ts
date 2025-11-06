@@ -1,2 +1,0 @@
-export { ConversationViewModal } from './ConversationViewModal';
-

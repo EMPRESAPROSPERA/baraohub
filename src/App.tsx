@@ -58,7 +58,7 @@ const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 // 🎯 Módulos do Core - Comercial
 const CRMPage = lazy(() => import("./modules/comercial/crm/pages/CRMPage"));
-const AtendimentoLive = lazy(() => import("./modules/comercial/atendimento/pages/AtendimentoLive"));
+// const AtendimentoLive = lazy(() => import("./modules/comercial/atendimento/pages/AtendimentoLive")); // REMOVIDO
 const VendasPage = lazy(() => import("./modules/comercial/vendas/pages/Vendas"));
 const DisparoPage = lazy(() => import("./modules/comercial/disparo/pages/Disparo"));
 const IndicadoresPage = lazy(() => import("./modules/comercial/indicadores/pages/Indicadores"));

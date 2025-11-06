@@ -1,2 +1,0 @@
-export { ChatColumnEmpty } from './ChatColumnEmpty';
-

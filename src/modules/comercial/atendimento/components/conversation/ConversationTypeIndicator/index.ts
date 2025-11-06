@@ -1,2 +1,0 @@
-export { ConversationTypeIndicator } from './ConversationTypeIndicator';
-

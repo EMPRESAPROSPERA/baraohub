@@ -45,6 +45,7 @@ import { FurnitureInventoryModal } from './FurnitureInventoryModal';
 import { ProductSourceModal } from './modals/ProductSourceModal';
 import { StockProductSearch } from './modals/StockProductSearch';
 import { CustomProductForm } from './modals/CustomProductForm';
+import { useQuotationRealtime } from '@/hooks/useQuotationRealtime';
 
 interface FurnitureItem {
   id: string;
@@ -94,6 +95,9 @@ interface Quotation {
 }
 
 const QuotationModule: React.FC = () => {
+  // ✅ REALTIME: Escutar mudanças em orçamentos
+  useQuotationRealtime();
+  
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isNewCustomerDialogOpen, setIsNewCustomerDialogOpen] = useState(false);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
