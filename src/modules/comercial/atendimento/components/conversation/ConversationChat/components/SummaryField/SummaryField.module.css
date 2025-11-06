@@ -1,0 +1,103 @@
+/**
+ * CSS Module para SummaryField
+ */
+
+.container {
+  border-bottom: 1px solid rgb(243, 244, 246);
+  padding: 1rem;
+  background: rgb(var(--background));
+  flex-shrink: 0;
+}
+
+.container[data-theme="dark"] {
+  border-bottom-color: rgb(75, 85, 99);
+  background: rgb(var(--background));
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: rgb(17, 24, 39);
+}
+
+.label[data-theme="dark"] {
+  color: rgb(var(--foreground));
+}
+
+.icon {
+  height: 1rem;
+  width: 1rem;
+}
+
+.saveButton {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  height: 1.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgb(var(--border));
+  background: rgb(var(--background));
+  color: rgb(55, 65, 81);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.saveButton[data-theme="dark"] {
+  background: rgb(var(--muted));
+  border-color: rgb(75, 85, 99);
+  color: rgb(209, 213, 219);
+}
+
+.saveButton:hover:not(:disabled) {
+  background-color: rgb(243, 244, 246);
+}
+
+.saveButton[data-theme="dark"]:hover:not(:disabled) {
+  background-color: rgb(75, 85, 99);
+}
+
+.saveButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.textarea {
+  resize: none;
+  font-size: 0.875rem;
+  border: 1px solid rgb(var(--border));
+  border-radius: 0.375rem;
+  padding: 0.75rem;
+  background: rgb(var(--background));
+  color: rgb(17, 24, 39);
+}
+
+.textarea[data-theme="dark"] {
+  background: rgb(var(--muted));
+  border-color: rgb(75, 85, 99);
+  color: rgb(var(--foreground));
+}
+
+.textarea::placeholder {
+  color: rgb(var(--muted-foreground));
+}
+
+.textarea:focus {
+  outline: 2px solid rgb(59, 130, 246);
+  outline-offset: 2px;
+  border-color: rgb(59, 130, 246);
+}
+

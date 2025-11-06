@@ -1,0 +1,75 @@
+/**
+ * CSS Module para FilterButtons
+ */
+
+.container {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.container::-webkit-scrollbar {
+  height: 4px;
+}
+
+.container::-webkit-scrollbar-track {
+  background-color: rgb(243, 244, 246);
+}
+
+.container::-webkit-scrollbar-thumb {
+  background-color: rgb(209, 213, 219);
+  border-radius: 2px;
+}
+
+.button {
+  flex-shrink: 0;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  border-radius: 0.375rem;
+  transition: all 0.15s;
+  cursor: pointer;
+  border: 1px solid rgb(var(--border));
+  background: rgb(var(--background));
+  color: rgb(55, 65, 81);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.button[data-theme="dark"] {
+  border-color: rgb(var(--border));
+  background: rgb(var(--background));
+  color: rgb(209, 213, 219);
+}
+
+.button:hover {
+  background-color: rgb(243, 244, 246);
+}
+
+.button[data-theme="dark"]:hover {
+  background: rgb(var(--muted));
+}
+
+.button[data-active="true"] {
+  background-color: rgb(37, 99, 235);
+  color: rgb(var(--foreground));
+  border-color: rgb(37, 99, 235);
+}
+
+.button[data-active="true"][data-theme="dark"] {
+  background-color: rgb(59, 130, 246);
+  border-color: rgb(59, 130, 246);
+}
+
+.badge {
+  background-color: rgba(255, 255, 255, 0.2);
+  padding: 0 0.25rem;
+  border-radius: 9999px;
+  font-size: 0.625rem;
+  min-width: 1rem;
+  text-align: center;
+}
+

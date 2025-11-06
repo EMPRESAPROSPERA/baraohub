@@ -1,0 +1,152 @@
+/**
+ * CSS Module para AttendanceInfo
+ * Informações de atendimento com edição
+ */
+
+/* ===== CARD ===== */
+.card {
+  box-shadow: var(--glass-shadow);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-light);
+  border-radius: 0.5rem;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+/* ===== HEADER ===== */
+.header {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--glass-border);
+  overflow: hidden;
+}
+
+.title {
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.titleIcon {
+  padding: 0.375rem;
+  background: rgba(var(--mp-lavender), 0.1);
+  border-radius: 0.5rem;
+  flex-shrink: 0;
+}
+
+.titleText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editActions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* ===== CONTENT ===== */
+.content {
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* ===== GRID ===== */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 768px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== FIELD ===== */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.fieldLabel {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgb(var(--mp-text-soft));
+}
+
+.fieldValue {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fieldIcon {
+  height: 1rem;
+  width: 1rem;
+}
+
+.fieldText {
+  font-size: 0.875rem;
+  color: rgb(var(--mp-text-primary));
+}
+
+/* ===== SECTION ===== */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.sectionTitle {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(var(--mp-text-primary));
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sectionTitleIcon {
+  padding: 0.375rem;
+  border-radius: 0.5rem;
+}
+
+.sectionTitleIconOrange {
+  background: rgba(var(--mp-coral-pink), 0.1);
+}
+
+/* ===== CONTEXT BOX ===== */
+.contextBox {
+  padding: 0.75rem;
+  background: var(--glass-bg-light);
+  border-radius: 0.5rem;
+  border: 1px solid var(--glass-border);
+}
+
+.contextText {
+  font-size: 0.875rem;
+  color: rgb(var(--mp-text-primary));
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .title {
+    font-size: 0.875rem;
+  }
+  
+  .editActions button {
+    height: 2rem;
+    padding: 0 0.75rem;
+    font-size: 0.75rem;
+  }
+}
+

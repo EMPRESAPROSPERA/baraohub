@@ -1,0 +1,80 @@
+/**
+ * CSS Module para WhatsAppActions
+ * Ações de WhatsApp (assumir, finalizar, contatar)
+ */
+
+/* ===== CONTAINER ===== */
+.container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid rgb(var(--border));
+  border-radius: 0.5rem;
+  background: rgb(var(--background));
+}
+
+/* ===== STATUS BADGE ===== */
+.statusBadge {
+  color: rgb(var(--foreground));
+}
+
+.statusBadgeNova {
+  background-color: rgb(59, 130, 246);
+}
+
+.statusBadgeAtendimento {
+  background-color: rgb(234, 179, 8);
+}
+
+.statusBadgeAguardando {
+  background-color: rgb(249, 115, 22);
+}
+
+.statusBadgeFinalizada {
+  background-color: rgb(34, 197, 94);
+}
+
+.statusBadgeAbandonada {
+  background-color: rgb(var(--muted-foreground));
+}
+
+/* ===== ACTIONS GROUP ===== */
+.actionsGroup {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.actionButton {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.actionIcon {
+  height: 0.75rem;
+  width: 0.75rem;
+}
+
+/* ===== LOADING INDICATOR ===== */
+.loadingIndicator {
+  margin-left: 0.5rem;
+}
+
+.loadingDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  background-color: rgb(59, 130, 246);
+  border-radius: 9999px;
+  animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+

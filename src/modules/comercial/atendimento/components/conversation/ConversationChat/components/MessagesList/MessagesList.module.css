@@ -1,0 +1,117 @@
+/**
+ * CSS Module para MessagesList
+ */
+
+.container {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: rgb(var(--background));
+}
+
+.container[data-theme="dark"] {
+  background: rgb(var(--background));
+}
+
+.scrollArea {
+  height: 100%;
+  width: 100%;
+  padding: 1rem;
+  overflow-y: auto;
+  background: linear-gradient(to bottom, rgb(249, 250, 251), rgb(243, 244, 246));
+}
+
+.scrollArea[data-theme="dark"] {
+  background: linear-gradient(to bottom, rgb(17, 24, 39), rgb(31, 41, 55));
+}
+
+.scrollArea::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scrollArea::-webkit-scrollbar-track {
+  background-color: rgb(243, 244, 246);
+}
+
+.scrollArea[data-theme="dark"]::-webkit-scrollbar-track {
+  background: rgb(var(--background));
+}
+
+.scrollArea::-webkit-scrollbar-thumb {
+  background-color: rgb(209, 213, 219);
+  border-radius: 4px;
+}
+
+.scrollArea[data-theme="dark"]::-webkit-scrollbar-thumb {
+  background-color: rgb(75, 85, 99);
+}
+
+.scrollArea::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--muted-foreground));
+}
+
+.loadingState {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 8rem;
+}
+
+.spinner {
+  height: 1.5rem;
+  width: 1.5rem;
+  border: 2px solid rgb(37, 99, 235);
+  border-top-color: transparent;
+  border-radius: 9999px;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.messagesContent {
+  padding-bottom: 1.5rem;
+}
+
+.messagesInfo {
+  font-size: 0.75rem;
+  color: rgb(var(--muted-foreground));
+  text-align: center;
+  padding: 0.5rem;
+  border-bottom: 1px solid rgb(229, 231, 235);
+}
+
+.messagesInfo[data-theme="dark"] {
+  color: rgb(var(--muted-foreground));
+  border-bottom-color: rgb(var(--border));
+}
+
+.emptyState {
+  text-align: center;
+  color: rgb(var(--muted-foreground));
+  padding: 2rem;
+}
+
+.emptyState[data-theme="dark"] {
+  color: rgb(var(--muted-foreground));
+}
+
+.emptyStateIcon {
+  height: 2rem;
+  width: 2rem;
+  margin: 0 auto 0.5rem;
+  opacity: 0.5;
+}
+
+.emptyStateText {
+  font-size: 0.875rem;
+}
+
+.emptyStateSubtext {
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+

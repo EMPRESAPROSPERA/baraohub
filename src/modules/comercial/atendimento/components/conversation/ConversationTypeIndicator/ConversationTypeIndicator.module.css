@@ -1,0 +1,38 @@
+/**
+ * CSS Module para ConversationTypeIndicator
+ * Indicador de tipo de conversa (individual/grupo)
+ */
+
+/* ===== CONTAINER ===== */
+.container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ===== ICONS ===== */
+.icon {
+  height: 1rem;
+  width: 1rem;
+  flex-shrink: 0;
+}
+
+.iconGroup {
+  color: rgb(59, 130, 246);
+}
+
+.iconIndividual {
+  color: rgb(var(--muted-foreground));
+}
+
+/* ===== NAME ===== */
+.name {
+  font-weight: 500;
+  color: rgb(17, 24, 39);
+}
+
+/* ===== BADGE ===== */
+.badge {
+  font-size: 0.75rem;
+}
+

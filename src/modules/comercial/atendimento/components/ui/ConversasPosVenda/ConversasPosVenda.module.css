@@ -1,0 +1,12 @@
+/**
+ * CSS Module para ConversasPosVenda
+ * Estilos específicos para o wrapper de conversas pós-venda
+ */
+
+.container {
+  width: 100%;
+  height: 100%;
+}
+
+/* Tema escuro - estilos específicos podem ser adicionados aqui quando necessário */
+/* Responsividade - estilos para mobile podem ser adicionados aqui quando necessário */

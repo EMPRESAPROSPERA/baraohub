@@ -3,9 +3,6 @@
  * Define como os módulos devem herdar estilos do sistema global
  */
 
-@tailwind components;
-@tailwind utilities;
-
 /* ===== MARCADORES DE SISTEMA ===== */
 :root {
   /* Marca que o sistema global está ativo */
