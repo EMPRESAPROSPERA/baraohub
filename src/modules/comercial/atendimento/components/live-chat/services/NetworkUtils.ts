@@ -49,11 +49,11 @@ export class NetworkUtils {
         }
         
         // Se não é erro de rede, não retry
-        if (response.conv_status >= 400 && response.conv_status < 500) {
-          throw new Error(`HTTP ${response.conv_status}: ${response.statusText}`);
+        if (response.status >= 400 && response.status < 500) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
         
-        throw new Error(`HTTP ${response.conv_status}: ${response.statusText}`);
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       } catch (error) {
         lastError = error as Error;
         
@@ -68,7 +68,7 @@ export class NetworkUtils {
       }
     }
     
-    throw new Error(`Falha após ${maxRetries} tentativas: ${lastError!.msg_content}`);
+    throw new Error(`Falha após ${maxRetries} tentativas: ${lastError!.message}`);
   }
 
   /**
@@ -86,7 +86,7 @@ export class NetworkUtils {
     
     const retryableStatusCodes = [408, 429, 500, 502, 503, 504];
     
-    return retryableErrors.some(err => error.msg_content?.includes(err)) ||
-           retryableStatusCodes.includes(error.conv_status);
+    return retryableErrors.some(err => error.message?.includes(err)) ||
+           retryableStatusCodes.includes(error.status);
   }
 }

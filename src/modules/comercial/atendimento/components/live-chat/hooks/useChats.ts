@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { findChats } from "../services/bootstrap";
+import { findChats } from "@/modules/comercial/atendimento/whatsapp-live/services/bootstrap";
 import { SUPABASE_URL as SUPABASE_URL_CONST, SUPABASE_PUBLISHABLE_KEY as SUPABASE_ANON_KEY_CONST } from "@/integrations/supabase/client";
 import type { ConversationListItem } from "../types";
 import { debug } from '@/core/modules/debug-control';
@@ -220,10 +220,10 @@ export function useChats(instance: string, options?: UseChatsOptions) {
         
       } catch (err: any) {
         console.error('❌ [useChats] Erro ao buscar chats:', err);
-        setError(err.msg_content || 'Erro desconhecido ao buscar chats');
+        setError(err.message || 'Erro desconhecido ao buscar chats');
         setChats([]);
         setDebugInfo({
-          error: err.msg_content,
+          error: err.message,
           timestamp: new Date().toISOString()
         });
       } finally {
