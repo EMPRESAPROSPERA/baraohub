@@ -1,2 +1,0 @@
-export { RealTimeIndicator } from './RealTimeIndicator';
-

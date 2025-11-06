@@ -34,6 +34,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
+import { useQuotationRealtime } from '@/hooks/useQuotationRealtime';
 import { cn } from '@/lib/utils';
 import { TABLES } from '@/lib/supabase-tables';
 import { PaymentTermsSelect } from './PaymentTermsSelect';
@@ -105,6 +106,13 @@ const QuotationModule: React.FC = () => {
   const [sourceModalOpen, setSourceModalOpen] = useState(false);
   const [stockSearchOpen, setStockSearchOpen] = useState(false);
   const [customFormOpen, setCustomFormOpen] = useState(false);
+  
+  const { data: companyScope, isLoading: isLoadingScope } = useCompanyScope();
+  const currentCompanyId = companyScope?.companyId || null;
+  const currentCompanyCode = companyScope?.companyCode || null;
+  
+  // 🔄 REALTIME: Subscribe a mudanças em orçamentos
+  useQuotationRealtime(currentCompanyId);
   
   const [quotationForm, setQuotationForm] = useState({
     customer_id: '',

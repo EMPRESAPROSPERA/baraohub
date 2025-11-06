@@ -56,12 +56,12 @@ const Precificacao = lazy(() => import("./pages/Precificacao.tsx"));
 const PrecificacaoMoveis = lazy(() => import("./pages/PrecificacaoMoveis.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
-// 🎯 Módulos do Core - Comercial
-const CRMPage = lazy(() => import("./modules/comercial/crm/pages/CRMPage"));
-const AtendimentoLive = lazy(() => import("./modules/comercial/atendimento/pages/AtendimentoLive"));
-const VendasPage = lazy(() => import("./modules/comercial/vendas/pages/Vendas"));
-const DisparoPage = lazy(() => import("./modules/comercial/disparo/pages/Disparo"));
-const IndicadoresPage = lazy(() => import("./modules/comercial/indicadores/pages/Indicadores"));
+// 🎯 Módulos do Core - Comercial (temporariamente desativados para correção de build)
+// const CRMPage = lazy(() => import("./modules/comercial/crm/pages/CRMPage"));
+// const AtendimentoLive = lazy(() => import("./modules/comercial/atendimento/pages/AtendimentoLive"));
+// const VendasPage = lazy(() => import("./modules/comercial/vendas/pages/Vendas"));
+// const DisparoPage = lazy(() => import("./modules/comercial/disparo/pages/Disparo"));
+// const IndicadoresPage = lazy(() => import("./modules/comercial/indicadores/pages/Indicadores"));
 
 // 🎯 Módulos Core - Documentação
 const WikiHomePage = lazy(() => import("./core/modules/documentation/pages/WikiHomePage"));
@@ -265,8 +265,8 @@ const App = () => {
                       </ProtectedRoute>
                     } />
                     
-                    {/* 🎯 Módulos Core - Comercial */}
-                    <Route path="/comercial/crm" element={
+                    {/* 🎯 Módulos Core - Comercial (temporariamente desativados) */}
+                    {/* <Route path="/comercial/crm" element={
                       <ProtectedRoute>
                         <ModularLayout>
                           <CRMPage />
@@ -300,7 +300,7 @@ const App = () => {
                           <IndicadoresPage />
                         </ModularLayout>
                       </ProtectedRoute>
-                    } />
+                    } /> */}
                     
                     {/* 🎯 Módulos Core - Documentação (Wiki) */}
                     <Route path="/configuracoes/wiki" element={

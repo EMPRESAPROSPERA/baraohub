@@ -1,2 +1,0 @@
-export { CompaniesSection } from './CompaniesSection';
-

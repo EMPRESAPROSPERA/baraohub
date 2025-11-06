@@ -1,2 +1,0 @@
-export { EmptyLeadPanel } from './EmptyLeadPanel';
-
