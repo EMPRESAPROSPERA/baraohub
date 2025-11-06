@@ -488,7 +488,8 @@ const Estoque = () => {
               </div>
               {effectiveCompanyId && (
                 <StockImportExport 
-                  companyId={effectiveCompanyId} 
+                  companyId={effectiveCompanyId}
+                  companyCode={companyData.companyCode}
                   products={products}
                 />
               )}

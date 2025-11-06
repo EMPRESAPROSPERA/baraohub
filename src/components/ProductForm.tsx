@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -77,6 +78,34 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   // Buscar bitolas existentes
   const { data: existingCalibers = [] } = useWoodCalibers(currentCompanyId);
 
+  // Fetch categories
+  const { data: categories, refetch: refetchCategories } = useQuery({
+    queryKey: ['product-categories', currentCompanyId],
+    queryFn: async () => {
+      if (!currentCompanyId) return [];
+
+      const { data, error } = await supabase
+        .from('product_categories')
+        .select('*')
+        .eq('hub_company_id', currentCompanyId)
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!currentCompanyId
+  });
+
+  // Função para gerar SKU automaticamente
+  const generateAutoSKU = () => {
+    const timestamp = Date.now().toString().slice(-6); // Últimos 6 dígitos do timestamp
+    const random = Math.random().toString(36).substr(2, 4).toUpperCase(); // 4 caracteres aleatórios
+    const prefix = currentCompanyCode === COMPANY_CODES.MADEIRAS ? 'MAD' : 
+                   currentCompanyCode === COMPANY_CODES.MOVEIS ? 'MOV' : 'PROD';
+    return `${prefix}-${timestamp}-${random}`;
+  };
+
   // Preencher formulário quando estiver editando
   useEffect(() => {
     if (editingProduct && isOpen) {
@@ -111,31 +140,33 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
       }
-    } else if (isOpen && !editingProduct && !formData.qr_code) {
-      // Gerar QR Code único ao abrir formulário para novo produto
+    } else if (isOpen && !editingProduct) {
+      // Gerar QR Code e SKU únicos ao abrir formulário para novo produto
       const uniqueCode = `PROD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      setFormData(prev => ({ ...prev, qr_code: uniqueCode }));
+      const autoSKU = generateAutoSKU();
+      setFormData(prev => ({ 
+        ...prev, 
+        qr_code: uniqueCode,
+        sku: autoSKU
+      }));
     }
   }, [isOpen, editingProduct]);
 
-  // Fetch categories
-  const { data: categories, refetch: refetchCategories } = useQuery({
-    queryKey: ['product-categories', currentCompanyId],
-    queryFn: async () => {
-      if (!currentCompanyId) return [];
-
-      const { data, error } = await supabase
-        .from('product_categories')
-        .select('*')
-        .eq('hub_company_id', currentCompanyId)
-        .eq('is_active', true)
-        .order('name');
-
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!currentCompanyId
-  });
+  // Atualizar SKU quando categoria mudar (opcional)
+  useEffect(() => {
+    if (!editingProduct && isOpen && formData.categoryId && categories) {
+      const category = categories.find(c => c.id === formData.categoryId);
+      if (category) {
+        const categoryPrefix = category.name.substring(0, 3).toUpperCase().replace(/[^A-Z]/g, '');
+        const timestamp = Date.now().toString().slice(-6);
+        const random = Math.random().toString(36).substr(2, 4).toUpperCase();
+        const companyPrefix = currentCompanyCode === COMPANY_CODES.MADEIRAS ? 'MAD' : 
+                             currentCompanyCode === COMPANY_CODES.MOVEIS ? 'MOV' : 'PROD';
+        const newSKU = `${companyPrefix}-${categoryPrefix}-${timestamp}-${random}`;
+        setFormData(prev => ({ ...prev, sku: newSKU }));
+      }
+    }
+  }, [formData.categoryId, editingProduct, isOpen, categories, currentCompanyCode]);
 
   // Create category mutation
   const createCategoryMutation = useMutation({
@@ -323,6 +354,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           qr_code_generated_at: new Date().toISOString(),
           is_active: true,
           company_id: currentCompanyId,
+          hub_company_id: currentCompanyId, // ✅ RLS requer este campo
           wood_essence: productData.woodEssence || null,
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
@@ -598,13 +630,22 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
                 <div className="space-y-2">
                   <Label htmlFor="sku">SKU/Código *</Label>
-                  <Input
-                    id="sku"
-                    value={formData.sku}
-                    onChange={(e) => handleInputChange("sku", e.target.value)}
-                    placeholder="Digite o SKU"
-                    required
-                  />
+                  <div className="relative">
+                    <Input
+                      id="sku"
+                      value={formData.sku}
+                      onChange={(e) => handleInputChange("sku", e.target.value)}
+                      placeholder="Gerado automaticamente"
+                      required
+                      className="pr-24"
+                    />
+                    <Badge variant="secondary" className="absolute right-2 top-1/2 -translate-y-1/2 text-xs">
+                      AUTO
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    💡 SKU gerado automaticamente ao criar produto
+                  </p>
                 </div>
               </div>
 
@@ -744,13 +785,22 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
                 <div className="space-y-2">
                   <Label htmlFor="sku">SKU/Código *</Label>
-                  <Input
-                    id="sku"
-                    value={formData.sku}
-                    onChange={(e) => handleInputChange("sku", e.target.value)}
-                    placeholder="Digite o SKU"
-                    required
-                  />
+                  <div className="relative">
+                    <Input
+                      id="sku"
+                      value={formData.sku}
+                      onChange={(e) => handleInputChange("sku", e.target.value)}
+                      placeholder="Gerado automaticamente"
+                      required
+                      className="pr-24"
+                    />
+                    <Badge variant="secondary" className="absolute right-2 top-1/2 -translate-y-1/2 text-xs">
+                      AUTO
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    💡 SKU gerado automaticamente ao criar produto
+                  </p>
                 </div>
               </div>
 

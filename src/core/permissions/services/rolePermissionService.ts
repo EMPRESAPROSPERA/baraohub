@@ -121,7 +121,8 @@ export class RolePermissionService {
       }
       
       console.log('[RolePermissionService] Role encontrado:', data.role);
-      return data.role as UserRole;
+      const roleData = Array.isArray(data.role) ? data.role[0] : data.role;
+      return roleData as unknown as UserRole;
     } catch (error) {
       console.error('[RolePermissionService] Exceção ao buscar role:', error);
       return null;

@@ -52,7 +52,7 @@ export const SellerSelect: React.FC<SellerSelectProps> = ({
         <div className={styles.selectValueGrid}>
           <span>👥 Todos atendentes</span>
           <span className={`${styles.selectValueBadge} ${styles.selectValueBadgeBlue}`}>
-            {conversationsToCount.filter(c => c.conv_assigned_to).length}
+          {conversationsToCount.filter(c => c.assigned_to).length}
           </span>
         </div>
       );
@@ -63,7 +63,7 @@ export const SellerSelect: React.FC<SellerSelectProps> = ({
         <div className={styles.selectValueGrid}>
           <span>🚫 Não atribuídos</span>
           <span className={`${styles.selectValueBadge} ${styles.selectValueBadgeRed}`}>
-            {conversationsToCount.filter(c => !c.conv_assigned_to).length}
+            {conversationsToCount.filter(c => !c.assigned_to).length}
           </span>
         </div>
       );
@@ -140,7 +140,7 @@ export const SellerSelect: React.FC<SellerSelectProps> = ({
                   {sellers.length}
                 </span>
                 <span className={`${styles.filtroBadgeRight} ${styles.filtroBadgeRightBlue}`}>
-                  {conversationsToCount.filter(c => c.conv_assigned_to).length}
+                  {conversationsToCount.filter(c => c.assigned_to).length}
                 </span>
               </div>
             </div>
@@ -168,7 +168,7 @@ export const SellerSelect: React.FC<SellerSelectProps> = ({
                   0
                 </span>
                 <span className={`${styles.filtroBadgeRight} ${styles.filtroBadgeRightRed}`}>
-                  {conversationsToCount.filter(c => !c.conv_assigned_to).length}
+                  {conversationsToCount.filter(c => !c.assigned_to).length}
                 </span>
               </div>
             </div>

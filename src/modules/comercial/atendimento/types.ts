@@ -6,6 +6,24 @@ export interface ChatConversation {
   client_email?: string;
   channel: string;
   status: 'aberta' | 'em_atendimento' | 'finalizada' | 'direcionada_crm' | 'pending' | 'open' | 'assigned' | 'closed' | 'archived' | 'aguardando' | 'atribuida' | 'ativa' | 'fechada';
+  // Campos alternativos usados por componentes legados (opcionais) - MAPEADOS PARA COMPATIBILIDADE
+  conv_status?: string;
+  conv_category?: string;
+  conv_channel?: string;
+  conv_created_at?: string;
+  conv_updated_at?: string;
+  conv_last_message?: string;
+  conv_last_message_at?: string;
+  conv_last_contact_at?: string;
+  conv_tags?: string[];
+  conv_assigned_to?: string;
+  conv_assigned_to_name?: string;
+  conv_owner_id?: string;
+  conv_priority?: number;
+  conv_queue_position?: number;
+  conv_is_waiting?: boolean;
+  conv_origin_number?: string;
+  crm_deal_id?: string;
   last_message?: string;
   last_message_at?: string;
   last_contact?: string;
@@ -35,7 +53,7 @@ export interface ChatConversation {
   deal_id?: string;
   moved_to_crm?: boolean;
   moved_to_crm_at?: string;
-  conversation_type?: 'individual' | 'group' | 'direct';
+  conversation_type?: 'individual' | 'group';
   ai_active?: boolean;
   origin_number?: string;
   integration_id?: string;

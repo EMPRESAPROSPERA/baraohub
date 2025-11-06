@@ -30,32 +30,32 @@
 
 export const TABLES = {
   // ============================================================================
-  // MÓDULO COMERCIAL
+  // MÓDULO COMERCIAL - USANDO TABELAS LEGADAS ATÉ MIGRAÇÃO COMPLETA
   // ============================================================================
   
   /**
-   * Cadastro de clientes (compartilhado entre submódulos comerciais)
-   * Substitui: customers (view deprecated)
+   * Cadastro de clientes
+   * TEMPORÁRIO: Usando tabela legada customers até criar mod_comercial_clientes
    */
-  CLIENTES: 'mod_comercial_clientes',
+  CLIENTES: 'customers',
   
   /**
    * Orçamentos/Propostas comerciais
-   * Substitui: quotes (view deprecated)
+   * CORRIGIDO: Usando tabela base para suportar INSERT/UPDATE
    */
   ORCAMENTOS_PROPOSTAS: 'mod_comercial_orcamentos_propostas',
   
   /**
    * Itens/produtos dos orçamentos
-   * Substitui: quote_items (view deprecated)
+   * CORRIGIDO: Usando tabela base para suportar INSERT/UPDATE
    */
   ORCAMENTOS_ITENS: 'mod_comercial_orcamentos_itens',
   
   /**
    * Condições de pagamento para orçamentos
-   * Substitui: payment_terms (view deprecated)
+   * TEMPORÁRIO: Usando tabela legada payment_terms até criar mod_comercial_orcamentos_condicoes_pagamento
    */
-  ORCAMENTOS_CONDICOES_PAGAMENTO: 'mod_comercial_orcamentos_condicoes_pagamento',
+  ORCAMENTOS_CONDICOES_PAGAMENTO: 'payment_terms',
   
   // ============================================================================
   // MÓDULO FINANCEIRO
@@ -63,9 +63,9 @@ export const TABLES = {
   
   /**
    * Lançamentos de caixa (receitas e despesas)
-   * Substitui: cash_entries (view deprecated)
+   * TEMPORÁRIO: Usando tabela legada cash_entries_deprecated até criar mod_financeiro_lancamentos_caixa
    */
-  FINANCEIRO_LANCAMENTOS_CAIXA: 'mod_financeiro_lancamentos_caixa',
+  FINANCEIRO_LANCAMENTOS_CAIXA: 'cash_entries_deprecated',
   
   // ============================================================================
   // TABELAS DEPRECATED (Views de compatibilidade - READ-ONLY)

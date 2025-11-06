@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Badge } from "@/core/ui/library/badge";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { MessageCircle, Phone, TrendingUp, Clock, Tag, Shield } from 'lucide-react';
-import { useSellerAssignments } from '@/modules/configuracoes/hooks/useSellerAssignments';
+import { useSellerAssignments } from '@/modules/comercial/atendimento/hooks/useSellerAssignments';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { LeadNotifications } from '../LeadNotifications';
 import styles from './SellerDashboard.module.css';
@@ -73,7 +73,7 @@ export const SellerDashboard = () => {
                 <Badge variant={myAssignment.is_active ? "default" : "secondary"} className="w-fit">
                   {myAssignment.is_active ? 'Ativo' : 'Inativo'}
                 </Badge>
-                {canSeeAllInstances() && (
+                {canSeeAllInstances && (
                   <Badge variant="outline" className="bg-blue-50 w-fit">
                     <Shield className="h-3 w-3 mr-1" />
                     Todas Instâncias

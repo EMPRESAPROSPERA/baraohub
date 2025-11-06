@@ -1,6 +1,6 @@
 ﻿import React from 'react';
 import { Users } from 'lucide-react';
-import type { ConversationSelection } from '../../../../whatsapp-live/types';
+import type { ConversationSelection } from '../../../../../whatsapp-live/types';
 import type { ChatConversation } from '@/modules/comercial/atendimento/types';
 import { ConversationItem } from '../ConversationItem';
 
@@ -99,8 +99,8 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
         conv.lastMessage === nextConv.lastMessage &&
         conv.unreadCount === nextConv.unreadCount &&
         conv.lastMessageTime?.getTime() === nextConv.lastMessageTime?.getTime() &&
-        (Array.isArray(conv.conv_tags) ? conv.conv_tags.join('|') : '') === (Array.isArray(nextConv.conv_tags) ? nextConv.conv_tags.join('|') : '') &&
-        (conv.conv_status || '') === (nextConv.conv_status || '')
+        (Array.isArray(conv.tags) ? conv.tags.join('|') : '') === (Array.isArray(nextConv.tags) ? nextConv.tags.join('|') : '') &&
+        (conv.status || '') === (nextConv.status || '')
       );
     })
   );

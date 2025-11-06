@@ -68,6 +68,7 @@ export const RoleFormDialog: React.FC<RoleFormDialogProps> = ({
     try {
       const dataToSubmit = {
         ...formData,
+        is_system: (role as any)?.is_system ?? false,
         // Se não for custom, permissions deve ser null
         permissions: formData.is_custom ? formData.permissions : null,
       };

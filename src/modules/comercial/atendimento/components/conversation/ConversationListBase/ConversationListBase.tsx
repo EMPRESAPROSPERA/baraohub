@@ -413,9 +413,9 @@ const ConversasListaBase: React.FC<ConversationListBaseProps> = ({
                 <Badge variant="outline" className={styles.channelBadge}>
                   {conversation.conv_channel}
                 </Badge>
-                {conversation.conv_type && (
+                {(conversation as any).conversation_type && (
                   <ConversationTypeIndicator 
-                    conversationType={conversation.conv_type}
+                    conversationType={(conversation as any).conversation_type as 'individual' | 'group'}
                     clientName={conversation.client_name}
                   />
                 )}

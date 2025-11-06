@@ -97,9 +97,9 @@ export function ScopeSelector({
                 )}
                 <div className="flex flex-col">
                   <span className="font-medium">{option.label}</span>
-                  {option.description && (
+                  {'description' in option && (option as any).description && (
                     <span className="text-xs text-muted-foreground">
-                      {option.description}
+                      {(option as any).description}
                     </span>
                   )}
                 </div>

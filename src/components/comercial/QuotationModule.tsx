@@ -41,19 +41,24 @@ import { generateQuotationPDF } from './QuotationPDFGenerator';
 import { QuotationViewDialog } from './QuotationViewDialog';
 import { useFinancialIntegration } from '@/hooks/useFinancialIntegration';
 import { usePricingCalculation } from '@/hooks/usePricingCalculation';
+import { FurnitureInventoryModal } from './FurnitureInventoryModal';
+import { ProductSourceModal } from './modals/ProductSourceModal';
+import { StockProductSearch } from './modals/StockProductSearch';
+import { CustomProductForm } from './modals/CustomProductForm';
 
 interface FurnitureItem {
   id: string;
-  furniture_type: string; // Tipo de móvel (ex: Guarda-roupa, Cozinha, etc)
-  dimensions: string; // Dimensões (ex: 2.50m x 2.20m)
-  finish: string; // Acabamento (ex: MDF Branco, Madeira Natural)
-  doors: number; // Número de portas/gavetas
-  accessories: string; // Acessórios (ex: Puxadores cromados, dobradiças)
+  furniture_type: string;
+  dimensions: string;
+  finish: string;
+  doors: number;
+  accessories: string;
   unit_price: number;
   quantity: number;
   total: number;
-  unit: string; // Unidade de medida do produto
-  product_id?: string; // ID do produto no estoque (se selecionado)
+  unit: string;
+  product_id?: string;
+  is_custom?: boolean; // NOVO: Flag para produtos a fabricar
   calc_snapshot?: {
     price: number;
     direct_cost: number;
@@ -95,6 +100,12 @@ const QuotationModule: React.FC = () => {
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  
+  // NOVOS Estados para modais de produto
+  const [sourceModalOpen, setSourceModalOpen] = useState(false);
+  const [stockSearchOpen, setStockSearchOpen] = useState(false);
+  const [customFormOpen, setCustomFormOpen] = useState(false);
+  
   const [quotationForm, setQuotationForm] = useState({
     customer_id: '',
     customer_name: '',
@@ -142,6 +153,7 @@ const QuotationModule: React.FC = () => {
   });
   const [openCustomerCombo, setOpenCustomerCombo] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [inventoryModalOpen, setInventoryModalOpen] = useState(false);
 
   const { data: companyData } = useCompanyScope();
   const { toast } = useToast();
@@ -237,7 +249,7 @@ const QuotationModule: React.FC = () => {
       console.log('[QuotationModule] 🔍 Buscando orçamentos de MÓVEIS para empresa:', companyData.companyId);
 
       const { data, error } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .from('quotes') // VIEW para leitura (com joins)
         .select('*, customers(*), quote_items(*)')
         .eq('hub_company_id', companyData.companyId)
         .eq('quote_type', 'furniture')
@@ -373,22 +385,22 @@ const QuotationModule: React.FC = () => {
         throw new Error('Company ID não encontrado');
       }
       
-      // Criar orçamento
+      // Usar tabela base para INSERT (não a view)
       const { data: quote, error: quoteError } = await supabase
         .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .insert([{
+          hub_company_id: companyData.companyId, // ✅ Corrigido: usar hub_company_id
           company_id: companyData.companyId,
           customer_id: quotationData.customer_id,
           customer_name: quotationData.customer_name,
           customer_phone: quotationData.customer_phone,
           customer_email: quotationData.customer_email,
           payment_terms: quotationData.payment_terms,
-          valid_until: quotationData.valid_until,
+          valid_until: quotationData.valid_until || null,
           total: quotationData.total,
           notes: quotationData.observations,
           quote_type: 'furniture',
-          status: 'draft',
-          number: quotationData.number
+          status: 'draft'
         }])
         .select()
         .single();
@@ -408,7 +420,7 @@ const QuotationModule: React.FC = () => {
       }));
 
       const { error: itemsError } = await supabase
-        .from('quote_items')
+        .from(TABLES.ORCAMENTOS_ITENS)
         .insert(itemsData);
 
       if (itemsError) throw itemsError;
@@ -446,7 +458,7 @@ const QuotationModule: React.FC = () => {
 
       // Deletar itens antigos
       const { error: deleteError } = await supabase
-        .from('quote_items')
+        .from(TABLES.ORCAMENTOS_ITENS)
         .delete()
         .eq('quote_id', selectedQuotation.id);
 
@@ -461,7 +473,7 @@ const QuotationModule: React.FC = () => {
           customer_phone: quotationData.customer_phone,
           customer_email: quotationData.customer_email,
           payment_terms: quotationData.payment_terms,
-          valid_until: quotationData.valid_until,
+          valid_until: quotationData.valid_until || null, // FIX: null se vazio
           total: quotationData.total,
           notes: quotationData.observations,
           updated_at: new Date().toISOString()
@@ -483,7 +495,7 @@ const QuotationModule: React.FC = () => {
       }));
 
       const { error: insertError } = await supabase
-        .from('quote_items')
+        .from(TABLES.ORCAMENTOS_ITENS)
         .insert(itemsData);
 
       if (insertError) throw insertError;
@@ -730,6 +742,61 @@ const QuotationModule: React.FC = () => {
 
   const removeItem = (id: string) => {
     setItems(items.filter(item => item.id !== id));
+  };
+
+  // NOVOS Handlers para modais de produto
+  const handleSelectSource = (source: 'stock' | 'custom') => {
+    setSourceModalOpen(false);
+    if (source === 'stock') {
+      setStockSearchOpen(true);
+    } else {
+      setCustomFormOpen(true);
+    }
+  };
+
+  const handleSelectStockProduct = (product: any, quantity: number) => {
+    const newItem: FurnitureItem = {
+      id: Date.now().toString(),
+      furniture_type: product.furniture_type || product.name,
+      dimensions: product.dimensions || '',
+      finish: product.finish || '',
+      doors: product.doors || 0,
+      accessories: product.accessories || '',
+      unit_price: product.price || 0,
+      quantity,
+      total: (product.price || 0) * quantity,
+      unit: product.unit_of_measure || 'un',
+      product_id: product.id,
+      is_custom: false
+    };
+
+    setItems([...items, newItem]);
+    toast({
+      title: "Produto adicionado!",
+      description: `${product.name} foi adicionado ao orçamento`
+    });
+  };
+
+  const handleCreateCustomProduct = (productData: any) => {
+    const newItem: FurnitureItem = {
+      id: Date.now().toString(),
+      furniture_type: productData.furniture_type,
+      dimensions: productData.dimensions,
+      finish: productData.finish || '',
+      doors: productData.doors || 0,
+      accessories: productData.accessories || '',
+      unit_price: productData.unit_price,
+      quantity: productData.quantity,
+      total: productData.total,
+      unit: 'un',
+      is_custom: true
+    };
+
+    setItems([...items, newItem]);
+    toast({
+      title: "Produto a Fabricar adicionado!",
+      description: `${productData.furniture_type} foi adicionado como produto sob medida`
+    });
   };
 
   const calculateSubtotal = () => {
@@ -1378,187 +1445,33 @@ const QuotationModule: React.FC = () => {
                     Adicionar Móvel ao Orçamento
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Filtro por Categoria */}
-                  {categories && categories.length > 0 && (
-                    <div className="pb-4">
-                      <Label className="mb-2 block">📂 Filtrar por Categoria</Label>
-                      <Select
-                        value={selectedCategory}
-                        onValueChange={setSelectedCategory}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Todas as categorias" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">Todas as categorias</SelectItem>
-                          {categories.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id}>
-                              {cat.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-
-                  {/* Seletor de Produto do Estoque */}
-                  {allProducts && allProducts.length > 0 && (
-                    <div className="pb-4 border-b border-green-200 dark:border-green-800">
-                      <Label className="mb-2 block">Selecionar do Estoque (Opcional)</Label>
-                      {selectedCategory && products.length === 0 ? (
-                        <p className="text-sm text-muted-foreground py-2">
-                          Nenhum produto encontrado nesta categoria
-                        </p>
-                      ) : (
-                        <>
-                          <Select
-                            value=""
-                            onValueChange={(productId) => {
-                              const product = allProducts.find(p => p.id === productId);
-                              if (product) {
-                                setCurrentFurniture({
-                                  furniture_type: product.furniture_type || product.name,
-                                  dimensions: product.dimensions || '',
-                                  finish: product.finish || '',
-                                  doors: product.doors || 1,
-                                  accessories: product.accessories || '',
-                                  unit_price: product.price || 0,
-                                  quantity: 1,
-                                  unit: product.unit_of_measure || 'un', // Capturar unidade
-                                  product_id: product.id
-                                } as any);
-                                toast({
-                                  title: "Produto carregado!",
-                                  description: `${product.name} - Dados preenchidos automaticamente`
-                                });
-                              }
-                            }}
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder={`Selecione um móvel${selectedCategory ? ' da categoria' : ' ou preencha manualmente'}...`} />
-                            </SelectTrigger>
-                            <SelectContent className="max-h-80">
-                              {products.map((product) => (
-                                <SelectItem key={product.id} value={product.id}>
-                                  <div className="flex items-center gap-3 py-1">
-                                    {product.image_url && (
-                                      <img
-                                        src={product.image_url}
-                                        alt={product.name}
-                                        className="h-12 w-12 rounded object-cover border"
-                                      />
-                                    )}
-                                    <div className="flex flex-col">
-                                      <span className="font-medium">{product.name}</span>
-                                      <div className="text-xs text-muted-foreground space-y-0.5">
-                                        {product.dimensions && <div>📐 {product.dimensions}</div>}
-                                        {product.finish && <div>🎨 {product.finish}</div>}
-                                        <div className="font-semibold text-green-600">
-                                          R$ {(product.price || 0).toFixed(2)}
-                                        </div>
-                                        {product.stock_quantity !== null && (
-                                          <div className={product.stock_quantity > 0 ? "text-green-600" : "text-red-600"}>
-                                            Estoque: {product.stock_quantity}
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            💡 {selectedCategory 
-                              ? `Mostrando ${products.length} produto(s) desta categoria`
-                              : 'Selecione uma categoria para filtrar ou escolha um produto'
-                            }
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Campos Manuais */}
-                  <div className="grid grid-cols-3 gap-4">
-                    <div>
-                      <Label>Tipo de Móvel *</Label>
-                      <Input
-                        placeholder="Ex: Guarda-roupa, Cozinha Planejada"
-                        value={currentFurniture.furniture_type}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, furniture_type: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Dimensões *</Label>
-                      <Input
-                        placeholder="Ex: 2.50m x 2.20m x 0.60m"
-                        value={currentFurniture.dimensions}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, dimensions: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Acabamento *</Label>
-                      <Input
-                        placeholder="Ex: MDF Branco, Madeira Natural"
-                        value={currentFurniture.finish}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, finish: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Portas/Gavetas</Label>
-                      <Input
-                        type="number"
-                        min="0"
-                        value={currentFurniture.doors}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, doors: Number(e.target.value) })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Acessórios</Label>
-                      <Input
-                        placeholder="Ex: Puxadores cromados, LED interno"
-                        value={currentFurniture.accessories}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, accessories: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Valor Unitário (R$)</Label>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={currentFurniture.unit_price}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, unit_price: Number(e.target.value) })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Quantidade</Label>
-                      <Input
-                        type="number"
-                        min="1"
-                        value={currentFurniture.quantity}
-                        onChange={(e) => setCurrentFurniture({ ...currentFurniture, quantity: Number(e.target.value) })}
-                      />
-                    </div>
-                    <div className="flex items-end gap-2 col-span-2">
+                <CardContent>
+                  <div className="flex flex-col gap-3">
+                    <p className="text-sm text-muted-foreground">
+                      Escolha como deseja adicionar os itens ao orçamento
+                    </p>
+                    <div className="flex gap-2">
                       <Button 
-                        onClick={addFurnitureItem} 
-                        className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                        disabled={!currentFurniture.furniture_type || !currentFurniture.dimensions || !currentFurniture.finish}
+                        onClick={() => setSourceModalOpen(true)} 
+                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white h-auto py-4"
                       >
-                        <Plus className="h-4 w-4 mr-1" />
-                        Adicionar Móvel
+                        <Plus className="h-5 w-5 mr-2" />
+                        <div className="text-left">
+                          <div className="font-semibold">Adicionar Item ao Orçamento</div>
+                          <div className="text-xs opacity-90">Produto de estoque ou sob medida</div>
+                        </div>
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
                         onClick={() => setIsProductFormOpen(true)}
-                        className="border-green-600 text-green-600 hover:bg-green-50 dark:hover:bg-green-950"
+                        className="border-blue-600 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950 h-auto py-4 px-6"
                       >
-                        <PackagePlus className="h-4 w-4 mr-1" />
-                        Cadastrar no Estoque
+                        <PackagePlus className="h-5 w-5 mr-2" />
+                        <div className="text-left">
+                          <div className="font-semibold">Cadastrar</div>
+                          <div className="text-xs">no Estoque</div>
+                        </div>
                       </Button>
                     </div>
                   </div>
@@ -1592,7 +1505,20 @@ const QuotationModule: React.FC = () => {
                         <div key={item.id} className="grid grid-cols-12 gap-2 items-end p-3 border border-green-200 dark:border-green-800 rounded-lg bg-green-50/30 dark:bg-green-950/10">
                           <div className="col-span-5">
                             <Label className="text-xs">Móvel</Label>
-                            <p className="font-medium text-green-700 dark:text-green-400">{item.furniture_type}</p>
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium text-blue-700 dark:text-blue-400">{item.furniture_type}</p>
+                              {item.is_custom ? (
+                                <Badge variant="outline" className="text-xs border-blue-500 text-blue-600 dark:text-blue-400">
+                                  <Wrench className="h-3 w-3 mr-1" />
+                                  A FABRICAR
+                                </Badge>
+                              ) : item.product_id ? (
+                                <Badge variant="outline" className="text-xs border-blue-500 text-blue-600 dark:text-blue-400">
+                                  <Package className="h-3 w-3 mr-1" />
+                                  ESTOQUE
+                                </Badge>
+                              ) : null}
+                            </div>
                             <p className="text-xs text-muted-foreground">
                               {item.dimensions} • {item.finish} • {item.doors} portas/gavetas
                             </p>
@@ -2278,6 +2204,51 @@ const QuotationModule: React.FC = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* NOVOS Modais de Produto */}
+      <ProductSourceModal
+        open={sourceModalOpen}
+        onOpenChange={setSourceModalOpen}
+        onSelectSource={handleSelectSource}
+      />
+
+      <StockProductSearch
+        open={stockSearchOpen}
+        onOpenChange={setStockSearchOpen}
+        onSelectProduct={handleSelectStockProduct}
+      />
+
+      <CustomProductForm
+        open={customFormOpen}
+        onOpenChange={setCustomFormOpen}
+        onCreateProduct={handleCreateCustomProduct}
+      />
+
+      {/* Modal de Inventário de Móveis */}
+      <FurnitureInventoryModal
+        open={inventoryModalOpen}
+        onOpenChange={setInventoryModalOpen}
+        products={products}
+        categoryName={categories?.find(c => c.id === selectedCategory)?.name || 'Categoria'}
+        onSelectProduct={(product) => {
+          setCurrentFurniture({
+            furniture_type: product.furniture_type || product.name,
+            dimensions: product.dimensions || '',
+            finish: product.finish || '',
+            doors: product.doors || 1,
+            accessories: product.accessories || '',
+            unit_price: product.price || 0,
+            quantity: 1,
+            unit: product.unit_of_measure || 'un',
+            product_id: product.id
+          } as any);
+          toast({
+            title: "Móvel selecionado!",
+            description: `${product.name} adicionado ao formulário`
+          });
+        }}
+        companyId={companyData?.companyId || ''}
+      />
     </div>
   );
 };

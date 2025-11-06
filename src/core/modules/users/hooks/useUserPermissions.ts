@@ -153,7 +153,8 @@ export function useUserPermissions() {
 
       if (profile.role_data) {
         // ✅ Novo sistema: usa role_id
-        roleData = profile.role_data as UserRole;
+        const roleArray = Array.isArray(profile.role_data) ? profile.role_data[0] : profile.role_data;
+        roleData = roleArray as unknown as UserRole;
         accessLevel = roleData.access_level;
         roleName = roleData.name;
         isCustom = roleData.is_custom;

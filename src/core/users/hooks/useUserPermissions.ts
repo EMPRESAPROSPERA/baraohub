@@ -5,9 +5,9 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/core/auth/hooks/useAuth';
+import { useAuth } from '@/modules/comercial/vendas/lib/auth/auth/hooks/useAuth';
 import { AccessLevelService } from '../services/accessLevelService';
-import { ModuleAccessService } from '../services/moduleAccessService';
+import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 import { toast } from 'sonner';
 
 export interface UserRole {
@@ -148,11 +148,12 @@ export function useUserPermissions() {
 
       if (profile.role_data) {
         // ✅ Novo sistema: usa role_id
-        roleData = profile.role_data as UserRole;
-        accessLevel = roleData.access_level;
-        roleName = roleData.name;
-        isCustom = roleData.is_custom;
-        customPermissions = roleData.permissions;
+        const roleRaw = profile.role_data as any;
+        const rd = Array.isArray(roleRaw) ? roleRaw[0] : roleRaw;
+        accessLevel = rd?.access_level ?? 99;
+        roleName = rd?.name ?? 'user';
+        isCustom = rd?.is_custom ?? false;
+        customPermissions = rd?.permissions ?? null;
         
         console.log('[useUserPermissions] ✅ Usando role_id:', {
           roleName,

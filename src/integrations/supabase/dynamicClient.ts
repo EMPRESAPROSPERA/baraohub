@@ -1,10 +1,9 @@
 // Cliente Supabase Dinâmico - Busca credenciais da tabela settings
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import type { DatabasePlus } from "@/integrations/supabase/database-plus";
 import { staticClient, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './staticClient';
 
 // Estado do cliente dinâmico
-let dynamicClientInstance: SupabaseClient<DatabasePlus> | null = null;
+let dynamicClientInstance: SupabaseClient<any> | null = null;
 let configLoaded = false;
 let usingCustomConfig = false;
 
@@ -25,7 +24,7 @@ export async function initializeDynamicClient(): Promise<void> {
       .eq('key', 'supabase_config')
       .maybeSingle();
 
-    if (error || !data?.value) {
+    if (error || !data) {
       console.log('📋 Usando credenciais hardcoded (padrão)');
       configLoaded = true;
       return;
@@ -58,7 +57,7 @@ export async function initializeDynamicClient(): Promise<void> {
     console.log('✅ Usando credenciais personalizadas da tabela settings');
     console.log(`   URL: ${config.url}`);
     
-    dynamicClientInstance = createClient<DatabasePlus>(config.url, config.anon_key, {
+    dynamicClientInstance = createClient<any>(config.url, config.anon_key, {
       auth: {
         storage: localStorage,
         persistSession: true,
@@ -79,7 +78,7 @@ export async function initializeDynamicClient(): Promise<void> {
 /**
  * Retorna o cliente apropriado (dinâmico se disponível, senão estático)
  */
-export function getActiveClient(): SupabaseClient<DatabasePlus> {
+export function getActiveClient(): SupabaseClient<any> {
   return (usingCustomConfig && dynamicClientInstance) ? dynamicClientInstance : staticClient;
 }
 

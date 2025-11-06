@@ -18,7 +18,7 @@ export const useSalesMetrics = (companyId: string) => {
 
       // Buscar orçamentos ganhos do mês atual
       const { data: wonQuotes, error } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .from('quotes')
         .select(`
           id,
           total,
@@ -38,10 +38,9 @@ export const useSalesMetrics = (companyId: string) => {
       console.log('[useSalesMetrics] 📊 Orçamentos ganhos encontrados:', wonQuotes?.length || 0);
 
       if (!wonQuotes || wonQuotes.length === 0) {
-        console.log('[useSalesMetrics] 🔄 Tentando buscar receitas do financeiro...');
         // Se não houver orçamentos ganhos no mês, tentar buscar do financeiro (aceita 'receita'/'in' e 'efetivado'/'pago')
         const { data: cashEntries } = await supabase
-          .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+          .from('cash_entries')
           .select('amount')
           .eq('hub_company_id', companyId)
           .in('type', ['receita', 'in'])

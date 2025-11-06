@@ -92,7 +92,7 @@ export const useConversationFilters = ({
     if (!conversationId) return false;
     
     const categoryRaw: string = c.conversationCategory || '';
-    const statusRaw: string = c.conv_status || '';
+    const statusRaw: string = c.status || '';
     const category = String(categoryRaw).toLowerCase();
     const status = String(statusRaw).toLowerCase();
     

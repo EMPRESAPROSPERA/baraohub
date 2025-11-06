@@ -25,6 +25,7 @@ export type Database = {
           id: string
           invoice_number: string | null
           issue_date: string
+          mod_customer_id: string | null
           paid_amount: number
           status: string
           updated_at: string
@@ -39,6 +40,7 @@ export type Database = {
           id?: string
           invoice_number?: string | null
           issue_date: string
+          mod_customer_id?: string | null
           paid_amount?: number
           status?: string
           updated_at?: string
@@ -53,6 +55,7 @@ export type Database = {
           id?: string
           invoice_number?: string | null
           issue_date?: string
+          mod_customer_id?: string | null
           paid_amount?: number
           status?: string
           updated_at?: string
@@ -62,7 +65,21 @@ export type Database = {
             foreignKeyName: "accounts_receivable_customer_id_fkey"
             columns: ["customer_id"]
             isOneToOne: false
+            referencedRelation: "customers_deprecated"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accounts_receivable_mod_customer_id_fkey"
+            columns: ["mod_customer_id"]
+            isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accounts_receivable_mod_customer_id_fkey"
+            columns: ["mod_customer_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_clientes"
             referencedColumns: ["id"]
           },
         ]
@@ -387,6 +404,1050 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_auditoria_final_20251030_clientes: {
+        Row: {
+          address: string | null
+          block: string | null
+          city: string | null
+          company_id: string | null
+          condominium: string | null
+          created_at: string | null
+          customer_type: string | null
+          document: string | null
+          email: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          is_active: boolean | null
+          km: string | null
+          lot: string | null
+          name: string | null
+          neighborhood: string | null
+          number: string | null
+          phone: string | null
+          street_name: string | null
+          street_type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      backup_auditoria_final_20251030_financeiro: {
+        Row: {
+          account: string | null
+          amount: number | null
+          bank_account_id: string | null
+          chart_account_id: string | null
+          company_id: string | null
+          cost_center_id: string | null
+          created_at: string | null
+          customer_supplier_id: string | null
+          date: string | null
+          description: string | null
+          document_number: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          payment_date: string | null
+          payment_method_id: string | null
+          recurrence_end_date: string | null
+          recurrence_type: string | null
+          source_ref: string | null
+          status: string | null
+          type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          account?: string | null
+          amount?: number | null
+          bank_account_id?: string | null
+          chart_account_id?: string | null
+          company_id?: string | null
+          cost_center_id?: string | null
+          created_at?: string | null
+          customer_supplier_id?: string | null
+          date?: string | null
+          description?: string | null
+          document_number?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
+          source_ref?: string | null
+          status?: string | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          account?: string | null
+          amount?: number | null
+          bank_account_id?: string | null
+          chart_account_id?: string | null
+          company_id?: string | null
+          cost_center_id?: string | null
+          created_at?: string | null
+          customer_supplier_id?: string | null
+          date?: string | null
+          description?: string | null
+          document_number?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
+          source_ref?: string | null
+          status?: string | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      backup_auditoria_final_20251030_orcamentos: {
+        Row: {
+          amount_to_receive: number | null
+          card_fee_amount: number | null
+          company_id: string | null
+          created_at: string | null
+          customer_email: string | null
+          customer_id: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          discount_amount: number | null
+          document_number: string | null
+          due_date: string | null
+          financial_entry_id: string | null
+          gross_amount: number | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          net_amount: number | null
+          notes: string | null
+          payment_method_id: string | null
+          payment_terms: string | null
+          pdf_url: string | null
+          quote_type: string | null
+          received_amount: number | null
+          sale_date: string | null
+          sale_type: string | null
+          salesperson_id: string | null
+          salesperson_name: string | null
+          status: string | null
+          total: number | null
+          updated_at: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Relationships: []
+      }
+      backup_cash_entries_20251030: {
+        Row: {
+          account: string | null
+          amount: number | null
+          bank_account_id: string | null
+          chart_account_id: string | null
+          company_id: string | null
+          cost_center_id: string | null
+          created_at: string | null
+          customer_supplier_id: string | null
+          date: string | null
+          description: string | null
+          document_number: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          payment_date: string | null
+          payment_method_id: string | null
+          recurrence_end_date: string | null
+          recurrence_type: string | null
+          source_ref: string | null
+          status: string | null
+          type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          account?: string | null
+          amount?: number | null
+          bank_account_id?: string | null
+          chart_account_id?: string | null
+          company_id?: string | null
+          cost_center_id?: string | null
+          created_at?: string | null
+          customer_supplier_id?: string | null
+          date?: string | null
+          description?: string | null
+          document_number?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
+          source_ref?: string | null
+          status?: string | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          account?: string | null
+          amount?: number | null
+          bank_account_id?: string | null
+          chart_account_id?: string | null
+          company_id?: string | null
+          cost_center_id?: string | null
+          created_at?: string | null
+          customer_supplier_id?: string | null
+          date?: string | null
+          description?: string | null
+          document_number?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
+          source_ref?: string | null
+          status?: string | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      backup_clientes_financeiros_20251030: {
+        Row: {
+          address: string | null
+          block: string | null
+          city: string | null
+          company_id: string | null
+          condominium: string | null
+          created_at: string | null
+          customer_type: string | null
+          document: string | null
+          email: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          is_active: boolean | null
+          km: string | null
+          lot: string | null
+          name: string | null
+          neighborhood: string | null
+          number: string | null
+          phone: string | null
+          street_name: string | null
+          street_type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      backup_customers_20251030: {
+        Row: {
+          address: string | null
+          block: string | null
+          city: string | null
+          company_id: string | null
+          condominium: string | null
+          created_at: string | null
+          customer_type: string | null
+          document: string | null
+          email: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          km: string | null
+          lot: string | null
+          name: string | null
+          neighborhood: string | null
+          number: string | null
+          phone: string | null
+          street_name: string | null
+          street_type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      backup_customers_deleted_20251030: {
+        Row: {
+          address: string | null
+          company_id: string | null
+          created_at: string | null
+          customer_type: string | null
+          deleted_at: string | null
+          document: string | null
+          email: string | null
+          hub_company_id: string | null
+          id: string | null
+          name: string | null
+          phone: string | null
+        }
+        Insert: {
+          address?: string | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          deleted_at?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          name?: string | null
+          phone?: string | null
+        }
+        Update: {
+          address?: string | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          deleted_at?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          name?: string | null
+          phone?: string | null
+        }
+        Relationships: []
+      }
+      backup_orcamentos_financeiros_falsos_20251030: {
+        Row: {
+          amount_to_receive: number | null
+          card_fee_amount: number | null
+          company_id: string | null
+          created_at: string | null
+          customer_email: string | null
+          customer_id: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          discount_amount: number | null
+          document_number: string | null
+          due_date: string | null
+          financial_entry_id: string | null
+          gross_amount: number | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          net_amount: number | null
+          notes: string | null
+          payment_method_id: string | null
+          payment_terms: string | null
+          pdf_url: string | null
+          quote_type: string | null
+          received_amount: number | null
+          sale_date: string | null
+          sale_type: string | null
+          salesperson_id: string | null
+          salesperson_name: string | null
+          status: string | null
+          total: number | null
+          updated_at: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Relationships: []
+      }
+      backup_orcamentos_itens_financeiros_falsos_20251030: {
+        Row: {
+          calc_snapshot: Json | null
+          created_at: string | null
+          id: string | null
+          product_code: string | null
+          product_name: string | null
+          quantity: number | null
+          quote_id: string | null
+          total_price: number | null
+          unit_price: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          id?: string | null
+          product_code?: string | null
+          product_name?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          total_price?: number | null
+          unit_price?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          id?: string | null
+          product_code?: string | null
+          product_name?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          total_price?: number | null
+          unit_price?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      backup_order_installments_financeiros_falsos_20251030: {
+        Row: {
+          amount: number | null
+          bank_account: string | null
+          company_id: string | null
+          created_at: string | null
+          due_date: string | null
+          fee_amount: number | null
+          id: string | null
+          installment_number: number | null
+          mod_quote_id: string | null
+          net_received_amount: number | null
+          notes: string | null
+          payment_method: string | null
+          payment_method_id: string | null
+          quote_id: string | null
+          received_amount: number | null
+          received_date: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          amount?: number | null
+          bank_account?: string | null
+          company_id?: string | null
+          created_at?: string | null
+          due_date?: string | null
+          fee_amount?: number | null
+          id?: string | null
+          installment_number?: number | null
+          mod_quote_id?: string | null
+          net_received_amount?: number | null
+          notes?: string | null
+          payment_method?: string | null
+          payment_method_id?: string | null
+          quote_id?: string | null
+          received_amount?: number | null
+          received_date?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: number | null
+          bank_account?: string | null
+          company_id?: string | null
+          created_at?: string | null
+          due_date?: string | null
+          fee_amount?: number | null
+          id?: string | null
+          installment_number?: number | null
+          mod_quote_id?: string | null
+          net_received_amount?: number | null
+          notes?: string | null
+          payment_method?: string | null
+          payment_method_id?: string | null
+          quote_id?: string | null
+          received_amount?: number | null
+          received_date?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      backup_pre_movimentacao_cash_20251030: {
+        Row: {
+          account: string | null
+          amount: number | null
+          bank_account_id: string | null
+          chart_account_id: string | null
+          company_id: string | null
+          cost_center_id: string | null
+          created_at: string | null
+          customer_supplier_id: string | null
+          date: string | null
+          description: string | null
+          document_number: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          payment_date: string | null
+          payment_method_id: string | null
+          recurrence_end_date: string | null
+          recurrence_type: string | null
+          source_ref: string | null
+          status: string | null
+          type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          account?: string | null
+          amount?: number | null
+          bank_account_id?: string | null
+          chart_account_id?: string | null
+          company_id?: string | null
+          cost_center_id?: string | null
+          created_at?: string | null
+          customer_supplier_id?: string | null
+          date?: string | null
+          description?: string | null
+          document_number?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
+          source_ref?: string | null
+          status?: string | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          account?: string | null
+          amount?: number | null
+          bank_account_id?: string | null
+          chart_account_id?: string | null
+          company_id?: string | null
+          cost_center_id?: string | null
+          created_at?: string | null
+          customer_supplier_id?: string | null
+          date?: string | null
+          description?: string | null
+          document_number?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
+          source_ref?: string | null
+          status?: string | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      backup_quote_items_20251030: {
+        Row: {
+          calc_snapshot: Json | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          product_code: string | null
+          product_name: string | null
+          quantity: number | null
+          quote_id: string | null
+          total_price: number | null
+          unit_price: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          product_code?: string | null
+          product_name?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          total_price?: number | null
+          unit_price?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          product_code?: string | null
+          product_name?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          total_price?: number | null
+          unit_price?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      backup_quotes_20251030: {
+        Row: {
+          amount_to_receive: number | null
+          card_fee_amount: number | null
+          company_id: string | null
+          created_at: string | null
+          customer_email: string | null
+          customer_id: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          discount_amount: number | null
+          document_number: string | null
+          due_date: string | null
+          financial_entry_id: string | null
+          gross_amount: number | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          net_amount: number | null
+          notes: string | null
+          payment_method_id: string | null
+          payment_terms: string | null
+          pdf_url: string | null
+          quote_type: string | null
+          received_amount: number | null
+          sale_date: string | null
+          sale_type: string | null
+          salesperson_id: string | null
+          salesperson_name: string | null
+          status: string | null
+          total: number | null
+          total_value: number | null
+          updated_at: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          total_value?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          total_value?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Relationships: []
+      }
+      backup_quotes_financeiros_20251030: {
+        Row: {
+          amount_to_receive: number | null
+          card_fee_amount: number | null
+          company_id: string | null
+          created_at: string | null
+          customer_email: string | null
+          customer_id: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          discount_amount: number | null
+          document_number: string | null
+          due_date: string | null
+          financial_entry_id: string | null
+          gross_amount: number | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          net_amount: number | null
+          notes: string | null
+          payment_method_id: string | null
+          payment_terms: string | null
+          pdf_url: string | null
+          quote_type: string | null
+          received_amount: number | null
+          sale_date: string | null
+          sale_type: string | null
+          salesperson_id: string | null
+          salesperson_name: string | null
+          status: string | null
+          total: number | null
+          updated_at: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Relationships: []
+      }
       bank_accounts: {
         Row: {
           account_number: string
@@ -608,7 +1669,7 @@ export type Database = {
           },
         ]
       }
-      cash_entries: {
+      cash_entries_deprecated: {
         Row: {
           account: string
           amount: number
@@ -1886,7 +2947,7 @@ export type Database = {
           },
         ]
       }
-      customers: {
+      customers_deprecated: {
         Row: {
           address: string | null
           block: string | null
@@ -2047,6 +3108,7 @@ export type Database = {
           hub_company_id: string | null
           hub_unit_id: string | null
           id: string
+          mod_customer_id: string | null
           notes: string | null
           order_id: string | null
           payment_terms: string | null
@@ -2073,6 +3135,7 @@ export type Database = {
           hub_company_id?: string | null
           hub_unit_id?: string | null
           id?: string
+          mod_customer_id?: string | null
           notes?: string | null
           order_id?: string | null
           payment_terms?: string | null
@@ -2099,6 +3162,7 @@ export type Database = {
           hub_company_id?: string | null
           hub_unit_id?: string | null
           id?: string
+          mod_customer_id?: string | null
           notes?: string | null
           order_id?: string | null
           payment_terms?: string | null
@@ -2124,7 +3188,7 @@ export type Database = {
             foreignKeyName: "deliveries_customer_id_fkey"
             columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "customers_deprecated"
             referencedColumns: ["id"]
           },
           {
@@ -2139,6 +3203,20 @@ export type Database = {
             columns: ["hub_unit_id"]
             isOneToOne: false
             referencedRelation: "core_hub_business_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deliveries_mod_customer_id_fkey"
+            columns: ["mod_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deliveries_mod_customer_id_fkey"
+            columns: ["mod_customer_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_clientes"
             referencedColumns: ["id"]
           },
           {
@@ -3781,53 +4859,164 @@ export type Database = {
       mod_comercial_atendimento_chat_conversations_messages: {
         Row: {
           content: string | null
-          conversation_id: string
+          conversation_id: string | null
           created_at: string | null
+          crypto_metadata: Json | null
+          delivery_channel: string | null
+          delivery_is_delivered: boolean | null
+          delivery_is_read: boolean | null
+          delivery_status: string | null
           effective_scope:
             | Database["public"]["Enums"]["hub_tenant_scope"]
             | null
           id: string
+          import_batch_id: string | null
+          import_page_number: number | null
+          import_page_total: number | null
+          import_source: string | null
+          instance_id: string | null
+          interaction_contact_info: Json | null
+          interaction_forward_count: number | null
+          interaction_is_forwarded: boolean | null
+          interaction_location: Json | null
+          interaction_mentions: Json | null
+          interaction_reactions: Json | null
+          interaction_reply_context: Json | null
+          interaction_reply_to: string | null
           is_from_me: boolean | null
           is_global: boolean | null
+          media_decrypted_url: string | null
+          media_duration: number | null
+          media_filename: string | null
+          media_has: boolean | null
+          media_height: number | null
+          media_is_decrypted: boolean | null
+          media_key: string | null
+          media_mimetype: string | null
+          media_size: number | null
+          media_thumbnail: string | null
+          media_type: string | null
           media_url: string | null
+          media_width: number | null
           message_type: string | null
           metadata: Json | null
+          msg_attachments: Json | null
           scope_set_id: string | null
+          sender_is_agent: boolean | null
+          sender_name: string | null
+          sender_type: string | null
           status: string | null
+          ts_message: string | null
+          ts_read: string | null
+          wa_timestamp: number | null
           whatsapp_message_id: string
         }
         Insert: {
           content?: string | null
-          conversation_id: string
+          conversation_id?: string | null
           created_at?: string | null
+          crypto_metadata?: Json | null
+          delivery_channel?: string | null
+          delivery_is_delivered?: boolean | null
+          delivery_is_read?: boolean | null
+          delivery_status?: string | null
           effective_scope?:
             | Database["public"]["Enums"]["hub_tenant_scope"]
             | null
           id?: string
+          import_batch_id?: string | null
+          import_page_number?: number | null
+          import_page_total?: number | null
+          import_source?: string | null
+          instance_id?: string | null
+          interaction_contact_info?: Json | null
+          interaction_forward_count?: number | null
+          interaction_is_forwarded?: boolean | null
+          interaction_location?: Json | null
+          interaction_mentions?: Json | null
+          interaction_reactions?: Json | null
+          interaction_reply_context?: Json | null
+          interaction_reply_to?: string | null
           is_from_me?: boolean | null
           is_global?: boolean | null
+          media_decrypted_url?: string | null
+          media_duration?: number | null
+          media_filename?: string | null
+          media_has?: boolean | null
+          media_height?: number | null
+          media_is_decrypted?: boolean | null
+          media_key?: string | null
+          media_mimetype?: string | null
+          media_size?: number | null
+          media_thumbnail?: string | null
+          media_type?: string | null
           media_url?: string | null
+          media_width?: number | null
           message_type?: string | null
           metadata?: Json | null
+          msg_attachments?: Json | null
           scope_set_id?: string | null
+          sender_is_agent?: boolean | null
+          sender_name?: string | null
+          sender_type?: string | null
           status?: string | null
+          ts_message?: string | null
+          ts_read?: string | null
+          wa_timestamp?: number | null
           whatsapp_message_id: string
         }
         Update: {
           content?: string | null
-          conversation_id?: string
+          conversation_id?: string | null
           created_at?: string | null
+          crypto_metadata?: Json | null
+          delivery_channel?: string | null
+          delivery_is_delivered?: boolean | null
+          delivery_is_read?: boolean | null
+          delivery_status?: string | null
           effective_scope?:
             | Database["public"]["Enums"]["hub_tenant_scope"]
             | null
           id?: string
+          import_batch_id?: string | null
+          import_page_number?: number | null
+          import_page_total?: number | null
+          import_source?: string | null
+          instance_id?: string | null
+          interaction_contact_info?: Json | null
+          interaction_forward_count?: number | null
+          interaction_is_forwarded?: boolean | null
+          interaction_location?: Json | null
+          interaction_mentions?: Json | null
+          interaction_reactions?: Json | null
+          interaction_reply_context?: Json | null
+          interaction_reply_to?: string | null
           is_from_me?: boolean | null
           is_global?: boolean | null
+          media_decrypted_url?: string | null
+          media_duration?: number | null
+          media_filename?: string | null
+          media_has?: boolean | null
+          media_height?: number | null
+          media_is_decrypted?: boolean | null
+          media_key?: string | null
+          media_mimetype?: string | null
+          media_size?: number | null
+          media_thumbnail?: string | null
+          media_type?: string | null
           media_url?: string | null
+          media_width?: number | null
           message_type?: string | null
           metadata?: Json | null
+          msg_attachments?: Json | null
           scope_set_id?: string | null
+          sender_is_agent?: boolean | null
+          sender_name?: string | null
+          sender_type?: string | null
           status?: string | null
+          ts_message?: string | null
+          ts_read?: string | null
+          wa_timestamp?: number | null
           whatsapp_message_id?: string
         }
         Relationships: [
@@ -3843,6 +5032,13 @@ export type Database = {
             columns: ["scope_set_id"]
             isOneToOne: false
             referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_chat_conversations_m_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
             referencedColumns: ["id"]
           },
         ]
@@ -3911,6 +5107,7 @@ export type Database = {
             | null
           email: string | null
           id: string
+          import_source: string | null
           is_global: boolean | null
           metadata: Json | null
           name: string
@@ -3918,6 +5115,7 @@ export type Database = {
           scope_set_id: string | null
           updated_at: string | null
           user_id: string
+          whatsapp_contact_id: string | null
         }
         Insert: {
           address?: string | null
@@ -3928,6 +5126,7 @@ export type Database = {
             | null
           email?: string | null
           id?: string
+          import_source?: string | null
           is_global?: boolean | null
           metadata?: Json | null
           name: string
@@ -3935,6 +5134,7 @@ export type Database = {
           scope_set_id?: string | null
           updated_at?: string | null
           user_id: string
+          whatsapp_contact_id?: string | null
         }
         Update: {
           address?: string | null
@@ -3945,6 +5145,7 @@ export type Database = {
             | null
           email?: string | null
           id?: string
+          import_source?: string | null
           is_global?: boolean | null
           metadata?: Json | null
           name?: string
@@ -3952,6 +5153,7 @@ export type Database = {
           scope_set_id?: string | null
           updated_at?: string | null
           user_id?: string
+          whatsapp_contact_id?: string | null
         }
         Relationships: [
           {
@@ -3959,6 +5161,13 @@ export type Database = {
             columns: ["scope_set_id"]
             isOneToOne: false
             referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_clients_whatsapp_contact_id_fkey"
+            columns: ["whatsapp_contact_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_contacts"
             referencedColumns: ["id"]
           },
         ]
@@ -4127,6 +5336,160 @@ export type Database = {
             columns: ["scope_set_id"]
             isOneToOne: false
             referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_whatsapp_contacts: {
+        Row: {
+          client_id: string | null
+          company_id: string
+          conversation_id: string | null
+          created_at: string | null
+          created_by: string | null
+          deleted_at: string | null
+          ev_created_at: string | null
+          ev_id: string
+          ev_instance_id: string | null
+          ev_is_group: boolean | null
+          ev_is_saved: boolean | null
+          ev_profile_pic_url: string | null
+          ev_push_name: string | null
+          ev_remote_jid: string
+          ev_type: string | null
+          ev_updated_at: string | null
+          id: string
+          import_source: string | null
+          instance_id: string
+          is_active: boolean | null
+          last_seen_at: string | null
+          metadata: Json | null
+          notes: string | null
+          tags: string[] | null
+          updated_at: string | null
+        }
+        Insert: {
+          client_id?: string | null
+          company_id: string
+          conversation_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          deleted_at?: string | null
+          ev_created_at?: string | null
+          ev_id: string
+          ev_instance_id?: string | null
+          ev_is_group?: boolean | null
+          ev_is_saved?: boolean | null
+          ev_profile_pic_url?: string | null
+          ev_push_name?: string | null
+          ev_remote_jid: string
+          ev_type?: string | null
+          ev_updated_at?: string | null
+          id?: string
+          import_source?: string | null
+          instance_id: string
+          is_active?: boolean | null
+          last_seen_at?: string | null
+          metadata?: Json | null
+          notes?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          company_id?: string
+          conversation_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          deleted_at?: string | null
+          ev_created_at?: string | null
+          ev_id?: string
+          ev_instance_id?: string | null
+          ev_is_group?: boolean | null
+          ev_is_saved?: boolean | null
+          ev_profile_pic_url?: string | null
+          ev_push_name?: string | null
+          ev_remote_jid?: string
+          ev_type?: string | null
+          ev_updated_at?: string | null
+          id?: string
+          import_source?: string | null
+          instance_id?: string
+          is_active?: boolean | null
+          last_seen_at?: string | null
+          metadata?: Json | null
+          notes?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_contact_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_contacts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_contacts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_contacts_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_atendimento_whatsapp_contacts_history: {
+        Row: {
+          change_type: string
+          changed_at: string | null
+          changed_by: string | null
+          changed_fields: string[] | null
+          contact_id: string
+          id: string
+          new_data: Json | null
+          old_data: Json | null
+        }
+        Insert: {
+          change_type: string
+          changed_at?: string | null
+          changed_by?: string | null
+          changed_fields?: string[] | null
+          contact_id: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+        }
+        Update: {
+          change_type?: string
+          changed_at?: string | null
+          changed_by?: string | null
+          changed_fields?: string[] | null
+          contact_id?: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_contacts_his_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_contacts"
             referencedColumns: ["id"]
           },
         ]
@@ -4349,13 +5712,13 @@ export type Database = {
       }
       mod_comercial_atendimento_whatsapp_integrations: {
         Row: {
-          api_key: string
           api_url: string
           created_at: string | null
           effective_scope:
             | Database["public"]["Enums"]["hub_tenant_scope"]
             | null
           id: string
+          instance_key: string
           integration_name: string
           is_active: boolean | null
           is_global: boolean | null
@@ -4365,13 +5728,13 @@ export type Database = {
           webhook_url: string | null
         }
         Insert: {
-          api_key: string
           api_url: string
           created_at?: string | null
           effective_scope?:
             | Database["public"]["Enums"]["hub_tenant_scope"]
             | null
           id?: string
+          instance_key: string
           integration_name: string
           is_active?: boolean | null
           is_global?: boolean | null
@@ -4381,13 +5744,13 @@ export type Database = {
           webhook_url?: string | null
         }
         Update: {
-          api_key?: string
           api_url?: string
           created_at?: string | null
           effective_scope?:
             | Database["public"]["Enums"]["hub_tenant_scope"]
             | null
           id?: string
+          instance_key?: string
           integration_name?: string
           is_active?: boolean | null
           is_global?: boolean | null
@@ -4536,6 +5899,9 @@ export type Database = {
           created_at: string | null
           created_by: string
           id: string
+          import_progress: number | null
+          import_progress_current: number | null
+          import_progress_total: number | null
           instance_id: string | null
           n8n_webhook_url: string
           overall_status: string | null
@@ -4576,6 +5942,9 @@ export type Database = {
           created_at?: string | null
           created_by: string
           id?: string
+          import_progress?: number | null
+          import_progress_current?: number | null
+          import_progress_total?: number | null
           instance_id?: string | null
           n8n_webhook_url: string
           overall_status?: string | null
@@ -4616,6 +5985,9 @@ export type Database = {
           created_at?: string | null
           created_by?: string
           id?: string
+          import_progress?: number | null
+          import_progress_current?: number | null
+          import_progress_total?: number | null
           instance_id?: string | null
           n8n_webhook_url?: string
           overall_status?: string | null
@@ -4718,6 +6090,96 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "core_profiles"
             referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      mod_comercial_clientes: {
+        Row: {
+          address: string | null
+          block: string | null
+          city: string | null
+          company_id: string | null
+          condominium: string | null
+          created_at: string | null
+          customer_type: string | null
+          document: string | null
+          email: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string
+          is_active: boolean | null
+          km: string | null
+          lot: string | null
+          name: string
+          neighborhood: string | null
+          number: string | null
+          phone: string | null
+          street_name: string | null
+          street_type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name: string
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_clientes_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_clientes_hub_unit_id_fkey"
+            columns: ["hub_unit_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_business_units"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5896,6 +7358,249 @@ export type Database = {
           },
         ]
       }
+      mod_comercial_orcamentos_condicoes_pagamento: {
+        Row: {
+          company_id: string | null
+          created_at: string | null
+          description: string | null
+          hub_company_id: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_orcamentos_condicoes_pagament_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_orcamentos_itens: {
+        Row: {
+          calc_snapshot: Json | null
+          created_at: string | null
+          description: string | null
+          id: string
+          product_code: string | null
+          product_name: string | null
+          quantity: number
+          quote_id: string
+          total_price: number
+          unit_price: number
+          updated_at: string | null
+        }
+        Insert: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          product_code?: string | null
+          product_name?: string | null
+          quantity?: number
+          quote_id: string
+          total_price?: number
+          unit_price?: number
+          updated_at?: string | null
+        }
+        Update: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          product_code?: string | null
+          product_name?: string | null
+          quantity?: number
+          quote_id?: string
+          total_price?: number
+          unit_price?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_orcamentos_itens_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_orcamentos_propostas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_itens_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_orcamentos_propostas: {
+        Row: {
+          amount_to_receive: number | null
+          card_fee_amount: number | null
+          company_id: string | null
+          created_at: string | null
+          customer_email: string | null
+          customer_id: string
+          customer_name: string | null
+          customer_phone: string | null
+          discount_amount: number | null
+          document_number: string | null
+          due_date: string | null
+          financial_entry_id: string | null
+          gross_amount: number | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string
+          net_amount: number | null
+          notes: string | null
+          payment_method_id: string | null
+          payment_terms: string | null
+          pdf_url: string | null
+          quote_type: string | null
+          received_amount: number | null
+          sale_date: string | null
+          sale_type: string | null
+          salesperson_id: string | null
+          salesperson_name: string | null
+          status: string | null
+          total: number
+          updated_at: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_hub_unit_id_fkey"
+            columns: ["hub_unit_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_business_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_payment_method_id_fkey"
+            columns: ["payment_method_id"]
+            isOneToOne: false
+            referencedRelation: "payment_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_salesperson_id_fkey"
+            columns: ["salesperson_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       mod_comercial_vendas_imported_leads: {
         Row: {
           assigned_at: string | null
@@ -6094,6 +7799,124 @@ export type Database = {
             columns: ["scope_set_id"]
             isOneToOne: false
             referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_financeiro_lancamentos_caixa: {
+        Row: {
+          account: string | null
+          amount: number
+          bank_account_id: string | null
+          chart_account_id: string | null
+          company_id: string | null
+          cost_center_id: string | null
+          created_at: string | null
+          customer_supplier_id: string | null
+          date: string
+          description: string | null
+          document_number: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string
+          payment_date: string | null
+          payment_method_id: string | null
+          recurrence_end_date: string | null
+          recurrence_type: string | null
+          source_ref: string | null
+          status: string | null
+          type: string
+          updated_at: string | null
+        }
+        Insert: {
+          account?: string | null
+          amount: number
+          bank_account_id?: string | null
+          chart_account_id?: string | null
+          company_id?: string | null
+          cost_center_id?: string | null
+          created_at?: string | null
+          customer_supplier_id?: string | null
+          date: string
+          description?: string | null
+          document_number?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
+          source_ref?: string | null
+          status?: string | null
+          type: string
+          updated_at?: string | null
+        }
+        Update: {
+          account?: string | null
+          amount?: number
+          bank_account_id?: string | null
+          chart_account_id?: string | null
+          company_id?: string | null
+          cost_center_id?: string | null
+          created_at?: string | null
+          customer_supplier_id?: string | null
+          date?: string
+          description?: string | null
+          document_number?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
+          source_ref?: string | null
+          status?: string | null
+          type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_mod_fin_lanc_bank_account"
+            columns: ["bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_mod_fin_lanc_chart_account"
+            columns: ["chart_account_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_mod_fin_lanc_cost_center"
+            columns: ["cost_center_id"]
+            isOneToOne: false
+            referencedRelation: "cost_centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_mod_fin_lanc_payment_method"
+            columns: ["payment_method_id"]
+            isOneToOne: false
+            referencedRelation: "payment_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_financeiro_lancamentos_caixa_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_financeiro_lancamentos_caixa_hub_unit_id_fkey"
+            columns: ["hub_unit_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_business_units"
             referencedColumns: ["id"]
           },
         ]
@@ -6361,6 +8184,7 @@ export type Database = {
           fee_amount: number | null
           id: string
           installment_number: number
+          mod_quote_id: string | null
           net_received_amount: number | null
           notes: string | null
           payment_method: string | null
@@ -6380,6 +8204,7 @@ export type Database = {
           fee_amount?: number | null
           id?: string
           installment_number: number
+          mod_quote_id?: string | null
           net_received_amount?: number | null
           notes?: string | null
           payment_method?: string | null
@@ -6399,6 +8224,7 @@ export type Database = {
           fee_amount?: number | null
           id?: string
           installment_number?: number
+          mod_quote_id?: string | null
           net_received_amount?: number | null
           notes?: string | null
           payment_method?: string | null
@@ -6418,6 +8244,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "order_installments_mod_quote_id_fkey"
+            columns: ["mod_quote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_orcamentos_propostas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_installments_mod_quote_id_fkey"
+            columns: ["mod_quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "order_installments_payment_method_id_fkey"
             columns: ["payment_method_id"]
             isOneToOne: false
@@ -6428,7 +8268,7 @@ export type Database = {
             foreignKeyName: "order_installments_quote_id_fkey"
             columns: ["quote_id"]
             isOneToOne: false
-            referencedRelation: "quotes"
+            referencedRelation: "quotes_deprecated"
             referencedColumns: ["id"]
           },
         ]
@@ -6583,11 +8423,12 @@ export type Database = {
         }
         Relationships: []
       }
-      payment_terms: {
+      payment_terms_deprecated: {
         Row: {
           company_id: string
           created_at: string
           description: string | null
+          hub_company_id: string | null
           id: string
           is_active: boolean
           name: string
@@ -6597,6 +8438,7 @@ export type Database = {
           company_id: string
           created_at?: string
           description?: string | null
+          hub_company_id?: string | null
           id?: string
           is_active?: boolean
           name: string
@@ -6606,12 +8448,21 @@ export type Database = {
           company_id?: string
           created_at?: string
           description?: string | null
+          hub_company_id?: string | null
           id?: string
           is_active?: boolean
           name?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "payment_terms_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       planos_acao: {
         Row: {
@@ -7158,6 +9009,8 @@ export type Database = {
           hub_unit_id: string | null
           id: string
           issue_notes: string | null
+          mod_customer_id: string | null
+          mod_quote_id: string | null
           order_id: string | null
           payment_terms: string | null
           product_name: string
@@ -7184,6 +9037,8 @@ export type Database = {
           hub_unit_id?: string | null
           id?: string
           issue_notes?: string | null
+          mod_customer_id?: string | null
+          mod_quote_id?: string | null
           order_id?: string | null
           payment_terms?: string | null
           product_name: string
@@ -7210,6 +9065,8 @@ export type Database = {
           hub_unit_id?: string | null
           id?: string
           issue_notes?: string | null
+          mod_customer_id?: string | null
+          mod_quote_id?: string | null
           order_id?: string | null
           payment_terms?: string | null
           product_name?: string
@@ -7243,7 +9100,7 @@ export type Database = {
             foreignKeyName: "production_orders_customer_id_fkey"
             columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "customers_deprecated"
             referencedColumns: ["id"]
           },
           {
@@ -7261,6 +9118,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "production_orders_mod_customer_id_fkey"
+            columns: ["mod_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_mod_customer_id_fkey"
+            columns: ["mod_customer_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_mod_quote_id_fkey"
+            columns: ["mod_quote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_orcamentos_propostas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_mod_quote_id_fkey"
+            columns: ["mod_quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "production_orders_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
@@ -7271,7 +9156,7 @@ export type Database = {
             foreignKeyName: "production_orders_quote_id_fkey"
             columns: ["quote_id"]
             isOneToOne: false
-            referencedRelation: "quotes"
+            referencedRelation: "quotes_deprecated"
             referencedColumns: ["id"]
           },
         ]
@@ -7805,7 +9690,7 @@ export type Database = {
           },
         ]
       }
-      quote_items: {
+      quote_items_deprecated: {
         Row: {
           calc_snapshot: Json | null
           created_at: string
@@ -7850,12 +9735,12 @@ export type Database = {
             foreignKeyName: "quote_items_quote_id_fkey"
             columns: ["quote_id"]
             isOneToOne: false
-            referencedRelation: "quotes"
+            referencedRelation: "quotes_deprecated"
             referencedColumns: ["id"]
           },
         ]
       }
-      quotes: {
+      quotes_deprecated: {
         Row: {
           amount_to_receive: number | null
           card_fee_amount: number | null
@@ -7970,7 +9855,7 @@ export type Database = {
             foreignKeyName: "quotes_customer_id_fkey"
             columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "customers_deprecated"
             referencedColumns: ["id"]
           },
           {
@@ -8847,6 +10732,124 @@ export type Database = {
       }
     }
     Views: {
+      cash_entries: {
+        Row: {
+          account: string | null
+          amount: number | null
+          bank_account_id: string | null
+          chart_account_id: string | null
+          company_id: string | null
+          cost_center_id: string | null
+          created_at: string | null
+          customer_supplier_id: string | null
+          date: string | null
+          description: string | null
+          document_number: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          payment_date: string | null
+          payment_method_id: string | null
+          recurrence_end_date: string | null
+          recurrence_type: string | null
+          source_ref: string | null
+          status: string | null
+          type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          account?: string | null
+          amount?: number | null
+          bank_account_id?: string | null
+          chart_account_id?: string | null
+          company_id?: string | null
+          cost_center_id?: string | null
+          created_at?: string | null
+          customer_supplier_id?: string | null
+          date?: string | null
+          description?: string | null
+          document_number?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
+          source_ref?: string | null
+          status?: string | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          account?: string | null
+          amount?: number | null
+          bank_account_id?: string | null
+          chart_account_id?: string | null
+          company_id?: string | null
+          cost_center_id?: string | null
+          created_at?: string | null
+          customer_supplier_id?: string | null
+          date?: string | null
+          description?: string | null
+          document_number?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          payment_date?: string | null
+          payment_method_id?: string | null
+          recurrence_end_date?: string | null
+          recurrence_type?: string | null
+          source_ref?: string | null
+          status?: string | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_mod_fin_lanc_bank_account"
+            columns: ["bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_mod_fin_lanc_chart_account"
+            columns: ["chart_account_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_mod_fin_lanc_cost_center"
+            columns: ["cost_center_id"]
+            isOneToOne: false
+            referencedRelation: "cost_centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_mod_fin_lanc_payment_method"
+            columns: ["payment_method_id"]
+            isOneToOne: false
+            referencedRelation: "payment_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_financeiro_lancamentos_caixa_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_financeiro_lancamentos_caixa_hub_unit_id_fkey"
+            columns: ["hub_unit_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_business_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_access_audit: {
         Row: {
           access_denied: boolean | null
@@ -8867,6 +10870,339 @@ export type Database = {
         }
         Relationships: []
       }
+      customers: {
+        Row: {
+          address: string | null
+          block: string | null
+          city: string | null
+          company_id: string | null
+          condominium: string | null
+          created_at: string | null
+          customer_type: string | null
+          document: string | null
+          email: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          is_active: boolean | null
+          km: string | null
+          lot: string | null
+          name: string | null
+          neighborhood: string | null
+          number: string | null
+          phone: string | null
+          street_name: string | null
+          street_type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_clientes_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_clientes_hub_unit_id_fkey"
+            columns: ["hub_unit_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_business_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_terms: {
+        Row: {
+          company_id: string | null
+          created_at: string | null
+          description: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_active: boolean | null
+          name: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_orcamentos_condicoes_pagament_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_items: {
+        Row: {
+          calc_snapshot: Json | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          product_code: string | null
+          product_name: string | null
+          quantity: number | null
+          quote_id: string | null
+          total_price: number | null
+          unit_price: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          product_code?: string | null
+          product_name?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          total_price?: number | null
+          unit_price?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          product_code?: string | null
+          product_name?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          total_price?: number | null
+          unit_price?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_orcamentos_itens_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_orcamentos_propostas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_itens_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotes: {
+        Row: {
+          amount_to_receive: number | null
+          card_fee_amount: number | null
+          company_id: string | null
+          created_at: string | null
+          customer_email: string | null
+          customer_id: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          discount_amount: number | null
+          document_number: string | null
+          due_date: string | null
+          financial_entry_id: string | null
+          gross_amount: number | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          net_amount: number | null
+          notes: string | null
+          payment_method_id: string | null
+          payment_terms: string | null
+          pdf_url: string | null
+          quote_type: string | null
+          received_amount: number | null
+          sale_date: string | null
+          sale_type: string | null
+          salesperson_id: string | null
+          salesperson_name: string | null
+          status: string | null
+          total: number | null
+          updated_at: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_hub_unit_id_fkey"
+            columns: ["hub_unit_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_business_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_payment_method_id_fkey"
+            columns: ["payment_method_id"]
+            isOneToOne: false
+            referencedRelation: "payment_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_propostas_salesperson_id_fkey"
+            columns: ["salesperson_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       v_dre_consolidada: {
         Row: {
           ano: number | null
@@ -8882,15 +11218,7 @@ export type Database = {
           type: string | null
           valor_total: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "cash_entries_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
     }
     Functions: {

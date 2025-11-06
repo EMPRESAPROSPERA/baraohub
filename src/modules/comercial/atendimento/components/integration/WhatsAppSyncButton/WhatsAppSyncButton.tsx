@@ -29,44 +29,21 @@ export const WhatsAppSyncButton = ({
   size = 'default',
   className = '' 
 }: WhatsAppSyncButtonProps) => {
-  const { 
-    syncContacts, 
-    syncChats, 
-    isSyncing, 
-    syncProgress, 
-    availableInstances 
-  } = useWhatsAppSync();
+  const { syncContacts, isSyncing } = useWhatsAppSync();
   
-  const [selectedInstance, setSelectedInstance] = useState<string>('auto');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  const handleSyncContacts = async () => {
-    try {
-      await syncContacts(selectedInstance === 'auto' ? undefined : selectedInstance);
-    } catch (error) {
-      console.error('Erro na sincronização de contatos:', error);
-    }
-  };
-
-  const handleSyncChats = async () => {
-    try {
-      await syncChats(selectedInstance === 'auto' ? undefined : selectedInstance);
-    } catch (error) {
-      console.error('Erro na sincronização de conversas:', error);
-    }
-  };
 
   const handleSyncAll = async () => {
     try {
-      await syncContacts(selectedInstance === 'auto' ? undefined : selectedInstance);
-      await syncChats(selectedInstance === 'auto' ? undefined : selectedInstance);
+      await syncContacts();
     } catch (error) {
-      console.error('Erro na sincronização completa:', error);
+      console.error('Erro na sincronização:', error);
     }
   };
 
-  const connectedInstances = availableInstances.filter(i => i.isConnected);
-  const hasConnectedInstances = connectedInstances.length > 0;
+  const availableInstances: any[] = [];
+  const syncProgress = { isActive: false, stage: '', current: 0, total: 0 };
+  const hasConnectedInstances = false;
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -123,25 +100,6 @@ export const WhatsAppSyncButton = ({
             </CardContent>
           </Card>
 
-          {/* Seleção de Instância */}
-          {hasConnectedInstances && (
-            <div className={styles.selectGroup}>
-              <label className={styles.selectLabel}>Selecionar Instância:</label>
-              <Select value={selectedInstance} onValueChange={setSelectedInstance}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Usar instância ativa (recomendado)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="auto">Usar instância ativa</SelectItem>
-                  {connectedInstances.map((instance) => (
-                    <SelectItem key={instance.name} value={instance.name}>
-                      {instance.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
 
           {/* Progresso da Sincronização */}
           {syncProgress.isActive && (
@@ -172,29 +130,6 @@ export const WhatsAppSyncButton = ({
           <div className={styles.actionsContainer}>
             <Separator />
             
-            <div className={styles.actionsGrid}>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSyncContacts}
-                disabled={!hasConnectedInstances || isSyncing}
-                className={styles.actionButton}
-              >
-                <Users className={styles.actionIcon} />
-                Contatos
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSyncChats}
-                disabled={!hasConnectedInstances || isSyncing}
-                className={styles.actionButton}
-              >
-                <MessageCircle className={styles.actionIcon} />
-                Conversas
-              </Button>
-            </div>
             
             <Button
               onClick={handleSyncAll}

@@ -1,4 +1,4 @@
-import { evo } from "../base";
+import { evo } from "./base";
 import { InstanceInfo } from "./types";
 
 export async function getInformation(instance: string): Promise<InstanceInfo> {

@@ -58,13 +58,13 @@ export const ConversationItem = React.memo<ConversationItemProps>(({
   
   const assignedToFromView = conversation.assignedTo;
   const assignedToNameFromView = conversation.assignedToName;
-  const tagsFromView = conversation.conv_tags;
+  const tagsFromView = conversation.tags;
 
-  const isAssigned = !!(assignedToFromView || atendimentoConv?.conv_assigned_to);
+  const isAssigned = !!(assignedToFromView || atendimentoConv?.assigned_to);
   const assignedUserName = formatName(
     (assignedToNameFromView || atendimentoConv?.assigned_to_name || '')
     .split(' ')[0]
-    || (tagsFromView?.[0] || atendimentoConv?.conv_tags?.[0] || '')
+    || (tagsFromView?.[0] || atendimentoConv?.tags?.[0] || '')
       .split(' ')[0]
     || 'Vendedor'
   );
@@ -211,8 +211,8 @@ export const ConversationItem = React.memo<ConversationItemProps>(({
     prevConv.unreadCount === nextConv.unreadCount &&
     prevConv.lastMessageTime?.getTime() === nextConv.lastMessageTime?.getTime() &&
     prevConv.assignedTo === nextConv.assignedTo &&
-    (Array.isArray(prevConv.conv_tags) ? prevConv.conv_tags.join('|') : '') === (Array.isArray(nextConv.conv_tags) ? nextConv.conv_tags.join('|') : '') &&
-    (prevConv.conv_status || '') === (nextConv.conv_status || '') &&
+    (Array.isArray(prevConv.tags) ? prevConv.tags.join('|') : '') === (Array.isArray(nextConv.tags) ? nextConv.tags.join('|') : '') &&
+    (prevConv.status || '') === (nextConv.status || '') &&
     prevProps.selected?.jid === nextProps.selected?.jid &&
     prevProps.selected?.lid === nextProps.selected?.lid &&
     prevProps.instance === nextProps.instance

@@ -52,7 +52,7 @@ export const useChatActions = (conversation: ChatConversation | null) => {
       console.log('✅ BUSCA DE MENSAGENS CONCLUÍDA!');
     } catch (error) {
       console.error('❌ ERRO AO BUSCAR MENSAGENS:', error);
-      toast.error(`Erro ao buscar mensagens: ${error instanceof Error ? error.msg_content : 'Erro desconhecido'}`);
+      toast.error(`Erro ao buscar mensagens: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
     }
   }, [conversation, fetchEvolutionMessages]);
 

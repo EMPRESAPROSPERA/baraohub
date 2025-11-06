@@ -189,10 +189,7 @@ export const ClientInfoPJ: React.FC<ClientInfoPJProps> = ({
 
       {/* Seção de Empresas Vinculadas */}
       <CompaniesSection
-        conversationId={conversationId}
-        client={client}
-        clientPhone={conversationPhone}
-        showClientData={false}
+        conversation={{ id: conversationId, wa_remote_jid: conversationPhone }}
       />
     </div>
   );

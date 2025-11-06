@@ -20,12 +20,12 @@ export const useTransferModal = () => {
   });
 
   const handleOpenTransferModal = useCallback((conversation: ChatConversation) => {
-    if (!conversation || !conversation.conv_assigned_to) return;
+    if (!conversation || !conversation.assigned_to) return;
     
     setTransferModal({
       isOpen: true,
       conversationId: conversation.id,
-      currentAssignedUserId: conversation.conv_assigned_to,
+      currentAssignedUserId: conversation.assigned_to,
       clientName: conversation.client_name || conversation.wa_remote_jid || 'Cliente',
     });
   }, []);

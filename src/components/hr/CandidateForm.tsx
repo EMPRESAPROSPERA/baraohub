@@ -33,11 +33,9 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
     source: ""
   });
 
-  const { data: { user } } = useQuery({
+  const { data: userResp } = useQuery({
     queryKey: ['current-user'],
-    queryFn: async () => {
-      return await supabase.auth.getUser();
-    }
+    queryFn: async () => supabase.auth.getUser(),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -45,8 +43,8 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
     setIsLoading(true);
 
     try {
-      if (!companyId) throw new Error('Company ID não encontrado');
-      if (!user?.user) throw new Error('Usuário não autenticado');
+      const user = userResp?.data?.user;
+      if (!user) throw new Error('Usuário não autenticado');
 
       const skillsArray = formData.skills.split(',').map(skill => skill.trim()).filter(Boolean);
       
@@ -57,7 +55,7 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
           ...formData,
           skills: skillsArray,
           company_id: companyId,
-          created_by: user.user.id
+          created_by: user.id
         });
 
       if (error) throw error;

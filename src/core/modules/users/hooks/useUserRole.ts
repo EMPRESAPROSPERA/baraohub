@@ -13,10 +13,13 @@ export type { UserRole };
  */
 export function useUserRole() {
   const { data: permissions, isLoading } = useUserPermissions();
+  const role = (permissions?.role || 'vendedor') as UserRole;
   
   return {
-    role: (permissions?.role || 'vendedor') as UserRole,
+    role,
     isLoading,
+    isAdmin: role === 'admin' || role === 'superadmin',
+    isSupervisor: role === 'supervisor',
   };
 }
 

@@ -1,4 +1,4 @@
-import { evo } from "../base";
+import { evo } from "./base";
 
 export async function getHealth() {
   const { data } = await evo.get(`/status/health`);
