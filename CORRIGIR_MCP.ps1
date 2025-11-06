@@ -184,3 +184,4 @@ Write-Host "Gerar token MP Consorcio:"
 Write-Host "https://supabase.com/dashboard/project/apuamoerskotzllteudx/settings/api"
 Write-Host ""
 
+

@@ -266,3 +266,4 @@ Após conectar o MCP, você pode pedir ao Cursor:
 **✨ Dificuldade:** Muito Fácil (mais simples que antes!)  
 **🔄 Última atualização:** Novembro 2025
 
+

@@ -197,3 +197,4 @@ Invoke-WebRequest -Uri "https://soaajmlthzewgdqlcwuj.supabase.co/rest/v1/" -Head
 ---
 
 **Nota:** O problema principal é com os tokens expirados/inválidos. Após regenerá-los, tudo deve funcionar normalmente! 🎯
+

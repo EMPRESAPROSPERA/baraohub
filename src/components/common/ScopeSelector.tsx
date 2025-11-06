@@ -160,3 +160,4 @@ export function ScopeBadge({ isGlobal, scopeName }: ScopeBadgeProps) {
 
 
 
+

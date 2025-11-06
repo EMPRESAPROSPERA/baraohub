@@ -162,3 +162,4 @@ Write-Host "Documentacao oficial:"
 Write-Host "https://supabase.com/docs/guides/getting-started/mcp"
 Write-Host ""
 
+

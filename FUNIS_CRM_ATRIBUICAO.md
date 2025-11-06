@@ -239,3 +239,4 @@ O Supabase **automaticamente filtra** os funis com base no escopo:
 
 
 
+

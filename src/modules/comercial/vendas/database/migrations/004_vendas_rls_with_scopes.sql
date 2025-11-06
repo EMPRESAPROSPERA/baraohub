@@ -140,3 +140,4 @@ CREATE POLICY "Users delete accessible goals" ON mod_comercial_vendas_sales_goal
 
 
 
+

@@ -178,3 +178,4 @@ Seu MCP agora está configurado da forma **oficial e recomendada** pela Supabase
 
 **🎯 Última etapa:** Reinicie o Cursor e faça a autenticação OAuth! 🚀
 
+
