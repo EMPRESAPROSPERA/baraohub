@@ -4,10 +4,7 @@
  */
 
 @tailwind base;
-@tailwind components;
-@tailwind utilities;
 
-@layer base {
   /* === CONFIGURAÇÕES ESPECÍFICAS DO TEMA === */
   :root {
     /* Configurações específicas que não estão no color-system */

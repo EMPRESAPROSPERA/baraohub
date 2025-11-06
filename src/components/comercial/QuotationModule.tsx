@@ -34,7 +34,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/hooks/useCompanyScope';
-import { useQuotationRealtime } from '@/hooks/useQuotationRealtime';
 import { cn } from '@/lib/utils';
 import { TABLES } from '@/lib/supabase-tables';
 import { PaymentTermsSelect } from './PaymentTermsSelect';
@@ -46,6 +45,7 @@ import { FurnitureInventoryModal } from './FurnitureInventoryModal';
 import { ProductSourceModal } from './modals/ProductSourceModal';
 import { StockProductSearch } from './modals/StockProductSearch';
 import { CustomProductForm } from './modals/CustomProductForm';
+import { useQuotationRealtime } from '@/hooks/useQuotationRealtime';
 
 interface FurnitureItem {
   id: string;
@@ -95,6 +95,9 @@ interface Quotation {
 }
 
 const QuotationModule: React.FC = () => {
+  // ✅ REALTIME: Escutar mudanças em orçamentos
+  useQuotationRealtime();
+  
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isNewCustomerDialogOpen, setIsNewCustomerDialogOpen] = useState(false);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
@@ -106,13 +109,6 @@ const QuotationModule: React.FC = () => {
   const [sourceModalOpen, setSourceModalOpen] = useState(false);
   const [stockSearchOpen, setStockSearchOpen] = useState(false);
   const [customFormOpen, setCustomFormOpen] = useState(false);
-  
-  const { data: companyScope, isLoading: isLoadingScope } = useCompanyScope();
-  const currentCompanyId = companyScope?.companyId || null;
-  const currentCompanyCode = companyScope?.companyCode || null;
-  
-  // 🔄 REALTIME: Subscribe a mudanças em orçamentos
-  useQuotationRealtime(currentCompanyId);
   
   const [quotationForm, setQuotationForm] = useState({
     customer_id: '',
