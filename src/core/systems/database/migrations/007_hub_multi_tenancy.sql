@@ -47,7 +47,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.hub_is_admin()
 RETURNS boolean
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
   SELECT EXISTS (
     SELECT 1

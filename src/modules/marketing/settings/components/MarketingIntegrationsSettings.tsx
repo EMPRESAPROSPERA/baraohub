@@ -4,7 +4,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Card, CardContent } from "@/core/ui/library/card";
-import { useSettings, useSaveSetting } from '@/modules/integracoes/hooks/useSettings';
+import { useSettings, useSaveSetting } from '@/modules/sistema/integracoes/hooks/useSettings';
 import { useForm } from 'react-hook-form';
 import { useToast } from "@/core/ui/hooks/useToast";
 

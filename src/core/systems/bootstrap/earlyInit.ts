@@ -19,8 +19,9 @@ export function earlyInitializeModules(): void {
   
   try {
     // Vite's import.meta.glob com eager: true para carregar síncronamente
+    // Usa ** para busca recursiva em qualquer nível de profundidade
     const moduleConfigs = import.meta.glob<{ default: any }>(
-      '/src/modules/*/config/module.config.ts',
+      '/src/modules/**/config/module.config.ts',  // Busca recursiva em todos os níveis (Sistema → Área → Módulo)
       { eager: true } // IMPORTANTE: eager = síncrono
     );
 

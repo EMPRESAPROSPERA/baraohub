@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { useCostProfiles } from "@/modules/precificacao/hooks/useCostProfiles";
+import { useCostProfiles } from "@/modules/precificacao/precificacao-madeiras/hooks/useCostProfiles";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 

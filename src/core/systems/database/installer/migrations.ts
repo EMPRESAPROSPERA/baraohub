@@ -22,6 +22,8 @@ END $$;
 CREATE OR REPLACE FUNCTION core_update_updated_at_column()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = "$user", public
 AS $$
 BEGIN
   NEW.updated_at = NOW();
@@ -116,7 +118,7 @@ CREATE OR REPLACE FUNCTION core_secure_approve_user(user_uuid UUID)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public, auth
 AS $$
 BEGIN
   UPDATE auth.users 
@@ -137,7 +139,7 @@ CREATE OR REPLACE FUNCTION core_secure_reject_user(user_uuid UUID)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public, auth
 AS $$
 BEGIN
   DELETE FROM auth.users WHERE id = user_uuid;
@@ -149,7 +151,7 @@ CREATE OR REPLACE FUNCTION core_secure_update_user_role(user_uuid UUID, new_role
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 BEGIN
   UPDATE core_profiles 
@@ -163,7 +165,7 @@ CREATE OR REPLACE FUNCTION core_secure_update_user_status(user_uuid UUID, is_act
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public, auth
 AS $$
 BEGIN
   UPDATE auth.users 
@@ -177,7 +179,7 @@ CREATE OR REPLACE FUNCTION core_handle_new_user()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 BEGIN
   INSERT INTO core_profiles (
@@ -230,7 +232,7 @@ CREATE OR REPLACE FUNCTION core_check_permission(
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 DECLARE
   user_role RECORD;
@@ -556,7 +558,7 @@ CREATE OR REPLACE FUNCTION core_create_default_superadmins()
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, auth
+SET search_path = "$user", public, auth
 AS $$
 DECLARE
   admin_user_id UUID;

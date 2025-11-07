@@ -24,12 +24,12 @@ export function ThemeToggle() {
   };
 
   const getIcon = () => {
-    if (!mounted) return <Sun className="h-4 w-4" />;
+    if (!mounted) return <Sun className="h-3.5 w-3.5 md:h-4 md:w-4" />;
     
     // Mostra o ícone ATUAL
-    if (theme === 'system') return <Monitor className="h-4 w-4" />;
-    if (theme === 'dark' || resolvedTheme === 'dark') return <Moon className="h-4 w-4" />;
-    return <Sun className="h-4 w-4" />;
+    if (theme === 'system') return <Monitor className="h-3.5 w-3.5 md:h-4 md:w-4" />;
+    if (theme === 'dark' || resolvedTheme === 'dark') return <Moon className="h-3.5 w-3.5 md:h-4 md:w-4" />;
+    return <Sun className="h-3.5 w-3.5 md:h-4 md:w-4" />;
   };
 
   const getTooltipText = () => {
@@ -45,11 +45,11 @@ export function ThemeToggle() {
       <Button
         variant="outline"
         size="icon"
-        className="mp-glass-button"
+        className="mp-glass-button h-8 w-8 md:h-9 md:w-9"
         aria-label="Alternar tema"
         disabled
       >
-        <Sun className="h-4 w-4" />
+        <Sun className="h-3.5 w-3.5 md:h-4 md:w-4" />
       </Button>
     );
   }
@@ -62,7 +62,7 @@ export function ThemeToggle() {
             variant="outline"
             size="icon"
             onClick={toggleTheme}
-            className="mp-glass-button hover:bg-gradient-to-r hover:from-primary hover:to-primary-gradient hover:text-white hover:border-transparent hover:shadow-md transition-all duration-200"
+            className="mp-glass-button h-8 w-8 md:h-9 md:w-9 hover:bg-gradient-to-r hover:from-primary hover:to-primary-gradient hover:text-white hover:border-transparent hover:shadow-md transition-all duration-200"
             aria-label="Alternar tema"
           >
             {getIcon()}

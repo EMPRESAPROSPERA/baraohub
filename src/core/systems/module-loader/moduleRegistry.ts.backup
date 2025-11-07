@@ -1,0 +1,80 @@
+/**
+ * Registro e Inicialização de Módulos
+ * 
+ * Este arquivo importa e registra todos os módulos do sistema
+ */
+
+import { registerModule, initializeModuleSystem } from './moduleLoader';
+
+// Importar configurações dos módulos
+import dashboardConfig from '@/modules/sistema/sistema/dashboard/config';
+import comercialConfig from '@/modules/crm/comercial/config';
+import atendimentoConfig from '@/modules/crm/comercial/atendimento/config';
+import posVendaConfig from '@/modules/crm/pos-venda/config';
+import financeiroConfig from '@/modules/erp/financeiro/config';
+import marketingConfig from '@/modules/marketing/marketing/config';
+import integracoesConfig from '@/modules/sistema/integracoes/config';
+// whatsappLiveConfig removido - agora é submódulo de atendimento
+import sistemaConfig from '@/modules/sistema/sistema/config';
+import parceirosConfig from '@/modules/parcerias/parceiros/config';
+import indicacoesConfig from '@/modules/parcerias/indicacoes/config';
+import planejamentoConfig from '@/modules/gestao/gestao/planejamento/config';
+import gestaoConfig from '@/modules/gestao/gestao/config';
+import configuracoesConfig from '@/modules/sistema/sistema/configuracoes/config';
+
+/**
+ * Inicializa e registra todos os módulos do sistema
+ */
+export function initializeModules(): void {
+  console.log('[ModuleRegistry] Inicializando módulos...');
+  
+  // Inicializar o sistema
+  initializeModuleSystem();
+  
+  // Registrar módulos na ordem definida
+  console.log('[ModuleRegistry] Registrando módulo: Dashboard');
+  registerModule(dashboardConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Comercial');
+  registerModule(comercialConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Atendimento');
+  registerModule(atendimentoConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Pós-venda');
+  registerModule(posVendaConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Financeiro');
+  registerModule(financeiroConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Marketing');
+  registerModule(marketingConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Integrações');
+  registerModule(integracoesConfig);
+  
+  // WhatsApp Live agora é submódulo de atendimento
+  console.log('[ModuleRegistry] WhatsApp Live agora é submódulo de Atendimento');
+  
+  console.log('[ModuleRegistry] Registrando módulo: Sistema');
+  registerModule(sistemaConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Parceiros');
+  registerModule(parceirosConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Indicações');
+  registerModule(indicacoesConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Planejamento');
+  registerModule(planejamentoConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Gestão');
+  registerModule(gestaoConfig);
+  
+  console.log('[ModuleRegistry] Registrando módulo: Configurações');
+  registerModule(configuracoesConfig);
+  
+  console.log('[ModuleRegistry] Todos os módulos registrados com sucesso!');
+}
+
+

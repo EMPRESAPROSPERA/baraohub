@@ -140,6 +140,19 @@ export interface DatabaseConfig {
 }
 
 /**
+ * Sistemas de Gestão disponíveis no sistema
+ */
+export type SystemType = 
+  | 'crm'           // Customer Relationship Management
+  | 'erp'           // Enterprise Resource Planning
+  | 'hr'            // Human Resources
+  | 'marketing'     // Marketing
+  | 'gestao'        // Gestão
+  | 'precificacao'  // Precificação
+  | 'parcerias'     // Parcerias
+  | 'sistema';      // Sistema (Core/Infrastructure)
+
+/**
  * Configuração de um módulo
  */
 export interface ModuleConfig {
@@ -147,6 +160,34 @@ export interface ModuleConfig {
   name: string;
   version: string;
   description?: string;
+  
+  // ═══════════════════════════════════════════════════════════
+  // HIERARQUIA: Sistema → Área → Módulo
+  // ═══════════════════════════════════════════════════════════
+  
+  /**
+   * Sistema de Gestão ao qual este módulo pertence
+   * Nível 1 da hierarquia: CRM, ERP, HR, Marketing, etc.
+   */
+  system: SystemType;
+  
+  /**
+   * Área funcional dentro do sistema
+   * Nível 2 da hierarquia: Comercial, Financeiro, Produção, etc.
+   */
+  area: string;
+  
+  /**
+   * Se este módulo é um supermódulo (agrupa submódulos)
+   * Exemplo: Comercial agrupa CRM, Atendimento, Vendas, etc.
+   */
+  isSupermodule?: boolean;
+  
+  /**
+   * IDs dos submódulos (se isSupermodule = true)
+   * Exemplo: ['crm', 'atendimento', 'vendas', 'disparo', 'indicadores']
+   */
+  submodules?: string[];
   
   // Rotas que este módulo contribui (serão registradas automaticamente)
   routes?: RouteConfig[];

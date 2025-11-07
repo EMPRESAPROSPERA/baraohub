@@ -5,7 +5,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/modules/comercial/vendas/lib/auth/auth/hooks/useAuth';
+import { useAuth } from '@/modules/crm/comercial/vendas/lib/auth/auth/hooks/useAuth';
 import { AccessLevelService } from '../services/accessLevelService';
 import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 import { toast } from 'sonner';

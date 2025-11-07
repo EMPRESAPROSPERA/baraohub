@@ -1,0 +1,51 @@
+# Arquivos e pastas que o Cursor deve ignorar
+# Isso ajuda a reduzir o tamanho dos dados processados e evitar erros de serialização
+
+# Dependências
+node_modules/
+bun.lockb
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Build outputs
+dist/
+dist-ssr/
+build/
+.next/
+out/
+.cache/
+
+# Logs e temporários
+*.log
+logs/
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
+
+# Arquivos grandes de documentação (se necessário)
+# docs/archive/
+
+# Arquivos de backup
+*.backup
+*.bak
+*.old
+
+# Arquivos de teste grandes
+*.test.js.snap
+coverage/
+
+# Arquivos de configuração do editor
+.vscode/
+.idea/
+
+# Arquivos de sistema
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Arquivos grandes específicos (se houver)
+# dist/assets/
+

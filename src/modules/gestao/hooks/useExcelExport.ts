@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import * as XLSX from 'xlsx';
 import { useToast } from "@/core/ui/hooks/useToast";
-import { useFunnelStages } from '@/modules/comercial/crm/hooks/useFunnelStages';
-import { useFunnelWithStages } from '@/modules/comercial/crm/hooks/useFunnels';
+import { useFunnelStages } from '@/modules/crm/comercial/crm/hooks/useFunnelStages';
+import { useFunnelWithStages } from '@/modules/crm/comercial/crm/hooks/useFunnels';
 
 export interface ExcelDeal {
   NOME_CLIENTE: string;

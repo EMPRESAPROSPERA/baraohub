@@ -31,7 +31,7 @@ CREATE OR REPLACE FUNCTION is_admin()
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 BEGIN
   RETURN EXISTS (
@@ -47,7 +47,7 @@ CREATE OR REPLACE FUNCTION has_permission(permission_name TEXT)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 BEGIN
   RETURN EXISTS (
@@ -63,7 +63,7 @@ CREATE OR REPLACE FUNCTION get_user_role()
 RETURNS TEXT
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 DECLARE
   user_role TEXT;

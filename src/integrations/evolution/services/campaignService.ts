@@ -1,7 +1,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { ApiResponse } from "@/core/types";
-import type { CampaignData } from "@/modules/comercial/disparo/types";
+import type { CampaignData } from "@/modules/crm/comercial/disparo/types";
 
 export class CampaignService {
   static async createCampaign(campaignData: CampaignData): Promise<ApiResponse<any>> {

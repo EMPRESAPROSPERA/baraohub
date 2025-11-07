@@ -26,7 +26,7 @@ export function CompanySelector({
   onCompanyChange
 }: CompanySelectorProps) {
   return (
-    <div className="flex bg-white dark:bg-muted/30 rounded-lg p-1 shadow-sm border border-border/30 dark:border-border/25">
+    <div className="flex bg-white dark:bg-muted/30 rounded-lg p-0.5 md:p-1 shadow-sm border border-border/30 dark:border-border/25">
       {companies.map((company) => {
         const isSelected = currentCompanyId === company.id;
         const isMoveis = company.code === 'MOVEIS';
@@ -41,7 +41,7 @@ export function CompanySelector({
               console.log('[CompanySelector] 🔥 Mudando para:', company.name, '- ID:', company.id);
               onCompanyChange(company.id);
             }}
-            className={`flex items-center space-x-2 transition-all rounded-lg ${
+            className={`flex items-center space-x-1 md:space-x-2 transition-all rounded-lg h-7 md:h-8 px-2 md:px-3 text-xs md:text-sm ${
               isSelected
                 ? isMoveis
                   ? "!bg-gradient-to-r !from-[hsl(217,91%,60%)] !to-[hsl(270,91%,65%)] text-white hover:!from-[hsl(217,91%,55%)] hover:!to-[hsl(270,91%,60%)] shadow-md hover:shadow-lg"
@@ -55,8 +55,8 @@ export function CompanySelector({
                 : "text-foreground dark:text-foreground/90 hover:!bg-primary/10 dark:hover:!bg-primary/20 hover:text-primary"
             }`}
           >
-            {isMoveis ? <Store className="w-4 h-4" /> : isMadeiras ? <Factory className="w-4 h-4" /> : <Store className="w-4 h-4" />}
-            <span className="hidden lg:inline">{company.name}</span>
+            {isMoveis ? <Store className="w-3 h-3 md:w-4 md:h-4 flex-shrink-0" /> : isMadeiras ? <Factory className="w-3 h-3 md:w-4 md:h-4 flex-shrink-0" /> : <Store className="w-3 h-3 md:w-4 md:h-4 flex-shrink-0" />}
+            <span className="hidden lg:inline whitespace-nowrap">{company.name}</span>
           </Button>
         );
       })}

@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION secure_approve_user(user_uuid UUID)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 BEGIN
   UPDATE auth.users 
@@ -26,7 +26,7 @@ CREATE OR REPLACE FUNCTION secure_reject_user(user_uuid UUID)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 BEGIN
   DELETE FROM auth.users WHERE id = user_uuid;
@@ -38,7 +38,7 @@ CREATE OR REPLACE FUNCTION secure_update_user_role(user_uuid UUID, new_role TEXT
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 BEGIN
   UPDATE core_profiles 
@@ -52,7 +52,7 @@ CREATE OR REPLACE FUNCTION secure_update_user_status(user_uuid UUID, is_active B
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 BEGIN
   UPDATE auth.users 
@@ -66,7 +66,7 @@ CREATE OR REPLACE FUNCTION handle_new_user()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 BEGIN
   INSERT INTO core_profiles (user_id, email, access_level)

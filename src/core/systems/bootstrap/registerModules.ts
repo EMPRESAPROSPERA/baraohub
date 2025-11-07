@@ -19,11 +19,11 @@ export async function autoRegisterModules(): Promise<void> {
   try {
     // Vite's import.meta.glob para descobrir módulos automaticamente
     // Busca em módulos de negócio e módulos core
+    // Usa ** para busca recursiva em qualquer nível de profundidade
     const moduleConfigs = import.meta.glob<{ default: any }>(
       [
-        '/src/modules/*/config/module.config.ts',          // Módulos de negócio
+        '/src/modules/**/config/module.config.ts',          // Busca recursiva em todos os níveis (Sistema → Área → Módulo)
         '/src/core/modules/*/config/module.config.ts',     // Módulos core (documentação, debug-control, etc)
-        '/src/modules/*/*/config/module.config.ts'         // Sub-módulos aninhados
       ],
       { eager: true }
     );

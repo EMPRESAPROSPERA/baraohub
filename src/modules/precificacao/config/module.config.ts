@@ -15,6 +15,12 @@ export const precificacaoModuleConfig: ModuleConfig = {
   version: '1.0.0',
   description: 'Sistema de precificação para Madeiras',
   
+  // ═══════════════════════════════════════════════════════════
+  // HIERARQUIA: Sistema → Área → Módulo
+  // ═══════════════════════════════════════════════════════════
+  system: 'precificacao',
+  area: 'precificacao-madeiras',
+  
   routes: [
     {
       path: '/precificacao',

@@ -7,20 +7,20 @@
 import { registerModule, initializeModuleSystem } from './moduleLoader';
 
 // Importar configurações dos módulos
-import dashboardConfig from '@/modules/dashboard/config';
-import comercialConfig from '@/modules/comercial/config';
-import atendimentoConfig from '@/modules/comercial/atendimento/config';
-import posVendaConfig from '@/modules/pos-venda/config';
-import financeiroConfig from '@/modules/financeiro/config';
+import dashboardConfig from '@/modules/sistema/dashboard/config';
+import comercialConfig from '@/modules/crm/comercial/config';
+import atendimentoConfig from '@/modules/crm/comercial/atendimento/config';
+import posVendaConfig from '@/modules/crm/pos-venda/config';
+import financeiroConfig from '@/modules/erp/financeiro/config';
 import marketingConfig from '@/modules/marketing/config';
-import integracoesConfig from '@/modules/integracoes/config';
+import integracoesConfig from '@/modules/sistema/integracoes/config';
 // whatsappLiveConfig removido - agora é submódulo de atendimento
 import sistemaConfig from '@/modules/sistema/config';
-import parceirosConfig from '@/modules/parceiros/config';
-import indicacoesConfig from '@/modules/indicacoes/config';
-import planejamentoConfig from '@/modules/planejamento/config';
+import parceirosConfig from '@/modules/parcerias/parceiros/config';
+import indicacoesConfig from '@/modules/parcerias/indicacoes/config';
+import planejamentoConfig from '@/modules/gestao/planejamento/config';
 import gestaoConfig from '@/modules/gestao/config';
-import configuracoesConfig from '@/modules/configuracoes/config';
+import configuracoesConfig from '@/modules/sistema/configuracoes/config';
 
 /**
  * Inicializa e registra todos os módulos do sistema

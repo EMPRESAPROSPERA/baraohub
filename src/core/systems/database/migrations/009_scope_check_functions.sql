@@ -16,7 +16,7 @@ CREATE OR REPLACE FUNCTION check_user_has_scope_access(
 ) RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 DECLARE
   v_user_company_id UUID;
@@ -85,7 +85,7 @@ CREATE OR REPLACE FUNCTION get_resource_scope_info(
 ) RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 DECLARE
   v_result JSONB;
@@ -167,7 +167,7 @@ CREATE OR REPLACE FUNCTION validate_scope_creation(
 ) RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 DECLARE
   v_user_role TEXT;
@@ -210,7 +210,7 @@ CREATE OR REPLACE FUNCTION sync_scope_from_parent()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = "$user", public
 AS $$
 DECLARE
   v_parent_scope_id UUID;

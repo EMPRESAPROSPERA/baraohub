@@ -24,9 +24,9 @@ import {
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { formatCurrency } from '../utils/formatters';
-import { DealActionsPanel } from '@/modules/comercial/crm/components/deal/DealActionsPanel';
+import { DealActionsPanel } from '@/modules/crm/comercial/crm/components/deal/DealActionsPanel';
 import type { UnifiedClientData } from '../utils/dataUnifier';
-import { useFunnelStages } from '@/modules/comercial/crm/hooks/useFunnelStages';
+import { useFunnelStages } from '@/modules/crm/comercial/crm/hooks/useFunnelStages';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 

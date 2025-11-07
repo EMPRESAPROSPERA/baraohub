@@ -14,6 +14,12 @@ export const sistemaModuleConfig: ModuleConfig = {
   version: '1.0.0',
   description: 'Configurações de infraestrutura e sistema',
   
+  // ═══════════════════════════════════════════════════════════
+  // HIERARQUIA: Sistema → Área → Módulo
+  // ═══════════════════════════════════════════════════════════
+  system: 'sistema',
+  area: 'sistema',
+  
   menu: sistemaMenuConfig,
   settings: sistemaSettingsConfig,
   

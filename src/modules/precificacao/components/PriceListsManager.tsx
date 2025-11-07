@@ -9,8 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Plus, Pencil, Trash2, Calculator, Download } from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { usePriceLists, usePriceListItems } from "@/modules/precificacao/hooks/usePriceLists";
-import { usePricingCalculation } from "@/modules/precificacao/hooks/usePricingCalculation";
+import { usePriceLists, usePriceListItems } from "@/modules/precificacao/precificacao-madeiras/hooks/usePriceLists";
+import { usePricingCalculation } from "@/modules/precificacao/precificacao-madeiras/hooks/usePricingCalculation";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";

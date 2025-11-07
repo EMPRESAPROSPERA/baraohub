@@ -30,8 +30,8 @@ export const SecurityAudit = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold mb-2">Auditoria de Segurança</h2>
-        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Status detalhado do sistema de segurança</p>
+        <h2 className="text-xl font-semibold mb-2">Auditoria de Seguranï¿½a</h2>
+        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Status detalhado do sistema de seguranï¿½a</p>
       </div>
 
       {/* Security Overview Cards */}
@@ -82,7 +82,7 @@ export const SecurityAudit = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5 text-green-600" />
-            Status de Segurança Detalhado
+            Status de Seguranï¿½a Detalhado
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -90,7 +90,7 @@ export const SecurityAudit = () => {
             <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
               <div className="flex items-center gap-2">
                 <Shield className="h-4 w-4 text-green-600" />
-                <span className="font-medium text-green-800">Autenticação Supabase</span>
+                <span className="font-medium text-green-800">Autenticaï¿½ï¿½o Supabase</span>
               </div>
               <span className="text-green-600 font-semibold">? Ativo</span>
             </div>
@@ -128,7 +128,7 @@ export const SecurityAudit = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-blue-600" />
-              Atividade Recente (Últimos 7 dias)
+              Atividade Recente (ï¿½ltimos 7 dias)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -147,7 +147,7 @@ export const SecurityAudit = () => {
       {/* Tables Security Overview */}
       <Card>
         <CardHeader>
-          <CardTitle>Segurança por Tabela</CardTitle>
+          <CardTitle>Seguranï¿½a por Tabela</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -169,7 +169,7 @@ export const SecurityAudit = () => {
                     <span className="text-red-600 text-sm font-medium">RLS Inativo</span>
                   )}
                   <span className="text-muted-foreground dark:text-muted-foreground/70 text-sm">
-                    {metric.policy_count} política{metric.policy_count !== 1 ? 's' : ''}
+                    {metric.policy_count} polï¿½tica{metric.policy_count !== 1 ? 's' : ''}
                   </span>
                 </div>
               </div>

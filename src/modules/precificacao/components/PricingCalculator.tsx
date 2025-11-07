@@ -1,6 +1,6 @@
-import { usePricingCalculation } from "@/modules/precificacao/hooks/usePricingCalculation";
+import { usePricingCalculation } from "@/modules/precificacao/precificacao-madeiras/hooks/usePricingCalculation";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { useFinancialExpenses } from "@/modules/financeiro/hooks/useFinancialExpenses";
+import { useFinancialExpenses } from "@/modules/erp/financeiro/hooks/useFinancialExpenses";
 import { Card } from "@/core/ui/library/card";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";

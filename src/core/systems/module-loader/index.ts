@@ -29,7 +29,8 @@ export type {
   ModuleColorScheme,
   SettingSourceInfo,
   SettingsByCategory,
-  RouteConfig
+  RouteConfig,
+  SystemType
 } from './types';
 
 // Hooks
@@ -38,6 +39,13 @@ export type { UseModuleMenuResult } from './hooks/useModuleMenu';
 
 export { useModuleSettings } from './hooks/useModuleSettings';
 export type { UseModuleSettingsResult } from './hooks/useModuleSettings';
+
+export { useModules } from './hooks/useModules';
+export { useGroupedModules } from './hooks/useGroupedModules';
+export type { GroupedModules } from './hooks/useGroupedModules';
+
+export { useGroupedModuleMenu } from './hooks/useGroupedModuleMenu';
+export type { GroupedMenuItems } from './hooks/useGroupedModuleMenu';
 
 
 

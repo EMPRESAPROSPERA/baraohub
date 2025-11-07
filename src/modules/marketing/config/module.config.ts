@@ -15,6 +15,13 @@ export const marketingModuleConfig: ModuleConfig = {
   name: 'Marketing',
   version: '1.0.0',
   description: 'Módulo de gestão de marketing - 100% auto contido',
+  
+  // ═══════════════════════════════════════════════════════════
+  // HIERARQUIA: Sistema → Área → Módulo
+  // ═══════════════════════════════════════════════════════════
+  system: 'marketing',
+  area: 'marketing',
+  
   routes: [
     {
       path: '/marketing',

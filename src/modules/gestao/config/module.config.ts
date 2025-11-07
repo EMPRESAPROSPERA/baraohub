@@ -14,6 +14,13 @@ export const gestaoModuleConfig: ModuleConfig = {
   name: 'Gestão',
   version: '1.0.0',
   description: 'Módulo de gestão empresarial - 100% auto contido',
+  
+  // ═══════════════════════════════════════════════════════════
+  // HIERARQUIA: Sistema → Área → Módulo
+  // ═══════════════════════════════════════════════════════════
+  system: 'gestao',
+  area: 'gestao',
+  
   routes: [
     {
       path: '/gestao',

@@ -1,12 +1,26 @@
-// Export all modules
-export * as Comercial from './comercial';
-export * as WhatsAppLive from './whatsapp-live';
-// export * as Atendimento from './atendimento';
-// export * as PosVenda from './pos-venda';
-// export * as Marketing from './marketing';
-// export * as Configuracoes from './configuracoes';
+/**
+ * Exportações de Módulos
+ * 
+ * NOTA: Este arquivo é mantido para compatibilidade.
+ * Os módulos são registrados automaticamente via auto-discovery
+ * usando busca recursiva de module.config.ts em src/modules/**/
+ * 
+ * Estrutura hierárquica: Sistema → Área → Módulo
+ * - CRM: crm/comercial/, crm/pos-venda/
+ * - ERP: erp/financeiro/, erp/producao/, erp/estoque/, erp/logistica/, erp/fornecedores/
+ * - HR: hr/rh/
+ * - Marketing: marketing/
+ * - Gestão: gestao/, gestao/gestao-interna/, gestao/planejamento/
+ * - Precificação: precificacao/precificacao-madeiras/, precificacao/precificacao-moveis/
+ * - Parcerias: parcerias/parceiros/, parcerias/indicacoes/
+ * - Sistema: sistema/dashboard/, sistema/configuracoes/, sistema/, sistema/integracoes/, sistema/relatorios/
+ */
 
-// Uncomment the exports above as you create the corresponding index files
+// Export do módulo Comercial (supermódulo CRM)
+export * as Comercial from './crm/comercial';
 
-// Module metadata
+// Metadata de tenancy
 export * as ModuleTenancyMeta from './_meta/module-tenancy';
+
+// NOTA: WhatsApp Live agora é submódulo de comercial/atendimento/whatsapp-live/
+// Não deve ser exportado aqui como módulo raiz
