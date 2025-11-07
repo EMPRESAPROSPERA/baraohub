@@ -96,7 +96,7 @@ export function ModularLayout({
 
   return (
     <SidebarProvider>
-      <div className={`min-h-screen flex w-full mp-premium-bg ${className || ''}`}>
+      <div className={`h-screen flex w-full mp-premium-bg overflow-hidden ${className || ''}`}>
         {/* Sidebar - apenas se habilitado, visível e usuário for super admin */}
         {isSuperAdmin && isSidebarVisible && (useDynamicSidebar || sidebarComponent) && (
           sidebarComponent || (
@@ -108,27 +108,29 @@ export function ModularLayout({
         )}
 
         {/* Main Content Area */}
-        <div className="flex-1 flex flex-col">
-          {/* Header */}
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+          {/* Header - Fixo no topo */}
           {showHeader && (
-            headerComponent || (
-              <LayoutHeader
-                userEmail={user?.email}
-                isAdmin={isAdmin}
-                companies={companies}
-                currentCompanyId={companyScope?.companyId}
-                unreadNotifications={unreadNotifications}
-                onCompanyChange={setCompanyId}
-                onSearchClick={() => setSearchOpen(true)}
-                onNotificationsClick={() => setNotificationsOpen(true)}
-                onLogout={handleLogout}
-              />
-            )
+            <div className="flex-shrink-0">
+              {headerComponent || (
+                <LayoutHeader
+                  userEmail={user?.email}
+                  isAdmin={isAdmin}
+                  companies={companies}
+                  currentCompanyId={companyScope?.companyId}
+                  unreadNotifications={unreadNotifications}
+                  onCompanyChange={setCompanyId}
+                  onSearchClick={() => setSearchOpen(true)}
+                  onNotificationsClick={() => setNotificationsOpen(true)}
+                  onLogout={handleLogout}
+                />
+              )}
+            </div>
           )}
 
-          {/* Main Content */}
+          {/* Main Content - Scrollável */}
           <main 
-            className={`flex-1 overflow-hidden ${contentClassName || ''}`}
+            className={`flex-1 overflow-y-auto overflow-x-hidden min-h-0 ${contentClassName || ''}`}
             role="main"
             aria-label="Conteúdo principal"
           >

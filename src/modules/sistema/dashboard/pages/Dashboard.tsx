@@ -319,9 +319,9 @@ const Dashboard = () => {
   ], [moduleKPIs, isAdmin, companyId]); // Dependência dos KPIs, status admin e companyId
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background">
       {/* Main Content */}
-      <main className="p-6">
+      <div className="p-6">
         {/* Welcome Section */}
         <div className="mb-8">
           <div className="flex items-center justify-between">
@@ -582,7 +582,7 @@ const Dashboard = () => {
             </CardContent>
           </Card>
         </div>
-      </main>
+      </div>
     </div>
   );
 };
