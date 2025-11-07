@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Download, Lock, Play, FileText, Image, Video, Music, RefreshCw } from 'lucide-react';
-import { useMediaDecrypt } from '@/hooks/useMediaDecrypt';
+import { useMediaDecrypt } from '@/core/hooks/useMediaDecrypt';
 import { useIntegrationConfig } from '@/modules/sistema/configuracoes/hooks/useIntegrationConfig';
-import { useMediaFallback } from '@/hooks/useMediaFallback';
+import { useMediaFallback } from '@/core/hooks/useMediaFallback';
 import { EncryptedMediaRendererProps } from '../../../utils/types';
 import styles from './EncryptedMediaRenderer.module.css';
 

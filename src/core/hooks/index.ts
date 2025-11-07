@@ -15,4 +15,6 @@ export * from './useDebounce';
 export * from './useOptimizedFilter';
 export * from './useMultiTenantQuery';
 export * from './useSidebarPreference';
+export * from './useMediaDecrypt';
+export * from './useMediaFallback';
 

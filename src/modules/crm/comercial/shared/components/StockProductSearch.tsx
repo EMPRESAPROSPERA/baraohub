@@ -5,7 +5,7 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
 import { Search, Package, AlertCircle, Plus } from "lucide-react";
-import { useCurrentCompany } from "@/hooks/useCurrentCompany";
+import { useCurrentCompany } from "@/core/hooks/useCurrentCompany";
 import { useCompanyProducts } from "@/modules/erp/estoque/hooks/useCompanyProducts";
 import { formatCurrency } from "@/modules/sistema/dashboard/utils/formatters";
 import { ScrollArea } from "@/core/ui/library/scroll-area";

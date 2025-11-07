@@ -15,11 +15,11 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
-// Tipos mínimos para os dados usados neste componente
+// Tipos mï¿½nimos para os dados usados neste componente
 interface Conversation { id: string; status: string; created_at: string; }
 interface Message { id: string; created_at: string; direction: string; conversation_id: string; }
 interface Lead { id: string; source?: string | null; stage: string; value?: number | null; created_at: string; }
-import { useMultipleFilters } from '@/hooks/useOptimizedFilter';
+import { useMultipleFilters } from '@/core/hooks/useOptimizedFilter';
 
 interface CommercialKPI {
   messages_received: number;
@@ -145,7 +145,7 @@ const CommercialIndicators: React.FC = () => {
 
       return {
         messages_received: messagesReceived,
-        messages_previous: 0, // Calcular período anterior posteriormente
+        messages_previous: 0, // Calcular perï¿½odo anterior posteriormente
         active_conversations: activeConversations,
         conversations_previous: 0,
         unanswered_chats: unansweredChats,
@@ -189,16 +189,16 @@ const CommercialIndicators: React.FC = () => {
       case 'today': return 'Hoje';
       case 'yesterday': return 'Ontem';
       case 'week': return 'Semana';
-      case 'month': return 'Mês';
+      case 'month': return 'Mï¿½s';
       case 'all': return 'Todos';
-      case 'custom': return 'Período';
+      case 'custom': return 'Perï¿½odo';
       default: return 'Hoje';
     }
   };
 
   return (
     <div className="h-full bg-background p-6">
-      {/* Filtros de período */}
+      {/* Filtros de perï¿½odo */}
       <div className="flex items-center gap-2 mb-6">
         {(['today', 'yesterday', 'week', 'month', 'all'] as DateFilter[]).map((filter) => (
           <Badge
@@ -211,7 +211,7 @@ const CommercialIndicators: React.FC = () => {
           </Badge>
         ))}
         <Badge variant="outline" className="cursor-pointer">
-          Período
+          Perï¿½odo
         </Badge>
         <Badge variant="outline" className="cursor-pointer">
           Detalhes
@@ -332,7 +332,7 @@ const CommercialIndicators: React.FC = () => {
                 );
               }) || (
                 <div className="text-xs text-muted-foreground text-center">
-                  Nenhum dado disponível
+                  Nenhum dado disponï¿½vel
                 </div>
               )}
             </div>
@@ -382,7 +382,7 @@ const CommercialIndicators: React.FC = () => {
                 <p className="text-3xl font-bold text-yellow-600">
                   {formatTime(0)} {/* Calcular depois */}
                 </p>
-                <p className="text-sm text-muted-foreground">tempo máximo</p>
+                <p className="text-sm text-muted-foreground">tempo mï¿½ximo</p>
               </div>
             </div>
           </CardContent>

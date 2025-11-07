@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMultipleFilters } from "@/hooks/useOptimizedFilter";
+import { useMultipleFilters } from "@/core/hooks/useOptimizedFilter";
 import { 
   Users, 
   Building, 
