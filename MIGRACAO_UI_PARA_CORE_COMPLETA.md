@@ -66,3 +66,5 @@ Alguns arquivos ainda referenciam `@/components/ui/` mas são:
 
 Todos os componentes UI agora estão em `src/core/ui/library/` e o core é 100% auto-contido.
 
+
+

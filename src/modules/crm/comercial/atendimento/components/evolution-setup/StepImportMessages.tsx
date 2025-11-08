@@ -13,6 +13,8 @@ import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { executeSetupStep } from '@/modules/crm/comercial/atendimento/services/n8nSetupService';
 import { saveMessagesInBatches, normalizeMessagesFromN8n } from '@/modules/crm/comercial/atendimento/services/messageImportService';
 import { supabase } from '@/integrations/supabase/client';
+import { getLovableConfig } from '@/modules/sistema/configs/lovable-loader';
+import { getAllSupabaseCredentials } from '@/core/systems/database/helpers/getSupabaseCredentials';
 
 interface StepImportMessagesProps {
   setupData: any;
@@ -142,6 +144,21 @@ const StepImportMessages: React.FC<StepImportMessagesProps> = ({
         description: 'Aguarde enquanto buscamos suas mensagens do WhatsApp.',
       });
 
+      // Obter TODAS as configurações do Supabase disponíveis usando helper
+      const supabaseConfig = await getAllSupabaseCredentials();
+
+      console.log('[StepImportMessages] 📦 Configurações Supabase preparadas:', {
+        url: supabaseConfig.url,
+        project_ref: supabaseConfig.project_ref,
+        project_id: supabaseConfig.project_id,
+        rest_url: supabaseConfig.rest_url,
+        meta_url: supabaseConfig.meta_url,
+        has_key: !!supabaseConfig.key,
+        has_service_role: !!supabaseConfig.service_role_key,
+        has_access_token: !!supabaseConfig.access_token,
+        has_database_password: !!supabaseConfig.database_password,
+      });
+
       // PAGINAÇÃO: Buscar todas as páginas do N8N
       let allMessages: any[] = [];
       let currentPage = 1;
@@ -154,7 +171,7 @@ const StepImportMessages: React.FC<StepImportMessagesProps> = ({
           description: totalPages > 1 ? `Página ${currentPage} de ${totalPages}` : 'Carregando...',
         });
 
-        // Chamar N8N com número da página
+        // Chamar N8N com número da página e TODAS as configurações do Supabase
         const result = await executeSetupStep(
           setupData.id,
           'import_messages',
@@ -168,6 +185,8 @@ const StepImportMessages: React.FC<StepImportMessagesProps> = ({
               company_id: setupData.company_id,
               import_media: true,
               page: currentPage, // Informar página atual
+              // Adicionar TODAS as configurações do Supabase para o n8n salvar diretamente
+              supabase: supabaseConfig,
             },
           },
           userId

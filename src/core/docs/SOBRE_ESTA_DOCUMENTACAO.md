@@ -273,3 +273,5 @@ Esta reorganização foi feita com base em:
 **Data**: 06 de Novembro de 2025  
 **Versão da Documentação**: 2.0
 
+
+

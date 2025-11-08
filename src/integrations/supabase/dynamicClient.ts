@@ -1,6 +1,8 @@
-// Cliente Supabase Dinâmico - Busca credenciais da tabela settings
+// Cliente Supabase Dinâmico - Busca credenciais da nova tabela core_supabase_credentials
+// Fallback para core_settings (compatibilidade) e depois para hardcoded
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { staticClient, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './staticClient';
+import { SupabaseCredentialsService } from '@/core/systems/database/services/supabaseCredentialsService';
 
 // Estado do cliente dinâmico
 let dynamicClientInstance: SupabaseClient<any> | null = null;
@@ -8,7 +10,8 @@ let configLoaded = false;
 let usingCustomConfig = false;
 
 /**
- * Inicializa o cliente com credenciais da tabela settings (se disponíveis)
+ * Inicializa o cliente com credenciais da nova tabela core_supabase_credentials (apenas superadmin)
+ * Fallback para core_settings (compatibilidade) e depois para hardcoded
  */
 export async function initializeDynamicClient(): Promise<void> {
   if (configLoaded) return;
@@ -16,7 +19,56 @@ export async function initializeDynamicClient(): Promise<void> {
   try {
     console.log('🔍 Verificando credenciais personalizadas...');
     
-    // Buscar configurações usando cliente estático
+    // 1. Tentar buscar da nova tabela core_supabase_credentials (apenas superadmin)
+    try {
+      const credentialsResult = await SupabaseCredentialsService.getSupabaseCredentials();
+      
+      if (credentialsResult.success && credentialsResult.data) {
+        const config = credentialsResult.data;
+        
+        // Verificar se está habilitado
+        if (config.enabled === false) {
+          console.log('⚠️ Credenciais personalizadas desabilitadas, usando hardcoded');
+          configLoaded = true;
+          return;
+        }
+
+        // Verificar se tem dados completos
+        if (!config.url || !config.anon_key) {
+          console.log('⚠️ Credenciais personalizadas incompletas, usando hardcoded');
+          configLoaded = true;
+          return;
+        }
+
+        // Verificar se é diferente das hardcoded
+        if (config.url === SUPABASE_URL && config.anon_key === SUPABASE_PUBLISHABLE_KEY) {
+          console.log('ℹ️ Credenciais personalizadas são iguais às hardcoded');
+          configLoaded = true;
+          return;
+        }
+
+        // Criar cliente com credenciais personalizadas
+        console.log('✅ Usando credenciais da tabela core_supabase_credentials');
+        console.log(`   URL: ${config.url}`);
+        
+        dynamicClientInstance = createClient<any>(config.url, config.anon_key, {
+          auth: {
+            storage: localStorage,
+            persistSession: true,
+            autoRefreshToken: true,
+          }
+        });
+
+        usingCustomConfig = true;
+        configLoaded = true;
+        return;
+      }
+    } catch (error) {
+      console.warn('[dynamicClient] Erro ao buscar de core_supabase_credentials (pode não ser superadmin):', error);
+      // Continuar para fallback
+    }
+    
+    // 2. Fallback: Buscar de core_settings (compatibilidade com sistema antigo)
     const { data, error } = await staticClient
       .from('core_settings')
       .select('value')
@@ -54,7 +106,7 @@ export async function initializeDynamicClient(): Promise<void> {
     }
 
     // Criar cliente com credenciais personalizadas
-    console.log('✅ Usando credenciais personalizadas da tabela settings');
+    console.log('✅ Usando credenciais personalizadas da tabela core_settings (legacy)');
     console.log(`   URL: ${config.url}`);
     
     dynamicClientInstance = createClient<any>(config.url, config.anon_key, {

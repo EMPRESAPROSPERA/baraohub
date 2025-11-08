@@ -9,11 +9,30 @@ Este diretório contém a documentação e scripts SQL para as tabelas fundament
 ### 1. Autenticação (Supabase Auth)
 
 - `auth.users` - Tabela gerenciada pelo Supabase Auth
-- `profiles` - Perfis de usuários e permissões
+- `core_profiles` - Perfis de usuários e permissões
 
 ### 2. Configurações
 
-- `settings` - Configurações por usuário
+- `core_settings` - Configurações do sistema
+- `core_supabase_credentials` - Credenciais seguras do Supabase (apenas superadmin)
+
+### 3. Sistema de Credenciais Supabase
+
+O sistema inclui uma tabela dedicada para armazenar todas as credenciais do Supabase de forma segura:
+
+- **Tabela**: `core_supabase_credentials`
+- **Acesso**: Apenas superadmin
+- **Criptografia**: Opcional (usando Web Crypto API - AES-256-GCM)
+- **Campos**: 
+  - URLs (base, REST, Meta, Auth, Storage, Functions, Realtime)
+  - **Legacy API Keys**: `anon_key`, `service_role_key` (mantidas para compatibilidade)
+  - **Novas API Keys**: `publishable_key`, `secret_key` (recomendadas)
+  - Credenciais de login (`login`, `password`)
+  - Senhas (`database_password`)
+  - Connection strings
+  - Access tokens (`access_token`, `personal_access_token`, `jwt_secret`)
+
+Para mais informações, consulte: [docs/SUPABASE_CREDENTIALS.md](../../../../docs/SUPABASE_CREDENTIALS.md)
 
 ## Ordem de Instalação
 
@@ -31,6 +50,11 @@ Este diretório contém a documentação e scripts SQL para as tabelas fundament
 - `auth-setup.sql` - Functions de autenticação segura
 - `permissions-setup.sql` - RLS policies e permissões
 - `GUIDELINES.md` - Diretrizes para módulos
+- `types/supabaseCredentials.ts` - Types para credenciais Supabase
+- `services/supabaseCredentialsService.ts` - Service para gerenciar credenciais
+- `hooks/useSupabaseCredentials.ts` - Hook React para credenciais
+- `helpers/getSupabaseCredentials.ts` - Helper para obter credenciais completas
+- `helpers/migrateSupabaseCredentials.ts` - Script de migração de dados
 
 ## Dependências
 

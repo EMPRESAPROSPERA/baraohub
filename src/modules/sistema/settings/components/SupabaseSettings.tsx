@@ -1,18 +1,20 @@
 /**
  * SupabaseSettings - Configurações do Supabase
  * 
- * Agora usa o sistema genérico do core!
- * Reduzido de ~700 linhas para ~10 linhas
+ * Agora usa o novo sistema completo de credenciais Supabase
  */
 
 import React from 'react';
-import { GenericSettingsPage } from '@/core/modules/settings-system';
-import { supabaseSettingConfig } from '../../configs/supabase.config';
+import { SupabaseCredentialsSettings } from './SupabaseCredentialsSettings';
 
 /**
  * Componente de settings do Supabase
  * 
- * Usa o GenericSettingsPage do core com a config específica deste projeto
+ * Usa o novo sistema completo de credenciais com:
+ * - Carregamento de credenciais do banco
+ * - Alternância entre Lovable e Custom
+ * - Suporte a criptografia
+ * - Logs de auditoria
  * 
  * @example
  * ```tsx
@@ -20,30 +22,5 @@ import { supabaseSettingConfig } from '../../configs/supabase.config';
  * ```
  */
 export function SupabaseSettings() {
-  return <GenericSettingsPage config={supabaseSettingConfig} />;
+  return <SupabaseCredentialsSettings />;
 }
-
-/**
- * INCRÍVEL REDUÇÃO DE CÓDIGO!
- * 
- * ANTES: ~700 linhas
- * - useState manual
- * - useEffect manual
- * - Formulários customizados
- * - Validações customizadas
- * - UI completa
- * - Testes manuais
- * 
- * DEPOIS: ~1 linha!
- * - Apenas passa config ao sistema genérico
- * - Todo resto é feito pelo core
- * 
- * Benefícios:
- * ✅ 99% menos código
- * ✅ Manutenção centralizada no core
- * ✅ Funcionalidade idêntica (ou melhor!)
- * ✅ Fácil adicionar novos campos
- * ✅ Validação automática
- * ✅ UI padronizada
- * ✅ Type-safe
- */

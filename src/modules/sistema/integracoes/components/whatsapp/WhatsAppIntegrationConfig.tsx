@@ -20,6 +20,8 @@ import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, ge
 import { saveMessagesInBatches, normalizeMessagesFromN8n } from '@/modules/crm/comercial/atendimento/services/messageImportService';
 import { Separator } from "@/core/ui/library/separator";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
+import { getLovableConfig } from '@/modules/sistema/configs/lovable-loader';
+import { getAllSupabaseCredentials } from '@/core/systems/database/helpers/getSupabaseCredentials';
 
 // Todos os eventos disponíveis da Evolution API
 const AVAILABLE_EVENTS = [
@@ -346,10 +348,46 @@ export const WhatsAppIntegrationConfig = () => {
 
         // Carregar dados de Mensagens
         if (setupData?.step_messages_data) {
+          // Verificar se o status 'processing' é válido
+          // Se está como 'processing' mas não há progresso (total e imported são 0),
+          // provavelmente é um status órfão de uma importação interrompida
+          let messagesStatus = setupData.step_messages_status || 'pending';
+          const messagesTotal = setupData.step_messages_total || 0;
+          const messagesImported = setupData.step_messages_imported || 0;
+          
+          // Se está como 'processing' mas não há progresso e não há mensagens,
+          // resetar para 'pending' (status órfão de importação interrompida)
+          // Também verifica se step_messages_data está vazio ou não tem dados válidos
+          const hasNoData = messagesTotal === 0 && messagesImported === 0;
+          const hasEmptyData = !setupData.step_messages_data || 
+                              (typeof setupData.step_messages_data === 'object' && 
+                               Object.keys(setupData.step_messages_data).length === 0);
+          
+          if (messagesStatus === 'processing' && hasNoData && setupData.id) {
+            console.warn('[WhatsAppConfig] Status "processing" órfão detectado, resetando para "pending"', {
+              messagesTotal,
+              messagesImported,
+              hasEmptyData,
+            });
+            messagesStatus = 'pending';
+            
+            // Atualizar no banco para evitar que apareça novamente
+            try {
+              await supabase
+                .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                .update({
+                  step_messages_status: 'pending',
+                })
+                .eq('id', setupData.id);
+            } catch (updateError) {
+              console.error('[WhatsAppConfig] Erro ao atualizar status órfão:', updateError);
+            }
+          }
+          
           setMessagesData({
-            total: setupData.step_messages_total || 0,
-            imported: setupData.step_messages_imported || 0,
-            status: setupData.step_messages_status || 'pending',
+            total: messagesTotal,
+            imported: messagesImported,
+            status: messagesStatus,
           });
         } else {
           setMessagesData(null);
@@ -765,6 +803,21 @@ export const WhatsAppIntegrationConfig = () => {
 
       toast.info('Buscando mensagens paginadas...');
 
+      // Obter TODAS as configurações do Supabase disponíveis usando helper
+      const supabaseConfig = await getAllSupabaseCredentials();
+
+      console.log('[WhatsAppConfig] 📦 Configurações Supabase preparadas:', {
+        url: supabaseConfig.url,
+        project_ref: supabaseConfig.project_ref,
+        project_id: supabaseConfig.project_id,
+        rest_url: supabaseConfig.rest_url,
+        meta_url: supabaseConfig.meta_url,
+        has_key: !!supabaseConfig.key,
+        has_service_role: !!supabaseConfig.service_role_key,
+        has_access_token: !!supabaseConfig.access_token,
+        has_database_password: !!supabaseConfig.database_password,
+      });
+
       // PAGINAÇÃO: Buscar todas as páginas
       let allMessages: any[] = [];
       let currentPage = 1;
@@ -789,6 +842,8 @@ export const WhatsAppIntegrationConfig = () => {
               company_id: companyId,
               import_media: true,
               page: currentPage,
+              // Adicionar TODAS as configurações do Supabase para o n8n salvar diretamente
+              supabase: supabaseConfig as any, // Cast para any para incluir todos os campos
             },
           },
           userId

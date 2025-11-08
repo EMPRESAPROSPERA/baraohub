@@ -139,3 +139,5 @@ import { ... } from '@/lib/constants/companies';
 3. **Build**: Executar `npm run build` e verificar erros
 4. **Limpeza**: Remover arquivos antigos de `src/components/` e `src/hooks/` que foram movidos
 
+
+

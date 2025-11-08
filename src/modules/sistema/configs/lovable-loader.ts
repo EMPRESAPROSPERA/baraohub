@@ -53,12 +53,15 @@ export function getLovableConfig() {
   return {
     // Configurações principais
     url: SUPABASE_URL,
-    anon_key: SUPABASE_PUBLISHABLE_KEY,
+    anon_key: SUPABASE_PUBLISHABLE_KEY, // Legacy API Key (mantida para compatibilidade)
+    publishable_key: SUPABASE_PUBLISHABLE_KEY, // Nova API Key pública
     project_ref: projectRef,
+    project_id: projectRef, // Project ID geralmente é igual ao project_ref
     
     // Informações derivadas
     api_url: SUPABASE_URL,
     rest_url: `${SUPABASE_URL}/rest/v1`,
+    meta_url: `${SUPABASE_URL}/rest/v1`,
     auth_url: `${SUPABASE_URL}/auth/v1`,
     storage_url: `${SUPABASE_URL}/storage/v1`,
     realtime_url: SUPABASE_URL.replace('https://', 'wss://') + '/realtime/v1',
@@ -73,9 +76,21 @@ export function getLovableConfig() {
     // Service Role (oculto por segurança - apenas indicar que existe)
     service_role_key_available: false,
     
+    // Campos não disponíveis no Lovable (explicitamente marcados)
+    service_role_key: null, // Legacy API Key - não disponível no Lovable
+    secret_key: null, // Nova API Key secreta - não disponível no Lovable
+    login: null,
+    password: null,
+    database_password: null,
+    connection_string: null,
+    access_token: null,
+    personal_access_token: null,
+    jwt_secret: null,
+    
     // Status
     enabled: true,
-    read_only: true
+    read_only: true,
+    is_encrypted: false
   };
 }
 

@@ -502,3 +502,5 @@ Cada módulo deve ser **100% auto-contido**:
 **Criado**: 06/11/2025  
 **Modo**: Manual (você executa)
 
+
+

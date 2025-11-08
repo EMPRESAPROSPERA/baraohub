@@ -1,7 +1,7 @@
 /**
- * Página de Configurações Dinâmica - Layout 3 Colunas Minimalista
+ * PÃ¡gina de ConfiguraÃ§Ãµes DinÃ¢mica - Layout 3 Colunas Minimalista
  * 
- * Design limpo e profissional com foco no conteúdo
+ * Design limpo e profissional com foco no conteÃºdo
  */
 
 import React, { useMemo, useState } from 'react';
@@ -20,15 +20,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export function DynamicSettingsPage() {
   const { settingsPages, isLoading } = useModuleSettings();
   
-  // Estado para controlar módulo selecionado
+  // Estado para controlar mÃ³dulo selecionado
   const [selectedModule, setSelectedModule] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState<string | null>(null);
   
-  // Estado para seletor de instâncias (específico para whatsapp-setup)
+  // Estado para seletor de instÃ¢ncias (especÃ­fico para whatsapp-setup)
   const [setupInstances, setSetupInstances] = useState<Array<{ id: string; name: string; progress: number }>>([]);
   const [selectedSetupInstance, setSelectedSetupInstance] = useState<string | null>(null);
 
-  // Agrupar settings por módulo (category)
+  // Agrupar settings por mÃ³dulo (category)
   const settingsByModule = useMemo(() => {
     const grouped = settingsPages.reduce((acc, page) => {
       const category = page.category || 'Outros';
@@ -45,7 +45,7 @@ export function DynamicSettingsPage() {
     return grouped;
   }, [settingsPages]);
 
-  // Ordenar módulos: primeiro 'core' (Sistema), depois alfabético
+  // Ordenar mÃ³dulos: primeiro 'core' (Sistema), depois alfabÃ©tico
   const sortedModules = useMemo(() => {
     return Object.keys(settingsByModule).sort((a, b) => {
       if (a === 'Sistema') return -1;
@@ -54,7 +54,7 @@ export function DynamicSettingsPage() {
     });
   }, [settingsByModule]);
 
-  // Definir módulo e aba inicial
+  // Definir mï¿½dulo e aba inicial
   React.useEffect(() => {
     if (!selectedModule && sortedModules.length > 0) {
       const firstModule = sortedModules[0];
@@ -72,7 +72,7 @@ export function DynamicSettingsPage() {
     }
   }, [sortedModules, settingsByModule, selectedModule]);
   
-  // Escutar evento de atualização de instâncias do EvolutionN8nSetup
+  // Escutar evento de atualizaÃ§Ã£o de instÃ¢ncias do EvolutionN8nSetup
   React.useEffect(() => {
     const handleInstancesUpdate = (event: CustomEvent) => {
       const { instances, selectedId } = event.detail || {};
@@ -91,7 +91,7 @@ export function DynamicSettingsPage() {
     return selectedModule ? settingsByModule[selectedModule] || [] : [];
   }, [selectedModule, settingsByModule]);
   
-  // Buscar página atual (pode estar em children)
+  // Buscar pÃ¡gina atual (pode estar em children)
   const currentPage = useMemo(() => {
     for (const page of currentSettings) {
       if (page.id === selectedTab) return page;
@@ -109,7 +109,7 @@ export function DynamicSettingsPage() {
       <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden shadow-lg border border-border/60 dark:border-border/40 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="h-8 w-8 animate-spin text-primary dark:text-primary" />
-          <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Carregando configurações...</p>
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">Carregando configuraÃ§Ãµes...</p>
         </div>
       </div>
     );
@@ -125,10 +125,10 @@ export function DynamicSettingsPage() {
           </div>
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent">
-              Configurações
+              ConfiguraÃ§Ãµes
             </h1>
             <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-              Gerencie as configurações e integrações do sistema
+              Gerencie as configuraÃ§Ãµes e integraÃ§Ãµes do sistema
             </p>
           </div>
         </div>
@@ -136,11 +136,11 @@ export function DynamicSettingsPage() {
 
       {/* Layout de 3 Colunas */}
       <div className="flex-1 flex overflow-hidden">
-        {/* COLUNA 1: Módulos - 200px */}
+        {/* COLUNA 1: MÃ³dulos - 200px */}
         <div className="w-[200px] border-r border-border/60 dark:border-border/40 flex-shrink-0 bg-card/50 dark:bg-card/30">
           <ScrollArea className="h-full">
             <div className="p-3 space-y-1">
-              {/* Botão para cada módulo */}
+              {/* BotÃ£o para cada mÃ³dulo */}
               {sortedModules.map((moduleName) => {
                 const moduleSettings = settingsByModule[moduleName];
                 const isActive = selectedModule === moduleName;
@@ -190,11 +190,11 @@ export function DynamicSettingsPage() {
           </ScrollArea>
         </div>
 
-        {/* COLUNA 2: Configurações do Módulo - 240px */}
+        {/* COLUNA 2: ConfiguraÃ§Ãµes do MÃ³dulo - 240px */}
         <div className="w-[240px] border-r border-border/60 dark:border-border/40 flex-shrink-0 bg-card/50 dark:bg-card/30">
           <ScrollArea className="h-full">
             <div className="p-2 space-y-0.5">
-              {/* Configurações do módulo selecionado */}
+              {/* ConfiguraÃ§Ãµes do mÃ³dulo selecionado */}
               {currentSettings.map((page) => {
                 const Icon = page.icon;
                 const hasChildren = page.children && page.children.length > 0;
@@ -203,7 +203,7 @@ export function DynamicSettingsPage() {
                 if (hasChildren) {
                   return (
                     <div key={page.id} className="space-y-0.5">
-                      {/* Item pai (não clicável, apenas label) */}
+                      {/* Item pai (nÃ£o clicÃ¡vel, apenas label) */}
                       <div className="px-3 py-2">
                         <div className="flex items-center gap-2.5 text-sm text-foreground font-medium">
                           {Icon && <Icon className="h-4 w-4 flex-shrink-0 text-primary" />}
@@ -286,13 +286,13 @@ export function DynamicSettingsPage() {
           </ScrollArea>
         </div>
 
-        {/* COLUNA 3: Conteúdo - flex-1 */}
+        {/* COLUNA 3: ConteÃºdo - flex-1 */}
         <div className="flex-1 flex flex-col overflow-hidden bg-background/50 dark:bg-background/30">
           {currentPage ? (
             <Tabs value={selectedTab || ''} className="w-full h-full flex flex-col">
               <TabsContent value={currentPage.id} className="mt-0 flex-1 overflow-auto">
                 <div className="p-6 max-w-5xl mx-auto space-y-4 min-h-full">
-                  {/* Header integrado ao conteúdo - mais discreto */}
+                  {/* Header integrado ao conteÃºdo - mais discreto */}
                   {currentPage.description && (
                     <div className="flex items-center gap-3 pb-4 border-b">
                       {currentPage.icon && (
@@ -308,10 +308,10 @@ export function DynamicSettingsPage() {
                         </p>
                       </div>
                       
-                      {/* Seletor de instâncias e botão para whatsapp-setup */}
+                      {/* Seletor de instÃ¢ncias e botÃ£o para whatsapp-setup */}
                       {currentPage.id === 'whatsapp-setup' && (
                         <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
-                          {/* Seletor de Instâncias (quando houver múltiplas) */}
+                          {/* Seletor de InstÃ¢ncias (quando houver mÃºltiplas) */}
                           {setupInstances.length > 1 && (
                             <Select
                               value={selectedSetupInstance || ''}
@@ -324,7 +324,7 @@ export function DynamicSettingsPage() {
                               }}
                             >
                               <SelectTrigger className="w-auto min-w-[160px] max-w-[280px] h-7 text-xs bg-white dark:bg-background">
-                                <SelectValue placeholder="Selecionar instância" />
+                                <SelectValue placeholder="Selecionar instÃ¢ncia" />
                               </SelectTrigger>
                               <SelectContent>
                                 {setupInstances.map((instance) => (
@@ -372,7 +372,7 @@ export function DynamicSettingsPage() {
                     </div>
                   )}
                   
-                  {/* Componente da integração */}
+                  {/* Componente da integraÃ§Ã£o */}
                   <div className="animate-fade-in">
                     {currentPage.component && React.createElement(currentPage.component)}
                   </div>
@@ -385,8 +385,8 @@ export function DynamicSettingsPage() {
               <div className="w-16 h-16 rounded-2xl bg-muted/50 dark:bg-muted/30 flex items-center justify-center mx-auto mb-4">
                 <SettingsIcon className="h-8 w-8 text-muted-foreground/50 dark:text-muted-foreground/40" />
                 </div>
-              <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 font-medium">Selecione uma configuração</p>
-              <p className="text-xs text-muted-foreground/70 dark:text-muted-foreground/60 mt-1">Escolha uma opção no menu lateral</p>
+              <p className="text-sm text-muted-foreground dark:text-muted-foreground/80 font-medium">Selecione uma configuraÃ§Ã£o</p>
+              <p className="text-xs text-muted-foreground/70 dark:text-muted-foreground/60 mt-1">Escolha uma opÃ§Ã£o no menu lateral</p>
               </div>
             </div>
           )}

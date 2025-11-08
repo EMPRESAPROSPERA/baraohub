@@ -320,3 +320,5 @@ modules/settings-system/
 **Mantenedor**: Baron Hub Team  
 **Contato**: Veja CONTRIBUTING.md (quando criado)
 
+
+

@@ -280,3 +280,5 @@ src/
 - [ ] Pastas vazias removidas
 - [ ] Documentação atualizada
 
+
+

@@ -555,12 +555,14 @@ WHERE table_name = 'sua_tabela';
 - **Módulos Existentes**: `src/modules/*/config/database.config.ts`
 - **Module Loader**: `src/core/module-loader/`
 - **Documentações de Módulos**: `src/core/database/docs/`
+- **Credenciais Supabase**: `docs/SUPABASE_CREDENTIALS.md` - Sistema seguro de credenciais Supabase (Migration 012)
 
 ---
 
 ## 🔄 Versionamento
 
 - **v1.0.0** (2025-01-26): Sistema inicial com cache TTL, logs de debug, e documentação completa
+- **v1.1.0** (2025-11-07): Adicionada Migration 012 - Sistema Seguro de Credenciais Supabase
 
 ---
 

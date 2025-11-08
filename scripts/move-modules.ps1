@@ -111,3 +111,5 @@ if (Test-Path "sistema") {
 Write-Host "`nReorganização concluída!" -ForegroundColor Green
 Set-Location "../.."
 
+
+

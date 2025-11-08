@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Variáveis de ambiente (segurança)
+.env.local
+.env.production
+.env*.local
+.env
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -10,7 +10,9 @@ import {
   MIGRATION_008_DOCUMENTATION_SCRIPTS,
   MIGRATION_009_CNPJ_COMPANY_TYPES,
   MIGRATION_010_FIX_DASHBOARD_RPC,
-  MIGRATION_011_MASTER_MULTI_TENANT
+  MIGRATION_011_MASTER_MULTI_TENANT,
+  MIGRATION_012_SUPABASE_CREDENTIALS,
+  MIGRATION_013_NEW_API_KEYS,
 } from './migrations';
 
 export type MigrationStatus = 'pending' | 'running' | 'success' | 'error' | 'skipped';
@@ -388,6 +390,22 @@ const MIGRATIONS: Omit<Migration, 'status'>[] = [
     sqlContent: MIGRATION_011_MASTER_MULTI_TENANT,
     category: 'schema',
     dependencies: ['007', '010'], // Depende de Hub Multi-Tenancy e Dashboard RPC
+  },
+  {
+    id: '012',
+    name: 'Supabase Credentials',
+    description: 'Sistema seguro de credenciais Supabase (apenas superadmin) - armazena todas as credenciais incluindo access tokens, senhas e connection strings',
+    sqlContent: MIGRATION_012_SUPABASE_CREDENTIALS,
+    category: 'security',
+    dependencies: ['001', '003'], // Depende de core_profiles e RLS policies
+  },
+  {
+    id: '013',
+    name: 'New API Keys',
+    description: 'Adiciona campos publishable_key e secret_key para novas API Keys do Supabase, mantendo compatibilidade com Legacy API Keys',
+    sqlContent: MIGRATION_013_NEW_API_KEYS,
+    category: 'security',
+    dependencies: ['012'], // Depende da migration 012
   },
 ];
 

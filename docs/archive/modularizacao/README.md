@@ -48,3 +48,5 @@ Todos os módulos agora são **100% auto-contidos**, seguindo o princípio de qu
 - **Documentação de Módulos**: `src/modules/README.md`
 - **CHANGELOG**: `../CHANGELOG.md` (na raiz do projeto)
 
+
+

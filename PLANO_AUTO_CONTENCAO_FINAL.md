@@ -40,3 +40,5 @@ Cada módulo terá seus próprios componentes:
 - `modules/configuracoes/components/integrations/GoogleAdsIntegration.tsx`
 - `modules/configuracoes/components/integrations/MetaAdsIntegration.tsx`
 
+
+

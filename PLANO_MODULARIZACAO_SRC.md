@@ -560,3 +560,5 @@ src/
 **Criado**: 06/11/2025  
 **Status**: Aguardando Aprovação
 
+
+

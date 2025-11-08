@@ -2121,6 +2121,603 @@ BEGIN
 END $$;
 `;
 
+// Migration 012: Supabase Credentials System
+export const MIGRATION_012_SUPABASE_CREDENTIALS = `
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Migration 012: Sistema Seguro de Credenciais Supabase
+-- Data: 07/11/2025
+-- Objetivo: Criar sistema completo e seguro para armazenar todas as credenciais
+--           do Supabase com acesso restrito apenas a superadmins
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- PARTE 1: FUNÇÃO HELPER PARA VERIFICAR SUPERADMIN
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- Função específica para verificar se usuário é superadmin (apenas superadmin)
+CREATE OR REPLACE FUNCTION core_is_superadmin()
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM core_profiles 
+    WHERE user_id = auth.uid() 
+    AND role = 'superadmin'
+  );
+END;
+$$;
+
+COMMENT ON FUNCTION core_is_superadmin IS 'Verifica se o usuário atual é superadmin (apenas superadmin, não admin)';
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- PARTE 2: CRIAÇÃO DA TABELA DE CREDENCIAIS
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS core_supabase_credentials (
+  -- Identificação
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  
+  -- URLs e Identificação do Projeto
+  url TEXT NOT NULL,
+  project_ref TEXT NOT NULL,
+  project_id TEXT, -- Alias para project_ref (compatibilidade)
+  
+  -- Chaves de Autenticação
+  anon_key TEXT NOT NULL, -- Chave pública/anônima
+  service_role_key TEXT, -- Chave service role (criptografada se necessário)
+  
+  -- Credenciais de Login
+  login TEXT, -- Login/username do Supabase ou PostgreSQL (criptografado se necessário)
+  password TEXT, -- Senha de login do Supabase ou PostgreSQL (criptografada se necessário)
+  
+  -- Senhas e Connection Strings
+  database_password TEXT, -- Senha do PostgreSQL (criptografada se necessário)
+  connection_string TEXT, -- Connection string completa (criptografada se necessário)
+  
+  -- Access Tokens
+  access_token TEXT, -- Access Token do Supabase (criptografado se necessário)
+  personal_access_token TEXT, -- Personal Access Token (criptografado se necessário)
+  jwt_secret TEXT, -- JWT Secret para assinatura (criptografado se necessário)
+  
+  -- URLs Derivadas (geradas automaticamente)
+  api_url TEXT, -- Alias para url
+  rest_url TEXT, -- {url}/rest/v1
+  meta_url TEXT, -- {url}/meta/v1
+  auth_url TEXT, -- {url}/auth/v1
+  storage_url TEXT, -- {url}/storage/v1
+  functions_url TEXT, -- {url}/functions/v1
+  realtime_url TEXT, -- wss://{url}/realtime/v1
+  
+  -- Metadados
+  region TEXT,
+  environment TEXT DEFAULT 'production',
+  
+  -- Configurações de Segurança
+  is_encrypted BOOLEAN DEFAULT false,
+  encryption_key_id TEXT, -- Referência à chave de criptografia usada
+  
+  -- Status
+  enabled BOOLEAN DEFAULT true,
+  
+  -- Auditoria
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  created_by UUID REFERENCES auth.users(id),
+  updated_by UUID REFERENCES auth.users(id),
+  
+  -- Constraints
+  CONSTRAINT unique_project_ref UNIQUE(project_ref),
+  CONSTRAINT valid_environment CHECK (environment IN ('production', 'staging', 'development'))
+);
+
+-- Índices para performance
+CREATE INDEX IF NOT EXISTS idx_supabase_credentials_project_ref ON core_supabase_credentials(project_ref);
+CREATE INDEX IF NOT EXISTS idx_supabase_credentials_enabled ON core_supabase_credentials(enabled);
+CREATE INDEX IF NOT EXISTS idx_supabase_credentials_created_by ON core_supabase_credentials(created_by);
+
+-- Comentários
+COMMENT ON TABLE core_supabase_credentials IS 'Armazena todas as credenciais do Supabase com acesso restrito apenas a superadmins';
+COMMENT ON COLUMN core_supabase_credentials.service_role_key IS 'Chave service role - acesso total ao Supabase (criptografada se is_encrypted=true)';
+COMMENT ON COLUMN core_supabase_credentials.login IS 'Login/username do Supabase ou PostgreSQL (criptografado se is_encrypted=true)';
+COMMENT ON COLUMN core_supabase_credentials.password IS 'Senha de login do Supabase ou PostgreSQL (criptografada se is_encrypted=true)';
+COMMENT ON COLUMN core_supabase_credentials.database_password IS 'Senha do banco PostgreSQL (criptografada se is_encrypted=true)';
+COMMENT ON COLUMN core_supabase_credentials.connection_string IS 'Connection string completa do PostgreSQL (criptografada se is_encrypted=true)';
+COMMENT ON COLUMN core_supabase_credentials.access_token IS 'Access Token do Supabase (criptografado se is_encrypted=true)';
+COMMENT ON COLUMN core_supabase_credentials.personal_access_token IS 'Personal Access Token (criptografado se is_encrypted=true)';
+COMMENT ON COLUMN core_supabase_credentials.jwt_secret IS 'JWT Secret para assinatura (criptografado se is_encrypted=true)';
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- PARTE 3: TRIGGER PARA ATUALIZAR updated_at
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE TRIGGER core_supabase_credentials_updated_at
+  BEFORE UPDATE ON core_supabase_credentials
+  FOR EACH ROW 
+  EXECUTE FUNCTION core_update_updated_at_column();
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- PARTE 4: ROW LEVEL SECURITY (RLS)
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- Habilitar RLS
+ALTER TABLE core_supabase_credentials ENABLE ROW LEVEL SECURITY;
+
+-- Política: Apenas superadmin pode SELECT
+DROP POLICY IF EXISTS "Only superadmin can view credentials" ON core_supabase_credentials;
+CREATE POLICY "Only superadmin can view credentials"
+  ON core_supabase_credentials
+  FOR SELECT
+  USING (core_is_superadmin());
+
+-- Política: Apenas superadmin pode INSERT
+DROP POLICY IF EXISTS "Only superadmin can insert credentials" ON core_supabase_credentials;
+CREATE POLICY "Only superadmin can insert credentials"
+  ON core_supabase_credentials
+  FOR INSERT
+  WITH CHECK (core_is_superadmin());
+
+-- Política: Apenas superadmin pode UPDATE
+DROP POLICY IF EXISTS "Only superadmin can update credentials" ON core_supabase_credentials;
+CREATE POLICY "Only superadmin can update credentials"
+  ON core_supabase_credentials
+  FOR UPDATE
+  USING (core_is_superadmin())
+  WITH CHECK (core_is_superadmin());
+
+-- Política: DELETE desabilitado (ou apenas superadmin)
+DROP POLICY IF EXISTS "Only superadmin can delete credentials" ON core_supabase_credentials;
+CREATE POLICY "Only superadmin can delete credentials"
+  ON core_supabase_credentials
+  FOR DELETE
+  USING (core_is_superadmin());
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- PARTE 5: FUNÇÕES DE CRIPTOGRAFIA (OPCIONAL - usando pgcrypto)
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- Verificar se extensão pgcrypto está disponível
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pgcrypto') THEN
+    CREATE EXTENSION IF NOT EXISTS pgcrypto;
+    RAISE NOTICE '✅ Extensão pgcrypto criada';
+  ELSE
+    RAISE NOTICE 'ℹ️ Extensão pgcrypto já existe';
+  END IF;
+END $$;
+
+-- Função para criptografar valor
+-- NOTA: Criptografia real deve ser feita na aplicação para maior segurança
+-- Esta função serve como placeholder e pode ser substituída por implementação real
+CREATE OR REPLACE FUNCTION core_encrypt_supabase_value(value TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- NOTA IMPORTANTE: Esta é uma implementação simplificada
+  -- Para produção com criptografia real, implementar na aplicação usando bibliotecas como:
+  -- - crypto-js (JavaScript/TypeScript)
+  -- - bcrypt ou similar
+  -- - Ou usar serviços de gerenciamento de segredos (AWS Secrets Manager, etc)
+  
+  -- Por enquanto, retorna o valor como está
+  -- O campo is_encrypted indica se o valor foi criptografado na aplicação antes de salvar
+  IF value IS NULL THEN
+    RETURN NULL;
+  END IF;
+  
+  -- Retornar valor como está (criptografia deve ser feita na aplicação antes de salvar)
+  RETURN value;
+END;
+$$;
+
+COMMENT ON FUNCTION core_encrypt_supabase_value IS 'Placeholder para criptografia. Para produção, criptografar valores na aplicação antes de salvar. O campo is_encrypted indica se o valor foi criptografado.';
+
+-- Função para descriptografar valor
+-- NOTA: Descriptografia real deve ser feita na aplicação
+CREATE OR REPLACE FUNCTION core_decrypt_supabase_value(encrypted_value TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- NOTA IMPORTANTE: Se valores foram criptografados na aplicação,
+  -- a descriptografia também deve ser feita na aplicação ao recuperar
+  
+  -- Retornar valor como está (se foi criptografado na app, descriptografar na app)
+  RETURN encrypted_value;
+END;
+$$;
+
+COMMENT ON FUNCTION core_decrypt_supabase_value IS 'Placeholder para descriptografia. Se valores foram criptografados na aplicação, descriptografar na aplicação ao recuperar.';
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- PARTE 6: FUNÇÃO HELPER PARA OBTER CREDENCIAIS DESCRIPTOGRAFADAS
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- Função para obter credenciais descriptografadas (apenas superadmin)
+CREATE OR REPLACE FUNCTION core_get_supabase_credentials()
+RETURNS TABLE (
+  id UUID,
+  url TEXT,
+  project_ref TEXT,
+  project_id TEXT,
+  anon_key TEXT,
+  service_role_key TEXT,
+  login TEXT,
+  password TEXT,
+  database_password TEXT,
+  connection_string TEXT,
+  access_token TEXT,
+  personal_access_token TEXT,
+  jwt_secret TEXT,
+  rest_url TEXT,
+  meta_url TEXT,
+  auth_url TEXT,
+  storage_url TEXT,
+  functions_url TEXT,
+  realtime_url TEXT,
+  region TEXT,
+  environment TEXT,
+  is_encrypted BOOLEAN,
+  enabled BOOLEAN,
+  created_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- Verificar se é superadmin
+  IF NOT core_is_superadmin() THEN
+    RAISE EXCEPTION 'Acesso negado: apenas superadmin pode acessar credenciais do Supabase';
+  END IF;
+  
+  -- Retornar credenciais (descriptografadas se necessário)
+  RETURN QUERY
+  SELECT 
+    c.id,
+    c.url,
+    c.project_ref,
+    c.project_id,
+    c.anon_key,
+    CASE 
+      WHEN c.is_encrypted AND c.service_role_key IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.service_role_key)
+      ELSE c.service_role_key
+    END as service_role_key,
+    CASE 
+      WHEN c.is_encrypted AND c.login IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.login)
+      ELSE c.login
+    END as login,
+    CASE 
+      WHEN c.is_encrypted AND c.password IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.password)
+      ELSE c.password
+    END as password,
+    CASE 
+      WHEN c.is_encrypted AND c.database_password IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.database_password)
+      ELSE c.database_password
+    END as database_password,
+    CASE 
+      WHEN c.is_encrypted AND c.connection_string IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.connection_string)
+      ELSE c.connection_string
+    END as connection_string,
+    CASE 
+      WHEN c.is_encrypted AND c.access_token IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.access_token)
+      ELSE c.access_token
+    END as access_token,
+    CASE 
+      WHEN c.is_encrypted AND c.personal_access_token IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.personal_access_token)
+      ELSE c.personal_access_token
+    END as personal_access_token,
+    CASE 
+      WHEN c.is_encrypted AND c.jwt_secret IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.jwt_secret)
+      ELSE c.jwt_secret
+    END as jwt_secret,
+    c.rest_url,
+    c.meta_url,
+    c.auth_url,
+    c.storage_url,
+    c.functions_url,
+    c.realtime_url,
+    c.region,
+    c.environment,
+    c.is_encrypted,
+    c.enabled,
+    c.created_at,
+    c.updated_at
+  FROM core_supabase_credentials c
+  WHERE c.enabled = true
+  ORDER BY c.created_at DESC
+  LIMIT 1;
+END;
+$$;
+
+COMMENT ON FUNCTION core_get_supabase_credentials IS 'Retorna credenciais do Supabase descriptografadas. Acesso restrito apenas a superadmin.';
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- PARTE 7: TABELA DE AUDITORIA
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS core_supabase_credentials_audit (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  credential_id UUID REFERENCES core_supabase_credentials(id) ON DELETE CASCADE,
+  action TEXT NOT NULL CHECK (action IN ('created', 'updated', 'accessed', 'deleted', 'tested')),
+  user_id UUID REFERENCES auth.users(id),
+  user_email TEXT,
+  ip_address TEXT,
+  user_agent TEXT,
+  details JSONB DEFAULT '{}',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Índices para performance
+CREATE INDEX IF NOT EXISTS idx_supabase_credentials_audit_credential_id 
+  ON core_supabase_credentials_audit(credential_id);
+CREATE INDEX IF NOT EXISTS idx_supabase_credentials_audit_user_id 
+  ON core_supabase_credentials_audit(user_id);
+CREATE INDEX IF NOT EXISTS idx_supabase_credentials_audit_action 
+  ON core_supabase_credentials_audit(action);
+CREATE INDEX IF NOT EXISTS idx_supabase_credentials_audit_created_at 
+  ON core_supabase_credentials_audit(created_at DESC);
+
+-- RLS para auditoria (apenas superadmin pode ver)
+ALTER TABLE core_supabase_credentials_audit ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Only superadmin can view audit logs" ON core_supabase_credentials_audit;
+CREATE POLICY "Only superadmin can view audit logs"
+  ON core_supabase_credentials_audit
+  FOR SELECT
+  USING (core_is_superadmin());
+
+-- Função para registrar log de auditoria
+CREATE OR REPLACE FUNCTION log_supabase_credentials_audit(
+  p_credential_id UUID,
+  p_action TEXT,
+  p_details JSONB DEFAULT '{}'::jsonb
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user_id UUID;
+  v_user_email TEXT;
+  v_audit_id UUID;
+BEGIN
+  -- Obter informações do usuário atual
+  v_user_id := auth.uid();
+  
+  IF v_user_id IS NOT NULL THEN
+    SELECT email INTO v_user_email
+    FROM auth.users
+    WHERE id = v_user_id;
+  END IF;
+  
+  -- Inserir log de auditoria
+  INSERT INTO core_supabase_credentials_audit (
+    credential_id,
+    action,
+    user_id,
+    user_email,
+    details
+  ) VALUES (
+    p_credential_id,
+    p_action,
+    v_user_id,
+    v_user_email,
+    p_details
+  )
+  RETURNING id INTO v_audit_id;
+  
+  RETURN v_audit_id;
+END;
+$$;
+
+COMMENT ON FUNCTION log_supabase_credentials_audit IS 'Registra log de auditoria para acesso a credenciais Supabase. Apenas superadmin pode visualizar logs.';
+
+COMMENT ON TABLE core_supabase_credentials_audit IS 'Logs de auditoria para todas as operações com credenciais Supabase. Acesso restrito apenas a superadmin.';
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- VERIFICAÇÃO E SUCESSO
+-- ═══════════════════════════════════════════════════════════════════════════
+
+DO $$
+BEGIN
+  -- Verificar se tabela foi criada
+  IF EXISTS (
+    SELECT 1 FROM information_schema.tables 
+    WHERE table_name = 'core_supabase_credentials'
+  ) THEN
+    RAISE NOTICE '✅ Tabela core_supabase_credentials criada com sucesso!';
+    RAISE NOTICE '   - RLS habilitado';
+    RAISE NOTICE '   - Políticas restritas apenas a superadmin';
+    RAISE NOTICE '   - Funções de criptografia disponíveis';
+  ELSE
+    RAISE EXCEPTION '❌ Erro: Tabela core_supabase_credentials não foi criada';
+  END IF;
+  
+  -- Verificar se função core_is_superadmin foi criada
+  IF EXISTS (
+    SELECT 1 FROM pg_proc 
+    WHERE proname = 'core_is_superadmin'
+  ) THEN
+    RAISE NOTICE '✅ Função core_is_superadmin criada com sucesso!';
+  ELSE
+    RAISE EXCEPTION '❌ Erro: Função core_is_superadmin não foi criada';
+  END IF;
+  
+  -- Verificar se tabela de auditoria foi criada
+  IF EXISTS (
+    SELECT 1 FROM information_schema.tables 
+    WHERE table_name = 'core_supabase_credentials_audit'
+  ) THEN
+    RAISE NOTICE '✅ Tabela core_supabase_credentials_audit criada com sucesso!';
+    RAISE NOTICE '   - RLS habilitado';
+    RAISE NOTICE '   - Função log_supabase_credentials_audit() disponível';
+  ELSE
+    RAISE EXCEPTION '❌ Erro: Tabela core_supabase_credentials_audit não foi criada';
+  END IF;
+END $$;
+`;
+
+// Migration 013: Adicionar Novas API Keys (Publishable e Secret)
+export const MIGRATION_013_NEW_API_KEYS = `
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Migration 013: Adicionar Novas API Keys (Publishable e Secret)
+-- Data: 08/11/2025
+-- Objetivo: Adicionar campos para as novas API Keys do Supabase
+--           mantendo compatibilidade com Legacy API Keys (anon_key e service_role_key)
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- Adicionar novos campos para API Keys modernas
+ALTER TABLE core_supabase_credentials 
+  ADD COLUMN IF NOT EXISTS publishable_key TEXT,
+  ADD COLUMN IF NOT EXISTS secret_key TEXT;
+
+-- Comentários
+COMMENT ON COLUMN core_supabase_credentials.publishable_key IS 'Publishable Key (nova API Key pública do Supabase) - substitui anon_key nas novas versões';
+COMMENT ON COLUMN core_supabase_credentials.secret_key IS 'Secret Key (nova API Key secreta do Supabase) - substitui service_role_key nas novas versões';
+COMMENT ON COLUMN core_supabase_credentials.anon_key IS 'Legacy API Key - Chave pública/anônima (mantida para compatibilidade)';
+COMMENT ON COLUMN core_supabase_credentials.service_role_key IS 'Legacy API Key - Chave service role (mantida para compatibilidade)';
+
+-- Atualizar função core_get_supabase_credentials para incluir novos campos
+DROP FUNCTION IF EXISTS core_get_supabase_credentials();
+
+CREATE OR REPLACE FUNCTION core_get_supabase_credentials()
+RETURNS TABLE (
+  id UUID,
+  url TEXT,
+  project_ref TEXT,
+  project_id TEXT,
+  anon_key TEXT,
+  service_role_key TEXT,
+  publishable_key TEXT,
+  secret_key TEXT,
+  login TEXT,
+  password TEXT,
+  database_password TEXT,
+  connection_string TEXT,
+  access_token TEXT,
+  personal_access_token TEXT,
+  jwt_secret TEXT,
+  rest_url TEXT,
+  meta_url TEXT,
+  auth_url TEXT,
+  storage_url TEXT,
+  functions_url TEXT,
+  realtime_url TEXT,
+  region TEXT,
+  environment TEXT,
+  is_encrypted BOOLEAN,
+  enabled BOOLEAN,
+  created_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- Verificar se usuário é superadmin
+  IF NOT core_is_superadmin() THEN
+    RAISE EXCEPTION 'Acesso negado: apenas superadmins podem acessar credenciais do Supabase';
+  END IF;
+
+  RETURN QUERY
+  SELECT 
+    c.id,
+    c.url,
+    c.project_ref,
+    c.project_id,
+    c.anon_key,
+    CASE 
+      WHEN c.is_encrypted AND c.service_role_key IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.service_role_key)
+      ELSE c.service_role_key
+    END as service_role_key,
+    CASE 
+      WHEN c.is_encrypted AND c.publishable_key IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.publishable_key)
+      ELSE c.publishable_key
+    END as publishable_key,
+    CASE 
+      WHEN c.is_encrypted AND c.secret_key IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.secret_key)
+      ELSE c.secret_key
+    END as secret_key,
+    CASE 
+      WHEN c.is_encrypted AND c.login IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.login)
+      ELSE c.login
+    END as login,
+    CASE 
+      WHEN c.is_encrypted AND c.password IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.password)
+      ELSE c.password
+    END as password,
+    CASE 
+      WHEN c.is_encrypted AND c.database_password IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.database_password)
+      ELSE c.database_password
+    END as database_password,
+    CASE 
+      WHEN c.is_encrypted AND c.connection_string IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.connection_string)
+      ELSE c.connection_string
+    END as connection_string,
+    CASE 
+      WHEN c.is_encrypted AND c.access_token IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.access_token)
+      ELSE c.access_token
+    END as access_token,
+    CASE 
+      WHEN c.is_encrypted AND c.personal_access_token IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.personal_access_token)
+      ELSE c.personal_access_token
+    END as personal_access_token,
+    CASE 
+      WHEN c.is_encrypted AND c.jwt_secret IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.jwt_secret)
+      ELSE c.jwt_secret
+    END as jwt_secret,
+    c.rest_url,
+    c.meta_url,
+    c.auth_url,
+    c.storage_url,
+    c.functions_url,
+    c.realtime_url,
+    c.region,
+    c.environment,
+    c.is_encrypted,
+    c.enabled,
+    c.created_at,
+    c.updated_at
+  FROM core_supabase_credentials c
+  WHERE c.enabled = true
+  ORDER BY c.created_at DESC
+  LIMIT 1;
+END;
+$$;
+
+COMMENT ON FUNCTION core_get_supabase_credentials IS 'Retorna credenciais do Supabase descriptografadas incluindo Legacy e novas API Keys. Acesso restrito apenas a superadmin.';
+`;
+
 // Array de todas as migrations para uso no sistema
 export const MIGRATIONS = [
   {
@@ -2199,5 +2796,20 @@ export const MIGRATIONS = [
     description: 'Adaptação COMPLETA: Adiciona hub_company_id e hub_unit_id a TODAS as 29 tabelas transacionais + função migrate_company_to_hub()',
     category: 'schema',
     sql: MIGRATION_011_MASTER_MULTI_TENANT
+  },
+  {
+    id: '012',
+    name: 'Supabase Credentials',
+    description: 'Sistema seguro de credenciais Supabase (apenas superadmin) - armazena todas as credenciais incluindo access tokens, senhas e connection strings',
+    category: 'security',
+    sql: MIGRATION_012_SUPABASE_CREDENTIALS
+  },
+  {
+    id: '013',
+    name: 'New API Keys',
+    description: 'Adiciona campos publishable_key e secret_key para novas API Keys do Supabase, mantendo compatibilidade com Legacy API Keys',
+    category: 'security',
+    dependencies: ['012'],
+    sql: MIGRATION_013_NEW_API_KEYS
   }
 ];

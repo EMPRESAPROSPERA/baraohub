@@ -10,7 +10,7 @@ interface PermissionGuardProps {
   children: React.ReactNode;
   requiredPermission?: string;
   requiredRole?: 'superadmin' | 'admin' | 'manager' | 'user';
-  requiredLevel?: number; // Novo: verificação por nível (0-99)
+  requiredLevel?: number; // Novo: verificaï¿½ï¿½o por nï¿½vel (0-99)
   fallback?: React.ReactNode;
   showMessage?: boolean;
 }
@@ -26,37 +26,37 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
   const { data: permissions, isLoading } = useUserPermissions();
 
   /**
-   * NOVA LÓGICA HÍBRIDA DE VERIFICAÇÃO
+   * NOVA Lï¿½GICA Hï¿½BRIDA DE VERIFICAï¿½ï¿½O
    * 
    * IMPORTANTE: useMemo DEVE vir ANTES de useEffect para manter ordem dos hooks
    * 
-   * Ordem de verificação:
-   * 1?? Verifica nível (se requiredLevel foi passado)
+   * Ordem de verificaï¿½ï¿½o:
+   * 1?? Verifica nï¿½vel (se requiredLevel foi passado)
    * 2?? Verifica role (se requiredRole foi passado)
-   * 3?? Verifica permissão específica (se requiredPermission foi passado)
+   * 3?? Verifica permissï¿½o especï¿½fica (se requiredPermission foi passado)
    */
   const hasAccess = React.useMemo(() => {
     if (!permissions) return false;
 
-    // 1?? VERIFICAÇÃO POR NÍVEL
+    // 1?? VERIFICAï¿½ï¿½O POR Nï¿½VEL
     if (requiredLevel !== undefined) {
-      // Nível insuficiente? Bloqueia
+      // Nï¿½vel insuficiente? Bloqueia
       if (permissions.access_level > requiredLevel) {
-        console.log(`?? PermissionGuard: ? Nível ${permissions.access_level} > ${requiredLevel} (bloqueado)`);
+        console.log(`?? PermissionGuard: ? Nï¿½vel ${permissions.access_level} > ${requiredLevel} (bloqueado)`);
         return false;
       }
       
-      // Nível OK + role não-custom? Aprova direto
+      // Nï¿½vel OK + role nï¿½o-custom? Aprova direto
       if (!permissions.is_custom) {
-        console.log(`?? PermissionGuard: ? Nível OK + role não-custom (aprovado)`);
+        console.log(`?? PermissionGuard: ? Nï¿½vel OK + role nï¿½o-custom (aprovado)`);
         return true;
       }
       
-      // Nível OK + role custom: continua para verificar permissão específica
-      console.log(`?? PermissionGuard: ?? Nível OK, verificando permissão custom...`);
+      // Nï¿½vel OK + role custom: continua para verificar permissï¿½o especï¿½fica
+      console.log(`?? PermissionGuard: ?? Nï¿½vel OK, verificando permissï¿½o custom...`);
     }
     
-    // 2?? VERIFICAÇÃO POR ROLE (legacy)
+    // 2?? VERIFICAï¿½ï¿½O POR ROLE (legacy)
     if (requiredRole) {
       const roleMatch = 
         permissions.role === requiredRole || 
@@ -71,26 +71,26 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
       console.log(`?? PermissionGuard: ? Role match: ${permissions.role}`);
     }
     
-    // 3?? VERIFICAÇÃO POR PERMISSÃO ESPECÍFICA
+    // 3?? VERIFICAï¿½ï¿½O POR PERMISSï¿½O ESPECï¿½FICA
     if (requiredPermission) {
       const hasSpecificPermission = permissions.hasPermission(requiredPermission);
       
       if (!hasSpecificPermission) {
-        console.log(`?? PermissionGuard: ? Permissão ${requiredPermission} negada`);
+        console.log(`?? PermissionGuard: ? Permissï¿½o ${requiredPermission} negada`);
         return false;
       }
       
-      console.log(`?? PermissionGuard: ? Permissão ${requiredPermission} concedida`);
+      console.log(`?? PermissionGuard: ? Permissï¿½o ${requiredPermission} concedida`);
     }
     
-    // ? Passou todas as verificações
+    // ? Passou todas as verificaï¿½ï¿½es
     return true;
   }, [permissions, requiredLevel, requiredRole, requiredPermission]);
 
   // Debug detalhado (DEPOIS do useMemo)
   React.useEffect(() => {
     if (permissions) {
-      console.log('?? PermissionGuard - Permissões carregadas:', {
+      console.log('?? PermissionGuard - Permissï¿½es carregadas:', {
         role: permissions.role,
         access_level: permissions.access_level,
         is_custom: permissions.is_custom,
@@ -108,7 +108,7 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
     return (
       <div className="flex items-center justify-center p-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        <span className="ml-2 text-muted-foreground dark:text-muted-foreground/80">Verificando permissões...</span>
+        <span className="ml-2 text-muted-foreground dark:text-muted-foreground/80">Verificando permissï¿½es...</span>
       </div>
     );
   }
@@ -119,8 +119,8 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
         <CardContent className="flex items-center gap-3 p-6">
           <XCircle className="h-6 w-6 text-red-600" />
           <div>
-            <h3 className="font-medium text-red-800">Erro de Autenticação</h3>
-            <p className="text-sm text-red-600">Não foi possível verificar suas permissões</p>
+            <h3 className="font-medium text-red-800">Erro de Autenticaï¿½ï¿½o</h3>
+            <p className="text-sm text-red-600">Nï¿½o foi possï¿½vel verificar suas permissï¿½es</p>
           </div>
         </CardContent>
       </Card>
@@ -136,12 +136,12 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
             <h3 className="font-medium text-orange-800">Acesso Restrito</h3>
             <p className="text-sm text-orange-600">
               {requiredLevel !== undefined && permissions.access_level > requiredLevel
-                ? `Este recurso requer nível ${requiredLevel} ou superior (você tem nível ${permissions.access_level})`
+                ? `Este recurso requer nï¿½vel ${requiredLevel} ou superior (vocï¿½ tem nï¿½vel ${permissions.access_level})`
                 : requiredRole
-                ? `Você precisa ser ${requiredRole} para acessar este recurso`
+                ? `Vocï¿½ precisa ser ${requiredRole} para acessar este recurso`
                 : requiredPermission
-                ? `Você não tem a permissão "${requiredPermission}"`
-                : 'Você não tem permissão para acessar este recurso'
+                ? `Vocï¿½ nï¿½o tem a permissï¿½o "${requiredPermission}"`
+                : 'Vocï¿½ nï¿½o tem permissï¿½o para acessar este recurso'
               }
             </p>
           </div>
