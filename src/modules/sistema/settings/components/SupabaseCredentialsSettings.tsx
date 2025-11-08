@@ -48,6 +48,7 @@ import { getLovableConfig } from '@/modules/sistema/configs/lovable-loader';
 import { toast } from 'sonner';
 import { SupabaseCredentialsAuditLogs } from '@/core/systems/database/components/SupabaseCredentialsAuditLogs';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/core/ui/library/tooltip';
+import { FieldEditor } from './FieldEditor';
 
 type ConfigSource = 'lovable' | 'custom';
 
@@ -100,6 +101,7 @@ export function SupabaseCredentialsSettings() {
         url: credentials.url || '',
         project_ref: credentials.project_ref || '',
         project_id: credentials.project_id || '',
+        project_name: (credentials as any).project_name || '',
         anon_key: credentials.anon_key || '',
         service_role_key: credentials.service_role_key || '',
         publishable_key: credentials.publishable_key || '',
@@ -138,23 +140,6 @@ export function SupabaseCredentialsSettings() {
       </Alert>
     );
   }
-
-  const handleSave = async () => {
-    try {
-      if (credentials) {
-        // Atualizar existente
-        await updateCredentials(credentials.id, formData);
-        toast.success('Credenciais atualizadas com sucesso!');
-      } else {
-        // Criar novo
-        await saveCredentials(formData);
-        toast.success('Credenciais salvas com sucesso!');
-        await refetch();
-      }
-    } catch (error: any) {
-      toast.error(`Erro ao salvar: ${error.message}`);
-    }
-  };
 
   const handleTestConnection = async () => {
     try {
@@ -212,51 +197,51 @@ export function SupabaseCredentialsSettings() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-8 max-w-7xl mx-auto px-4 py-6">
       {/* Header Principal com Seletor de Fonte */}
-      <Card className="border-border/50 shadow-lg bg-gradient-to-br from-background to-muted/20">
-        <CardHeader className="pb-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-4 flex-1">
-              <div className="p-3 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20">
-                <Database className="h-6 w-6 text-primary" />
+      <Card className="border-2 border-border/60 shadow-xl bg-gradient-to-br from-background via-background to-muted/30 backdrop-blur-sm">
+        <CardHeader className="pb-6 px-6 pt-6">
+          <div className="flex items-start justify-between gap-6">
+            <div className="flex items-start gap-5 flex-1">
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5 border-2 border-primary/30 shadow-lg">
+                <Database className="h-7 w-7 text-primary" />
               </div>
-              <div className="flex-1 min-w-0">
-                <CardTitle className="text-2xl font-bold mb-1 flex items-center gap-2">
+              <div className="flex-1 min-w-0 pt-1">
+                <CardTitle className="text-3xl font-extrabold mb-2 flex items-center gap-3">
                   Configurações Supabase
                   <Badge 
                     variant={isUsingCustom ? 'default' : 'secondary'} 
-                    className="ml-2 font-semibold"
+                    className="ml-2 font-bold text-xs px-3 py-1"
                   >
                     {isUsingCustom ? 'Personalizada' : 'Lovable'}
                   </Badge>
                 </CardTitle>
-                <CardDescription className="text-base mt-1">
-                  Gerencie todas as credenciais e configurações de conexão com o banco de dados Supabase
+                <CardDescription className="text-base mt-2 leading-relaxed">
+                  Gerencie todas as credenciais e configurações de conexão com o banco de dados Supabase de forma segura e organizada
                 </CardDescription>
               </div>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="px-6 pb-6 space-y-5">
           {/* Seletor de Fonte com Design Melhorado */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Settings className="h-4 w-4 text-muted-foreground" />
-              <Label className="text-sm font-semibold">Fonte de Configuração</Label>
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5">
+              <Settings className="h-5 w-5 text-primary" />
+              <Label className="text-base font-bold">Fonte de Configuração</Label>
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-4">
               <Button
                 variant={configSource === 'lovable' ? 'default' : 'outline'}
                 size="lg"
                 onClick={() => setConfigSource('lovable')}
-                className={`flex-1 h-12 transition-all ${
+                className={`flex-1 h-14 text-base font-semibold transition-all duration-200 ${
                   configSource === 'lovable' 
-                    ? 'shadow-md scale-[1.02]' 
-                    : 'hover:scale-[1.01]'
+                    ? 'shadow-lg scale-[1.02] bg-primary hover:bg-primary/90' 
+                    : 'hover:scale-[1.01] hover:border-primary/50'
                 }`}
               >
-                <Globe className="h-4 w-4 mr-2" />
+                <Globe className="h-5 w-5 mr-2.5" />
                 Lovable
               </Button>
               <Button
@@ -264,46 +249,47 @@ export function SupabaseCredentialsSettings() {
                 size="lg"
                 onClick={() => setConfigSource('custom')}
                 disabled={!credentials && configSource === 'custom'}
-                className={`flex-1 h-12 transition-all ${
+                className={`flex-1 h-14 text-base font-semibold transition-all duration-200 ${
                   configSource === 'custom' 
-                    ? 'shadow-md scale-[1.02]' 
-                    : 'hover:scale-[1.01]'
+                    ? 'shadow-lg scale-[1.02] bg-primary hover:bg-primary/90' 
+                    : 'hover:scale-[1.01] hover:border-primary/50'
                 }`}
               >
-                <Database className="h-4 w-4 mr-2" />
+                <Database className="h-5 w-5 mr-2.5" />
                 Personalizada
               </Button>
             </div>
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 border border-border/50">
-              <Info className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-              <p className="text-xs text-muted-foreground leading-relaxed">
+            <div className="flex items-start gap-3 p-4 rounded-xl bg-muted/60 border-2 border-border/60 backdrop-blur-sm">
+              <Info className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+              <p className="text-sm text-foreground leading-relaxed font-medium">
                 {configSource === 'lovable' 
                   ? 'Usando configurações geradas automaticamente pelo Lovable. Estas configurações são somente leitura e não podem ser editadas.'
-                  : 'Usando configurações personalizadas armazenadas no banco de dados. Você pode editar e salvar estas configurações.'}
+                  : 'Usando configurações personalizadas armazenadas no banco de dados. Você pode editar e salvar estas configurações individualmente.'}
               </p>
             </div>
           </div>
 
           {/* Status da Configuração Ativa */}
           {activeConfig && (
-            <Alert className="border-primary/20 bg-primary/5">
-              <CheckCircle2 className="h-4 w-4 text-primary" />
-              <AlertDescription className="flex items-center justify-between">
-                <span className="font-medium text-foreground">
-                  Configuração <strong>{configSource === 'lovable' ? 'Lovable' : 'Personalizada'}</strong> ativa
+            <Alert className="border-2 border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent shadow-md">
+              <CheckCircle2 className="h-5 w-5 text-primary" />
+              <AlertDescription className="flex items-center justify-between w-full">
+                <span className="font-semibold text-foreground text-base">
+                  Configuração <strong className="text-primary">{configSource === 'lovable' ? 'Lovable' : 'Personalizada'}</strong> ativa
                 </span>
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="font-mono text-xs">
+                <div className="flex items-center gap-3">
+                  <Badge variant="outline" className="font-mono text-sm px-3 py-1 border-primary/30">
                     {activeConfig.project_ref || 'N/A'}
                   </Badge>
                   {activeConfig.url && (
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 px-2"
+                      className="h-8 px-3 hover:bg-primary/10"
                       onClick={() => copyToClipboard(activeConfig.url, 'URL')}
                     >
-                      <Copy className="h-3 w-3" />
+                      <Copy className="h-4 w-4 mr-1.5" />
+                      Copiar URL
                     </Button>
                   )}
                 </div>
@@ -315,56 +301,56 @@ export function SupabaseCredentialsSettings() {
 
       {/* Formulário de Credenciais */}
       {configSource === 'custom' && (
-        <Tabs defaultValue="credentials" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 h-12 bg-muted/50 p-1">
-            <TabsTrigger value="credentials" className="flex items-center gap-2">
-              <Key className="h-4 w-4" />
+        <Tabs defaultValue="credentials" className="space-y-8">
+          <TabsList className="grid w-full grid-cols-4 h-14 bg-muted/60 p-1.5 rounded-xl border-2 border-border/60 shadow-md">
+            <TabsTrigger value="credentials" className="flex items-center gap-2.5 text-base font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
+              <Key className="h-5 w-5" />
               Credenciais
             </TabsTrigger>
-            <TabsTrigger value="urls" className="flex items-center gap-2">
-              <Globe className="h-4 w-4" />
+            <TabsTrigger value="urls" className="flex items-center gap-2.5 text-base font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
+              <Globe className="h-5 w-5" />
               URLs
             </TabsTrigger>
-            <TabsTrigger value="advanced" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
+            <TabsTrigger value="advanced" className="flex items-center gap-2.5 text-base font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
+              <Settings className="h-5 w-5" />
               Avançado
             </TabsTrigger>
-            <TabsTrigger value="audit" className="flex items-center gap-2">
-              <History className="h-4 w-4" />
+            <TabsTrigger value="audit" className="flex items-center gap-2.5 text-base font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
+              <History className="h-5 w-5" />
               Auditoria
             </TabsTrigger>
           </TabsList>
 
           {/* Aba: Credenciais */}
-          <TabsContent value="credentials" className="space-y-6 mt-6">
+          <TabsContent value="credentials" className="space-y-8 mt-8">
             {/* Seção: Informações Básicas */}
-            <Card className="border-border/50 shadow-md hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-4 border-b border-border/50">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 flex-1">
-                    <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 shadow-sm">
-                      <Database className="h-5 w-5 text-blue-500" />
+            <Card className="border-2 border-blue-500/30 shadow-xl bg-gradient-to-br from-blue-50/50 via-background to-background dark:from-blue-950/20 dark:via-background dark:to-background hover:shadow-2xl transition-all duration-300">
+              <CardHeader className="pb-5 border-b-2 border-blue-500/20 px-6 pt-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 flex-1">
+                    <div className="p-3 rounded-xl bg-gradient-to-br from-blue-500/20 to-blue-500/10 border-2 border-blue-500/30 shadow-lg">
+                      <Database className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                     </div>
                     <div className="flex-1">
-                      <CardTitle className="text-lg font-bold">Informações Básicas</CardTitle>
-                      <CardDescription className="mt-1">URL e identificação do projeto</CardDescription>
+                      <CardTitle className="text-xl font-bold text-foreground mb-1.5">Informações Básicas</CardTitle>
+                      <CardDescription className="text-sm mt-1.5 font-medium">URL e identificação do projeto Supabase</CardDescription>
                     </div>
                   </div>
                   <TooltipProvider>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                            className="h-9 w-9 text-muted-foreground hover:text-blue-600 hover:bg-blue-500/10 transition-all rounded-lg"
                             onClick={() => window.open(getSupabaseDashboardUrl('/settings/general', formData.project_ref || activeConfig?.project_ref), '_blank')}
                           >
-                            <Settings className="h-3.5 w-3.5" />
+                            <Settings className="h-4.5 w-4.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent side="left">
-                          <p className="text-xs">Project Settings</p>
+                        <TooltipContent side="left" className="bg-popover border-2">
+                          <p className="text-xs font-semibold">Project Settings</p>
                         </TooltipContent>
                       </Tooltip>
                       <Tooltip>
@@ -372,82 +358,85 @@ export function SupabaseCredentialsSettings() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                            className="h-9 w-9 text-muted-foreground hover:text-blue-600 hover:bg-blue-500/10 transition-all rounded-lg"
                             onClick={() => window.open(getSupabaseDashboardUrl('/database/settings', formData.project_ref || activeConfig?.project_ref), '_blank')}
                           >
-                            <Database className="h-3.5 w-3.5" />
+                            <Database className="h-4.5 w-4.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent side="left">
-                          <p className="text-xs">Database Settings</p>
+                        <TooltipContent side="left" className="bg-popover border-2">
+                          <p className="text-xs font-semibold">Database Settings</p>
                         </TooltipContent>
                       </Tooltip>
                     </div>
                   </TooltipProvider>
                 </div>
               </CardHeader>
-              <CardContent className="pt-6 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="url" className="text-sm font-semibold flex items-center gap-2">
-                      URL do Projeto
-                      <span className="text-red-500">*</span>
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="url"
-                        value={formData.url || ''}
-                        onChange={(e) => setFormData({ ...formData, url: e.target.value })}
+              <CardContent className="pt-7 px-6 pb-6 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {credentials && (
+                    <>
+                      <FieldEditor
+                        label="URL do Projeto"
+                        fieldName="url"
+                        value={credentials.url}
+                        credentialId={credentials.id}
                         placeholder="https://seu-projeto.supabase.co"
-                        className="pr-10 font-mono text-sm"
+                        description="Encontre em: Supabase Dashboard → Settings → API"
+                        required
+                        onUpdate={refetch}
                       />
-                      {formData.url && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="absolute right-1 top-1/2 -translate-y-1/2 h-7 px-2"
-                          onClick={() => copyToClipboard(formData.url, 'URL')}
-                        >
-                          <Copy className="h-3 w-3" />
-                        </Button>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Encontre em: Supabase Dashboard → Settings → API
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="project_ref" className="text-sm font-semibold flex items-center gap-2">
-                      Project Reference
-                      <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      id="project_ref"
-                      value={formData.project_ref || ''}
-                      onChange={(e) => setFormData({ ...formData, project_ref: e.target.value })}
-                      placeholder="seu-projeto-ref"
-                      className="font-mono text-sm"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Extraído automaticamente da URL
-                    </p>
-                  </div>
+                      <FieldEditor
+                        label="Project Name"
+                        fieldName="project_name"
+                        value={(credentials as any).project_name}
+                        credentialId={credentials.id}
+                        placeholder="Nome do projeto"
+                        description="Nome do projeto no Supabase Dashboard"
+                        onUpdate={refetch}
+                      />
+                    </>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {credentials && (
+                    <>
+                      <FieldEditor
+                        label="Project Reference"
+                        fieldName="project_ref"
+                        value={credentials.project_ref}
+                        credentialId={credentials.id}
+                        placeholder="seu-projeto-ref"
+                        description="Extraído automaticamente da URL"
+                        required
+                        onUpdate={refetch}
+                      />
+                      <FieldEditor
+                        label="Project ID"
+                        fieldName="project_id"
+                        value={credentials.project_id}
+                        credentialId={credentials.id}
+                        placeholder="ID do projeto"
+                        description="Geralmente igual ao Project Reference"
+                        onUpdate={refetch}
+                      />
+                    </>
+                  )}
                 </div>
               </CardContent>
             </Card>
 
             {/* Seção: Chaves de Autenticação */}
-            <Card className="border-border/50 shadow-md hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-4 border-b border-border/50">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 flex-1">
-                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 shadow-sm">
-                      <Key className="h-5 w-5 text-amber-500" />
+            <Card className="border-2 border-amber-500/30 shadow-xl bg-gradient-to-br from-amber-50/50 via-background to-background dark:from-amber-950/20 dark:via-background dark:to-background hover:shadow-2xl transition-all duration-300">
+              <CardHeader className="pb-5 border-b-2 border-amber-500/20 px-6 pt-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 flex-1">
+                    <div className="p-3 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-500/10 border-2 border-amber-500/30 shadow-lg">
+                      <Key className="h-6 w-6 text-amber-600 dark:text-amber-400" />
                     </div>
                     <div className="flex-1">
-                      <CardTitle className="text-lg font-bold">Chaves de Autenticação</CardTitle>
-                      <CardDescription className="mt-1">Legacy API Keys e novas API Keys do Supabase</CardDescription>
+                      <CardTitle className="text-xl font-bold text-foreground mb-1.5">Chaves de Autenticação</CardTitle>
+                      <CardDescription className="text-sm mt-1.5 font-medium">Legacy API Keys e novas API Keys do Supabase</CardDescription>
                     </div>
                   </div>
                   <TooltipProvider>
@@ -456,230 +445,118 @@ export function SupabaseCredentialsSettings() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                          className="h-9 w-9 text-muted-foreground hover:text-amber-600 hover:bg-amber-500/10 transition-all rounded-lg"
                           onClick={() => window.open(getSupabaseDashboardUrl('/settings/api-keys', formData.project_ref || activeConfig?.project_ref), '_blank')}
                         >
-                          <Key className="h-3.5 w-3.5" />
+                          <Key className="h-4.5 w-4.5" />
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent side="left">
-                        <p className="text-xs">API Keys</p>
+                      <TooltipContent side="left" className="bg-popover border-2">
+                        <p className="text-xs font-semibold">API Keys</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 </div>
               </CardHeader>
-              <CardContent className="pt-6 space-y-6">
+              <CardContent className="pt-7 px-6 pb-6 space-y-7">
                 {/* Legacy API Keys */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 pb-2 border-b border-border/50">
-                    <Badge variant="outline" className="text-xs">LEGACY</Badge>
-                    <h3 className="text-sm font-semibold text-muted-foreground">Legacy API Keys (Compatibilidade)</h3>
+                <div className="space-y-5">
+                  <div className="flex items-center gap-3 pb-3 border-b-2 border-border/60">
+                    <Badge variant="outline" className="text-xs font-bold px-3 py-1 border-amber-500/50">LEGACY</Badge>
+                    <h3 className="text-base font-bold text-muted-foreground">Legacy API Keys (Compatibilidade)</h3>
                   </div>
-                  <div className="space-y-4 pl-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="anon_key" className="text-sm font-semibold flex items-center gap-2">
-                        Chave Anônima (anon/public)
-                        <span className="text-red-500">*</span>
-                        <Badge variant="secondary" className="text-[10px]">LEGACY</Badge>
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id="anon_key"
-                          type={showPasswords.anon_key ? 'text' : 'password'}
-                          value={formData.anon_key || ''}
-                          onChange={(e) => setFormData({ ...formData, anon_key: e.target.value })}
-                          placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                          className="pr-20 font-mono text-xs"
-                        />
-                        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex gap-1">
-                          {formData.anon_key && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 px-2"
-                              onClick={() => copyToClipboard(formData.anon_key, 'Chave Anônima')}
-                            >
-                              <Copy className="h-3 w-3" />
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2"
-                            onClick={() => togglePasswordVisibility('anon_key')}
-                          >
-                            {showPasswords.anon_key ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                          </Button>
-                        </div>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Legacy API Key pública - mantida para compatibilidade
-                      </p>
+                  {credentials && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pl-2">
+                      <FieldEditor
+                        label="Chave Anônima (anon/public)"
+                        fieldName="anon_key"
+                        value={credentials.anon_key}
+                        credentialId={credentials.id}
+                        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        description="Legacy API Key pública - mantida para compatibilidade"
+                        isPassword
+                        required
+                        onUpdate={refetch}
+                      />
+                      <FieldEditor
+                        label="Chave Service Role"
+                        fieldName="service_role_key"
+                        value={credentials.service_role_key}
+                        credentialId={credentials.id}
+                        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        description="Legacy API Key com acesso total ao banco. Use apenas em Edge Functions e mantenha segura."
+                        isPassword
+                        isEncrypted={credentials.is_encrypted}
+                        onUpdate={refetch}
+                      />
                     </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="service_role_key" className="text-sm font-semibold flex items-center gap-2">
-                        Chave Service Role
-                        <Badge variant="destructive" className="ml-2 text-[10px]">SENSÍVEL</Badge>
-                        <Badge variant="secondary" className="text-[10px]">LEGACY</Badge>
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id="service_role_key"
-                          type={showPasswords.service_role_key ? 'text' : 'password'}
-                          value={formData.service_role_key || ''}
-                          onChange={(e) => setFormData({ ...formData, service_role_key: e.target.value })}
-                          placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                          className="pr-20 font-mono text-xs"
-                        />
-                        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex gap-1">
-                          {formData.service_role_key && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 px-2"
-                              onClick={() => copyToClipboard(formData.service_role_key, 'Service Role Key')}
-                            >
-                              <Copy className="h-3 w-3" />
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2"
-                            onClick={() => togglePasswordVisibility('service_role_key')}
-                          >
-                            {showPasswords.service_role_key ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                          </Button>
-                        </div>
-                      </div>
-                      <Alert className="border-amber-500/20 bg-amber-500/5">
-                        <AlertCircle className="h-3 w-3 text-amber-500" />
-                        <AlertDescription className="text-xs text-amber-700 dark:text-amber-400">
-                          Legacy API Key com acesso total ao banco. Use apenas em Edge Functions e mantenha segura.
-                        </AlertDescription>
-                      </Alert>
-                    </div>
-                  </div>
+                  )}
+                  {credentials && (
+                    <Alert className="border-2 border-amber-500/30 bg-gradient-to-r from-amber-500/10 to-transparent shadow-sm mt-4">
+                      <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                      <AlertDescription className="text-sm text-amber-800 dark:text-amber-300 font-medium">
+                        Legacy API Key com acesso total ao banco. Use apenas em Edge Functions e mantenha segura.
+                      </AlertDescription>
+                    </Alert>
+                  )}
                 </div>
 
-                <Separator />
+                <Separator className="my-6" />
 
                 {/* Novas API Keys */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 pb-2 border-b border-border/50">
-                    <Badge variant="default" className="text-xs bg-green-500">NOVO</Badge>
-                    <h3 className="text-sm font-semibold text-foreground">Novas API Keys (Recomendado)</h3>
+                <div className="space-y-5">
+                  <div className="flex items-center gap-3 pb-3 border-b-2 border-border/60">
+                    <Badge variant="default" className="text-xs font-bold px-3 py-1 bg-green-600 shadow-md">NOVO</Badge>
+                    <h3 className="text-base font-bold text-foreground">Novas API Keys (Recomendado)</h3>
                   </div>
-                  <div className="space-y-4 pl-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="publishable_key" className="text-sm font-semibold flex items-center gap-2">
-                        Publishable Key
-                        <Badge variant="default" className="ml-2 text-[10px] bg-green-500">RECOMENDADO</Badge>
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id="publishable_key"
-                          type={showPasswords.publishable_key ? 'text' : 'password'}
-                          value={formData.publishable_key || ''}
-                          onChange={(e) => setFormData({ ...formData, publishable_key: e.target.value })}
-                          placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                          className="pr-20 font-mono text-xs"
-                        />
-                        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex gap-1">
-                          {formData.publishable_key && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 px-2"
-                              onClick={() => copyToClipboard(formData.publishable_key, 'Publishable Key')}
-                            >
-                              <Copy className="h-3 w-3" />
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2"
-                            onClick={() => togglePasswordVisibility('publishable_key')}
-                          >
-                            {showPasswords.publishable_key ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                          </Button>
-                        </div>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Nova API Key pública do Supabase - substitui anon_key nas novas versões
-                      </p>
+                  {credentials && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pl-2">
+                      <FieldEditor
+                        label="Publishable Key"
+                        fieldName="publishable_key"
+                        value={credentials.publishable_key}
+                        credentialId={credentials.id}
+                        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        description="Nova API Key pública do Supabase - substitui anon_key nas novas versões"
+                        isPassword
+                        onUpdate={refetch}
+                      />
+                      <FieldEditor
+                        label="Secret Key"
+                        fieldName="secret_key"
+                        value={credentials.secret_key}
+                        credentialId={credentials.id}
+                        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        description="Nova API Key secreta do Supabase - substitui service_role_key nas novas versões"
+                        isPassword
+                        isEncrypted={credentials.is_encrypted}
+                        onUpdate={refetch}
+                      />
                     </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="secret_key" className="text-sm font-semibold flex items-center gap-2">
-                        Secret Key
-                        <Badge variant="destructive" className="ml-2 text-[10px]">SENSÍVEL</Badge>
-                        <Badge variant="default" className="text-[10px] bg-green-500">RECOMENDADO</Badge>
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id="secret_key"
-                          type={showPasswords.secret_key ? 'text' : 'password'}
-                          value={formData.secret_key || ''}
-                          onChange={(e) => setFormData({ ...formData, secret_key: e.target.value })}
-                          placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                          className="pr-20 font-mono text-xs"
-                        />
-                        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex gap-1">
-                          {formData.secret_key && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 px-2"
-                              onClick={() => copyToClipboard(formData.secret_key, 'Secret Key')}
-                            >
-                              <Copy className="h-3 w-3" />
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2"
-                            onClick={() => togglePasswordVisibility('secret_key')}
-                          >
-                            {showPasswords.secret_key ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                          </Button>
-                        </div>
-                      </div>
-                      <Alert className="border-green-500/20 bg-green-500/5">
-                        <AlertCircle className="h-3 w-3 text-green-500" />
-                        <AlertDescription className="text-xs text-green-700 dark:text-green-400">
-                          Nova API Key secreta do Supabase - substitui service_role_key nas novas versões. Use apenas em Edge Functions e mantenha segura.
-                        </AlertDescription>
-                      </Alert>
-                    </div>
-                  </div>
+                  )}
+                  {credentials && (
+                    <Alert className="border-2 border-green-500/30 bg-gradient-to-r from-green-500/10 to-transparent shadow-sm mt-4">
+                      <AlertCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      <AlertDescription className="text-sm text-green-800 dark:text-green-300 font-medium">
+                        Nova API Key secreta do Supabase - substitui service_role_key nas novas versões. Use apenas em Edge Functions e mantenha segura.
+                      </AlertDescription>
+                    </Alert>
+                  )}
                 </div>
               </CardContent>
             </Card>
 
             {/* Seção: Credenciais de Login */}
-            <Card className="border-border/50 shadow-md hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-4 border-b border-border/50">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 flex-1">
-                    <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 shadow-sm">
-                      <Lock className="h-5 w-5 text-indigo-500" />
+            <Card className="border-2 border-indigo-500/30 shadow-xl bg-gradient-to-br from-indigo-50/50 via-background to-background dark:from-indigo-950/20 dark:via-background dark:to-background hover:shadow-2xl transition-all duration-300">
+              <CardHeader className="pb-5 border-b-2 border-indigo-500/20 px-6 pt-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 flex-1">
+                    <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500/20 to-indigo-500/10 border-2 border-indigo-500/30 shadow-lg">
+                      <Lock className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
                     </div>
                     <div className="flex-1">
-                      <CardTitle className="text-lg font-bold">Credenciais de Login</CardTitle>
-                      <CardDescription className="mt-1">Login e senha do Supabase ou PostgreSQL</CardDescription>
+                      <CardTitle className="text-xl font-bold text-foreground mb-1.5">Credenciais de Login</CardTitle>
+                      <CardDescription className="text-sm mt-1.5 font-medium">Login e senha do Supabase ou PostgreSQL</CardDescription>
                     </div>
                   </div>
                   <TooltipProvider>
@@ -688,122 +565,76 @@ export function SupabaseCredentialsSettings() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                          className="h-9 w-9 text-muted-foreground hover:text-indigo-600 hover:bg-indigo-500/10 transition-all rounded-lg"
                           onClick={() => window.open('https://supabase.com/dashboard/sign-in', '_blank')}
                         >
-                          <Shield className="h-3.5 w-3.5" />
+                          <Shield className="h-4.5 w-4.5" />
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent side="left">
-                        <p className="text-xs">Sign In</p>
+                      <TooltipContent side="left" className="bg-popover border-2">
+                        <p className="text-xs font-semibold">Sign In</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 </div>
               </CardHeader>
-              <CardContent className="pt-6 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="login" className="text-sm font-semibold">
-                      Login / Username
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="login"
-                        type="text"
-                        value={formData.login || ''}
-                        onChange={(e) => setFormData({ ...formData, login: e.target.value })}
-                        placeholder="usuário@exemplo.com ou postgres"
-                        className="pr-10 font-mono text-sm"
-                      />
-                      {formData.login && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="absolute right-1 top-1/2 -translate-y-1/2 h-7 px-2"
-                          onClick={() => copyToClipboard(formData.login, 'Login')}
-                        >
-                          <Copy className="h-3 w-3" />
-                        </Button>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Login do Supabase Dashboard ou usuário do PostgreSQL
-                    </p>
+              <CardContent className="pt-7 px-6 pb-6">
+                {credentials && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FieldEditor
+                      label="Login / Username"
+                      fieldName="login"
+                      value={credentials.login}
+                      credentialId={credentials.id}
+                      placeholder="usuário@exemplo.com ou postgres"
+                      description="Login do Supabase Dashboard ou usuário do PostgreSQL"
+                      isEncrypted={credentials.is_encrypted}
+                      onUpdate={refetch}
+                    />
+                    <FieldEditor
+                      label="Senha de Login"
+                      fieldName="password"
+                      value={credentials.password}
+                      credentialId={credentials.id}
+                      placeholder="Senha de login"
+                      description="Senha correspondente ao login acima"
+                      isPassword
+                      isEncrypted={credentials.is_encrypted}
+                      onUpdate={refetch}
+                    />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="password" className="text-sm font-semibold">
-                      Senha de Login
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="password"
-                        type={showPasswords.password ? 'text' : 'password'}
-                        value={formData.password || ''}
-                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                        placeholder="Senha de login"
-                        className="pr-20 font-mono text-xs"
-                      />
-                      <div className="absolute right-1 top-1/2 -translate-y-1/2 flex gap-1">
-                        {formData.password && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2"
-                            onClick={() => copyToClipboard(formData.password, 'Senha')}
-                          >
-                            <Copy className="h-3 w-3" />
-                          </Button>
-                        )}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2"
-                          onClick={() => togglePasswordVisibility('password')}
-                        >
-                          {showPasswords.password ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                        </Button>
-                      </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Senha correspondente ao login acima
-                    </p>
-                  </div>
-                </div>
+                )}
               </CardContent>
             </Card>
 
             {/* Seção: Senhas e Tokens */}
-            <Card className="border-border/50 shadow-md hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-4 border-b border-border/50">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 flex-1">
-                    <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 shadow-sm">
-                      <Lock className="h-5 w-5 text-red-500" />
+            <Card className="border-2 border-red-500/30 shadow-xl bg-gradient-to-br from-red-50/50 via-background to-background dark:from-red-950/20 dark:via-background dark:to-background hover:shadow-2xl transition-all duration-300">
+              <CardHeader className="pb-5 border-b-2 border-red-500/20 px-6 pt-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 flex-1">
+                    <div className="p-3 rounded-xl bg-gradient-to-br from-red-500/20 to-red-500/10 border-2 border-red-500/30 shadow-lg">
+                      <Lock className="h-6 w-6 text-red-600 dark:text-red-400" />
                     </div>
                     <div className="flex-1">
-                      <CardTitle className="text-lg font-bold">Senhas e Tokens Sensíveis</CardTitle>
-                      <CardDescription className="mt-1">Credenciais adicionais para acesso completo</CardDescription>
+                      <CardTitle className="text-xl font-bold text-foreground mb-1.5">Senhas e Tokens Sensíveis</CardTitle>
+                      <CardDescription className="text-sm mt-1.5 font-medium">Credenciais adicionais para acesso completo ao sistema</CardDescription>
                     </div>
                   </div>
                   <TooltipProvider>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                            className="h-9 w-9 text-muted-foreground hover:text-red-600 hover:bg-red-500/10 transition-all rounded-lg"
                             onClick={() => window.open('https://supabase.com/dashboard/account/tokens', '_blank')}
                           >
-                            <Key className="h-3.5 w-3.5" />
+                            <Key className="h-4.5 w-4.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent side="left">
-                          <p className="text-xs">Access Tokens</p>
+                        <TooltipContent side="left" className="bg-popover border-2">
+                          <p className="text-xs font-semibold">Access Tokens</p>
                         </TooltipContent>
                       </Tooltip>
                       <Tooltip>
@@ -811,14 +642,14 @@ export function SupabaseCredentialsSettings() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                            className="h-9 w-9 text-muted-foreground hover:text-red-600 hover:bg-red-500/10 transition-all rounded-lg"
                             onClick={() => window.open(getSupabaseDashboardUrl('/database/settings', formData.project_ref || activeConfig?.project_ref), '_blank')}
                           >
-                            <Database className="h-3.5 w-3.5" />
+                            <Database className="h-4.5 w-4.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent side="left">
-                          <p className="text-xs">Database Settings</p>
+                        <TooltipContent side="left" className="bg-popover border-2">
+                          <p className="text-xs font-semibold">Database Settings</p>
                         </TooltipContent>
                       </Tooltip>
                       <Tooltip>
@@ -826,148 +657,119 @@ export function SupabaseCredentialsSettings() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                            className="h-9 w-9 text-muted-foreground hover:text-red-600 hover:bg-red-500/10 transition-all rounded-lg"
                             onClick={() => window.open(getSupabaseDashboardUrl('/settings/jwt', formData.project_ref || activeConfig?.project_ref), '_blank')}
                           >
-                            <Lock className="h-3.5 w-3.5" />
+                            <Lock className="h-4.5 w-4.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent side="left">
-                          <p className="text-xs">JWT Keys</p>
+                        <TooltipContent side="left" className="bg-popover border-2">
+                          <p className="text-xs font-semibold">JWT Keys</p>
                         </TooltipContent>
                       </Tooltip>
                     </div>
                   </TooltipProvider>
                 </div>
               </CardHeader>
-              <CardContent className="pt-6 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="database_password" className="text-sm font-semibold">
-                      Senha do Banco de Dados
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="database_password"
-                        type={showPasswords.database_password ? 'text' : 'password'}
-                        value={formData.database_password || ''}
-                        onChange={(e) => setFormData({ ...formData, database_password: e.target.value })}
-                        placeholder="Senha do PostgreSQL"
-                        className="pr-20 font-mono text-xs"
-                      />
-                      <div className="absolute right-1 top-1/2 -translate-y-1/2 flex gap-1">
-                        {formData.database_password && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2"
-                            onClick={() => copyToClipboard(formData.database_password, 'Senha')}
-                          >
-                            <Copy className="h-3 w-3" />
-                          </Button>
-                        )}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2"
-                          onClick={() => togglePasswordVisibility('database_password')}
-                        >
-                          {showPasswords.database_password ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                        </Button>
-                      </div>
-                    </div>
+              <CardContent className="pt-7 px-6 pb-6">
+                {credentials && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FieldEditor
+                      label="Senha do Banco de Dados"
+                      fieldName="database_password"
+                      value={credentials.database_password}
+                      credentialId={credentials.id}
+                      placeholder="Senha do PostgreSQL"
+                      description="Senha do banco de dados PostgreSQL"
+                      isPassword
+                      isEncrypted={credentials.is_encrypted}
+                      onUpdate={refetch}
+                    />
+                    <FieldEditor
+                      label="Connection String"
+                      fieldName="connection_string"
+                      value={credentials.connection_string}
+                      credentialId={credentials.id}
+                      placeholder="postgresql://..."
+                      description="String de conexão completa do PostgreSQL"
+                      isPassword
+                      isEncrypted={credentials.is_encrypted}
+                      onUpdate={refetch}
+                    />
+                    <FieldEditor
+                      label="Access Token"
+                      fieldName="access_token"
+                      value={credentials.access_token}
+                      credentialId={credentials.id}
+                      placeholder="Access Token do Supabase"
+                      description="Token de acesso do Supabase"
+                      isPassword
+                      isEncrypted={credentials.is_encrypted}
+                      onUpdate={refetch}
+                    />
+                    <FieldEditor
+                      label="Personal Access Token"
+                      fieldName="personal_access_token"
+                      value={credentials.personal_access_token}
+                      credentialId={credentials.id}
+                      placeholder="Personal Access Token"
+                      description="Token de acesso pessoal do Supabase"
+                      isPassword
+                      isEncrypted={credentials.is_encrypted}
+                      onUpdate={refetch}
+                    />
+                    <FieldEditor
+                      label="JWT Secret"
+                      fieldName="jwt_secret"
+                      value={credentials.jwt_secret}
+                      credentialId={credentials.id}
+                      placeholder="JWT Secret Key"
+                      description="Chave secreta JWT do Supabase"
+                      isPassword
+                      isEncrypted={credentials.is_encrypted}
+                      onUpdate={refetch}
+                    />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="access_token" className="text-sm font-semibold">
-                      Access Token
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="access_token"
-                        type={showPasswords.access_token ? 'text' : 'password'}
-                        value={formData.access_token || ''}
-                        onChange={(e) => setFormData({ ...formData, access_token: e.target.value })}
-                        placeholder="Access Token do Supabase"
-                        className="pr-20 font-mono text-xs"
-                      />
-                      <div className="absolute right-1 top-1/2 -translate-y-1/2 flex gap-1">
-                        {formData.access_token && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2"
-                            onClick={() => copyToClipboard(formData.access_token, 'Access Token')}
-                          >
-                            <Copy className="h-3 w-3" />
-                          </Button>
-                        )}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2"
-                          onClick={() => togglePasswordVisibility('access_token')}
-                        >
-                          {showPasswords.access_token ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                )}
               </CardContent>
             </Card>
 
             {/* Ações Principais */}
-            <Card className="border-primary/20 shadow-lg bg-gradient-to-br from-primary/5 via-background to-muted/20">
-              <CardHeader className="pb-4 border-b border-border/50">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 shadow-sm">
-                    <Save className="h-5 w-5 text-primary" />
+            <Card className="border-2 border-primary/30 shadow-xl bg-gradient-to-br from-primary/10 via-primary/5 to-background hover:shadow-2xl transition-all duration-300">
+              <CardHeader className="pb-5 border-b-2 border-primary/20 px-6 pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 border-2 border-primary/30 shadow-lg">
+                    <Settings className="h-6 w-6 text-primary" />
                   </div>
                   <div className="flex-1">
-                    <CardTitle className="text-lg font-bold">Ações</CardTitle>
-                    <CardDescription className="mt-1">Salvar, testar conexão e validar credenciais</CardDescription>
+                    <CardTitle className="text-xl font-bold text-foreground mb-1.5">Ações e Testes</CardTitle>
+                    <CardDescription className="text-sm mt-1.5 font-medium">Testar conexão e validar credenciais do sistema</CardDescription>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="pt-6">
-                <div className="flex flex-wrap gap-3">
-                  <Button 
-                    onClick={handleSave} 
-                    disabled={isSaving}
-                    size="lg"
-                    className="flex-1 min-w-[200px] shadow-md hover:shadow-lg transition-all"
-                  >
-                    {isSaving ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Salvando...
-                      </>
-                    ) : (
-                      <>
-                        <Save className="h-4 w-4 mr-2" />
-                        Salvar Credenciais
-                      </>
-                    )}
-                  </Button>
+              <CardContent className="pt-7 px-6 pb-6">
+                <Alert className="mb-6 border-2 border-blue-500/30 bg-gradient-to-r from-blue-500/10 to-transparent shadow-sm">
+                  <Info className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  <AlertDescription className="text-sm text-blue-800 dark:text-blue-300 font-semibold">
+                    Cada campo é salvo individualmente quando você clica em "Salvar" no próprio campo. Todas as alterações são registradas no histórico de auditoria com valor anterior e novo valor.
+                  </AlertDescription>
+                </Alert>
+                <div className="flex flex-wrap gap-4">
                   <Button 
                     variant="outline" 
                     onClick={handleTestConnection} 
                     disabled={isTesting}
                     size="lg"
-                    className="flex-1 min-w-[200px]"
+                    className="flex-1 min-w-[220px] h-12 text-base font-semibold border-2 hover:border-primary/50 hover:bg-primary/10 transition-all"
                   >
                     {isTesting ? (
                       <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        <Loader2 className="h-5 w-5 mr-2.5 animate-spin" />
                         Testando...
                       </>
                     ) : (
                       <>
-                        <TestTube className="h-4 w-4 mr-2" />
+                        <TestTube className="h-5 w-5 mr-2.5" />
                         Testar Conexão
                       </>
                     )}
@@ -976,9 +778,9 @@ export function SupabaseCredentialsSettings() {
                     variant="outline" 
                     onClick={handleTestEncryption}
                     size="lg"
-                    className="flex-1 min-w-[200px]"
+                    className="flex-1 min-w-[220px] h-12 text-base font-semibold border-2 hover:border-primary/50 hover:bg-primary/10 transition-all"
                   >
-                    <Lock className="h-4 w-4 mr-2" />
+                    <Lock className="h-5 w-5 mr-2.5" />
                     Testar Criptografia
                   </Button>
                 </div>
@@ -987,18 +789,18 @@ export function SupabaseCredentialsSettings() {
                 {testResult && (
                   <Alert 
                     variant={testResult.success ? 'default' : 'destructive'} 
-                    className="mt-4 border-2"
+                    className="mt-6 border-2 shadow-lg"
                   >
                     {testResult.success ? (
-                      <CheckCircle2 className="h-4 w-4" />
+                      <CheckCircle2 className="h-5 w-5" />
                     ) : (
-                      <XCircle className="h-4 w-4" />
+                      <XCircle className="h-5 w-5" />
                     )}
                     <AlertDescription>
-                      <div className="font-semibold mb-2">{testResult.message}</div>
+                      <div className="font-bold text-base mb-3">{testResult.message}</div>
                       {testResult.details && (
-                        <div className="mt-2">
-                          <pre className="text-xs bg-muted/50 p-3 rounded-lg overflow-x-auto border border-border/50">
+                        <div className="mt-3">
+                          <pre className="text-xs bg-muted/70 p-4 rounded-xl overflow-x-auto border-2 border-border/60 font-mono">
                             {JSON.stringify(testResult.details, null, 2)}
                           </pre>
                         </div>
@@ -1011,24 +813,24 @@ export function SupabaseCredentialsSettings() {
           </TabsContent>
 
           {/* Aba: URLs Derivadas */}
-          <TabsContent value="urls" className="space-y-6 mt-6">
-            <Card className="border-border/50 shadow-md hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-4 border-b border-border/50">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-green-500/10 border border-green-500/20 shadow-sm">
-                    <Globe className="h-5 w-5 text-green-500" />
+          <TabsContent value="urls" className="space-y-8 mt-8">
+            <Card className="border-2 border-green-500/30 shadow-xl bg-gradient-to-br from-green-50/50 via-background to-background dark:from-green-950/20 dark:via-background dark:to-background hover:shadow-2xl transition-all duration-300">
+              <CardHeader className="pb-5 border-b-2 border-green-500/20 px-6 pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-gradient-to-br from-green-500/20 to-green-500/10 border-2 border-green-500/30 shadow-lg">
+                    <Globe className="h-6 w-6 text-green-600 dark:text-green-400" />
                   </div>
                   <div className="flex-1">
-                    <CardTitle className="text-lg font-bold">URLs Derivadas</CardTitle>
-                    <CardDescription className="mt-1">
+                    <CardTitle className="text-xl font-bold text-foreground mb-1.5">URLs Derivadas</CardTitle>
+                    <CardDescription className="text-sm mt-1.5 font-medium">
                       URLs geradas automaticamente a partir da URL base do projeto
                     </CardDescription>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="pt-6">
+              <CardContent className="pt-7 px-6 pb-6">
                 {credentials ? (
-                  <div className="grid grid-cols-1 gap-3">
+                  <div className="grid grid-cols-1 gap-4">
                     {[
                       { label: 'REST API', value: credentials.rest_url, icon: '🔌' },
                       { label: 'Meta API', value: credentials.meta_url, icon: '📊' },
@@ -1039,34 +841,36 @@ export function SupabaseCredentialsSettings() {
                     ].map(({ label, value, icon }) => (
                       <div 
                         key={label}
-                        className="flex items-center justify-between p-4 rounded-lg bg-muted/30 border border-border/50 hover:bg-muted/50 transition-colors group"
+                        className="flex items-center justify-between p-5 rounded-xl bg-muted/40 border-2 border-border/60 hover:bg-muted/60 hover:border-green-500/30 transition-all duration-200 group shadow-sm hover:shadow-md"
                       >
-                        <div className="flex items-center gap-3 flex-1 min-w-0">
-                          <span className="text-xl flex-shrink-0">{icon}</span>
+                        <div className="flex items-center gap-4 flex-1 min-w-0">
+                          <span className="text-2xl flex-shrink-0">{icon}</span>
                           <div className="flex-1 min-w-0">
-                            <div className="text-sm font-semibold mb-1">{label}</div>
-                            <code className="text-xs text-muted-foreground break-all font-mono">
+                            <div className="text-base font-bold mb-1.5 text-foreground">{label}</div>
+                            <code className="text-sm text-muted-foreground break-all font-mono bg-muted/50 px-3 py-1.5 rounded-lg border border-border/50">
                               {value || 'N/A'}
                             </code>
                           </div>
                         </div>
                         {value && (
-                          <div className="flex gap-1 flex-shrink-0">
+                          <div className="flex gap-2 flex-shrink-0">
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 px-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                              className="h-9 px-3 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-500/10"
                               onClick={() => copyToClipboard(value, label)}
                             >
-                              <Copy className="h-3 w-3" />
+                              <Copy className="h-4 w-4 mr-1.5" />
+                              Copiar
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 px-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                              className="h-9 px-3 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-500/10"
                               onClick={() => window.open(value, '_blank')}
                             >
-                              <ExternalLink className="h-3 w-3" />
+                              <ExternalLink className="h-4 w-4 mr-1.5" />
+                              Abrir
                             </Button>
                           </div>
                         )}
@@ -1074,9 +878,9 @@ export function SupabaseCredentialsSettings() {
                     ))}
                   </div>
                 ) : (
-                  <Alert>
-                    <Info className="h-4 w-4" />
-                    <AlertDescription>
+                  <Alert className="border-2 border-blue-500/30 bg-blue-500/10">
+                    <Info className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <AlertDescription className="text-sm font-semibold text-blue-800 dark:text-blue-300">
                       Nenhuma credencial configurada. Configure as credenciais básicas para ver as URLs derivadas.
                     </AlertDescription>
                   </Alert>
@@ -1086,160 +890,162 @@ export function SupabaseCredentialsSettings() {
           </TabsContent>
 
           {/* Aba: Avançado */}
-          <TabsContent value="advanced" className="space-y-6 mt-6">
-            <Card className="border-border/50 shadow-md hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-4 border-b border-border/50">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 shadow-sm">
-                    <Settings className="h-5 w-5 text-purple-500" />
+          <TabsContent value="advanced" className="space-y-8 mt-8">
+            <Card className="border-2 border-purple-500/30 shadow-xl bg-gradient-to-br from-purple-50/50 via-background to-background dark:from-purple-950/20 dark:via-background dark:to-background hover:shadow-2xl transition-all duration-300">
+              <CardHeader className="pb-5 border-b-2 border-purple-500/20 px-6 pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-gradient-to-br from-purple-500/20 to-purple-500/10 border-2 border-purple-500/30 shadow-lg">
+                    <Settings className="h-6 w-6 text-purple-600 dark:text-purple-400" />
                   </div>
                   <div className="flex-1">
-                    <CardTitle className="text-lg font-bold">Configurações Avançadas</CardTitle>
-                    <CardDescription className="mt-1">
-                      Opções de segurança, metadados e configurações adicionais
+                    <CardTitle className="text-xl font-bold text-foreground mb-1.5">Configurações Avançadas</CardTitle>
+                    <CardDescription className="text-sm mt-1.5 font-medium">
+                      Opções de segurança, metadados e configurações adicionais do sistema
                     </CardDescription>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="pt-6 space-y-6">
+              <CardContent className="pt-7 px-6 pb-6 space-y-8">
                 {/* Segurança */}
-                <div className="space-y-4">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <Shield className="h-4 w-4" />
+                <div className="space-y-5">
+                  <h3 className="text-base font-bold text-foreground flex items-center gap-2.5 pb-2 border-b-2 border-border/60">
+                    <Shield className="h-5 w-5 text-purple-600 dark:text-purple-400" />
                     Segurança
                   </h3>
-                  <div className="space-y-4 pl-6">
-                    <div className="flex items-center justify-between p-4 rounded-lg bg-muted/30 border border-border/50">
-                      <div className="space-y-0.5 flex-1">
-                        <Label className="text-sm font-semibold">Criptografia Ativada</Label>
-                        <p className="text-xs text-muted-foreground">
+                  <div className="space-y-4 pl-2">
+                    <div className="flex items-center justify-between p-5 rounded-xl bg-muted/40 border-2 border-border/60 hover:border-purple-500/30 transition-all shadow-sm">
+                      <div className="space-y-1 flex-1">
+                        <Label className="text-base font-bold">Criptografia Ativada</Label>
+                        <p className="text-sm text-muted-foreground font-medium">
                           Campos sensíveis serão criptografados usando AES-256 antes de salvar no banco
                         </p>
                       </div>
                       <Switch
                         checked={formData.is_encrypted || false}
                         onCheckedChange={(checked) => setFormData({ ...formData, is_encrypted: checked })}
+                        className="scale-110"
                       />
                     </div>
-                    <div className="flex items-center justify-between p-4 rounded-lg bg-muted/30 border border-border/50">
-                      <div className="space-y-0.5 flex-1">
-                        <Label className="text-sm font-semibold">Conexão Ativa</Label>
-                        <p className="text-xs text-muted-foreground">
+                    <div className="flex items-center justify-between p-5 rounded-xl bg-muted/40 border-2 border-border/60 hover:border-purple-500/30 transition-all shadow-sm">
+                      <div className="space-y-1 flex-1">
+                        <Label className="text-base font-bold">Conexão Ativa</Label>
+                        <p className="text-sm text-muted-foreground font-medium">
                           Ativar ou desativar o uso desta configuração no sistema
                         </p>
                       </div>
                       <Switch
                         checked={formData.enabled !== false}
                         onCheckedChange={(checked) => setFormData({ ...formData, enabled: checked })}
+                        className="scale-110"
                       />
                     </div>
                   </div>
                 </div>
 
-                <Separator />
+                <Separator className="my-6" />
 
                 {/* Links Úteis do Supabase Dashboard */}
-                <div className="space-y-4">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 pb-2 border-b border-border/50">
-                    <ExternalLink className="h-4 w-4 text-primary" />
+                <div className="space-y-5">
+                  <h3 className="text-base font-bold text-foreground flex items-center gap-2.5 pb-3 border-b-2 border-border/60">
+                    <ExternalLink className="h-5 w-5 text-primary" />
                     Links Úteis do Supabase Dashboard
                   </h3>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="h-auto py-2.5 px-3 flex flex-col items-center gap-1.5 hover:bg-primary/10 hover:border-primary/30 transition-all"
+                      size="lg"
+                      className="h-auto py-4 px-4 flex flex-col items-center gap-2.5 hover:bg-primary/10 hover:border-primary/50 transition-all border-2 shadow-sm hover:shadow-md"
                       onClick={() => window.open('https://supabase.com/dashboard/account/tokens', '_blank')}
                     >
-                      <Key className="h-4 w-4 text-primary" />
-                      <span className="text-xs font-medium text-center leading-tight">Access Tokens</span>
+                      <Key className="h-5 w-5 text-primary" />
+                      <span className="text-sm font-bold text-center leading-tight">Access Tokens</span>
                     </Button>
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="h-auto py-2.5 px-3 flex flex-col items-center gap-1.5 hover:bg-primary/10 hover:border-primary/30 transition-all"
+                      size="lg"
+                      className="h-auto py-4 px-4 flex flex-col items-center gap-2.5 hover:bg-primary/10 hover:border-primary/50 transition-all border-2 shadow-sm hover:shadow-md"
                       onClick={() => window.open('https://supabase.com/dashboard/project/soaajmlthzewgdqlcwuj/database/settings', '_blank')}
                     >
-                      <Database className="h-4 w-4 text-primary" />
-                      <span className="text-xs font-medium text-center leading-tight">Database Settings</span>
+                      <Database className="h-5 w-5 text-primary" />
+                      <span className="text-sm font-bold text-center leading-tight">Database Settings</span>
                     </Button>
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="h-auto py-2.5 px-3 flex flex-col items-center gap-1.5 hover:bg-primary/10 hover:border-primary/30 transition-all"
+                      size="lg"
+                      className="h-auto py-4 px-4 flex flex-col items-center gap-2.5 hover:bg-primary/10 hover:border-primary/50 transition-all border-2 shadow-sm hover:shadow-md"
                       onClick={() => window.open('https://supabase.com/dashboard/project/soaajmlthzewgdqlcwuj/settings/general', '_blank')}
                     >
-                      <Settings className="h-4 w-4 text-primary" />
-                      <span className="text-xs font-medium text-center leading-tight">Project Settings</span>
+                      <Settings className="h-5 w-5 text-primary" />
+                      <span className="text-sm font-bold text-center leading-tight">Project Settings</span>
                     </Button>
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="h-auto py-2.5 px-3 flex flex-col items-center gap-1.5 hover:bg-primary/10 hover:border-primary/30 transition-all"
+                      size="lg"
+                      className="h-auto py-4 px-4 flex flex-col items-center gap-2.5 hover:bg-primary/10 hover:border-primary/50 transition-all border-2 shadow-sm hover:shadow-md"
                       onClick={() => window.open('https://supabase.com/dashboard/project/soaajmlthzewgdqlcwuj/settings/api-keys', '_blank')}
                     >
-                      <Key className="h-4 w-4 text-primary" />
-                      <span className="text-xs font-medium text-center leading-tight">API Keys</span>
+                      <Key className="h-5 w-5 text-primary" />
+                      <span className="text-sm font-bold text-center leading-tight">API Keys</span>
                     </Button>
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="h-auto py-2.5 px-3 flex flex-col items-center gap-1.5 hover:bg-primary/10 hover:border-primary/30 transition-all"
+                      size="lg"
+                      className="h-auto py-4 px-4 flex flex-col items-center gap-2.5 hover:bg-primary/10 hover:border-primary/50 transition-all border-2 shadow-sm hover:shadow-md"
                       onClick={() => window.open('https://supabase.com/dashboard/project/soaajmlthzewgdqlcwuj/settings/jwt', '_blank')}
                     >
-                      <Lock className="h-4 w-4 text-primary" />
-                      <span className="text-xs font-medium text-center leading-tight">JWT Keys</span>
+                      <Lock className="h-5 w-5 text-primary" />
+                      <span className="text-sm font-bold text-center leading-tight">JWT Keys</span>
                     </Button>
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="h-auto py-2.5 px-3 flex flex-col items-center gap-1.5 hover:bg-primary/10 hover:border-primary/30 transition-all"
+                      size="lg"
+                      className="h-auto py-4 px-4 flex flex-col items-center gap-2.5 hover:bg-primary/10 hover:border-primary/50 transition-all border-2 shadow-sm hover:shadow-md"
                       onClick={() => window.open('https://supabase.com/dashboard/sign-in', '_blank')}
                     >
-                      <Shield className="h-4 w-4 text-primary" />
-                      <span className="text-xs font-medium text-center leading-tight">Sign In</span>
+                      <Shield className="h-5 w-5 text-primary" />
+                      <span className="text-sm font-bold text-center leading-tight">Sign In</span>
                     </Button>
                   </div>
-                  <Alert className="border-blue-500/20 bg-blue-500/5 mt-4">
-                    <Info className="h-4 w-4 text-blue-500" />
-                    <AlertDescription className="text-xs text-blue-700 dark:text-blue-400">
+                  <Alert className="border-2 border-blue-500/30 bg-gradient-to-r from-blue-500/10 to-transparent shadow-sm">
+                    <Info className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <AlertDescription className="text-sm font-semibold text-blue-800 dark:text-blue-300">
                       <strong>Dica:</strong> Use estes links para acessar rapidamente as configurações do Supabase Dashboard onde você pode encontrar todas as credenciais necessárias.
                     </AlertDescription>
                   </Alert>
                 </div>
 
-                <Separator />
+                <Separator className="my-6" />
 
                 {/* Metadados */}
-                <div className="space-y-4">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <Info className="h-4 w-4" />
+                <div className="space-y-5">
+                  <h3 className="text-base font-bold text-foreground flex items-center gap-2.5 pb-2 border-b-2 border-border/60">
+                    <Info className="h-5 w-5 text-purple-600 dark:text-purple-400" />
                     Metadados
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pl-6">
-                    <div className="space-y-2">
-                      <Label htmlFor="region" className="text-sm font-semibold">Região</Label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pl-2">
+                    <div className="space-y-2.5">
+                      <Label htmlFor="region" className="text-base font-bold">Região</Label>
                       <Input
                         id="region"
                         value={formData.region || ''}
                         onChange={(e) => setFormData({ ...formData, region: e.target.value })}
                         placeholder="us-east-1"
-                        className="font-mono text-sm"
+                        className="font-mono text-sm h-11 border-2"
                       />
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground font-medium">
                         Região do servidor Supabase
                       </p>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="environment" className="text-sm font-semibold">Ambiente</Label>
+                    <div className="space-y-2.5">
+                      <Label htmlFor="environment" className="text-base font-bold">Ambiente</Label>
                       <Input
                         id="environment"
                         value={formData.environment || 'production'}
                         onChange={(e) => setFormData({ ...formData, environment: e.target.value })}
                         placeholder="production"
-                        className="font-mono text-sm"
+                        className="font-mono text-sm h-11 border-2"
                       />
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground font-medium">
                         Ambiente de execução (production, staging, development)
                       </p>
                     </div>
@@ -1258,59 +1064,59 @@ export function SupabaseCredentialsSettings() {
 
       {/* Visualização Read-Only para Lovable */}
       {configSource === 'lovable' && (
-        <Tabs defaultValue="credentials" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 h-12 bg-muted/50 p-1">
-            <TabsTrigger value="credentials" className="flex items-center gap-2">
-              <Key className="h-4 w-4" />
+        <Tabs defaultValue="credentials" className="space-y-8">
+          <TabsList className="grid w-full grid-cols-4 h-14 bg-muted/60 p-1.5 rounded-xl border-2 border-border/60 shadow-md">
+            <TabsTrigger value="credentials" className="flex items-center gap-2.5 text-base font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
+              <Key className="h-5 w-5" />
               Credenciais
             </TabsTrigger>
-            <TabsTrigger value="urls" className="flex items-center gap-2">
-              <Globe className="h-4 w-4" />
+            <TabsTrigger value="urls" className="flex items-center gap-2.5 text-base font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
+              <Globe className="h-5 w-5" />
               URLs
             </TabsTrigger>
-            <TabsTrigger value="advanced" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
+            <TabsTrigger value="advanced" className="flex items-center gap-2.5 text-base font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
+              <Settings className="h-5 w-5" />
               Avançado
             </TabsTrigger>
-            <TabsTrigger value="info" className="flex items-center gap-2">
-              <Info className="h-4 w-4" />
+            <TabsTrigger value="info" className="flex items-center gap-2.5 text-base font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
+              <Info className="h-5 w-5" />
               Informações
             </TabsTrigger>
           </TabsList>
 
           {/* Aba: Credenciais Lovable */}
-          <TabsContent value="credentials" className="space-y-6 mt-6">
+          <TabsContent value="credentials" className="space-y-8 mt-8">
             {/* Seção: Informações Básicas */}
-            <Card className="border-border/50 shadow-md hover:shadow-lg transition-shadow border-blue-500/20">
-              <CardHeader className="pb-4 border-b border-border/50">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 flex-1">
-                    <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 shadow-sm">
-                      <Database className="h-5 w-5 text-blue-500" />
+            <Card className="border-2 border-blue-500/30 shadow-xl bg-gradient-to-br from-blue-50/50 via-background to-background dark:from-blue-950/20 dark:via-background dark:to-background hover:shadow-2xl transition-all duration-300">
+              <CardHeader className="pb-5 border-b-2 border-blue-500/20 px-6 pt-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 flex-1">
+                    <div className="p-3 rounded-xl bg-gradient-to-br from-blue-500/20 to-blue-500/10 border-2 border-blue-500/30 shadow-lg">
+                      <Database className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                     </div>
                     <div className="flex-1">
-                      <CardTitle className="text-lg font-bold flex items-center gap-2">
+                      <CardTitle className="text-xl font-bold text-foreground mb-1.5 flex items-center gap-2">
                         Informações Básicas
-                        <Badge variant="secondary" className="text-xs">Somente Leitura</Badge>
+                        <Badge variant="secondary" className="text-xs font-bold px-2 py-0.5">Somente Leitura</Badge>
                       </CardTitle>
-                      <CardDescription className="mt-1">URL e identificação do projeto (gerado pelo Lovable)</CardDescription>
+                      <CardDescription className="text-sm mt-1.5 font-medium">URL e identificação do projeto (gerado pelo Lovable)</CardDescription>
                     </div>
                   </div>
                   <TooltipProvider>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                            className="h-9 w-9 text-muted-foreground hover:text-blue-600 hover:bg-blue-500/10 transition-all rounded-lg"
                             onClick={() => window.open(getSupabaseDashboardUrl('/settings/general', lovableConfig.project_ref), '_blank')}
                           >
-                            <Settings className="h-3.5 w-3.5" />
+                            <Settings className="h-4.5 w-4.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent side="left">
-                          <p className="text-xs">Project Settings</p>
+                        <TooltipContent side="left" className="bg-popover border-2">
+                          <p className="text-xs font-semibold">Project Settings</p>
                         </TooltipContent>
                       </Tooltip>
                       <Tooltip>
@@ -1318,24 +1124,24 @@ export function SupabaseCredentialsSettings() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                            className="h-9 w-9 text-muted-foreground hover:text-blue-600 hover:bg-blue-500/10 transition-all rounded-lg"
                             onClick={() => window.open(getSupabaseDashboardUrl('/database/settings', lovableConfig.project_ref), '_blank')}
                           >
-                            <Database className="h-3.5 w-3.5" />
+                            <Database className="h-4.5 w-4.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent side="left">
-                          <p className="text-xs">Database Settings</p>
+                        <TooltipContent side="left" className="bg-popover border-2">
+                          <p className="text-xs font-semibold">Database Settings</p>
                         </TooltipContent>
                       </Tooltip>
                     </div>
                   </TooltipProvider>
                 </div>
               </CardHeader>
-              <CardContent className="pt-6 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
+              <CardContent className="pt-7 px-6 pb-6 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2.5">
+                    <Label className="text-base font-bold flex items-center gap-2">
                       URL do Projeto
                       <span className="text-red-500">*</span>
                     </Label>
@@ -1343,34 +1149,63 @@ export function SupabaseCredentialsSettings() {
                       <Input
                         value={lovableConfig.url || ''}
                         readOnly
-                        className="pr-10 font-mono text-sm bg-muted/50 cursor-not-allowed"
+                        className="pr-12 font-mono text-sm h-11 bg-muted/50 cursor-not-allowed border-2"
                       />
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="absolute right-1 top-1/2 -translate-y-1/2 h-7 px-2"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-3 hover:bg-blue-500/10"
                         onClick={() => copyToClipboard(lovableConfig.url, 'URL')}
                       >
-                        <Copy className="h-3 w-3" />
+                        <Copy className="h-4 w-4 mr-1" />
+                        Copiar
                       </Button>
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground font-medium">
                       Gerado automaticamente pelo Lovable
                     </p>
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
+                  <div className="space-y-2.5">
+                    <Label className="text-base font-bold flex items-center gap-2">
+                      Project Name
+                    </Label>
+                    <Input
+                      value={(lovableConfig as any).project_name || 'N/A'}
+                      readOnly
+                      className="font-mono text-sm h-11 bg-muted/50 cursor-not-allowed border-2"
+                    />
+                    <p className="text-xs text-muted-foreground font-medium">
+                      Não disponível no Lovable
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2.5">
+                    <Label className="text-base font-bold flex items-center gap-2">
                       Project Reference
                       <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       value={lovableConfig.project_ref || ''}
                       readOnly
-                      className="font-mono text-sm bg-muted/50 cursor-not-allowed"
+                      className="font-mono text-sm h-11 bg-muted/50 cursor-not-allowed border-2"
                     />
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground font-medium">
                       Extraído automaticamente da URL
+                    </p>
+                  </div>
+                  <div className="space-y-2.5">
+                    <Label className="text-base font-bold flex items-center gap-2">
+                      Project ID
+                    </Label>
+                    <Input
+                      value={lovableConfig.project_id || lovableConfig.project_ref || ''}
+                      readOnly
+                      className="font-mono text-sm h-11 bg-muted/50 cursor-not-allowed border-2"
+                    />
+                    <p className="text-xs text-muted-foreground font-medium">
+                      Geralmente igual ao Project Reference
                     </p>
                   </div>
                 </div>

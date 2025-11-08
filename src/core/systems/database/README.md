@@ -25,6 +25,7 @@ O sistema inclui uma tabela dedicada para armazenar todas as credenciais do Supa
 - **Criptografia**: Opcional (usando Web Crypto API - AES-256-GCM)
 - **Campos**: 
   - URLs (base, REST, Meta, Auth, Storage, Functions, Realtime)
+  - Identificação do projeto (`project_ref`, `project_id`, `project_name`)
   - **Legacy API Keys**: `anon_key`, `service_role_key` (mantidas para compatibilidade)
   - **Novas API Keys**: `publishable_key`, `secret_key` (recomendadas)
   - Credenciais de login (`login`, `password`)

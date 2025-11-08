@@ -15,6 +15,7 @@ export interface SupabaseCredentials {
   url: string;
   project_ref: string;
   project_id?: string; // Alias para project_ref
+  project_name?: string; // Nome do projeto no Supabase Dashboard
   
   // Chaves de Autenticação
   anon_key: string; // Legacy API Key - Chave pública/anônima
@@ -88,6 +89,7 @@ export interface SupabaseCredentialsInput {
   url: string;
   project_ref: string;
   project_id?: string;
+  project_name?: string; // Nome do projeto no Supabase Dashboard
   anon_key: string; // Legacy API Key
   service_role_key?: string | null; // Legacy API Key
   publishable_key?: string | null; // Nova API Key pública
@@ -132,6 +134,7 @@ export interface SupabaseCredentialsForWebhook {
   jwt_secret?: string | null;
   project_ref: string;
   project_id: string;
+  project_name?: string; // Nome do projeto no Supabase Dashboard
   region?: string | null;
   environment?: string;
   enabled: boolean;

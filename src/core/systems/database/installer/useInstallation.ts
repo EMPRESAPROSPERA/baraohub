@@ -13,6 +13,8 @@ import {
   MIGRATION_011_MASTER_MULTI_TENANT,
   MIGRATION_012_SUPABASE_CREDENTIALS,
   MIGRATION_013_NEW_API_KEYS,
+  MIGRATION_014_PROJECT_NAME,
+  MIGRATION_015_DETAILED_AUDIT,
 } from './migrations';
 
 export type MigrationStatus = 'pending' | 'running' | 'success' | 'error' | 'skipped';
@@ -404,6 +406,22 @@ const MIGRATIONS: Omit<Migration, 'status'>[] = [
     name: 'New API Keys',
     description: 'Adiciona campos publishable_key e secret_key para novas API Keys do Supabase, mantendo compatibilidade com Legacy API Keys',
     sqlContent: MIGRATION_013_NEW_API_KEYS,
+    category: 'security',
+    dependencies: ['012'], // Depende da migration 012
+  },
+  {
+    id: '014',
+    name: 'Project Name',
+    description: 'Adiciona campo project_name para armazenar o nome do projeto do Supabase Dashboard',
+    sqlContent: MIGRATION_014_PROJECT_NAME,
+    category: 'schema',
+    dependencies: ['012'], // Depende da migration 012
+  },
+  {
+    id: '015',
+    name: 'Detailed Audit',
+    description: 'Melhora sistema de auditoria com histórico detalhado por campo (old_value e new_value)',
+    sqlContent: MIGRATION_015_DETAILED_AUDIT,
     category: 'security',
     dependencies: ['012'], // Depende da migration 012
   },

@@ -28,6 +28,8 @@ Armazena todas as credenciais do Supabase com RLS habilitado e políticas restri
 **Campos Principais:**
 - `url`: URL base do Supabase
 - `project_ref`: Project reference (ID do projeto)
+- `project_id`: Project ID (geralmente igual ao project_ref)
+- `project_name`: Nome do projeto no Supabase Dashboard
 - **Legacy API Keys** (mantidas para compatibilidade):
   - `anon_key`: Chave pública/anônima (Legacy)
   - `service_role_key`: Chave service role (Legacy, criptografada se necessário)
@@ -85,6 +87,7 @@ As migrations `012` e `013` são executadas automaticamente pelo sistema de inst
 - Migration 003 (Permissions Setup) - para RLS policies
 - Migration 012 (Supabase Credentials) - tabela base
 - Migration 013 (New API Keys) - adiciona campos publishable_key e secret_key
+- Migration 014 (Project Name) - adiciona campo project_name
 
 ## Uso
 

@@ -191,6 +191,7 @@ export class SupabaseCredentialsService {
         url: credentials.url,
         project_ref: credentials.project_ref,
         project_id: credentials.project_id || credentials.project_ref,
+        project_name: credentials.project_name || null,
         anon_key: credentials.anon_key,
         service_role_key: credentials.service_role_key || null,
         publishable_key: credentials.publishable_key || null,
@@ -327,6 +328,7 @@ export class SupabaseCredentialsService {
       }
       if (credentials.project_ref !== undefined) dataToUpdate.project_ref = credentials.project_ref;
       if (credentials.project_id !== undefined) dataToUpdate.project_id = credentials.project_id;
+      if (credentials.project_name !== undefined) dataToUpdate.project_name = credentials.project_name;
       if (credentials.anon_key !== undefined) dataToUpdate.anon_key = credentials.anon_key;
       if (credentials.service_role_key !== undefined) dataToUpdate.service_role_key = credentials.service_role_key;
       if (credentials.publishable_key !== undefined) dataToUpdate.publishable_key = credentials.publishable_key;
@@ -606,6 +608,110 @@ export class SupabaseCredentialsService {
           storage: false,
           realtime: false
         }
+      };
+    }
+  }
+
+  /**
+   * Atualiza um campo individual de credenciais com histórico detalhado
+   */
+  static async updateField(
+    credentialId: string,
+    fieldName: string,
+    newValue: string | null,
+    isEncrypted: boolean = false
+  ): Promise<{ success: boolean; auditId?: string; error?: string }> {
+    try {
+      const isSuperAdmin = await this.checkSuperAdmin();
+      if (!isSuperAdmin) {
+        return {
+          success: false,
+          error: 'Acesso negado: apenas superadmin pode atualizar credenciais do Supabase'
+        };
+      }
+
+      // Se o valor precisa ser criptografado, criptografar antes de enviar
+      let valueToSave = newValue;
+      if (isEncrypted && newValue) {
+        try {
+          const encrypted = await encryptCredentials({
+            [fieldName]: newValue,
+          } as any);
+          valueToSave = (encrypted as any)[fieldName] || newValue;
+        } catch (error) {
+          console.error('[SupabaseCredentialsService] Erro ao criptografar campo:', error);
+          // Continuar sem criptografia se houver erro
+        }
+      }
+
+      // Chamar função RPC que atualiza o campo e registra histórico
+      const { data: auditId, error } = await supabase.rpc('core_update_supabase_credential_field', {
+        p_credential_id: credentialId,
+        p_field_name: fieldName,
+        p_new_value: valueToSave,
+        p_is_encrypted: isEncrypted,
+      });
+
+      if (error) {
+        console.error('[SupabaseCredentialsService] Erro ao atualizar campo:', error);
+        return {
+          success: false,
+          error: error.message || 'Erro ao atualizar campo'
+        };
+      }
+
+      return {
+        success: true,
+        auditId: auditId || undefined
+      };
+    } catch (error: any) {
+      console.error('[SupabaseCredentialsService] Erro:', error);
+      return {
+        success: false,
+        error: error.message || 'Erro desconhecido ao atualizar campo'
+      };
+    }
+  }
+
+  /**
+   * Busca histórico de mudanças de um campo específico
+   */
+  static async getFieldHistory(
+    credentialId: string,
+    fieldName: string
+  ): Promise<{ success: boolean; data?: any[]; error?: string }> {
+    try {
+      const isSuperAdmin = await this.checkSuperAdmin();
+      if (!isSuperAdmin) {
+        return {
+          success: false,
+          error: 'Acesso negado: apenas superadmin pode visualizar histórico'
+        };
+      }
+
+      const { data, error } = await supabase
+        .from('core_supabase_credentials_audit')
+        .select('*')
+        .eq('credential_id', credentialId)
+        .eq('field_name', fieldName)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        return {
+          success: false,
+          error: error.message || 'Erro ao buscar histórico'
+        };
+      }
+
+      return {
+        success: true,
+        data: data || []
+      };
+    } catch (error: any) {
+      console.error('[SupabaseCredentialsService] Erro:', error);
+      return {
+        success: false,
+        error: error.message || 'Erro desconhecido ao buscar histórico'
       };
     }
   }

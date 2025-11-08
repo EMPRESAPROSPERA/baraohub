@@ -7,6 +7,7 @@
 import { useSupabaseCredentialsAuditLogs } from '../hooks/useSupabaseCredentialsAudit';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
+import { Label } from "@/core/ui/library/label";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Loader2, Shield, Clock, User, FileText } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
@@ -125,6 +126,33 @@ export function SupabaseCredentialsAuditLogs({
                       <pre className="text-xs bg-muted p-2 rounded overflow-x-auto">
                         {JSON.stringify(log.details, null, 2)}
                       </pre>
+                    </div>
+                  </div>
+                )}
+
+                {/* Mostrar histórico detalhado se disponível */}
+                {log.field_name && (log.old_value !== null || log.new_value !== null) && (
+                  <div className="mt-3 space-y-2">
+                    <div className="text-xs font-semibold text-muted-foreground mb-2">
+                      Alteração no campo: <span className="font-mono text-foreground">{log.field_name}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs font-semibold text-muted-foreground">Valor Anterior</Label>
+                        <div className="p-2 rounded bg-muted border border-border/50">
+                          <p className="text-xs font-mono break-all">
+                            {log.old_value || <span className="text-muted-foreground italic">(vazio)</span>}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs font-semibold text-muted-foreground">Novo Valor</Label>
+                        <div className="p-2 rounded bg-primary/5 border border-primary/20">
+                          <p className="text-xs font-mono break-all">
+                            {log.new_value || <span className="text-muted-foreground italic">(vazio)</span>}
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}

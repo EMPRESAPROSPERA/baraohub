@@ -2718,6 +2718,291 @@ $$;
 COMMENT ON FUNCTION core_get_supabase_credentials IS 'Retorna credenciais do Supabase descriptografadas incluindo Legacy e novas API Keys. Acesso restrito apenas a superadmin.';
 `;
 
+// Migration 014: Adicionar Project Name
+export const MIGRATION_014_PROJECT_NAME = `
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Migration 014: Adicionar Project Name
+-- Data: 08/11/2025
+-- Objetivo: Adicionar campo project_name para armazenar o nome do projeto
+--           do Supabase Dashboard
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- Adicionar campo project_name
+ALTER TABLE core_supabase_credentials 
+  ADD COLUMN IF NOT EXISTS project_name TEXT;
+
+-- Comentário
+COMMENT ON COLUMN core_supabase_credentials.project_name IS 'Nome do projeto no Supabase Dashboard';
+
+-- Atualizar função core_get_supabase_credentials para incluir project_name
+DROP FUNCTION IF EXISTS core_get_supabase_credentials();
+
+CREATE OR REPLACE FUNCTION core_get_supabase_credentials()
+RETURNS TABLE (
+  id UUID,
+  url TEXT,
+  project_ref TEXT,
+  project_id TEXT,
+  project_name TEXT,
+  anon_key TEXT,
+  service_role_key TEXT,
+  publishable_key TEXT,
+  secret_key TEXT,
+  login TEXT,
+  password TEXT,
+  database_password TEXT,
+  connection_string TEXT,
+  access_token TEXT,
+  personal_access_token TEXT,
+  jwt_secret TEXT,
+  rest_url TEXT,
+  meta_url TEXT,
+  auth_url TEXT,
+  storage_url TEXT,
+  functions_url TEXT,
+  realtime_url TEXT,
+  region TEXT,
+  environment TEXT,
+  is_encrypted BOOLEAN,
+  enabled BOOLEAN,
+  created_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- Verificar se usuário é superadmin
+  IF NOT core_is_superadmin() THEN
+    RAISE EXCEPTION 'Acesso negado: apenas superadmins podem acessar credenciais do Supabase';
+  END IF;
+
+  RETURN QUERY
+  SELECT 
+    c.id,
+    c.url,
+    c.project_ref,
+    c.project_id,
+    c.project_name,
+    c.anon_key,
+    CASE 
+      WHEN c.is_encrypted AND c.service_role_key IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.service_role_key)
+      ELSE c.service_role_key
+    END as service_role_key,
+    CASE 
+      WHEN c.is_encrypted AND c.publishable_key IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.publishable_key)
+      ELSE c.publishable_key
+    END as publishable_key,
+    CASE 
+      WHEN c.is_encrypted AND c.secret_key IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.secret_key)
+      ELSE c.secret_key
+    END as secret_key,
+    CASE 
+      WHEN c.is_encrypted AND c.login IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.login)
+      ELSE c.login
+    END as login,
+    CASE 
+      WHEN c.is_encrypted AND c.password IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.password)
+      ELSE c.password
+    END as password,
+    CASE 
+      WHEN c.is_encrypted AND c.database_password IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.database_password)
+      ELSE c.database_password
+    END as database_password,
+    CASE 
+      WHEN c.is_encrypted AND c.connection_string IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.connection_string)
+      ELSE c.connection_string
+    END as connection_string,
+    CASE 
+      WHEN c.is_encrypted AND c.access_token IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.access_token)
+      ELSE c.access_token
+    END as access_token,
+    CASE 
+      WHEN c.is_encrypted AND c.personal_access_token IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.personal_access_token)
+      ELSE c.personal_access_token
+    END as personal_access_token,
+    CASE 
+      WHEN c.is_encrypted AND c.jwt_secret IS NOT NULL 
+      THEN core_decrypt_supabase_value(c.jwt_secret)
+      ELSE c.jwt_secret
+    END as jwt_secret,
+    c.rest_url,
+    c.meta_url,
+    c.auth_url,
+    c.storage_url,
+    c.functions_url,
+    c.realtime_url,
+    c.region,
+    c.environment,
+    c.is_encrypted,
+    c.enabled,
+    c.created_at,
+    c.updated_at
+  FROM core_supabase_credentials c
+  WHERE c.enabled = true
+  ORDER BY c.created_at DESC
+  LIMIT 1;
+END;
+$$;
+
+COMMENT ON FUNCTION core_get_supabase_credentials IS 'Retorna credenciais do Supabase descriptografadas incluindo project_name, Legacy e novas API Keys. Acesso restrito apenas a superadmin.';
+`;
+
+// Migration 015: Melhorar Auditoria com Histórico Detalhado por Campo
+export const MIGRATION_015_DETAILED_AUDIT = `
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Migration 015: Melhorar Auditoria com Histórico Detalhado por Campo
+-- Data: 08/11/2025
+-- Objetivo: Adicionar campos para armazenar old_value e new_value por campo
+--           permitindo rastreamento detalhado de mudanças individuais
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- Adicionar campos para histórico detalhado
+ALTER TABLE core_supabase_credentials_audit 
+  ADD COLUMN IF NOT EXISTS field_name TEXT,
+  ADD COLUMN IF NOT EXISTS old_value TEXT,
+  ADD COLUMN IF NOT EXISTS new_value TEXT;
+
+-- Comentários
+COMMENT ON COLUMN core_supabase_credentials_audit.field_name IS 'Nome do campo que foi alterado (null para ações não relacionadas a campos específicos)';
+COMMENT ON COLUMN core_supabase_credentials_audit.old_value IS 'Valor anterior do campo (criptografado se necessário, mas não descriptografado no histórico)';
+COMMENT ON COLUMN core_supabase_credentials_audit.new_value IS 'Novo valor do campo (criptografado se necessário, mas não descriptografado no histórico)';
+
+-- Índice para buscar histórico por campo
+CREATE INDEX IF NOT EXISTS idx_supabase_credentials_audit_field_name 
+  ON core_supabase_credentials_audit(credential_id, field_name, created_at DESC);
+
+-- Função para atualizar campo individual com histórico detalhado
+CREATE OR REPLACE FUNCTION core_update_supabase_credential_field(
+  p_credential_id UUID,
+  p_field_name TEXT,
+  p_new_value TEXT,
+  p_is_encrypted BOOLEAN DEFAULT false
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user_id UUID;
+  v_user_email TEXT;
+  v_old_value TEXT;
+  v_audit_id UUID;
+  v_current_encrypted BOOLEAN;
+BEGIN
+  -- Verificar se é superadmin
+  IF NOT core_is_superadmin() THEN
+    RAISE EXCEPTION 'Acesso negado: apenas superadmins podem atualizar credenciais do Supabase';
+  END IF;
+
+  -- Obter informações do usuário atual
+  v_user_id := auth.uid();
+  IF v_user_id IS NOT NULL THEN
+    SELECT email INTO v_user_email
+    FROM auth.users
+    WHERE id = v_user_id;
+  END IF;
+
+  -- Obter valor atual e status de criptografia
+  SELECT 
+    CASE 
+      WHEN p_field_name = 'url' THEN url::TEXT
+      WHEN p_field_name = 'project_ref' THEN project_ref::TEXT
+      WHEN p_field_name = 'project_id' THEN project_id::TEXT
+      WHEN p_field_name = 'project_name' THEN project_name::TEXT
+      WHEN p_field_name = 'anon_key' THEN anon_key::TEXT
+      WHEN p_field_name = 'service_role_key' THEN service_role_key::TEXT
+      WHEN p_field_name = 'publishable_key' THEN publishable_key::TEXT
+      WHEN p_field_name = 'secret_key' THEN secret_key::TEXT
+      WHEN p_field_name = 'login' THEN login::TEXT
+      WHEN p_field_name = 'password' THEN password::TEXT
+      WHEN p_field_name = 'database_password' THEN database_password::TEXT
+      WHEN p_field_name = 'connection_string' THEN connection_string::TEXT
+      WHEN p_field_name = 'access_token' THEN access_token::TEXT
+      WHEN p_field_name = 'personal_access_token' THEN personal_access_token::TEXT
+      WHEN p_field_name = 'jwt_secret' THEN jwt_secret::TEXT
+      WHEN p_field_name = 'region' THEN region::TEXT
+      WHEN p_field_name = 'environment' THEN environment::TEXT
+      WHEN p_field_name = 'enabled' THEN enabled::TEXT
+      ELSE NULL
+    END,
+    is_encrypted
+  INTO v_old_value, v_current_encrypted
+  FROM core_supabase_credentials
+  WHERE id = p_credential_id;
+
+  IF v_old_value IS NULL AND p_field_name NOT IN ('project_name', 'project_id', 'region', 'environment') THEN
+    RAISE EXCEPTION 'Credencial não encontrada ou campo inválido';
+  END IF;
+
+  -- Se o campo não mudou, não fazer nada
+  IF v_old_value = p_new_value THEN
+    RETURN NULL;
+  END IF;
+
+  -- Atualizar campo específico
+  EXECUTE format('UPDATE core_supabase_credentials SET %I = $1, updated_by = $2, updated_at = NOW() WHERE id = $3', p_field_name)
+  USING p_new_value, v_user_id, p_credential_id;
+
+  -- Se URL mudou, regenerar URLs derivadas
+  IF p_field_name = 'url' THEN
+    UPDATE core_supabase_credentials
+    SET 
+      api_url = p_new_value,
+      rest_url = p_new_value || '/rest/v1',
+      meta_url = p_new_value || '/meta/v1',
+      auth_url = p_new_value || '/auth/v1',
+      storage_url = p_new_value || '/storage/v1',
+      functions_url = p_new_value || '/functions/v1',
+      realtime_url = replace(p_new_value, 'https://', 'wss://') || '/realtime/v1',
+      updated_by = v_user_id,
+      updated_at = NOW()
+    WHERE id = p_credential_id;
+  END IF;
+
+  -- Registrar log de auditoria detalhado
+  INSERT INTO core_supabase_credentials_audit (
+    credential_id,
+    action,
+    user_id,
+    user_email,
+    field_name,
+    old_value,
+    new_value,
+    details
+  ) VALUES (
+    p_credential_id,
+    'updated',
+    v_user_id,
+    v_user_email,
+    p_field_name,
+    v_old_value,
+    p_new_value,
+    jsonb_build_object(
+      'is_encrypted', COALESCE(p_is_encrypted, v_current_encrypted),
+      'field_type', p_field_name
+    )
+  )
+  RETURNING id INTO v_audit_id;
+
+  RETURN v_audit_id;
+END;
+$$;
+
+COMMENT ON FUNCTION core_update_supabase_credential_field IS 'Atualiza um campo individual de credenciais Supabase e registra histórico detalhado com old_value e new_value. Acesso restrito apenas a superadmin.';
+`;
+
 // Array de todas as migrations para uso no sistema
 export const MIGRATIONS = [
   {
@@ -2811,5 +3096,21 @@ export const MIGRATIONS = [
     category: 'security',
     dependencies: ['012'],
     sql: MIGRATION_013_NEW_API_KEYS
+  },
+  {
+    id: '014',
+    name: 'Project Name',
+    description: 'Adiciona campo project_name para armazenar o nome do projeto do Supabase Dashboard',
+    category: 'schema',
+    dependencies: ['012'],
+    sql: MIGRATION_014_PROJECT_NAME
+  },
+  {
+    id: '015',
+    name: 'Detailed Audit',
+    description: 'Melhora sistema de auditoria com histórico detalhado por campo (old_value e new_value)',
+    category: 'security',
+    dependencies: ['012'],
+    sql: MIGRATION_015_DETAILED_AUDIT
   }
 ];

@@ -16,6 +16,9 @@ export interface SupabaseCredentialsAuditLog {
   user_email: string | null;
   ip_address: string | null;
   user_agent: string | null;
+  field_name: string | null; // Nome do campo alterado
+  old_value: string | null; // Valor anterior
+  new_value: string | null; // Novo valor
   details: Record<string, any>;
   created_at: string;
 }

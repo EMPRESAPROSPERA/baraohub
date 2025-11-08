@@ -74,6 +74,7 @@ export async function getAllSupabaseCredentials(): Promise<SupabaseCredentialsFo
         jwt_secret: customConfig.jwt_secret || null,
         project_ref: projectRef,
         project_id: projectRef,
+        project_name: customConfig.project_name || null,
         region: customConfig.region || null,
         environment: customConfig.environment || 'production',
         enabled: customConfig.enabled !== false,
@@ -115,6 +116,7 @@ export async function getAllSupabaseCredentials(): Promise<SupabaseCredentialsFo
     jwt_secret: null,
     project_ref: projectRef,
     project_id: projectRef,
+    project_name: null, // Não disponível no Lovable
     region: lovableConfig.region || null,
     environment: lovableConfig.environment || 'production',
     enabled: lovableConfig.enabled !== false,
