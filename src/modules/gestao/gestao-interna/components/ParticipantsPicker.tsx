@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, ChevronsUpDown, Users } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 import { Badge } from "@/core/ui/library/badge";
 import { cn } from "@/lib/utils";
 
