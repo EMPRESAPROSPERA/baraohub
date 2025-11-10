@@ -294,7 +294,7 @@ export function WoodQuotationModule() {
             : undefined
         };
       });
-      
+
       // Chamar RPC para criar orçamento com itens transacionalmente
       const { data: quoteId, error } = await supabase
         .rpc('create_quote_with_items', {
@@ -327,7 +327,7 @@ export function WoodQuotationModule() {
     },
     onSuccess: () => {
       toast({ title: "Orçamento criado com sucesso!" });
-      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany] });
+      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, 'wood'] });
       setQuotationForm({
         customer_id: "",
         customer_name: "",
@@ -339,13 +339,6 @@ export function WoodQuotationModule() {
       setItems([]);
       setIsDialogOpen(false);
     },
-    onError: (error: any) => {
-      toast({
-        title: "Erro ao criar orçamento",
-        description: error?.message || "Ocorreu um erro ao criar o orçamento. Tente novamente.",
-        variant: "destructive"
-      });
-    }
   });
 
   // Atualizar status do orçamento
@@ -806,7 +799,7 @@ export function WoodQuotationModule() {
                 Novo Orçamento de Madeira
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-[95vw] w-full max-h-[95vh] overflow-y-auto">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Criar Orçamento de Madeira</DialogTitle>
               </DialogHeader>
