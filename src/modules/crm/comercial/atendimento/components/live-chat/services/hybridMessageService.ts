@@ -35,10 +35,6 @@ interface EvolutionApiResponse {
 }
 
 export interface WhatsAppMessage {
-  msg_content?: string;
-  sender_is_agent?: boolean;
-  wa_timestamp?: number;
-  whatsapp_timestamp?: number;
   id: string;
   conversation_id: string;
   message: string;

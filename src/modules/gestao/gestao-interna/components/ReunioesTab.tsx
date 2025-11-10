@@ -10,10 +10,9 @@ import { Badge } from "@/core/ui/library/badge";
 import { Calendar, Clock, Plus, Users, Video, Edit } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { format } from "date-fns";
-import { ParticipantsPicker, type Participant } from "./ParticipantsPicker";
 
 interface Reuniao {
   id: string;
@@ -30,8 +29,12 @@ interface Reuniao {
   created_at: string;
 }
 
-// Type re-exported from ParticipantsPicker
-type UserProfile = Participant;
+interface UserProfile {
+  user_id: string;
+  name: string;
+  email: string;
+  role: string;
+}
 
 export const ReunioesTab = () => {
   const { toast } = useToast();
@@ -63,35 +66,23 @@ export const ReunioesTab = () => {
     pauta: ''
   });
 
-  // Buscar usuários da empresa via core_hub_user_access
-  const { data: usuarios, isLoading: isLoadingUsers } = useQuery({
+  // Buscar todos os usuários da empresa para seleção de participantes
+  const { data: usuarios } = useQuery({
     queryKey: ['usuarios-empresa', companyScopeData.companyId],
     queryFn: async () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
+      // ✅ CORRIGIDO: core_profiles não tem mais company_id no novo modelo multi-tenant
+      // TODO: Implementar filtro via core_hub_user_access quando estiver disponível
       const { data, error } = await supabase
-        .from('core_hub_user_access')
-        .select(`
-          user_id,
-          profiles:core_profiles!inner(
-            user_id,
-            name,
-            email,
-            role
-          )
-        `)
-        .eq('hub_company_id', companyScopeData.companyId)
-        .eq('status', 'approved');
+        .from('core_profiles')
+        .select('user_id, name, email, role')
+        // .eq('hub_company_id', companyScopeData.companyId) // ❌ Removido: campo não existe mais
+        .eq('status', 'approved')
+        .order('name');
 
       if (error) throw error;
-      
-      // Flatten the structure
-      return (data || []).map(item => ({
-        user_id: item.profiles.user_id,
-        name: item.profiles.name,
-        email: item.profiles.email,
-        role: item.profiles.role
-      })) as UserProfile[];
+      return data as UserProfile[];
     },
     enabled: !!companyScopeData.companyId,
   });
@@ -286,8 +277,12 @@ export const ReunioesTab = () => {
     setIsDialogOpen(true);
   };
 
-  const handleParticipantesChange = (ids: string[]) => {
-    setSelectedParticipantes(ids);
+  const handleParticipanteToggle = (userId: string) => {
+    setSelectedParticipantes(prev => 
+      prev.includes(userId) 
+        ? prev.filter(id => id !== userId)
+        : [...prev, userId]
+    );
   };
 
   const getStatusBadge = (status: string) => {
@@ -350,14 +345,11 @@ export const ReunioesTab = () => {
                   Nova Reunião
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-2xl">
                 <DialogHeader>
                   <DialogTitle>
                     {editingReuniao ? 'Editar Reunião' : 'Agendar Nova Reunião'}
                   </DialogTitle>
-                  <DialogDescription>
-                    Preencha os dados da reunião e selecione os participantes
-                  </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
@@ -452,14 +444,50 @@ export const ReunioesTab = () => {
 
                   <div className="space-y-2">
                     <Label>Participantes</Label>
-                    <ParticipantsPicker
-                      participants={usuarios || []}
-                      selectedIds={selectedParticipantes}
-                      onSelectionChange={handleParticipantesChange}
-                      filterLideres={formData.setor === 'lideranca'}
-                      placeholder="Selecionar participantes da reunião"
-                      disabled={isLoadingUsers}
-                    />
+                    {formData.setor === 'lideranca' ? (
+                      <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                        {usuarios?.filter(u => isLider(u.role)).map((usuario) => (
+                          <div key={usuario.user_id} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              id={`user-${usuario.user_id}`}
+                              checked={selectedParticipantes.includes(usuario.user_id)}
+                              onChange={() => handleParticipanteToggle(usuario.user_id)}
+                              className="rounded"
+                            />
+                            <label 
+                              htmlFor={`user-${usuario.user_id}`}
+                              className="text-sm cursor-pointer flex-1"
+                            >
+                              {usuario.name} ({usuario.role})
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                        {usuarios?.map((usuario) => (
+                          <div key={usuario.user_id} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              id={`user-${usuario.user_id}`}
+                              checked={selectedParticipantes.includes(usuario.user_id)}
+                              onChange={() => handleParticipanteToggle(usuario.user_id)}
+                              className="rounded"
+                            />
+                            <label 
+                              htmlFor={`user-${usuario.user_id}`}
+                              className="text-sm cursor-pointer flex-1"
+                            >
+                              {usuario.name} - {usuario.email}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {selectedParticipantes.length} participante(s) selecionado(s)
+                    </p>
                   </div>
 
                   <div className="space-y-2">

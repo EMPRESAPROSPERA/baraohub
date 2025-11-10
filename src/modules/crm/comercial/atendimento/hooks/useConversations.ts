@@ -1,20 +1,5 @@
-// STUB: Módulo atendimento isolado temporariamente
-export type ChatConversation = any;
-
+// Minimal stub to satisfy imports during build; real implementation not required for this build
 export function useConversations() {
-  return { conversations: [], isLoading: false };
+  return { conversations: [], isLoading: false } as any;
 }
-
-export function useCloseConversation() {
-  return { mutate: () => {}, isLoading: false };
-}
-
-export function useMoveConversationToCRM() {
-  return { mutate: () => {}, isLoading: false };
-}
-
-export function useAssignConversation() {
-  return { mutate: () => {}, isLoading: false };
-}
-
 export default useConversations;

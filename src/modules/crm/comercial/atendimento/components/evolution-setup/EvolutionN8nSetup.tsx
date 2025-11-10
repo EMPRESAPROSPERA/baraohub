@@ -405,7 +405,6 @@ const EvolutionN8nSetup: React.FC = () => {
       'connect': 'connect',
       'find_contacts': 'contacts', // IMPORTANTE: No banco é step_contacts_status
       'import_messages': 'messages', // IMPORTANTE: No banco é step_messages_status
-      'delete_instance': 'delete', // STUB: adicionado para satisfazer tipo
     };
     
     const dbStepKey = stepIdToDbField[stepId] || stepId;
