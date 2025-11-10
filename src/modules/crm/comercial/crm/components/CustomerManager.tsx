@@ -145,6 +145,7 @@ const CustomerManager: React.FC = () => {
         const { error } = await supabase
           .from(TABLES.CLIENTES)
           .insert({
+            hub_company_id: companyData.companyId,
             company_id: companyData.companyId,
             name: data.name,
             document: data.document,
