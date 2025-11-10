@@ -261,11 +261,6 @@ export function WoodQuotationModule() {
 
   const createQuoteMutation = useMutation({
     mutationFn: async () => {
-      console.log('[WoodQuotationModule] 🚀 Iniciando criação de orçamento...');
-      console.log('[WoodQuotationModule] 📊 Itens:', items);
-      console.log('[WoodQuotationModule] 👤 Formulário:', quotationForm);
-      console.log('[WoodQuotationModule] 🏢 Empresa:', userCompany);
-      
       const total = items.reduce((sum, item) => sum + item.total, 0);
       
       // Preparar itens no formato correto
@@ -299,9 +294,6 @@ export function WoodQuotationModule() {
             : undefined
         };
       });
-
-      console.log('[WoodQuotationModule] 📦 Itens formatados:', quoteItems);
-      console.log('[WoodQuotationModule] 💰 Total:', total);
       
       // Chamar RPC para criar orçamento com itens transacionalmente
       const { data: quoteId, error } = await supabase
@@ -315,11 +307,7 @@ export function WoodQuotationModule() {
           p_items: quoteItems
         });
 
-      console.log('[WoodQuotationModule] 🔑 Quote ID retornado:', quoteId);
-      if (error) {
-        console.error('[WoodQuotationModule] ❌ Erro ao criar orçamento:', error);
-        throw error;
-      }
+      if (error) throw error;
 
       // Atualizar o orçamento com dados adicionais
       const { error: updateError } = await supabase
@@ -338,7 +326,6 @@ export function WoodQuotationModule() {
       return { id: quoteId };
     },
     onSuccess: () => {
-      console.log('[WoodQuotationModule] ✅ Orçamento criado com sucesso!');
       toast({ title: "Orçamento criado com sucesso!" });
       queryClient.invalidateQueries({ queryKey: ["quotes", userCompany] });
       setQuotationForm({
@@ -353,7 +340,6 @@ export function WoodQuotationModule() {
       setIsDialogOpen(false);
     },
     onError: (error: any) => {
-      console.error('[WoodQuotationModule] ❌ Erro ao criar orçamento:', error);
       toast({
         title: "Erro ao criar orçamento",
         description: error?.message || "Ocorreu um erro ao criar o orçamento. Tente novamente.",

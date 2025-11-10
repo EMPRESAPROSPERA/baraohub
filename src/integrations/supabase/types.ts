@@ -2660,6 +2660,164 @@ export type Database = {
         }
         Relationships: []
       }
+      core_supabase_credentials: {
+        Row: {
+          access_token: string | null
+          anon_key: string
+          api_url: string | null
+          auth_url: string | null
+          connection_string: string | null
+          created_at: string | null
+          created_by: string | null
+          database_password: string | null
+          enabled: boolean | null
+          encryption_key_id: string | null
+          environment: string | null
+          functions_url: string | null
+          id: string
+          is_encrypted: boolean | null
+          jwt_secret: string | null
+          login: string | null
+          meta_url: string | null
+          password: string | null
+          personal_access_token: string | null
+          project_id: string | null
+          project_name: string | null
+          project_ref: string
+          publishable_key: string | null
+          realtime_url: string | null
+          region: string | null
+          rest_url: string | null
+          secret_key: string | null
+          service_role_key: string | null
+          storage_url: string | null
+          updated_at: string | null
+          updated_by: string | null
+          url: string
+        }
+        Insert: {
+          access_token?: string | null
+          anon_key: string
+          api_url?: string | null
+          auth_url?: string | null
+          connection_string?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          database_password?: string | null
+          enabled?: boolean | null
+          encryption_key_id?: string | null
+          environment?: string | null
+          functions_url?: string | null
+          id?: string
+          is_encrypted?: boolean | null
+          jwt_secret?: string | null
+          login?: string | null
+          meta_url?: string | null
+          password?: string | null
+          personal_access_token?: string | null
+          project_id?: string | null
+          project_name?: string | null
+          project_ref: string
+          publishable_key?: string | null
+          realtime_url?: string | null
+          region?: string | null
+          rest_url?: string | null
+          secret_key?: string | null
+          service_role_key?: string | null
+          storage_url?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          url: string
+        }
+        Update: {
+          access_token?: string | null
+          anon_key?: string
+          api_url?: string | null
+          auth_url?: string | null
+          connection_string?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          database_password?: string | null
+          enabled?: boolean | null
+          encryption_key_id?: string | null
+          environment?: string | null
+          functions_url?: string | null
+          id?: string
+          is_encrypted?: boolean | null
+          jwt_secret?: string | null
+          login?: string | null
+          meta_url?: string | null
+          password?: string | null
+          personal_access_token?: string | null
+          project_id?: string | null
+          project_name?: string | null
+          project_ref?: string
+          publishable_key?: string | null
+          realtime_url?: string | null
+          region?: string | null
+          rest_url?: string | null
+          secret_key?: string | null
+          service_role_key?: string | null
+          storage_url?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          url?: string
+        }
+        Relationships: []
+      }
+      core_supabase_credentials_audit: {
+        Row: {
+          action: string
+          created_at: string | null
+          credential_id: string | null
+          details: Json | null
+          field_name: string | null
+          id: string
+          ip_address: string | null
+          new_value: string | null
+          old_value: string | null
+          user_agent: string | null
+          user_email: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          credential_id?: string | null
+          details?: Json | null
+          field_name?: string | null
+          id?: string
+          ip_address?: string | null
+          new_value?: string | null
+          old_value?: string | null
+          user_agent?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          credential_id?: string | null
+          details?: Json | null
+          field_name?: string | null
+          id?: string
+          ip_address?: string | null
+          new_value?: string | null
+          old_value?: string | null
+          user_agent?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "core_supabase_credentials_audit_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "core_supabase_credentials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       core_user_companies: {
         Row: {
           company_id: string
@@ -11239,6 +11397,44 @@ export type Database = {
         }
         Returns: boolean
       }
+      core_decrypt_supabase_value: {
+        Args: { encrypted_value: string }
+        Returns: string
+      }
+      core_encrypt_supabase_value: { Args: { value: string }; Returns: string }
+      core_get_supabase_credentials: {
+        Args: never
+        Returns: {
+          access_token: string
+          anon_key: string
+          auth_url: string
+          connection_string: string
+          created_at: string
+          database_password: string
+          enabled: boolean
+          environment: string
+          functions_url: string
+          id: string
+          is_encrypted: boolean
+          jwt_secret: string
+          login: string
+          meta_url: string
+          password: string
+          personal_access_token: string
+          project_id: string
+          project_name: string
+          project_ref: string
+          publishable_key: string
+          realtime_url: string
+          region: string
+          rest_url: string
+          secret_key: string
+          service_role_key: string
+          storage_url: string
+          updated_at: string
+          url: string
+        }[]
+      }
       core_get_user_role: { Args: never; Returns: string }
       core_has_permission: {
         Args: { permission_name: string }
@@ -11246,6 +11442,7 @@ export type Database = {
       }
       core_hub_is_admin: { Args: never; Returns: boolean }
       core_is_admin: { Args: never; Returns: boolean }
+      core_is_superadmin: { Args: never; Returns: boolean }
       core_secure_approve_user: {
         Args: { user_uuid: string }
         Returns: undefined
@@ -11261,6 +11458,15 @@ export type Database = {
       core_secure_update_user_status: {
         Args: { is_active: boolean; user_uuid: string }
         Returns: undefined
+      }
+      core_update_supabase_credential_field: {
+        Args: {
+          p_credential_id: string
+          p_field_name: string
+          p_is_encrypted?: boolean
+          p_new_value: string
+        }
+        Returns: string
       }
       create_quote_with_items: {
         Args: {
@@ -11360,6 +11566,10 @@ export type Database = {
           p_action_type: string
           p_production_order_id: string
         }
+        Returns: string
+      }
+      log_supabase_credentials_audit: {
+        Args: { p_action: string; p_credential_id: string; p_details?: Json }
         Returns: string
       }
       migrate_company_to_hub: {
