@@ -80,14 +80,15 @@ Estas chaves são mantidas para compatibilidade com sistemas antigos, mas não s
 
 ## Instalação
 
-As migrations `012` e `013` são executadas automaticamente pelo sistema de instalação do core.
+As migrations `012`, `013`, `014` e `015` são executadas automaticamente pelo sistema de instalação do core.
 
 **Dependências:**
 - Migration 001 (Core Schema) - para tabela core_profiles
 - Migration 003 (Permissions Setup) - para RLS policies
-- Migration 012 (Supabase Credentials) - tabela base
+- Migration 012 (Supabase Credentials) - tabela base e sistema de auditoria inicial
 - Migration 013 (New API Keys) - adiciona campos publishable_key e secret_key
 - Migration 014 (Project Name) - adiciona campo project_name
+- Migration 015 (Detailed Audit) - adiciona campos field_name, old_value, new_value na tabela de auditoria e função core_update_supabase_credential_field para edição individual de campos
 
 ## Uso
 
@@ -316,14 +317,115 @@ function AuditLogsComponent({ credentialId }: { credentialId?: string }) {
 }
 ```
 
-### Logs Registrados Automaticamente
+## Auditoria Detalhada por Campo
 
-O sistema registra automaticamente:
-- **created**: Quando credenciais são criadas
-- **updated**: Quando credenciais são atualizadas
-- **accessed**: Quando credenciais são acessadas
-- **tested**: Quando conexão é testada
-- **deleted**: Quando credenciais são deletadas
+A partir da Migration 015, o sistema suporta auditoria detalhada por campo individual, permitindo rastrear exatamente qual campo foi alterado, seu valor anterior e novo valor.
+
+### Campos de Auditoria Detalhada
+
+A tabela `core_supabase_credentials_audit` agora inclui:
+- `field_name`: Nome do campo que foi alterado
+- `old_value`: Valor anterior do campo (criptografado se necessário)
+- `new_value`: Novo valor do campo (criptografado se necessário)
+
+### Edição Individual de Campos
+
+O sistema agora suporta edição individual de campos através da função `core_update_supabase_credential_field`:
+
+```typescript
+import { SupabaseCredentialsService } from '@/core/systems/database/services/supabaseCredentialsService';
+
+// Atualizar um campo individual
+const result = await SupabaseCredentialsService.updateField(
+  credentialId,
+  'url', // nome do campo
+  'https://novo-projeto.supabase.co', // novo valor
+  false // isEncrypted
+);
+
+if (result.success) {
+  console.log('Campo atualizado! Audit ID:', result.auditId);
+}
+```
+
+### Visualizar Histórico de um Campo
+
+```typescript
+// Buscar histórico de alterações de um campo específico
+const history = await SupabaseCredentialsService.getFieldHistory(
+  credentialId,
+  'url' // nome do campo
+);
+
+if (history.success && history.data) {
+  history.data.forEach(log => {
+    console.log('Campo:', log.field_name);
+    console.log('Valor Anterior:', log.old_value);
+    console.log('Novo Valor:', log.new_value);
+    console.log('Data:', log.created_at);
+  });
+}
+```
+
+### Componente FieldEditor
+
+O componente `FieldEditor` fornece uma interface completa para edição individual de campos:
+
+```typescript
+import { FieldEditor } from '@/modules/sistema/settings/components/FieldEditor';
+
+<FieldEditor
+  label="URL do Projeto"
+  fieldName="url"
+  value={credentials.url}
+  credentialId={credentials.id}
+  placeholder="https://seu-projeto.supabase.co"
+  description="Encontre em: Supabase Dashboard → Settings → API"
+  required
+  isPassword={false}
+  isEncrypted={credentials.is_encrypted}
+  onUpdate={refetch}
+/>
+```
+
+**Características do FieldEditor:**
+- Edição individual com botão "Editar"
+- Diálogo de confirmação mostrando valor anterior vs novo
+- Visualização de histórico completo do campo
+- Suporte a campos de senha com show/hide
+- Botões integrados de copiar e ver histórico
+- Criptografia automática quando necessário
+
+### Consultar Histórico Detalhado via SQL
+
+```sql
+-- Ver histórico de alterações de um campo específico
+SELECT 
+  field_name,
+  old_value,
+  new_value,
+  user_email,
+  created_at
+FROM core_supabase_credentials_audit
+WHERE credential_id = 'uuid-da-credencial'
+  AND field_name = 'url'
+ORDER BY created_at DESC;
+
+-- Ver todas as alterações de campos com histórico detalhado
+SELECT 
+  field_name,
+  old_value,
+  new_value,
+  action,
+  user_email,
+  created_at
+FROM core_supabase_credentials_audit
+WHERE credential_id = 'uuid-da-credencial'
+  AND field_name IS NOT NULL
+ORDER BY created_at DESC;
+```
+
+### Logs Registrados Automaticamente
 
 ### Consultar Logs via SQL
 
@@ -359,16 +461,24 @@ ORDER BY created_at DESC;
 
 ### Credenciais não aparecem
 
-- Verifique se as migrations 012 e 013 foram executadas
+- Verifique se as migrations 012, 013, 014 e 015 foram executadas
 - Verifique se há credenciais na tabela `core_supabase_credentials`
 - Use `checkMigrationNeeded()` para verificar se há dados para migrar
 
 ## Arquivos Relacionados
 
-- **Migration**: `src/core/systems/database/installer/migrations.ts` (MIGRATION_012_SUPABASE_CREDENTIALS)
+- **Migrations**: 
+  - `src/core/systems/database/installer/migrations.ts` 
+    - `MIGRATION_012_SUPABASE_CREDENTIALS` - Tabela base e sistema de auditoria inicial
+    - `MIGRATION_013_NEW_API_KEYS` - Campos publishable_key e secret_key
+    - `MIGRATION_014_PROJECT_NAME` - Campo project_name
+    - `MIGRATION_015_DETAILED_AUDIT` - Auditoria detalhada por campo
 - **Service**: `src/core/systems/database/services/supabaseCredentialsService.ts`
 - **Hook**: `src/core/systems/database/hooks/useSupabaseCredentials.ts`
 - **Types**: `src/core/systems/database/types/supabaseCredentials.ts`
+- **Components**:
+  - `src/modules/sistema/settings/components/FieldEditor.tsx` - Editor individual de campos
+  - `src/modules/sistema/settings/components/SupabaseCredentialsSettings.tsx` - UI principal
 - **Helpers**: 
   - `src/core/systems/database/helpers/getSupabaseCredentials.ts`
   - `src/core/systems/database/helpers/migrateSupabaseCredentials.ts`

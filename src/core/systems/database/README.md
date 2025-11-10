@@ -23,6 +23,7 @@ O sistema inclui uma tabela dedicada para armazenar todas as credenciais do Supa
 - **Tabela**: `core_supabase_credentials`
 - **Acesso**: Apenas superadmin
 - **Criptografia**: Opcional (usando Web Crypto API - AES-256-GCM)
+- **Auditoria**: Sistema completo de auditoria com histórico detalhado por campo (`core_supabase_credentials_audit`)
 - **Campos**: 
   - URLs (base, REST, Meta, Auth, Storage, Functions, Realtime)
   - Identificação do projeto (`project_ref`, `project_id`, `project_name`)
@@ -32,6 +33,12 @@ O sistema inclui uma tabela dedicada para armazenar todas as credenciais do Supa
   - Senhas (`database_password`)
   - Connection strings
   - Access tokens (`access_token`, `personal_access_token`, `jwt_secret`)
+
+**Migrations relacionadas:**
+- Migration 012: Tabela base e sistema de auditoria inicial
+- Migration 013: Campos `publishable_key` e `secret_key` (Novas API Keys)
+- Migration 014: Campo `project_name`
+- Migration 015: Auditoria detalhada por campo (`field_name`, `old_value`, `new_value`) e função `core_update_supabase_credential_field`
 
 Para mais informações, consulte: [docs/SUPABASE_CREDENTIALS.md](../../../../docs/SUPABASE_CREDENTIALS.md)
 

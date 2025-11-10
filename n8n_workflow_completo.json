@@ -1,0 +1,271 @@
+{
+  "name": "WhatsApp Messages Import - REFATORADO",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.server_url }}/chat/findMessages/{{ $json.instance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $json.api_key_global }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [32, 720],
+      "id": "find-messages-initial",
+      "name": "Find Messages"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lê o total de páginas\nconst totalPages = Number(items?.[0]?.json?.messages?.pages ?? 1);\n\n// Pega credenciais do item\nconst { server_url, instance, api_key_global } = $json;\n\nconst out = [];\n\nfor (let p = 1; p <= totalPages; p++) {\n  out.push({\n    json: {\n      page: p,\n      currentPage: p,\n      totalPages: totalPages,\n      server_url,\n      instance,\n      api_key_global,\n      chunk_info: `Página ${p} de ${totalPages}`\n    },\n  });\n}\n\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 720],
+      "id": "generate-pages",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "batchSize": 5,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [448, 720],
+      "id": "loop-over-pages",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Loop Over Items').item.json.server_url }}/chat/findMessages/{{ $('Loop Over Items').item.json.instance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Loop Over Items').item.json.api_key_global }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "page",
+              "value": "={{$json.page}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-all-pages",
+      "name": "HTTP - Fetch All Pages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [672, 832],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "amount": 1.5,
+        "unit": "seconds"
+      },
+      "id": "wait-300ms",
+      "name": "Wait 300ms",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [896, 832],
+      "webhookId": "f14e0bf4-dc78-450a-86e2-f0c8a1579dec"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== Helpers =====\nconst toInt = (x, d=0) => { const n = Number(x); return Number.isFinite(n) ? n : d; };\nconst tsToIsoSec = (tsSec) => { const n = Number(tsSec); return Number.isFinite(n) ? new Date(n*1000).toISOString() : new Date().toISOString(); };\nconst justDigits = (s) => String(s||\"\").replace(/\\D+/g,\"\");\nconst e164 = (phone) => { const d = justDigits(phone); return d ? `+${d}` : null; };\nconst clamp = (s, n=500) => { const t = String(s||\"\"); return t.length>n ? t.slice(0,n)+'…' : t; };\nconst arr = (v) => Array.isArray(v) ? v : [];\n\n// Normalização de tipo\nconst typeMap = {\n  conversation: 'text',\n  imageMessage: 'image',\n  videoMessage: 'video',\n  audioMessage: 'audio',\n  documentMessage: 'document',\n  stickerMessage: 'sticker',\n  locationMessage: 'location',\n  contactMessage:  'contact',\n  groupStatusMentionMessage: 'group_status',\n};\nconst normalizeType = (t) => typeMap[t] || 'text';\n\n// Texto legível\nfunction extractText(rec){\n  const t = rec?.messageType; const m = rec?.message || {};\n  if (t === 'conversation') return String(m?.conversation ?? '').trim() || 'mensagem';\n  if (t === 'audioMessage')  return `Áudio (${toInt(m?.audioMessage?.seconds,0)}s)`;\n  if (t === 'documentMessage'){ const d=m?.documentMessage||{}; return String(d.title||d.fileName||'Documento'); }\n  if (t === 'stickerMessage') return 'Sticker';\n  if (t === 'imageMessage'){ const c=String(m?.imageMessage?.caption??'').trim(); return c?`Imagem: ${clamp(c)}`:'Imagem'; }\n  if (t === 'videoMessage'){ const sec=toInt(m?.videoMessage?.seconds,0); const c=String(m?.videoMessage?.caption??'').trim(); const base=sec?`Vídeo (${sec}s)`:'Vídeo'; return c?`${base}: ${clamp(c)}`:base; }\n  if (t === 'locationMessage') return 'Localização';\n  if (t === 'contactMessage')  return 'Contato';\n  if (t === 'groupStatusMentionMessage') return 'Atualização de status do grupo';\n  return t || 'mensagem';\n}\n\n// Campos de mídia + attachments compactos\nfunction extractMedia(rec){\n  const t = rec?.messageType; const m = rec?.message || {};\n  const out = {\n    media_url:null, media_type:null, media_size:null,\n    media_filename:null, media_key:null, media_mimetype:null,\n    media_width:null, media_height:null, media_duration:null,\n    media_thumbnail:null, msg_attachments:null,\n  };\n  let src=null;\n\n  if (t==='imageMessage'){ src=m?.imageMessage||{}; out.media_type='image';\n    out.media_url=src.url||null; out.media_mimetype=src.mimetype||null;\n    out.media_width=toInt(src.width,null); out.media_height=toInt(src.height,null);\n    out.media_size=toInt(src.fileLength,null); out.media_key=src.mediaKey||null; out.media_thumbnail=src.jpegThumbnail||null;\n  } else if (t==='videoMessage'){ src=m?.videoMessage||{}; out.media_type='video';\n    out.media_url=src.url||null; out.media_mimetype=src.mimetype||null;\n    out.media_width=toInt(src.width,null); out.media_height=toInt(src.height,null);\n    out.media_duration=toInt(src.seconds,null); out.media_size=toInt(src.fileLength,null);\n    out.media_key=src.mediaKey||null; out.media_thumbnail=src.jpegThumbnail||null;\n  } else if (t==='audioMessage'){ src=m?.audioMessage||{}; out.media_type='audio';\n    out.media_url=src.url||null; out.media_mimetype=src.mimetype||null;\n    out.media_duration=toInt(src.seconds,null); out.media_size=toInt(src.fileLength,null);\n    out.media_key=src.mediaKey||null;\n  } else if (t==='documentMessage'){ src=m?.documentMessage||{}; out.media_type='document';\n    out.media_url=src.url||null; out.media_mimetype=src.mimetype||null;\n    out.media_size=toInt(src.fileLength,null); out.media_key=src.mediaKey||null;\n    out.media_filename=src.fileName||src.title||null;\n  }\n\n  if (src){\n    out.msg_attachments = {\n      messageType: t,\n      directPath: src.directPath || null,\n      fileSha256: src.fileSha256 || null,\n      fileEncSha256: src.fileEncSha256 || null,\n      midQualityFileSha256: src.midQualityFileSha256 || null,\n      streamingSidecar: src.streamingSidecar || null,\n      waveform: src.waveform || null,\n      imageSourceType: src.imageSourceType || null,\n      scanLengths: src.scanLengths || null,\n      scansSidecar: src.scansSidecar || null,\n      firstScanLength: src.firstScanLength || null,\n      firstScanSidecar: src.firstScanSidecar || null,\n    };\n  }\n  return out;\n}\n\n// Interações (reply/forward/mentions/location/contact)\nfunction extractInteraction(rec){\n  const t = rec?.messageType; const m = rec?.message || {};\n  const ctx =\n    m?.extendedTextMessage?.contextInfo ||\n    m?.imageMessage?.contextInfo ||\n    m?.videoMessage?.contextInfo ||\n    m?.documentMessage?.contextInfo ||\n    m?.messageContextInfo ||\n    rec?.contextInfo || null;\n\n  const replyTo = ctx?.stanzaId || ctx?.stanzaID || ctx?.quotedStanzaID || null;\n  const isFwd = !!(ctx?.isForwarded || (toInt(ctx?.forwardingScore,0)>0));\n  const fwdCount = toInt(ctx?.forwardingScore,0)||0;\n  const mentions = Array.isArray(ctx?.mentionedJid) ? ctx.mentionedJid : [];\n\n  const loc = (t === 'locationMessage') ? (m?.locationMessage || null) : null;\n  const locationJSON = loc ? {\n    latitude: loc.degreesLatitude ?? null,\n    longitude: loc.degreesLongitude ?? null,\n    name: loc.name ?? null, address: loc.address ?? null, url: loc.url ?? null,\n  } : null;\n\n  const contact = (t === 'contactMessage') ? (m?.contactMessage || null) : null;\n  const contactJSON = contact ? {\n    displayName: contact.displayName ?? null, vcard: contact.vcard ?? null,\n  } : null;\n\n  return {\n    interaction_reply_to: replyTo,\n    interaction_reply_context: replyTo ? (ctx || null) : null,\n    interaction_is_forwarded: isFwd,\n    interaction_forward_count: fwdCount,\n    interaction_reactions: Array.isArray(rec?.reactions) ? rec.reactions : [],\n    interaction_mentions: mentions,\n    interaction_location: locationJSON,\n    interaction_contact_info: contactJSON,\n  };\n}\n\n// Status de entrega\nfunction mapDelivery(rec, fromMe){\n  const statuses = arr(rec?.MessageUpdate).map(s => s?.status).filter(Boolean);\n  const has = (code) => statuses.includes(code);\n  let delivery_status = fromMe ? 'sent' : 'received';\n  if (has('DELIVERED')) delivery_status = 'delivered';\n  if (has('READ'))      delivery_status = 'read';\n  return {\n    delivery_status,\n    delivery_is_read: has('READ'),\n    delivery_is_delivered: has('DELIVERED') || has('SERVER_ACK'),\n  };\n}\n\n// ===== Normalização final =====\nconst seenMsg = new Set();\nconst out = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const j = items[i]?.json || {};\n  const recs = j?.messages?.records || [];\n\n  const PAGE = Number(j?.messages?.currentPage ?? j?.currentPage ?? j?.page ?? NaN);\n  const TOTAL_PAGES = Number(j?.messages?.pages ?? j?.totalPages ?? 1);\n  const pageInfoBase = Number.isFinite(PAGE)\n    ? `Página ${PAGE} de ${TOTAL_PAGES}`\n    : `Página (desconhecida) de ${TOTAL_PAGES}`;\n\n  let pageEmitIdx = 0;\n  const outStart = out.length;\n\n  try { console.log(`${pageInfoBase} — recebidos: ${recs.length}`); } catch {}\n\n  for (let k = 0; k < recs.length; k++) {\n    const rec = recs[k];\n\n    const instanceId = rec?.instanceId || null;\n    const remoteJid  = rec?.key?.remoteJid || null;\n    if (!instanceId || !remoteJid) continue;\n\n    const wa_message_id = rec?.key?.id || rec?.id || null;\n    if (wa_message_id && seenMsg.has(wa_message_id)) continue;\n    if (wa_message_id) seenMsg.add(wa_message_id);\n\n    pageEmitIdx += 1;\n\n    const fromMe = !!rec?.key?.fromMe;\n    const tsSec = toInt(rec?.messageTimestamp, 0);\n    const tsIso = tsToIsoSec(tsSec);\n    const wa_timestamp = tsSec ? tsSec*1000 : Date.now();\n\n    const msg_type = normalizeType(rec?.messageType);\n    const msg_content = clamp(extractText(rec)) || 'mensagem';\n\n    const media = extractMedia(rec);\n    const inter = extractInteraction(rec);\n    const deliv = mapDelivery(rec, fromMe);\n\n    out.push({\n      json: {\n        sys_conversation_id: null,\n        msg_content,\n        msg_type,\n        msg_attachments: media.msg_attachments || null,\n        sender_type: fromMe ? 'agent' : 'client',\n        sender_name: fromMe ? 'Você' : (String(rec?.pushName||'').trim() || null),\n        sender_is_agent: fromMe,\n        ts_message: tsIso,\n        ts_read: deliv.delivery_is_read ? tsIso : null,\n        wa_message_id,\n        wa_timestamp,\n        media_url: media.media_url,\n        media_type: media.media_type,\n        media_size: media.media_size,\n        media_filename: media.media_filename,\n        media_key: media.media_key,\n        media_has: !!media.media_url,\n        media_thumbnail: media.media_thumbnail,\n        media_decrypted_url: null,\n        media_is_decrypted: false,\n        media_mimetype: media.media_mimetype,\n        media_width: media.media_width,\n        media_height: media.media_height,\n        media_duration: media.media_duration,\n        crypto_metadata: {\n          messageContextInfo: rec?.message?.messageContextInfo || null,\n          contextInfo: rec?.contextInfo || null,\n          deviceListMetadata: rec?.message?.messageContextInfo?.deviceListMetadata || null,\n          source: rec?.source || null,\n          senderLid: rec?.key?.senderLid || null,\n          instanceId,\n          remoteJid,\n        },\n        delivery_channel: 'whatsapp',\n        delivery_status: deliv.delivery_status,\n        delivery_is_read: deliv.delivery_is_read,\n        delivery_is_delivered: deliv.delivery_is_delivered,\n        interaction_reply_to: inter.interaction_reply_to,\n        interaction_reply_context: inter.interaction_reply_context,\n        interaction_is_forwarded: inter.interaction_is_forwarded,\n        interaction_forward_count: inter.interaction_forward_count,\n        interaction_reactions: inter.interaction_reactions,\n        interaction_mentions: inter.interaction_mentions,\n        interaction_location: inter.interaction_location,\n        interaction_contact_info: inter.interaction_contact_info,\n        _page_current: Number.isFinite(PAGE) ? PAGE : null,\n        _page_total: TOTAL_PAGES,\n        _page_info: pageInfoBase,\n        _page_item_index: pageEmitIdx,\n        _page_item_total: null,\n      }\n    });\n  }\n\n  const pageEmitTotal = out.length - outStart;\n  for (let t = outStart; t < out.length; t++) {\n    out[t].json._page_item_total = pageEmitTotal;\n    out[t].json._page_info = `${pageInfoBase} — emitidos: ${pageEmitTotal}`;\n  }\n}\n\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [896, 688],
+      "id": "normalize-messages",
+      "name": "Code4",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "/**\n * PASSO 1: Prepara SQL para UPSERT da conversa\n */\n\nfunction sqlStr(value) {\n  if (value === null || value === undefined) return 'NULL';\n  const str = String(value);\n  const escaped = str\n    .replace(/\\\\/g, '\\\\\\\\')\n    .replace(/'/g, \"''\")\n    .replace(/\\r\\n/g, ' ')\n    .replace(/\\n/g, ' ')\n    .replace(/\\r/g, ' ');\n  return `'${escaped}'`;\n}\n\nfunction sqlBool(value) {\n  if (value === null || value === undefined) return 'NULL';\n  return value ? 'TRUE' : 'FALSE';\n}\n\nfunction sqlNum(value) {\n  if (value === null || value === undefined) return 'NULL';\n  const num = Number(value);\n  if (!Number.isFinite(num)) return 'NULL';\n  return String(num);\n}\n\nfunction ensureIsoTimestamp(value) {\n  if (!value && value !== 0) return null;\n  \n  if (typeof value === 'string') {\n    if (/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}/.test(value)) {\n      return value;\n    }\n    const date = new Date(value);\n    if (!isNaN(date.getTime())) {\n      return date.toISOString();\n    }\n    return null;\n  }\n\n  if (typeof value === 'number') {\n    const num = Number(value);\n    if (!Number.isFinite(num)) return null;\n    const millis = String(Math.abs(num)).length <= 10 ? num * 1000 : num;\n    const date = new Date(millis);\n    if (isNaN(date.getTime())) return null;\n    return date.toISOString();\n  }\n\n  if (value instanceof Date) {\n    if (isNaN(value.getTime())) return null;\n    return value.toISOString();\n  }\n\n  return null;\n}\n\nfunction sqlTimestampValue(value) {\n  if (typeof value === 'number' || (typeof value === 'string' && /^\\d+$/.test(value))) {\n    const num = Number(value);\n    if (Number.isFinite(num) && num > 0) {\n      const seconds = String(Math.abs(num)).length > 10 ? num / 1000.0 : num;\n      return `TO_TIMESTAMP(${sqlNum(seconds)})`;\n    }\n  }\n\n  const iso = ensureIsoTimestamp(value);\n  if (!iso) return 'NULL';\n\n  const pgFormat = iso.replace('T', ' ').replace('Z', '+00');\n  return `${sqlStr(pgFormat)}::timestamptz`;\n}\n\nfunction literal(value) {\n  if (value === null || value === undefined) return 'NULL';\n  if (typeof value === 'boolean') return sqlBool(value);\n  if (typeof value === 'number') return sqlNum(value);\n  if (typeof value === 'string') return sqlStr(value);\n  return sqlStr(JSON.stringify(value));\n}\n\nconst out = [];\n\nfor (const item of items) {\n  const m = item.json ?? {};\n\n  const instanceIdentifier = m?.crypto_metadata?.instanceId ?? null;\n  const remoteJid = m?.crypto_metadata?.remoteJid ?? null;\n  const whatsappId = (instanceIdentifier && remoteJid)\n    ? `${instanceIdentifier}|${remoteJid}`\n    : remoteJid ?? m?.wa_message_id;\n\n  const rawPhone = remoteJid ? remoteJid.replace(/\\D+/g, '') : null;\n  const contactPhone =\n    rawPhone && rawPhone.length > 0\n      ? rawPhone\n      : (remoteJid || whatsappId || 'unknown');\n\n  const contactName = m.sender_type === 'client'\n    ? (m.sender_name || null)\n    : null;\n\n  const lastMessage = m.msg_content ?? m.message_text ?? null;\n  const lastMessageAt = m.wa_timestamp ?? m.ts_message ?? m.last_message_at ?? null;\n  const unreadIncrement = m.sender_type === 'client' ? 1 : 0;\n\n  const metadataObj = {\n    wa_remote_jid: remoteJid,\n    wa_instance_identifier: instanceIdentifier,\n    last_import_source: 'n8n_batch',\n  };\n  const metadataJson = JSON.stringify(metadataObj);\n\n  const sql = `\nINSERT INTO mod_comercial_atendimento_chat_conversations (\n  whatsapp_id,\n  instance_id,\n  contact_name,\n  contact_phone,\n  status,\n  last_message,\n  last_message_at,\n  unread_count,\n  metadata,\n  created_at,\n  updated_at\n)\nVALUES (\n  ${literal(whatsappId)},\n  NULL,\n  ${literal(contactName)},\n  ${literal(contactPhone)},\n  'active',\n  ${literal(lastMessage)},\n  ${sqlTimestampValue(lastMessageAt)},\n  ${sqlNum(unreadIncrement)},\n  ${literal(metadataJson)}::jsonb,\n  NOW(),\n  NOW()\n)\nON CONFLICT (whatsapp_id)\nDO UPDATE SET\n  contact_name    = COALESCE(EXCLUDED.contact_name, mod_comercial_atendimento_chat_conversations.contact_name),\n  contact_phone   = COALESCE(EXCLUDED.contact_phone, mod_comercial_atendimento_chat_conversations.contact_phone),\n  last_message    = EXCLUDED.last_message,\n  last_message_at = EXCLUDED.last_message_at,\n  unread_count    = CASE\n                      WHEN ${sqlNum(unreadIncrement)} > 0\n                        THEN COALESCE(mod_comercial_atendimento_chat_conversations.unread_count, 0) + ${sqlNum(unreadIncrement)}\n                      ELSE mod_comercial_atendimento_chat_conversations.unread_count\n                    END,\n  metadata        = COALESCE(mod_comercial_atendimento_chat_conversations.metadata, '{}'::jsonb)\n                    || ${literal(metadataJson)}::jsonb,\n  updated_at      = NOW()\nRETURNING id, whatsapp_id;\n  `.trim();\n\n  out.push({ \n    json: { \n      ...m, \n      sql_conversation: sql,\n      _conversation_whatsapp_id: whatsappId\n    } \n  });\n}\n\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 688],
+      "id": "prepare-conversation-sql",
+      "name": "Code - Prepare Conversation SQL"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql_conversation }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [1344, 688],
+      "id": "upsert-conversation",
+      "name": "Postgres - Upsert Conversation",
+      "credentials": {
+        "postgres": {
+          "id": "GXCnbFRbO8SxL7rm",
+          "name": "PG - teste"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "/**\n * PASSO 2: Prepara SQL para INSERT da mensagem\n */\n\nfunction sqlStr(value) {\n  if (value === null || value === undefined) return 'NULL';\n  const str = String(value);\n  const escaped = str\n    .replace(/\\\\/g, '\\\\\\\\')\n    .replace(/'/g, \"''\")\n    .replace(/\\r\\n/g, ' ')\n    .replace(/\\n/g, ' ')\n    .replace(/\\r/g, ' ');\n  return `'${escaped}'`;\n}\n\nfunction sqlBool(value) {\n  if (value === null || value === undefined) return 'NULL';\n  return value ? 'TRUE' : 'FALSE';\n}\n\nfunction sqlNum(value) {\n  if (value === null || value === undefined) return 'NULL';\n  const num = Number(value);\n  if (!Number.isFinite(num)) return 'NULL';\n  return String(num);\n}\n\nfunction ensureIsoTimestamp(value) {\n  if (!value && value !== 0) return null;\n  \n  if (typeof value === 'string') {\n    if (/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}/.test(value)) {\n      return value;\n    }\n    const date = new Date(value);\n    if (!isNaN(date.getTime())) {\n      return date.toISOString();\n    }\n    return null;\n  }\n\n  if (typeof value === 'number') {\n    const num = Number(value);\n    if (!Number.isFinite(num)) return null;\n    const millis = String(Math.abs(num)).length <= 10 ? num * 1000 : num;\n    const date = new Date(millis);\n    if (isNaN(date.getTime())) return null;\n    return date.toISOString();\n  }\n\n  if (value instanceof Date) {\n    if (isNaN(value.getTime())) return null;\n    return value.toISOString();\n  }\n\n  return null;\n}\n\nfunction sqlTimestampValue(value) {\n  if (typeof value === 'number' || (typeof value === 'string' && /^\\d+$/.test(value))) {\n    const num = Number(value);\n    if (Number.isFinite(num) && num > 0) {\n      const seconds = String(Math.abs(num)).length > 10 ? num / 1000.0 : num;\n      return `TO_TIMESTAMP(${sqlNum(seconds)})`;\n    }\n  }\n\n  const iso = ensureIsoTimestamp(value);\n  if (!iso) return 'NULL';\n\n  const pgFormat = iso.replace('T', ' ').replace('Z', '+00');\n  return `${sqlStr(pgFormat)}::timestamptz`;\n}\n\nfunction literal(value) {\n  if (value === null || value === undefined) return 'NULL';\n  if (typeof value === 'boolean') return sqlBool(value);\n  if (typeof value === 'number') return sqlNum(value);\n  if (typeof value === 'string') return sqlStr(value);\n  return sqlStr(JSON.stringify(value));\n}\n\nconst out = [];\n\nfor (const item of items) {\n  const m = item.json ?? {};\n  \n  const conversationId = m.id ?? null;\n  \n  if (!conversationId) {\n    console.error('conversation_id não encontrado no item:', m);\n    continue;\n  }\n\n  const waTimestamp = Number.isFinite(Number(m.wa_timestamp))\n    ? Number(m.wa_timestamp)\n    : null;\n\n  const messageType = m.msg_type ?? m.message_type ?? 'text';\n  const messageContent = m.msg_content ?? m.message_text ?? null;\n\n  const sourceDeliveryStatus = m.delivery_status ?? null;\n  const allowedStatuses = ['sent', 'delivered', 'read', 'failed'];\n\n  const deliveryStatus = (sourceDeliveryStatus && allowedStatuses.includes(String(sourceDeliveryStatus)))\n    ? sourceDeliveryStatus\n    : null;\n\n  const sourceStatus = m.status ?? deliveryStatus ?? null;\n  let status = null;\n  if (sourceStatus && allowedStatuses.includes(String(sourceStatus))) {\n    status = sourceStatus;\n  } else {\n    status = m.sender_is_agent ? 'sent' : 'delivered';\n  }\n\n  const isFromMe = !!m.sender_is_agent;\n  const deliveryChannel = m.delivery_channel ?? 'whatsapp';\n\n  const cryptoMetadata = m.crypto_metadata ?? null;\n  const replyContext = m.interaction_reply_context ?? null;\n  const reactions = m.interaction_reactions ?? [];\n  const mentions = m.interaction_mentions ?? [];\n  const locationJSON = m.interaction_location ?? null;\n  const contactInfoJSON = m.interaction_contact_info ?? null;\n  const messageMetadata = m.metadata ?? cryptoMetadata ?? null;\n  \n  const tsMessageIso = m.wa_timestamp ?? m.ts_message ?? null;\n  const tsReadIso = m.ts_read ?? null;\n\n  const sql = `\nINSERT INTO mod_comercial_atendimento_chat_conversations_messages (\n  conversation_id,\n  whatsapp_message_id,\n  wa_timestamp,\n  ts_message,\n  ts_read,\n  sender_type,\n  sender_name,\n  sender_is_agent,\n  message_type,\n  content,\n  media_url,\n  media_type,\n  media_size,\n  media_filename,\n  media_key,\n  media_thumbnail,\n  media_mimetype,\n  media_width,\n  media_height,\n  media_duration,\n  media_has,\n  media_decrypted_url,\n  media_is_decrypted,\n  crypto_metadata,\n  delivery_channel,\n  delivery_status,\n  delivery_is_read,\n  delivery_is_delivered,\n  interaction_reply_to,\n  interaction_reply_context,\n  interaction_is_forwarded,\n  interaction_forward_count,\n  interaction_reactions,\n  interaction_mentions,\n  interaction_location,\n  interaction_contact_info,\n  import_page_number,\n  import_page_total,\n  import_source,\n  status,\n  is_from_me,\n  metadata\n)\nVALUES (\n  ${literal(conversationId)},\n  ${literal(m.wa_message_id)},\n  ${sqlNum(waTimestamp)},\n  ${sqlTimestampValue(tsMessageIso)},\n  ${sqlTimestampValue(tsReadIso)},\n  ${literal(m.sender_type)},\n  ${literal(m.sender_name)},\n  ${sqlBool(isFromMe)},\n  ${literal(messageType)},\n  ${literal(messageContent)},\n  ${literal(m.media_url)},\n  ${literal(m.media_type)},\n  ${sqlNum(m.media_size)},\n  ${literal(m.media_filename)},\n  ${literal(m.media_key)},\n  ${literal(m.media_thumbnail)},\n  ${literal(m.media_mimetype)},\n  ${sqlNum(m.media_width)},\n  ${sqlNum(m.media_height)},\n  ${sqlNum(m.media_duration)},\n  ${sqlBool(!!m.media_has)},\n  ${literal(m.media_decrypted_url)},\n  ${sqlBool(!!m.media_is_decrypted)},\n  ${literal(JSON.stringify(cryptoMetadata))}::jsonb,\n  ${literal(deliveryChannel)},\n  ${literal(deliveryStatus)},\n  ${sqlBool(!!m.delivery_is_read)},\n  ${sqlBool(!!m.delivery_is_delivered)},\n  ${literal(m.interaction_reply_to)},\n  ${literal(JSON.stringify(replyContext))}::jsonb,\n  ${sqlBool(!!m.interaction_is_forwarded)},\n  ${sqlNum(m.interaction_forward_count)},\n  ${literal(JSON.stringify(reactions))}::jsonb,\n  ${literal(JSON.stringify(mentions))}::jsonb,\n  ${literal(JSON.stringify(locationJSON))}::jsonb,\n  ${literal(JSON.stringify(contactInfoJSON))}::jsonb,\n  ${sqlNum(m._page_current)},\n  ${sqlNum(m._page_total)},\n  'n8n_batch',\n  ${literal(status)},\n  ${sqlBool(isFromMe)},\n  ${literal(JSON.stringify(messageMetadata))}::jsonb\n)\nON CONFLICT (whatsapp_message_id) DO NOTHING;\n  `.trim();\n\n  out.push({ json: { ...m, sql_message: sql } });\n}\n\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1568, 688],
+      "id": "prepare-message-sql",
+      "name": "Code - Prepare Message SQL"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql_message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [1792, 688],
+      "id": "insert-message",
+      "name": "Postgres - Insert Message",
+      "credentials": {
+        "postgres": {
+          "id": "GXCnbFRbO8SxL7rm",
+          "name": "PG - teste"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Find Messages": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "HTTP - Fetch All Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Fetch All Pages": {
+      "main": [
+        [
+          {
+            "node": "Wait 300ms",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 300ms": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code4": {
+      "main": [
+        [
+          {
+            "node": "Code - Prepare Conversation SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Prepare Conversation SQL": {
+      "main": [
+        [
+          {
+            "node": "Postgres - Upsert Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres - Upsert Conversation": {
+      "main": [
+        [
+          {
+            "node": "Code - Prepare Message SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Prepare Message SQL": {
+      "main": [
+        [
+          {
+            "node": "Postgres - Insert Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4a4097360da2487e9d789016b988e4340a23cb50c611b5bba2ea60648b494c0f"
+  }
+}

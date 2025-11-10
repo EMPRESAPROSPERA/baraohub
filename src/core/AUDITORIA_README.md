@@ -292,3 +292,4 @@ Seu core está **muito bem estruturado** e quase 100% portável.
 
 
 
+
