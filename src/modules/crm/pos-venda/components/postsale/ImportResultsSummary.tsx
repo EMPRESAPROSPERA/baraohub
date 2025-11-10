@@ -29,7 +29,7 @@ export const ImportResultsSummary = ({ result, totalExpected }: ImportResultsSum
   const productCounts = result.details
     .filter(d => d.status === 'success')
     .reduce((acc, detail) => {
-      const productMatch = detail.message.match(/? (AUT|IMV|PES|Seguro|Plano de Saúde)/);
+      const productMatch = detail.message.match(/(AUT|IMV|PES|Seguro|Plano de SaÃºde)/);
       if (productMatch) {
         const product = productMatch[1];
         acc[product] = (acc[product] || 0) + 1;
@@ -41,7 +41,7 @@ export const ImportResultsSummary = ({ result, totalExpected }: ImportResultsSum
   const errorTypes = result.details
     .filter(d => d.status === 'error')
     .reduce((acc, detail) => {
-      if (detail.message.includes('identificadores válidos')) {
+      if (detail.message.includes('identificadores vÃ¡lidos')) {
         acc['Sem identificadores'] = (acc['Sem identificadores'] || 0) + 1;
       } else if (detail.message.includes('processamento')) {
         acc['Erro de processamento'] = (acc['Erro de processamento'] || 0) + 1;
@@ -53,23 +53,23 @@ export const ImportResultsSummary = ({ result, totalExpected }: ImportResultsSum
 
   const getProductIcon = (product: string): string => {
     switch (product) {
-      case 'AUT': return '??';
-      case 'IMV': return '??';
-      case 'PES': return '??';
-      case 'Seguro': return '???';
-      case 'Plano de Saúde': return '??';
-      default: return '??';
+      case 'AUT': return 'ğŸš—';
+      case 'IMV': return 'ğŸ ';
+      case 'PES': return 'ğŸ‘¤';
+      case 'Seguro': return 'ğŸ›¡ï¸';
+      case 'Plano de SaÃºde': return 'ğŸ¥';
+      default: return 'ğŸ“¦';
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* Header com estatísticas principais */}
+      {/* Header com estatÃ­sticas principais */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5" />
-            Relatório Detalhado da Importação
+            RelatÃ³rio Detalhado da ImportaÃ§Ã£o
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -96,7 +96,7 @@ export const ImportResultsSummary = ({ result, totalExpected }: ImportResultsSum
               <div className="text-center p-4 bg-muted/30 dark:bg-muted/20 rounded-lg border border-border/60 dark:border-border/40">
                 <AlertCircle className="h-8 w-8 text-muted-foreground dark:text-muted-foreground/80 mx-auto mb-2" />
                 <div className="text-2xl font-bold text-muted-foreground dark:text-muted-foreground/80">{missing}</div>
-                <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">Não processados</div>
+                <div className="text-sm text-muted-foreground dark:text-muted-foreground/80">NÃ£o processados</div>
               </div>
             )}
           </div>
@@ -106,14 +106,14 @@ export const ImportResultsSummary = ({ result, totalExpected }: ImportResultsSum
             <strong> Total processado:</strong> {totalProcessed} registros
             {missing > 0 && (
               <span className="text-red-600 ml-2">
-                ?? {missing} registros não foram processados
+                âš ï¸ {missing} registros nÃ£o foram processados
               </span>
             )}
           </div>
         </CardContent>
       </Card>
 
-      {/* Distribuição de produtos importados */}
+      {/* DistribuiÃ§Ã£o de produtos importados */}
       {Object.keys(productCounts).length > 0 && (
         <Card>
           <CardHeader>
@@ -136,11 +136,11 @@ export const ImportResultsSummary = ({ result, totalExpected }: ImportResultsSum
         </Card>
       )}
 
-      {/* Análise de erros */}
+      {/* AnÃ¡lise de erros */}
       {result.errors > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-red-700">Análise de Erros</CardTitle>
+            <CardTitle className="text-red-700">AnÃ¡lise de Erros</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
