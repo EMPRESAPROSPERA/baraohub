@@ -67,8 +67,10 @@ const EMPTY_STOCK: StockByLength[] = [];
 
 export function WoodQuotationModule() {
   const queryClient = useQueryClient();
-  const { data: companyData } = useCompanyScope();
+  const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
+  const userRole = companyData?.role;
+  
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
@@ -135,30 +137,84 @@ export function WoodQuotationModule() {
 
   // Buscar orçamentos criados
   const { data: quotes = [] } = useQuery({
-    queryKey: ["quotes", userCompany],
+    queryKey: ["quotes", userCompany, userRole],
     queryFn: async () => {
       console.log('[WoodQuotationModule] 🔍 Buscando orçamentos de MADEIRAS para empresa:', userCompany);
+      console.log('[WoodQuotationModule] 👤 Usuário é superadmin?', userRole === 'superadmin');
+      console.log('[WoodQuotationModule] 📋 Dados completos:', { userCompany, userRole, isAdmin });
       
-      const { data, error } = await supabase
+      // Construir query base - primeiro tentar sem join para ver se funciona
+      let query = supabase
         .from(TABLES.ORCAMENTOS_PROPOSTAS)
-        .select(`*, ${TABLES.ORCAMENTOS_ITENS}(*)`)
-        .eq('hub_company_id', userCompany)
-        .eq('quote_type', 'wood')
-        .order("created_at", { ascending: false });
+        .select('*') // Simplificar primeiro - sem join
+        .eq('quote_type', 'wood');
       
-      if (error) throw error;
+      // Superadmin pode ver TODOS os orçamentos (sem filtro de empresa)
+      // Usuários normais só veem orçamentos da sua empresa
+      if (userRole !== 'superadmin' && userCompany) {
+        console.log('[WoodQuotationModule] 🔒 Aplicando filtro de empresa:', userCompany);
+        query = query.eq('hub_company_id', userCompany);
+      } else {
+        console.log('[WoodQuotationModule] 🔓 Superadmin ou sem empresa - sem filtro de empresa');
+      }
       
-      console.log('[WoodQuotationModule] ✅ Orçamentos encontrados:', data?.length || 0);
-      console.log('[WoodQuotationModule] 📊 Primeiros 3:', data?.slice(0, 3).map(q => ({
-        id: q.id.substring(0, 8),
-        customer: q.customer_name,
-        total: q.total,
-        type: q.quote_type
-      })));
+      const { data, error } = await query.order("created_at", { ascending: false });
       
-      return data;
+      console.log('[WoodQuotationModule] 📊 Resultado da query (sem join):', { 
+        dataLength: data?.length, 
+        error: error?.message,
+        hasError: !!error,
+        firstQuote: data?.[0]
+      });
+      
+      if (error) {
+        console.error('[WoodQuotationModule] ❌ Erro na query:', error);
+        throw error;
+      }
+      
+      // Se conseguiu buscar, agora buscar itens separadamente
+      if (data && data.length > 0) {
+        const quoteIds = data.map((q: any) => q.id);
+        const { data: itemsData, error: itemsError } = await supabase
+          .from(TABLES.ORCAMENTOS_ITENS)
+          .select('*')
+          .in('quote_id', quoteIds);
+        
+        console.log('[WoodQuotationModule] 📦 Itens encontrados:', itemsData?.length || 0);
+        
+        // Agrupar itens por quote_id
+        const itemsByQuoteId = new Map();
+        (itemsData || []).forEach((item: any) => {
+          if (!itemsByQuoteId.has(item.quote_id)) {
+            itemsByQuoteId.set(item.quote_id, []);
+          }
+          itemsByQuoteId.get(item.quote_id).push(item);
+        });
+        
+        // Adicionar itens aos orçamentos
+        const dataWithItems = (data || []).map((quote: any) => ({
+          ...quote,
+          quote_items: itemsByQuoteId.get(quote.id) || [],
+          mod_comercial_orcamentos_itens: itemsByQuoteId.get(quote.id) || []
+        }));
+        
+        console.log('[WoodQuotationModule] ✅ Orçamentos encontrados:', dataWithItems?.length || 0);
+        console.log('[WoodQuotationModule] 📊 Primeiros 3:', dataWithItems?.slice(0, 3).map(q => ({
+          id: q.id.substring(0, 8),
+          customer: q.customer_name,
+          total: q.total,
+          type: q.quote_type,
+          itemsCount: q.quote_items?.length || 0
+        })));
+        
+        return dataWithItems;
+      }
+      
+      // Se não encontrou nada, retornar array vazio
+      console.log('[WoodQuotationModule] ⚠️ Nenhum orçamento encontrado');
+      return [];
     },
-    enabled: !!userCompany,
+    enabled: (!!userCompany || isAdmin === true) && companyData !== undefined,
   });
 
   // Buscar TODOS os produtos de madeira (com e sem estoque) com categoria

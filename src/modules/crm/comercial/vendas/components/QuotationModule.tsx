@@ -249,8 +249,8 @@ const QuotationModule: React.FC = () => {
       console.log('[QuotationModule] 🔍 Buscando orçamentos de MÓVEIS para empresa:', companyData.companyId);
 
       const { data, error } = await supabase
-        .from('quotes') // VIEW para leitura (com joins)
-        .select('*, customers(*), quote_items(*)')
+        .from(TABLES.ORCAMENTOS_PROPOSTAS) // Tabela modular
+        .select(`*, mod_comercial_clientes(*), mod_comercial_orcamentos_itens(*)`)
         .eq('hub_company_id', companyData.companyId)
         .eq('quote_type', 'furniture')
         .order('created_at', { ascending: false });
@@ -288,10 +288,11 @@ const QuotationModule: React.FC = () => {
       return (data || []).map((quote: any) => ({
         ...quote,
         number: `ORC-${new Date(quote.created_at).getFullYear()}-${quote.id.slice(0, 4).toUpperCase()}`,
-        quote_items: quote.quote_items || [],
-        customer_name: quote.customers?.name || quote.customer_name || 'Cliente não identificado',
-        customer_phone: quote.customers?.phone || quote.customer_phone || '',
-        customer_email: quote.customers?.email || quote.customer_email || '',
+        // Suporta ambos os nomes de relação (antigo e novo)
+        quote_items: quote.mod_comercial_orcamentos_itens || quote.quote_items || [],
+        customer_name: quote.mod_comercial_clientes?.name || quote.customers?.name || quote.customer_name || 'Cliente não identificado',
+        customer_phone: quote.mod_comercial_clientes?.phone || quote.customers?.phone || quote.customer_phone || '',
+        customer_email: quote.mod_comercial_clientes?.email || quote.customers?.email || quote.customer_email || '',
         payment_terms_description: paymentTermsMap.get(quote.payment_terms) || 'A combinar',
         subtotal: quote.total || 0,
         discount: 0
@@ -626,7 +627,7 @@ const QuotationModule: React.FC = () => {
     mutationFn: async (quoteId: string) => {
       // Primeiro deleta os itens do orçamento
       const { error: itemsError } = await supabase
-        .from("quote_items")
+        .from(TABLES.ORCAMENTOS_ITENS)
         .delete()
         .eq("quote_id", quoteId);
       
@@ -634,7 +635,7 @@ const QuotationModule: React.FC = () => {
 
       // Depois deleta o orçamento
       const { error } = await supabase
-        .from("quotes")
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .delete()
         .eq("id", quoteId);
       
