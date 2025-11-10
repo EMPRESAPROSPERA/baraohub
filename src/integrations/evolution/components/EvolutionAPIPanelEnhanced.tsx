@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { useEvolutionAPI } from '../hooks/useEvolutionAPI';
 import { useWhatsAppIntegration, type WhatsAppIntegration } from '../hooks/useWhatsAppIntegration';
 import { useWhatsAppRealtime } from '../hooks/useWhatsAppRealtime';
+import { useConversations } from '../hooks/useConversations'; // Stub local
 // import { useConversations } from "@/modules/crm/comercial/atendimento/hooks/useConversations"; // Módulo isolado
 import { validateMessage } from '../lib/utils';
 // import { WhatsAppSyncButton } from '@/modules/crm/comercial/atendimento/components/integration/WhatsAppSyncButton'; // Módulo isolado

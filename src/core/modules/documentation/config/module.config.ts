@@ -32,6 +32,12 @@ export const documentationModuleConfig: ModuleConfig = {
   description: 'Wiki centralizada com toda a documentação técnica do sistema em formato Markdown',
   
   /**
+   * Sistema e área
+   */
+  system: 'sistema',
+  area: 'sistema',
+  
+  /**
    * Itens de menu
    */
   menu: documentationMenuConfig,
