@@ -806,7 +806,7 @@ export function WoodQuotationModule() {
                 Novo Orçamento de Madeira
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-[95vw] w-full max-h-[95vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Criar Orçamento de Madeira</DialogTitle>
               </DialogHeader>
