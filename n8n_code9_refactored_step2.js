@@ -1,8 +1,9 @@
 /**
  * SOLUÇÃO REFATORADA - PASSO 2: INSERT DA MENSAGEM
  * 
- * Este código insere a mensagem usando o conversation_id do passo anterior.
- * Recebe o resultado do primeiro SQL com o id da conversa.
+ * CORREÇÃO IMPORTANTE:
+ * - Busca o conversation_id do node ANTERIOR (Postgres)
+ * - Busca os dados da mensagem do node "Code4" (dados originais preservados)
  */
 
 function sqlStr(value) {
@@ -86,29 +87,35 @@ function literal(value) {
 
 const out = [];
 
-for (const item of items) {
-  const m = item.json ?? {};
+// IMPORTANTE: Pega dados de 2 nodes diferentes
+// - conversation_id do Postgres (item atual)
+// - Dados da mensagem do Code4 (usando $node)
+const conversationResults = items; // Resultado do Postgres com {id, whatsapp_id}
+const originalMessages = $node["Code4"].json; // Dados originais do Code4
+
+// Verifica se temos a mesma quantidade de itens
+if (!originalMessages || conversationResults.length !== originalMessages.length) {
+  throw new Error(`Mismatch: ${conversationResults.length} conversas vs ${originalMessages?.length || 0} mensagens originais`);
+}
+
+for (let i = 0; i < conversationResults.length; i++) {
+  const convResult = conversationResults[i].json ?? {};
+  const originalData = originalMessages[i] ?? {};
   
-  // Pega o conversation_id do resultado do SQL anterior
-  const conversationId = m.id ?? null;
+  // Pega o conversation_id do resultado do Postgres
+  const conversationId = convResult.id ?? null;
   
   if (!conversationId) {
-    console.error('conversation_id não encontrado no item:', m);
+    console.error('conversation_id não encontrado no índice', i, ':', convResult);
     continue;
   }
   
-  // IMPORTANTE: Recupera os dados originais que foram preservados pelo Code anterior
-  // O Postgres sobrescreve o item com apenas {id, whatsapp_id}, então precisamos
-  // buscar os dados originais que foram passados junto
-  const originalData = m._original_message_data ?? m;
-  
-  // Valida se temos o wa_message_id
+  // Valida se temos o wa_message_id nos dados originais
   if (!originalData.wa_message_id) {
-    console.error('wa_message_id não encontrado nos dados originais:', originalData);
+    console.error('wa_message_id não encontrado no índice', i, ':', originalData);
     continue;
   }
 
-  // Usa originalData para todos os campos da mensagem
   const waTimestamp = Number.isFinite(Number(originalData.wa_timestamp))
     ? Number(originalData.wa_timestamp)
     : null;
@@ -237,8 +244,13 @@ VALUES (
 ON CONFLICT (whatsapp_message_id) DO NOTHING;
   `.trim();
 
-  out.push({ json: { ...originalData, conversation_id: conversationId, sql_message: sql } });
+  out.push({ 
+    json: { 
+      conversation_id: conversationId,
+      wa_message_id: originalData.wa_message_id,
+      sql_message: sql 
+    } 
+  });
 }
 
 return out;
-
