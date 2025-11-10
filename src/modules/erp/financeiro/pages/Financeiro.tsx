@@ -449,14 +449,17 @@ const Financeiro = () => {
 
   const updateCashEntryMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: CashEntryForm }) => {
-      if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
+
+      // Extrair apenas campos válidos da tabela (remover campos de controle do formulário)
+      const { installments, installment_interval_days, ...validData } = data;
 
       const { error } = await supabase
         .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .update({
-          ...data,
-          type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
-          account: data.description || 'Sem descri��o'
+          ...validData,
+          type: validData.type === 'in' ? 'receita' : 'despesa',
+          account: validData.description || 'Sem descrição'
         })
         .eq('id', id);
 
