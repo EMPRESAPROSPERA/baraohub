@@ -243,10 +243,12 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
   });
 
   // Fetch interview questions
-  const { data: questions = [] } = useQuery({
+  const { data: questions = [], isLoading: questionsLoading } = useQuery({
     queryKey: ['interview-questions', interview?.interview_type],
     queryFn: async () => {
       if (!interview) return [];
+      
+      console.log('[InterviewEvaluation] 🔍 Buscando perguntas para tipo:', interview.interview_type);
       
       const { data, error } = await supabase
         .from('interview_questions')
@@ -255,27 +257,39 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
         .eq('is_active', true)
         .order('weight', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('[InterviewEvaluation] ❌ Erro ao buscar perguntas:', error);
+        throw error;
+      }
+      
+      console.log('[InterviewEvaluation] ✅ Perguntas encontradas:', data?.length || 0);
       return data;
     },
-    enabled: !!interview
+    enabled: !!interview && open
   });
 
   // Fetch existing answers
-  const { data: existingAnswers = [] } = useQuery({
+  const { data: existingAnswers = [], isLoading: answersLoading } = useQuery({
     queryKey: ['interview-answers', interview?.id],
     queryFn: async () => {
       if (!interview) return [];
+      
+      console.log('[InterviewEvaluation] 🔍 Buscando respostas existentes para interview:', interview.id);
       
       const { data, error } = await supabase
         .from('interview_answers')
         .select('*')
         .eq('interview_id', interview.id);
 
-      if (error) throw error;
+      if (error) {
+        console.error('[InterviewEvaluation] ❌ Erro ao buscar respostas:', error);
+        throw error;
+      }
+      
+      console.log('[InterviewEvaluation] ✅ Respostas encontradas:', data?.length || 0);
       return data;
     },
-    enabled: !!interview
+    enabled: !!interview && open
   });
 
   // Save answers mutation
@@ -399,24 +413,46 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
     return maxScore > 0 ? Math.round((totalScore / maxScore) * 10) : 0;
   };
 
-  if (!interview) return null;
-
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
-            Avaliação de Entrevista - {interview.candidate?.name || 'Candidato não encontrado'}
-          </DialogTitle>
-          <div className="text-sm text-muted-foreground">
-            Vaga: {interview.candidate?.position_applied || '-'} | 
-            Tipo: {interview.interview_type} |
-            Classificação: {interview.candidate?.classification || '-'}
+        {!interview ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="flex flex-col items-center gap-4">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+              <p className="text-sm text-muted-foreground">Carregando dados da entrevista...</p>
+            </div>
           </div>
-        </DialogHeader>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>
+                Avaliação de Entrevista - {interview.candidate?.name || 'Candidato não encontrado'}
+              </DialogTitle>
+              <div className="text-sm text-muted-foreground">
+                Vaga: {interview.candidate?.position_applied || '-'} | 
+                Tipo: {interview.interview_type} |
+                Classificação: {interview.candidate?.classification || '-'}
+              </div>
+            </DialogHeader>
 
-        <div className="space-y-6">
-          {showSummary ? (
+            <div className="space-y-6">
+          {questionsLoading || answersLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="flex flex-col items-center gap-4">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                <p className="text-sm text-muted-foreground">Carregando perguntas e respostas...</p>
+              </div>
+            </div>
+          ) : questions.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <XCircle className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Nenhuma pergunta encontrada</h3>
+              <p className="text-sm text-muted-foreground">
+                Não há perguntas cadastradas para o tipo de entrevista "{interview.interview_type}".
+              </p>
+            </div>
+          ) : showSummary ? (
             // Summary view
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -748,6 +784,8 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
             </>
           )}
         </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
