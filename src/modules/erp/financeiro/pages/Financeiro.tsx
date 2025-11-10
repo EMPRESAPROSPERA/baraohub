@@ -248,8 +248,8 @@ const Financeiro = () => {
     },
     enabled: !!effectiveCompanyId,
     staleTime: 0, // Dados financeiros sempre frescos
-    gcTime: 0, // N�o manter em cache
-    refetchInterval: 10000, // Refetch a cada 10 segundos para lan�amentos
+    gcTime: 0, // Não manter em cache
+    refetchInterval: 10000, // Refetch a cada 10 segundos para lançamentos
     refetchOnWindowFocus: true
   });
 
@@ -258,7 +258,7 @@ const Financeiro = () => {
     'effectiveCompanyId': effectiveCompanyId
   });
 
-  // Realtime subscriptions para atualiza��es instant�neas
+  // Realtime subscriptions para atualizações instantâneas
   useEffect(() => {
     if (!effectiveCompanyId) return;
 
@@ -342,10 +342,10 @@ const Financeiro = () => {
     }).format(value);
   };
 
-  // Muta��es
+  // Mutações
   const createCashEntryMutation = useMutation({
     mutationFn: async (data: CashEntryForm) => {
-      if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
       const installments = data.installments || 1;
       const intervalDays = data.installment_interval_days || 30;
@@ -354,7 +354,7 @@ const Financeiro = () => {
       
       const entries = [];
       
-      // Criar os lan�amentos parcelados
+      // Criar os lançamentos parcelados
       for (let i = 0; i < installments; i++) {
         const entryDate = new Date(data.date);
         const paymentDate = data.payment_date ? new Date(data.payment_date) : new Date(data.date);
@@ -363,8 +363,8 @@ const Financeiro = () => {
         paymentDate.setDate(paymentDate.getDate() + (i * intervalDays));
         
         const description = installments > 1 
-          ? `${data.description || 'Sem descri��o'} - Parcela ${i + 1}/${installments}`
-          : data.description || 'Sem descri��o';
+          ? `${data.description || 'Sem descrição'} - Parcela ${i + 1}/${installments}`
+          : data.description || 'Sem descrição';
         
         entries.push({
           type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
@@ -405,7 +405,7 @@ const Financeiro = () => {
         installments: 1,
         installment_interval_days: 30
       });
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
     },
     onError: (error: any) => {
       toast({
@@ -418,7 +418,7 @@ const Financeiro = () => {
 
   const createBankAccountMutation = useMutation({
     mutationFn: async (data: BankAccountForm) => {
-      if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
       const { error } = await supabase
         .from('bank_accounts')
@@ -468,11 +468,12 @@ const Financeiro = () => {
     onSuccess: () => {
       toast({
         title: "Lançamento atualizado",
-        description: "O lançamento foi atualizado com sucesso.",
+        description: "As alterações foram salvas com sucesso.",
       });
       setEditDialogOpen(false);
       setEditingEntry(null);
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      resetForm();
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
     },
     onError: (error: any) => {
       toast({
@@ -497,7 +498,7 @@ const Financeiro = () => {
         title: "Lançamento excluído",
         description: "O lançamento foi excluído com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
     },
     onError: (error: any) => {
       toast({
@@ -527,7 +528,7 @@ const Financeiro = () => {
         title: "Baixa realizada",
         description: "O lançamento foi marcado como pago com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
     },
     onError: (error: any) => {
@@ -1128,9 +1129,9 @@ const Financeiro = () => {
           {cashEntries.length === 0 ? (
             <div className="text-center py-12">
               <DollarSign className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Nenhum lan�amento registrado</h3>
+              <h3 className="text-lg font-semibold mb-2">Nenhum lançamento registrado</h3>
               <p className="text-muted-foreground mb-6">
-                Comece registrando seu primeiro lan�amento financeiro para {currentCompany?.name || 'sua empresa'}
+                Comece registrando seu primeiro lançamento financeiro para {currentCompany?.name || 'sua empresa'}
               </p>
             </div>
           ) : (
@@ -1142,9 +1143,9 @@ const Financeiro = () => {
                       <div className="flex-1 space-y-2">
                         <div className="flex items-center gap-3">
                           <div className={`w-3 h-3 rounded-full ${(entry.type === 'in' || entry.type === 'receita') ? 'bg-green-500' : 'bg-red-500'}`} />
-                          <h4 className="font-semibold">{entry.description || 'Sem descri��o'}</h4>
+                          <h4 className="font-semibold">{entry.description || 'Sem descrição'}</h4>
                           <Badge variant={entry.status === 'pago' ? 'default' : entry.status === 'pendente' ? 'secondary' : 'destructive'}>
-                            {entry.status === 'pago' ? '? Pago' : entry.status === 'pendente' ? '?? Pendente' : '? Cancelado'}
+                            {entry.status === 'pago' ? '✓ Pago' : entry.status === 'pendente' ? '⏳ Pendente' : '✗ Cancelado'}
                           </Badge>
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-muted-foreground">
@@ -1315,7 +1316,7 @@ const Financeiro = () => {
                   <DollarSign className="h-5 w-5 text-primary" />
                   Contas Pagas
                 </CardTitle>
-                <CardDescription>Valores j� quitados - {currentCompany?.name}</CardDescription>
+                <CardDescription>Valores já quitados - {currentCompany?.name}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -1354,9 +1355,9 @@ const Financeiro = () => {
             {bankAccounts.length === 0 ? (
               <div className="col-span-full text-center py-12">
                 <CreditCard className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Nenhuma conta banc�ria cadastrada</h3>
+                <h3 className="text-lg font-semibold mb-2">Nenhuma conta bancária cadastrada</h3>
                 <p className="text-muted-foreground mb-6">
-                  Adicione suas contas banc�rias para controle de fluxo de caixa
+                  Adicione suas contas bancárias para controle de fluxo de caixa
                 </p>
               </div>
             ) : (
@@ -1385,7 +1386,7 @@ const Financeiro = () => {
                       </div>
                       {account.agency && (
                         <div className="flex justify-between">
-                          <span className="text-sm text-muted-foreground">Ag�ncia:</span>
+                          <span className="text-sm text-muted-foreground">Agência:</span>
                           <span className="text-sm">{account.agency}</span>
                         </div>
                       )}
