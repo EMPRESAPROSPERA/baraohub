@@ -155,27 +155,12 @@ const QuotationModule: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [inventoryModalOpen, setInventoryModalOpen] = useState(false);
 
-  const { data: companyData } = useCompanyScope();
+  const { data: companyData, isAdmin } = useCompanyScope();
+  const userCompany = companyData?.companyId;
+  const userRole = companyData?.role;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { calculatePrice } = usePricingCalculation(companyData?.companyId || '');
-
-  // Buscar role do usuário
-  const { data: userRole } = useQuery({
-    queryKey: ['user-role'],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return null;
-      
-      const { data } = await supabase
-        .from('core_user_roles')
-        .select('role')
-        .eq('user_id', user.id)
-        .single();
-      
-      return data?.role;
-    }
-  });
 
   const isVendedor = userRole === 'gerente_comercial' || userRole === 'colaborador';
 
@@ -242,31 +227,87 @@ const QuotationModule: React.FC = () => {
 
   // Buscar orçamentos reais
   const { data: quotations = [] } = useQuery({
-    queryKey: ['quotations', companyData?.companyId],
+    queryKey: ['quotations', userCompany, userRole],
     queryFn: async () => {
-      if (!companyData?.companyId) return [];
+      console.log('[QuotationModule] 🔍 Buscando orçamentos de MÓVEIS');
+      console.log('[QuotationModule] 👤 Usuário é superadmin?', isAdmin);
+      console.log('[QuotationModule] 📋 Dados completos:', { userCompany, userRole, isAdmin });
 
-      console.log('[QuotationModule] 🔍 Buscando orçamentos de MÓVEIS para empresa:', companyData.companyId);
+      // Construir query base - buscar SEM join primeiro para evitar ambiguidade
+      let query = supabase
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .select('*')
+        .eq('quote_type', 'furniture');
 
-      const { data, error } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS) // Tabela modular
-        .select(`*, mod_comercial_clientes(*), mod_comercial_orcamentos_itens(*)`)
-        .eq('hub_company_id', companyData.companyId)
-        .eq('quote_type', 'furniture')
-        .order('created_at', { ascending: false });
+      // Aplicar filtro de empresa apenas se NÃO for superadmin
+      if (!isAdmin && userCompany) {
+        console.log('[QuotationModule] 🔒 Aplicando filtro de empresa:', userCompany);
+        query = query.eq('hub_company_id', userCompany);
+      } else {
+        console.log('[QuotationModule] 🔓 Superadmin ou sem empresa - sem filtro de empresa');
+      }
 
-      if (error) throw error;
+      const { data: quotes, error } = await query.order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('[QuotationModule] ❌ Erro na query:', error);
+        throw error;
+      }
       
-      console.log('[QuotationModule] ✅ Orçamentos encontrados:', data?.length || 0);
-      console.log('[QuotationModule] 📊 Primeiros 3:', data?.slice(0, 3).map(q => ({
-        id: q.id.substring(0, 8),
-        customer: q.customer_name,
-        total: q.total,
-        type: q.quote_type
-      })));
+      console.log('[QuotationModule] 📊 Resultado da query (sem join):', { 
+        dataLength: quotes?.length || 0
+      });
+      
+      if (!quotes || quotes.length === 0) {
+        console.log('[QuotationModule] ⚠️ Nenhum orçamento encontrado');
+        return [];
+      }
+
+      console.log('[QuotationModule] ✅ Orçamentos encontrados:', quotes.length);
+
+      // Buscar itens separadamente para evitar ambiguidade de relações
+      const quoteIds = quotes.map(q => q.id);
+      const { data: items, error: itemsError } = await supabase
+        .from(TABLES.ORCAMENTOS_ITENS)
+        .select('*')
+        .in('quote_id', quoteIds);
+
+      if (itemsError) {
+        console.error('[QuotationModule] ❌ Erro ao buscar itens:', itemsError);
+      } else {
+        console.log('[QuotationModule] 📦 Itens encontrados:', items?.length || 0);
+      }
+
+      // Agrupar itens por quote_id
+      const itemsByQuoteId = new Map<string, any[]>();
+      (items || []).forEach(item => {
+        if (!itemsByQuoteId.has(item.quote_id)) {
+          itemsByQuoteId.set(item.quote_id, []);
+        }
+        itemsByQuoteId.get(item.quote_id)!.push(item);
+      });
+
+      // Buscar clientes separadamente
+      const customerIds = quotes
+        .map(q => q.customer_id)
+        .filter(Boolean) as string[];
+      
+      let customersMap = new Map<string, any>();
+      if (customerIds.length > 0) {
+        const { data: customersData } = await supabase
+          .from(TABLES.CLIENTES)
+          .select('id, name, phone, email')
+          .in('id', customerIds);
+        
+        if (customersData) {
+          customersData.forEach(c => {
+            customersMap.set(c.id, c);
+          });
+        }
+      }
 
       // Buscar payment_terms separadamente se houver IDs
-      const paymentTermsIds = (data || [])
+      const paymentTermsIds = quotes
         .map(q => q.payment_terms)
         .filter(Boolean);
 
@@ -285,20 +326,26 @@ const QuotationModule: React.FC = () => {
         }
       }
 
-      return (data || []).map((quote: any) => ({
-        ...quote,
-        number: `ORC-${new Date(quote.created_at).getFullYear()}-${quote.id.slice(0, 4).toUpperCase()}`,
-        // Suporta ambos os nomes de relação (antigo e novo)
-        quote_items: quote.mod_comercial_orcamentos_itens || quote.quote_items || [],
-        customer_name: quote.mod_comercial_clientes?.name || quote.customers?.name || quote.customer_name || 'Cliente não identificado',
-        customer_phone: quote.mod_comercial_clientes?.phone || quote.customers?.phone || quote.customer_phone || '',
-        customer_email: quote.mod_comercial_clientes?.email || quote.customers?.email || quote.customer_email || '',
-        payment_terms_description: paymentTermsMap.get(quote.payment_terms) || 'A combinar',
-        subtotal: quote.total || 0,
-        discount: 0
-      }));
+      // Combinar dados
+      const dataWithItems = quotes.map((quote: any) => {
+        const customer = customersMap.get(quote.customer_id);
+        return {
+          ...quote,
+          number: `ORC-${new Date(quote.created_at).getFullYear()}-${quote.id.slice(0, 4).toUpperCase()}`,
+          quote_items: itemsByQuoteId.get(quote.id) || [],
+          customer_name: customer?.name || quote.customer_name || 'Cliente não identificado',
+          customer_phone: customer?.phone || quote.customer_phone || '',
+          customer_email: customer?.email || quote.customer_email || '',
+          payment_terms_description: paymentTermsMap.get(quote.payment_terms) || 'A combinar',
+          subtotal: quote.total || 0,
+          discount: 0
+        };
+      });
+
+      console.log('[QuotationModule] ✅ Dados combinados:', dataWithItems.length);
+      return dataWithItems;
     },
-    enabled: !!companyData?.companyId
+    enabled: (!!userCompany || isAdmin === true) && companyData !== undefined
   });
 
   // Criar novo cliente
