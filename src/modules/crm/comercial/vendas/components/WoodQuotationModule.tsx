@@ -327,7 +327,7 @@ export function WoodQuotationModule() {
     },
     onSuccess: () => {
       toast({ title: "Orçamento criado com sucesso!" });
-      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, 'wood'] });
+      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany] });
       setQuotationForm({
         customer_id: "",
         customer_name: "",
