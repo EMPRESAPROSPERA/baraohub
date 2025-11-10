@@ -28,8 +28,8 @@ import {
 } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
-import { findChats, findMessages, findContacts, extractContacts } from '@/modules/crm/comercial/atendimento/whatsapp-live/services/bootstrap';
-import { EvolutionN8nSetup, N8nWebhookConfig } from '@/modules/crm/comercial/atendimento/components/evolution-setup';
+// import { findChats, findMessages, findContacts, extractContacts } from '@/modules/crm/comercial/atendimento/whatsapp-live/services/bootstrap'; // Módulo isolado
+// import { EvolutionN8nSetup, N8nWebhookConfig } from '@/modules/crm/comercial/atendimento/components/evolution-setup'; // Módulo isolado
 import { LastMessageService } from '../../services/LastMessageService';
 import { 
   evolutionAPIService, 

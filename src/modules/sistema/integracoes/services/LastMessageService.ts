@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { findLastMessage } from '@/modules/crm/comercial/atendimento/whatsapp-live/services/bootstrap';
+// import { findLastMessage } from '@/modules/crm/comercial/atendimento/whatsapp-live/services/bootstrap'; // Módulo isolado
 
 export interface ContactWithLastMessage {
   id: string;

@@ -11,7 +11,7 @@ import { MessageCircle, Settings, Users, Zap } from 'lucide-react';
 import { WhatsAppIntegrationConfig } from '../components/whatsapp/WhatsAppIntegrationConfig';
 import { UnifiedEvolutionConfig } from '../components/evolution/UnifiedEvolutionConfig';
 import { SellerAssignmentManager } from '../components/sellers/SellerAssignmentManager';
-import { EvolutionN8nSetup } from '@/modules/crm/comercial/atendimento/components/evolution-setup';
+// import { EvolutionN8nSetup } from '@/modules/crm/comercial/atendimento/components/evolution-setup'; // Módulo isolado
 
 export const integracoesSettingsConfig: SettingsPageConfig[] = [
   {

@@ -1,6 +1,11 @@
 import React from 'react';
-import DebugMedia from '@/modules/crm/comercial/atendimento/whatsapp-live/debug/DebugMedia';
+// import DebugMedia from '@/modules/crm/comercial/atendimento/whatsapp-live/debug/DebugMedia'; // Módulo isolado
 
 export default function MediaDebugPage() {
-  return <DebugMedia />;
+  return (
+    <div className="p-8 text-center">
+      <h2 className="text-2xl font-bold mb-4">Debug de Mídia</h2>
+      <p className="text-muted-foreground">Módulo temporariamente indisponível</p>
+    </div>
+  );
 }
