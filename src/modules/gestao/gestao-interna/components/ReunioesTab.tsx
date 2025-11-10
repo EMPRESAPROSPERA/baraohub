@@ -10,7 +10,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Calendar, Clock, Plus, Users, Video, Edit } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/core/ui/library/dialog";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { format } from "date-fns";
 import { ParticipantsPicker, type Participant } from "./ParticipantsPicker";
@@ -344,10 +344,12 @@ export const ReunioesTab = () => {
               setIsDialogOpen(open);
               if (!open) resetForm();
             }}>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Nova Reunião
-              </Button>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Nova Reunião
+                </Button>
+              </DialogTrigger>
               <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>
