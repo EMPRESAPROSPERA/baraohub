@@ -8,7 +8,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { FileText, Plus, Calendar, Users, CheckCircle, Pencil, Trash2 } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/core/ui/library/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Input } from "@/core/ui/library/input";
@@ -112,7 +112,7 @@ export const AtasTab = () => {
         .from('atas_reuniao')
         .insert({
           reuniao_id: ata.reuniao_id,
-          company_id: companyScopeData.companyId,
+          hub_company_id: companyScopeData.companyId,
           conteudo: ata.conteudo,
           decisoes: ata.decisoes.split('\n').filter(d => d.trim()),
           proximos_passos: ata.proximos_passos.split('\n').filter(p => p.trim()),
@@ -264,16 +264,28 @@ export const AtasTab = () => {
                 Registre e acompanhe as atas das reuniões realizadas
               </CardDescription>
             </div>
-            <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Nova Ata
-                </Button>
-              </DialogTrigger>
+            <Dialog 
+              open={isDialogOpen} 
+              onOpenChange={(open) => {
+                if (open) {
+                  setIsDialogOpen(true);
+                } else {
+                  handleCloseDialog();
+                }
+              }}
+            >
+              <Button onClick={() => setIsDialogOpen(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Nova Ata
+              </Button>
               <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>{editingId ? 'Editar Ata de Reunião' : 'Registrar Ata de Reunião'}</DialogTitle>
+                  <DialogTitle>
+                    {editingId ? 'Editar Ata de Reunião' : 'Registrar Ata de Reunião'}
+                  </DialogTitle>
+                  <DialogDescription>
+                    Registre o conteúdo, decisões e próximos passos da reunião
+                  </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
