@@ -12,6 +12,7 @@ import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -62,6 +63,8 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const companyScope = useCompanyScope();
+  const companyId = companyScope.data.companyId;
 
   // Exemplos de perguntas por etapa (somente frontend)
   const getQuestionExample = (q: { question: string; category?: string }) => {
@@ -161,13 +164,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error('Usuário não autenticado');
 
-        const { data: profile } = await supabase
-          .from('core_profiles')
-          .select('company_id')
-          .eq('user_id', user.id)
-          .single();
-
-        if (!profile) throw new Error('Perfil não encontrado');
+        if (!companyId) throw new Error('Company ID não encontrado');
 
         const scheduledDate = new Date(`${nextInterviewData.date}T${nextInterviewData.time}`);
 
@@ -182,7 +179,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
             location: nextInterviewData.location,
             meeting_link: nextInterviewData.meeting_link || null,
             status: 'agendada',
-            company_id: profile.company_id
+            company_id: companyId
           });
 
         if (insertError) throw insertError;
