@@ -39,6 +39,7 @@ import MetaAdsIntegration from "@/modules/sistema/configuracoes/components/integ
 import GoogleAdsIntegration from "@/modules/sistema/configuracoes/components/integrations/GoogleAdsIntegration";
 import SecurityAuditDashboard from "@/core/modules/users/components/SecurityAuditDashboard";
 import CompanyUserManager from "@/core/modules/users/components/CompanyUserManager";
+import { SystemSelectorModal } from "@/modules/sistema/configuracoes/components/SystemSelectorModal";
 
 interface CompanySettings {
   name: string;
@@ -74,6 +75,7 @@ const Configuracoes = () => {
   const [googleAdsConnected, setGoogleAdsConnected] = useState(false);
   const [approvalDialogOpen, setApprovalDialogOpen] = useState(false);
   const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
+  const [systemSelectorOpen, setSystemSelectorOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [selectedUserRole, setSelectedUserRole] = useState("");
   const [selectedUserCompany, setSelectedUserCompany] = useState("");
@@ -882,6 +884,39 @@ const Configuracoes = () => {
         </TabsContent>
 
         <TabsContent value="sistema" className="space-y-6">
+          {/* Card de Seleção de Sistema - Exclusivo para Admin */}
+          {isAdmin && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Database className="w-5 h-5" />
+                  Seleção de Sistema
+                </CardTitle>
+                <CardDescription>
+                  Alterne entre os sistemas disponíveis (Barão dos Móveis e Barão das Madeiras)
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/20">
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium">Sistema Atual</p>
+                    <p className="text-lg font-semibold text-primary">
+                      {companies.find(c => c.id === userProfile?.company_id)?.name || 'Nenhum sistema selecionado'}
+                    </p>
+                  </div>
+                  <Button 
+                    onClick={() => setSystemSelectorOpen(true)}
+                    variant="outline"
+                    className="flex items-center gap-2"
+                  >
+                    <Settings className="w-4 h-4" />
+                    Alterar Sistema
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -1323,6 +1358,12 @@ const Configuracoes = () => {
           <CompanyUserManager />
         </TabsContent>
       </Tabs>
+
+      {/* System Selector Modal */}
+      <SystemSelectorModal 
+        open={systemSelectorOpen}
+        onOpenChange={setSystemSelectorOpen}
+      />
     </div>
   );
 };
