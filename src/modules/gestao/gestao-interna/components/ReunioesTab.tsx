@@ -72,9 +72,9 @@ export const ReunioesTab = () => {
     queryFn: async () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
-      // ✅ CORRIGIDO: Buscar usuários via core_hub_user_access para filtrar por empresa
+      // ✅ Buscar usuários da empresa via core_user_companies (tabela correta)
       const { data, error } = await supabase
-        .from('core_hub_user_access')
+        .from('core_user_companies')
         .select(`
           user_id,
           core_profiles!inner (
@@ -85,7 +85,7 @@ export const ReunioesTab = () => {
             status
           )
         `)
-        .eq('hub_company_id', companyScopeData.companyId)
+        .eq('company_id', companyScopeData.companyId)
         .eq('status', 'approved', { foreignTable: 'core_profiles' })
         .order('name', { foreignTable: 'core_profiles', ascending: true });
 
