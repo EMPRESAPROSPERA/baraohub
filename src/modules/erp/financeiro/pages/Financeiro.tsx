@@ -380,7 +380,7 @@ const Financeiro = () => {
           status: data.status,
           document_number: data.document_number ? `${data.document_number}${installments > 1 ? `-${i + 1}` : ''}` : null,
           customer_supplier_id: data.customer_supplier_id,
-          company_id: effectiveCompanyId
+          hub_company_id: effectiveCompanyId
         });
       }
 
