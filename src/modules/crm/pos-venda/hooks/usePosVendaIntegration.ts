@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ATENDIMENTO_LIVE_PATH } from '@/modules/crm/comercial/atendimento/constants/routes';
+// import { ATENDIMENTO_LIVE_PATH } from '@/modules/crm/comercial/atendimento/constants/routes'; // Módulo isolado
 
 interface IniciarAtendimentoData {
   clienteId: string;
@@ -106,9 +106,10 @@ export const useIniciarAtendimento = () => {
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
       toast.success('Cliente direcionado para atendimento!');
       // Redirecionar para a página de atendimento
-      setTimeout(() => {
-        navigate(ATENDIMENTO_LIVE_PATH);
-      }, 1000);
+      // const ATENDIMENTO_LIVE_PATH = '/comercial/atendimento-live'; // Módulo isolado
+      // setTimeout(() => {
+      //   navigate(ATENDIMENTO_LIVE_PATH);
+      // }, 1000);
     },
     onError: (error) => {
       console.error('Erro ao iniciar atendimento:', error);

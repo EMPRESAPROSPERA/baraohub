@@ -9,7 +9,7 @@ import { registerModule, initializeModuleSystem } from './moduleLoader';
 // Importar configurações dos módulos
 import dashboardConfig from '@/modules/sistema/dashboard/config';
 import comercialConfig from '@/modules/crm/comercial/config';
-import atendimentoConfig from '@/modules/crm/comercial/atendimento/config';
+// import atendimentoConfig from '@/modules/crm/comercial/atendimento/config'; // Módulo isolado
 import posVendaConfig from '@/modules/crm/pos-venda/config';
 import financeiroConfig from '@/modules/erp/financeiro/config';
 import marketingConfig from '@/modules/marketing/config';
@@ -38,8 +38,8 @@ export function initializeModules(): void {
   console.log('[ModuleRegistry] Registrando módulo: Comercial');
   registerModule(comercialConfig);
   
-  console.log('[ModuleRegistry] Registrando módulo: Atendimento');
-  registerModule(atendimentoConfig);
+  // console.log('[ModuleRegistry] Registrando módulo: Atendimento'); // Módulo isolado
+  // registerModule(atendimentoConfig);
   
   console.log('[ModuleRegistry] Registrando módulo: Pós-venda');
   registerModule(posVendaConfig);

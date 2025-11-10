@@ -15,9 +15,9 @@ import { toast } from 'sonner';
 import { useEvolutionAPI } from '../hooks/useEvolutionAPI';
 import { useWhatsAppIntegration, type WhatsAppIntegration } from '../hooks/useWhatsAppIntegration';
 import { useWhatsAppRealtime } from '../hooks/useWhatsAppRealtime';
-import { useConversations } from "@/modules/crm/comercial/atendimento/hooks/useConversations";
+// import { useConversations } from "@/modules/crm/comercial/atendimento/hooks/useConversations"; // Módulo isolado
 import { validateMessage } from '../lib/utils';
-import { WhatsAppSyncButton } from '@/modules/crm/comercial/atendimento/components/integration/WhatsAppSyncButton';
+// import { WhatsAppSyncButton } from '@/modules/crm/comercial/atendimento/components/integration/WhatsAppSyncButton'; // Módulo isolado
 import { useActiveInstance } from '../contexts/ActiveInstanceContext';
 
 /* ===========================
@@ -839,12 +839,13 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="flex items-center justify-center">
-                      <WhatsAppSyncButton 
+                    <div className="flex items-center justify-center text-muted-foreground">
+                      {/* <WhatsAppSyncButton 
                         variant="default" 
                         size="default"
                         className="w-full max-w-xs"
-                      />
+                      /> */}
+                      Sincronização temporariamente indisponível
                     </div>
                   </CardContent>
                 </Card>

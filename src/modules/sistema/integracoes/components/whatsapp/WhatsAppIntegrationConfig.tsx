@@ -14,10 +14,10 @@ import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/core/ui/library/dialog";
 import { supabase } from '@/integrations/supabase/client';
-import { executeSetupStep } from '@/modules/crm/comercial/atendimento/services/n8nSetupService';
+// import { executeSetupStep } from '@/modules/crm/comercial/atendimento/services/n8nSetupService'; // Módulo isolado
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/crm/comercial/atendimento/services/contactsService';
-import { saveMessagesInBatches, normalizeMessagesFromN8n } from '@/modules/crm/comercial/atendimento/services/messageImportService';
+// import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/crm/comercial/atendimento/services/contactsService'; // Módulo isolado
+// import { saveMessagesInBatches, normalizeMessagesFromN8n } from '@/modules/crm/comercial/atendimento/services/messageImportService'; // Módulo isolado
 import { Separator } from "@/core/ui/library/separator";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { getLovableConfig } from '@/modules/sistema/configs/lovable-loader';

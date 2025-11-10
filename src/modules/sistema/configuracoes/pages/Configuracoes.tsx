@@ -104,10 +104,7 @@ const Configuracoes = () => {
       
       const { data: profile, error } = await supabase
         .from('core_profiles')
-        .select(`
-          *,
-          companies:company_id (id, name, code)
-        `)
+        .select('*')
         .eq('user_id', user.user.id)
         .single();
 
@@ -120,11 +117,6 @@ const Configuracoes = () => {
         setUserValue('name', profile.name);
         setUserValue('email', profile.email);
         setUserValue('role', profile.role);
-        
-        if (profile.companies) {
-          setCompanyValue('name', profile.companies.name);
-          setCompanyValue('code', profile.companies.code);
-        }
       }
 
       return profile;
@@ -143,14 +135,11 @@ const Configuracoes = () => {
     queryFn: async () => {
       let query = supabase
         .from('core_profiles')
-        .select(`
-          *,
-          companies:company_id (id, name, code)
-        `);
+        .select('*');
 
       // Se for admin do grupo (não superadmin), filtrar apenas usuários da mesma empresa
-      if (isGroupAdmin && !isSuperAdmin && userProfile?.company_id) {
-        query = query.eq('hub_company_id', userProfile.company_id);
+      if (isGroupAdmin && !isSuperAdmin && userProfile?.hub_company_id) {
+        query = query.eq('hub_company_id', userProfile.hub_company_id);
       }
 
       const { data: users, error } = await query.order('created_at', { ascending: false });

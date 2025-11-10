@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
-import { CreateNegocioForm } from '@/modules/crm/comercial/atendimento/components/business/CreateNegocioForm';
+// import { CreateNegocioForm } from '@/modules/crm/comercial/atendimento/components/business/CreateNegocioForm'; // Módulo isolado
 import { BulkDeleteModal } from './BulkDeleteModal';
 import { Negocio } from '../types';
 
@@ -35,10 +35,13 @@ export const CRMModals = ({
           <DialogHeader>
             <DialogTitle>Novo Negócio</DialogTitle>
           </DialogHeader>
-          <CreateNegocioForm
+          {/* <CreateNegocioForm
             conversationId=""
             onSuccess={onCreateNegocioSuccess}
-          />
+          /> */}
+          <div className="p-4 text-center text-muted-foreground">
+            Módulo de criação de negócio temporariamente indisponível
+          </div>
         </DialogContent>
       </Dialog>
 

@@ -30,7 +30,7 @@ const CRMPage = lazy(() => import('@/modules/crm/comercial/crm/pages/CRMPage'));
 const CRMSettings = lazy(() => import('@/modules/crm/comercial/crm/pages/CRMSettings'));
 const VendasPage = lazy(() => import('@/modules/crm/comercial/vendas/pages/Vendas'));
 const DisparoPage = lazy(() => import('@/modules/crm/comercial/disparo/pages/Disparo'));
-const AtendimentoLive = lazy(() => import('@/modules/crm/comercial/atendimento/pages/AtendimentoLive'));
+// const AtendimentoLive = lazy(() => import('@/modules/crm/comercial/atendimento/pages/AtendimentoLive')); // Módulo isolado
 const IndicadoresPage = lazy(() => import('@/modules/crm/comercial/indicadores/pages/Indicadores'));
 const MateriaisApoioPage = lazy(() => import('../pages/SupportMaterialsPage'));
 
@@ -101,11 +101,11 @@ export const comercialModuleConfig: ModuleConfig = {
       component: DisparoPage,
       requiresAuth: true
     },
-    {
+    /*{ // Atendimento Live - Módulo isolado
       path: '/comercial/atendimento-live',
       component: AtendimentoLive,
       requiresAuth: true
-    },
+    },*/
     {
       path: '/comercial/indicadores',
       component: IndicadoresPage,
