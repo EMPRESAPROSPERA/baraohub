@@ -491,9 +491,10 @@ const QuotationModule: React.FC = () => {
       resetForm();
     },
     onError: (error) => {
+      console.error('Erro ao criar orçamento:', error);
       toast({
         title: "Erro ao criar orçamento",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Erro desconhecido",
         variant: "destructive"
       });
     }
@@ -566,9 +567,10 @@ const QuotationModule: React.FC = () => {
       resetForm();
     },
     onError: (error) => {
+      console.error('Erro ao atualizar orçamento:', error);
       toast({
         title: "Erro ao atualizar orçamento",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Erro desconhecido",
         variant: "destructive"
       });
     }

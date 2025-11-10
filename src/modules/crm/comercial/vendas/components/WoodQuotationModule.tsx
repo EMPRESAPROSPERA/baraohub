@@ -383,7 +383,7 @@ export function WoodQuotationModule() {
     },
     onSuccess: () => {
       toast({ title: "Orçamento criado com sucesso!" });
-      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, 'wood'] });
+      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
       setQuotationForm({
         customer_id: "",
         customer_name: "",
@@ -394,6 +394,14 @@ export function WoodQuotationModule() {
       });
       setItems([]);
       setIsDialogOpen(false);
+    },
+    onError: (error) => {
+      console.error('Erro ao criar orçamento:', error);
+      toast({ 
+        title: "Erro ao criar orçamento",
+        description: error instanceof Error ? error.message : "Erro desconhecido",
+        variant: "destructive"
+      });
     },
   });
 
@@ -445,7 +453,7 @@ export function WoodQuotationModule() {
       }
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, 'wood'] });
+      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
       queryClient.invalidateQueries({ queryKey: ["production_orders"] });
       const statusLabel = variables.status === "approved" ? "ganho" : "perdido";
       toast({ 
@@ -1404,11 +1412,11 @@ export function WoodQuotationModule() {
 
                 <Button
                   onClick={() => createQuoteMutation.mutate()}
-                  disabled={items.length === 0 || !quotationForm.customer_name}
+                  disabled={items.length === 0 || !quotationForm.customer_name || createQuoteMutation.isPending}
                   className="w-full"
                 >
                   <FileText className="mr-2 h-4 w-4" />
-                  Criar Orçamento
+                  {createQuoteMutation.isPending ? "Criando..." : "Criar Orçamento"}
                 </Button>
               </div>
             </DialogContent>
