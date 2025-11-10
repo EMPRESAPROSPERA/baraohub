@@ -86,8 +86,8 @@ export const ReunioesTab = () => {
           )
         `)
         .eq('hub_company_id', companyScopeData.companyId)
-        .eq('core_profiles.status', 'approved')
-        .order('core_profiles.name');
+        .eq('status', 'approved', { foreignTable: 'core_profiles' })
+        .order('name', { foreignTable: 'core_profiles', ascending: true });
 
       if (error) {
         console.error('[ReunioesTab] ❌ Erro ao buscar usuários:', error);
