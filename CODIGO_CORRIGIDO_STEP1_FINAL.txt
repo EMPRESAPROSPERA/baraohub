@@ -164,8 +164,8 @@ RETURNING id, whatsapp_id;
 
   out.push({ 
     json: { 
+      ...m,  // ✅ PASSA TODOS OS DADOS ORIGINAIS DA MENSAGEM
       sql_conversation: sql,
-      _wa_message_id: m.wa_message_id,  // Para debug
       _whatsapp_id: whatsappId  // Para debug
     } 
   });

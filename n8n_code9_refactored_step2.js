@@ -76,12 +76,48 @@ function sqlTimestampValue(value) {
   return `${sqlStr(pgFormat)}::timestamptz`;
 }
 
+function sqlJson(value, cast = 'jsonb') {
+  if (value === null || value === undefined) return 'NULL';
+  
+  try {
+    let jsonStr;
+    
+    // Se já é string JSON válida, usa diretamente
+    if (typeof value === 'string') {
+      try {
+        JSON.parse(value); // Valida se é JSON válido
+        jsonStr = value;
+      } catch {
+        // Não é JSON válido, trata como string normal
+        return sqlStr(value);
+      }
+    } else {
+      // Converte objeto para JSON
+      jsonStr = JSON.stringify(value);
+    }
+    
+    // Usa dollar-quoting para evitar problemas com escape
+    // Escolhe um delimitador único que não está no JSON
+    let delimiter = '$json$';
+    let attempts = 0;
+    while (jsonStr.includes(delimiter) && attempts < 10) {
+      delimiter = `$json${attempts}$`;
+      attempts++;
+    }
+    
+    return `${delimiter}${jsonStr}${delimiter}::${cast}`;
+  } catch (e) {
+    return 'NULL';
+  }
+}
+
 function literal(value) {
   if (value === null || value === undefined) return 'NULL';
   if (typeof value === 'boolean') return sqlBool(value);
   if (typeof value === 'number') return sqlNum(value);
   if (typeof value === 'string') return sqlStr(value);
-  return sqlStr(JSON.stringify(value));
+  // Para objetos, usa sqlJson
+  return sqlJson(value);
 }
 
 const out = [];
@@ -210,25 +246,25 @@ SELECT
   ${sqlBool(!!m.media_has)},
   ${literal(m.media_decrypted_url)},
   ${sqlBool(!!m.media_is_decrypted)},
-  ${literal(JSON.stringify(cryptoMetadata))}::jsonb,
+  ${sqlJson(cryptoMetadata)},
   ${literal(deliveryChannel)},
   ${literal(deliveryStatus)},
   ${sqlBool(!!m.delivery_is_read)},
   ${sqlBool(!!m.delivery_is_delivered)},
   ${literal(m.interaction_reply_to)},
-  ${literal(JSON.stringify(replyContext))}::jsonb,
+  ${sqlJson(replyContext)},
   ${sqlBool(!!m.interaction_is_forwarded)},
   ${sqlNum(m.interaction_forward_count)},
-  ${literal(JSON.stringify(reactions))}::jsonb,
-  ${literal(JSON.stringify(mentions))}::jsonb,
-  ${literal(JSON.stringify(locationJSON))}::jsonb,
-  ${literal(JSON.stringify(contactInfoJSON))}::jsonb,
+  ${sqlJson(reactions)},
+  ${sqlJson(mentions)},
+  ${sqlJson(locationJSON)},
+  ${sqlJson(contactInfoJSON)},
   ${sqlNum(m._page_current)},
   ${sqlNum(m._page_total)},
   'n8n_batch',
   ${literal(status)},
   ${sqlBool(isFromMe)},
-  ${literal(JSON.stringify(messageMetadata))}::jsonb
+  ${sqlJson(messageMetadata)}
 FROM mod_comercial_atendimento_chat_conversations c
 WHERE c.whatsapp_id = ${literal(whatsappId)}
 ON CONFLICT (whatsapp_message_id) DO NOTHING;

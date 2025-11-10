@@ -1,12 +1,22 @@
 # 📖 LEIA PRIMEIRO - Arquivos para Usar
 
-## ✅ USE ESTES ARQUIVOS (VERSÃO DEFINITIVA):
+## 🚨 WORKFLOW EXECUTA MAS NÃO PROCESSA NADA?
+
+Leia **`CORRECAO_URGENTE_DADOS_VAZIOS.md`** - tem a correção de 30 segundos!
+
+## 🚨 ERRO "invalid input syntax for type json"?
+
+Leia **`CORRECAO_JSON_INVALIDO.md`** - correção do problema de JSON corrompido!
+
+## ✅ USE ESTES ARQUIVOS (VERSÃO DEFINITIVA - ATUALIZADA):
 
 ### 1. Códigos para Copiar e Colar no n8n:
-- ✅ **`CODIGO_CORRIGIDO_STEP1_FINAL.txt`** - Copie para o node "Code - Prepare Conversation SQL"
-- ✅ **`CODIGO_DEFINITIVO_STEP2.txt`** - Copie para o node "Code - Prepare Message SQL" (NOVO!)
+- ✅ **`CODIGO_CORRIGIDO_STEP1_FINAL.txt`** - Copie para o node "Code - Prepare Conversation SQL" (ATUALIZADO!)
+- ✅ **`CODIGO_DEFINITIVO_STEP2.txt`** - Copie para o node "Code - Prepare Message SQL"
 
 ### 2. Documentação:
+- 🚨 **`CORRECAO_URGENTE_DADOS_VAZIOS.md`** - SE O WORKFLOW NÃO PROCESSAR NADA, LEIA ISTO PRIMEIRO!
+- 🚨 **`CORRECAO_JSON_INVALIDO.md`** - SE DER ERRO "invalid input syntax for type json", LEIA ISTO!
 - 📖 **`SOLUCAO_DEFINITIVA.md`** - LEIA ISTO! Explica a solução completa
 
 ### 3. Arquivos de Referência (não precisa mexer):
