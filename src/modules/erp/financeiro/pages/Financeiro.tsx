@@ -764,19 +764,11 @@ const Financeiro = () => {
                         <SelectValue placeholder="Selecione a conta" />
                       </SelectTrigger>
                       <SelectContent>
-                      {chartOfAccounts
-                          .filter((account) => {
-                            const entryType = watch("type");
-                            if (!entryType) return true;
-                            if (entryType === "in") return account.account_type === "receita";
-                            if (entryType === "out") return account.account_type === "despesa";
-                            return true;
-                          })
-                          .map((account) => (
-                            <SelectItem key={account.id} value={account.id}>
-                              {account.code} - {account.name}
-                            </SelectItem>
-                          ))}
+                        {chartOfAccounts.map((account) => (
+                          <SelectItem key={account.id} value={account.id}>
+                            {account.code} - {account.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -1463,7 +1455,7 @@ const Financeiro = () => {
                       </CardHeader>
                       <CardContent>
                         <p className="text-sm text-muted-foreground">
-                          {center.description || 'Sem descri��o'}
+                          {center.description || 'Sem descrição'}
                         </p>
                       </CardContent>
                     </Card>
