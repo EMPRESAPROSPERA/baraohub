@@ -1,9 +1,8 @@
 /**
- * SOLUÇÃO REFATORADA - PASSO 2: INSERT DA MENSAGEM
+ * SOLUÇÃO DEFINITIVA - PASSO 2: INSERT DA MENSAGEM
  * 
- * CORREÇÃO IMPORTANTE:
- * - Busca o conversation_id do node ANTERIOR (Postgres)
- * - Busca os dados da mensagem do node "Code4" (dados originais preservados)
+ * Não precisa buscar dados de outro node!
+ * O SQL faz um SELECT para pegar o conversation_id baseado no whatsapp_id
  */
 
 function sqlStr(value) {
@@ -87,71 +86,61 @@ function literal(value) {
 
 const out = [];
 
-// IMPORTANTE: Pega dados de 2 nodes diferentes
-// - conversation_id do Postgres (item atual)
-// - Dados da mensagem do Code4 (usando $node)
-const conversationResults = items; // Resultado do Postgres com {id, whatsapp_id}
-const originalMessages = $node["Code4"].json; // Dados originais do Code4
-
-// Verifica se temos a mesma quantidade de itens
-if (!originalMessages || conversationResults.length !== originalMessages.length) {
-  throw new Error(`Mismatch: ${conversationResults.length} conversas vs ${originalMessages?.length || 0} mensagens originais`);
-}
-
-for (let i = 0; i < conversationResults.length; i++) {
-  const convResult = conversationResults[i].json ?? {};
-  const originalData = originalMessages[i] ?? {};
+// Agora processamos diretamente os items que vêm do "Code - Prepare Conversation SQL"
+// Esses items TÊM os dados originais da mensagem!
+for (const item of items) {
+  const m = item.json ?? {};
   
-  // Pega o conversation_id do resultado do Postgres
-  const conversationId = convResult.id ?? null;
-  
-  if (!conversationId) {
-    console.error('conversation_id não encontrado no índice', i, ':', convResult);
-    continue;
-  }
-  
-  // Valida se temos o wa_message_id nos dados originais
-  if (!originalData.wa_message_id) {
-    console.error('wa_message_id não encontrado no índice', i, ':', originalData);
+  // Valida se temos o wa_message_id
+  if (!m.wa_message_id) {
+    console.error('wa_message_id não encontrado no item:', m);
     continue;
   }
 
-  const waTimestamp = Number.isFinite(Number(originalData.wa_timestamp))
-    ? Number(originalData.wa_timestamp)
+  // Monta o whatsapp_id da mesma forma que o Step 1
+  const instanceIdentifier = m?.crypto_metadata?.instanceId ?? null;
+  const remoteJid = m?.crypto_metadata?.remoteJid ?? null;
+  const whatsappId = (instanceIdentifier && remoteJid)
+    ? `${instanceIdentifier}|${remoteJid}`
+    : remoteJid ?? m?.wa_message_id;
+
+  const waTimestamp = Number.isFinite(Number(m.wa_timestamp))
+    ? Number(m.wa_timestamp)
     : null;
 
-  const messageType = originalData.msg_type ?? originalData.message_type ?? 'text';
-  const messageContent = originalData.msg_content ?? originalData.message_text ?? null;
+  const messageType = m.msg_type ?? m.message_type ?? 'text';
+  const messageContent = m.msg_content ?? m.message_text ?? null;
 
-  const sourceDeliveryStatus = originalData.delivery_status ?? null;
+  const sourceDeliveryStatus = m.delivery_status ?? null;
   const allowedStatuses = ['sent', 'delivered', 'read', 'failed'];
 
   const deliveryStatus = (sourceDeliveryStatus && allowedStatuses.includes(String(sourceDeliveryStatus)))
     ? sourceDeliveryStatus
     : null;
 
-  const sourceStatus = originalData.status ?? deliveryStatus ?? null;
+  const sourceStatus = m.status ?? deliveryStatus ?? null;
   let status = null;
   if (sourceStatus && allowedStatuses.includes(String(sourceStatus))) {
     status = sourceStatus;
   } else {
-    status = originalData.sender_is_agent ? 'sent' : 'delivered';
+    status = m.sender_is_agent ? 'sent' : 'delivered';
   }
 
-  const isFromMe = !!originalData.sender_is_agent;
-  const deliveryChannel = originalData.delivery_channel ?? 'whatsapp';
+  const isFromMe = !!m.sender_is_agent;
+  const deliveryChannel = m.delivery_channel ?? 'whatsapp';
 
-  const cryptoMetadata = originalData.crypto_metadata ?? null;
-  const replyContext = originalData.interaction_reply_context ?? null;
-  const reactions = originalData.interaction_reactions ?? [];
-  const mentions = originalData.interaction_mentions ?? [];
-  const locationJSON = originalData.interaction_location ?? null;
-  const contactInfoJSON = originalData.interaction_contact_info ?? null;
-  const messageMetadata = originalData.metadata ?? cryptoMetadata ?? null;
+  const cryptoMetadata = m.crypto_metadata ?? null;
+  const replyContext = m.interaction_reply_context ?? null;
+  const reactions = m.interaction_reactions ?? [];
+  const mentions = m.interaction_mentions ?? [];
+  const locationJSON = m.interaction_location ?? null;
+  const contactInfoJSON = m.interaction_contact_info ?? null;
+  const messageMetadata = m.metadata ?? cryptoMetadata ?? null;
   
-  const tsMessageIso = originalData.wa_timestamp ?? originalData.ts_message ?? null;
-  const tsReadIso = originalData.ts_read ?? null;
+  const tsMessageIso = m.wa_timestamp ?? m.ts_message ?? null;
+  const tsReadIso = m.ts_read ?? null;
 
+  // SQL que busca o conversation_id automaticamente!
   const sql = `
 INSERT INTO mod_comercial_atendimento_chat_conversations_messages (
   conversation_id,
@@ -197,57 +186,58 @@ INSERT INTO mod_comercial_atendimento_chat_conversations_messages (
   is_from_me,
   metadata
 )
-VALUES (
-  ${literal(conversationId)},
-  ${literal(originalData.wa_message_id)},
+SELECT
+  c.id,
+  ${literal(m.wa_message_id)},
   ${sqlNum(waTimestamp)},
   ${sqlTimestampValue(tsMessageIso)},
   ${sqlTimestampValue(tsReadIso)},
-  ${literal(originalData.sender_type)},
-  ${literal(originalData.sender_name)},
+  ${literal(m.sender_type)},
+  ${literal(m.sender_name)},
   ${sqlBool(isFromMe)},
   ${literal(messageType)},
   ${literal(messageContent)},
-  ${literal(originalData.media_url)},
-  ${literal(originalData.media_type)},
-  ${sqlNum(originalData.media_size)},
-  ${literal(originalData.media_filename)},
-  ${literal(originalData.media_key)},
-  ${literal(originalData.media_thumbnail)},
-  ${literal(originalData.media_mimetype)},
-  ${sqlNum(originalData.media_width)},
-  ${sqlNum(originalData.media_height)},
-  ${sqlNum(originalData.media_duration)},
-  ${sqlBool(!!originalData.media_has)},
-  ${literal(originalData.media_decrypted_url)},
-  ${sqlBool(!!originalData.media_is_decrypted)},
+  ${literal(m.media_url)},
+  ${literal(m.media_type)},
+  ${sqlNum(m.media_size)},
+  ${literal(m.media_filename)},
+  ${literal(m.media_key)},
+  ${literal(m.media_thumbnail)},
+  ${literal(m.media_mimetype)},
+  ${sqlNum(m.media_width)},
+  ${sqlNum(m.media_height)},
+  ${sqlNum(m.media_duration)},
+  ${sqlBool(!!m.media_has)},
+  ${literal(m.media_decrypted_url)},
+  ${sqlBool(!!m.media_is_decrypted)},
   ${literal(JSON.stringify(cryptoMetadata))}::jsonb,
   ${literal(deliveryChannel)},
   ${literal(deliveryStatus)},
-  ${sqlBool(!!originalData.delivery_is_read)},
-  ${sqlBool(!!originalData.delivery_is_delivered)},
-  ${literal(originalData.interaction_reply_to)},
+  ${sqlBool(!!m.delivery_is_read)},
+  ${sqlBool(!!m.delivery_is_delivered)},
+  ${literal(m.interaction_reply_to)},
   ${literal(JSON.stringify(replyContext))}::jsonb,
-  ${sqlBool(!!originalData.interaction_is_forwarded)},
-  ${sqlNum(originalData.interaction_forward_count)},
+  ${sqlBool(!!m.interaction_is_forwarded)},
+  ${sqlNum(m.interaction_forward_count)},
   ${literal(JSON.stringify(reactions))}::jsonb,
   ${literal(JSON.stringify(mentions))}::jsonb,
   ${literal(JSON.stringify(locationJSON))}::jsonb,
   ${literal(JSON.stringify(contactInfoJSON))}::jsonb,
-  ${sqlNum(originalData._page_current)},
-  ${sqlNum(originalData._page_total)},
+  ${sqlNum(m._page_current)},
+  ${sqlNum(m._page_total)},
   'n8n_batch',
   ${literal(status)},
   ${sqlBool(isFromMe)},
   ${literal(JSON.stringify(messageMetadata))}::jsonb
-)
+FROM mod_comercial_atendimento_chat_conversations c
+WHERE c.whatsapp_id = ${literal(whatsappId)}
 ON CONFLICT (whatsapp_message_id) DO NOTHING;
   `.trim();
 
   out.push({ 
     json: { 
-      conversation_id: conversationId,
-      wa_message_id: originalData.wa_message_id,
+      wa_message_id: m.wa_message_id,
+      whatsapp_id: whatsappId,
       sql_message: sql 
     } 
   });
