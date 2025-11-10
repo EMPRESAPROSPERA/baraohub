@@ -13,6 +13,7 @@ export type LiveMsg = {
   fileName?: string; // nome do arquivo para mídia
   fileSize?: number; // tamanho do arquivo para mídia
   caption?: string; // legenda para mídia
+  msg_content?: string; // conteúdo da mensagem
   // dimensões para mídia (imagem/vídeo)
   width?: number;
   height?: number;

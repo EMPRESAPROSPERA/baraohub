@@ -116,6 +116,7 @@ export interface ConversationListItem {
 // ===== TIPOS DE INSTÂNCIA =====
 
 export interface WhatsAppInstance {
+  conv_status?: string;
   instance_name: string;
   is_active: boolean;
   status?: InstanceStatus;
