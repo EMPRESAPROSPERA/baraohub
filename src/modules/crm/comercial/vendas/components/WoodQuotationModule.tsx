@@ -76,6 +76,12 @@ export function WoodQuotationModule() {
   const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const [validationErrors, setValidationErrors] = useState<{
+    customer?: boolean;
+    items?: boolean;
+    paymentTerms?: boolean;
+  }>({});
+  const [showValidation, setShowValidation] = useState(false);
   
   const [quotationForm, setQuotationForm] = useState({
     customer_id: "",
@@ -315,6 +321,25 @@ export function WoodQuotationModule() {
     },
   });
 
+  const validateForm = () => {
+    const errors: typeof validationErrors = {};
+    
+    if (!quotationForm.customer_name || !selectedCustomerId) {
+      errors.customer = true;
+    }
+    
+    if (items.length === 0) {
+      errors.items = true;
+    }
+    
+    if (!quotationForm.payment_terms) {
+      errors.paymentTerms = true;
+    }
+    
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const createQuoteMutation = useMutation({
     mutationFn: async () => {
       const total = items.reduce((sum, item) => sum + item.total, 0);
@@ -393,6 +418,9 @@ export function WoodQuotationModule() {
         notes: "",
       });
       setItems([]);
+      setSelectedCustomerId("");
+      setValidationErrors({});
+      setShowValidation(false);
       setIsDialogOpen(false);
     },
     onError: (error) => {
@@ -690,6 +718,10 @@ export function WoodQuotationModule() {
       return;
     }
     setItems([...items, { ...currentItem }]);
+    // Limpar erro de validação de itens quando um item é adicionado
+    if (validationErrors.items) {
+      setValidationErrors({ ...validationErrors, items: false });
+    }
     setCurrentItem({
       code: "",
       productName: "",
@@ -718,6 +750,10 @@ export function WoodQuotationModule() {
         customer_name: customer.name,
         customer_phone: customer.phone,
       });
+      // Limpar erro de validação do cliente quando selecionado
+      if (validationErrors.customer) {
+        setValidationErrors({ ...validationErrors, customer: false });
+      }
     }
     setCustomerSearchOpen(false);
   };
@@ -871,7 +907,9 @@ export function WoodQuotationModule() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Cliente *</Label>
+                    <Label className={showValidation && validationErrors.customer ? "text-destructive" : ""}>
+                      Cliente * {showValidation && validationErrors.customer && <span className="text-xs">(obrigatório)</span>}
+                    </Label>
                     <div className="flex gap-2">
                       <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}>
                         <PopoverTrigger asChild>
@@ -879,7 +917,10 @@ export function WoodQuotationModule() {
                             variant="outline"
                             role="combobox"
                             aria-expanded={customerSearchOpen}
-                            className="flex-1 justify-between"
+                            className={cn(
+                              "flex-1 justify-between",
+                              showValidation && validationErrors.customer && "border-destructive focus:ring-destructive"
+                            )}
                           >
                             {selectedCustomerId
                               ? customers.find((c) => c.id === selectedCustomerId)?.name
@@ -1103,14 +1144,21 @@ export function WoodQuotationModule() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Condições de Pagamento</Label>
-                    <PaymentTermsSelect
-                      value={quotationForm.payment_terms}
-                      onValueChange={(value) =>
-                        setQuotationForm({ ...quotationForm, payment_terms: value })
-                      }
-                      companyId={userCompany}
-                    />
+                    <Label className={showValidation && validationErrors.paymentTerms ? "text-destructive" : ""}>
+                      Condições de Pagamento * {showValidation && validationErrors.paymentTerms && <span className="text-xs">(obrigatório)</span>}
+                    </Label>
+                    <div className={showValidation && validationErrors.paymentTerms ? "border-2 border-destructive rounded-md" : ""}>
+                      <PaymentTermsSelect
+                        value={quotationForm.payment_terms}
+                        onValueChange={(value) => {
+                          setQuotationForm({ ...quotationForm, payment_terms: value });
+                          if (validationErrors.paymentTerms) {
+                            setValidationErrors({ ...validationErrors, paymentTerms: false });
+                          }
+                        }}
+                        companyId={userCompany}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -1125,7 +1173,14 @@ export function WoodQuotationModule() {
                 </div>
 
                 <div className="border-t pt-4">
-                  <h3 className="font-semibold mb-4">Adicionar Item</h3>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className={cn(
+                      "font-semibold",
+                      showValidation && validationErrors.items && "text-destructive"
+                    )}>
+                      Adicionar Item * {showValidation && validationErrors.items && <span className="text-xs font-normal">(adicione pelo menos 1 item)</span>}
+                    </h3>
+                  </div>
                   <div className="grid grid-cols-3 gap-4">
                     <div className="col-span-2 space-y-2">
                       <Label>Nome do Produto *</Label>
@@ -1410,9 +1465,34 @@ export function WoodQuotationModule() {
                   </div>
                 )}
 
+                {showValidation && Object.keys(validationErrors).length > 0 && (
+                  <Alert variant="destructive" className="mb-4">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Campos obrigatórios faltando</AlertTitle>
+                    <AlertDescription>
+                      <ul className="list-disc list-inside space-y-1 mt-2">
+                        {validationErrors.customer && <li>Selecione um cliente</li>}
+                        {validationErrors.items && <li>Adicione pelo menos 1 item ao orçamento</li>}
+                        {validationErrors.paymentTerms && <li>Selecione uma condição de pagamento</li>}
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
                 <Button
-                  onClick={() => createQuoteMutation.mutate()}
-                  disabled={items.length === 0 || !quotationForm.customer_name || createQuoteMutation.isPending}
+                  onClick={() => {
+                    setShowValidation(true);
+                    if (validateForm()) {
+                      createQuoteMutation.mutate();
+                    } else {
+                      toast({
+                        title: "Campos obrigatórios faltando",
+                        description: "Preencha todos os campos obrigatórios marcados em vermelho.",
+                        variant: "destructive"
+                      });
+                    }
+                  }}
+                  disabled={createQuoteMutation.isPending}
                   className="w-full"
                 >
                   <FileText className="mr-2 h-4 w-4" />
