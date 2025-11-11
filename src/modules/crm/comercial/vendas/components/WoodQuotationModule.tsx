@@ -378,7 +378,9 @@ export function WoodQuotationModule() {
       };
 
       // Gerar PDF
-      const pdfBlob = await generateWoodQuotationPDF(quoteData, companyData?.companyName || 'Empresa');
+      const pdfBlob = await generateWoodQuotationPDF(quoteData, 'download');
+      
+      // Criar URL temporária do blob para preview
       const pdfUrl = URL.createObjectURL(pdfBlob);
       
       setPreviewPdfUrl(pdfUrl);
@@ -387,21 +389,32 @@ export function WoodQuotationModule() {
       console.error('Erro ao gerar preview:', error);
       toast({
         title: "Erro ao gerar preview",
-        description: "Não foi possível gerar o preview do PDF.",
+        description: error instanceof Error ? error.message : "Não foi possível gerar o preview do PDF.",
         variant: "destructive"
       });
     }
   };
 
-  const handleConfirmCreate = () => {
-    // Limpar URL do preview
-    if (previewPdfUrl) {
-      URL.revokeObjectURL(previewPdfUrl);
-      setPreviewPdfUrl(null);
+  const handleConfirmCreate = async () => {
+    try {
+      // Revogar URL temporária do preview
+      if (previewPdfUrl) {
+        URL.revokeObjectURL(previewPdfUrl);
+        setPreviewPdfUrl(null);
+      }
+      
+      setShowPreview(false);
+      
+      // Criar orçamento
+      await createQuoteMutation.mutateAsync();
+    } catch (error) {
+      console.error('Erro ao confirmar criação:', error);
+      toast({
+        title: "Erro ao criar orçamento",
+        description: error instanceof Error ? error.message : "Erro desconhecido",
+        variant: "destructive"
+      });
     }
-    setShowPreview(false);
-    // Criar orçamento
-    createQuoteMutation.mutate();
   };
 
   const createQuoteMutation = useMutation({
@@ -527,8 +540,6 @@ export function WoodQuotationModule() {
           const productionItems = quote.quote_items.map((item: any) => ({
             company_id: userCompany,
             hub_company_id: userCompany, // ✅ Campo obrigatório para RLS
-            quote_id: quote.id,
-            customer_id: quote.customer_id || null,
             product_name: item.product_name,
             quantity: item.quantity,
             status: "aguardando",
@@ -701,7 +712,17 @@ export function WoodQuotationModule() {
         observations: quote.notes,
       };
 
-      await generateWoodQuotationPDF(pdfData, 'download');
+      await generateWoodQuotationPDF(pdfData, 'download').then((blob) => {
+        // Fazer download do PDF
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Proposta-Madeiras-${pdfData.number}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      });
       
       toast({
         title: "PDF gerado com sucesso!",
