@@ -315,6 +315,23 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     mutationFn: async (productData: any) => {
       if (!currentCompanyId) throw new Error('Empresa não selecionada');
 
+      // ✅ VALIDAÇÃO: Verificar se já existe produto com mesma categoria + essência
+      if (productData.categoryId && productData.woodEssence) {
+        const { data: existingProducts, error: checkError } = await supabase
+          .from('products')
+          .select('id, name')
+          .eq('hub_company_id', currentCompanyId)
+          .eq('category_id', productData.categoryId)
+          .eq('wood_essence', productData.woodEssence)
+          .eq('is_active', true);
+
+        if (checkError) throw checkError;
+
+        if (existingProducts && existingProducts.length > 0) {
+          throw new Error(`Já existe um produto cadastrado com esta Categoria + Essência: "${existingProducts[0].name}". Por favor, edite o produto existente ou escolha outra combinação.`);
+        }
+      }
+
       let imageUrl = null;
       
       // Upload image if exists

@@ -98,6 +98,7 @@ const Estoque = () => {
         id: p.id,
         name: p.name,
         sku: p.sku,
+        categoryId: p.category_id,
         category: p.category_id,
         categoryName: '', // Será preenchido depois
         description: p.description,
@@ -158,6 +159,30 @@ const Estoque = () => {
   }, [productsResult.items, categories]);
   const totalProducts = productsResult.count as number;
   const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
+
+  // ✅ Detectar produtos duplicados por categoria + essência
+  const duplicateProductIds = useMemo(() => {
+    const categoryEssenceMap = new Map<string, string[]>();
+    const duplicates = new Set<string>();
+
+    products.forEach(product => {
+      if (product.categoryId && product.woodEssence) {
+        const key = `${product.categoryId}-${product.woodEssence}`;
+        const existing = categoryEssenceMap.get(key) || [];
+        existing.push(product.id);
+        categoryEssenceMap.set(key, existing);
+      }
+    });
+
+    // Marcar todos os produtos que têm duplicatas (incluindo o original)
+    categoryEssenceMap.forEach(ids => {
+      if (ids.length > 1) {
+        ids.forEach(id => duplicates.add(id));
+      }
+    });
+
+    return duplicates;
+  }, [products]);
 
   // Mostrar painel de essências quando for a Madereira ou existir ao menos um produto com essência
   const showEssenceDashboard = isMadereira || products.some(p => !!p.woodEssence);
@@ -345,6 +370,27 @@ const Estoque = () => {
           </Button>
         </div>
       </div>
+
+      {/* Alerta de Produtos Duplicados */}
+      {duplicateProductIds.size > 0 && (
+        <Card className="border-orange-500 dark:border-orange-600 bg-orange-50 dark:bg-orange-950/20">
+          <CardHeader>
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-orange-600 dark:text-orange-500 mt-0.5" />
+              <div className="flex-1">
+                <CardTitle className="text-orange-900 dark:text-orange-100">
+                  Produtos Duplicados Detectados
+                </CardTitle>
+                <CardDescription className="text-orange-700 dark:text-orange-300 mt-1">
+                  Foram encontrados <strong>{duplicateProductIds.size} produtos</strong> com a mesma combinação de Categoria + Essência. 
+                  Os produtos duplicados estão marcados com <strong>borda laranja</strong> e badge "DUPLICADO".
+                  Por favor, revise e exclua os produtos duplicados para manter o estoque organizado.
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+        </Card>
+      )}
 
       {/* KPIs Summary */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
@@ -702,8 +748,15 @@ const Estoque = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {products.map((product) => {
                   const stockInfo = getStockStatus(product.currentStock, product.minStock);
+                  const isDuplicate = duplicateProductIds.has(product.id);
                   return (
-                    <Card key={product.id} className="overflow-hidden">
+                    <Card 
+                      key={product.id} 
+                      className={cn(
+                        "overflow-hidden",
+                        isDuplicate && "border-4 border-orange-500 dark:border-orange-600"
+                      )}
+                    >
                       {product.imageUrl && (
                         <div 
                           className="w-full h-48 bg-muted flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
@@ -717,12 +770,19 @@ const Estoque = () => {
                         </div>
                       )}
                       <CardHeader>
-                        <div className="flex justify-between items-start">
+                        <div className="flex justify-between items-start gap-2">
                           <div className="flex-1">
                             <CardTitle className="text-lg">{product.name}</CardTitle>
                             <CardDescription>SKU: {product.sku}</CardDescription>
                           </div>
-                          <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
+                          <div className="flex flex-col gap-1 items-end">
+                            <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
+                            {isDuplicate && (
+                              <Badge variant="destructive" className="bg-orange-500 hover:bg-orange-600">
+                                DUPLICADO
+                              </Badge>
+                            )}
+                          </div>
                         </div>
                       </CardHeader>
                        <CardContent className="space-y-3">
