@@ -76,6 +76,8 @@ export function WoodQuotationModule() {
   const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<{
     customer?: boolean;
     items?: boolean;
@@ -338,6 +340,66 @@ export function WoodQuotationModule() {
     
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
+  };
+
+  const handleGeneratePreview = async () => {
+    if (!validateForm()) {
+      toast({
+        title: "Campos obrigatórios faltando",
+        description: "Preencha todos os campos obrigatórios antes de visualizar o PDF.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      // Preparar dados do orçamento para preview
+      const quoteData = {
+        id: 'PREVIEW',
+        customer_name: quotationForm.customer_name,
+        customer_phone: quotationForm.customer_phone,
+        valid_until: quotationForm.valid_until,
+        payment_terms: quotationForm.payment_terms,
+        notes: quotationForm.notes,
+        created_at: new Date().toISOString(),
+        status: 'draft',
+        total: items.reduce((sum, item) => sum + item.total, 0),
+        quote_items: items.map(item => ({
+          product_name: item.productName || `${item.essence} - ${item.caliber}`,
+          quantity: item.quantity,
+          unit_price: item.price,
+          total_price: item.total,
+          observations: item.requestedLength 
+            ? `Tamanho: ${item.requestedLength}m${item.selectedLength ? ` (usando ${item.selectedLength}m)` : ''}` 
+            : undefined
+        }))
+      };
+
+      // Gerar PDF
+      const pdfBlob = await generateWoodQuotationPDF(quoteData, companyData?.companyName || 'Empresa');
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      
+      setPreviewPdfUrl(pdfUrl);
+      setShowPreview(true);
+    } catch (error) {
+      console.error('Erro ao gerar preview:', error);
+      toast({
+        title: "Erro ao gerar preview",
+        description: "Não foi possível gerar o preview do PDF.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleConfirmCreate = () => {
+    // Limpar URL do preview
+    if (previewPdfUrl) {
+      URL.revokeObjectURL(previewPdfUrl);
+      setPreviewPdfUrl(null);
+    }
+    setShowPreview(false);
+    // Criar orçamento
+    createQuoteMutation.mutate();
   };
 
   const createQuoteMutation = useMutation({
@@ -1482,27 +1544,84 @@ export function WoodQuotationModule() {
                 <Button
                   onClick={() => {
                     setShowValidation(true);
-                    if (validateForm()) {
-                      createQuoteMutation.mutate();
-                    } else {
-                      toast({
-                        title: "Campos obrigatórios faltando",
-                        description: "Preencha todos os campos obrigatórios marcados em vermelho.",
-                        variant: "destructive"
-                      });
-                    }
+                    handleGeneratePreview();
                   }}
                   disabled={createQuoteMutation.isPending}
                   className="w-full"
                 >
-                  <FileText className="mr-2 h-4 w-4" />
-                  {createQuoteMutation.isPending ? "Criando..." : "Criar Orçamento"}
+                  <Eye className="mr-2 h-4 w-4" />
+                  Visualizar e Criar Orçamento
                 </Button>
               </div>
             </DialogContent>
           </Dialog>
         </CardContent>
       </Card>
+
+      {/* Modal de Preview do PDF */}
+      <Dialog open={showPreview} onOpenChange={(open) => {
+        if (!open && previewPdfUrl) {
+          URL.revokeObjectURL(previewPdfUrl);
+          setPreviewPdfUrl(null);
+        }
+        setShowPreview(open);
+      }}>
+        <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5" />
+              Preview do Orçamento
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-hidden border rounded-lg bg-muted">
+            {previewPdfUrl ? (
+              <iframe
+                src={previewPdfUrl}
+                className="w-full h-[70vh]"
+                title="Preview do Orçamento"
+              />
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <p className="text-muted-foreground">Gerando preview...</p>
+              </div>
+            )}
+          </div>
+
+          <Alert className="mt-4">
+            <Info className="h-4 w-4" />
+            <AlertTitle>Revise os dados antes de confirmar</AlertTitle>
+            <AlertDescription>
+              Verifique se todas as informações estão corretas no preview acima. Após confirmar, o orçamento será criado no sistema.
+            </AlertDescription>
+          </Alert>
+
+          <div className="flex gap-3 mt-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (previewPdfUrl) {
+                  URL.revokeObjectURL(previewPdfUrl);
+                  setPreviewPdfUrl(null);
+                }
+                setShowPreview(false);
+              }}
+              className="flex-1"
+            >
+              <Edit2 className="mr-2 h-4 w-4" />
+              Voltar para Editar
+            </Button>
+            <Button
+              onClick={handleConfirmCreate}
+              disabled={createQuoteMutation.isPending}
+              className="flex-1 bg-green-600 hover:bg-green-700"
+            >
+              <ThumbsUp className="mr-2 h-4 w-4" />
+              {createQuoteMutation.isPending ? "Criando..." : "Confirmar e Criar Orçamento"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal de Visualização do Orçamento */}
       <Dialog open={!!viewingQuote} onOpenChange={() => setViewingQuote(null)}>
