@@ -6,8 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
-import { Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/core/ui/library/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/core/ui/library/alert-dialog";
+import { Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 
 interface PaymentTermsSelectProps {
@@ -20,6 +21,8 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
+  const [deleteTermId, setDeleteTermId] = useState<string | null>(null);
   const [newTermCode, setNewTermCode] = useState("");
   const [newTermDescription, setNewTermDescription] = useState("");
 
@@ -84,6 +87,37 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
     }
   });
 
+  // Delete payment term mutation
+  const deletePaymentTermMutation = useMutation({
+    mutationFn: async (termId: string) => {
+      const { error } = await supabase
+        .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
+        .update({ is_active: false })
+        .eq('id', termId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Sucesso",
+        description: "Condição de pagamento excluída com sucesso!"
+      });
+      queryClient.invalidateQueries({ queryKey: ['payment-terms'] });
+      setDeleteTermId(null);
+      // Se o termo deletado estava selecionado, limpar a seleção
+      if (value === deleteTermId) {
+        onValueChange("");
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao excluir condição de pagamento",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
   const handleCreatePaymentTerm = () => {
     if (!newTermCode.trim() || !newTermDescription.trim()) {
       toast({
@@ -94,6 +128,12 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
       return;
     }
     createPaymentTermMutation.mutate();
+  };
+
+  const handleDeletePaymentTerm = () => {
+    if (deleteTermId) {
+      deletePaymentTermMutation.mutate(deleteTermId);
+    }
   };
 
   return (
@@ -112,6 +152,16 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
           </SelectContent>
         </Select>
       </div>
+
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        onClick={() => setIsManageDialogOpen(true)}
+        title="Gerenciar condições de pagamento"
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogTrigger asChild>
@@ -164,6 +214,79 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog para gerenciar (excluir) condições de pagamento */}
+      <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Gerenciar Condições de Pagamento</DialogTitle>
+            <DialogDescription>
+              Excluir condições de pagamento não utilizadas
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 max-h-[400px] overflow-y-auto">
+            {paymentTerms && paymentTerms.length > 0 ? (
+              paymentTerms.map((term) => (
+                <div
+                  key={term.id}
+                  className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50"
+                >
+                  <div className="flex-1">
+                    <p className="font-medium">{term.name}</p>
+                    <p className="text-sm text-muted-foreground">{term.description}</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setDeleteTermId(term.id)}
+                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))
+            ) : (
+              <p className="text-center text-muted-foreground py-4">
+                Nenhuma condição de pagamento cadastrada
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsManageDialogOpen(false)}
+            >
+              Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Alert Dialog de confirmação de exclusão */}
+      <AlertDialog open={!!deleteTermId} onOpenChange={(open) => !open && setDeleteTermId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir esta condição de pagamento? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setDeleteTermId(null)}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeletePaymentTerm}
+              className="bg-destructive hover:bg-destructive/90"
+              disabled={deletePaymentTermMutation.isPending}
+            >
+              {deletePaymentTermMutation.isPending ? "Excluindo..." : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
