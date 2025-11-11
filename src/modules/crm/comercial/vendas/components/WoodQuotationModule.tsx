@@ -527,6 +527,8 @@ export function WoodQuotationModule() {
           const productionItems = quote.quote_items.map((item: any) => ({
             company_id: userCompany,
             hub_company_id: userCompany, // ✅ Campo obrigatório para RLS
+            quote_id: quote.id,
+            customer_id: quote.customer_id || null,
             product_name: item.product_name,
             quantity: item.quantity,
             status: "aguardando",
@@ -570,7 +572,7 @@ export function WoodQuotationModule() {
     onSuccess: (_, variables) => {
       // Invalida TODAS as queries de orçamentos para garantir refresh completo
       queryClient.invalidateQueries({ queryKey: ["quotes"] });
-      queryClient.invalidateQueries({ queryKey: ["production_orders"] });
+      queryClient.invalidateQueries({ queryKey: ["production-orders", userCompany] });
       
       const statusLabel = variables.status === "approved" ? "ganho" : "perdido";
       const quote = quotes.find(q => q.id === variables.quoteId);
@@ -586,7 +588,16 @@ export function WoodQuotationModule() {
       // Aguardar um pouco e fazer refetch manual para garantir
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ["quotes", userCompany, userRole] });
+        queryClient.refetchQueries({ queryKey: ["production-orders", userCompany] });
       }, 500);
+    },
+    onError: (error: any) => {
+      console.error('[WoodQuotationModule] ❌ Erro ao atualizar status/criar OP:', error);
+      toast({
+        title: 'Erro ao marcar orçamento',
+        description: error?.message || 'Falha ao atualizar status ou criar ordens de produção',
+        variant: 'destructive',
+      });
     },
   });
 
