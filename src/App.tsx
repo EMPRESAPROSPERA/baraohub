@@ -81,15 +81,18 @@ const PageLoader = () => (
   </div>
 );
 
-// Optimized QueryClient configuration for better performance
+// ✅ OTIMIZAÇÃO: QueryClient com configuração robusta e consistente
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes - data stays fresh
-      gcTime: 10 * 60 * 1000, // 10 minutes - cache time
-      refetchOnWindowFocus: false, // Don't refetch on window focus
-      refetchOnReconnect: false, // Don't refetch on reconnect
-      retry: 1, // Retry failed requests only once
+      staleTime: 5 * 60 * 1000, // 5 minutos - dados permanecem frescos
+      gcTime: 10 * 60 * 1000, // 10 minutos - tempo de cache
+      refetchOnWindowFocus: false, // Não recarregar ao focar janela
+      refetchOnReconnect: false, // Não recarregar ao reconectar
+      refetchOnMount: false, // Não recarregar ao montar se cache válido
+      retry: 1, // Tentar novamente apenas 1 vez
+      // 🔒 IMPORTANTE: Cache vinculado à empresa ativa via queryKey
+      // Todas as queries devem incluir companyId na key para isolamento
     },
   },
 });
@@ -122,6 +125,21 @@ const App = () => {
     const timer = setTimeout(ensureCompanyTheme, 1000);
     
     return () => clearTimeout(timer);
+  }, []);
+
+  // 🔄 Listener global para mudanças de empresa - invalida cache
+  useEffect(() => {
+    const handleCompanyChange = (event: CustomEvent) => {
+      console.log('[App] 🔄 Empresa mudou, invalidando cache do React Query...');
+      // Invalidar TODO o cache para forçar recarregamento com nova empresa
+      queryClient.invalidateQueries();
+    };
+    
+    window.addEventListener('companyChanged', handleCompanyChange as EventListener);
+    
+    return () => {
+      window.removeEventListener('companyChanged', handleCompanyChange as EventListener);
+    };
   }, []);
 
   // 🎯 Carregar rotas dinâmicas dos módulos
