@@ -143,18 +143,18 @@ export function WoodQuotationModule() {
     enabled: !!userCompany,
   });
 
-  // Buscar orçamentos criados
-  const { data: quotes = [] } = useQuery({
+  // Buscar orçamentos criados - TODOS OS STATUS
+  const { data: quotes = [], refetch: refetchQuotes } = useQuery({
     queryKey: ["quotes", userCompany, userRole],
     queryFn: async () => {
-      console.log('[WoodQuotationModule] 🔍 Buscando orçamentos de MADEIRAS para empresa:', userCompany);
+      console.log('[WoodQuotationModule] 🔍 Buscando TODOS os orçamentos de MADEIRAS para empresa:', userCompany);
       console.log('[WoodQuotationModule] 👤 Usuário é superadmin?', userRole === 'superadmin');
       console.log('[WoodQuotationModule] 📋 Dados completos:', { userCompany, userRole, isAdmin });
       
-      // Construir query base - primeiro tentar sem join para ver se funciona
+      // Construir query base - buscar TODOS os status
       let query = supabase
         .from(TABLES.ORCAMENTOS_PROPOSTAS)
-        .select('*') // Simplificar primeiro - sem join
+        .select('*')
         .eq('quote_type', 'wood');
       
       // Superadmin pode ver TODOS os orçamentos (sem filtro de empresa)
@@ -168,10 +168,14 @@ export function WoodQuotationModule() {
       
       const { data, error } = await query.order("created_at", { ascending: false });
       
-      console.log('[WoodQuotationModule] 📊 Resultado da query (sem join):', { 
+      console.log('[WoodQuotationModule] 📊 Resultado da query:', { 
         dataLength: data?.length, 
         error: error?.message,
         hasError: !!error,
+        statusDistribution: data?.reduce((acc: any, q: any) => {
+          acc[q.status] = (acc[q.status] || 0) + 1;
+          return acc;
+        }, {}),
         firstQuote: data?.[0]
       });
       
@@ -206,14 +210,12 @@ export function WoodQuotationModule() {
           mod_comercial_orcamentos_itens: itemsByQuoteId.get(quote.id) || []
         }));
         
-        console.log('[WoodQuotationModule] ✅ Orçamentos encontrados:', dataWithItems?.length || 0);
-        console.log('[WoodQuotationModule] 📊 Primeiros 3:', dataWithItems?.slice(0, 3).map(q => ({
-          id: q.id.substring(0, 8),
-          customer: q.customer_name,
-          total: q.total,
-          type: q.quote_type,
-          itemsCount: q.quote_items?.length || 0
-        })));
+        console.log('[WoodQuotationModule] ✅ Orçamentos encontrados por status:');
+        const byStatus = dataWithItems.reduce((acc: any, q: any) => {
+          acc[q.status] = (acc[q.status] || 0) + 1;
+          return acc;
+        }, {});
+        console.log('[WoodQuotationModule] 📊 Distribuição:', byStatus);
         
         return dataWithItems;
       }
@@ -543,13 +545,20 @@ export function WoodQuotationModule() {
       }
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
+      // Invalida TODAS as queries de orçamentos para garantir refresh completo
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
       queryClient.invalidateQueries({ queryKey: ["production_orders"] });
+      
       const statusLabel = variables.status === "approved" ? "ganho" : "perdido";
       toast({ 
         title: `Orçamento marcado como ${statusLabel}!`,
         description: variables.status === "approved" ? "Ordem de produção criada." : undefined
       });
+      
+      // Aguardar um pouco e fazer refetch manual para garantir
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ["quotes", userCompany, userRole] });
+      }, 500);
     },
   });
 
