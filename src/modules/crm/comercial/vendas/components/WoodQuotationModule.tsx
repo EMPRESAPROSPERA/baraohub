@@ -506,22 +506,45 @@ export function WoodQuotationModule() {
         .eq("id", quoteId);
       if (error) throw error;
 
+
       // Se ganho, criar itens de produção E deduzir estoque por tamanho
       if (status === "approved") {
+        console.log('[WoodQuotationModule] 🎯 Orçamento aprovado - iniciando criação de ordens');
+        
         const quote = quotes.find(q => q.id === quoteId);
+        console.log('[WoodQuotationModule] 📋 Quote encontrado:', !!quote);
+        console.log('[WoodQuotationModule] 📦 Itens do quote:', quote?.quote_items?.length);
+        
         if (quote && quote.quote_items) {
+          // Validar que temos empresa antes de criar ordem de produção
+          if (!userCompany) {
+            throw new Error('Empresa não identificada. Não é possível criar ordem de produção.');
+          }
+
+          console.log('[WoodQuotationModule] 📋 Criando ordens de produção para empresa:', userCompany);
+          console.log('[WoodQuotationModule] 📊 Itens a processar:', quote.quote_items?.length);
+
           const productionItems = quote.quote_items.map((item: any) => ({
             company_id: userCompany,
+            hub_company_id: userCompany, // ✅ Campo obrigatório para RLS
             product_name: item.product_name,
             quantity: item.quantity,
             status: "aguardando",
             execution_process: item.observations || "Produzir conforme especificações do produto",
           }));
           
-          const { error: prodError } = await supabase
+          const { data: prodData, error: prodError } = await supabase
             .from("production_orders")
-            .insert(productionItems);
-          if (prodError) throw prodError;
+            .insert(productionItems)
+            .select();
+          
+          if (prodError) {
+            console.error('[WoodQuotationModule] ❌ Erro ao criar ordem de produção:', prodError);
+            throw new Error(`Falha ao criar ordem de produção: ${prodError.message}`);
+          }
+
+          console.log('[WoodQuotationModule] ✅ Ordens de produção criadas:', prodData?.length);
+
 
           // Deduzir estoque por tamanho para produtos que usam esse sistema
           for (const item of quote.quote_items) {
@@ -550,9 +573,14 @@ export function WoodQuotationModule() {
       queryClient.invalidateQueries({ queryKey: ["production_orders"] });
       
       const statusLabel = variables.status === "approved" ? "ganho" : "perdido";
+      const quote = quotes.find(q => q.id === variables.quoteId);
+      const itemCount = quote?.quote_items?.length || 0;
+
       toast({ 
         title: `Orçamento marcado como ${statusLabel}!`,
-        description: variables.status === "approved" ? "Ordem de produção criada." : undefined
+        description: variables.status === "approved" 
+          ? `${itemCount} ${itemCount === 1 ? 'ordem' : 'ordens'} de produção ${itemCount === 1 ? 'criada' : 'criadas'} com sucesso.` 
+          : undefined
       });
       
       // Aguardar um pouco e fazer refetch manual para garantir
