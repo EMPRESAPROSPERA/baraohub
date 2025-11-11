@@ -166,21 +166,28 @@ const Estoque = () => {
     const duplicates = new Set<string>();
 
     products.forEach(product => {
-      if (product.categoryId && product.woodEssence) {
-        const key = `${product.categoryId}-${product.woodEssence}`;
+      // Normalizar essência para uppercase e trim para evitar problemas de case
+      const normalizedEssence = product.woodEssence?.toString().trim().toUpperCase() || '';
+      
+      if (product.categoryId && normalizedEssence) {
+        const key = `${product.categoryId}-${normalizedEssence}`;
         const existing = categoryEssenceMap.get(key) || [];
         existing.push(product.id);
         categoryEssenceMap.set(key, existing);
+        
+        console.log(`[Duplicados] Produto: ${product.name}, Categoria: ${product.categoryId}, Essência: ${normalizedEssence}, Key: ${key}`);
       }
     });
 
     // Marcar todos os produtos que têm duplicatas (incluindo o original)
-    categoryEssenceMap.forEach(ids => {
+    categoryEssenceMap.forEach((ids, key) => {
       if (ids.length > 1) {
+        console.log(`[Duplicados] Encontrados ${ids.length} produtos duplicados com chave: ${key}`);
         ids.forEach(id => duplicates.add(id));
       }
     });
 
+    console.log(`[Duplicados] Total de produtos duplicados: ${duplicates.size}`);
     return duplicates;
   }, [products]);
 
@@ -674,10 +681,23 @@ const Estoque = () => {
                   <TableBody>
                     {products.map((product) => {
                       const stockInfo = getStockStatus(product.currentStock, product.minStock);
+                      const isDuplicate = duplicateProductIds.has(product.id);
                       return (
-                        <TableRow key={product.id}>
+                        <TableRow 
+                          key={product.id}
+                          className={cn(
+                            isDuplicate && "bg-orange-50 dark:bg-orange-950/20 border-l-4 border-l-orange-500"
+                          )}
+                        >
                           <TableCell className="font-mono text-sm">{product.sku}</TableCell>
-                          <TableCell className="font-medium">{product.name}</TableCell>
+                          <TableCell className="font-medium">
+                            {product.name}
+                            {isDuplicate && (
+                              <Badge variant="destructive" className="ml-2 bg-orange-500 hover:bg-orange-600 text-xs">
+                                DUPLICADO
+                              </Badge>
+                            )}
+                          </TableCell>
                           {isMadereira && (
                             <>
                               <TableCell>{product.categoryName || '-'}</TableCell>
@@ -698,13 +718,59 @@ const Estoque = () => {
                             <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
                           </TableCell>
                           <TableCell className="text-center">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setEditingProduct(product)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
+                            <div className="flex gap-1 justify-center">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setEditingProduct(product)}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              {isDuplicate && (
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="text-orange-600 hover:text-orange-700 hover:bg-orange-100 dark:hover:bg-orange-950"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Excluir Produto Duplicado?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        Tem certeza que deseja excluir "{product.name}"? Esta ação não pode ser desfeita.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                      <AlertDialogAction
+                                        onClick={async () => {
+                                          try {
+                                            const { error } = await supabase
+                                              .from('products')
+                                              .delete()
+                                              .eq('id', product.id);
+                                            
+                                            if (error) throw error;
+                                            
+                                            toast.success('Produto excluído com sucesso');
+                                            queryClient.invalidateQueries({ queryKey: ['products'] });
+                                          } catch (error) {
+                                            console.error('Erro ao excluir produto:', error);
+                                            toast.error('Erro ao excluir produto');
+                                          }
+                                        }}
+                                      >
+                                        Excluir
+                                      </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                              )}
+                            </div>
                           </TableCell>
                         </TableRow>
                       );
@@ -862,34 +928,79 @@ const Estoque = () => {
                            </div>
                          )}
 
-                         <div className="flex gap-2 mt-2">
-                          <Button 
-                            variant="outline" 
-                            className="flex-1"
-                            onClick={() => setEditingProduct(product)}
-                          >
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Editar
-                          </Button>
-                          <Button 
-                            className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                            onClick={() => {
-                              // Armazenar produto para adicionar ao orçamento
-                              localStorage.setItem('pendingQuotationProduct', JSON.stringify({
-                                id: product.id,
-                                name: product.name,
-                                price: product.sellPrice,
-                                stock_quantity: product.currentStock,
-                                sku: product.sku
-                              }));
-                              navigate('/comercial');
-                            }}
-                            disabled={product.currentStock === 0}
-                          >
-                            <Plus className="h-4 w-4 mr-2" />
-                            Adicionar ao Orçamento
-                          </Button>
-                        </div>
+                          <div className="flex gap-2 mt-2">
+                           <Button 
+                             variant="outline" 
+                             className="flex-1"
+                             onClick={() => setEditingProduct(product)}
+                           >
+                             <Pencil className="h-4 w-4 mr-2" />
+                             Editar
+                           </Button>
+                           {isDuplicate ? (
+                             <AlertDialog>
+                               <AlertDialogTrigger asChild>
+                                 <Button 
+                                   variant="outline"
+                                   className="flex-1 border-orange-500 text-orange-600 hover:bg-orange-50 hover:text-orange-700 dark:border-orange-600 dark:text-orange-500 dark:hover:bg-orange-950"
+                                 >
+                                   <Trash2 className="h-4 w-4 mr-2" />
+                                   Excluir Duplicado
+                                 </Button>
+                               </AlertDialogTrigger>
+                               <AlertDialogContent>
+                                 <AlertDialogHeader>
+                                   <AlertDialogTitle>Excluir Produto Duplicado?</AlertDialogTitle>
+                                   <AlertDialogDescription>
+                                     Tem certeza que deseja excluir "{product.name}"? Esta ação não pode ser desfeita.
+                                   </AlertDialogDescription>
+                                 </AlertDialogHeader>
+                                 <AlertDialogFooter>
+                                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                   <AlertDialogAction
+                                     onClick={async () => {
+                                       try {
+                                         const { error } = await supabase
+                                           .from('products')
+                                           .delete()
+                                           .eq('id', product.id);
+                                         
+                                         if (error) throw error;
+                                         
+                                         toast.success('Produto excluído com sucesso');
+                                         queryClient.invalidateQueries({ queryKey: ['products'] });
+                                       } catch (error) {
+                                         console.error('Erro ao excluir produto:', error);
+                                         toast.error('Erro ao excluir produto');
+                                       }
+                                     }}
+                                   >
+                                     Excluir
+                                   </AlertDialogAction>
+                                 </AlertDialogFooter>
+                               </AlertDialogContent>
+                             </AlertDialog>
+                           ) : (
+                             <Button 
+                               className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                               onClick={() => {
+                                 // Armazenar produto para adicionar ao orçamento
+                                 localStorage.setItem('pendingQuotationProduct', JSON.stringify({
+                                   id: product.id,
+                                   name: product.name,
+                                   price: product.sellPrice,
+                                   stock_quantity: product.currentStock,
+                                   sku: product.sku
+                                 }));
+                                 navigate('/comercial');
+                               }}
+                               disabled={product.currentStock === 0}
+                             >
+                               <Plus className="h-4 w-4 mr-2" />
+                               Adicionar ao Orçamento
+                             </Button>
+                           )}
+                         </div>
                       </CardContent>
                     </Card>
                   );
