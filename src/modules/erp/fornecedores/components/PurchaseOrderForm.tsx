@@ -105,6 +105,37 @@ export const PurchaseOrderForm = ({
         throw new Error('Adicione pelo menos um item com nome');
       }
 
+      // Gerar número único do pedido
+      let finalOrderNumber = orderNumber?.trim();
+      
+      if (!finalOrderNumber) {
+        // Buscar último número de pedido da empresa
+        const { data: lastOrder } = await supabase
+          .from('purchase_orders')
+          .select('order_number')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .single();
+
+        // Gerar novo número sequencial
+        const lastNumber = lastOrder?.order_number ? 
+          parseInt(lastOrder.order_number.replace(/\D/g, '')) || 0 : 0;
+        finalOrderNumber = String(lastNumber + 1).padStart(2, '0');
+      } else {
+        // Validar se número informado já existe
+        const { data: existingOrder } = await supabase
+          .from('purchase_orders')
+          .select('id')
+          .eq('company_id', companyId)
+          .eq('order_number', finalOrderNumber)
+          .single();
+
+        if (existingOrder) {
+          throw new Error(`Número do pedido "${finalOrderNumber}" já existe. Por favor, use outro número ou deixe em branco para geração automática.`);
+        }
+      }
+
       // Criar pedido de compra
       const { data: purchaseOrder, error: orderError } = await supabase
         .from('purchase_orders')
@@ -112,7 +143,7 @@ export const PurchaseOrderForm = ({
           company_id: companyId,
           user_id: userId,
           supplier_id: supplierId,
-          order_number: orderNumber || null,
+          order_number: finalOrderNumber,
           total_amount: orderTotal,
           expected_delivery_date: expectedDeliveryDate || null,
           notes: notes || null,
