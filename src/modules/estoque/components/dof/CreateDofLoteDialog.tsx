@@ -44,7 +44,7 @@ import { useCompanyProducts } from '@/modules/erp/estoque/hooks';
 import { WOOD_ESSENCES, UNIT_OF_MEASURE } from '@/modules/erp/estoque/constants/wood';
 import { COLOR_TAGS, DOF_FILE_TYPES } from '../../types/dof.types';
 import { DofFileUpload } from './DofFileUpload';
-import { AddStockPiecesDialog } from './AddStockPiecesDialog';
+import ProductForm from '@/modules/erp/estoque/components/ProductForm';
 
 export type CreateDofLoteDialogProps = {
   open?: boolean;
@@ -54,10 +54,11 @@ export type CreateDofLoteDialogProps = {
 
 export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDofLoteDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false);
-  const [step, setStep] = useState<'form' | 'files' | 'pieces'>('form');
+  const [step, setStep] = useState<'form' | 'files' | 'products'>('form');
   const [createdDofId, setCreatedDofId] = useState<string>('');
   const [createdDofNumber, setCreatedDofNumber] = useState<string>('');
   const [createdDofColor, setCreatedDofColor] = useState<string>('');
+  const [showProductForm, setShowProductForm] = useState(false);
   const [filesUploaded, setFilesUploaded] = useState({
     nota_fiscal: false,
     dof: false,
@@ -78,6 +79,7 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
       setCreatedDofNumber('');
       setCreatedDofColor('');
       setFilesUploaded({ nota_fiscal: false, dof: false, romaneio: false });
+      setShowProductForm(false);
     }
   };
 
@@ -91,6 +93,8 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
       product_id: undefined,
       unit: 'm3',
       initial_quantity: 0,
+      unit_price: 0,
+      total_price: 0,
       entry_date: new Date(),
       dof_file_url: '',
       notes: '',
@@ -112,6 +116,8 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
       product_id: data.product_id || undefined,
       unit: data.unit,
       initial_quantity: data.initial_quantity,
+      unit_price: data.unit_price,
+      total_price: data.total_price,
       entry_date: format(data.entry_date, 'yyyy-MM-dd'),
       dof_file_url: data.dof_file_url || undefined,
       notes: data.notes || undefined,
@@ -453,18 +459,20 @@ className={`w-full pl-3 text-left font-normal ${!field.value ? 'text-muted-foreg
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-4 border-t">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setOpen(false)}
+            <div className="flex justify-end gap-2 pt-4">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setOpen(false);
+                }}
               >
-                Pular por Agora
+                Finalizar Depois
               </Button>
               <Button
-                type="button"
+                onClick={() => {
+                  setShowProductForm(true);
+                }}
                 disabled={!allFilesUploaded}
-                onClick={handleFinishFiles}
                 className="bg-[hsl(var(--barao-madeiras))] hover:bg-[hsl(var(--barao-madeiras))]/90"
               >
                 Cadastrar Peças no Estoque
@@ -473,21 +481,20 @@ className={`w-full pl-3 text-left font-normal ${!field.value ? 'text-muted-foreg
           </div>
         )}
       </DialogContent>
-
-      {/* Modal de Cadastro de Peças */}
-      <AddStockPiecesDialog
-        open={step === 'pieces'}
-        onOpenChange={(open) => {
-          if (!open) {
-            handleClosePiecesModal();
-          }
-        }}
-        companyId={companyId || ''}
-        dofLoteId={createdDofId}
-        dofNumber={createdDofNumber}
-        colorTag={createdDofColor}
-      />
     </Dialog>
+
+    {showProductForm && (
+      <ProductForm
+        isOpen={showProductForm}
+        onClose={() => {
+          setShowProductForm(false);
+          setOpen(false);
+        }}
+        currentCompanyId={companyId}
+        editingProduct={null}
+      />
+    )}
+  </>
   );
 }
 

@@ -32,6 +32,8 @@ export function useCreateDofLote(companyId: string) {
           unit: data.unit,
           initial_quantity: data.initial_quantity,
           current_quantity: data.initial_quantity,
+          unit_price: data.unit_price,
+          total_price: data.total_price,
           entry_date: data.entry_date,
           dof_file_url: data.dof_file_url || null,
           notes: data.notes || null,

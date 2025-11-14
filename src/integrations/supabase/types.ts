@@ -8092,7 +8092,9 @@ export type Database = {
           product_id: string | null
           status: string
           supplier_id: string | null
+          total_price: number | null
           unit: string
+          unit_price: number | null
           updated_at: string | null
           wood_species: string | null
         }
@@ -8111,7 +8113,9 @@ export type Database = {
           product_id?: string | null
           status?: string
           supplier_id?: string | null
+          total_price?: number | null
           unit?: string
+          unit_price?: number | null
           updated_at?: string | null
           wood_species?: string | null
         }
@@ -8130,7 +8134,9 @@ export type Database = {
           product_id?: string | null
           status?: string
           supplier_id?: string | null
+          total_price?: number | null
           unit?: string
+          unit_price?: number | null
           updated_at?: string | null
           wood_species?: string | null
         }
