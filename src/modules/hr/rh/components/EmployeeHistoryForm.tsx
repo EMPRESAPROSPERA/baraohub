@@ -31,7 +31,7 @@ const entryTypeLabels = {
   advertencia: 'Advertência',
   atraso: 'Atraso',
   falta: 'Falta',
-  premiacao: 'Premiação',
+  premiacao: 'Perda de Gamificação',
   promocao: 'Promoção',
   ferias: 'Férias',
   afastamento: 'Afastamento',
