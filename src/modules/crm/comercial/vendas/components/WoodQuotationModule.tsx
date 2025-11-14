@@ -24,6 +24,10 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
 import { useWoodStockByLength, isWoodProductWithLengthStock, calculateLengthSuggestions, deductStockByLength } from "../../shared/hooks/useWoodStockByLength";
 import type { StockByLength } from "../../shared/hooks/useWoodStockByLength";
+import { DofLoteSelector } from "@/modules/estoque/components/dof/DofLoteSelector";
+import { DofIntegrationBadge } from "@/modules/estoque/components/dof/DofIntegrationBadge";
+import { checkProductRequiresDof } from "@/modules/estoque/hooks/useDofIntegrationQuotes";
+import type { DofLote } from "@/modules/estoque/types/dof.types";
 
 interface WoodItem {
   id?: string;
@@ -42,6 +46,8 @@ interface WoodItem {
   hasStockByLength?: boolean; // Se produto usa sistema de estoque por tamanho
   availableStock?: number; // Estoque disponível do tamanho selecionado
   wastePercent?: number; // Percentual de desperdício caso use tamanho maior
+  dof_lote_id?: string; // ID do lote DOF
+  dof_lote?: Pick<DofLote, 'dof_number' | 'color_tag'>; // Dados do lote DOF
 }
 
 interface AlternativeSuggestion {
@@ -78,6 +84,8 @@ export function WoodQuotationModule() {
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [showPreview, setShowPreview] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  const [dofSelectorOpen, setDofSelectorOpen] = useState(false);
+  const [tempItemForDof, setTempItemForDof] = useState<WoodItem | null>(null);
   const [validationErrors, setValidationErrors] = useState<{
     customer?: boolean;
     items?: boolean;
@@ -430,7 +438,8 @@ export function WoodQuotationModule() {
           hasStockByLength: item.hasStockByLength,
           requestedLength: item.requestedLength,
           selectedLength: item.selectedLength,
-          wastePercent: item.wastePercent
+          wastePercent: item.wastePercent,
+          dof_lote_id: item.dof_lote_id // Salvar ID do lote DOF
         };
 
         // Se usa estoque por tamanho, calcular quantas peças deduzir do estoque
@@ -449,7 +458,8 @@ export function WoodQuotationModule() {
           description: JSON.stringify(itemData),
           observations: item.selectedLength 
             ? `Tamanho: ${item.requestedLength}m (usando ${item.selectedLength}m${item.wastePercent ? `, ${item.wastePercent.toFixed(1)}% desperdício` : ''})`
-            : undefined
+            : undefined,
+          dof_lote_id: item.dof_lote_id || null // Salvar na coluna também
         };
       });
 
@@ -839,7 +849,7 @@ export function WoodQuotationModule() {
     setCurrentItem({ ...currentItem, quantity, total });
   };
 
-  const addItem = () => {
+  const addItem = async () => {
     if (!currentItem.productName || currentItem.quantity <= 0) {
       toast({
         title: "Campos obrigatórios",
@@ -848,6 +858,19 @@ export function WoodQuotationModule() {
       });
       return;
     }
+
+    // Verificar se produto requer DOF (apenas para madeiras nativas)
+    if (currentItem.productId) {
+      const requiresDof = await checkProductRequiresDof(currentItem.productId);
+      if (requiresDof) {
+        // Salvar item temporário e abrir seletor DOF
+        setTempItemForDof({ ...currentItem });
+        setDofSelectorOpen(true);
+        return;
+      }
+    }
+
+    // Se não requer DOF, adicionar normalmente
     setItems([...items, { ...currentItem }]);
     // Limpar erro de validação de itens quando um item é adicionado
     if (validationErrors.items) {
@@ -865,6 +888,55 @@ export function WoodQuotationModule() {
       unit: "un", // Unidade padrão
     });
     setSelectedProductId("");
+  };
+
+  const handleDofLoteSelected = async (lote: DofLote) => {
+    if (!tempItemForDof) return;
+
+    // Buscar dados completos do lote
+    const { data: loteData } = await supabase
+      .from('mod_erp_stock_dof_lotes')
+      .select('dof_number, color_tag')
+      .eq('id', lote.id)
+      .single();
+
+    // Adicionar item com DOF
+    const itemWithDof: WoodItem = {
+      ...tempItemForDof,
+      dof_lote_id: lote.id,
+      dof_lote: loteData ? {
+        dof_number: loteData.dof_number,
+        color_tag: loteData.color_tag
+      } : undefined
+    };
+
+    setItems([...items, itemWithDof]);
+    
+    // Limpar erro de validação de itens quando um item é adicionado
+    if (validationErrors.items) {
+      setValidationErrors({ ...validationErrors, items: false });
+    }
+
+    // Limpar form e estados temporários
+    setCurrentItem({
+      code: "",
+      productName: "",
+      categoryName: "",
+      essence: "",
+      caliber: "",
+      price: 0,
+      quantity: 1,
+      total: 0,
+      unit: "un",
+    });
+    setSelectedProductId("");
+    setTempItemForDof(null);
+    setDofSelectorOpen(false);
+
+    toast({
+      title: "Item adicionado com DOF",
+      description: `Lote: ${lote.dof_number} - ${lote.color_tag}`,
+    });
   };
 
   const removeItem = (index: number) => {
@@ -1547,6 +1619,7 @@ export function WoodQuotationModule() {
                           <TableHead>Essência</TableHead>
                           <TableHead>Bitola</TableHead>
                           <TableHead>Tamanho</TableHead>
+                          <TableHead>DOF</TableHead>
                           <TableHead>Qtd</TableHead>
                           <TableHead>Preço Unit.</TableHead>
                           <TableHead>Total</TableHead>
@@ -1571,6 +1644,13 @@ export function WoodQuotationModule() {
                                   )}
                                 </div>
                               ) : '-'}
+                            </TableCell>
+                            <TableCell>
+                              {item.dof_lote ? (
+                                <DofIntegrationBadge lote={item.dof_lote} />
+                              ) : (
+                                <span className="text-xs text-muted-foreground">-</span>
+                              )}
                             </TableCell>
                             <TableCell>{item.quantity}</TableCell>
                             <TableCell>R$ {item.price.toFixed(2)}</TableCell>
@@ -1788,6 +1868,18 @@ export function WoodQuotationModule() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Seletor de Lote DOF para Madeiras Nativas */}
+      {tempItemForDof && (
+        <DofLoteSelector
+          productId={tempItemForDof.productId || ''}
+          open={dofSelectorOpen}
+          onOpenChange={setDofSelectorOpen}
+          onSelect={handleDofLoteSelected}
+          requiredQuantity={tempItemForDof.quantity}
+          unit={tempItemForDof.unit}
+        />
+      )}
     </div>
   );
 }
