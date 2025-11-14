@@ -8,13 +8,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2 } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import ProductForm from "@/modules/erp/estoque/components/ProductForm";
 import QRCodeScanner from "@/modules/erp/estoque/components/QRCodeScanner";
 import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionForm";
 import { StockImportExport } from "@/modules/erp/estoque/components/StockImportExport";
 import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodStockByLengthTable";
+import { CreateDofLoteDialog } from "@/modules/estoque/components/dof";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -33,6 +34,7 @@ const Estoque = () => {
   const [scannedQRCode, setScannedQRCode] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [selectedImage, setSelectedImage] = useState<{url: string, name: string} | null>(null);
+  const [dofDialogOpen, setDofDialogOpen] = useState(false);
   
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
 
@@ -341,10 +343,22 @@ const Estoque = () => {
             <BarChart3 className="h-4 w-4 mr-2" />
             Inventário
           </Button>
-          <Button onClick={() => setIsProductFormOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Novo Produto
-          </Button>
+          
+          <div className="flex gap-2">
+            {isMadereira && (
+              <Button
+                onClick={() => setDofDialogOpen(true)}
+                className="bg-barao-madeiras hover:bg-barao-madeiras/90 text-white"
+              >
+                <TreePine className="h-4 w-4 mr-2" />
+                Cadastrar Carga DOF
+              </Button>
+            )}
+            <Button onClick={() => setIsProductFormOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Novo Produto
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -936,6 +950,14 @@ const Estoque = () => {
         currentCompanyId={effectiveCompanyId}
         currentCompanyCode={companyData.companyCode}
       />
+
+      {isMadereira && (
+        <CreateDofLoteDialog
+          open={dofDialogOpen}
+          onOpenChange={setDofDialogOpen}
+          companyId={effectiveCompanyId}
+        />
+      )}
 
       {/* Image Preview Dialog - Optimized Size */}
       {selectedImage && (
