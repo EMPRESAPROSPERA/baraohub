@@ -46,7 +46,9 @@ const Estoque = () => {
       companyId: companyData.companyId, 
       companyCode: companyData.companyCode, 
       isMadereira,
-      isAdmin 
+      isAdmin,
+      shouldShowDofButton: isMadereira,
+      COMPANY_CODES
     });
   }, [companyData.companyId, companyData.companyCode, isMadereira, isAdmin]);
 
@@ -492,8 +494,11 @@ const Estoque = () => {
               </div>
               {isMadereira && (
                 <Button
-                  onClick={() => setDofDialogOpen(true)}
-                  className="bg-barao-madeiras hover:bg-barao-madeiras/90"
+                  onClick={() => {
+                    console.log('[Estoque] Botão DOF clicado');
+                    setDofDialogOpen(true);
+                  }}
+                  className="bg-barao-madeiras hover:bg-barao-madeiras/90 text-white"
                 >
                   <TreePine className="h-4 w-4 mr-2" />
                   Cadastrar Carga DOF
