@@ -8038,6 +8038,104 @@ export type Database = {
           },
         ]
       }
+      mod_erp_stock_dof_files: {
+        Row: {
+          dof_lote_id: string
+          file_name: string | null
+          file_type: string
+          file_url: string
+          id: string
+          uploaded_at: string | null
+          uploaded_by: string | null
+        }
+        Insert: {
+          dof_lote_id: string
+          file_name?: string | null
+          file_type: string
+          file_url: string
+          id?: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+        }
+        Update: {
+          dof_lote_id?: string
+          file_name?: string | null
+          file_type?: string
+          file_url?: string
+          id?: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_erp_stock_dof_files_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_erp_stock_dof_lotes: {
+        Row: {
+          color_tag: string
+          created_at: string | null
+          created_by: string | null
+          current_quantity: number
+          dof_file_url: string | null
+          dof_number: string
+          entry_date: string
+          hub_company_id: string
+          id: string
+          initial_quantity: number
+          notes: string | null
+          product_id: string | null
+          status: string
+          supplier_id: string | null
+          unit: string
+          updated_at: string | null
+          wood_species: string | null
+        }
+        Insert: {
+          color_tag: string
+          created_at?: string | null
+          created_by?: string | null
+          current_quantity: number
+          dof_file_url?: string | null
+          dof_number: string
+          entry_date: string
+          hub_company_id: string
+          id?: string
+          initial_quantity: number
+          notes?: string | null
+          product_id?: string | null
+          status?: string
+          supplier_id?: string | null
+          unit?: string
+          updated_at?: string | null
+          wood_species?: string | null
+        }
+        Update: {
+          color_tag?: string
+          created_at?: string | null
+          created_by?: string | null
+          current_quantity?: number
+          dof_file_url?: string | null
+          dof_number?: string
+          entry_date?: string
+          hub_company_id?: string
+          id?: string
+          initial_quantity?: number
+          notes?: string | null
+          product_id?: string | null
+          status?: string
+          supplier_id?: string | null
+          unit?: string
+          updated_at?: string | null
+          wood_species?: string | null
+        }
+        Relationships: []
+      }
       mod_financeiro_lancamentos_caixa: {
         Row: {
           account: string | null
