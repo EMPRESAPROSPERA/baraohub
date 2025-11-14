@@ -4177,6 +4177,69 @@ export type Database = {
           },
         ]
       }
+      hr_employee_history: {
+        Row: {
+          attachments: Json | null
+          company_id: string
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          employee_id: string
+          entry_type: string
+          event_date: string
+          id: string
+          metadata: Json | null
+          severity: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          attachments?: Json | null
+          company_id: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          employee_id: string
+          entry_type: string
+          event_date?: string
+          id?: string
+          metadata?: Json | null
+          severity?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          attachments?: Json | null
+          company_id?: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          employee_id?: string
+          entry_type?: string
+          event_date?: string
+          id?: string
+          metadata?: Json | null
+          severity?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_employee_history_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_employee_history_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "hr_employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_employees: {
         Row: {
           address: string | null
