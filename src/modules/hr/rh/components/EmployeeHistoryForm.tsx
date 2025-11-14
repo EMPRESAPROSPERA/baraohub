@@ -1,22 +1,22 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
+import { Label } from '@/core/ui/library/label';
+import { Textarea } from '@/core/ui/library/textarea';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from '@/core/ui/library/select';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
+} from '@/core/ui/library/dialog';
 import { EmployeeHistoryFormData, useAddEmployeeHistory } from '../hooks/useEmployeeHistory';
 
 interface EmployeeHistoryFormProps {
