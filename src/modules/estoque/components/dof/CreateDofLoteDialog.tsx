@@ -37,7 +37,7 @@ import {
 } from '@/core/ui/library/popover';
 import { CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
-import { cn } from '@/core/ui/lib/utils';
+import { cn } from '@/lib/utils';
 import { createDofLoteSchema, type CreateDofLoteFormData } from '../../schemas/dof.schema';
 import { useCreateDofLote } from '../../hooks/useCreateDofLote';
 import { useSuppliers } from '../../hooks/useSuppliers';
