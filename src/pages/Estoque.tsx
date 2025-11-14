@@ -8,13 +8,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2 } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine } from "lucide-react";
 import ProductForm from "@/modules/erp/estoque/components/ProductForm";
 import QRCodeScanner from "@/modules/erp/estoque/components/QRCodeScanner";
 import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionForm";
 import { StockImportExport } from "@/modules/erp/estoque/components/StockImportExport";
 import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodStockByLengthTable";
 import { DofLotesPage } from "@/modules/estoque/components/dof/DofLotesPage";
+import { CreateDofLoteDialog } from "@/modules/estoque/components/dof/CreateDofLoteDialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -57,6 +58,7 @@ const Estoque = () => {
   const [unitFilter, setUnitFilter] = useState(''); // Filtro por unidade
   const [page, setPage] = useState(1);
   const pageSize = 50;
+  const [dofDialogOpen, setDofDialogOpen] = useState(false);
 
   // OTIMIZAÇÃO: Debounce nos filtros de busca para evitar queries excessivas
   const debouncedSearch = useDebounce(search, 300);
@@ -488,6 +490,15 @@ const Estoque = () => {
                   <LayoutGrid className="h-4 w-4" />
                 </Button>
               </div>
+              {isMadereira && (
+                <Button
+                  onClick={() => setDofDialogOpen(true)}
+                  className="bg-barao-madeiras hover:bg-barao-madeiras/90"
+                >
+                  <TreePine className="h-4 w-4 mr-2" />
+                  Cadastrar Carga DOF
+                </Button>
+              )}
               {effectiveCompanyId && (
                 <StockImportExport 
                   companyId={effectiveCompanyId}
@@ -718,10 +729,17 @@ const Estoque = () => {
                           />
                         </div>
                       )}
-                      <CardHeader>
+                       <CardHeader>
                         <div className="flex justify-between items-start">
                           <div className="flex-1">
-                            <CardTitle className="text-lg">{product.name}</CardTitle>
+                            <div className="flex items-center gap-2">
+                              <CardTitle className="text-lg">{product.name}</CardTitle>
+                              {product.require_dof && (
+                                <Badge className="bg-barao-madeiras/10 text-barao-madeiras border-barao-madeiras">
+                                  DOF
+                                </Badge>
+                              )}
+                            </div>
                             <CardDescription>SKU: {product.sku}</CardDescription>
                           </div>
                           <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
@@ -970,6 +988,9 @@ const Estoque = () => {
           </div>
         </div>
       )}
+
+      {/* Dialog DOF */}
+      <CreateDofLoteDialog open={dofDialogOpen} onOpenChange={setDofDialogOpen} />
     </div>
   );
 };
