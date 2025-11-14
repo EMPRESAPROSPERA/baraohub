@@ -15,8 +15,15 @@ import QRCodeScanner from "@/modules/erp/estoque/components/QRCodeScanner";
 import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionForm";
 import { StockImportExport } from "@/modules/erp/estoque/components/StockImportExport";
 import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodStockByLengthTable";
-import { CreateDofLoteDialog } from "@/modules/estoque/components/dof/CreateDofLoteDialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
+
+// Lazy load DOF dialog to avoid circular dependencies
+const CreateDofLoteDialog = lazy(() => 
+  import("@/modules/estoque/components/dof/CreateDofLoteDialog").then(module => ({
+    default: module.CreateDofLoteDialog
+  }))
+);
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useDebounce } from "@/core/hooks/useDebounce";
@@ -952,11 +959,13 @@ const Estoque = () => {
       />
 
       {isMadereira && (
-        <CreateDofLoteDialog
-          open={dofDialogOpen}
-          onOpenChange={setDofDialogOpen}
-          companyId={effectiveCompanyId}
-        />
+        <Suspense fallback={<div>Carregando...</div>}>
+          <CreateDofLoteDialog
+            open={dofDialogOpen}
+            onOpenChange={setDofDialogOpen}
+            companyId={effectiveCompanyId}
+          />
+        </Suspense>
       )}
 
       {/* Image Preview Dialog - Optimized Size */}
