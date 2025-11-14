@@ -3,6 +3,7 @@ import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
 import { Textarea } from '@/core/ui/library/textarea';
+import { Upload, X, Paperclip } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -17,7 +18,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/core/ui/library/dialog';
-import { EmployeeHistoryFormData, useAddEmployeeHistory } from '../hooks/useEmployeeHistory';
+import { EmployeeHistoryFormData, useAddEmployeeHistory, useFileUpload } from '../hooks/useEmployeeHistory';
 
 interface EmployeeHistoryFormProps {
   employeeId: string;
@@ -58,26 +59,57 @@ export const EmployeeHistoryForm = ({
     description: '',
     event_date: new Date().toISOString().split('T')[0],
   });
+  const [files, setFiles] = useState<File[]>([]);
 
   const addMutation = useAddEmployeeHistory(employeeId, companyId);
+  const { uploadFile, isUploading } = useFileUpload();
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const newFiles = Array.from(e.target.files);
+      setFiles([...files, ...newFiles]);
+    }
+  };
+
+  const handleRemoveFile = (index: number) => {
+    setFiles(files.filter((_, i) => i !== index));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await addMutation.mutateAsync(formData);
-    onOpenChange(false);
+    
+    // Upload dos arquivos
+    const uploadedUrls: string[] = [];
+    for (const file of files) {
+      const url = await uploadFile(file, companyId, employeeId);
+      if (url) {
+        uploadedUrls.push(url);
+      }
+    }
+
+    const dataToSubmit = {
+      ...formData,
+      attachments: uploadedUrls.length > 0 ? uploadedUrls : undefined,
+    };
+
+    await addMutation.mutateAsync(dataToSubmit);
+    
+    // Reset form
     setFormData({
       entry_type: 'observacao',
       title: '',
       description: '',
       event_date: new Date().toISOString().split('T')[0],
     });
+    setFiles([]);
+    onOpenChange(false);
   };
 
   const showSeverity = ['advertencia', 'atraso', 'falta'].includes(formData.entry_type);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Adicionar ao Histórico</DialogTitle>
         </DialogHeader>
@@ -167,16 +199,61 @@ export const EmployeeHistoryForm = ({
             />
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="attachments">Anexos (PDFs, Imagens)</Label>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Input
+                  id="attachments"
+                  type="file"
+                  accept="image/*,.pdf,.doc,.docx"
+                  multiple
+                  onChange={handleFileSelect}
+                  className="cursor-pointer"
+                />
+                <Paperclip className="h-4 w-4 text-muted-foreground" />
+              </div>
+              
+              {files.length > 0 && (
+                <div className="space-y-1 mt-2">
+                  <p className="text-sm text-muted-foreground">
+                    {files.length} arquivo(s) selecionado(s)
+                  </p>
+                  {files.map((file, index) => (
+                    <div 
+                      key={index} 
+                      className="flex items-center justify-between p-2 bg-muted rounded text-sm"
+                    >
+                      <span className="truncate flex-1">{file.name}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveFile(index)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
+              disabled={addMutation.isPending || isUploading}
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={addMutation.isPending}>
-              {addMutation.isPending ? 'Salvando...' : 'Salvar'}
+            <Button 
+              type="submit" 
+              disabled={addMutation.isPending || isUploading || !formData.title.trim()}
+            >
+              {isUploading ? 'Enviando arquivos...' : addMutation.isPending ? 'Salvando...' : 'Salvar'}
             </Button>
           </DialogFooter>
         </form>

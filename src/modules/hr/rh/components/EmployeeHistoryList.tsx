@@ -12,6 +12,8 @@ import {
   TrendingUp,
   UserX,
   Trash2,
+  Paperclip,
+  Download,
 } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
@@ -113,11 +115,45 @@ export const EmployeeHistoryList = ({ employeeId, companyId }: EmployeeHistoryLi
             </Button>
           </div>
         </CardHeader>
-        {entry.description && (
-          <CardContent>
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-              {entry.description}
-            </p>
+        {(entry.description || (entry.attachments && entry.attachments.length > 0)) && (
+          <CardContent className="pt-0">
+            {entry.description && (
+              <p className="text-sm text-muted-foreground whitespace-pre-wrap mb-3">
+                {entry.description}
+              </p>
+            )}
+            
+            {entry.attachments && entry.attachments.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground mb-2">
+                  Anexos ({entry.attachments.length})
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {entry.attachments.map((url: string, idx: number) => {
+                    const fileName = url.split('/').pop() || `Arquivo ${idx + 1}`;
+                    const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName);
+                    
+                    return (
+                      <a
+                        key={idx}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-muted/80 rounded-md text-xs transition-colors group"
+                      >
+                        {isImage ? (
+                          <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+                        ) : (
+                          <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
+                        )}
+                        <span className="max-w-[200px] truncate">{fileName}</span>
+                        <Download className="h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </CardContent>
         )}
       </Card>
