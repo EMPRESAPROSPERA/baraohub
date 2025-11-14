@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, CheckCircle2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -42,7 +42,9 @@ import { useCreateDofLote } from '../../hooks/useCreateDofLote';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { useCompanyProducts } from '@/modules/erp/estoque/hooks';
 import { WOOD_ESSENCES, UNIT_OF_MEASURE } from '@/modules/erp/estoque/constants/wood';
-import { COLOR_TAGS } from '../../types/dof.types';
+import { COLOR_TAGS, DOF_FILE_TYPES } from '../../types/dof.types';
+import { DofFileUpload } from './DofFileUpload';
+import { AddStockPiecesDialog } from './AddStockPiecesDialog';
 
 export type CreateDofLoteDialogProps = {
   open?: boolean;
@@ -52,12 +54,31 @@ export type CreateDofLoteDialogProps = {
 
 export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDofLoteDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false);
+  const [step, setStep] = useState<'form' | 'files' | 'pieces'>('form');
+  const [createdDofId, setCreatedDofId] = useState<string>('');
+  const [createdDofNumber, setCreatedDofNumber] = useState<string>('');
+  const [createdDofColor, setCreatedDofColor] = useState<string>('');
+  const [filesUploaded, setFilesUploaded] = useState({
+    nota_fiscal: false,
+    dof: false,
+    romaneio: false
+  });
+  
   const isControlled = typeof open === 'boolean';
 
   const effectiveOpen = isControlled ? open! : internalOpen;
   const setOpen = (value: boolean) => {
     if (isControlled) onOpenChange?.(value);
     else setInternalOpen(value);
+    
+    // Reset ao fechar
+    if (!value) {
+      setStep('form');
+      setCreatedDofId('');
+      setCreatedDofNumber('');
+      setCreatedDofColor('');
+      setFilesUploaded({ nota_fiscal: false, dof: false, romaneio: false });
+    }
   };
 
   const form = useForm<CreateDofLoteFormData>({
@@ -83,7 +104,7 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
   const woodProducts = products.filter(p => p.wood_essence);
 
   const onSubmit = async (data: CreateDofLoteFormData) => {
-    await createMutation.mutateAsync({
+    const result = await createMutation.mutateAsync({
       dof_number: data.dof_number,
       color_tag: data.color_tag,
       wood_species: data.wood_species || undefined,
@@ -96,6 +117,27 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
       notes: data.notes || undefined,
     });
     
+    // Salvar dados e ir para próxima etapa
+    setCreatedDofId(result.id);
+    setCreatedDofNumber(data.dof_number);
+    setCreatedDofColor(data.color_tag);
+    setStep('files');
+  };
+
+  const handleFileUploaded = (fileType: 'nota_fiscal' | 'dof' | 'romaneio') => {
+    setFilesUploaded(prev => ({ ...prev, [fileType]: true }));
+  };
+
+  const allFilesUploaded = filesUploaded.nota_fiscal && filesUploaded.dof && filesUploaded.romaneio;
+
+  const handleFinishFiles = () => {
+    if (!allFilesUploaded) {
+      return;
+    }
+    setStep('pieces');
+  };
+
+  const handleClosePiecesModal = () => {
     form.reset();
     setOpen(false);
   };
@@ -366,7 +408,8 @@ className={`w-full pl-3 text-left font-normal ${!field.value ? 'text-muted-foreg
               )}
             />
 
-            <div className="flex justify-end gap-2 pt-4">
+            {/* Botões */}
+            <div className="flex justify-end gap-2 pt-4 border-t">
               <Button
                 type="button"
                 variant="outline"
@@ -379,12 +422,71 @@ className={`w-full pl-3 text-left font-normal ${!field.value ? 'text-muted-foreg
                 disabled={createMutation.isPending}
                 className="bg-[hsl(var(--barao-madeiras))] hover:bg-[hsl(var(--barao-madeiras))]/90"
               >
-                {createMutation.isPending ? 'Salvando...' : 'Salvar Carga DOF'}
+                {createMutation.isPending ? 'Registrando...' : 'Avançar para Documentos'}
               </Button>
             </div>
           </form>
         </Form>
+
+        {step === 'files' && (
+          <div className="space-y-6">
+            <div className="space-y-4">
+              {DOF_FILE_TYPES.map((fileType) => (
+                <div key={fileType.value} className="space-y-2">
+                  <DofFileUpload
+                    dofLoteId={createdDofId}
+                    fileType={fileType.value}
+                    label={fileType.label}
+                    required={fileType.required}
+                    onUploaded={() => handleFileUploaded(fileType.value)}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {allFilesUploaded && (
+              <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-950 rounded-lg border border-green-200 dark:border-green-800">
+                <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                <p className="text-sm text-green-800 dark:text-green-200">
+                  Todos os documentos foram anexados com sucesso!
+                </p>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-4 border-t">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+              >
+                Pular por Agora
+              </Button>
+              <Button
+                type="button"
+                disabled={!allFilesUploaded}
+                onClick={handleFinishFiles}
+                className="bg-[hsl(var(--barao-madeiras))] hover:bg-[hsl(var(--barao-madeiras))]/90"
+              >
+                Cadastrar Peças no Estoque
+              </Button>
+            </div>
+          </div>
+        )}
       </DialogContent>
+
+      {/* Modal de Cadastro de Peças */}
+      <AddStockPiecesDialog
+        open={step === 'pieces'}
+        onOpenChange={(open) => {
+          if (!open) {
+            handleClosePiecesModal();
+          }
+        }}
+        companyId={companyId || ''}
+        dofLoteId={createdDofId}
+        dofNumber={createdDofNumber}
+        colorTag={createdDofColor}
+      />
     </Dialog>
   );
 }

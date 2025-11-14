@@ -9,9 +9,10 @@ interface DofFileUploadProps {
   fileType: 'nota_fiscal' | 'dof' | 'romaneio';
   label: string;
   required?: boolean;
+  onUploaded?: () => void;
 }
 
-export function DofFileUpload({ dofLoteId, fileType, label, required }: DofFileUploadProps) {
+export function DofFileUpload({ dofLoteId, fileType, label, required, onUploaded }: DofFileUploadProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploaded, setUploaded] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -35,6 +36,7 @@ export function DofFileUpload({ dofLoteId, fileType, label, required }: DofFileU
     });
     
     setUploaded(true);
+    onUploaded?.();
   };
 
   const handleRemove = () => {
