@@ -8,3 +8,5 @@ export { CreateDofLoteDialog } from './CreateDofLoteDialog';
 export { DofLoteSelector } from './DofLoteSelector';
 export { DofLoteDetailsDialog } from './DofLoteDetailsDialog';
 export { DofIntegrationBadge } from './DofIntegrationBadge';
+export { AddStockPiecesDialog } from './AddStockPiecesDialog';
+export { DofFileUpload } from './DofFileUpload';

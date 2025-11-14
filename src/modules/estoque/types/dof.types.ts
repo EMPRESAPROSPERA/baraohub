@@ -73,6 +73,26 @@ export interface CreateDofLoteInput {
   notes?: string;
 }
 
+export interface DofFile {
+  id: string;
+  dof_lote_id: string;
+  file_type: 'nota_fiscal' | 'dof' | 'romaneio';
+  file_url: string;
+  file_name?: string;
+  uploaded_at: string;
+  uploaded_by?: string;
+}
+
+export interface StockPiece {
+  product_id: string;
+  length: number;
+  width?: number;
+  thickness?: number;
+  quantity: number;
+  unit: string;
+  notes?: string;
+}
+
 export interface CreateStockMovementInput {
   dof_lote_id: string;
   product_id?: string;
@@ -125,3 +145,9 @@ export const MOVEMENT_REASON_LABELS = {
   transferencia: 'Transferência',
   perda: 'Perda',
 } as const;
+
+export const DOF_FILE_TYPES = [
+  { value: 'nota_fiscal' as const, label: 'Nota Fiscal', required: true },
+  { value: 'dof' as const, label: 'DOF', required: true },
+  { value: 'romaneio' as const, label: 'Romaneio', required: true },
+] as const;
