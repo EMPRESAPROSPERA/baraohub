@@ -493,6 +493,8 @@ className={`w-full pl-3 text-left font-normal ${!field.value ? 'text-muted-foreg
           }}
           currentCompanyId={companyId}
           editingProduct={null}
+          dofNumber={createdDofNumber}
+          dofColorTag={createdDofColor}
         />
       )}
     </>

@@ -9638,6 +9638,8 @@ export type Database = {
           created_at: string
           description: string | null
           dimensions: string | null
+          dof_color_tag: string | null
+          dof_number: string | null
           doors: number | null
           finish: string | null
           furniture_type: string | null
@@ -9671,6 +9673,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           dimensions?: string | null
+          dof_color_tag?: string | null
+          dof_number?: string | null
           doors?: number | null
           finish?: string | null
           furniture_type?: string | null
@@ -9704,6 +9708,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           dimensions?: string | null
+          dof_color_tag?: string | null
+          dof_number?: string | null
           doors?: number | null
           finish?: string | null
           furniture_type?: string | null
