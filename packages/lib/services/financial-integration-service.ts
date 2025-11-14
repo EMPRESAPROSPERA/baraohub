@@ -1,5 +1,9 @@
 import { supabase } from './supabase-client';
 
+// Import para integração DOF
+// NOTA: Este import será usado em runtime, não em build time
+// A lógica DOF está no hook useDofIntegrationQuotes
+
 export interface FinancialIntegrationData {
   type: 'receita' | 'despesa';
   amount: number;
@@ -91,6 +95,7 @@ export class FinancialIntegrationService {
 
   /**
    * Updates stock when a quote is approved
+   * NOTA: Para produtos com DOF, usar useProcessQuoteConversionWithDof() hook no frontend
    */
   static async updateStockFromQuote(quoteItems: any[], companyId: string) {
     const promises = quoteItems.map(async (item) => {
