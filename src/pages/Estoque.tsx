@@ -14,6 +14,7 @@ import QRCodeScanner from "@/modules/erp/estoque/components/QRCodeScanner";
 import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionForm";
 import { StockImportExport } from "@/modules/erp/estoque/components/StockImportExport";
 import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodStockByLengthTable";
+import { DofLotesPage } from "@/modules/estoque/components/dof/DofLotesPage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -462,6 +463,7 @@ const Estoque = () => {
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
           <TabsTrigger value="movimentacoes">Movimentações</TabsTrigger>
           <TabsTrigger value="inventario">Inventário</TabsTrigger>
+          {isMadereira && <TabsTrigger value="lotes-dof">Lotes DOF</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="produtos" className="space-y-4">
@@ -922,9 +924,15 @@ const Estoque = () => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {isMadereira && (
+          <TabsContent value="lotes-dof" className="space-y-4">
+            <DofLotesPage />
+          </TabsContent>
+        )}
       </Tabs>
 
-      <ProductForm 
+      <ProductForm
         isOpen={isProductFormOpen || !!editingProduct}
         onClose={() => {
           setIsProductFormOpen(false);

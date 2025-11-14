@@ -1,0 +1,10 @@
+/**
+ * Exports para componentes DOF
+ */
+
+export { DofLotesPage } from './DofLotesPage';
+export { DofLotesTable } from './DofLotesTable';
+export { CreateDofLoteDialog } from './CreateDofLoteDialog';
+export { DofLoteSelector } from './DofLoteSelector';
+export { DofLoteDetailsDialog } from './DofLoteDetailsDialog';
+export { DofIntegrationBadge } from './DofIntegrationBadge';
