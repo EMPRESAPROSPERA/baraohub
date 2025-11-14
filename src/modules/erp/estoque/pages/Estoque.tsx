@@ -15,7 +15,7 @@ import QRCodeScanner from "@/modules/erp/estoque/components/QRCodeScanner";
 import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionForm";
 import { StockImportExport } from "@/modules/erp/estoque/components/StockImportExport";
 import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodStockByLengthTable";
-import { CreateDofLoteDialog } from "@/modules/estoque/components/dof";
+import { CreateDofLoteDialog } from "@/modules/estoque/components/dof/CreateDofLoteDialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
