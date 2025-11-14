@@ -65,9 +65,9 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
     defaultValues: {
       dof_number: '',
       color_tag: undefined,
-      wood_species: '',
-      supplier_id: '',
-      product_id: '',
+      wood_species: undefined,
+      supplier_id: undefined,
+      product_id: undefined,
       unit: 'm3',
       initial_quantity: 0,
       entry_date: new Date(),
@@ -205,7 +205,6 @@ className={`w-8 h-8 rounded-full border-2 transition-all ${field.value === color
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">Nenhum</SelectItem>
                         {suppliers.map((supplier) => (
                           <SelectItem key={supplier.id} value={supplier.id}>
                             {supplier.name}
@@ -232,7 +231,6 @@ className={`w-8 h-8 rounded-full border-2 transition-all ${field.value === color
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">Nenhum</SelectItem>
                         {woodProducts.map((product) => (
                           <SelectItem key={product.id} value={product.id}>
                             {product.name}
