@@ -37,7 +37,6 @@ import {
 } from '@/core/ui/library/popover';
 import { CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
 import { createDofLoteSchema, type CreateDofLoteFormData } from '../../schemas/dof.schema';
 import { useCreateDofLote } from '../../hooks/useCreateDofLote';
 import { useSuppliers } from '../../hooks/useSuppliers';
@@ -153,12 +152,7 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
                           key={color.value}
                           type="button"
                           onClick={() => field.onChange(color.value)}
-                          className={cn(
-                            "w-8 h-8 rounded-full border-2 transition-all",
-                            field.value === color.value
-                              ? "border-[hsl(var(--barao-madeiras))] ring-2 ring-[hsl(var(--barao-madeiras))]/30 scale-110"
-                              : "border-border hover:scale-105"
-                          )}
+className={`w-8 h-8 rounded-full border-2 transition-all ${field.value === color.value ? 'border-[hsl(var(--barao-madeiras))] ring-2 ring-[hsl(var(--barao-madeiras))]/30 scale-110' : 'border-border hover:scale-105'}`}
                           style={{ backgroundColor: color.color }}
                           title={color.label}
                         />
@@ -312,10 +306,7 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
                       <FormControl>
                         <Button
                           variant="outline"
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
+className={`w-full pl-3 text-left font-normal ${!field.value ? 'text-muted-foreground' : ''}`}
                         >
                           {field.value ? format(field.value, "dd/MM/yyyy") : "Selecione a data"}
                           <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
