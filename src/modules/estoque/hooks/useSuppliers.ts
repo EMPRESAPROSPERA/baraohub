@@ -11,7 +11,7 @@ export function useSuppliers(companyId?: string) {
         .from('suppliers')
         .select('id, name')
         .eq('hub_company_id', companyId)
-        .eq('is_active', true)
+        .eq('status', 'active')
         .order('name');
       
       if (error) throw error;

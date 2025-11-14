@@ -40,10 +40,18 @@ import { createDofLoteSchema, type CreateDofLoteFormData } from '../../schemas/d
 import { useCreateDofLote } from '../../hooks/useCreateDofLote';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { useCompanyProducts } from '@/modules/erp/estoque/hooks';
-import { WOOD_ESSENCES, UNIT_OF_MEASURE } from '@/modules/erp/estoque/constants/wood';
+import { WOOD_ESSENCES } from '@/modules/erp/estoque/constants/wood';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { DofFileUpload } from './DofFileUpload';
 import ProductForm from '@/modules/erp/estoque/components/ProductForm';
+
+// Opções de unidades de medida para o select
+const UNIT_OPTIONS = [
+  { value: 'un', label: 'Unidade/Peça (un)' },
+  { value: 'm3', label: 'Metro Cúbico (m³)' },
+  { value: 'm2', label: 'Metro Quadrado (m²)' },
+  { value: 'm', label: 'Metro Linear (m)' },
+];
 
 export type CreateDofLoteDialogProps = {
   open?: boolean;
@@ -301,7 +309,7 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {UNIT_OF_MEASURE.map((unit) => (
+                          {UNIT_OPTIONS.map((unit) => (
                             <SelectItem key={unit.value} value={unit.value}>
                               {unit.label}
                             </SelectItem>
