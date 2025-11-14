@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useState } from 'react';
 
 export interface EmployeeHistoryEntry {
   id: string;
@@ -44,6 +45,39 @@ export const useEmployeeHistory = (employeeId: string, companyId: string) => {
     },
     enabled: !!employeeId && !!companyId,
   });
+};
+
+export const useFileUpload = () => {
+  const [isUploading, setIsUploading] = useState(false);
+
+  const uploadFile = async (file: File, companyId: string, employeeId: string): Promise<string | null> => {
+    setIsUploading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const filePath = `${companyId}/${employeeId}/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('hr-employee-documents')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage
+        .from('hr-employee-documents')
+        .getPublicUrl(filePath);
+
+      return data.publicUrl;
+    } catch (error) {
+      console.error('Erro ao fazer upload:', error);
+      toast.error('Erro ao fazer upload do arquivo');
+      return null;
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  return { uploadFile, isUploading };
 };
 
 export const useAddEmployeeHistory = (employeeId: string, companyId: string) => {
