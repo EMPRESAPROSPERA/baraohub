@@ -44,7 +44,7 @@ const entryTypeConfig = {
   advertencia: { icon: AlertTriangle, label: 'Advertência', color: 'text-red-500 bg-red-50' },
   atraso: { icon: Clock, label: 'Atraso', color: 'text-orange-500 bg-orange-50' },
   falta: { icon: UserX, label: 'Falta', color: 'text-red-500 bg-red-50' },
-  premiacao: { icon: Award, label: 'Premiação', color: 'text-green-500 bg-green-50' },
+  premiacao: { icon: Award, label: 'Perda de Gamificação', color: 'text-green-500 bg-green-50' },
   promocao: { icon: TrendingUp, label: 'Promoção', color: 'text-blue-500 bg-blue-50' },
   ferias: { icon: Calendar, label: 'Férias', color: 'text-purple-500 bg-purple-50' },
   afastamento: { icon: UserX, label: 'Afastamento', color: 'text-gray-500 bg-gray-50' },
