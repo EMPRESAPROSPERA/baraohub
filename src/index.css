@@ -61,6 +61,10 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 217 91% 35%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217 91% 60%;
+    
+    /* Cores das empresas */
+    --barao-madeiras: 142 76% 36%;
+    --barao-moveis: 217 91% 60%;
   }
 
   /* Tema Barão dos Móveis (Azul Moderno) - Explícito */

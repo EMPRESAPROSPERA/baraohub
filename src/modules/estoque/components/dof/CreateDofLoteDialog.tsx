@@ -40,8 +40,8 @@ const formSchema = z.object({
   color_tag: z.string().min(1, 'Cor é obrigatória'),
   wood_species: z.string().optional(),
   supplier_id: z.string().optional(),
-  product_id: z.string().optional(),
-  unit: z.string().default('m3'),
+  product_id: z.string().min(1, 'Produto é obrigatório'),
+  unit: z.enum(['m3', 'un'], { required_error: 'Selecione a unidade' }),
   initial_quantity: z.coerce.number().positive('Quantidade deve ser maior que zero'),
   entry_date: z.string().min(1, 'Data de entrada é obrigatória'),
   dof_file_url: z.string().url('URL inválida').optional().or(z.literal('')),
@@ -72,12 +72,14 @@ export function CreateDofLoteDialog() {
     },
   });
 
+  // Filtrar apenas produtos de madeira nativa (require_dof = true)
+  const nativeWoodProducts = products?.filter(p => p.require_dof) || [];
+
   const onSubmit = async (values: FormValues) => {
     try {
       await createLote.mutateAsync({
         ...values,
         supplier_id: values.supplier_id || undefined,
-        product_id: values.product_id || undefined,
         dof_file_url: values.dof_file_url || undefined,
       });
       form.reset();
@@ -90,16 +92,18 @@ export function CreateDofLoteDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
+        <Button className="bg-[hsl(var(--barao-madeiras))] hover:bg-[hsl(var(--barao-madeiras))]/90">
           <Plus className="h-4 w-4 mr-2" />
           Registrar Nova Carga (DOF)
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Registrar Nova Carga (DOF)</DialogTitle>
+          <DialogTitle className="text-[hsl(var(--barao-madeiras))]">
+            🌳 Registrar Nova Carga DOF
+          </DialogTitle>
           <DialogDescription>
-            Registre um novo lote de madeira com Documento de Origem Florestal
+            Cadastre um lote de madeira nativa com DOF e alimente o estoque do produto selecionado
           </DialogDescription>
         </DialogHeader>
 
@@ -195,6 +199,43 @@ export function CreateDofLoteDialog() {
 
             <FormField
               control={form.control}
+              name="product_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Produto a Alimentar *</FormLabel>
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione o produto" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {nativeWoodProducts.length === 0 ? (
+                        <SelectItem value="none" disabled>
+                          Nenhum produto de madeira nativa encontrado
+                        </SelectItem>
+                      ) : (
+                        nativeWoodProducts.map((product) => (
+                          <SelectItem key={product.id} value={product.id}>
+                            {product.sku} - {product.name}
+                          </SelectItem>
+                        ))
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Selecione o produto do estoque que receberá esta carga
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="supplier_id"
               render={({ field }) => (
                 <FormItem>
@@ -218,7 +259,35 @@ export function CreateDofLoteDialog() {
               )}
             />
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="unit"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Unidade de Medida *</FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="m3">m³ (Metro Cúbico)</SelectItem>
+                        <SelectItem value="un">un (Peças/Unidades)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      Defina como medir este lote
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <FormField
                 control={form.control}
                 name="initial_quantity"
@@ -226,51 +295,36 @@ export function CreateDofLoteDialog() {
                   <FormItem>
                     <FormLabel>Quantidade Inicial *</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" placeholder="0.00" {...field} />
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="Ex: 100"
+                        {...field}
+                      />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="unit"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Unidade *</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="m3">m³ (Metro Cúbico)</SelectItem>
-                        <SelectItem value="m">m (Metro)</SelectItem>
-                        <SelectItem value="un">UN (Unidade)</SelectItem>
-                        <SelectItem value="kg">kg (Quilograma)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="entry_date"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Data de Entrada *</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
+                    <FormDescription>
+                      Qtd. total da carga
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
+
+            <FormField
+              control={form.control}
+              name="entry_date"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Data de Entrada *</FormLabel>
+                  <FormControl>
+                    <Input type="date" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}
