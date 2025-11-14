@@ -14,6 +14,8 @@ export interface DofLote {
   unit: string;
   initial_quantity: number;
   current_quantity: number;
+  unit_price?: number;
+  total_price?: number;
   entry_date: string;
   status: 'ativo' | 'encerrado' | 'bloqueado';
   dof_file_url?: string;
@@ -68,6 +70,8 @@ export interface CreateDofLoteInput {
   product_id?: string;
   unit: string;
   initial_quantity: number;
+  unit_price: number;
+  total_price: number;
   entry_date: string;
   dof_file_url?: string;
   notes?: string;

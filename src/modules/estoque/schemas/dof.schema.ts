@@ -27,6 +27,14 @@ export const createDofLoteSchema = z.object({
     .positive('Quantidade deve ser maior que zero')
     .min(0.01, 'Quantidade mínima é 0.01'),
   
+  unit_price: z.number()
+    .positive('Preço unitário deve ser maior que zero')
+    .min(0.01, 'Preço unitário mínimo é 0.01'),
+  
+  total_price: z.number()
+    .positive('Preço total deve ser maior que zero')
+    .min(0.01, 'Preço total mínimo é 0.01'),
+  
   entry_date: z.date({
     required_error: 'Data de entrada é obrigatória',
   }).refine(date => date <= new Date(), {
