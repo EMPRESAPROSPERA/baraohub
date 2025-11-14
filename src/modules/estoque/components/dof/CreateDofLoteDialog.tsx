@@ -149,7 +149,8 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
   };
 
   return (
-    <Dialog open={effectiveOpen} onOpenChange={setOpen}>
+    <>
+      <Dialog open={effectiveOpen} onOpenChange={setOpen}>
       {!isControlled && (
         <DialogTrigger asChild>
           <Button className="bg-[hsl(var(--barao-madeiras))] hover:bg-[hsl(var(--barao-madeiras))]/90">
@@ -481,20 +482,20 @@ className={`w-full pl-3 text-left font-normal ${!field.value ? 'text-muted-foreg
           </div>
         )}
       </DialogContent>
-    </Dialog>
+      </Dialog>
 
-    {showProductForm && (
-      <ProductForm
-        isOpen={showProductForm}
-        onClose={() => {
-          setShowProductForm(false);
-          setOpen(false);
-        }}
-        currentCompanyId={companyId}
-        editingProduct={null}
-      />
-    )}
-  </>
+      {showProductForm && (
+        <ProductForm
+          isOpen={showProductForm}
+          onClose={() => {
+            setShowProductForm(false);
+            setOpen(false);
+          }}
+          currentCompanyId={companyId}
+          editingProduct={null}
+        />
+      )}
+    </>
   );
 }
 
