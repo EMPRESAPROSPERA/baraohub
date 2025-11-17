@@ -118,11 +118,26 @@ export function CreateDofLoteDialogRefactored({
   }, [quantity, unitPrice, form]);
 
   const onSubmit = async (data: CreateDofLoteFormData) => {
+    console.log('=== onSubmit chamado ===');
+    console.log('Dados do formulário:', data);
+    
     try {
       await createMutation.mutateAsync(data);
+      toast.success('DOF cadastrado com sucesso!');
       setOpen(false);
     } catch (error) {
       console.error('Erro ao criar DOF:', error);
+      toast.error('Erro ao cadastrar DOF');
+    }
+  };
+
+  const handleFormError = (errors: any) => {
+    console.log('=== Erros de validação ===', errors);
+    const firstError = Object.values(errors)[0] as any;
+    if (firstError?.message) {
+      toast.error(`Erro de validação: ${firstError.message}`);
+    } else {
+      toast.error('Por favor, preencha todos os campos obrigatórios');
     }
   };
 
@@ -148,7 +163,7 @@ export function CreateDofLoteDialogRefactored({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit, handleFormError)} className="space-y-6">
             {/* SEÇÃO 1: Identificação */}
             <div className="space-y-4 p-4 border rounded-lg">
               <h3 className="font-semibold text-sm">Identificação da Carga</h3>
