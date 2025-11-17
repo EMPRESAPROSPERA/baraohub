@@ -8092,6 +8092,7 @@ export type Database = {
           notes: string | null
           product_id: string | null
           scientific_name: string | null
+          species_id: string | null
           status: string
           supplier_id: string | null
           total_price: number | null
@@ -8115,6 +8116,7 @@ export type Database = {
           notes?: string | null
           product_id?: string | null
           scientific_name?: string | null
+          species_id?: string | null
           status?: string
           supplier_id?: string | null
           total_price?: number | null
@@ -8138,6 +8140,7 @@ export type Database = {
           notes?: string | null
           product_id?: string | null
           scientific_name?: string | null
+          species_id?: string | null
           status?: string
           supplier_id?: string | null
           total_price?: number | null
@@ -8146,7 +8149,15 @@ export type Database = {
           updated_at?: string | null
           wood_species?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "mod_erp_stock_dof_lotes_species_id_fkey"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "species_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mod_financeiro_lancamentos_caixa: {
         Row: {
@@ -10600,6 +10611,44 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      species_catalog: {
+        Row: {
+          created_at: string | null
+          hub_company_id: string
+          id: string
+          is_global: boolean | null
+          popular_name: string
+          scientific_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          hub_company_id: string
+          id?: string
+          is_global?: boolean | null
+          popular_name: string
+          scientific_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          hub_company_id?: string
+          id?: string
+          is_global?: boolean | null
+          popular_name?: string
+          scientific_name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "species_catalog_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
             referencedColumns: ["id"]
           },
         ]
