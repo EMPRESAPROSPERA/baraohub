@@ -18,7 +18,8 @@ export function useDofLotes(filters?: DofLoteFilters) {
         .select(`
           *,
           supplier:suppliers(id, name),
-          product:products(id, name, sku)
+          product:products(id, name, sku),
+          mod_erp_wood_species:species_catalog(id, popular_name, scientific_name)
         `)
         .eq('hub_company_id', companyId)
         .order('entry_date', { ascending: false });
@@ -72,7 +73,8 @@ export function useDofLote(id: string) {
         .select(`
           *,
           supplier:suppliers(id, name),
-          product:products(id, name, sku)
+          product:products(id, name, sku),
+          mod_erp_wood_species:species_catalog(id, popular_name, scientific_name)
         `)
         .eq('id', id)
         .eq('hub_company_id', companyId)
