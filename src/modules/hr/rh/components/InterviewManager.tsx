@@ -277,6 +277,7 @@ export const InterviewManager = () => {
                         variant="outline" 
                         size="sm"
                         onClick={() => {
+                          console.log('[InterviewManager] 🎯 Abrindo avaliação para:', interview);
                           setSelectedInterview(interview);
                           setShowEvaluation(true);
                         }}

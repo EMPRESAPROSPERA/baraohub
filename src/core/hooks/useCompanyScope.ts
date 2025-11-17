@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { syncUserCompany, ensureCompanySync, notifyCompanyChange } from "@/core/utils/companySync";
 
 interface CompanyOption {
   id: string;
@@ -31,6 +32,21 @@ export const useCompanyScope = () => {
   const [overrideCompanyId, setOverrideCompanyId] = useState<string | null>(
     typeof window !== "undefined" ? localStorage.getItem("currentCompanyId") : null
   );
+
+  // Sincronizar empresa ao montar o componente
+  useEffect(() => {
+    const initSync = async () => {
+      await ensureCompanySync();
+      
+      // Recarregar override após sync
+      const synced = localStorage.getItem("currentCompanyId");
+      if (synced !== overrideCompanyId) {
+        setOverrideCompanyId(synced);
+      }
+    };
+    
+    initSync();
+  }, []); // Executar apenas uma vez ao montar
 
   const userQuery = useQuery({
     queryKey: ["user-company-profile"],
@@ -265,9 +281,12 @@ export const useCompanyScope = () => {
       const selectedCompany = companiesQuery.data?.find((c) => c.id === id);
       if (selectedCompany?.code) {
         document.documentElement.setAttribute('data-company', selectedCompany.code);
+        // Notificar mudança usando sistema centralizado
+        notifyCompanyChange(id, selectedCompany.code);
       }
     } else {
       document.documentElement.removeAttribute('data-company');
+      localStorage.removeItem("currentCompanyId");
     }
   }, [companiesQuery.data]);
 

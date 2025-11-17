@@ -312,14 +312,15 @@ export const generateWoodQuotationPDF = async (
       win.onload = trigger;
       setTimeout(trigger, 600);
     }
-    return;
+    return doc.output('blob'); // Retornar blob também no print
   }
 
   if (action === 'open') {
     const blobUrl = doc.output('bloburl');
     window.open(blobUrl, '_blank');
-    return;
+    return doc.output('blob'); // Retornar blob também no open
   }
 
-  doc.save(`Proposta-Madeiras-${quotation.number}.pdf`);
+  // Para 'download', retornar o blob ao invés de fazer save() automaticamente
+  return doc.output('blob');
 };

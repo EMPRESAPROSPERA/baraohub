@@ -33,6 +33,8 @@ const MktPlanner = () => {
     }
 
     setIsGenerating(true);
+    setStrategy(null); // Limpa estratégia anterior
+    
     try {
       const { data, error } = await supabase.functions.invoke('marketing-strategy-generator', {
         body: {
@@ -44,20 +46,31 @@ const MktPlanner = () => {
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erro da edge function:', error);
+        throw new Error(error.message || 'Erro ao invocar função');
+      }
 
+      if (!data || !data.strategy) {
+        console.error('Resposta inválida:', data);
+        throw new Error('Resposta da IA está em formato inválido');
+      }
+
+      console.log('Estratégia gerada com sucesso:', data.strategy);
       setStrategy(data.strategy);
+      
       toast({
         title: "Estratégia gerada!",
         description: "A IA criou um plano personalizado para sua campanha.",
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro ao gerar estratégia:', error);
       toast({
-        title: "Erro",
-        description: "Não foi possível gerar a estratégia. Tente novamente.",
+        title: "Erro ao gerar estratégia",
+        description: error?.message || "Não foi possível gerar a estratégia. Tente novamente.",
         variant: "destructive"
       });
+      setStrategy(null);
     } finally {
       setIsGenerating(false);
     }
@@ -172,7 +185,7 @@ const MktPlanner = () => {
                     <Target className="h-4 w-4" />
                     Objetivo
                   </div>
-                  <p className="font-semibold">{strategy.objective}</p>
+                  <p className="font-semibold">{strategy.objective || 'Não informado'}</p>
                 </div>
 
                 <div className="space-y-2">
@@ -180,7 +193,9 @@ const MktPlanner = () => {
                     <DollarSign className="h-4 w-4" />
                     Orçamento
                   </div>
-                  <p className="font-semibold">R$ {Number(strategy.budget).toLocaleString('pt-BR')}</p>
+                  <p className="font-semibold">
+                    {strategy.budget ? `R$ ${Number(strategy.budget).toLocaleString('pt-BR')}` : 'Não informado'}
+                  </p>
                 </div>
 
                 <div className="space-y-2">
@@ -196,16 +211,16 @@ const MktPlanner = () => {
                     <Calendar className="h-4 w-4" />
                     Duração
                   </div>
-                  <p className="font-semibold">{strategy.duration} dias</p>
+                  <p className="font-semibold">{strategy.duration ? `${strategy.duration} dias` : 'Não informado'}</p>
                 </div>
               </div>
 
-              {strategy.strategy_content?.recommended_channels && (
+              {strategy.strategy_content?.recommended_channels && Array.isArray(strategy.strategy_content.recommended_channels) && (
                 <div className="space-y-2">
                   <Label>Canais Recomendados</Label>
                   <div className="flex flex-wrap gap-2">
-                    {strategy.strategy_content.recommended_channels.map((channel: string) => (
-                      <Badge key={channel} variant="secondary">
+                    {strategy.strategy_content.recommended_channels.map((channel: string, idx: number) => (
+                      <Badge key={`${channel}-${idx}`} variant="secondary">
                         {channel}
                       </Badge>
                     ))}
@@ -216,7 +231,78 @@ const MktPlanner = () => {
               {strategy.strategy_content?.audience_insights && (
                 <div className="p-4 bg-muted rounded-lg">
                   <Label className="mb-2 block">Insights do Público</Label>
-                  <p className="text-sm">{strategy.strategy_content.audience_insights}</p>
+                  {typeof strategy.strategy_content.audience_insights === 'string' ? (
+                    <p className="text-sm">{strategy.strategy_content.audience_insights}</p>
+                  ) : typeof strategy.strategy_content.audience_insights === 'object' ? (
+                    <div className="space-y-2 text-sm">
+                      {Object.entries(strategy.strategy_content.audience_insights).map(([key, value]) => (
+                        <div key={key}>
+                          <span className="font-medium capitalize">{key.replace(/_/g, ' ')}: </span>
+                          <span>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              {strategy.strategy_content?.budget_allocation && (
+                <div className="p-4 bg-muted rounded-lg">
+                  <Label className="mb-2 block">Distribuição de Orçamento</Label>
+                  {typeof strategy.strategy_content.budget_allocation === 'string' ? (
+                    <p className="text-sm">{strategy.strategy_content.budget_allocation}</p>
+                  ) : typeof strategy.strategy_content.budget_allocation === 'object' ? (
+                    <div className="space-y-2 text-sm">
+                      {Object.entries(strategy.strategy_content.budget_allocation).map(([key, value]) => (
+                        <div key={key} className="flex justify-between">
+                          <span className="font-medium capitalize">{key.replace(/_/g, ' ')}:</span>
+                          <span>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              {strategy.strategy_content?.content_strategy && (
+                <div className="p-4 bg-muted rounded-lg">
+                  <Label className="mb-2 block">Estratégia de Conteúdo</Label>
+                  {typeof strategy.strategy_content.content_strategy === 'string' ? (
+                    <p className="text-sm">{strategy.strategy_content.content_strategy}</p>
+                  ) : typeof strategy.strategy_content.content_strategy === 'object' ? (
+                    <div className="space-y-2 text-sm">
+                      {Object.entries(strategy.strategy_content.content_strategy).map(([key, value]) => (
+                        <div key={key}>
+                          <span className="font-medium capitalize">{key.replace(/_/g, ' ')}: </span>
+                          <span>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              {strategy.strategy_content?.kpis && (
+                <div className="p-4 bg-muted rounded-lg">
+                  <Label className="mb-2 block">KPIs Principais</Label>
+                  {typeof strategy.strategy_content.kpis === 'string' ? (
+                    <p className="text-sm">{strategy.strategy_content.kpis}</p>
+                  ) : Array.isArray(strategy.strategy_content.kpis) ? (
+                    <ul className="list-disc list-inside space-y-1 text-sm">
+                      {strategy.strategy_content.kpis.map((kpi: any, idx: number) => (
+                        <li key={idx}>{typeof kpi === 'object' ? JSON.stringify(kpi) : String(kpi)}</li>
+                      ))}
+                    </ul>
+                  ) : typeof strategy.strategy_content.kpis === 'object' ? (
+                    <div className="space-y-1 text-sm">
+                      {Object.entries(strategy.strategy_content.kpis).map(([key, value]) => (
+                        <div key={key}>
+                          <span className="font-medium capitalize">{key.replace(/_/g, ' ')}: </span>
+                          <span>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               )}
 
@@ -225,7 +311,7 @@ const MktPlanner = () => {
                   <Sparkles className="h-4 w-4 text-primary" />
                   Próximos Passos
                 </h4>
-                {strategy.strategy_content?.next_steps ? (
+                {strategy.strategy_content?.next_steps && Array.isArray(strategy.strategy_content.next_steps) ? (
                   <ol className="list-decimal list-inside space-y-1 text-sm">
                     {strategy.strategy_content.next_steps.map((step: string, idx: number) => (
                       <li key={idx}>{step}</li>

@@ -10,6 +10,7 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
+import { syncUserCompany, notifyCompanyChange } from "@/core/utils/companySync";
 
 const Auth = () => {
   const [email, setEmail] = useState("");
@@ -148,7 +149,20 @@ const Auth = () => {
         return;
       }
 
-      // Buscar empresas do usuário para validar acesso e mostrar mensagem correta
+      // ✅ SINCRONIZAÇÃO CENTRALIZADA: Garantir consistência entre máquinas
+      const syncResult = await syncUserCompany();
+      
+      if (!syncResult.isValid) {
+        toast({
+          title: "Erro de sincronização",
+          description: "Não foi possível sincronizar dados da empresa. Tente novamente.",
+          variant: "destructive",
+        });
+        await supabase.auth.signOut();
+        return;
+      }
+
+      // Buscar empresas do usuário para validação de acesso
       const { data: userCompanies } = await supabase
         .from('core_user_companies')
         .select(`
@@ -170,12 +184,11 @@ const Auth = () => {
 
       // Verificar qual empresa foi selecionada na tela inicial
       const selectedCompanyCode = localStorage.getItem('selected_company');
-      let targetCompany = null;
       let welcomeMessage = "Bem-vindo ao Barão Hub";
       
       if (selectedCompanyCode) {
         // Usuário selecionou uma empresa específica - validar se tem acesso
-        targetCompany = userCompanies.find(
+        const targetCompany = userCompanies.find(
           uc => (uc as any).core_hub_companies?.code === selectedCompanyCode
         );
         
@@ -189,37 +202,29 @@ const Auth = () => {
             variant: "destructive",
           });
           await supabase.auth.signOut();
-          
-          // Limpar seleção inválida
           localStorage.removeItem('selected_company');
           return;
         }
         
-        // ✅ Usuário tem acesso - definir essa empresa
+        // ✅ Usuário tem acesso - usar sincronização centralizada
         const companyName = (targetCompany as any).core_hub_companies?.trade_name || 'Barão Hub';
-        welcomeMessage = `Bem-vindo ao ${companyName}`;
-        localStorage.setItem("currentCompanyId", targetCompany.company_id);
-        console.log('✅ Empresa selecionada validada e definida:', companyName, targetCompany.company_id);
-        
-      } else if (userCompanies.length === 1) {
-        // Usuário tem acesso a apenas 1 empresa
-        const companyName = (userCompanies[0] as any).core_hub_companies?.trade_name || 'Barão Hub';
+        const companyCode = (targetCompany as any).core_hub_companies?.code;
         welcomeMessage = `Bem-vindo ao ${companyName}`;
         
-        // Garantir que a empresa padrão está setada corretamente
-        const companyId = userCompanies[0].company_id;
-        localStorage.setItem("currentCompanyId", companyId);
-        console.log('✅ Usuário com 1 empresa - Definindo empresa padrão:', companyId);
+        // Notificar mudança usando sistema centralizado
+        notifyCompanyChange(targetCompany.company_id, companyCode);
+        console.log('✅ Empresa selecionada validada (sync):', companyName, targetCompany.company_id);
         
       } else {
-        // Usuário tem múltiplas empresas - usar a padrão
-        const defaultCompany = userCompanies.find(uc => uc.is_default);
-        if (defaultCompany) {
-          const companyName = (defaultCompany as any).core_hub_companies?.trade_name || 'Barão Hub';
-          welcomeMessage = `Bem-vindo ao ${companyName}`;
-          const companyId = defaultCompany.company_id;
-          localStorage.setItem("currentCompanyId", companyId);
-          console.log('✅ Usuário com múltiplas empresas - Usando empresa padrão:', companyId);
+        // Usar empresa sincronizada automaticamente pelo sistema
+        const defaultCompanyId = syncResult.companyId;
+        
+        if (defaultCompanyId) {
+          const userCompany = userCompanies.find(uc => uc.company_id === defaultCompanyId);
+          if (userCompany) {
+            const companyName = (userCompany as any).core_hub_companies?.trade_name || 'Barão Hub';
+            welcomeMessage = `Bem-vindo ao ${companyName}`;
+          }
         }
       }
       

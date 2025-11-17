@@ -11,7 +11,7 @@ import { MessageCircle, Settings, Users, Zap } from 'lucide-react';
 import { WhatsAppIntegrationConfig } from '../components/whatsapp/WhatsAppIntegrationConfig';
 import { UnifiedEvolutionConfig } from '../components/evolution/UnifiedEvolutionConfig';
 import { SellerAssignmentManager } from '../components/sellers/SellerAssignmentManager';
-import { EvolutionN8nSetup } from '@/modules/crm/comercial/atendimento/components/evolution-setup';
+// import { EvolutionN8nSetup } from '@/modules/crm/comercial/atendimento/components/evolution-setup'; // Módulo isolado
 
 export const integracoesSettingsConfig: SettingsPageConfig[] = [
   {
@@ -58,6 +58,7 @@ export const integracoesSettingsConfig: SettingsPageConfig[] = [
         show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin',
         order: 3
       },
+      /* Setup desabilitado - módulo atendimento isolado
       {
         id: 'whatsapp-setup',
         label: 'Setup',
@@ -95,6 +96,7 @@ export const integracoesSettingsConfig: SettingsPageConfig[] = [
         },
         order: 4
       }
+      */
     ]
   }
 ];

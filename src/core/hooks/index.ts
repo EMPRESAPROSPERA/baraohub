@@ -9,7 +9,7 @@ export * from './useCompanyScope';
 export * from './useCurrentCompany';
 export * from './useUserCompany';
 export * from './useScopes';
-export * from './useScopeOptions';
+// useScopeOptions já exportado por useScopes
 export * from './useMobile';
 export * from './useDebounce';
 export * from './useOptimizedFilter';

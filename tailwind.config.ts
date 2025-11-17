@@ -64,6 +64,8 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        "barao-madeiras": "hsl(var(--barao-madeiras))",
+        "barao-moveis": "hsl(var(--barao-moveis))",
       },
       borderRadius: {
         lg: "var(--radius)",

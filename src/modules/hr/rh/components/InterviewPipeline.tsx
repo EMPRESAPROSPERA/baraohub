@@ -339,7 +339,7 @@ export const InterviewPipeline = () => {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => {
-                                  setSelectedInterview({
+                                  const interviewData = {
                                     ...interview,
                                     candidate_id: candidate.id,
                                     candidate: {
@@ -348,7 +348,9 @@ export const InterviewPipeline = () => {
                                       position_applied: candidate.position_applied,
                                       classification: candidate.classification
                                     }
-                                  });
+                                  };
+                                  console.log('[InterviewPipeline] 🎯 Abrindo avaliação para:', interviewData);
+                                  setSelectedInterview(interviewData);
                                   setShowEvaluation(true);
                                 }}
                               >

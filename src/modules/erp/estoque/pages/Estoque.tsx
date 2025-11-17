@@ -8,13 +8,28 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2 } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine } from "lucide-react";
+import { cn } from "@/core/ui/utils";
 import ProductForm from "@/modules/erp/estoque/components/ProductForm";
 import QRCodeScanner from "@/modules/erp/estoque/components/QRCodeScanner";
 import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionForm";
 import { StockImportExport } from "@/modules/erp/estoque/components/StockImportExport";
 import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodStockByLengthTable";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
+
+// Lazy load DOF components to avoid circular dependencies
+const CreateDofLoteDialogRefactored = lazy(() => 
+  import("@/modules/estoque/components/dof/CreateDofLoteDialogRefactored").then(module => ({
+    default: module.CreateDofLoteDialogRefactored
+  }))
+);
+
+const DofLotesList = lazy(() =>
+  import("@/modules/estoque/components/dof/DofLotesList").then(module => ({
+    default: module.DofLotesList
+  }))
+);
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useDebounce } from "@/core/hooks/useDebounce";
@@ -32,6 +47,7 @@ const Estoque = () => {
   const [scannedQRCode, setScannedQRCode] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [selectedImage, setSelectedImage] = useState<{url: string, name: string} | null>(null);
+  const [dofDialogOpen, setDofDialogOpen] = useState(false);
   
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
 
@@ -98,6 +114,7 @@ const Estoque = () => {
         id: p.id,
         name: p.name,
         sku: p.sku,
+        categoryId: p.category_id,
         category: p.category_id,
         categoryName: '', // Será preenchido depois
         description: p.description,
@@ -339,10 +356,22 @@ const Estoque = () => {
             <BarChart3 className="h-4 w-4 mr-2" />
             Inventário
           </Button>
-          <Button onClick={() => setIsProductFormOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Novo Produto
-          </Button>
+          
+          <div className="flex gap-2">
+            {isMadereira && (
+              <Button
+                onClick={() => setDofDialogOpen(true)}
+                className="bg-barao-madeiras hover:bg-barao-madeiras/90 text-white"
+              >
+                <TreePine className="h-4 w-4 mr-2" />
+                Cadastrar Carga DOF
+              </Button>
+            )}
+            <Button onClick={() => setIsProductFormOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Novo Produto
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -460,6 +489,7 @@ const Estoque = () => {
       <Tabs defaultValue="produtos" className="space-y-4">
         <TabsList>
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
+          {isMadereira && <TabsTrigger value="dofs">DOFs Cadastrados</TabsTrigger>}
           <TabsTrigger value="movimentacoes">Movimentações</TabsTrigger>
           <TabsTrigger value="inventario">Inventário</TabsTrigger>
         </TabsList>
@@ -717,7 +747,7 @@ const Estoque = () => {
                         </div>
                       )}
                       <CardHeader>
-                        <div className="flex justify-between items-start">
+                        <div className="flex justify-between items-start gap-2">
                           <div className="flex-1">
                             <CardTitle className="text-lg">{product.name}</CardTitle>
                             <CardDescription>SKU: {product.sku}</CardDescription>
@@ -802,34 +832,34 @@ const Estoque = () => {
                            </div>
                          )}
 
-                         <div className="flex gap-2 mt-2">
-                          <Button 
-                            variant="outline" 
-                            className="flex-1"
-                            onClick={() => setEditingProduct(product)}
-                          >
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Editar
-                          </Button>
-                          <Button 
-                            className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                            onClick={() => {
-                              // Armazenar produto para adicionar ao orçamento
-                              localStorage.setItem('pendingQuotationProduct', JSON.stringify({
-                                id: product.id,
-                                name: product.name,
-                                price: product.sellPrice,
-                                stock_quantity: product.currentStock,
-                                sku: product.sku
-                              }));
-                              navigate('/comercial');
-                            }}
-                            disabled={product.currentStock === 0}
-                          >
-                            <Plus className="h-4 w-4 mr-2" />
-                            Adicionar ao Orçamento
-                          </Button>
-                        </div>
+                          <div className="flex gap-2 mt-2">
+                           <Button 
+                             variant="outline" 
+                             className="flex-1"
+                             onClick={() => setEditingProduct(product)}
+                           >
+                             <Pencil className="h-4 w-4 mr-2" />
+                             Editar
+                           </Button>
+                           <Button 
+                             className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                             onClick={() => {
+                               // Armazenar produto para adicionar ao orçamento
+                               localStorage.setItem('pendingQuotationProduct', JSON.stringify({
+                                 id: product.id,
+                                 name: product.name,
+                                 price: product.sellPrice,
+                                 stock_quantity: product.currentStock,
+                                 sku: product.sku
+                               }));
+                               navigate('/comercial');
+                             }}
+                             disabled={product.currentStock === 0}
+                           >
+                             <Plus className="h-4 w-4 mr-2" />
+                             Adicionar ao Orçamento
+                           </Button>
+                         </div>
                       </CardContent>
                     </Card>
                   );
@@ -869,6 +899,38 @@ const Estoque = () => {
           )}
         </TabsContent>
 
+        {isMadereira && (
+          <TabsContent value="dofs" className="space-y-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <TreePine className="h-5 w-5" />
+                    DOFs Cadastrados
+                  </CardTitle>
+                  <CardDescription>
+                    Gerenciar lotes de madeira com DOF
+                  </CardDescription>
+                </div>
+                <Suspense fallback={<Button disabled>Carregando...</Button>}>
+                  <CreateDofLoteDialogRefactored 
+                    trigger={
+                      <Button>
+                        <Plus className="h-4 w-4 mr-2" />
+                        Cadastrar DOF
+                      </Button>
+                    }
+                  />
+                </Suspense>
+              </CardHeader>
+              <CardContent>
+                <Suspense fallback={<div className="text-center py-8">Carregando DOFs...</div>}>
+                  <DofLotesList />
+                </Suspense>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
 
         <TabsContent value="movimentacoes" className="space-y-4">
           {!isScannerOpen && !scannedQRCode && (
@@ -934,6 +996,16 @@ const Estoque = () => {
         currentCompanyId={effectiveCompanyId}
         currentCompanyCode={companyData.companyCode}
       />
+
+      {isMadereira && (
+        <Suspense fallback={<div>Carregando...</div>}>
+          <CreateDofLoteDialogRefactored
+            open={dofDialogOpen}
+            onOpenChange={setDofDialogOpen}
+            companyId={effectiveCompanyId}
+          />
+        </Suspense>
+      )}
 
       {/* Image Preview Dialog - Optimized Size */}
       {selectedImage && (

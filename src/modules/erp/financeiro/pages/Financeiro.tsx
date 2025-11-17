@@ -81,18 +81,18 @@ const Financeiro = () => {
   const [editingEntry, setEditingEntry] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  // SEMPRE usar companyId do hook - n�o permitir override local
+  // SEMPRE usar companyId do hook - não permitir override local
   const effectiveCompanyId = companyData.companyId;
 
-  // Queries para dados financeiros com refetch autom�tico
+  // Queries para dados financeiros com refetch automático
   const { data: chartOfAccounts = [] } = useQuery({
     queryKey: ['chart-of-accounts', effectiveCompanyId],
     queryFn: async () => {
-      console.log('[Financeiro] ?? Buscando plano de contas para company:', effectiveCompanyId);
+      console.log('[Financeiro] 📊 Buscando plano de contas para company:', effectiveCompanyId);
       
       if (!effectiveCompanyId) return [];
       
-      // ? NOTA: chart_of_accounts usa company_id (tabela de configura��o, n�o multi-tenant ainda)
+      // 📌 NOTA: chart_of_accounts usa company_id (tabela de configuração, não multi-tenant ainda)
       const { data, error } = await supabase
         .from('chart_of_accounts')
         .select('*')
@@ -101,17 +101,17 @@ const Financeiro = () => {
         .order('code');
       
       if (error) {
-        console.error('[Financeiro] ? Erro ao buscar plano de contas:', error);
+        console.error('[Financeiro] ❌ Erro ao buscar plano de contas:', error);
         throw error;
       }
       
-      console.log('[Financeiro] ? Plano de contas encontrado:', data?.length || 0);
+      console.log('[Financeiro] ✅ Plano de contas encontrado:', data?.length || 0);
       return data;
     },
     enabled: !!effectiveCompanyId,
     staleTime: 0, // Sempre considerar dados como stale para refetch
     refetchInterval: 30000, // Refetch a cada 30 segundos
-    refetchOnWindowFocus: true // Refetch quando voltar � janela
+    refetchOnWindowFocus: true // Refetch quando voltar à janela
   });
 
   const { data: costCenters = [] } = useQuery({
@@ -119,7 +119,7 @@ const Financeiro = () => {
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
       
-      // ? NOTA: cost_centers usa company_id (tabela de configura��o)
+      // 📌 NOTA: cost_centers usa company_id (tabela de configuração)
       const { data, error } = await supabase
         .from('cost_centers')
         .select('*')
@@ -128,11 +128,11 @@ const Financeiro = () => {
         .order('name');
       
       if (error) {
-        console.error('[Financeiro] ? Erro ao buscar centros de custo:', error);
+        console.error('[Financeiro] ❌ Erro ao buscar centros de custo:', error);
         throw error;
       }
       
-      console.log('[Financeiro] ? Centros de custo encontrados:', data?.length || 0);
+      console.log('[Financeiro] ✅ Centros de custo encontrados:', data?.length || 0);
       return data;
     },
     enabled: !!effectiveCompanyId,
@@ -173,7 +173,7 @@ const Financeiro = () => {
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
       
-      // ? NOTA: bank_accounts usa company_id (tabela de configura��o)
+      // 📌 NOTA: bank_accounts usa company_id (tabela de configuração)
       const { data, error } = await supabase
         .from('bank_accounts')
         .select('*')
@@ -182,11 +182,11 @@ const Financeiro = () => {
         .order('bank_name');
       
       if (error) {
-        console.error('[Financeiro] ? Erro ao buscar contas banc�rias:', error);
+        console.error('[Financeiro] ❌ Erro ao buscar contas bancárias:', error);
         throw error;
       }
       
-      console.log('[Financeiro] ? Contas banc�rias encontradas:', data?.length || 0);
+      console.log('[Financeiro] ✅ Contas bancárias encontradas:', data?.length || 0);
       return data;
     },
     enabled: !!effectiveCompanyId,
@@ -216,11 +216,11 @@ const Financeiro = () => {
   const { data: cashEntries = [], isLoading: isLoadingCashEntries, error: cashEntriesError } = useQuery({
     queryKey: ['cash-entries', effectiveCompanyId],
     queryFn: async () => {
-      console.log('[Financeiro] ?? Buscando cash_entries para company:', effectiveCompanyId);
-      console.log('[Financeiro] ?? Tabela:', TABLES.FINANCEIRO_LANCAMENTOS_CAIXA);
+      console.log('[Financeiro] 💰 Buscando cash_entries para company:', effectiveCompanyId);
+      console.log('[Financeiro] 📋 Tabela:', TABLES.FINANCEIRO_LANCAMENTOS_CAIXA);
       
       if (!effectiveCompanyId) {
-        console.warn('[Financeiro] ?? effectiveCompanyId est� vazio!');
+        console.warn('[Financeiro] ⚠️ effectiveCompanyId está vazio!');
         return [];
       }
       
@@ -237,28 +237,28 @@ const Financeiro = () => {
         .order('date', { ascending: false });
       
       if (error) {
-        console.error('[Financeiro] ? Erro ao buscar cash_entries:', error);
+        console.error('[Financeiro] ❌ Erro ao buscar cash_entries:', error);
         throw error;
       }
       
-      console.log('[Financeiro] ? Cash entries encontrados:', data?.length || 0);
-      console.log('[Financeiro] ?? Primeiros 3 registros:', data?.slice(0, 3));
+      console.log('[Financeiro] ✅ Cash entries encontrados:', data?.length || 0);
+      console.log('[Financeiro] 🔍 Primeiros 3 registros:', data?.slice(0, 3));
       
       return data;
     },
     enabled: !!effectiveCompanyId,
     staleTime: 0, // Dados financeiros sempre frescos
-    gcTime: 0, // N�o manter em cache
-    refetchInterval: 10000, // Refetch a cada 10 segundos para lan�amentos
+    gcTime: 0, // Não manter em cache
+    refetchInterval: 10000, // Refetch a cada 10 segundos para lançamentos
     refetchOnWindowFocus: true
   });
 
-  console.log('[Financeiro] ?? Estado cash_entries:', {
+  console.log('[Financeiro] 📊 Estado cash_entries:', {
     'cashEntries.length': cashEntries.length,
     'effectiveCompanyId': effectiveCompanyId
   });
 
-  // Realtime subscriptions para atualiza��es instant�neas
+  // Realtime subscriptions para atualizações instantâneas
   useEffect(() => {
     if (!effectiveCompanyId) return;
 
@@ -342,10 +342,10 @@ const Financeiro = () => {
     }).format(value);
   };
 
-  // Muta��es
+  // Mutações
   const createCashEntryMutation = useMutation({
     mutationFn: async (data: CashEntryForm) => {
-      if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
       const installments = data.installments || 1;
       const intervalDays = data.installment_interval_days || 30;
@@ -354,7 +354,7 @@ const Financeiro = () => {
       
       const entries = [];
       
-      // Criar os lan�amentos parcelados
+      // Criar os lançamentos parcelados
       for (let i = 0; i < installments; i++) {
         const entryDate = new Date(data.date);
         const paymentDate = data.payment_date ? new Date(data.payment_date) : new Date(data.date);
@@ -363,8 +363,8 @@ const Financeiro = () => {
         paymentDate.setDate(paymentDate.getDate() + (i * intervalDays));
         
         const description = installments > 1 
-          ? `${data.description || 'Sem descri��o'} - Parcela ${i + 1}/${installments}`
-          : data.description || 'Sem descri��o';
+          ? `${data.description || 'Sem descrição'} - Parcela ${i + 1}/${installments}`
+          : data.description || 'Sem descrição';
         
         entries.push({
           type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
@@ -380,7 +380,7 @@ const Financeiro = () => {
           status: data.status,
           document_number: data.document_number ? `${data.document_number}${installments > 1 ? `-${i + 1}` : ''}` : null,
           customer_supplier_id: data.customer_supplier_id,
-          company_id: effectiveCompanyId
+          hub_company_id: effectiveCompanyId
         });
       }
 
@@ -395,21 +395,21 @@ const Financeiro = () => {
     onSuccess: (result) => {
       const installmentsCount = result?.installments || 1;
       toast({
-        title: "Lan�amento criado",
+        title: "Lançamento criado",
         description: installmentsCount > 1 
           ? `${installmentsCount} parcelas foram adicionadas com sucesso.`
-          : "O lan�amento foi adicionado com sucesso.",
+          : "O lançamento foi adicionado com sucesso.",
       });
       reset({
         date: getTodayDate(),
         installments: 1,
         installment_interval_days: 30
       });
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
     },
     onError: (error: any) => {
       toast({
-        title: "Erro ao criar lan�amento",
+        title: "Erro ao criar lançamento",
         description: error.message,
         variant: "destructive",
       });
@@ -418,7 +418,7 @@ const Financeiro = () => {
 
   const createBankAccountMutation = useMutation({
     mutationFn: async (data: BankAccountForm) => {
-      if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
       const { error } = await supabase
         .from('bank_accounts')
@@ -432,7 +432,7 @@ const Financeiro = () => {
     },
     onSuccess: () => {
       toast({
-        title: "Conta banc�ria criada",
+        title: "Conta bancária criada",
         description: "A conta foi adicionada com sucesso.",
       });
       resetBank();
@@ -449,14 +449,17 @@ const Financeiro = () => {
 
   const updateCashEntryMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: CashEntryForm }) => {
-      if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
+
+      // Extrair apenas campos válidos da tabela (remover campos de controle do formulário)
+      const { installments, installment_interval_days, ...validData } = data;
 
       const { error } = await supabase
         .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .update({
-          ...data,
-          type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
-          account: data.description || 'Sem descri��o'
+          ...validData,
+          type: validData.type === 'in' ? 'receita' : 'despesa',
+          account: validData.description || 'Sem descrição'
         })
         .eq('id', id);
 
@@ -464,16 +467,17 @@ const Financeiro = () => {
     },
     onSuccess: () => {
       toast({
-        title: "Lan�amento atualizado",
-        description: "O lan�amento foi atualizado com sucesso.",
+        title: "Lançamento atualizado",
+        description: "As alterações foram salvas com sucesso.",
       });
       setEditDialogOpen(false);
       setEditingEntry(null);
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      resetForm();
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
     },
     onError: (error: any) => {
       toast({
-        title: "Erro ao atualizar lan�amento",
+        title: "Erro ao atualizar lançamento",
         description: error.message,
         variant: "destructive",
       });
@@ -491,14 +495,14 @@ const Financeiro = () => {
     },
     onSuccess: () => {
       toast({
-        title: "Lan�amento exclu�do",
-        description: "O lan�amento foi exclu�do com sucesso.",
+        title: "Lançamento excluído",
+        description: "O lançamento foi excluído com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
     },
     onError: (error: any) => {
       toast({
-        title: "Erro ao excluir lan�amento",
+        title: "Erro ao excluir lançamento",
         description: error.message,
         variant: "destructive",
       });
@@ -507,7 +511,7 @@ const Financeiro = () => {
 
   const settleCashEntryMutation = useMutation({
     mutationFn: async (id: string) => {
-      if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
       const { error } = await supabase
         .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
@@ -522,9 +526,9 @@ const Financeiro = () => {
     onSuccess: () => {
       toast({
         title: "Baixa realizada",
-        description: "O lan�amento foi marcado como pago com sucesso.",
+        description: "O lançamento foi marcado como pago com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
     },
     onError: (error: any) => {
@@ -538,9 +542,9 @@ const Financeiro = () => {
 
   const clearFinancialDataMutation = useMutation({
     mutationFn: async () => {
-      if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
-      // Deletar lan�amentos financeiros
+      // Deletar lançamentos financeiros
       const { error } = await supabase
         .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .delete()
@@ -551,7 +555,7 @@ const Financeiro = () => {
     onSuccess: () => {
       toast({
         title: "Dados limpos",
-        description: "Todos os lan�amentos financeiros foram removidos com sucesso.",
+        description: "Todos os lançamentos financeiros foram removidos com sucesso.",
       });
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
@@ -566,12 +570,12 @@ const Financeiro = () => {
   });
 
   const handleClearFinancialData = () => {
-    if (confirm('?? ATEN��O: Esta a��o ir� excluir TODOS os lan�amentos financeiros desta empresa. Esta a��o n�o pode ser desfeita. Deseja continuar?')) {
+    if (confirm('⚠️ ATENÇÃO: Esta ação irá excluir TODOS os lançamentos financeiros desta empresa. Esta ação não pode ser desfeita. Deseja continuar?')) {
       clearFinancialDataMutation.mutate();
     }
   };
 
-  // Helper para formatar data ISO sem convers�o de timezone
+  // Helper para formatar data ISO sem conversão de timezone
   const formatISODate = (dateString: string): string => {
     if (!dateString) return 'N/A';
     const [year, month, day] = dateString.split('T')[0].split('-');
@@ -593,7 +597,7 @@ const Financeiro = () => {
   const handleEditEntry = (entry: any) => {
     setEditingEntry(entry);
     
-    // Preenche o formul�rio com os dados existentes, convertendo de receita/despesa para in/out
+    // Preenche o formulário com os dados existentes, convertendo de receita/despesa para in/out
     setValue("type", (entry.type === 'receita' ? 'in' : 'out') as "in" | "out");
     setValue("chart_account_id", entry.chart_account_id);
     setValue("cost_center_id", entry.cost_center_id);
@@ -611,13 +615,13 @@ const Financeiro = () => {
   };
 
   const handleDeleteEntry = (id: string) => {
-    if (confirm('Tem certeza que deseja excluir este lan�amento?')) {
+    if (confirm('Tem certeza que deseja excluir este lançamento?')) {
       deleteCashEntryMutation.mutate(id);
     }
   };
 
   const handleSettleEntry = (id: string) => {
-    if (confirm('Confirma a baixa deste lan�amento?')) {
+    if (confirm('Confirma a baixa deste lançamento?')) {
       settleCashEntryMutation.mutate(id);
     }
   };
@@ -640,9 +644,9 @@ const Financeiro = () => {
     return acc;
   }, { receitas: 0, despesas: 0, saldo: 0 });
 
-  // Log AP�S c�lculo
+  // Log APÓS cálculo
   if (cashEntries.length > 0) {
-    console.log('[Financeiro] ?? Totais calculados:', {
+    console.log('[Financeiro] 📊 Totais calculados:', {
       'cashEntries.length': cashEntries.length,
       'receitas': totals.receitas,
       'despesas': totals.despesas,
@@ -669,7 +673,7 @@ const Financeiro = () => {
           <div>
             <h1 className="text-3xl font-bold">Sistema Financeiro</h1>
             <p className="text-muted-foreground">
-              {currentCompany ? `${currentCompany.name} - Gest�o financeira integrada` : 'Controle financeiro robusto'}
+              {currentCompany ? `${currentCompany.name} - Gestão financeira integrada` : 'Controle financeiro robusto'}
             </p>
           </div>
         </div>
@@ -701,18 +705,18 @@ const Financeiro = () => {
             <DialogTrigger asChild>
               <Button onClick={() => setEditingEntry(null)}>
                 <Plus className="h-4 w-4 mr-2" />
-                Novo Lan�amento
+                Novo Lançamento
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-4xl">
               <DialogHeader>
                 <DialogTitle>
-                  {editingEntry ? 'Editar Lan�amento Financeiro' : 'Novo Lan�amento Financeiro'}
+                  {editingEntry ? 'Editar Lançamento Financeiro' : 'Novo Lançamento Financeiro'}
                 </DialogTitle>
                 <DialogDescription>
                   {editingEntry 
-                    ? 'Atualize as informa��es da movimenta��o financeira.' 
-                    : 'Registre uma nova movimenta��o financeira completa com todas as informa��es necess�rias.'
+                    ? 'Atualize as informações da movimentação financeira.' 
+                    : 'Registre uma nova movimentação financeira completa com todas as informações necessárias.'
                   }
                 </DialogDescription>
               </DialogHeader>
@@ -731,13 +735,13 @@ const Financeiro = () => {
                         <SelectValue placeholder="Selecione" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="in">?? Entrada</SelectItem>
-                        <SelectItem value="out">?? Sa�da</SelectItem>
+                        <SelectItem value="in">💰 Entrada</SelectItem>
+                        <SelectItem value="out">💸 Saída</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <Label htmlFor="date">Data Lan�amento *</Label>
+                    <Label htmlFor="date">Data Lançamento *</Label>
                     <Input 
                       {...register("date", { required: true })} 
                       type="date"
@@ -760,19 +764,11 @@ const Financeiro = () => {
                         <SelectValue placeholder="Selecione a conta" />
                       </SelectTrigger>
                       <SelectContent>
-                      {chartOfAccounts
-                          .filter((account) => {
-                            const entryType = watch("type");
-                            if (!entryType) return true;
-                            if (entryType === "in") return account.account_type === "receita";
-                            if (entryType === "out") return account.account_type === "despesa";
-                            return true;
-                          })
-                          .map((account) => (
-                            <SelectItem key={account.id} value={account.id}>
-                              {account.code} - {account.name}
-                            </SelectItem>
-                          ))}
+                        {chartOfAccounts.map((account) => (
+                          <SelectItem key={account.id} value={account.id}>
+                            {account.code} - {account.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -810,7 +806,7 @@ const Financeiro = () => {
                     </Select>
                   </div>
                   <div>
-                    <Label htmlFor="bank_account_id">Conta Banc�ria</Label>
+                    <Label htmlFor="bank_account_id">Conta Bancária</Label>
                     <Select onValueChange={(value) => setValue("bank_account_id", value)} value={watch("bank_account_id")}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione" />
@@ -866,14 +862,14 @@ const Financeiro = () => {
                         <SelectValue placeholder="Selecione" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="pendente">?? Pendente</SelectItem>
-                        <SelectItem value="pago">? Pago</SelectItem>
-                        <SelectItem value="cancelado">? Cancelado</SelectItem>
+                        <SelectItem value="pendente">⏳ Pendente</SelectItem>
+                        <SelectItem value="pago">✓ Pago</SelectItem>
+                        <SelectItem value="cancelado">✗ Cancelado</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <Label htmlFor="document_number">N� Documento</Label>
+                    <Label htmlFor="document_number">Nº Documento</Label>
                     <Input {...register("document_number")} placeholder="NF, boleto, etc." />
                   </div>
                   <div>
@@ -897,8 +893,8 @@ const Financeiro = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="description">Descri��o</Label>
-                  <Textarea {...register("description")} placeholder="Descri��o detalhada do lan�amento" />
+                  <Label htmlFor="description">Descrição</Label>
+                  <Textarea {...register("description")} placeholder="Descrição detalhada do lançamento" />
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4 border-t">
@@ -909,8 +905,8 @@ const Financeiro = () => {
                     {createCashEntryMutation.isPending || updateCashEntryMutation.isPending 
                       ? "Salvando..." 
                       : editingEntry 
-                        ? "?? Atualizar Lan�amento" 
-                        : "?? Salvar Lan�amento"
+                        ? "✓ Atualizar Lançamento" 
+                        : "✓ Salvar Lançamento"
                     }
                   </Button>
                 </div>
@@ -922,14 +918,14 @@ const Financeiro = () => {
             <DialogTrigger asChild>
               <Button variant="outline">
                 <CreditCard className="h-4 w-4 mr-2" />
-                Nova Conta Banc�ria
+                Nova Conta Bancária
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Nova Conta Banc�ria</DialogTitle>
+                <DialogTitle>Nova Conta Bancária</DialogTitle>
                 <DialogDescription>
-                  Adicione uma nova conta banc�ria para controle de fluxo de caixa.
+                  Adicione uma nova conta bancária para controle de fluxo de caixa.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleSubmitBank(onSubmitBankAccount)} className="space-y-4">
@@ -951,7 +947,7 @@ const Financeiro = () => {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="corrente">Conta Corrente</SelectItem>
-                            <SelectItem value="poupanca">Poupan�a</SelectItem>
+                            <SelectItem value="poupanca">Poupança</SelectItem>
                             <SelectItem value="investimento">Investimento</SelectItem>
                           </SelectContent>
                         </Select>
@@ -961,7 +957,7 @@ const Financeiro = () => {
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <Label htmlFor="agency">Ag�ncia</Label>
+                    <Label htmlFor="agency">Agência</Label>
                     <Input {...registerBank("agency")} placeholder="0000" />
                   </div>
                   <div>
@@ -1000,7 +996,7 @@ const Financeiro = () => {
               {formatCurrency(totals.saldo)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {cashEntries.length > 0 ? `${cashEntries.length} movimenta��es` : 'Nenhum movimento registrado'}
+              {cashEntries.length > 0 ? `${cashEntries.length} movimentações` : 'Nenhum movimento registrado'}
             </p>
           </CardContent>
         </Card>
@@ -1030,7 +1026,7 @@ const Financeiro = () => {
               {formatCurrency(totals.despesas)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {totals.despesas > 0 ? 'Sa�das registradas' : 'Nenhuma despesa registrada'}
+              {totals.despesas > 0 ? 'Saídas registradas' : 'Nenhuma despesa registrada'}
             </p>
           </CardContent>
         </Card>
@@ -1079,7 +1075,7 @@ const Financeiro = () => {
           </TabsTrigger>
           <TabsTrigger value="fluxo-caixa">
             <DollarSign className="h-4 w-4 mr-2" />
-            Lan�amentos
+            Lançamentos
           </TabsTrigger>
           <TabsTrigger value="contas">
             <FileText className="h-4 w-4 mr-2" />
@@ -1087,7 +1083,7 @@ const Financeiro = () => {
           </TabsTrigger>
           <TabsTrigger value="configuracoes">
             <Building2 className="h-4 w-4 mr-2" />
-            Configura��es
+            Configurações
           </TabsTrigger>
         </TabsList>
 
@@ -1125,9 +1121,9 @@ const Financeiro = () => {
           {cashEntries.length === 0 ? (
             <div className="text-center py-12">
               <DollarSign className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Nenhum lan�amento registrado</h3>
+              <h3 className="text-lg font-semibold mb-2">Nenhum lançamento registrado</h3>
               <p className="text-muted-foreground mb-6">
-                Comece registrando seu primeiro lan�amento financeiro para {currentCompany?.name || 'sua empresa'}
+                Comece registrando seu primeiro lançamento financeiro para {currentCompany?.name || 'sua empresa'}
               </p>
             </div>
           ) : (
@@ -1139,9 +1135,9 @@ const Financeiro = () => {
                       <div className="flex-1 space-y-2">
                         <div className="flex items-center gap-3">
                           <div className={`w-3 h-3 rounded-full ${(entry.type === 'in' || entry.type === 'receita') ? 'bg-green-500' : 'bg-red-500'}`} />
-                          <h4 className="font-semibold">{entry.description || 'Sem descri��o'}</h4>
+                          <h4 className="font-semibold">{entry.description || 'Sem descrição'}</h4>
                           <Badge variant={entry.status === 'pago' ? 'default' : entry.status === 'pendente' ? 'secondary' : 'destructive'}>
-                            {entry.status === 'pago' ? '? Pago' : entry.status === 'pendente' ? '?? Pendente' : '? Cancelado'}
+                            {entry.status === 'pago' ? '✓ Pago' : entry.status === 'pendente' ? '⏳ Pendente' : '✗ Cancelado'}
                           </Badge>
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-muted-foreground">
@@ -1312,7 +1308,7 @@ const Financeiro = () => {
                   <DollarSign className="h-5 w-5 text-primary" />
                   Contas Pagas
                 </CardTitle>
-                <CardDescription>Valores j� quitados - {currentCompany?.name}</CardDescription>
+                <CardDescription>Valores já quitados - {currentCompany?.name}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -1351,9 +1347,9 @@ const Financeiro = () => {
             {bankAccounts.length === 0 ? (
               <div className="col-span-full text-center py-12">
                 <CreditCard className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Nenhuma conta banc�ria cadastrada</h3>
+                <h3 className="text-lg font-semibold mb-2">Nenhuma conta bancária cadastrada</h3>
                 <p className="text-muted-foreground mb-6">
-                  Adicione suas contas banc�rias para controle de fluxo de caixa
+                  Adicione suas contas bancárias para controle de fluxo de caixa
                 </p>
               </div>
             ) : (
@@ -1382,7 +1378,7 @@ const Financeiro = () => {
                       </div>
                       {account.agency && (
                         <div className="flex justify-between">
-                          <span className="text-sm text-muted-foreground">Ag�ncia:</span>
+                          <span className="text-sm text-muted-foreground">Agência:</span>
                           <span className="text-sm">{account.agency}</span>
                         </div>
                       )}
@@ -1459,7 +1455,7 @@ const Financeiro = () => {
                       </CardHeader>
                       <CardContent>
                         <p className="text-sm text-muted-foreground">
-                          {center.description || 'Sem descri��o'}
+                          {center.description || 'Sem descrição'}
                         </p>
                       </CardContent>
                     </Card>

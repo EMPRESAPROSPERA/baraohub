@@ -2660,6 +2660,164 @@ export type Database = {
         }
         Relationships: []
       }
+      core_supabase_credentials: {
+        Row: {
+          access_token: string | null
+          anon_key: string
+          api_url: string | null
+          auth_url: string | null
+          connection_string: string | null
+          created_at: string | null
+          created_by: string | null
+          database_password: string | null
+          enabled: boolean | null
+          encryption_key_id: string | null
+          environment: string | null
+          functions_url: string | null
+          id: string
+          is_encrypted: boolean | null
+          jwt_secret: string | null
+          login: string | null
+          meta_url: string | null
+          password: string | null
+          personal_access_token: string | null
+          project_id: string | null
+          project_name: string | null
+          project_ref: string
+          publishable_key: string | null
+          realtime_url: string | null
+          region: string | null
+          rest_url: string | null
+          secret_key: string | null
+          service_role_key: string | null
+          storage_url: string | null
+          updated_at: string | null
+          updated_by: string | null
+          url: string
+        }
+        Insert: {
+          access_token?: string | null
+          anon_key: string
+          api_url?: string | null
+          auth_url?: string | null
+          connection_string?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          database_password?: string | null
+          enabled?: boolean | null
+          encryption_key_id?: string | null
+          environment?: string | null
+          functions_url?: string | null
+          id?: string
+          is_encrypted?: boolean | null
+          jwt_secret?: string | null
+          login?: string | null
+          meta_url?: string | null
+          password?: string | null
+          personal_access_token?: string | null
+          project_id?: string | null
+          project_name?: string | null
+          project_ref: string
+          publishable_key?: string | null
+          realtime_url?: string | null
+          region?: string | null
+          rest_url?: string | null
+          secret_key?: string | null
+          service_role_key?: string | null
+          storage_url?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          url: string
+        }
+        Update: {
+          access_token?: string | null
+          anon_key?: string
+          api_url?: string | null
+          auth_url?: string | null
+          connection_string?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          database_password?: string | null
+          enabled?: boolean | null
+          encryption_key_id?: string | null
+          environment?: string | null
+          functions_url?: string | null
+          id?: string
+          is_encrypted?: boolean | null
+          jwt_secret?: string | null
+          login?: string | null
+          meta_url?: string | null
+          password?: string | null
+          personal_access_token?: string | null
+          project_id?: string | null
+          project_name?: string | null
+          project_ref?: string
+          publishable_key?: string | null
+          realtime_url?: string | null
+          region?: string | null
+          rest_url?: string | null
+          secret_key?: string | null
+          service_role_key?: string | null
+          storage_url?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+          url?: string
+        }
+        Relationships: []
+      }
+      core_supabase_credentials_audit: {
+        Row: {
+          action: string
+          created_at: string | null
+          credential_id: string | null
+          details: Json | null
+          field_name: string | null
+          id: string
+          ip_address: string | null
+          new_value: string | null
+          old_value: string | null
+          user_agent: string | null
+          user_email: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          credential_id?: string | null
+          details?: Json | null
+          field_name?: string | null
+          id?: string
+          ip_address?: string | null
+          new_value?: string | null
+          old_value?: string | null
+          user_agent?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          credential_id?: string | null
+          details?: Json | null
+          field_name?: string | null
+          id?: string
+          ip_address?: string | null
+          new_value?: string | null
+          old_value?: string | null
+          user_agent?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "core_supabase_credentials_audit_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "core_supabase_credentials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       core_user_companies: {
         Row: {
           company_id: string
@@ -4015,6 +4173,69 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_employee_history: {
+        Row: {
+          attachments: Json | null
+          company_id: string
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          employee_id: string
+          entry_type: string
+          event_date: string
+          id: string
+          metadata: Json | null
+          severity: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          attachments?: Json | null
+          company_id: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          employee_id: string
+          entry_type: string
+          event_date?: string
+          id?: string
+          metadata?: Json | null
+          severity?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          attachments?: Json | null
+          company_id?: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          employee_id?: string
+          entry_type?: string
+          event_date?: string
+          id?: string
+          metadata?: Json | null
+          severity?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_employee_history_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_employee_history_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "hr_employees"
             referencedColumns: ["id"]
           },
         ]
@@ -7441,6 +7662,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "fk_mod_comercial_orcamentos_itens_quote_id"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_orcamentos_propostas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_mod_comercial_orcamentos_itens_quote_id"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "mod_comercial_orcamentos_itens_quote_id_fkey"
             columns: ["quote_id"]
             isOneToOne: false
@@ -7800,6 +8035,134 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "core_hub_scope_sets"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_erp_stock_dof_files: {
+        Row: {
+          dof_lote_id: string
+          file_name: string | null
+          file_type: string
+          file_url: string
+          id: string
+          uploaded_at: string | null
+          uploaded_by: string | null
+        }
+        Insert: {
+          dof_lote_id: string
+          file_name?: string | null
+          file_type: string
+          file_url: string
+          id?: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+        }
+        Update: {
+          dof_lote_id?: string
+          file_name?: string | null
+          file_type?: string
+          file_url?: string
+          id?: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_erp_stock_dof_files_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_erp_stock_dof_lotes: {
+        Row: {
+          associated_product_type: string | null
+          color_tag: string
+          created_at: string | null
+          created_by: string | null
+          current_quantity: number
+          dof_file_url: string | null
+          dof_number: string
+          entry_date: string
+          hub_company_id: string
+          id: string
+          initial_quantity: number
+          notes: string | null
+          product_id: string | null
+          scientific_name: string | null
+          species_id: string | null
+          status: string
+          supplier_id: string | null
+          total_price: number | null
+          unit: string
+          unit_price: number | null
+          updated_at: string | null
+          wood_species: string | null
+        }
+        Insert: {
+          associated_product_type?: string | null
+          color_tag: string
+          created_at?: string | null
+          created_by?: string | null
+          current_quantity: number
+          dof_file_url?: string | null
+          dof_number: string
+          entry_date: string
+          hub_company_id: string
+          id?: string
+          initial_quantity: number
+          notes?: string | null
+          product_id?: string | null
+          scientific_name?: string | null
+          species_id?: string | null
+          status?: string
+          supplier_id?: string | null
+          total_price?: number | null
+          unit?: string
+          unit_price?: number | null
+          updated_at?: string | null
+          wood_species?: string | null
+        }
+        Update: {
+          associated_product_type?: string | null
+          color_tag?: string
+          created_at?: string | null
+          created_by?: string | null
+          current_quantity?: number
+          dof_file_url?: string | null
+          dof_number?: string
+          entry_date?: string
+          hub_company_id?: string
+          id?: string
+          initial_quantity?: number
+          notes?: string | null
+          product_id?: string | null
+          scientific_name?: string | null
+          species_id?: string | null
+          status?: string
+          supplier_id?: string | null
+          total_price?: number | null
+          unit?: string
+          unit_price?: number | null
+          updated_at?: string | null
+          wood_species?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_erp_stock_dof_lotes_species_id_fkey"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "species_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_erp_stock_dof_lotes_species_id_fkey"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "v_products_by_species"
+            referencedColumns: ["species_id"]
           },
         ]
       }
@@ -9299,6 +9662,8 @@ export type Database = {
           created_at: string
           description: string | null
           dimensions: string | null
+          dof_color_tag: string | null
+          dof_number: string | null
           doors: number | null
           finish: string | null
           furniture_type: string | null
@@ -9310,6 +9675,9 @@ export type Database = {
           min_stock_quantity: number
           name: string
           price: number | null
+          processing_type:
+            | Database["public"]["Enums"]["product_processing_type"]
+            | null
           profit_margin: number | null
           qr_code: string | null
           qr_code_generated_at: string | null
@@ -9332,6 +9700,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           dimensions?: string | null
+          dof_color_tag?: string | null
+          dof_number?: string | null
           doors?: number | null
           finish?: string | null
           furniture_type?: string | null
@@ -9343,6 +9713,9 @@ export type Database = {
           min_stock_quantity?: number
           name: string
           price?: number | null
+          processing_type?:
+            | Database["public"]["Enums"]["product_processing_type"]
+            | null
           profit_margin?: number | null
           qr_code?: string | null
           qr_code_generated_at?: string | null
@@ -9365,6 +9738,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           dimensions?: string | null
+          dof_color_tag?: string | null
+          dof_number?: string | null
           doors?: number | null
           finish?: string | null
           furniture_type?: string | null
@@ -9376,6 +9751,9 @@ export type Database = {
           min_stock_quantity?: number
           name?: string
           price?: number | null
+          processing_type?:
+            | Database["public"]["Enums"]["product_processing_type"]
+            | null
           profit_margin?: number | null
           qr_code?: string | null
           qr_code_generated_at?: string | null
@@ -10253,6 +10631,44 @@ export type Database = {
           },
         ]
       }
+      species_catalog: {
+        Row: {
+          created_at: string | null
+          hub_company_id: string
+          id: string
+          is_global: boolean | null
+          popular_name: string
+          scientific_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          hub_company_id: string
+          id?: string
+          is_global?: boolean | null
+          popular_name: string
+          scientific_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          hub_company_id?: string
+          id?: string
+          is_global?: boolean | null
+          popular_name?: string
+          scientific_name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "species_catalog_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_movements: {
         Row: {
           created_at: string
@@ -10306,6 +10722,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_products_by_species"
+            referencedColumns: ["product_id"]
           },
         ]
       }
@@ -10681,6 +11104,13 @@ export type Database = {
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "wood_stock_by_length_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_products_by_species"
+            referencedColumns: ["product_id"]
+          },
         ]
       }
       work_centers: {
@@ -11043,6 +11473,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "fk_mod_comercial_orcamentos_itens_quote_id"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_orcamentos_propostas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_mod_comercial_orcamentos_itens_quote_id"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "mod_comercial_orcamentos_itens_quote_id_fkey"
             columns: ["quote_id"]
             isOneToOne: false
@@ -11220,6 +11664,42 @@ export type Database = {
         }
         Relationships: []
       }
+      v_products_by_species: {
+        Row: {
+          company_id: string | null
+          description: string | null
+          hub_company_id: string | null
+          is_active: boolean | null
+          popular_name: string | null
+          price: number | null
+          processing_type:
+            | Database["public"]["Enums"]["product_processing_type"]
+            | null
+          product_id: string | null
+          product_name: string | null
+          scientific_name: string | null
+          sku: string | null
+          species_id: string | null
+          unit_of_measure: string | null
+          wood_essence: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       can_manage_user_roles: { Args: never; Returns: boolean }
@@ -11239,6 +11719,44 @@ export type Database = {
         }
         Returns: boolean
       }
+      core_decrypt_supabase_value: {
+        Args: { encrypted_value: string }
+        Returns: string
+      }
+      core_encrypt_supabase_value: { Args: { value: string }; Returns: string }
+      core_get_supabase_credentials: {
+        Args: never
+        Returns: {
+          access_token: string
+          anon_key: string
+          auth_url: string
+          connection_string: string
+          created_at: string
+          database_password: string
+          enabled: boolean
+          environment: string
+          functions_url: string
+          id: string
+          is_encrypted: boolean
+          jwt_secret: string
+          login: string
+          meta_url: string
+          password: string
+          personal_access_token: string
+          project_id: string
+          project_name: string
+          project_ref: string
+          publishable_key: string
+          realtime_url: string
+          region: string
+          rest_url: string
+          secret_key: string
+          service_role_key: string
+          storage_url: string
+          updated_at: string
+          url: string
+        }[]
+      }
       core_get_user_role: { Args: never; Returns: string }
       core_has_permission: {
         Args: { permission_name: string }
@@ -11246,6 +11764,7 @@ export type Database = {
       }
       core_hub_is_admin: { Args: never; Returns: boolean }
       core_is_admin: { Args: never; Returns: boolean }
+      core_is_superadmin: { Args: never; Returns: boolean }
       core_secure_approve_user: {
         Args: { user_uuid: string }
         Returns: undefined
@@ -11261,6 +11780,15 @@ export type Database = {
       core_secure_update_user_status: {
         Args: { is_active: boolean; user_uuid: string }
         Returns: undefined
+      }
+      core_update_supabase_credential_field: {
+        Args: {
+          p_credential_id: string
+          p_field_name: string
+          p_is_encrypted?: boolean
+          p_new_value: string
+        }
+        Returns: string
       }
       create_quote_with_items: {
         Args: {
@@ -11362,6 +11890,10 @@ export type Database = {
         }
         Returns: string
       }
+      log_supabase_credentials_audit: {
+        Args: { p_action: string; p_credential_id: string; p_details?: Json }
+        Returns: string
+      }
       migrate_company_to_hub: {
         Args: {
           p_hub_unit_id?: string
@@ -11407,6 +11939,10 @@ export type Database = {
       core_hub_tenant_scope: "global" | "per_company" | "per_unit" | "hybrid"
       core_user_role: "superadmin" | "admin" | "manager" | "user"
       hub_tenant_scope: "global" | "per_company" | "per_unit" | "hybrid"
+      product_processing_type:
+        | "madeira_beneficiada"
+        | "madeira_serrada"
+        | "produto_acabado"
       user_role:
         | "admin_grupo"
         | "diretoria_loja"
@@ -11565,6 +12101,11 @@ export const Constants = {
       core_hub_tenant_scope: ["global", "per_company", "per_unit", "hybrid"],
       core_user_role: ["superadmin", "admin", "manager", "user"],
       hub_tenant_scope: ["global", "per_company", "per_unit", "hybrid"],
+      product_processing_type: [
+        "madeira_beneficiada",
+        "madeira_serrada",
+        "produto_acabado",
+      ],
       user_role: [
         "admin_grupo",
         "diretoria_loja",

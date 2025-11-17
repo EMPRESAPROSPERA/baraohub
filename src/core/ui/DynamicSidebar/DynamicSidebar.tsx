@@ -923,11 +923,11 @@ export function DynamicSidebar({
                                         const hasGrandChildren = child.children && child.children.length > 0;
                                         
                                         return (
-                                          <SidebarMenuSubItem key={child.id} className="relative pl-3">
+                                          <SidebarMenuItem key={child.id} className="relative pl-3">
                                             {/* Indicador de nível - bolinha */}
                                             <div className={cn(
                                               "absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full transition-all duration-300",
-                                              isChildActive 
+                                              isChildActive
                                                 ? "bg-primary scale-125 shadow-[0_0_6px_hsl(var(--primary)/0.5)]" 
                                                 : "bg-muted-foreground/30 group-hover/subitem:bg-primary/50 group-hover/subitem:scale-110"
                                             )} />
@@ -1120,7 +1120,7 @@ export function DynamicSidebar({
                                                 </Link>
                                               </SidebarMenuSubButton>
                                             )}
-                                          </SidebarMenuSubItem>
+                                          </SidebarMenuItem>
                                         );
                                       })}
                                                       </React.Fragment>

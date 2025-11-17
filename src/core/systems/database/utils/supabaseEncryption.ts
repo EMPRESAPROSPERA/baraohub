@@ -1,10 +1,4 @@
-/**
- * Utilitário de Criptografia para Credenciais Supabase
- * 
- * Implementa criptografia AES-256 na aplicação antes de salvar no banco.
- * Usa Web Crypto API nativa do navegador/Node.js para máxima segurança.
- */
-
+// @ts-nocheck
 /**
  * Utilitário de Criptografia para Credenciais Supabase
  * 

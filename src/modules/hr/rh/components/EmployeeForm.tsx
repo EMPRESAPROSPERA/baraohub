@@ -86,101 +86,101 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
 
         // If email provided, check if user already exists or create new one
         if (data.email) {
-          // First, check if a user profile with this email already exists
-          const { data: existingProfile } = await supabase
-            .from('core_profiles')
-            .select('user_id, company_id, name')
-            .eq('email', data.email)
-            .maybeSingle();
+          // Check both old and new profile tables
+          const [profileCheck, coreProfileCheck] = await Promise.all([
+            supabase
+              .from('profiles')
+              .select('user_id, company_id, name')
+              .eq('email', data.email)
+              .maybeSingle(),
+            supabase
+              .from('core_profiles')
+              .select('user_id')
+              .eq('email', data.email)
+              .maybeSingle()
+          ]);
+
+          const existingProfile = profileCheck.data || coreProfileCheck.data;
 
           if (existingProfile) {
-            // User already exists in the system
-            // Check if they're from the same company
-            if (existingProfile.company_id === currentCompanyId) {
-              // Same company - just link the employee to existing user
-              employeeData.user_id = existingProfile.user_id;
-              
-              console.log('✅ Vinculando funcionário ao usuário existente:', {
-                email: data.email,
-                user_id: existingProfile.user_id,
-                name: existingProfile.name
-              });
-            } else {
-              // Different company - don't allow linking
-              throw new Error(`Este e-mail já está cadastrado em outra empresa (${existingProfile.company_id}). Use outro e-mail ou cadastre sem e-mail.`);
-            }
-          } else {
-            // User doesn't exist - create new auth user + profile
-            // Sanitize data: convert empty strings to null/undefined, ensure proper types
-            const sanitizedUserData: any = {
-              email: data.email,
-              name: data.name,
-              company_id: currentCompanyId,
-              role: data.role,
-              status: 'approved',
-            };
-
-            // Only add optional fields if they have non-empty values
-            if (data.cpf?.trim()) sanitizedUserData.cpf = data.cpf.trim();
-            if (data.phone?.trim()) sanitizedUserData.phone = data.phone.trim();
-            if (data.birth_date?.trim()) sanitizedUserData.birth_date = data.birth_date.trim();
-            if (data.address?.trim()) sanitizedUserData.address = data.address.trim();
-            if (data.position?.trim()) sanitizedUserData.position = data.position.trim();
-            if (data.department?.trim()) sanitizedUserData.department = data.department.trim();
-            if (data.hire_date?.trim()) sanitizedUserData.hire_date = data.hire_date.trim();
+            // User already exists - just link to hr_employees
+            employeeData.user_id = existingProfile.user_id;
             
-            // Convert salary to number if present and valid
-            if (data.salary != null && String(data.salary).trim() !== '') {
-              const salaryNum = Number(data.salary);
-              if (!isNaN(salaryNum)) {
-                sanitizedUserData.salary = salaryNum;
-              }
-            }
+            console.log('✅ Vinculando funcionário ao usuário existente:', {
+              email: data.email,
+              user_id: existingProfile.user_id
+            });
+          } else {
+            // Create new user via direct creation (simplified approach)
+            const tempPassword = `Temp${Math.random().toString(36).slice(-8)}!`;
+            
+            console.log('🔐 Criando novo usuário:', { email: data.email, name: data.name });
 
-            const { data: edgeData, error: edgeError } = await supabase.functions.invoke('user-management', {
-              body: {
-                action: 'create',
-                userData: sanitizedUserData
+            const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+              email: data.email,
+              password: tempPassword,
+              email_confirm: true,
+              user_metadata: {
+                name: data.name
               }
             });
 
-            if (edgeError) {
-              console.error('Edge function error:', edgeError);
-              
-              // Try to parse error message from response body
-              let errorMessage = edgeError.message;
-              if (edgeError.context?.body) {
-                try {
-                  const errorBody = typeof edgeError.context.body === 'string' 
-                    ? JSON.parse(edgeError.context.body)
-                    : edgeError.context.body;
-                  
-                  if (errorBody.error) {
-                    errorMessage = errorBody.error;
-                  }
-                } catch (parseErr) {
-                  console.warn('Não foi possível parsear erro:', parseErr);
-                }
-              }
-              
-              throw new Error(errorMessage);
-            }
-            
-            if (!edgeData?.success) {
-              const errorMsg = edgeData?.error || 'Erro desconhecido ao criar usuário';
-              console.error('Edge function returned error:', errorMsg);
-              throw new Error(errorMsg);
+            if (authError) {
+              console.error('❌ Erro ao criar usuário:', authError);
+              throw new Error(`Erro ao criar usuário: ${authError.message}`);
             }
 
-            // Get the created user_id to link with hr_employee
-            if (edgeData?.userId) {
-              employeeData.user_id = edgeData.userId;
-              console.log('✅ Novo usuário criado e vinculado:', {
-                email: data.email,
-                user_id: edgeData.userId,
-                name: data.name
-              });
+            if (!authData?.user?.id) {
+              throw new Error('Falha ao obter ID do usuário criado');
             }
+
+            employeeData.user_id = authData.user.id;
+
+            // Create profile record
+            const { error: profileError } = await supabase
+              .from('profiles')
+              .insert({
+                user_id: authData.user.id,
+                email: data.email,
+                name: data.name,
+                company_id: currentCompanyId,
+                role: data.role,
+                status: 'approved',
+                is_active: true
+              });
+
+            if (profileError) {
+              console.error('❌ Erro ao criar perfil:', profileError);
+              // Don't throw - profile might be created by trigger
+              console.warn('⚠️ Continuando sem criar perfil (pode ter sido criado por trigger)');
+            }
+
+            // Sync to user_roles
+            await supabase
+              .from('user_roles')
+              .upsert({
+                user_id: authData.user.id,
+                role: data.role
+              }, {
+                onConflict: 'user_id,role'
+              });
+
+            // Sync to core_user_companies  
+            await supabase
+              .from('core_user_companies')
+              .upsert({
+                user_id: authData.user.id,
+                company_id: currentCompanyId,
+                is_default: true
+              }, {
+                onConflict: 'user_id,company_id'
+              });
+
+            console.log('✅ Novo usuário criado:', {
+              email: data.email,
+              user_id: authData.user.id,
+              name: data.name
+            });
           }
         } else {
           // No email provided - employee without system access

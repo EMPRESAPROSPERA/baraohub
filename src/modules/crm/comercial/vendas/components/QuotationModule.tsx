@@ -406,6 +406,7 @@ const QuotationModule: React.FC = () => {
       const { data, error } = await supabase
         .from(TABLES.CLIENTES)
         .insert({
+          hub_company_id: companyData.companyId,
           company_id: companyData.companyId,
           name: customerData.name,
           document: customerData.document,
@@ -526,9 +527,9 @@ const QuotationModule: React.FC = () => {
       return { id: quote.id };
     },
     onSuccess: async () => {
-      // Invalidar cache com refetch IMEDIATO para garantir que os itens apareçam
+      // Invalidar cache com keys corretas
       await queryClient.invalidateQueries({ 
-        queryKey: ['quotations', companyData?.companyId],
+        queryKey: ['quotations', userCompany, userRole],
         refetchType: 'active'
       });
       
@@ -540,9 +541,10 @@ const QuotationModule: React.FC = () => {
       resetForm();
     },
     onError: (error) => {
+      console.error('Erro ao criar orçamento:', error);
       toast({
         title: "Erro ao criar orçamento",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Erro desconhecido",
         variant: "destructive"
       });
     }
@@ -602,7 +604,7 @@ const QuotationModule: React.FC = () => {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ 
-        queryKey: ['quotations', companyData?.companyId],
+        queryKey: ['quotations', userCompany, userRole],
         refetchType: 'active'
       });
       
@@ -615,9 +617,10 @@ const QuotationModule: React.FC = () => {
       resetForm();
     },
     onError: (error) => {
+      console.error('Erro ao atualizar orçamento:', error);
       toast({
         title: "Erro ao atualizar orçamento",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Erro desconhecido",
         variant: "destructive"
       });
     }

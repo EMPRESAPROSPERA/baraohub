@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Badge } from "@/core/ui/library/badge";
 import { Separator } from "@/core/ui/library/separator";
 import { Button } from "@/core/ui/library/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { 
   User, 
   Mail, 
@@ -14,10 +15,12 @@ import {
   Edit,
   Trash2,
   Archive,
-  ArrowLeft
+  ArrowLeft,
+  FileText
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { EmployeeHistoryList } from './EmployeeHistoryList';
 
 interface EmployeeDetailsProps {
   employee: any;
@@ -86,110 +89,115 @@ export const EmployeeDetails = ({
             </Badge>
           </div>
         </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Informações de Contato */}
-          <div>
-            <h3 className="text-lg font-semibold mb-3">Informações de Contato</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-center gap-3">
-                <Mail className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">E-mail</p>
-                  <p className="font-medium">{employee.email}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Phone className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Telefone</p>
-                  <p className="font-medium">{employee.phone || '-'}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          {/* Informações Pessoais */}
-          <div>
-            <h3 className="text-lg font-semibold mb-3">Informações Pessoais</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-center gap-3">
-                <User className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">CPF</p>
-                  <p className="font-medium">{employee.cpf || '-'}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Data de Nascimento</p>
-                  <p className="font-medium">{formatDate(employee.birth_date)}</p>
-                </div>
-              </div>
-            </div>
-            {employee.address && (
-              <div className="flex items-start gap-3 mt-4">
-                <MapPin className="h-4 w-4 text-muted-foreground mt-1" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Endereço</p>
-                  <p className="font-medium">{employee.address}</p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <Separator />
-
-          {/* Informações Profissionais */}
-          <div>
-            <h3 className="text-lg font-semibold mb-3">Informações Profissionais</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-center gap-3">
-                <Briefcase className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Cargo</p>
-                  <p className="font-medium">{employee.position || '-'}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Building className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Departamento</p>
-                  <p className="font-medium">{employee.department || '-'}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Data de Admissão</p>
-                  <p className="font-medium">{formatDate(employee.hire_date)}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Salário</p>
-                  <p className="font-medium">{formatCurrency(employee.salary)}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          {/* Permissões no Sistema */}
-          <div>
-            <h3 className="text-lg font-semibold mb-3">Permissões no Sistema</h3>
-            <div className="flex items-center gap-3">
-              <User className="h-4 w-4 text-muted-foreground" />
+        <CardContent>
+          <Tabs defaultValue="dados" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="dados">Dados do Funcionário</TabsTrigger>
+              <TabsTrigger value="historico">
+                <FileText className="h-4 w-4 mr-2" />
+                Histórico
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="dados" className="space-y-6 mt-6">
+              {/* Informações de Contato */}
               <div>
-                <p className="text-sm text-muted-foreground">Função</p>
-                <p className="font-medium">{employee.role}</p>
+                <h3 className="text-lg font-semibold mb-3">Informações de Contato</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center gap-3">
+                    <Mail className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">E-mail</p>
+                      <p className="font-medium">{employee.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Phone className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Telefone</p>
+                      <p className="font-medium">{employee.phone || '-'}</p>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+
+              <Separator />
+
+              {/* Informações Pessoais */}
+              <div>
+                <h3 className="text-lg font-semibold mb-3">Informações Pessoais</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center gap-3">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">CPF</p>
+                      <p className="font-medium">{employee.cpf || '-'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Data de Nascimento</p>
+                      <p className="font-medium">{formatDate(employee.birth_date)}</p>
+                    </div>
+                  </div>
+                </div>
+                {employee.address && (
+                  <div className="flex items-start gap-3 mt-4">
+                    <MapPin className="h-4 w-4 text-muted-foreground mt-1" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Endereço</p>
+                      <p className="font-medium">{employee.address}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <Separator />
+
+              {/* Informações Profissionais */}
+              <div>
+                <h3 className="text-lg font-semibold mb-3">Informações Profissionais</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center gap-3">
+                    <Briefcase className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Cargo</p>
+                      <p className="font-medium">{employee.position || '-'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Building className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Departamento</p>
+                      <p className="font-medium">{employee.department || '-'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Data de Admissão</p>
+                      <p className="font-medium">{formatDate(employee.hire_date)}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <DollarSign className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Salário</p>
+                      <p className="font-medium">{formatCurrency(employee.salary)}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="historico" className="mt-6">
+              <EmployeeHistoryList 
+                employeeId={employee.id} 
+                companyId={employee.company_id} 
+              />
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
     </div>

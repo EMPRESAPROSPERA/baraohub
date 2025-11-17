@@ -9,6 +9,9 @@
 
 import { SystemType } from './types';
 
+// Re-exportar para uso externo
+export type { SystemType } from './types';
+
 /**
  * Configuração de uma Área dentro de um Sistema
  */

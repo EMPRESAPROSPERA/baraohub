@@ -63,9 +63,9 @@ export const TABLES = {
   
   /**
    * Lançamentos de caixa (receitas e despesas)
-   * TEMPORÁRIO: Usando tabela legada cash_entries_deprecated até criar mod_financeiro_lancamentos_caixa
+   * Usando tabela modular do sistema financeiro
    */
-  FINANCEIRO_LANCAMENTOS_CAIXA: 'cash_entries_deprecated',
+  FINANCEIRO_LANCAMENTOS_CAIXA: 'mod_financeiro_lancamentos_caixa',
   
   // ============================================================================
   // TABELAS DEPRECATED (Views de compatibilidade - READ-ONLY)

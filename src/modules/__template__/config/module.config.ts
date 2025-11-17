@@ -35,6 +35,12 @@ export const templateModuleConfig: ModuleConfig = {
   description: 'Módulo template para criar novos módulos rapidamente',
   
   /**
+   * Sistema e área (ajustar conforme necessário)
+   */
+  system: 'sistema',
+  area: 'sistema',
+  
+  /**
    * Itens de menu que este módulo adiciona à sidebar
    * Array vazio [] se não tiver menus
    */

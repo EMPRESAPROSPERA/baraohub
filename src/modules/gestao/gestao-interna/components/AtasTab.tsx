@@ -250,6 +250,14 @@ export const AtasTab = () => {
     });
   };
 
+  const handleOpenChange = (open: boolean) => {
+    if (open) {
+      setIsDialogOpen(true);
+    } else {
+      handleCloseDialog();
+    }
+  };
+
   return (
     <div className="space-y-6">
       <Card>
@@ -264,7 +272,7 @@ export const AtasTab = () => {
                 Registre e acompanhe as atas das reuniões realizadas
               </CardDescription>
             </div>
-            <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
+            <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />

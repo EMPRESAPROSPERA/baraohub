@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { WOOD_ESSENCES } from "../constants/wood";
 import { UNITS_OF_MEASURE, UNIT_LABELS, type UnitOfMeasure } from "../constants/units";
 import { COMPANY_CODES } from "@/core/constants/companies";
+import { COLOR_TAGS } from "@/modules/estoque/types/dof.types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -29,9 +30,11 @@ interface ProductFormProps {
   editingProduct?: any;
   currentCompanyId: string | null | undefined;
   currentCompanyCode?: string | null;
+  dofNumber?: string;
+  dofColorTag?: string;
 }
 
-const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompanyId, currentCompanyCode }: ProductFormProps) => {
+const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompanyId, currentCompanyCode, dofNumber, dofColorTag }: ProductFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isMadereira = currentCompanyCode === COMPANY_CODES.MADEIRAS;
@@ -56,8 +59,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     minStock: "",
     currentStock: "",
     qr_code: "",
-        woodEssence: "",
-        woodCaliber: "",
+    woodEssence: "",
+    woodCaliber: "",
     wood_length: "",
     unit_of_measure: "un", // un (peça), m2 (metro quadrado), m3 (metro cúbico), m (metro linear)
     // Campos específicos para móveis
@@ -65,7 +68,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     dimensions: "",
     finish: "",
     doors: "",
-    accessories: ""
+    accessories: "",
+    // Campos de DOF
+    dof_number: dofNumber || "",
+    dof_color_tag: dofColorTag || ""
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -257,6 +263,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           accessories: productData.accessories || null,
           qr_code: productData.qr_code,
           qr_code_generated_at: editingProduct.qr_code ? undefined : new Date().toISOString(),
+          dof_number: productData.dof_number || null,
+          dof_color_tag: productData.dof_color_tag || null,
         })
         .eq('id', editingProduct.id)
         .select()
@@ -315,6 +323,23 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     mutationFn: async (productData: any) => {
       if (!currentCompanyId) throw new Error('Empresa não selecionada');
 
+      // ✅ VALIDAÇÃO: Verificar se já existe produto com mesma categoria + essência
+      if (productData.categoryId && productData.woodEssence) {
+        const { data: existingProducts, error: checkError } = await supabase
+          .from('products')
+          .select('id, name')
+          .eq('hub_company_id', currentCompanyId)
+          .eq('category_id', productData.categoryId)
+          .eq('wood_essence', productData.woodEssence)
+          .eq('is_active', true);
+
+        if (checkError) throw checkError;
+
+        if (existingProducts && existingProducts.length > 0) {
+          throw new Error(`Já existe um produto cadastrado com esta Categoria + Essência: "${existingProducts[0].name}". Por favor, edite o produto existente ou escolha outra combinação.`);
+        }
+      }
+
       let imageUrl = null;
       
       // Upload image if exists
@@ -359,6 +384,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
           unit_of_measure: productData.unit_of_measure,
+          dof_number: productData.dof_number || null,
+          dof_color_tag: productData.dof_color_tag || null,
           furniture_type: productData.furniture_type || null,
           dimensions: productData.dimensions || null,
           finish: productData.finish || null,
@@ -613,6 +640,37 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Seção DOF - Mostrar quando vem do fluxo DOF */}
+          {(dofNumber || dofColorTag) && (
+            <div className="p-4 border-2 border-[hsl(var(--barao-madeiras))] rounded-lg bg-[hsl(var(--barao-madeiras))]/5 space-y-2">
+              <div className="flex items-center gap-2">
+                <Badge className="bg-[hsl(var(--barao-madeiras))]">Origem DOF</Badge>
+              </div>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                {dofNumber && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Número DOF</Label>
+                    <p className="font-semibold">{dofNumber}</p>
+                  </div>
+                )}
+                {dofColorTag && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Etiqueta de Cor</Label>
+                    <div className="flex items-center gap-2">
+                      <div 
+                        className="w-4 h-4 rounded-full border border-border"
+                        style={{ 
+                          backgroundColor: COLOR_TAGS.find(c => c.value === dofColorTag)?.color || '#999'
+                        }}
+                      />
+                      <p className="font-semibold capitalize">{dofColorTag}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Campos para empresa de MÓVEIS */}
           {isMoveis ? (
             <>

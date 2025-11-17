@@ -24,6 +24,10 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
 import { useWoodStockByLength, isWoodProductWithLengthStock, calculateLengthSuggestions, deductStockByLength } from "../../shared/hooks/useWoodStockByLength";
 import type { StockByLength } from "../../shared/hooks/useWoodStockByLength";
+import { DofLoteSelector } from "@/modules/estoque/components/dof/DofLoteSelector";
+import { DofIntegrationBadge } from "@/modules/estoque/components/dof/DofIntegrationBadge";
+import { checkProductRequiresDof } from "@/modules/estoque/hooks/useDofIntegrationQuotes";
+import type { DofLote } from "@/modules/estoque/types/dof.types";
 
 interface WoodItem {
   id?: string;
@@ -42,6 +46,8 @@ interface WoodItem {
   hasStockByLength?: boolean; // Se produto usa sistema de estoque por tamanho
   availableStock?: number; // Estoque disponível do tamanho selecionado
   wastePercent?: number; // Percentual de desperdício caso use tamanho maior
+  dof_lote_id?: string; // ID do lote DOF
+  dof_lote?: Pick<DofLote, 'dof_number' | 'color_tag'>; // Dados do lote DOF
 }
 
 interface AlternativeSuggestion {
@@ -76,6 +82,16 @@ export function WoodQuotationModule() {
   const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  const [dofSelectorOpen, setDofSelectorOpen] = useState(false);
+  const [tempItemForDof, setTempItemForDof] = useState<WoodItem | null>(null);
+  const [validationErrors, setValidationErrors] = useState<{
+    customer?: boolean;
+    items?: boolean;
+    paymentTerms?: boolean;
+  }>({});
+  const [showValidation, setShowValidation] = useState(false);
   
   const [quotationForm, setQuotationForm] = useState({
     customer_id: "",
@@ -135,18 +151,18 @@ export function WoodQuotationModule() {
     enabled: !!userCompany,
   });
 
-  // Buscar orçamentos criados
-  const { data: quotes = [] } = useQuery({
+  // Buscar orçamentos criados - TODOS OS STATUS
+  const { data: quotes = [], refetch: refetchQuotes } = useQuery({
     queryKey: ["quotes", userCompany, userRole],
     queryFn: async () => {
-      console.log('[WoodQuotationModule] 🔍 Buscando orçamentos de MADEIRAS para empresa:', userCompany);
+      console.log('[WoodQuotationModule] 🔍 Buscando TODOS os orçamentos de MADEIRAS para empresa:', userCompany);
       console.log('[WoodQuotationModule] 👤 Usuário é superadmin?', userRole === 'superadmin');
       console.log('[WoodQuotationModule] 📋 Dados completos:', { userCompany, userRole, isAdmin });
       
-      // Construir query base - primeiro tentar sem join para ver se funciona
+      // Construir query base - buscar TODOS os status
       let query = supabase
         .from(TABLES.ORCAMENTOS_PROPOSTAS)
-        .select('*') // Simplificar primeiro - sem join
+        .select('*')
         .eq('quote_type', 'wood');
       
       // Superadmin pode ver TODOS os orçamentos (sem filtro de empresa)
@@ -160,10 +176,14 @@ export function WoodQuotationModule() {
       
       const { data, error } = await query.order("created_at", { ascending: false });
       
-      console.log('[WoodQuotationModule] 📊 Resultado da query (sem join):', { 
+      console.log('[WoodQuotationModule] 📊 Resultado da query:', { 
         dataLength: data?.length, 
         error: error?.message,
         hasError: !!error,
+        statusDistribution: data?.reduce((acc: any, q: any) => {
+          acc[q.status] = (acc[q.status] || 0) + 1;
+          return acc;
+        }, {}),
         firstQuote: data?.[0]
       });
       
@@ -198,14 +218,12 @@ export function WoodQuotationModule() {
           mod_comercial_orcamentos_itens: itemsByQuoteId.get(quote.id) || []
         }));
         
-        console.log('[WoodQuotationModule] ✅ Orçamentos encontrados:', dataWithItems?.length || 0);
-        console.log('[WoodQuotationModule] 📊 Primeiros 3:', dataWithItems?.slice(0, 3).map(q => ({
-          id: q.id.substring(0, 8),
-          customer: q.customer_name,
-          total: q.total,
-          type: q.quote_type,
-          itemsCount: q.quote_items?.length || 0
-        })));
+        console.log('[WoodQuotationModule] ✅ Orçamentos encontrados por status:');
+        const byStatus = dataWithItems.reduce((acc: any, q: any) => {
+          acc[q.status] = (acc[q.status] || 0) + 1;
+          return acc;
+        }, {});
+        console.log('[WoodQuotationModule] 📊 Distribuição:', byStatus);
         
         return dataWithItems;
       }
@@ -315,6 +333,98 @@ export function WoodQuotationModule() {
     },
   });
 
+  const validateForm = () => {
+    const errors: typeof validationErrors = {};
+    
+    if (!quotationForm.customer_name || !selectedCustomerId) {
+      errors.customer = true;
+    }
+    
+    if (items.length === 0) {
+      errors.items = true;
+    }
+    
+    if (!quotationForm.payment_terms) {
+      errors.paymentTerms = true;
+    }
+    
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleGeneratePreview = async () => {
+    if (!validateForm()) {
+      toast({
+        title: "Campos obrigatórios faltando",
+        description: "Preencha todos os campos obrigatórios antes de visualizar o PDF.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      // Preparar dados do orçamento para preview
+      const quoteData = {
+        id: 'PREVIEW',
+        customer_name: quotationForm.customer_name,
+        customer_phone: quotationForm.customer_phone,
+        valid_until: quotationForm.valid_until,
+        payment_terms: quotationForm.payment_terms,
+        notes: quotationForm.notes,
+        created_at: new Date().toISOString(),
+        status: 'draft',
+        total: items.reduce((sum, item) => sum + item.total, 0),
+        quote_items: items.map(item => ({
+          product_name: item.productName || `${item.essence} - ${item.caliber}`,
+          quantity: item.quantity,
+          unit_price: item.price,
+          total_price: item.total,
+          observations: item.requestedLength 
+            ? `Tamanho: ${item.requestedLength}m${item.selectedLength ? ` (usando ${item.selectedLength}m)` : ''}` 
+            : undefined
+        }))
+      };
+
+      // Gerar PDF
+      const pdfBlob = await generateWoodQuotationPDF(quoteData, 'download');
+      
+      // Criar URL temporária do blob para preview
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      
+      setPreviewPdfUrl(pdfUrl);
+      setShowPreview(true);
+    } catch (error) {
+      console.error('Erro ao gerar preview:', error);
+      toast({
+        title: "Erro ao gerar preview",
+        description: error instanceof Error ? error.message : "Não foi possível gerar o preview do PDF.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleConfirmCreate = async () => {
+    try {
+      // Revogar URL temporária do preview
+      if (previewPdfUrl) {
+        URL.revokeObjectURL(previewPdfUrl);
+        setPreviewPdfUrl(null);
+      }
+      
+      setShowPreview(false);
+      
+      // Criar orçamento
+      await createQuoteMutation.mutateAsync();
+    } catch (error) {
+      console.error('Erro ao confirmar criação:', error);
+      toast({
+        title: "Erro ao criar orçamento",
+        description: error instanceof Error ? error.message : "Erro desconhecido",
+        variant: "destructive"
+      });
+    }
+  };
+
   const createQuoteMutation = useMutation({
     mutationFn: async () => {
       const total = items.reduce((sum, item) => sum + item.total, 0);
@@ -328,7 +438,8 @@ export function WoodQuotationModule() {
           hasStockByLength: item.hasStockByLength,
           requestedLength: item.requestedLength,
           selectedLength: item.selectedLength,
-          wastePercent: item.wastePercent
+          wastePercent: item.wastePercent,
+          dof_lote_id: item.dof_lote_id // Salvar ID do lote DOF
         };
 
         // Se usa estoque por tamanho, calcular quantas peças deduzir do estoque
@@ -347,7 +458,8 @@ export function WoodQuotationModule() {
           description: JSON.stringify(itemData),
           observations: item.selectedLength 
             ? `Tamanho: ${item.requestedLength}m (usando ${item.selectedLength}m${item.wastePercent ? `, ${item.wastePercent.toFixed(1)}% desperdício` : ''})`
-            : undefined
+            : undefined,
+          dof_lote_id: item.dof_lote_id || null // Salvar na coluna também
         };
       });
 
@@ -383,7 +495,7 @@ export function WoodQuotationModule() {
     },
     onSuccess: () => {
       toast({ title: "Orçamento criado com sucesso!" });
-      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, 'wood'] });
+      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
       setQuotationForm({
         customer_id: "",
         customer_name: "",
@@ -393,7 +505,18 @@ export function WoodQuotationModule() {
         notes: "",
       });
       setItems([]);
+      setSelectedCustomerId("");
+      setValidationErrors({});
+      setShowValidation(false);
       setIsDialogOpen(false);
+    },
+    onError: (error) => {
+      console.error('Erro ao criar orçamento:', error);
+      toast({ 
+        title: "Erro ao criar orçamento",
+        description: error instanceof Error ? error.message : "Erro desconhecido",
+        variant: "destructive"
+      });
     },
   });
 
@@ -406,22 +529,45 @@ export function WoodQuotationModule() {
         .eq("id", quoteId);
       if (error) throw error;
 
+
       // Se ganho, criar itens de produção E deduzir estoque por tamanho
       if (status === "approved") {
+        console.log('[WoodQuotationModule] 🎯 Orçamento aprovado - iniciando criação de ordens');
+        
         const quote = quotes.find(q => q.id === quoteId);
+        console.log('[WoodQuotationModule] 📋 Quote encontrado:', !!quote);
+        console.log('[WoodQuotationModule] 📦 Itens do quote:', quote?.quote_items?.length);
+        
         if (quote && quote.quote_items) {
+          // Validar que temos empresa antes de criar ordem de produção
+          if (!userCompany) {
+            throw new Error('Empresa não identificada. Não é possível criar ordem de produção.');
+          }
+
+          console.log('[WoodQuotationModule] 📋 Criando ordens de produção para empresa:', userCompany);
+          console.log('[WoodQuotationModule] 📊 Itens a processar:', quote.quote_items?.length);
+
           const productionItems = quote.quote_items.map((item: any) => ({
             company_id: userCompany,
+            hub_company_id: userCompany, // ✅ Campo obrigatório para RLS
             product_name: item.product_name,
             quantity: item.quantity,
             status: "aguardando",
             execution_process: item.observations || "Produzir conforme especificações do produto",
           }));
           
-          const { error: prodError } = await supabase
+          const { data: prodData, error: prodError } = await supabase
             .from("production_orders")
-            .insert(productionItems);
-          if (prodError) throw prodError;
+            .insert(productionItems)
+            .select();
+          
+          if (prodError) {
+            console.error('[WoodQuotationModule] ❌ Erro ao criar ordem de produção:', prodError);
+            throw new Error(`Falha ao criar ordem de produção: ${prodError.message}`);
+          }
+
+          console.log('[WoodQuotationModule] ✅ Ordens de produção criadas:', prodData?.length);
+
 
           // Deduzir estoque por tamanho para produtos que usam esse sistema
           for (const item of quote.quote_items) {
@@ -445,12 +591,33 @@ export function WoodQuotationModule() {
       }
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, 'wood'] });
-      queryClient.invalidateQueries({ queryKey: ["production_orders"] });
+      // Invalida TODAS as queries de orçamentos para garantir refresh completo
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["production-orders", userCompany] });
+      
       const statusLabel = variables.status === "approved" ? "ganho" : "perdido";
+      const quote = quotes.find(q => q.id === variables.quoteId);
+      const itemCount = quote?.quote_items?.length || 0;
+
       toast({ 
         title: `Orçamento marcado como ${statusLabel}!`,
-        description: variables.status === "approved" ? "Ordem de produção criada." : undefined
+        description: variables.status === "approved" 
+          ? `${itemCount} ${itemCount === 1 ? 'ordem' : 'ordens'} de produção ${itemCount === 1 ? 'criada' : 'criadas'} com sucesso.` 
+          : undefined
+      });
+      
+      // Aguardar um pouco e fazer refetch manual para garantir
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ["quotes", userCompany, userRole] });
+        queryClient.refetchQueries({ queryKey: ["production-orders", userCompany] });
+      }, 500);
+    },
+    onError: (error: any) => {
+      console.error('[WoodQuotationModule] ❌ Erro ao atualizar status/criar OP:', error);
+      toast({
+        title: 'Erro ao marcar orçamento',
+        description: error?.message || 'Falha ao atualizar status ou criar ordens de produção',
+        variant: 'destructive',
       });
     },
   });
@@ -555,7 +722,17 @@ export function WoodQuotationModule() {
         observations: quote.notes,
       };
 
-      await generateWoodQuotationPDF(pdfData, 'download');
+      await generateWoodQuotationPDF(pdfData, 'download').then((blob) => {
+        // Fazer download do PDF
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Proposta-Madeiras-${pdfData.number}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      });
       
       toast({
         title: "PDF gerado com sucesso!",
@@ -672,7 +849,7 @@ export function WoodQuotationModule() {
     setCurrentItem({ ...currentItem, quantity, total });
   };
 
-  const addItem = () => {
+  const addItem = async () => {
     if (!currentItem.productName || currentItem.quantity <= 0) {
       toast({
         title: "Campos obrigatórios",
@@ -681,7 +858,24 @@ export function WoodQuotationModule() {
       });
       return;
     }
+
+    // Verificar se produto requer DOF (apenas para madeiras nativas)
+    if (currentItem.productId) {
+      const requiresDof = await checkProductRequiresDof(currentItem.productId);
+      if (requiresDof) {
+        // Salvar item temporário e abrir seletor DOF
+        setTempItemForDof({ ...currentItem });
+        setDofSelectorOpen(true);
+        return;
+      }
+    }
+
+    // Se não requer DOF, adicionar normalmente
     setItems([...items, { ...currentItem }]);
+    // Limpar erro de validação de itens quando um item é adicionado
+    if (validationErrors.items) {
+      setValidationErrors({ ...validationErrors, items: false });
+    }
     setCurrentItem({
       code: "",
       productName: "",
@@ -694,6 +888,55 @@ export function WoodQuotationModule() {
       unit: "un", // Unidade padrão
     });
     setSelectedProductId("");
+  };
+
+  const handleDofLoteSelected = async (lote: DofLote) => {
+    if (!tempItemForDof) return;
+
+    // Buscar dados completos do lote
+    const { data: loteData } = await supabase
+      .from('mod_erp_stock_dof_lotes')
+      .select('dof_number, color_tag')
+      .eq('id', lote.id)
+      .single();
+
+    // Adicionar item com DOF
+    const itemWithDof: WoodItem = {
+      ...tempItemForDof,
+      dof_lote_id: lote.id,
+      dof_lote: loteData ? {
+        dof_number: loteData.dof_number,
+        color_tag: loteData.color_tag
+      } : undefined
+    };
+
+    setItems([...items, itemWithDof]);
+    
+    // Limpar erro de validação de itens quando um item é adicionado
+    if (validationErrors.items) {
+      setValidationErrors({ ...validationErrors, items: false });
+    }
+
+    // Limpar form e estados temporários
+    setCurrentItem({
+      code: "",
+      productName: "",
+      categoryName: "",
+      essence: "",
+      caliber: "",
+      price: 0,
+      quantity: 1,
+      total: 0,
+      unit: "un",
+    });
+    setSelectedProductId("");
+    setTempItemForDof(null);
+    setDofSelectorOpen(false);
+
+    toast({
+      title: "Item adicionado com DOF",
+      description: `Lote: ${lote.dof_number} - ${lote.color_tag}`,
+    });
   };
 
   const removeItem = (index: number) => {
@@ -710,6 +953,10 @@ export function WoodQuotationModule() {
         customer_name: customer.name,
         customer_phone: customer.phone,
       });
+      // Limpar erro de validação do cliente quando selecionado
+      if (validationErrors.customer) {
+        setValidationErrors({ ...validationErrors, customer: false });
+      }
     }
     setCustomerSearchOpen(false);
   };
@@ -863,7 +1110,9 @@ export function WoodQuotationModule() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Cliente *</Label>
+                    <Label className={showValidation && validationErrors.customer ? "text-destructive" : ""}>
+                      Cliente * {showValidation && validationErrors.customer && <span className="text-xs">(obrigatório)</span>}
+                    </Label>
                     <div className="flex gap-2">
                       <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}>
                         <PopoverTrigger asChild>
@@ -871,7 +1120,10 @@ export function WoodQuotationModule() {
                             variant="outline"
                             role="combobox"
                             aria-expanded={customerSearchOpen}
-                            className="flex-1 justify-between"
+                            className={cn(
+                              "flex-1 justify-between",
+                              showValidation && validationErrors.customer && "border-destructive focus:ring-destructive"
+                            )}
                           >
                             {selectedCustomerId
                               ? customers.find((c) => c.id === selectedCustomerId)?.name
@@ -1095,14 +1347,21 @@ export function WoodQuotationModule() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Condições de Pagamento</Label>
-                    <PaymentTermsSelect
-                      value={quotationForm.payment_terms}
-                      onValueChange={(value) =>
-                        setQuotationForm({ ...quotationForm, payment_terms: value })
-                      }
-                      companyId={userCompany}
-                    />
+                    <Label className={showValidation && validationErrors.paymentTerms ? "text-destructive" : ""}>
+                      Condições de Pagamento * {showValidation && validationErrors.paymentTerms && <span className="text-xs">(obrigatório)</span>}
+                    </Label>
+                    <div className={showValidation && validationErrors.paymentTerms ? "border-2 border-destructive rounded-md" : ""}>
+                      <PaymentTermsSelect
+                        value={quotationForm.payment_terms}
+                        onValueChange={(value) => {
+                          setQuotationForm({ ...quotationForm, payment_terms: value });
+                          if (validationErrors.paymentTerms) {
+                            setValidationErrors({ ...validationErrors, paymentTerms: false });
+                          }
+                        }}
+                        companyId={userCompany}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -1117,7 +1376,14 @@ export function WoodQuotationModule() {
                 </div>
 
                 <div className="border-t pt-4">
-                  <h3 className="font-semibold mb-4">Adicionar Item</h3>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className={cn(
+                      "font-semibold",
+                      showValidation && validationErrors.items && "text-destructive"
+                    )}>
+                      Adicionar Item * {showValidation && validationErrors.items && <span className="text-xs font-normal">(adicione pelo menos 1 item)</span>}
+                    </h3>
+                  </div>
                   <div className="grid grid-cols-3 gap-4">
                     <div className="col-span-2 space-y-2">
                       <Label>Nome do Produto *</Label>
@@ -1353,6 +1619,7 @@ export function WoodQuotationModule() {
                           <TableHead>Essência</TableHead>
                           <TableHead>Bitola</TableHead>
                           <TableHead>Tamanho</TableHead>
+                          <TableHead>DOF</TableHead>
                           <TableHead>Qtd</TableHead>
                           <TableHead>Preço Unit.</TableHead>
                           <TableHead>Total</TableHead>
@@ -1378,6 +1645,13 @@ export function WoodQuotationModule() {
                                 </div>
                               ) : '-'}
                             </TableCell>
+                            <TableCell>
+                              {item.dof_lote ? (
+                                <DofIntegrationBadge lote={item.dof_lote} />
+                              ) : (
+                                <span className="text-xs text-muted-foreground">-</span>
+                              )}
+                            </TableCell>
                             <TableCell>{item.quantity}</TableCell>
                             <TableCell>R$ {item.price.toFixed(2)}</TableCell>
                             <TableCell>R$ {item.total.toFixed(2)}</TableCell>
@@ -1402,19 +1676,101 @@ export function WoodQuotationModule() {
                   </div>
                 )}
 
+                {showValidation && Object.keys(validationErrors).length > 0 && (
+                  <Alert variant="destructive" className="mb-4">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Campos obrigatórios faltando</AlertTitle>
+                    <AlertDescription>
+                      <ul className="list-disc list-inside space-y-1 mt-2">
+                        {validationErrors.customer && <li>Selecione um cliente</li>}
+                        {validationErrors.items && <li>Adicione pelo menos 1 item ao orçamento</li>}
+                        {validationErrors.paymentTerms && <li>Selecione uma condição de pagamento</li>}
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
                 <Button
-                  onClick={() => createQuoteMutation.mutate()}
-                  disabled={items.length === 0 || !quotationForm.customer_name}
+                  onClick={() => {
+                    setShowValidation(true);
+                    handleGeneratePreview();
+                  }}
+                  disabled={createQuoteMutation.isPending}
                   className="w-full"
                 >
-                  <FileText className="mr-2 h-4 w-4" />
-                  Criar Orçamento
+                  <Eye className="mr-2 h-4 w-4" />
+                  Visualizar e Criar Orçamento
                 </Button>
               </div>
             </DialogContent>
           </Dialog>
         </CardContent>
       </Card>
+
+      {/* Modal de Preview do PDF */}
+      <Dialog open={showPreview} onOpenChange={(open) => {
+        if (!open && previewPdfUrl) {
+          URL.revokeObjectURL(previewPdfUrl);
+          setPreviewPdfUrl(null);
+        }
+        setShowPreview(open);
+      }}>
+        <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5" />
+              Preview do Orçamento
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-hidden border rounded-lg bg-muted">
+            {previewPdfUrl ? (
+              <iframe
+                src={previewPdfUrl}
+                className="w-full h-[70vh]"
+                title="Preview do Orçamento"
+              />
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <p className="text-muted-foreground">Gerando preview...</p>
+              </div>
+            )}
+          </div>
+
+          <Alert className="mt-4">
+            <Info className="h-4 w-4" />
+            <AlertTitle>Revise os dados antes de confirmar</AlertTitle>
+            <AlertDescription>
+              Verifique se todas as informações estão corretas no preview acima. Após confirmar, o orçamento será criado no sistema.
+            </AlertDescription>
+          </Alert>
+
+          <div className="flex gap-3 mt-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (previewPdfUrl) {
+                  URL.revokeObjectURL(previewPdfUrl);
+                  setPreviewPdfUrl(null);
+                }
+                setShowPreview(false);
+              }}
+              className="flex-1"
+            >
+              <Edit2 className="mr-2 h-4 w-4" />
+              Voltar para Editar
+            </Button>
+            <Button
+              onClick={handleConfirmCreate}
+              disabled={createQuoteMutation.isPending}
+              className="flex-1 bg-green-600 hover:bg-green-700"
+            >
+              <ThumbsUp className="mr-2 h-4 w-4" />
+              {createQuoteMutation.isPending ? "Criando..." : "Confirmar e Criar Orçamento"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal de Visualização do Orçamento */}
       <Dialog open={!!viewingQuote} onOpenChange={() => setViewingQuote(null)}>
@@ -1512,6 +1868,18 @@ export function WoodQuotationModule() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Seletor de Lote DOF para Madeiras Nativas */}
+      {tempItemForDof && (
+        <DofLoteSelector
+          productId={tempItemForDof.productId || ''}
+          open={dofSelectorOpen}
+          onOpenChange={setDofSelectorOpen}
+          onSelect={handleDofLoteSelected}
+          requiredQuantity={tempItemForDof.quantity}
+          unit={tempItemForDof.unit}
+        />
+      )}
     </div>
   );
 }

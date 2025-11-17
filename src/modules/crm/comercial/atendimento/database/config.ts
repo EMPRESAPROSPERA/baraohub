@@ -134,7 +134,7 @@ export const atendimentoDatabaseConfig: DatabaseConfig = {
       name: 'Migrate Evolution Fields',
       description: 'Migração de campos da Evolution API para prefixo ev_ (ev_instance_id, ev_hash, etc)',
       sqlContent: MIGRATION_007_EV,
-      category: 'data',
+      category: 'schema',
       dependencies: ['005_n8n']
     },
     {
@@ -142,7 +142,7 @@ export const atendimentoDatabaseConfig: DatabaseConfig = {
       name: 'Remove Old Evolution Fields',
       description: 'Remoção de campos antigos da Evolution API (sem prefixo ev_)',
       sqlContent: MIGRATION_008,
-      category: 'data',
+      category: 'schema',
       dependencies: ['007_ev']
     },
     {
@@ -158,7 +158,7 @@ export const atendimentoDatabaseConfig: DatabaseConfig = {
       name: 'Fix Connect Status',
       description: 'Correção: step_connect_status só deve ser "completed" quando instância realmente conectada. QR code gerado = "processing"',
       sqlContent: MIGRATION_010,
-      category: 'data',
+      category: 'schema',
       dependencies: ['005_n8n']
     },
     {
@@ -166,7 +166,7 @@ export const atendimentoDatabaseConfig: DatabaseConfig = {
       name: 'Update Action Type to find_contacts',
       description: 'Atualização: action_type agora usa find_contacts ao invés de import_contacts',
       sqlContent: MIGRATION_011,
-      category: 'data',
+      category: 'schema',
       dependencies: ['005_n8n']
     },
     {
@@ -190,7 +190,7 @@ export const atendimentoDatabaseConfig: DatabaseConfig = {
       name: 'Migrate Contacts to Table',
       description: 'Migra contatos existentes de step_contacts_data (JSONB) para a tabela dedicada mod_comercial_atendimento_whatsapp_contacts',
       sqlContent: MIGRATION_014,
-      category: 'data',
+      category: 'schema',
       dependencies: ['012']
     },
     {

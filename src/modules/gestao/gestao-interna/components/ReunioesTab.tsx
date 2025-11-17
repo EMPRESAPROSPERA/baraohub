@@ -72,17 +72,39 @@ export const ReunioesTab = () => {
     queryFn: async () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
-      // ✅ CORRIGIDO: core_profiles não tem mais company_id no novo modelo multi-tenant
-      // TODO: Implementar filtro via core_hub_user_access quando estiver disponível
+      // ✅ Buscar usuários da empresa via core_user_companies (tabela correta)
       const { data, error } = await supabase
-        .from('core_profiles')
-        .select('user_id, name, email, role')
-        // .eq('hub_company_id', companyScopeData.companyId) // ❌ Removido: campo não existe mais
-        .eq('status', 'approved')
-        .order('name');
+        .from('core_user_companies')
+        .select(`
+          user_id,
+          core_profiles!inner (
+            user_id,
+            name,
+            email,
+            role,
+            status
+          )
+        `)
+        .eq('company_id', companyScopeData.companyId)
+        .eq('status', 'approved', { foreignTable: 'core_profiles' })
+        .order('name', { foreignTable: 'core_profiles', ascending: true });
 
-      if (error) throw error;
-      return data as UserProfile[];
+      if (error) {
+        console.error('[ReunioesTab] ❌ Erro ao buscar usuários:', error);
+        throw error;
+      }
+
+      // Transformar resultado para o formato esperado
+      const usuarios = data?.map(item => ({
+        user_id: item.core_profiles.user_id,
+        name: item.core_profiles.name,
+        email: item.core_profiles.email,
+        role: item.core_profiles.role
+      })) || [];
+
+      console.log('[ReunioesTab] ✅ Usuários da empresa carregados:', usuarios.length);
+
+      return usuarios as UserProfile[];
     },
     enabled: !!companyScopeData.companyId,
   });
