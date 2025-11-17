@@ -69,20 +69,20 @@ export interface StockMovement {
 export interface CreateDofLoteInput {
   dof_number: string;
   color_tag: string;
-  species_id: string; // FK para species_catalog (obrigatório)
+  species_id: string;
+  scientific_name: string;
   product_processing_type: 'madeira_beneficiada' | 'madeira_serrada' | 'produto_acabado';
   supplier_id?: string;
-  product_id?: string;
   unit: string;
   initial_quantity: number;
   unit_price: number;
   total_price: number;
   entry_date: string;
   notes?: string;
-  // Arquivos
-  dof_file_url?: string;
-  nota_fiscal_url?: string;
-  romaneio_url?: string;
+  // Arquivos obrigatórios
+  dof_file_url: string;
+  nota_fiscal_url: string;
+  romaneio_url: string;
 }
 
 export interface DofFile {
