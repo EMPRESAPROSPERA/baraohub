@@ -21,9 +21,10 @@ import {
 import { COLOR_TAGS } from '../../types/dof.types';
 
 export function DofLotesList() {
-  const { effectiveCompanyId } = useCompanyScope();
-  const { data: lotes, isLoading } = useDofLotes(effectiveCompanyId);
-  const deleteMutation = useDeleteDofLote(effectiveCompanyId);
+  const { data: companyScope } = useCompanyScope();
+  const companyId = companyScope?.companyId || '';
+  const { data: lotes, isLoading } = useDofLotes();
+  const deleteMutation = useDeleteDofLote(companyId);
   
   const [editingLote, setEditingLote] = useState<any>(null);
   const [viewingLote, setViewingLote] = useState<any>(null);
