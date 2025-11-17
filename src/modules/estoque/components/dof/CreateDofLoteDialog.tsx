@@ -97,7 +97,7 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
       wood_species: undefined,
       supplier_id: undefined,
       product_id: undefined,
-      unit: 'm3',
+      unit: 'm3', // Fixado como Metro Cúbico
       initial_quantity: 0,
       unit_price: 0,
       total_price: 0,
@@ -305,18 +305,14 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Unidade de Medida *</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value} disabled={!!createdDofId}>
+                      <Select onValueChange={field.onChange} value={field.value} disabled>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue />
+                            <SelectValue placeholder="Metro Cúbico (m³)" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {UNIT_OPTIONS.map((unit) => (
-                            <SelectItem key={unit.value} value={unit.value}>
-                              {unit.label}
-                            </SelectItem>
-                          ))}
+                          <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
