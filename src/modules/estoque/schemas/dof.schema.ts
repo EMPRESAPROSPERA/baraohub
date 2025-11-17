@@ -15,15 +15,15 @@ export const createDofLoteSchema = z.object({
   
   species_id: z.string().uuid('Selecione uma espécie válida').min(1, 'Espécie é obrigatória'),
   
+  scientific_name: z.string().min(1, 'Nome científico é obrigatório'),
+  
   product_processing_type: z.enum(['madeira_beneficiada', 'madeira_serrada', 'produto_acabado'], {
     required_error: 'Selecione o tipo de processamento',
   }),
   
   supplier_id: z.string().uuid().optional().or(z.literal('')),
   
-  product_id: z.string().uuid().optional().or(z.literal('')),
-  
-  unit: z.literal('m3'), // Fixado como Metro Cúbico
+  unit: z.literal('m3'),
   
   initial_quantity: z.number()
     .positive('Quantidade deve ser maior que zero')
@@ -45,10 +45,10 @@ export const createDofLoteSchema = z.object({
   
   notes: z.string().max(500, 'Observações devem ter no máximo 500 caracteres').optional(),
   
-  // Arquivos (URLs após upload)
-  dof_file_url: z.string().optional(),
-  nota_fiscal_url: z.string().optional(),
-  romaneio_url: z.string().optional(),
+  // Arquivos obrigatórios
+  dof_file_url: z.string().min(1, 'Anexo do DOF é obrigatório'),
+  nota_fiscal_url: z.string().min(1, 'Anexo da Nota Fiscal é obrigatório'),
+  romaneio_url: z.string().min(1, 'Anexo do Romaneio é obrigatório'),
 });
 
 export type CreateDofLoteFormData = z.infer<typeof createDofLoteSchema>;
