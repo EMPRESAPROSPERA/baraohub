@@ -230,6 +230,13 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
           </div>
         </div>
       </DialogContent>
+
+      {/* Dialog de Lançamento de Peças */}
+      <AddStockPiecesDialog
+        lote={lote}
+        open={showAddPieces}
+        onOpenChange={setShowAddPieces}
+      />
     </Dialog>
   );
 }
