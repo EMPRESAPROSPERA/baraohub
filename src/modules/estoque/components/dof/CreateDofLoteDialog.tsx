@@ -40,8 +40,7 @@ import { createDofLoteSchema, type CreateDofLoteFormData } from '../../schemas/d
 import { useCreateDofLote } from '../../hooks/useCreateDofLote';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { useCompanyProducts } from '@/modules/erp/estoque/hooks';
-import { WOOD_ESSENCES } from '@/modules/erp/estoque/constants/wood';
-import { COLOR_TAGS } from '../../types/dof.types';
+import { COLOR_TAGS, WOOD_SPECIES, ASSOCIATED_PRODUCT_TYPES } from '../../types/dof.types';
 import { DofFileUpload } from './DofFileUpload';
 import ProductForm from '@/modules/erp/estoque/components/ProductForm';
 
@@ -95,6 +94,8 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
       dof_number: '',
       color_tag: undefined,
       wood_species: undefined,
+      scientific_name: '',
+      associated_product_type: undefined,
       supplier_id: undefined,
       product_id: undefined,
       unit: 'm3', // Fixado como Metro Cúbico
@@ -217,23 +218,70 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
                 />
               </div>
 
-              {/* Espécie da Madeira */}
+              <div className="grid grid-cols-2 gap-4">
+                {/* Espécie da Madeira (Nome Popular) */}
+                <FormField
+                  control={form.control}
+                  name="wood_species"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Espécie de Madeira (Nome Popular)</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value} disabled={!!createdDofId}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione a espécie" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {WOOD_SPECIES.map((species) => (
+                            <SelectItem key={species} value={species}>
+                              {species}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Nome Científico */}
+                <FormField
+                  control={form.control}
+                  name="scientific_name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nome Científico</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="Ex: Erisma uncinatum" 
+                          {...field}
+                          disabled={!!createdDofId}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Produto Associado */}
               <FormField
                 control={form.control}
-                name="wood_species"
+                name="associated_product_type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Espécie da Madeira</FormLabel>
+                    <FormLabel>Produto Associado</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={!!createdDofId}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione a espécie" />
+                          <SelectValue placeholder="Selecione o tipo de produto" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {WOOD_ESSENCES.map((species) => (
-                          <SelectItem key={species} value={species}>
-                            {species}
+                        {ASSOCIATED_PRODUCT_TYPES.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
                           </SelectItem>
                         ))}
                       </SelectContent>

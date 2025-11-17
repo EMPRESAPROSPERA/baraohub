@@ -9,7 +9,9 @@ export interface DofLote {
   supplier_id?: string;
   dof_number: string;
   color_tag: string;
-  wood_species?: string;
+  wood_species?: string; // Nome Popular (Espécie de Madeira)
+  scientific_name?: string; // Nome Científico
+  associated_product_type?: string; // Produto Associado (Prancha, Viga, etc)
   product_id?: string;
   unit: string;
   initial_quantity: number;
@@ -65,7 +67,9 @@ export interface StockMovement {
 export interface CreateDofLoteInput {
   dof_number: string;
   color_tag: string;
-  wood_species?: string;
+  wood_species?: string; // Nome Popular
+  scientific_name?: string; // Nome Científico
+  associated_product_type?: string; // Produto Associado
   supplier_id?: string;
   product_id?: string;
   unit: string;
@@ -154,4 +158,22 @@ export const DOF_FILE_TYPES = [
   { value: 'nota_fiscal' as const, label: 'Nota Fiscal', required: true },
   { value: 'dof' as const, label: 'DOF', required: true },
   { value: 'romaneio' as const, label: 'Romaneio', required: true },
+] as const;
+
+// Espécies de madeira permitidas (Nome Popular)
+export const WOOD_SPECIES = [
+  'CAMBARA ROSA',
+  'GARAPEIRA',
+  'CEDRINHO',
+  'CUMARU',
+  'OUTRA (Cadastrar Nova)',
+] as const;
+
+// Tipos de produtos associados
+export const ASSOCIATED_PRODUCT_TYPES = [
+  'Prancha',
+  'Viga',
+  'Caibro',
+  'Deck',
+  'Forro',
 ] as const;
