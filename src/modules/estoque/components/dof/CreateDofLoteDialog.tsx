@@ -124,6 +124,8 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
         dof_number: data.dof_number,
         color_tag: data.color_tag,
         wood_species: data.wood_species || undefined,
+        scientific_name: data.scientific_name || undefined,
+        associated_product_type: data.associated_product_type || undefined,
         supplier_id: data.supplier_id || undefined,
         product_id: data.product_id || undefined,
         unit: data.unit,
