@@ -38,15 +38,27 @@ export function DofFileUploadInline({
     setUploading(true);
 
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `temp_${tempDofNumber}_${fileType}.${fileExt}`;
-      const filePath = `temp/${fileName}`;
+      // Sanitize path and generate a unique name to avoid "Invalid key" errors
+      const sanitize = (s: string) =>
+        s
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '') // remove diacritics
+          .replace(/[^a-zA-Z0-9-_]/g, '-') // keep safe chars
+          .replace(/-+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .toLowerCase();
+
+      const fileExt = file.name.split('.').pop()?.toLowerCase() || 'bin';
+      const base = sanitize(`temp_${tempDofNumber || Date.now()}`);
+      const unique = Date.now().toString(36);
+      const filePath = `temp/${base}/${fileType}-${unique}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('dof-documents')
         .upload(filePath, file, {
           upsert: true,
-          contentType: file.type,
+          contentType: file.type || 'application/octet-stream',
+          cacheControl: '3600',
         });
 
       if (uploadError) throw uploadError;
@@ -60,7 +72,7 @@ export function DofFileUploadInline({
       toast.success(`${label} enviado com sucesso!`);
     } catch (error: any) {
       console.error('Erro upload:', error);
-      toast.error(`Erro ao enviar ${label}: ${error.message}`);
+      toast.error(`Erro ao enviar ${label}: ${error.message || 'Falha no upload'}`);
       setUploaded(false);
     } finally {
       setUploading(false);

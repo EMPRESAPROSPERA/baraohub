@@ -13,15 +13,27 @@ export function useDofFileUpload() {
 
   return useMutation({
     mutationFn: async ({ dofLoteId, file, fileType }: UploadFileParams) => {
-      // 1. Upload para storage
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${dofLoteId}/${fileType}.${fileExt}`;
+      // 1. Upload para storage com sanitização do caminho e nome único
+      const sanitize = (s: string) =>
+        s
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9-_]/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .toLowerCase();
+
+      const fileExt = file.name.split('.').pop()?.toLowerCase() || 'bin';
+      const safeLote = sanitize(dofLoteId);
+      const unique = Date.now().toString(36);
+      const fileName = `${safeLote}/${fileType}-${unique}.${fileExt}`;
       
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('dof-documents')
         .upload(fileName, file, {
           upsert: true,
-          contentType: file.type,
+          contentType: file.type || 'application/octet-stream',
+          cacheControl: '3600',
         });
 
       if (uploadError) throw uploadError;
