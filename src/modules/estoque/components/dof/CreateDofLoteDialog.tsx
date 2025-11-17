@@ -112,6 +112,9 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
   const createMutation = useCreateDofLote(companyId || '');
 
   const woodProducts = products.filter(p => p.wood_essence);
+  
+  // Verifica se todos os arquivos obrigatórios foram enviados
+  const allFilesUploaded = filesUploaded.nota_fiscal && filesUploaded.dof && filesUploaded.romaneio;
 
   const onSubmit = async (data: CreateDofLoteFormData) => {
     if (!createdDofId) {
