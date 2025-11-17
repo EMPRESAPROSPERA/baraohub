@@ -1,8 +1,8 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from "@/core/ui/hooks/useToast";
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
+import { useToast } from "@/core/ui/hooks/useToast";
+import { supabase } from '@/integrations/supabase/client';
 
 export interface ConvertLeadsToNegociosParams {
   leadIds: string[];
@@ -17,7 +17,7 @@ export const useConvertLeadsToNegocios = () => {
 
   return useMutation({
     mutationFn: async ({ leadIds, funnelId, targetStage = 'lead' }: ConvertLeadsToNegociosParams) => {
-      console.log('🔄 Convertendo leads para negócios:', { leadIds, funnelId, targetStage });
+      console.warn('🔄 Convertendo leads para negócios:', { leadIds, funnelId, targetStage });
       
       if (!user) {
         throw new Error('Usuário não autenticado');
@@ -39,7 +39,7 @@ export const useConvertLeadsToNegocios = () => {
         throw new Error('Nenhum lead encontrado para conversão');
       }
 
-      console.log('📋 Leads encontrados para conversão:', leads.length);
+      console.warn('📋 Leads encontrados para conversão:', leads.length);
 
       // Converter cada lead para negócio
       const negociosToInsert = leads.map(lead => ({
@@ -65,7 +65,7 @@ export const useConvertLeadsToNegocios = () => {
         throw negociosError;
       }
 
-      console.log('✅ Negócios criados:', negocios?.length);
+      console.warn('✅ Negócios criados:', negocios?.length);
 
       // Criar companies para os leads (se tiverem informações)
       const companiesToCreate = leads
@@ -92,7 +92,7 @@ export const useConvertLeadsToNegocios = () => {
         if (companiesError) {
           console.warn('⚠️ Erro ao criar empresas (não crítico):', companiesError);
         } else {
-          console.log('✅ Empresas criadas:', companies?.length);
+          console.warn('✅ Empresas criadas:', companies?.length);
           
           // Atualizar negócios com company_id
           if (companies && negocios) {
@@ -118,7 +118,7 @@ export const useConvertLeadsToNegocios = () => {
       };
     },
     onSuccess: (result) => {
-      console.log('✅ Conversão concluída:', result);
+      console.warn('✅ Conversão concluída:', result);
       queryClient.invalidateQueries({ queryKey: ['negocios'] });
       queryClient.invalidateQueries({ queryKey: ['funnel-with-negocios-stages'] });
       queryClient.invalidateQueries({ queryKey: ['imported-leads'] });
@@ -128,11 +128,11 @@ export const useConvertLeadsToNegocios = () => {
         description: `${result.convertedCount} leads foram convertidos para negócios`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('❌ Erro na conversão:', error);
       toast({
         title: "Erro ao converter leads",
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erro desconhecido',
         variant: "destructive",
       });
     },
@@ -141,12 +141,12 @@ export const useConvertLeadsToNegocios = () => {
 
 export const useAutoConvertLeadsAfterImport = () => {
   const convertLeads = useConvertLeadsToNegocios();
+  const { user } = useAuth();
   
   return useMutation({
     mutationFn: async ({ funnelId, targetStage = 'lead' }: { funnelId: string; targetStage?: string }) => {
-      console.log('🔄 Auto-conversão de leads recém-importados');
+      console.warn('🔄 Auto-conversão de leads recém-importados');
       
-      const { user } = useAuth();
       if (!user) throw new Error('Usuário não autenticado');
 
       // Buscar leads não convertidos (status diferente de 'convertido')
@@ -161,7 +161,7 @@ export const useAutoConvertLeadsAfterImport = () => {
       if (error) throw error;
 
       if (!unconvertedLeads || unconvertedLeads.length === 0) {
-        console.log('📋 Nenhum lead novo para converter');
+        console.warn('📋 Nenhum lead novo para converter');
         return { convertedCount: 0 };
       }
 

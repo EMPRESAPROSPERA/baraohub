@@ -72,6 +72,18 @@ interface FurnitureItem {
   };
 }
 
+interface QuoteItem {
+  id?: string;
+  quote_id: string;
+  product_code?: string;
+  product_name: string;
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+  description?: string;
+  calc_snapshot?: unknown;
+}
+
 interface Quotation {
   id: string;
   number: string;
@@ -81,7 +93,7 @@ interface Quotation {
   customer_email?: string;
   status: 'draft' | 'sent' | 'approved' | 'rejected' | 'won' | 'lost';
   items: FurnitureItem[];
-  quote_items?: any[];
+  quote_items?: QuoteItem[];
   subtotal: number;
   discount: number;
   total: number;
@@ -91,6 +103,44 @@ interface Quotation {
   valid_until: string;
   created_at: string;
   created_by: string;
+}
+
+interface QuotationData {
+  customer_id?: string;
+  customer_name: string;
+  customer_phone: string;
+  customer_email?: string;
+  observations: string;
+  payment_terms: string;
+  valid_until?: string;
+  discount: number;
+  items: FurnitureItem[];
+  subtotal: number;
+  total: number;
+  number?: string;
+}
+
+interface Product {
+  id: string;
+  name: string;
+  furniture_type?: string;
+  dimensions?: string;
+  finish?: string;
+  doors?: number;
+  accessories?: string;
+  price: number;
+  unit_of_measure?: string;
+}
+
+interface CustomProductData {
+  furniture_type: string;
+  dimensions: string;
+  finish?: string;
+  doors?: number;
+  accessories?: string;
+  unit_price: number;
+  quantity: number;
+  total: number;
 }
 
 const QuotationModule: React.FC = () => {
@@ -229,9 +279,9 @@ const QuotationModule: React.FC = () => {
   const { data: quotations = [] } = useQuery({
     queryKey: ['quotations', userCompany, userRole],
     queryFn: async () => {
-      console.log('[QuotationModule] 🔍 Buscando orçamentos de MÓVEIS');
-      console.log('[QuotationModule] 👤 Usuário é superadmin?', isAdmin);
-      console.log('[QuotationModule] 📋 Dados completos:', { userCompany, userRole, isAdmin });
+      console.warn('[QuotationModule] 🔍 Buscando orçamentos de MÓVEIS');
+      console.warn('[QuotationModule] 👤 Usuário é superadmin?', isAdmin);
+      console.warn('[QuotationModule] 📋 Dados completos:', { userCompany, userRole, isAdmin });
 
       // Construir query base - buscar SEM join primeiro para evitar ambiguidade
       let query = supabase
@@ -241,10 +291,10 @@ const QuotationModule: React.FC = () => {
 
       // Aplicar filtro de empresa apenas se NÃO for superadmin
       if (!isAdmin && userCompany) {
-        console.log('[QuotationModule] 🔒 Aplicando filtro de empresa:', userCompany);
+        console.warn('[QuotationModule] 🔒 Aplicando filtro de empresa:', userCompany);
         query = query.eq('hub_company_id', userCompany);
       } else {
-        console.log('[QuotationModule] 🔓 Superadmin ou sem empresa - sem filtro de empresa');
+        console.warn('[QuotationModule] 🔓 Superadmin ou sem empresa - sem filtro de empresa');
       }
 
       const { data: quotes, error } = await query.order('created_at', { ascending: false });
@@ -254,16 +304,16 @@ const QuotationModule: React.FC = () => {
         throw error;
       }
       
-      console.log('[QuotationModule] 📊 Resultado da query (sem join):', { 
+      console.warn('[QuotationModule] 📊 Resultado da query (sem join):', { 
         dataLength: quotes?.length || 0
       });
       
       if (!quotes || quotes.length === 0) {
-        console.log('[QuotationModule] ⚠️ Nenhum orçamento encontrado');
+        console.warn('[QuotationModule] ⚠️ Nenhum orçamento encontrado');
         return [];
       }
 
-      console.log('[QuotationModule] ✅ Orçamentos encontrados:', quotes.length);
+      console.warn('[QuotationModule] ✅ Orçamentos encontrados:', quotes.length);
 
       // Buscar itens separadamente para evitar ambiguidade de relações
       const quoteIds = quotes.map(q => q.id);
@@ -275,11 +325,11 @@ const QuotationModule: React.FC = () => {
       if (itemsError) {
         console.error('[QuotationModule] ❌ Erro ao buscar itens:', itemsError);
       } else {
-        console.log('[QuotationModule] 📦 Itens encontrados:', items?.length || 0);
+        console.warn('[QuotationModule] 📦 Itens encontrados:', items?.length || 0);
       }
 
       // Agrupar itens por quote_id
-      const itemsByQuoteId = new Map<string, any[]>();
+      const itemsByQuoteId = new Map<string, QuoteItem[]>();
       (items || []).forEach(item => {
         if (!itemsByQuoteId.has(item.quote_id)) {
           itemsByQuoteId.set(item.quote_id, []);
@@ -327,7 +377,7 @@ const QuotationModule: React.FC = () => {
       }
 
       // Combinar dados
-      const dataWithItems = quotes.map((quote: any) => {
+      const dataWithItems = quotes.map((quote) => {
         const customer = customersMap.get(quote.customer_id);
         return {
           ...quote,
@@ -342,7 +392,7 @@ const QuotationModule: React.FC = () => {
         };
       });
 
-      console.log('[QuotationModule] ✅ Dados combinados:', dataWithItems.length);
+      console.warn('[QuotationModule] ✅ Dados combinados:', dataWithItems.length);
       return dataWithItems;
     },
     enabled: (!!userCompany || isAdmin === true) && companyData !== undefined
@@ -418,17 +468,17 @@ const QuotationModule: React.FC = () => {
         description: "Cliente cadastrado e selecionado com sucesso."
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao cadastrar cliente",
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erro desconhecido',
         variant: "destructive"
       });
     }
   });
 
   const createQuotationMutation = useMutation({
-    mutationFn: async (quotationData: any) => {
+    mutationFn: async (quotationData: QuotationData) => {
       if (!companyData?.companyId) {
         throw new Error('Company ID não encontrado');
       }
@@ -499,7 +549,7 @@ const QuotationModule: React.FC = () => {
   });
 
   const updateQuotationMutation = useMutation({
-    mutationFn: async (quotationData: any) => {
+    mutationFn: async (quotationData: QuotationData) => {
       if (!companyData?.companyId || !selectedQuotation?.id) {
         throw new Error('Dados incompletos para atualização');
       }
@@ -608,10 +658,10 @@ const QuotationModule: React.FC = () => {
         description: "O status do orçamento foi atualizado com sucesso",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao atualizar status",
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erro desconhecido',
         variant: "destructive",
       });
     },
@@ -629,10 +679,10 @@ const QuotationModule: React.FC = () => {
         throw new Error('Este orçamento não possui itens. Adicione produtos antes de criar a ordem de serviço.');
       }
 
-      console.log('🏭 Criando ordem de produção para empresa:', companyData.companyId, companyData.companyCode);
-      console.log('📦 Itens do orçamento:', quote.quote_items.length);
+      console.warn('🏭 Criando ordem de produção para empresa:', companyData.companyId, companyData.companyCode);
+      console.warn('📦 Itens do orçamento:', quote.quote_items.length);
 
-      const productionItems = quote.quote_items.map((item: any) => ({
+      const productionItems = quote.quote_items.map((item: QuoteItem) => ({
         company_id: companyData.companyId,
         quote_id: quoteId,
         customer_id: quote.customer_id,
@@ -643,7 +693,7 @@ const QuotationModule: React.FC = () => {
         quality_notes: `${item.description || ''}\n\nCriado do orçamento ${quote.number}`
       }));
 
-      console.log('✅ Criando', productionItems.length, 'ordem(ns) de serviço');
+      console.warn('✅ Criando', productionItems.length, 'ordem(ns) de serviço');
 
       const { error } = await supabase
         .from('production_orders')
@@ -661,10 +711,10 @@ const QuotationModule: React.FC = () => {
         description: `${itemCount} ${itemCount === 1 ? 'ordem de serviço foi criada' : 'ordens de serviço foram criadas'} com sucesso.`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao criar ordem de serviço",
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erro desconhecido',
         variant: "destructive",
       });
     },
@@ -695,10 +745,10 @@ const QuotationModule: React.FC = () => {
         description: "O orçamento foi excluído com sucesso",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao excluir orçamento",
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erro desconhecido',
         variant: "destructive",
       });
     },
@@ -772,7 +822,7 @@ const QuotationModule: React.FC = () => {
     });
   };
 
-  const updateItem = (id: string, field: keyof FurnitureItem, value: any) => {
+  const updateItem = (id: string, field: keyof FurnitureItem, value: unknown) => {
     setItems(items.map(item => {
       if (item.id === id) {
         const updatedItem = { ...item, [field]: value };
@@ -802,7 +852,7 @@ const QuotationModule: React.FC = () => {
     }
   };
 
-  const handleSelectStockProduct = (product: any, quantity: number) => {
+  const handleSelectStockProduct = (product: Product, quantity: number) => {
     const newItem: FurnitureItem = {
       id: Date.now().toString(),
       furniture_type: product.furniture_type || product.name,
@@ -825,7 +875,7 @@ const QuotationModule: React.FC = () => {
     });
   };
 
-  const handleCreateCustomProduct = (productData: any) => {
+  const handleCreateCustomProduct = (productData: CustomProductData) => {
     const newItem: FurnitureItem = {
       id: Date.now().toString(),
       furniture_type: productData.furniture_type,
@@ -933,7 +983,7 @@ const QuotationModule: React.FC = () => {
     updateQuotationMutation.mutate(quotationData);
   };
 
-  const handleGeneratePDF = async (quotation: any) => {
+  const handleGeneratePDF = async (quotation: Quotation) => {
     if (!quotation.quote_items || quotation.quote_items.length === 0) {
       toast({
         title: "Não é possível gerar PDF",
@@ -984,7 +1034,7 @@ const QuotationModule: React.FC = () => {
     });
   };
 
-  const handlePrint = async (quotation: any) => {
+  const handlePrint = async (quotation: Quotation) => {
     if (!quotation.quote_items || quotation.quote_items.length === 0) {
       toast({
         title: "Não é possível imprimir",
@@ -1687,7 +1737,7 @@ const QuotationModule: React.FC = () => {
             </CardContent>
           </Card>
         ) : (
-          quotations.map((quotation: any) => (
+          quotations.map((quotation: Quotation) => (
             <Card key={quotation.id} className="hover:shadow-md transition-shadow">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
@@ -1735,7 +1785,7 @@ const QuotationModule: React.FC = () => {
                       variant="outline" 
                       size="sm"
                       onClick={() => {
-                        console.log('📋 Visualizando orçamento:', quotation.id, 'Itens:', quotation.quote_items?.length);
+                        console.warn('📋 Visualizando orçamento:', quotation.id, 'Itens:', quotation.quote_items?.length);
                         setSelectedQuotation(quotation);
                         setViewDialogOpen(true);
                       }}
@@ -1772,7 +1822,7 @@ const QuotationModule: React.FC = () => {
                         });
 
                         // Converter quote_items para FurnitureItem format
-                        const furnitureItems: FurnitureItem[] = (quotation.quote_items || []).map((item: any, idx: number) => {
+                        const furnitureItems: FurnitureItem[] = (quotation.quote_items || []).map((item: QuoteItem, idx: number) => {
                           const description = item.description || '';
                           const acabamento = description.match(/Acabamento: ([^|]+)/)?.[1]?.trim() || '';
                           const portas = parseInt(description.match(/Portas\/Gavetas: (\d+)/)?.[1] || '0');
