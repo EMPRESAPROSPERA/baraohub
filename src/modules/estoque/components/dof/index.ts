@@ -4,7 +4,6 @@
 
 export { DofLotesPage } from './DofLotesPage';
 export { DofLotesTable } from './DofLotesTable';
-export { CreateDofLoteDialog } from './CreateDofLoteDialog';
 export { CreateDofLoteDialogRefactored } from './CreateDofLoteDialogRefactored';
 export { DofLoteSelector } from './DofLoteSelector';
 export { DofLoteDetailsDialog } from './DofLoteDetailsDialog';
