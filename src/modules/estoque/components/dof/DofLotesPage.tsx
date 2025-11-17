@@ -9,16 +9,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/core/ui/library/select';
-import { Search, Filter, Download } from 'lucide-react';
+import { Search, Filter, Download, Plus } from 'lucide-react';
 import { DofLotesTable } from './DofLotesTable';
-import { CreateDofLoteDialogRefactored } from './CreateDofLoteDialogRefactored';
 import { DofLoteDetailsDialog } from './DofLoteDetailsDialog';
 import { useDofLotes } from '../../hooks/useDofLotes';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { COLOR_TAGS, DOF_STATUS_LABELS } from '../../types/dof.types';
 import type { DofLote, DofLoteFilters } from '../../types/dof.types';
 
-export function DofLotesPage() {
+interface DofLotesPageProps {
+  onOpenDofDialog?: () => void;
+}
+
+export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
   const [filters, setFilters] = useState<DofLoteFilters>({});
   const [selectedLote, setSelectedLote] = useState<DofLote | null>(null);
   const [showDetails, setShowDetails] = useState(false);
@@ -81,7 +84,13 @@ export function DofLotesPage() {
                 <Download className="h-4 w-4 mr-2" />
                 Exportar
               </Button>
-              <CreateDofLoteDialogRefactored companyId={companyId} />
+              <Button 
+                onClick={onOpenDofDialog}
+                className="bg-barao-madeiras hover:bg-barao-madeiras/90 text-white"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Cadastrar novo DOF
+              </Button>
             </div>
           </div>
         </CardHeader>
