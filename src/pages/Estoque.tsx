@@ -15,7 +15,7 @@ import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionF
 import { StockImportExport } from "@/modules/erp/estoque/components/StockImportExport";
 import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodStockByLengthTable";
 import { DofLotesPage } from "@/modules/estoque/components/dof/DofLotesPage";
-import { CreateDofLoteDialog } from "@/modules/estoque/components/dof/CreateDofLoteDialog";
+import { CreateDofLoteDialogRefactored } from "@/modules/estoque/components/dof/CreateDofLoteDialogRefactored";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -995,7 +995,11 @@ const Estoque = () => {
       )}
 
       {/* Dialog DOF */}
-      <CreateDofLoteDialog open={dofDialogOpen} onOpenChange={setDofDialogOpen} />
+      <CreateDofLoteDialogRefactored 
+        open={dofDialogOpen} 
+        onOpenChange={setDofDialogOpen}
+        companyId={currentCompanyId}
+      />
     </div>
   );
 };
