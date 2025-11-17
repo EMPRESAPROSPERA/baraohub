@@ -19,9 +19,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 
 // Lazy load DOF dialog to avoid circular dependencies
-const CreateDofLoteDialog = lazy(() => 
-  import("@/modules/estoque/components/dof/CreateDofLoteDialog").then(module => ({
-    default: module.CreateDofLoteDialog
+const CreateDofLoteDialogRefactored = lazy(() => 
+  import("@/modules/estoque/components/dof/CreateDofLoteDialogRefactored").then(module => ({
+    default: module.CreateDofLoteDialogRefactored
   }))
 );
 import { supabase } from "@/integrations/supabase/client";
@@ -960,7 +960,7 @@ const Estoque = () => {
 
       {isMadereira && (
         <Suspense fallback={<div>Carregando...</div>}>
-          <CreateDofLoteDialog
+          <CreateDofLoteDialogRefactored
             open={dofDialogOpen}
             onOpenChange={setDofDialogOpen}
             companyId={effectiveCompanyId}
