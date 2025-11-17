@@ -27,6 +27,8 @@ export function useCreateDofLote(companyId: string) {
           dof_number: data.dof_number,
           color_tag: data.color_tag,
           wood_species: data.wood_species || null,
+          scientific_name: data.scientific_name || null,
+          associated_product_type: data.associated_product_type || null,
           supplier_id: data.supplier_id || null,
           product_id: data.product_id || null,
           unit: data.unit,

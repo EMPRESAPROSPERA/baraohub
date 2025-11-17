@@ -8078,6 +8078,7 @@ export type Database = {
       }
       mod_erp_stock_dof_lotes: {
         Row: {
+          associated_product_type: string | null
           color_tag: string
           created_at: string | null
           created_by: string | null
@@ -8090,6 +8091,7 @@ export type Database = {
           initial_quantity: number
           notes: string | null
           product_id: string | null
+          scientific_name: string | null
           status: string
           supplier_id: string | null
           total_price: number | null
@@ -8099,6 +8101,7 @@ export type Database = {
           wood_species: string | null
         }
         Insert: {
+          associated_product_type?: string | null
           color_tag: string
           created_at?: string | null
           created_by?: string | null
@@ -8111,6 +8114,7 @@ export type Database = {
           initial_quantity: number
           notes?: string | null
           product_id?: string | null
+          scientific_name?: string | null
           status?: string
           supplier_id?: string | null
           total_price?: number | null
@@ -8120,6 +8124,7 @@ export type Database = {
           wood_species?: string | null
         }
         Update: {
+          associated_product_type?: string | null
           color_tag?: string
           created_at?: string | null
           created_by?: string | null
@@ -8132,6 +8137,7 @@ export type Database = {
           initial_quantity?: number
           notes?: string | null
           product_id?: string | null
+          scientific_name?: string | null
           status?: string
           supplier_id?: string | null
           total_price?: number | null

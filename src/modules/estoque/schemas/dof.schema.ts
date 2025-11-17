@@ -13,15 +13,17 @@ export const createDofLoteSchema = z.object({
     required_error: 'Selecione uma cor para identificação',
   }),
   
-  wood_species: z.string().optional(),
+  wood_species: z.string().optional(), // Nome Popular (Espécie de Madeira)
+  
+  scientific_name: z.string().optional(), // Nome Científico
+  
+  associated_product_type: z.string().optional(), // Produto Associado
   
   supplier_id: z.string().uuid().optional().or(z.literal('')),
   
   product_id: z.string().uuid().optional().or(z.literal('')),
   
-  unit: z.enum(['un', 'm2', 'm3', 'm'], {
-    required_error: 'Unidade de medida é obrigatória',
-  }),
+  unit: z.literal('m3'), // Fixado como Metro Cúbico
   
   initial_quantity: z.number()
     .positive('Quantidade deve ser maior que zero')
