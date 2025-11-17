@@ -9,7 +9,7 @@ import {
 } from '@/core/ui/library/table';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { FileText, Lock, MoreHorizontal } from 'lucide-react';
+import { FileText, Lock, MoreHorizontal, Package } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +21,7 @@ import { ptBR } from 'date-fns/locale';
 import type { DofLote } from '../../types/dof.types';
 import { COLOR_TAGS, DOF_STATUS_LABELS } from '../../types/dof.types';
 import { useBlockDofLote } from '../../hooks/useDofLotes';
+import { AddStockPiecesDialog } from './AddStockPiecesDialog';
 
 interface DofLotesTableProps {
   lotes: DofLote[];
@@ -30,6 +31,14 @@ interface DofLotesTableProps {
 
 export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTableProps) {
   const blockLote = useBlockDofLote();
+  const [showAddPieces, setShowAddPieces] = useState(false);
+  const [selectedLoteForPieces, setSelectedLoteForPieces] = useState<DofLote | null>(null);
+
+  const handleOpenAddPieces = (lote: DofLote, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedLoteForPieces(lote);
+    setShowAddPieces(true);
+  };
 
   const getColorHex = (colorTag: string) => {
     return COLOR_TAGS.find(c => c.value === colorTag)?.color || '#6b7280';
@@ -74,6 +83,7 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
             <TableHead className="text-right">Saldo Atual</TableHead>
             <TableHead>Data Entrada</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead className="w-[100px]">Ações</TableHead>
             <TableHead className="w-[50px]"></TableHead>
           </TableRow>
         </TableHeader>
@@ -130,6 +140,19 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
                   {DOF_STATUS_LABELS[lote.status]}
                 </Badge>
               </TableCell>
+              <TableCell onClick={(e) => e.stopPropagation()}>
+                {lote.status === 'ativo' && (lote.current_quantity ?? 0) > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={(e) => handleOpenAddPieces(lote, e)}
+                    className="gap-1"
+                  >
+                    <Package className="h-3 w-3" />
+                    Lançar Peças
+                  </Button>
+                )}
+              </TableCell>
               <TableCell>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -160,6 +183,15 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
           ))}
         </TableBody>
       </Table>
+
+      {/* Dialog de Lançamento de Peças */}
+      {selectedLoteForPieces && (
+        <AddStockPiecesDialog
+          lote={selectedLoteForPieces}
+          open={showAddPieces}
+          onOpenChange={setShowAddPieces}
+        />
+      )}
     </div>
   );
 }

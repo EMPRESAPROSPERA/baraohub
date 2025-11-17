@@ -44,7 +44,7 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
     }
   };
 
-  const canAddPieces = lote.status === 'ativo' && lote.current_quantity > 0;
+  const canAddPieces = lote?.status === 'ativo' && (lote?.current_quantity ?? 0) > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
