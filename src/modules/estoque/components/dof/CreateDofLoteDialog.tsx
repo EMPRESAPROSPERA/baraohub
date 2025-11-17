@@ -146,8 +146,6 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
     }
   };
 
-  const allFilesUploaded = filesUploaded.nota_fiscal && filesUploaded.dof && filesUploaded.romaneio;
-
   return (
     <>
       <Dialog open={effectiveOpen} onOpenChange={setOpen}>
