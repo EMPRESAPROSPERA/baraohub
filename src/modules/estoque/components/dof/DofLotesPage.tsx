@@ -11,9 +11,10 @@ import {
 } from '@/core/ui/library/select';
 import { Search, Filter, Download } from 'lucide-react';
 import { DofLotesTable } from './DofLotesTable';
-import { CreateDofLoteDialog } from './CreateDofLoteDialog';
+import { CreateDofLoteDialogRefactored } from './CreateDofLoteDialogRefactored';
 import { DofLoteDetailsDialog } from './DofLoteDetailsDialog';
 import { useDofLotes } from '../../hooks/useDofLotes';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { COLOR_TAGS, DOF_STATUS_LABELS } from '../../types/dof.types';
 import type { DofLote, DofLoteFilters } from '../../types/dof.types';
 
@@ -22,6 +23,8 @@ export function DofLotesPage() {
   const [selectedLote, setSelectedLote] = useState<DofLote | null>(null);
   const [showDetails, setShowDetails] = useState(false);
 
+  const { data: companyScope } = useCompanyScope();
+  const companyId = companyScope?.companyId;
   const { data: lotes, isLoading } = useDofLotes(filters);
 
   const handleFilterChange = (key: keyof DofLoteFilters, value: string) => {
@@ -78,7 +81,7 @@ export function DofLotesPage() {
                 <Download className="h-4 w-4 mr-2" />
                 Exportar
               </Button>
-              <CreateDofLoteDialog />
+              <CreateDofLoteDialogRefactored companyId={companyId} />
             </div>
           </div>
         </CardHeader>
