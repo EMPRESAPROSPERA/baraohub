@@ -9,8 +9,10 @@ export interface DofLote {
   supplier_id?: string;
   dof_number: string;
   color_tag: string;
+  species_id?: string; // FK para species_catalog
   wood_species?: string; // Nome Popular (Espécie de Madeira)
   scientific_name?: string; // Nome Científico
+  product_type?: string; // Tipo de processamento (madeira_beneficiada, etc)
   associated_product_type?: string; // Produto Associado (Prancha, Viga, etc)
   product_id?: string;
   unit: string;
@@ -67,8 +69,10 @@ export interface StockMovement {
 export interface CreateDofLoteInput {
   dof_number: string;
   color_tag: string;
+  species_id?: string; // FK para species_catalog
   wood_species?: string; // Nome Popular
   scientific_name?: string; // Nome Científico
+  product_type?: string; // Tipo de processamento
   associated_product_type?: string; // Produto Associado
   supplier_id?: string;
   product_id?: string;

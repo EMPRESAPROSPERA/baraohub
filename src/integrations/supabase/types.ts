@@ -8157,6 +8157,13 @@ export type Database = {
             referencedRelation: "species_catalog"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "mod_erp_stock_dof_lotes_species_id_fkey"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "v_products_by_species"
+            referencedColumns: ["species_id"]
+          },
         ]
       }
       mod_financeiro_lancamentos_caixa: {
@@ -9668,6 +9675,9 @@ export type Database = {
           min_stock_quantity: number
           name: string
           price: number | null
+          processing_type:
+            | Database["public"]["Enums"]["product_processing_type"]
+            | null
           profit_margin: number | null
           qr_code: string | null
           qr_code_generated_at: string | null
@@ -9703,6 +9713,9 @@ export type Database = {
           min_stock_quantity?: number
           name: string
           price?: number | null
+          processing_type?:
+            | Database["public"]["Enums"]["product_processing_type"]
+            | null
           profit_margin?: number | null
           qr_code?: string | null
           qr_code_generated_at?: string | null
@@ -9738,6 +9751,9 @@ export type Database = {
           min_stock_quantity?: number
           name?: string
           price?: number | null
+          processing_type?:
+            | Database["public"]["Enums"]["product_processing_type"]
+            | null
           profit_margin?: number | null
           qr_code?: string | null
           qr_code_generated_at?: string | null
@@ -10707,6 +10723,13 @@ export type Database = {
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_products_by_species"
+            referencedColumns: ["product_id"]
+          },
         ]
       }
       supplier_products: {
@@ -11080,6 +11103,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wood_stock_by_length_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_products_by_species"
+            referencedColumns: ["product_id"]
           },
         ]
       }
@@ -11634,6 +11664,42 @@ export type Database = {
         }
         Relationships: []
       }
+      v_products_by_species: {
+        Row: {
+          company_id: string | null
+          description: string | null
+          hub_company_id: string | null
+          is_active: boolean | null
+          popular_name: string | null
+          price: number | null
+          processing_type:
+            | Database["public"]["Enums"]["product_processing_type"]
+            | null
+          product_id: string | null
+          product_name: string | null
+          scientific_name: string | null
+          sku: string | null
+          species_id: string | null
+          unit_of_measure: string | null
+          wood_essence: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       can_manage_user_roles: { Args: never; Returns: boolean }
@@ -11873,6 +11939,10 @@ export type Database = {
       core_hub_tenant_scope: "global" | "per_company" | "per_unit" | "hybrid"
       core_user_role: "superadmin" | "admin" | "manager" | "user"
       hub_tenant_scope: "global" | "per_company" | "per_unit" | "hybrid"
+      product_processing_type:
+        | "madeira_beneficiada"
+        | "madeira_serrada"
+        | "produto_acabado"
       user_role:
         | "admin_grupo"
         | "diretoria_loja"
@@ -12031,6 +12101,11 @@ export const Constants = {
       core_hub_tenant_scope: ["global", "per_company", "per_unit", "hybrid"],
       core_user_role: ["superadmin", "admin", "manager", "user"],
       hub_tenant_scope: ["global", "per_company", "per_unit", "hybrid"],
+      product_processing_type: [
+        "madeira_beneficiada",
+        "madeira_serrada",
+        "produto_acabado",
+      ],
       user_role: [
         "admin_grupo",
         "diretoria_loja",
