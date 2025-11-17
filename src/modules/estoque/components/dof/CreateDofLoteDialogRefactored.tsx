@@ -41,7 +41,6 @@ import { createDofLoteSchema, type CreateDofLoteFormData } from '../../schemas/d
 import { useCreateDofLote } from '../../hooks/useCreateDofLote';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { useSpeciesCatalog } from '../../hooks/useSpeciesCatalog';
-import { useProductsBySpecies } from '../../hooks/useProductsBySpecies';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { PRODUCT_PROCESSING_TYPE_LABELS } from '../../types/product-processing.types';
 import { DofFileUploadInline } from './DofFileUploadInline';
@@ -82,7 +81,6 @@ export function CreateDofLoteDialogRefactored({
       species_id: '',
       product_processing_type: undefined,
       supplier_id: undefined,
-      product_id: undefined,
       unit: 'm3',
       initial_quantity: 0,
       unit_price: 0,
@@ -97,12 +95,6 @@ export function CreateDofLoteDialogRefactored({
 
   const { data: suppliers = [] } = useSuppliers(companyId);
   const { data: speciesList = [] } = useSpeciesCatalog(companyId);
-  const { data: filteredProducts = [] } = useProductsBySpecies({
-    companyId: companyId || '',
-    speciesId: selectedSpeciesId,
-    processingType: selectedProcessingType as any,
-    enabled: !!selectedSpeciesId && !!selectedProcessingType,
-  });
   
   const createMutation = useCreateDofLote(companyId || '');
 
@@ -299,68 +291,34 @@ export function CreateDofLoteDialogRefactored({
               />
             </div>
 
-            {/* SEÇÃO 3: Fornecedor e Produto */}
+            {/* SEÇÃO 3: Fornecedor */}
             <div className="space-y-4 p-4 border rounded-lg">
-              <h3 className="font-semibold text-sm">Fornecedor e Produto Associado</h3>
+              <h3 className="font-semibold text-sm">Fornecedor</h3>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="supplier_id"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Fornecedor</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o fornecedor" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {suppliers.map((supplier) => (
-                            <SelectItem key={supplier.id} value={supplier.id}>
-                              {supplier.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="product_id"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Produto Associado</FormLabel>
-                      <Select 
-                        onValueChange={field.onChange} 
-                        value={field.value}
-                        disabled={!selectedSpeciesId || !selectedProcessingType}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione espécie e tipo primeiro" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {filteredProducts.map((product) => (
-                            <SelectItem key={product.product_id} value={product.product_id}>
-                              {product.product_name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormDescription className="text-xs">
-                        Produtos filtrados por espécie e tipo de processamento
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="supplier_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Fornecedor</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o fornecedor" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {suppliers.map((supplier) => (
+                          <SelectItem key={supplier.id} value={supplier.id}>
+                            {supplier.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
 
             {/* SEÇÃO 4: Quantidades e Valores */}
