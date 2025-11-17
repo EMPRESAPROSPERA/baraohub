@@ -950,7 +950,7 @@ const Estoque = () => {
 
         {isMadereira && (
           <TabsContent value="lotes-dof" className="space-y-4">
-            <DofLotesPage />
+            <DofLotesPage onOpenDofDialog={() => setDofDialogOpen(true)} />
           </TabsContent>
         )}
       </Tabs>
