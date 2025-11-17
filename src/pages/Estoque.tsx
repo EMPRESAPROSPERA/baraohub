@@ -998,7 +998,7 @@ const Estoque = () => {
       <CreateDofLoteDialogRefactored 
         open={dofDialogOpen} 
         onOpenChange={setDofDialogOpen}
-        companyId={currentCompanyId}
+        companyId={effectiveCompanyId}
       />
     </div>
   );
