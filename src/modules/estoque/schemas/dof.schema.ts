@@ -16,8 +16,6 @@ export const createDofLoteSchema = z.object({
   
   scientific_name: z.string().optional().or(z.literal('')),
   
-  product_processing_type: z.enum(['madeira_beneficiada', 'madeira_serrada', 'produto_acabado']).optional(),
-  
   supplier_id: z.string().uuid().optional().or(z.literal('')),
   
   unit: z.literal('m3'),

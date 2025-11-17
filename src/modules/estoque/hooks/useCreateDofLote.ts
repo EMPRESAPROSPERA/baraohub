@@ -28,7 +28,6 @@ export function useCreateDofLote(companyId: string) {
           color_tag: data.color_tag,
           species_id: data.species_id,
           scientific_name: data.scientific_name,
-          product_processing_type: data.product_processing_type,
           supplier_id: data.supplier_id || null,
           unit: data.unit,
           initial_quantity: data.initial_quantity,
