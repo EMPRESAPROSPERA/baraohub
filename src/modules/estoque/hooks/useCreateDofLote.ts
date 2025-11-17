@@ -26,9 +26,8 @@ export function useCreateDofLote(companyId: string) {
           hub_company_id: companyId,
           dof_number: data.dof_number,
           color_tag: data.color_tag,
-          wood_species: data.wood_species || null,
-          scientific_name: data.scientific_name || null,
-          associated_product_type: data.associated_product_type || null,
+          species_id: data.species_id,
+          product_processing_type: data.product_processing_type,
           supplier_id: data.supplier_id || null,
           product_id: data.product_id || null,
           unit: data.unit,
@@ -37,12 +36,48 @@ export function useCreateDofLote(companyId: string) {
           unit_price: data.unit_price,
           total_price: data.total_price,
           entry_date: data.entry_date,
-          dof_file_url: data.dof_file_url || null,
           notes: data.notes || null,
           status: 'ativo',
         })
         .select()
         .single();
+
+      if (error) throw error;
+
+      // Upload de arquivos se fornecidos
+      const fileUploads = [];
+      
+      if (data.dof_file_url) {
+        fileUploads.push({
+          dof_lote_id: newLote.id,
+          file_type: 'dof',
+          file_url: data.dof_file_url,
+        });
+      }
+      
+      if (data.nota_fiscal_url) {
+        fileUploads.push({
+          dof_lote_id: newLote.id,
+          file_type: 'nota_fiscal',
+          file_url: data.nota_fiscal_url,
+        });
+      }
+      
+      if (data.romaneio_url) {
+        fileUploads.push({
+          dof_lote_id: newLote.id,
+          file_type: 'romaneio',
+          file_url: data.romaneio_url,
+        });
+      }
+
+      if (fileUploads.length > 0) {
+        const { error: filesError } = await supabase
+          .from('mod_erp_stock_dof_files')
+          .insert(fileUploads);
+        
+        if (filesError) console.error('Erro ao salvar arquivos:', filesError);
+      }
 
       if (error) throw error;
       return newLote;

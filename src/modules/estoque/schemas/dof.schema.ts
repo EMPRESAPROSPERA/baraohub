@@ -13,11 +13,11 @@ export const createDofLoteSchema = z.object({
     required_error: 'Selecione uma cor para identificação',
   }),
   
-  wood_species: z.string().optional(), // Nome Popular (Espécie de Madeira)
+  species_id: z.string().uuid('Selecione uma espécie válida').min(1, 'Espécie é obrigatória'),
   
-  scientific_name: z.string().optional(), // Nome Científico
-  
-  associated_product_type: z.string().optional(), // Produto Associado
+  product_processing_type: z.enum(['madeira_beneficiada', 'madeira_serrada', 'produto_acabado'], {
+    required_error: 'Selecione o tipo de processamento',
+  }),
   
   supplier_id: z.string().uuid().optional().or(z.literal('')),
   
@@ -43,9 +43,12 @@ export const createDofLoteSchema = z.object({
     message: 'Data de entrada não pode ser futura',
   }),
   
-  dof_file_url: z.string().url('URL inválida').optional().or(z.literal('')),
-  
   notes: z.string().max(500, 'Observações devem ter no máximo 500 caracteres').optional(),
+  
+  // Arquivos (URLs após upload)
+  dof_file_url: z.string().optional(),
+  nota_fiscal_url: z.string().optional(),
+  romaneio_url: z.string().optional(),
 });
 
 export type CreateDofLoteFormData = z.infer<typeof createDofLoteSchema>;
