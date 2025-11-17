@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -14,6 +15,7 @@ import { ptBR } from 'date-fns/locale';
 import type { DofLote } from '../../types/dof.types';
 import { COLOR_TAGS, DOF_STATUS_LABELS, MOVEMENT_REASON_LABELS } from '../../types/dof.types';
 import { useStockMovements } from '../../hooks/useStockMovements';
+import { AddStockPiecesDialog } from './AddStockPiecesDialog';
 
 interface DofLoteDetailsDialogProps {
   lote: DofLote;
@@ -23,6 +25,7 @@ interface DofLoteDetailsDialogProps {
 
 export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetailsDialogProps) {
   const { data: movements, isLoading } = useStockMovements(lote.id);
+  const [showAddPieces, setShowAddPieces] = useState(false);
 
   const getColorHex = (colorTag: string) => {
     return COLOR_TAGS.find(c => c.value === colorTag)?.color || '#6b7280';
@@ -40,6 +43,8 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
         return 'secondary';
     }
   };
+
+  const canAddPieces = lote.status === 'ativo' && lote.current_quantity > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -142,6 +147,18 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
               <div className="p-3 bg-muted/30 rounded-md text-sm">
                 {lote.notes}
               </div>
+            </div>
+          )}
+
+          <Separator />
+
+          {/* Ação de Lançamento */}
+          {canAddPieces && (
+            <div className="flex justify-end">
+              <Button onClick={() => setShowAddPieces(true)}>
+                <Package className="h-4 w-4 mr-2" />
+                Lançar Peças no Estoque
+              </Button>
             </div>
           )}
 

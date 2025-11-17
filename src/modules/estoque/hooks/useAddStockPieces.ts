@@ -1,0 +1,160 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import type { StockPiece } from '../types/dof.types';
+
+interface AddStockPiecesInput {
+  dof_lote_id: string;
+  product_id: string;
+  pieces: StockPiece[];
+  notes?: string;
+}
+
+export function useAddStockPieces() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: AddStockPiecesInput) => {
+      const { data: profile } = await supabase
+        .from('core_profiles')
+        .select('id')
+        .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
+        .single();
+
+      // 1. Buscar lote DOF para validação
+      const { data: dofLote, error: loteError } = await supabase
+        .from('mod_erp_stock_dof_lotes')
+        .select('current_quantity, unit, hub_company_id')
+        .eq('id', input.dof_lote_id)
+        .single();
+
+      if (loteError) throw loteError;
+
+      // 2. Calcular volume total das peças (em m³)
+      const totalVolume = input.pieces.reduce((sum, piece) => {
+        const lengthM = piece.length;
+        const widthM = (piece.width || 0) / 100; // cm para metros
+        const thicknessM = (piece.thickness || 0) / 100; // cm para metros
+        const volume = lengthM * widthM * thicknessM * piece.quantity;
+        return sum + volume;
+      }, 0);
+
+      // 3. Validar volume disponível
+      if (totalVolume > dofLote.current_quantity) {
+        throw new Error(`Volume total (${totalVolume.toFixed(3)}m³) excede o disponível no lote (${dofLote.current_quantity.toFixed(3)}m³)`);
+      }
+
+      // 4. Agrupar peças por comprimento para wood_stock_by_length
+      const piecesByLength = input.pieces.reduce((acc, piece) => {
+        const key = piece.length.toString();
+        if (!acc[key]) {
+          acc[key] = { length: piece.length, quantity: 0 };
+        }
+        acc[key].quantity += piece.quantity;
+        return acc;
+      }, {} as Record<string, { length: number; quantity: number }>);
+
+      // 5. Inserir/atualizar wood_stock_by_length
+      for (const lengthData of Object.values(piecesByLength)) {
+        // Verificar se já existe registro para este produto/comprimento
+        const { data: existing } = await supabase
+          .from('wood_stock_by_length')
+          .select('quantity')
+          .eq('product_id', input.product_id)
+          .eq('hub_company_id', dofLote.hub_company_id)
+          .eq('length', lengthData.length)
+          .maybeSingle();
+
+        if (existing) {
+          // Atualizar quantidade existente
+          const { error: updateError } = await supabase
+            .from('wood_stock_by_length')
+            .update({ quantity: existing.quantity + lengthData.quantity })
+            .eq('product_id', input.product_id)
+            .eq('hub_company_id', dofLote.hub_company_id)
+            .eq('length', lengthData.length);
+
+          if (updateError) throw updateError;
+        } else {
+          // Inserir novo registro
+          const { error: insertError } = await supabase
+            .from('wood_stock_by_length')
+            .insert({
+              product_id: input.product_id,
+              hub_company_id: dofLote.hub_company_id,
+              length: lengthData.length,
+              quantity: lengthData.quantity,
+            });
+
+          if (insertError) throw insertError;
+        }
+      }
+
+      // 6. Atualizar stock_quantity do produto (soma de todas as peças)
+      const totalPieces = input.pieces.reduce((sum, p) => sum + p.quantity, 0);
+      
+      const { data: product, error: productError } = await supabase
+        .from('products')
+        .select('stock_quantity')
+        .eq('id', input.product_id)
+        .single();
+
+      if (productError) throw productError;
+
+      const { error: updateProductError } = await supabase
+        .from('products')
+        .update({ stock_quantity: product.stock_quantity + totalPieces })
+        .eq('id', input.product_id);
+
+      if (updateProductError) throw updateProductError;
+
+      // 7. Deduzir current_quantity do lote DOF
+      const newQuantity = Math.max(0, dofLote.current_quantity - totalVolume);
+      const newStatus = newQuantity <= 0 ? 'encerrado' : 'ativo';
+
+      const { error: updateLoteError } = await supabase
+        .from('mod_erp_stock_dof_lotes')
+        .update({
+          current_quantity: newQuantity,
+          status: newStatus,
+        })
+        .eq('id', input.dof_lote_id);
+
+      if (updateLoteError) throw updateLoteError;
+
+      // 8. Registrar movimentação de saída do lote DOF
+      const { error: movementError } = await supabase
+        .from('mod_erp_stock_movements')
+        .insert({
+          hub_company_id: dofLote.hub_company_id,
+          dof_lote_id: input.dof_lote_id,
+          product_id: input.product_id,
+          direction: 'saida',
+          quantity: totalVolume,
+          unit: dofLote.unit,
+          reason: 'ajuste',
+          notes: `Lançamento de ${totalPieces} peças no estoque. ${input.notes || ''}`,
+          created_by: profile?.id,
+        });
+
+      if (movementError) throw movementError;
+
+      return { totalVolume, totalPieces, newStatus };
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
+      queryClient.invalidateQueries({ queryKey: ['dof-lote'] });
+      queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['wood-stock-by-length'] });
+      
+      toast.success(
+        `${data.totalPieces} peças lançadas no estoque com sucesso! Volume: ${data.totalVolume.toFixed(3)}m³`
+      );
+    },
+    onError: (error: Error) => {
+      console.error('Erro ao lançar peças:', error);
+      toast.error(error.message || 'Erro ao lançar peças no estoque');
+    },
+  });
+}
