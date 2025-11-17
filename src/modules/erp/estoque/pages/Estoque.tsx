@@ -18,10 +18,16 @@ import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodSto
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 
-// Lazy load DOF dialog to avoid circular dependencies
+// Lazy load DOF components to avoid circular dependencies
 const CreateDofLoteDialogRefactored = lazy(() => 
   import("@/modules/estoque/components/dof/CreateDofLoteDialogRefactored").then(module => ({
     default: module.CreateDofLoteDialogRefactored
+  }))
+);
+
+const DofLotesList = lazy(() =>
+  import("@/modules/estoque/components/dof/DofLotesList").then(module => ({
+    default: module.DofLotesList
   }))
 );
 import { supabase } from "@/integrations/supabase/client";
@@ -483,6 +489,7 @@ const Estoque = () => {
       <Tabs defaultValue="produtos" className="space-y-4">
         <TabsList>
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
+          {isMadereira && <TabsTrigger value="dofs">DOFs Cadastrados</TabsTrigger>}
           <TabsTrigger value="movimentacoes">Movimentações</TabsTrigger>
           <TabsTrigger value="inventario">Inventário</TabsTrigger>
         </TabsList>
@@ -892,6 +899,38 @@ const Estoque = () => {
           )}
         </TabsContent>
 
+        {isMadereira && (
+          <TabsContent value="dofs" className="space-y-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <TreePine className="h-5 w-5" />
+                    DOFs Cadastrados
+                  </CardTitle>
+                  <CardDescription>
+                    Gerenciar lotes de madeira com DOF
+                  </CardDescription>
+                </div>
+                <Suspense fallback={<Button disabled>Carregando...</Button>}>
+                  <CreateDofLoteDialogRefactored 
+                    trigger={
+                      <Button>
+                        <Plus className="h-4 w-4 mr-2" />
+                        Cadastrar DOF
+                      </Button>
+                    }
+                  />
+                </Suspense>
+              </CardHeader>
+              <CardContent>
+                <Suspense fallback={<div className="text-center py-8">Carregando DOFs...</div>}>
+                  <DofLotesList />
+                </Suspense>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
 
         <TabsContent value="movimentacoes" className="space-y-4">
           {!isScannerOpen && !scannedQRCode && (
