@@ -153,7 +153,7 @@ export function CreateDofLoteDialog({ open, onOpenChange, companyId }: CreateDof
           <DialogTrigger asChild>
             <Button className="bg-[hsl(var(--barao-madeiras))] hover:bg-[hsl(var(--barao-madeiras))]/90">
               <Plus className="h-4 w-4 mr-2" />
-              Registrar Nova Carga DOF
+              Cadastrar novo DOF
             </Button>
           </DialogTrigger>
         )}
