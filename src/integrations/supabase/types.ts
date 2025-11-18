@@ -7676,6 +7676,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "fk_orcamentos_itens_quote"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_orcamentos_propostas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_orcamentos_itens_quote"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "mod_comercial_orcamentos_itens_quote_id_fkey"
             columns: ["quote_id"]
             isOneToOne: false
@@ -11516,6 +11530,20 @@ export type Database = {
           },
           {
             foreignKeyName: "fk_mod_comercial_orcamentos_itens_quote_id"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_orcamentos_itens_quote"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_orcamentos_propostas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_orcamentos_itens_quote"
             columns: ["quote_id"]
             isOneToOne: false
             referencedRelation: "quotes"

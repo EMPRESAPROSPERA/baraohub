@@ -70,6 +70,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         const employeeData: any = {
           name: data.name,
           company_id: currentCompanyId,
+          hub_company_id: currentCompanyId, // CORREÇÃO: Adicionar hub_company_id para RLS
           role: data.role,
         };
 
