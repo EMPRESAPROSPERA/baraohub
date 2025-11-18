@@ -15,6 +15,9 @@ import QRCodeScanner from "@/modules/erp/estoque/components/QRCodeScanner";
 import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionForm";
 import { StockImportExport } from "@/modules/erp/estoque/components/StockImportExport";
 import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodStockByLengthTable";
+import { EstoqueDashboard } from "@/modules/erp/estoque/components/EstoqueDashboard";
+import { EstoqueFilters } from "@/modules/erp/estoque/components/EstoqueFilters";
+import { EstoqueProductList } from "@/modules/erp/estoque/components/EstoqueProductList";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 
