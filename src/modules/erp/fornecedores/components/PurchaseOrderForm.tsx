@@ -141,6 +141,7 @@ export const PurchaseOrderForm = ({
         .from('purchase_orders')
         .insert({
           company_id: companyId,
+          hub_company_id: companyId, // CORREÇÃO: Adicionar hub_company_id para RLS
           user_id: userId,
           supplier_id: supplierId,
           order_number: finalOrderNumber,
