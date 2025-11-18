@@ -272,3 +272,4 @@ if (itemsError) {
 4. **Corrigir tipos TypeScript** para refletir as novas estruturas
 5. **Testar o comportamento** com diferentes roles de usuário
 
+

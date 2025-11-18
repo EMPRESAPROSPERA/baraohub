@@ -77,13 +77,43 @@ function sqlTimestampValue(value) {
   return `${sqlStr(pgFormat)}::timestamptz`;
 }
 
+function sqlJson(value, cast = 'jsonb') {
+  if (value === null || value === undefined) return 'NULL';
+  
+  try {
+    let jsonStr;
+    
+    // Se já é string JSON válida, usa diretamente
+    if (typeof value === 'string') {
+      try {
+        JSON.parse(value); // Valida se é JSON válido
+        jsonStr = value;
+      } catch {
+        // Não é JSON válido, trata como string normal
+        return sqlStr(value);
+      }
+    } else {
+      // Converte objeto para JSON
+      jsonStr = JSON.stringify(value);
+    }
+    
+    // Escapa apenas aspas simples (não usa dollar-quoting para evitar conflito com n8n templates)
+    // Substitui ' por '' (escape SQL padrão)
+    const escaped = jsonStr.replace(/'/g, "''");
+    
+    return `'${escaped}'::${cast}`;
+  } catch (e) {
+    return 'NULL';
+  }
+}
+
 function literal(value) {
   if (value === null || value === undefined) return 'NULL';
   if (typeof value === 'boolean') return sqlBool(value);
   if (typeof value === 'number') return sqlNum(value);
   if (typeof value === 'string') return sqlStr(value);
-  // Para objetos, converte para string JSON manualmente
-  return sqlStr(JSON.stringify(value));
+  // Para objetos, usa sqlJson
+  return sqlJson(value);
 }
 
 const out = [];
@@ -142,7 +172,7 @@ VALUES (
   ${literal(lastMessage)},
   ${sqlTimestampValue(lastMessageAt)},
   ${sqlNum(unreadIncrement)},
-  ${literal(metadataJson)}::jsonb,
+  ${sqlJson(metadataJson)},
   NOW(),
   NOW()
 )
@@ -158,7 +188,7 @@ DO UPDATE SET
                       ELSE mod_comercial_atendimento_chat_conversations.unread_count
                     END,
   metadata        = COALESCE(mod_comercial_atendimento_chat_conversations.metadata, '{}'::jsonb)
-                    || ${literal(metadataJson)}::jsonb,
+                    || ${sqlJson(metadataJson)},
   updated_at      = NOW()
 RETURNING id, whatsapp_id;
   `.trim();

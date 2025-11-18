@@ -4,9 +4,9 @@
 
 Leia **`CORRECAO_URGENTE_DADOS_VAZIOS.md`** - tem a correção de 30 segundos!
 
-## 🚨 ERRO "invalid input syntax for type json"?
+## 🚨 ERRO "invalid syntax" no n8n?
 
-Leia **`CORRECAO_JSON_INVALIDO.md`** - correção do problema de JSON corrompido!
+Leia **`CORRECAO_SINTAXE_N8N.md`** - correção do conflito com templates do n8n!
 
 ## ✅ USE ESTES ARQUIVOS (VERSÃO DEFINITIVA - ATUALIZADA):
 
@@ -17,6 +17,7 @@ Leia **`CORRECAO_JSON_INVALIDO.md`** - correção do problema de JSON corrompido
 ### 2. Documentação:
 - 🚨 **`CORRECAO_URGENTE_DADOS_VAZIOS.md`** - SE O WORKFLOW NÃO PROCESSAR NADA, LEIA ISTO PRIMEIRO!
 - 🚨 **`CORRECAO_JSON_INVALIDO.md`** - SE DER ERRO "invalid input syntax for type json", LEIA ISTO!
+- 🚨 **`CORRECAO_SINTAXE_N8N.md`** - SE DER ERRO "invalid syntax" no n8n, LEIA ISTO!
 - 📖 **`SOLUCAO_DEFINITIVA.md`** - LEIA ISTO! Explica a solução completa
 
 ### 3. Arquivos de Referência (não precisa mexer):

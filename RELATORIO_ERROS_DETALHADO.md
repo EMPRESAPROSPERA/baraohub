@@ -365,3 +365,4 @@ const mutationFn = async (data: any) => {
 3. ✅ **Médio prazo:** Corrigir tipos `any` nos arquivos do módulo comercial
 4. ✅ **Longo prazo:** Remover/reemplazar `console.log` por sistema de logging adequado
 
+
