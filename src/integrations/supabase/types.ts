@@ -8151,6 +8151,41 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "fk_dof_lotes_product"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_dof_lotes_product"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "v_products_by_species"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "fk_dof_lotes_species"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "species_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_dof_lotes_species"
+            columns: ["species_id"]
+            isOneToOne: false
+            referencedRelation: "v_products_by_species"
+            referencedColumns: ["species_id"]
+          },
+          {
+            foreignKeyName: "fk_dof_lotes_supplier"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "mod_erp_stock_dof_lotes_species_id_fkey"
             columns: ["species_id"]
             isOneToOne: false

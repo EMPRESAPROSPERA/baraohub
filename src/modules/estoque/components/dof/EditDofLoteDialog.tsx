@@ -1,15 +1,15 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel } from '@/core/ui/library/form';
+import { Input } from '@/core/ui/library/input';
+import { Button } from '@/core/ui/library/button';
+import { Textarea } from '@/core/ui/library/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { createDofLoteSchema, type CreateDofLoteFormData } from '../../schemas/dof.schema';
 import { useUpdateDofLote } from '../../hooks/useUpdateDofLote';
-import { useCompanyScope } from '@/modules/comercial/hooks/useCompanyScope';
-import { useWoodSpecies } from '../../hooks/useWoodSpecies';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { useSpeciesCatalog } from '../../hooks/useSpeciesCatalog';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { format } from 'date-fns';
@@ -21,10 +21,11 @@ interface EditDofLoteDialogProps {
 }
 
 export function EditDofLoteDialog({ open, onOpenChange, lote }: EditDofLoteDialogProps) {
-  const { effectiveCompanyId } = useCompanyScope();
-  const updateMutation = useUpdateDofLote(effectiveCompanyId);
-  const { data: species } = useWoodSpecies(effectiveCompanyId);
-  const { data: suppliers } = useSuppliers(effectiveCompanyId);
+  const { data: companyScope } = useCompanyScope();
+  const companyId = companyScope?.companyId || '';
+  const updateMutation = useUpdateDofLote(companyId);
+  const { data: species } = useSpeciesCatalog(companyId);
+  const { data: suppliers } = useSuppliers(companyId);
 
   const form = useForm<CreateDofLoteFormData>({
     resolver: zodResolver(createDofLoteSchema),

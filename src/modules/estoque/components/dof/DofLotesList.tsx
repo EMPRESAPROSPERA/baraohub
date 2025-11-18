@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/core/ui/library/button';
+import { Card } from '@/core/ui/library/card';
+import { Badge } from '@/core/ui/library/badge';
 import { Eye, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { useDofLotes } from '../../hooks/useDofLotes';
 import { useDeleteDofLote } from '../../hooks/useDeleteDofLote';
-import { useCompanyScope } from '@/modules/comercial/hooks/useCompanyScope';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { EditDofLoteDialog } from './EditDofLoteDialog';
 import { ViewDofLoteDialog } from './ViewDofLoteDialog';
 import {
@@ -17,13 +17,14 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@/core/ui/library/alert-dialog';
 import { COLOR_TAGS } from '../../types/dof.types';
 
 export function DofLotesList() {
-  const { effectiveCompanyId } = useCompanyScope();
-  const { data: lotes, isLoading } = useDofLotes(effectiveCompanyId);
-  const deleteMutation = useDeleteDofLote(effectiveCompanyId);
+  const { data: companyScope } = useCompanyScope();
+  const companyId = companyScope?.companyId || '';
+  const { data: lotes, isLoading } = useDofLotes();
+  const deleteMutation = useDeleteDofLote(companyId);
   
   const [editingLote, setEditingLote] = useState<any>(null);
   const [viewingLote, setViewingLote] = useState<any>(null);

@@ -1,6 +1,6 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Badge } from '@/core/ui/library/badge';
+import { Separator } from '@/core/ui/library/separator';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
