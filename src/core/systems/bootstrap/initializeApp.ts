@@ -5,7 +5,7 @@
  * Basta chamar initializeApp() no App.tsx e tudo funciona automaticamente.
  */
 
-import { initializeModules } from './registerModules';
+import { initializeModules, registerModulesManually } from './registerModules';
 
 /**
  * Configurações de inicialização da aplicação
@@ -83,8 +83,6 @@ export async function initializeApp(config: AppInitConfig = {}): Promise<void> {
       // 2. Registrar módulos manuais se houver
       if (manualModules.length > 0) {
         console.log(`[App] 📝 Registrando ${manualModules.length} módulos manuais`);
-        // Importar aqui para evitar ciclo
-        const { registerModulesManually } = await import('./registerModules');
         registerModulesManually(manualModules);
       }
 
