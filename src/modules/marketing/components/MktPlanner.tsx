@@ -232,17 +232,27 @@ const MktPlanner = () => {
                 <div className="p-4 bg-muted rounded-lg">
                   <Label className="mb-2 block">Insights do Público</Label>
                   {typeof strategy.strategy_content.audience_insights === 'string' ? (
-                    <p className="text-sm">{strategy.strategy_content.audience_insights}</p>
+                    <p className="text-sm whitespace-pre-wrap">{strategy.strategy_content.audience_insights}</p>
                   ) : typeof strategy.strategy_content.audience_insights === 'object' ? (
                     <div className="space-y-2 text-sm">
                       {Object.entries(strategy.strategy_content.audience_insights).map(([key, value]) => (
-                        <div key={key}>
-                          <span className="font-medium capitalize">{key.replace(/_/g, ' ')}: </span>
-                          <span>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span>
+                        <div key={key} className="border-l-2 border-primary/20 pl-3 py-1">
+                          <strong className="text-foreground capitalize">{key.replace(/_/g, ' ')}: </strong>
+                          {typeof value === 'object' && value !== null ? (
+                            <pre className="mt-1 p-2 bg-muted-foreground/5 rounded text-xs overflow-x-auto">
+                              {JSON.stringify(value, null, 2)}
+                            </pre>
+                          ) : (
+                            <span className="text-muted-foreground">{String(value)}</span>
+                          )}
                         </div>
                       ))}
                     </div>
-                  ) : null}
+                  ) : (
+                    <pre className="text-xs overflow-x-auto p-2 bg-muted-foreground/5 rounded">
+                      {JSON.stringify(strategy.strategy_content.audience_insights, null, 2)}
+                    </pre>
+                  )}
                 </div>
               )}
 
