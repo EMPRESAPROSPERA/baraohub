@@ -1,9 +1,10 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Button } from "@/core/ui/library/button";
 import { ArrowLeft, BarChart3, Compass, SearchCheck, PenLine, ImagePlus, CalendarClock, Megaphone, AreaChart, Radar } from "lucide-react";
 import { MarketingLoadingSkeleton, FormLoadingSkeleton, ListLoadingSkeleton } from "@/modules/marketing/components/LoadingFallback";
+import { MarketingProvider, useMarketing } from "@/modules/marketing/context/MarketingContext";
 
 // Lazy loading dos componentes
 const MarketingDashboard = lazy(() => import("@/modules/marketing/components/MarketingDashboard"));
@@ -18,6 +19,21 @@ const TrackingSettings = lazy(() => import("@/modules/marketing/components/Track
 
 const Marketing = () => {
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("dashboard");
+
+  return (
+    <MarketingProvider>
+      <MarketingContent activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} />
+    </MarketingProvider>
+  );
+};
+
+const MarketingContent = ({ activeTab, setActiveTab, navigate }: any) => {
+  const { setCreativesTabTrigger } = useMarketing();
+
+  useEffect(() => {
+    setCreativesTabTrigger(() => () => setActiveTab("criativos"));
+  }, [setActiveTab, setCreativesTabTrigger]);
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -32,7 +48,7 @@ const Marketing = () => {
         </div>
       </div>
 
-      <Tabs defaultValue="dashboard" className="space-y-4">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList className="grid w-full grid-cols-3 lg:grid-cols-9 gap-1">
           <TabsTrigger value="dashboard" className="text-xs">
             <BarChart3 className="h-4 w-4 mr-1" />
