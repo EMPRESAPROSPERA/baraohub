@@ -122,6 +122,7 @@ const AICreatives = () => {
           creative_type: formData.creativeType,
           format: formData.format,
           description: formData.description,
+          headline: formData.headline,
           style: formData.style,
           base_image_urls: uploadedImageUrls
         }

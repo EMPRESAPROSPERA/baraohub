@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { creative_type, format, description, style, base_image_urls } = await req.json();
+    const { creative_type, format, description, headline, style, base_image_urls } = await req.json();
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -57,7 +57,8 @@ serve(async (req) => {
       const carouselImages: string[] = [];
       
       for (let i = 0; i < numSlides; i++) {
-        const slidePrompt = `Create slide ${i + 1} of ${numSlides} for a carousel post. ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, optimized for social media.`;
+        const headlineText = headline ? `Headline: "${headline}". ` : '';
+        const slidePrompt = `Create slide ${i + 1} of ${numSlides} for a carousel post. ${headlineText}${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, optimized for social media.`;
         
         // Usar diferentes imagens base para cada slide se disponível
         const currentBaseImage = base_image_urls && base_image_urls[i % base_image_urls.length];
@@ -104,7 +105,8 @@ serve(async (req) => {
       responseData.image_url = carouselImages[0]; // Primeira imagem como thumbnail
     } else if (creative_type === 'video') {
       // Para vídeo, gerar imagem base com prompt específico para vídeo
-      const videoPrompt = `Create a professional image for video content. ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, dynamic visual elements suitable for social media video. Ultra high resolution.`;
+      const headlineText = headline ? `Headline: "${headline}". ` : '';
+      const videoPrompt = `Create a professional image for video content. ${headlineText}${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, dynamic visual elements suitable for social media video. Ultra high resolution.`;
       
       console.log('Gerando imagem para vídeo...');
       
@@ -160,7 +162,8 @@ serve(async (req) => {
       responseData.video_url = imageUrl; // Por enquanto, usando a mesma imagem
     } else {
       // Imagem única
-      const prompt = `${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, optimized for social media. Ultra high resolution.`;
+      const headlineText = headline ? `Headline: "${headline}". ` : '';
+      const prompt = `${headlineText}${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, optimized for social media. Ultra high resolution.`;
 
       const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
