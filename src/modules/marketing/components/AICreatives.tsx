@@ -45,6 +45,16 @@ const AICreatives = () => {
     }
   }, [selectedCopy, setSelectedCopy]);
 
+  // Preencher instruções de correção quando abrir modal "Corrigir com IA"
+  useEffect(() => {
+    if (aiEditingCreative) {
+      const pendingModification = modificationRequests[aiEditingCreative.id];
+      if (pendingModification) {
+        setAiEditInstructions(pendingModification);
+      }
+    }
+  }, [aiEditingCreative, modificationRequests]);
+
   const MAX_IMAGES = 5;
 
   const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -240,31 +250,47 @@ const AICreatives = () => {
         body: {
           creative_type: aiEditingCreative.creative_type,
           format: aiEditingCreative.format,
-          description: `INSTRUÇÕES DE CORREÇÃO: ${aiEditInstructions}. DESCRIÇÃO ORIGINAL: ${aiEditingCreative.description}`,
+          description: `${aiEditingCreative.description}`,
+          headline: aiEditingCreative.headline,
           style: aiEditingCreative.style,
-          base_image_url: aiEditingCreative.image_url
+          base_image_url: aiEditingCreative.image_url,
+          correction_instructions: aiEditInstructions
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        if (error.message?.includes('429')) {
+          throw new Error('Limite de requisições atingido. Aguarde alguns instantes e tente novamente.');
+        }
+        if (error.message?.includes('402')) {
+          throw new Error('Créditos insuficientes. Adicione créditos em Settings → Workspace → Usage.');
+        }
+        throw error;
+      }
 
-      // Substituir o criativo antigo pelo novo
+      // Atualizar criativo com nova imagem e headline (se foi alterada)
       setGeneratedCreatives(prev => 
-        prev.map(c => c.id === aiEditingCreative.id ? { ...aiEditingCreative, ...data.creative } : c)
+        prev.map(c => c.id === aiEditingCreative.id ? { 
+          ...c, 
+          image_url: data.creative.image_url || c.image_url,
+          headline: data.creative.headline || c.headline,
+          carousel_images: data.creative.carousel_images || c.carousel_images,
+          video_url: data.creative.video_url || c.video_url
+        } : c)
       );
       
       setAiEditingCreative(null);
       setAiEditInstructions("");
       
       toast({
-        title: "Criativo corrigido!",
-        description: "Suas correções foram aplicadas com sucesso",
+        title: "✅ Criativo atualizado!",
+        description: "Nova versão aplicada com sucesso. Preview atualizado.",
       });
     } catch (error: any) {
       console.error('Erro ao corrigir criativo:', error);
       toast({
         title: "Erro ao corrigir criativo",
-        description: error.message,
+        description: error.message || "Ocorreu um erro desconhecido",
         variant: "destructive"
       });
     } finally {

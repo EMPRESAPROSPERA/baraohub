@@ -90,8 +90,8 @@ serve(async (req) => {
       const carouselImages: string[] = [];
       
       for (let i = 0; i < numSlides; i++) {
-        const headlineText = headline ? `Headline: "${headline}". ` : '';
-        const slidePrompt = `Create slide ${i + 1} of ${numSlides} for a carousel post. ${headlineText}${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, optimized for social media.`;
+        const headlineText = generatedHeadline ? `"${generatedHeadline}"` : 'no text';
+        const slidePrompt = `Create slide ${i + 1} of ${numSlides} for a carousel post. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. Professional, high quality, optimized for social media.`;
         
         // Usar diferentes imagens base para cada slide se disponível
         const currentBaseImage = base_image_urls && base_image_urls[i % base_image_urls.length];
@@ -137,9 +137,9 @@ serve(async (req) => {
       responseData.carousel_images = carouselImages;
       responseData.image_url = carouselImages[0]; // Primeira imagem como thumbnail
     } else if (creative_type === 'video') {
-      // Para vídeo, gerar imagem base com prompt específico para vídeo
-      const headlineText = headline ? `Headline: "${headline}". ` : '';
-      const videoPrompt = `Create a professional image for video content. ${headlineText}${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, dynamic visual elements suitable for social media video. Ultra high resolution.`;
+      // Para vídeos, retornar URL de vídeo de placeholder
+      const headlineText = generatedHeadline ? `"${generatedHeadline}"` : 'no text';
+      const videoPrompt = `Create a video thumbnail. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'vertical 9:16'}. Professional, high quality, optimized for social media.`;
       
       console.log('Gerando imagem para vídeo...');
       
@@ -195,8 +195,8 @@ serve(async (req) => {
       responseData.video_url = imageUrl; // Por enquanto, usando a mesma imagem
     } else {
       // Imagem única
-      const headlineText = headline ? `Headline: "${headline}". ` : '';
-      const prompt = `${headlineText}${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. High quality, professional, optimized for social media. Ultra high resolution.`;
+      const headlineText = generatedHeadline ? `"${generatedHeadline}"` : 'no text';
+      const imagePrompt = `Create a social media post. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. Professional, high quality, optimized for social media.`;
 
       const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
@@ -210,7 +210,7 @@ serve(async (req) => {
             {
               role: 'user',
               content: [
-                { type: 'text', text: prompt },
+                { type: 'text', text: imagePrompt },
                 ...base_image_urls.map((url: string) => ({ 
                   type: 'image_url', 
                   image_url: { url } 
@@ -220,7 +220,7 @@ serve(async (req) => {
           ] : [
             {
               role: 'user',
-              content: prompt
+              content: imagePrompt
             }
           ],
           modalities: ['image', 'text']
