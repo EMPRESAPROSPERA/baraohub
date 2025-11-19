@@ -6,14 +6,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2, Upload, X } from "lucide-react";
 import { Badge } from "@/core/ui/library/badge";
 import { supabase } from "@/integrations/supabase/client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { CreativeEditor } from "./CreativeEditor";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
 import { Label } from "@/core/ui/library/label";
+import { useMarketing } from "@/modules/marketing/context/MarketingContext";
 
 const AICreatives = () => {
   const { toast } = useToast();
+  const { selectedCopy, setSelectedCopy } = useMarketing();
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedCreatives, setGeneratedCreatives] = useState<any[]>([]);
   const [modificationRequests, setModificationRequests] = useState<{[key: string]: string}>({});
@@ -30,6 +32,18 @@ const AICreatives = () => {
   const [uploadedImages, setUploadedImages] = useState<File[]>([]);
   const [uploadedImageUrls, setUploadedImageUrls] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+
+  // Preencher descrição automaticamente quando uma copy for selecionada
+  useEffect(() => {
+    if (selectedCopy) {
+      setFormData(prev => ({
+        ...prev,
+        description: selectedCopy
+      }));
+      // Limpar a copy selecionada para evitar preenchimento automático em futuras visitas
+      setSelectedCopy('');
+    }
+  }, [selectedCopy, setSelectedCopy]);
 
   const MAX_IMAGES = 5;
 
@@ -128,7 +142,18 @@ const AICreatives = () => {
         }
       });
 
-      if (error) throw error;
+      if (!data || !data.creative) {
+        throw new Error('Resposta inválida da IA');
+      }
+
+      // Se a IA retornou uma headline, preencher o campo automaticamente
+      const generatedHeadline = data.creative.generated_headline;
+      if (generatedHeadline) {
+        setFormData(prev => ({
+          ...prev,
+          headline: generatedHeadline
+        }));
+      }
 
       setGeneratedCreatives(prev => [...prev, data.creative]);
       

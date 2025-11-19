@@ -40,6 +40,39 @@ serve(async (req) => {
 
     console.log('Gerando criativo com IA...');
 
+    // Gerar headline automaticamente com base na descrição
+    let generatedHeadline = headline;
+    if (!headline && description) {
+      console.log('Gerando headline automaticamente...');
+      const headlineResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [
+            {
+              role: 'system',
+              content: 'You are a creative headline generator. Create short, catchy, and impactful headlines for marketing creatives. Keep headlines under 10 words and make them attention-grabbing.'
+            },
+            {
+              role: 'user',
+              content: `Based on this description, create a powerful headline for a ${creative_type} creative:\n\n${description}\n\nReturn ONLY the headline text, nothing else.`
+            }
+          ],
+          max_completion_tokens: 50
+        }),
+      });
+
+      if (headlineResponse.ok) {
+        const headlineData = await headlineResponse.json();
+        generatedHeadline = headlineData.choices?.[0]?.message?.content?.trim() || headline;
+        console.log('Headline gerada:', generatedHeadline);
+      }
+    }
+
     // Ajustar prompt baseado no formato
     const aspectRatioMap: Record<string, string> = {
       'feed': 'square 1:1 aspect ratio',
@@ -289,7 +322,12 @@ serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ creative: savedCreative }),
+      JSON.stringify({ 
+        creative: {
+          ...savedCreative,
+          generated_headline: generatedHeadline
+        }
+      }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 

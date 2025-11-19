@@ -1,15 +1,17 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Badge } from "@/core/ui/library/badge";
-import { PenLine, Copy, RefreshCw, Lightbulb } from "lucide-react";
+import { PenLine, Copy, RefreshCw, Lightbulb, ArrowRight } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import { useMarketing } from "@/modules/marketing/context/MarketingContext";
 
 const AICopywriter = () => {
   const { toast } = useToast();
+  const { setSelectedCopy, navigateToCreatives } = useMarketing();
   const [isGenerating, setIsGenerating] = useState(false);
   const [copyType, setCopyType] = useState("");
   const [objective, setObjective] = useState("");
@@ -62,6 +64,15 @@ const AICopywriter = () => {
       description: "Copy copiado para a área de transferência",
     });
   }, [toast]);
+
+  const handleUseInCreative = useCallback((text: string) => {
+    setSelectedCopy(text);
+    toast({
+      title: "Copy selecionado!",
+      description: "Abrindo o Gerador de Criativos...",
+    });
+    navigateToCreatives();
+  }, [setSelectedCopy, navigateToCreatives, toast]);
 
   return (
     <div className="space-y-6">
@@ -151,6 +162,14 @@ const AICopywriter = () => {
                     >
                       <Copy className="h-4 w-4 mr-2" />
                       Copiar
+                    </Button>
+                    <Button 
+                      variant="default" 
+                      size="sm"
+                      onClick={() => handleUseInCreative(copy.generated_text)}
+                    >
+                      <ArrowRight className="h-4 w-4 mr-2" />
+                      Usar no Criativo
                     </Button>
                   </div>
                 </div>
