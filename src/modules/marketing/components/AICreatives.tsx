@@ -24,6 +24,7 @@ const AICreatives = () => {
     creativeType: 'image',
     format: 'feed',
     description: '',
+    headline: '',
     style: 'Moderno'
   });
   const [uploadedImages, setUploadedImages] = useState<File[]>([]);
@@ -365,6 +366,15 @@ const AICreatives = () => {
               placeholder="Ex: Adicionar texto promocional, mudar fundo para ambiente externo..." 
               value={formData.description}
               onChange={(e) => setFormData({...formData, description: e.target.value})}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Headline do Criativo</label>
+            <Input 
+              placeholder="Ex: Até 50% OFF na Black Friday" 
+              value={formData.headline}
+              onChange={(e) => setFormData({...formData, headline: e.target.value})}
             />
           </div>
 
