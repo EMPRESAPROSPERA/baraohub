@@ -3,7 +3,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2, Upload, X } from "lucide-react";
+import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2, Upload, X, Star } from "lucide-react";
 import { Badge } from "@/core/ui/library/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback, useEffect } from "react";
@@ -32,6 +32,8 @@ const AICreatives = () => {
   const [uploadedImages, setUploadedImages] = useState<File[]>([]);
   const [uploadedImageUrls, setUploadedImageUrls] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
 
   // Preencher descrição automaticamente quando uma copy for selecionada
   useEffect(() => {
@@ -305,6 +307,30 @@ const AICreatives = () => {
     setEditingCreative(null);
   }, [editingCreative]);
 
+  const toggleFavorite = useCallback((creativeId: string) => {
+    setFavorites(prev => {
+      const newFavorites = new Set(prev);
+      if (newFavorites.has(creativeId)) {
+        newFavorites.delete(creativeId);
+        toast({
+          title: "Removido dos favoritos",
+          description: "Criativo removido da biblioteca",
+        });
+      } else {
+        newFavorites.add(creativeId);
+        toast({
+          title: "⭐ Adicionado aos favoritos!",
+          description: "Criativo salvo na biblioteca para reutilização",
+        });
+      }
+      return newFavorites;
+    });
+  }, [toast]);
+
+  const filteredCreatives = showFavoritesOnly 
+    ? generatedCreatives.filter(c => favorites.has(c.id))
+    : generatedCreatives;
+
   return (
     <div className="space-y-6">
       <Card>
@@ -465,8 +491,23 @@ const AICreatives = () => {
         </Card>
       )}
 
+      {generatedCreatives.length > 0 && (
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold">
+            {showFavoritesOnly ? `Biblioteca de Favoritos (${favorites.size})` : `Criativos Gerados (${generatedCreatives.length})`}
+          </h3>
+          <Button
+            variant={showFavoritesOnly ? "default" : "outline"}
+            size="sm"
+            onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
+          >
+            {showFavoritesOnly ? "Ver Todos" : `⭐ Ver Favoritos (${favorites.size})`}
+          </Button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {generatedCreatives.map((creative, index) => (
+        {filteredCreatives.map((creative, index) => (
           <Card key={creative.id}>
             <CardHeader>
               <CardTitle className="text-base">Criativo Gerado #{index + 1}</CardTitle>
@@ -484,6 +525,14 @@ const AICreatives = () => {
                 )}
               </div>
               <div className="flex gap-2">
+                <Button 
+                  variant={favorites.has(creative.id) ? "default" : "outline"}
+                  size="sm" 
+                  className="flex-1"
+                  onClick={() => toggleFavorite(creative.id)}
+                >
+                  {favorites.has(creative.id) ? "⭐ Favorito" : "☆ Favoritar"}
+                </Button>
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -511,6 +560,18 @@ const AICreatives = () => {
                   <Download className="h-4 w-4 mr-2" />
                   Baixar
                 </Button>
+              </div>
+
+              {/* Copy Completa */}
+              <div className="space-y-2 p-4 bg-muted/50 rounded-lg">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Headline</label>
+                  <p className="text-sm font-semibold">{creative.headline || "Sem headline"}</p>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Copy Completa</label>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{creative.description || "Sem descrição"}</p>
+                </div>
               </div>
               
               <div className="space-y-2">
