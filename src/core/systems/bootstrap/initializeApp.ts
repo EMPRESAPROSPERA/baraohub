@@ -30,6 +30,7 @@ let initializationPromise: Promise<void> | null = null;
 /**
  * Inicializa a aplicação completa
  * 
+ * +
  * Esta é a função principal que deve ser chamada no App.tsx.
  * Ela inicializa todo o sistema de módulos, descoberta automática, etc.
  * 
