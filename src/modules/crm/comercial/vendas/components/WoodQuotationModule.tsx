@@ -84,6 +84,7 @@ export function WoodQuotationModule() {
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [showPreview, setShowPreview] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  const [pendingApprovalQuoteId, setPendingApprovalQuoteId] = useState<string | null>(null);
   const [dofSelectorOpen, setDofSelectorOpen] = useState(false);
   const [tempItemForDof, setTempItemForDof] = useState<WoodItem | null>(null);
   const [validationErrors, setValidationErrors] = useState<{
@@ -1054,7 +1055,7 @@ export function WoodQuotationModule() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() => updateQuoteStatusMutation.mutate({ quoteId: quote.id, status: "approved" })}
+                              onClick={() => handlePreviewBeforeApprove(quote.id)}
                               title="Marcar como Ganho"
                               disabled={quote.status === "approved" || quote.status === "rejected"}
                             >
@@ -1880,6 +1881,34 @@ export function WoodQuotationModule() {
           unit={tempItemForDof.unit}
         />
       )}
+
+      {/* Modal de Preview PDF antes de aprovar */}
+      <Dialog open={showPreview} onOpenChange={cancelPreview}>
+        <DialogContent className="max-w-4xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle>Preview do Orçamento</DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-auto">
+            {previewPdfUrl && (
+              <iframe
+                src={previewPdfUrl}
+                className="w-full h-[70vh] border rounded"
+                title="Preview PDF"
+              />
+            )}
+          </div>
+          <div className="flex justify-end gap-2 pt-4 border-t">
+            <Button variant="outline" onClick={cancelPreview}>
+              <X className="mr-2 h-4 w-4" />
+              Cancelar
+            </Button>
+            <Button onClick={confirmApproval} disabled={updateQuoteStatusMutation.isPending}>
+              <Check className="mr-2 h-4 w-4" />
+              Confirmar Aprovação
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
