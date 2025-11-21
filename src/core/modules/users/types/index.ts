@@ -8,7 +8,7 @@
 // Importar e re-exportar tipos oficiais de roles
 import type { OfficialRoleType, RoleMetadata } from './officialRoles';
 
-export type { OfficialRoleType as UserRole } from './officialRoles';
+export type { OfficialRoleType as UserRole, CoreRoleType } from './officialRoles';
 export { 
   OFFICIAL_ROLES, 
   OFFICIAL_ROLES_ARRAY,
@@ -16,6 +16,8 @@ export {
   isValidRole,
   getRoleMetadata,
   mapLegacyRoleToOfficial,
+  mapOfficialRoleToCoreRole,
+  mapCoreRoleToOfficialRole,
   type RoleMetadata
 } from './officialRoles';
 

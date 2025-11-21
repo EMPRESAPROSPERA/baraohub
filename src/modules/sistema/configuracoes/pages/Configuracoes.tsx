@@ -31,7 +31,7 @@ import {
   Lock,
   MoreHorizontal
 } from "lucide-react";
-import { mapLegacyRoleToCore } from "@/core/modules/users/adapters/roleAdapter";
+import { mapAnyRoleToCoreRole } from "@/core/modules/users/adapters/roleAdapter";
 import { OFFICIAL_ROLES_ARRAY, getRoleMetadata } from "@/core/modules/users/types/officialRoles";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/core/ui/library/dropdown-menu";
@@ -220,8 +220,8 @@ const Configuracoes = () => {
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
     mutationFn: async ({ userId, role, companyId }: { userId: string; role: any; companyId?: string }) => {
-      // Mapear role legado para role core antes de salvar
-      const mappedRole = mapLegacyRoleToCore(role);
+      // Mapear role (oficial ou legado) para core role do banco antes de salvar
+      const mappedRole = mapAnyRoleToCoreRole(role);
       
       console.log('[UpdateRole] Mapeando role:', { original: role, mapped: mappedRole });
       
