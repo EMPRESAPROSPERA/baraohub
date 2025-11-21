@@ -733,6 +733,15 @@ const RH = () => {
                             className="w-full"
                             disabled={!employee.user_id || !employee.email}
                             onClick={async () => {
+                              if (!companyScope.data?.companyId) {
+                                toast({
+                                  title: "Erro",
+                                  description: "Empresa não identificada",
+                                  variant: "destructive",
+                                });
+                                return;
+                              }
+
                               try {
                                 const { data, error } = await supabase.functions.invoke('resend-employee-credentials', {
                                   body: {
