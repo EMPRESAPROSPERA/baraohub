@@ -275,6 +275,47 @@ const QuotationModule: React.FC = () => {
     ? allProducts.filter(p => p.category_id === selectedCategory)
     : allProducts;
 
+  // Realtime subscription para orçamentos de móveis
+  useEffect(() => {
+    if (!userCompany) return;
+
+    console.log('[QuotationModule] 🔄 Configurando Realtime para orçamentos');
+
+    const channel = supabase
+      .channel('quotations-furniture-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: TABLES.ORCAMENTOS_PROPOSTAS,
+          filter: isAdmin ? undefined : `hub_company_id=eq.${userCompany}`
+        },
+        (payload) => {
+          console.log('[QuotationModule] 🔔 Mudança detectada em orçamentos:', payload);
+          queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: TABLES.ORCAMENTOS_ITENS
+        },
+        (payload) => {
+          console.log('[QuotationModule] 🔔 Mudança detectada em itens de orçamento:', payload);
+          queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      console.log('[QuotationModule] 🔌 Desconectando Realtime');
+      supabase.removeChannel(channel);
+    };
+  }, [userCompany, userRole, isAdmin, queryClient]);
+
   // Buscar orçamentos reais
   const { data: quotations = [] } = useQuery({
     queryKey: ['quotations', userCompany, userRole],

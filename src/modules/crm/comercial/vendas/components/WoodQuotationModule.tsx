@@ -152,6 +152,47 @@ export function WoodQuotationModule() {
     enabled: !!userCompany,
   });
 
+  // Realtime subscription para orçamentos de madeiras
+  useEffect(() => {
+    if (!userCompany) return;
+
+    console.log('[WoodQuotationModule] 🔄 Configurando Realtime para orçamentos de madeiras');
+
+    const channel = supabase
+      .channel('quotations-wood-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: TABLES.ORCAMENTOS_PROPOSTAS,
+          filter: userRole === 'superadmin' ? undefined : `hub_company_id=eq.${userCompany}`
+        },
+        (payload) => {
+          console.log('[WoodQuotationModule] 🔔 Mudança detectada em orçamentos:', payload);
+          queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: TABLES.ORCAMENTOS_ITENS
+        },
+        (payload) => {
+          console.log('[WoodQuotationModule] 🔔 Mudança detectada em itens de orçamento:', payload);
+          queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      console.log('[WoodQuotationModule] 🔌 Desconectando Realtime');
+      supabase.removeChannel(channel);
+    };
+  }, [userCompany, userRole, queryClient]);
+
   // Buscar orçamentos criados - TODOS OS STATUS
   const { data: quotes = [], refetch: refetchQuotes } = useQuery({
     queryKey: ["quotes", userCompany, userRole],
