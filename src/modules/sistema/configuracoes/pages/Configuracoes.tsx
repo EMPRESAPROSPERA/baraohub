@@ -1250,20 +1250,21 @@ const Configuracoes = () => {
                              <SelectValue placeholder="Selecione o perfil" />
                            </SelectTrigger>
                            <SelectContent className="bg-background border z-50">
-                             <SelectItem value="colaborador">Colaborador</SelectItem>
-                             <SelectItem value="gerente_logistica">Gerente de Logística</SelectItem>
-                             <SelectItem value="gerente_producao">Gerente de Produção</SelectItem>
-                             <SelectItem value="gerente_marketing">Gerente de Marketing</SelectItem>
-                             <SelectItem value="gerente_financeiro">Gerente Financeiro</SelectItem>
-                             <SelectItem value="gerente_comercial">Gerente Comercial</SelectItem>
-                             <SelectItem value="gerente_rh">Gerente de RH</SelectItem>
-                             <SelectItem value="gerente_geral">Gerente Geral</SelectItem>
-                             <SelectItem value="admin_grupo">Admin do Grupo</SelectItem>
+                             {/* Roles Core Unificados */}
                              {userProfile?.email === 'gutorazevedo@gmail.com' && (
                                <SelectItem value="superadmin">Super Admin</SelectItem>
                              )}
+                             <SelectItem value="admin">Administrador</SelectItem>
+                             <SelectItem value="supervisor">Supervisor</SelectItem>
+                             <SelectItem value="marketing">Marketing</SelectItem>
+                             <SelectItem value="vendedor">Vendedor</SelectItem>
+                             <SelectItem value="parceiro">Parceiro</SelectItem>
+                             <SelectItem value="indicador">Indicador</SelectItem>
                            </SelectContent>
                          </Select>
+                         <p className="text-xs text-muted-foreground">
+                           Perfis unificados do sistema. Roles antigos são migrados automaticamente.
+                         </p>
                        </div>
                        
                        <div className="space-y-2">
