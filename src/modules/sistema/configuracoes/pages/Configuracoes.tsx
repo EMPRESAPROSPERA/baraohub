@@ -31,6 +31,7 @@ import {
   Lock,
   MoreHorizontal
 } from "lucide-react";
+import { mapLegacyRoleToCore } from "@/core/modules/users/adapters/roleAdapter";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/core/ui/library/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
@@ -215,10 +216,13 @@ const Configuracoes = () => {
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
     mutationFn: async ({ userId, role, companyId }: { userId: string; role: any; companyId?: string }) => {
+      // Mapear role legado para role core antes de salvar
+      const mappedRole = mapLegacyRoleToCore(role);
+      
       // Atualizar role na tabela core_profiles
       const { error: roleError } = await supabase
         .from('core_profiles')
-        .update({ role })
+        .update({ role: mappedRole })
         .eq('user_id', userId);
 
       if (roleError) throw roleError;
