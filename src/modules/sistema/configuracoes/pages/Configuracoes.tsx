@@ -1250,7 +1250,7 @@ const Configuracoes = () => {
                              <SelectValue placeholder="Selecione o perfil" />
                            </SelectTrigger>
                            <SelectContent className="bg-background border z-50">
-                             {/* Roles Core Unificados com Descrições */}
+                             {/* Roles Legados - migrados automaticamente para core */}
                              {userProfile?.email === 'gutorazevedo@gmail.com' && (
                                <SelectItem value="superadmin" className="cursor-pointer">
                                  <div className="flex flex-col">
@@ -1259,46 +1259,64 @@ const Configuracoes = () => {
                                  </div>
                                </SelectItem>
                              )}
-                             <SelectItem value="admin" className="cursor-pointer">
+                             <SelectItem value="admin_grupo" className="cursor-pointer">
                                <div className="flex flex-col">
-                                 <span className="font-medium">Administrador</span>
+                                 <span className="font-medium">Admin do Grupo</span>
                                  <span className="text-xs text-muted-foreground">Acesso às duas empresas, configurações e financeiro completo</span>
                                </div>
                              </SelectItem>
-                             <SelectItem value="supervisor" className="cursor-pointer">
+                             <SelectItem value="gerente_geral" className="cursor-pointer">
                                <div className="flex flex-col">
-                                 <span className="font-medium">Supervisor</span>
-                                 <span className="text-xs text-muted-foreground">Gestão de equipe, relatórios e acompanhamento de vendas</span>
+                                 <span className="font-medium">Gerente Geral</span>
+                                 <span className="text-xs text-muted-foreground">Gestão geral de uma empresa, acesso a todos os módulos</span>
                                </div>
                              </SelectItem>
-                             <SelectItem value="marketing" className="cursor-pointer">
+                             <SelectItem value="gerente_comercial" className="cursor-pointer">
                                <div className="flex flex-col">
-                                 <span className="font-medium">Marketing</span>
+                                 <span className="font-medium">Gerente Comercial</span>
+                                 <span className="text-xs text-muted-foreground">Gestão de vendas, equipe comercial e relatórios</span>
+                               </div>
+                             </SelectItem>
+                             <SelectItem value="gerente_financeiro" className="cursor-pointer">
+                               <div className="flex flex-col">
+                                 <span className="font-medium">Gerente Financeiro</span>
+                                 <span className="text-xs text-muted-foreground">Gestão financeira, contas a pagar/receber e relatórios</span>
+                               </div>
+                             </SelectItem>
+                             <SelectItem value="gerente_marketing" className="cursor-pointer">
+                               <div className="flex flex-col">
+                                 <span className="font-medium">Gerente de Marketing</span>
                                  <span className="text-xs text-muted-foreground">Campanhas, criativos, métricas e estratégias de marketing</span>
                                </div>
                              </SelectItem>
-                             <SelectItem value="vendedor" className="cursor-pointer">
+                             <SelectItem value="gerente_rh" className="cursor-pointer">
                                <div className="flex flex-col">
-                                 <span className="font-medium">Vendedor</span>
-                                 <span className="text-xs text-muted-foreground">Vendas, CRM próprio, orçamentos e propostas</span>
+                                 <span className="font-medium">Gerente de RH</span>
+                                 <span className="text-xs text-muted-foreground">Gestão de pessoas, recrutamento e treinamentos</span>
                                </div>
                              </SelectItem>
-                             <SelectItem value="parceiro" className="cursor-pointer">
+                             <SelectItem value="gerente_producao" className="cursor-pointer">
                                <div className="flex flex-col">
-                                 <span className="font-medium">Parceiro</span>
-                                 <span className="text-xs text-muted-foreground">Propostas limitadas e consulta de produtos</span>
+                                 <span className="font-medium">Gerente de Produção</span>
+                                 <span className="text-xs text-muted-foreground">Gestão de produção, ordens de fabricação e estoque</span>
                                </div>
                              </SelectItem>
-                             <SelectItem value="indicador" className="cursor-pointer">
+                             <SelectItem value="gerente_logistica" className="cursor-pointer">
                                <div className="flex flex-col">
-                                 <span className="font-medium">Indicador</span>
-                                 <span className="text-xs text-muted-foreground">Apenas indicações de clientes e acompanhamento</span>
+                                 <span className="font-medium">Gerente de Logística</span>
+                                 <span className="text-xs text-muted-foreground">Gestão de entregas, transportes e logística</span>
+                               </div>
+                             </SelectItem>
+                             <SelectItem value="colaborador" className="cursor-pointer">
+                               <div className="flex flex-col">
+                                 <span className="font-medium">Colaborador</span>
+                                 <span className="text-xs text-muted-foreground">Acesso básico ao sistema, execução de tarefas</span>
                                </div>
                              </SelectItem>
                            </SelectContent>
                          </Select>
                          <p className="text-xs text-muted-foreground">
-                           Perfis unificados do sistema. Roles antigos são migrados automaticamente.
+                           Perfis legados. Migrados automaticamente para roles core no banco de dados.
                          </p>
                        </div>
                        
