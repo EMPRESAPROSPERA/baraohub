@@ -1250,16 +1250,51 @@ const Configuracoes = () => {
                              <SelectValue placeholder="Selecione o perfil" />
                            </SelectTrigger>
                            <SelectContent className="bg-background border z-50">
-                             {/* Roles Core Unificados */}
+                             {/* Roles Core Unificados com Descrições */}
                              {userProfile?.email === 'gutorazevedo@gmail.com' && (
-                               <SelectItem value="superadmin">Super Admin</SelectItem>
+                               <SelectItem value="superadmin" className="cursor-pointer">
+                                 <div className="flex flex-col">
+                                   <span className="font-medium">Super Admin</span>
+                                   <span className="text-xs text-muted-foreground">Acesso total ao sistema, todas as empresas e configurações</span>
+                                 </div>
+                               </SelectItem>
                              )}
-                             <SelectItem value="admin">Administrador</SelectItem>
-                             <SelectItem value="supervisor">Supervisor</SelectItem>
-                             <SelectItem value="marketing">Marketing</SelectItem>
-                             <SelectItem value="vendedor">Vendedor</SelectItem>
-                             <SelectItem value="parceiro">Parceiro</SelectItem>
-                             <SelectItem value="indicador">Indicador</SelectItem>
+                             <SelectItem value="admin" className="cursor-pointer">
+                               <div className="flex flex-col">
+                                 <span className="font-medium">Administrador</span>
+                                 <span className="text-xs text-muted-foreground">Acesso às duas empresas, configurações e financeiro completo</span>
+                               </div>
+                             </SelectItem>
+                             <SelectItem value="supervisor" className="cursor-pointer">
+                               <div className="flex flex-col">
+                                 <span className="font-medium">Supervisor</span>
+                                 <span className="text-xs text-muted-foreground">Gestão de equipe, relatórios e acompanhamento de vendas</span>
+                               </div>
+                             </SelectItem>
+                             <SelectItem value="marketing" className="cursor-pointer">
+                               <div className="flex flex-col">
+                                 <span className="font-medium">Marketing</span>
+                                 <span className="text-xs text-muted-foreground">Campanhas, criativos, métricas e estratégias de marketing</span>
+                               </div>
+                             </SelectItem>
+                             <SelectItem value="vendedor" className="cursor-pointer">
+                               <div className="flex flex-col">
+                                 <span className="font-medium">Vendedor</span>
+                                 <span className="text-xs text-muted-foreground">Vendas, CRM próprio, orçamentos e propostas</span>
+                               </div>
+                             </SelectItem>
+                             <SelectItem value="parceiro" className="cursor-pointer">
+                               <div className="flex flex-col">
+                                 <span className="font-medium">Parceiro</span>
+                                 <span className="text-xs text-muted-foreground">Propostas limitadas e consulta de produtos</span>
+                               </div>
+                             </SelectItem>
+                             <SelectItem value="indicador" className="cursor-pointer">
+                               <div className="flex flex-col">
+                                 <span className="font-medium">Indicador</span>
+                                 <span className="text-xs text-muted-foreground">Apenas indicações de clientes e acompanhamento</span>
+                               </div>
+                             </SelectItem>
                            </SelectContent>
                          </Select>
                          <p className="text-xs text-muted-foreground">
