@@ -6,7 +6,7 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useUpdateUserPermissions } from '../hooks/useUserPermissions';
-import type { UserRole } from '../hooks/useUserRole';
+import { OFFICIAL_ROLES_ARRAY, type OfficialRoleType } from '../types/officialRoles';
 
 interface UserApprovalModalProps {
   user: {
@@ -21,15 +21,6 @@ interface UserApprovalModalProps {
   action: 'approve' | 'reject' | null;
 }
 
-const roleOptions = [
-  { value: 'vendedor', label: 'Vendedor' },
-  { value: 'supervisor', label: 'Supervisor' },
-  { value: 'admin', label: 'Administrador' },
-  { value: 'marketing', label: 'Marketing' },
-  { value: 'parceiro', label: 'Parceiro' },
-  { value: 'indicador', label: 'Indicador' }
-];
-
 export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
   user,
   isOpen,
@@ -37,80 +28,74 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
   action
 }) => {
   const [reason, setReason] = useState('');
-  const [selectedRole, setSelectedRole] = useState<UserRole>('vendedor');
+  const [selectedRole, setSelectedRole] = useState<OfficialRoleType>('colaborador');
   const updatePermissions = useUpdateUserPermissions();
 
   if (!user || !action) return null;
 
   const handleApprove = async () => {
     try {
-      await updatePermissions.mutateAsync({ 
-        userId: user.id, 
-        updates: { 
-          role: selectedRole,
-          status: 'approved'
+      await updatePermissions.mutateAsync({
+        userId: user.id,
+        updates: {
+          status: 'approved',
+          role: selectedRole
         }
       });
       onClose();
     } catch (error) {
-      console.error('Error approving user:', error);
+      console.error('Erro ao aprovar usuário:', error);
     }
   };
 
   const handleReject = async () => {
     try {
-      await updatePermissions.mutateAsync({ 
-        userId: user.id, 
-        updates: { 
+      await updatePermissions.mutateAsync({
+        userId: user.id,
+        updates: {
           status: 'rejected'
         }
       });
-      setReason('');
       onClose();
     } catch (error) {
-      console.error('Error rejecting user:', error);
+      console.error('Erro ao rejeitar usuário:', error);
     }
   };
 
-  const isLoading = updatePermissions.isPending;
-
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {action === 'approve' ? 'Aprovar Usu�rio' : 'Rejeitar Usu�rio'}
+            {action === 'approve' ? 'Aprovar Usuário' : 'Rejeitar Usuário'}
           </DialogTitle>
           <DialogDescription>
-            {action === 'approve' 
-              ? 'Selecione o papel e confirme a aprova��o deste usu�rio.'
-              : 'Tem certeza que deseja rejeitar este usu�rio?'
-            }
+            {action === 'approve'
+              ? 'Selecione a função e confirme a aprovação'
+              : 'Informe o motivo da rejeição'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="bg-muted/30 dark:bg-muted/20 p-4 rounded-lg">
-            <h4 className="font-medium text-foreground dark:text-foreground">
-              {user.first_name} {user.last_name}
-            </h4>
-            <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">{user.email}</p>
-            <p className="text-xs text-muted-foreground dark:text-muted-foreground/70">
-              Cadastrado em: {new Date(user.created_at).toLocaleDateString('pt-BR')}
-            </p>
+          <div>
+            <p className="text-sm"><strong>Nome:</strong> {user.first_name} {user.last_name}</p>
+            <p className="text-sm"><strong>Email:</strong> {user.email}</p>
           </div>
 
           {action === 'approve' && (
             <div className="space-y-2">
-              <Label htmlFor="role">Papel do Usu�rio</Label>
-              <Select value={selectedRole} onValueChange={(value) => setSelectedRole(value as UserRole)}>
+              <Label>Função do Usuário</Label>
+              <Select value={selectedRole} onValueChange={(value) => setSelectedRole(value as OfficialRoleType)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecione o papel" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {roleOptions.map((role) => (
-                    <SelectItem key={role.value} value={role.value}>
-                      {role.label}
+                  {OFFICIAL_ROLES_ARRAY.map((role) => (
+                    <SelectItem key={role.key} value={role.key}>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{role.label}</span>
+                        <span className="text-xs text-muted-foreground">{role.description}</span>
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -120,28 +105,27 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
 
           {action === 'reject' && (
             <div className="space-y-2">
-              <Label htmlFor="reason">Motivo da rejei��o (opcional)</Label>
+              <Label htmlFor="reason">Motivo da Rejeição</Label>
               <Textarea
                 id="reason"
-                placeholder="Explique o motivo da rejei��o..."
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                rows={3}
+                placeholder="Descreva o motivo da rejeição..."
+                rows={4}
               />
             </div>
           )}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isLoading}>
+          <Button variant="outline" onClick={onClose}>
             Cancelar
           </Button>
           <Button
-            variant={action === 'approve' ? 'default' : 'destructive'}
             onClick={action === 'approve' ? handleApprove : handleReject}
-            disabled={isLoading}
+            variant={action === 'approve' ? 'default' : 'destructive'}
           >
-            {isLoading ? 'Processando...' : (action === 'approve' ? 'Aprovar' : 'Rejeitar')}
+            {action === 'approve' ? 'Aprovar' : 'Rejeitar'}
           </Button>
         </DialogFooter>
       </DialogContent>

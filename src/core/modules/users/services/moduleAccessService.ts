@@ -68,9 +68,9 @@ export class ModuleAccessService {
     // Validação de access_level
     if (permissions.access_level === undefined || permissions.access_level === null) {
       console.error('[ModuleAccess] access_level undefined/null para usuário:', permissions.user_id);
-      // Fallback: permitir se for admin/superadmin pelo role
-      if (permissions.role === 'superadmin' || permissions.role === 'admin') {
-        console.warn('[ModuleAccess] Permitindo acesso via role (superadmin/admin) apesar de access_level indefinido');
+      // Fallback: permitir se for superadmin/admin_grupo pelo role
+      if (permissions.role === 'superadmin' || permissions.role === 'admin_grupo') {
+        console.warn('[ModuleAccess] Permitindo acesso via role (superadmin/admin_grupo) apesar de access_level indefinido');
         return true;
       }
       return false;

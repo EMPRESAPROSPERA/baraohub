@@ -9,16 +9,17 @@ export type { UserRole };
 
 /**
  * Hook para obter o role do usuário atual
- * @returns Role do usuário (superadmin, admin, vendedor, etc.)
+ * @returns Role do usuário (superadmin, admin_grupo, gerente, colaborador, etc.)
  */
 export function useUserRole() {
   const { data: permissions, isLoading } = useUserPermissions();
-  const role = (permissions?.role || 'vendedor') as UserRole;
+  const role = (permissions?.role || 'colaborador') as UserRole;
   
   // Retornar estratégias vazias se não houver permissões
   const strategies = permissions ? {
     canViewAllFunnels: permissions.isAdmin || permissions.isSuperAdmin,
-    canViewCorporateFunnels: permissions.isAdmin || permissions.isSuperAdmin || permissions.role === 'supervisor',
+    canViewCorporateFunnels: permissions.isAdmin || permissions.isSuperAdmin || 
+      role === 'gerente_geral' || role === 'gerente_comercial',
     canViewOwnFunnels: true,
   } : {
     canViewAllFunnels: false,
@@ -29,8 +30,8 @@ export function useUserRole() {
   return {
     role,
     isLoading,
-    isAdmin: role === 'admin' || role === 'superadmin',
-    isSupervisor: role === 'supervisor',
+    isAdmin: role === 'admin_grupo' || role === 'superadmin',
+    isSupervisor: role === 'gerente_geral' || role.startsWith('gerente_'),
     strategies,
   };
 }

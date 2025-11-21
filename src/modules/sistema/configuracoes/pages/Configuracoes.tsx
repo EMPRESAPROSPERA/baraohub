@@ -1160,7 +1160,7 @@ const Configuracoes = () => {
                             <TableCell>{user.email}</TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {user.role}
+                                {getRoleMetadata(user.role)?.label || user.role}
                               </Badge>
                             </TableCell>
                             <TableCell>
@@ -1249,71 +1249,24 @@ const Configuracoes = () => {
                            <SelectTrigger className="bg-background border">
                              <SelectValue placeholder="Selecione o perfil" />
                            </SelectTrigger>
-                           <SelectContent className="bg-background border z-50">
-                             {/* Roles Legados - migrados automaticamente para core */}
-                             {userProfile?.email === 'gutorazevedo@gmail.com' && (
-                               <SelectItem value="superadmin" className="cursor-pointer">
-                                 <div className="flex flex-col">
-                                   <span className="font-medium">Super Admin</span>
-                                   <span className="text-xs text-muted-foreground">Acesso total ao sistema, todas as empresas e configurações</span>
-                                 </div>
-                               </SelectItem>
-                             )}
-                             <SelectItem value="admin_grupo" className="cursor-pointer">
-                               <div className="flex flex-col">
-                                 <span className="font-medium">Admin do Grupo</span>
-                                 <span className="text-xs text-muted-foreground">Acesso às duas empresas, configurações e financeiro completo</span>
-                               </div>
-                             </SelectItem>
-                             <SelectItem value="gerente_geral" className="cursor-pointer">
-                               <div className="flex flex-col">
-                                 <span className="font-medium">Gerente Geral</span>
-                                 <span className="text-xs text-muted-foreground">Gestão geral de uma empresa, acesso a todos os módulos</span>
-                               </div>
-                             </SelectItem>
-                             <SelectItem value="gerente_comercial" className="cursor-pointer">
-                               <div className="flex flex-col">
-                                 <span className="font-medium">Gerente Comercial</span>
-                                 <span className="text-xs text-muted-foreground">Gestão de vendas, equipe comercial e relatórios</span>
-                               </div>
-                             </SelectItem>
-                             <SelectItem value="gerente_financeiro" className="cursor-pointer">
-                               <div className="flex flex-col">
-                                 <span className="font-medium">Gerente Financeiro</span>
-                                 <span className="text-xs text-muted-foreground">Gestão financeira, contas a pagar/receber e relatórios</span>
-                               </div>
-                             </SelectItem>
-                             <SelectItem value="gerente_marketing" className="cursor-pointer">
-                               <div className="flex flex-col">
-                                 <span className="font-medium">Gerente de Marketing</span>
-                                 <span className="text-xs text-muted-foreground">Campanhas, criativos, métricas e estratégias de marketing</span>
-                               </div>
-                             </SelectItem>
-                             <SelectItem value="gerente_rh" className="cursor-pointer">
-                               <div className="flex flex-col">
-                                 <span className="font-medium">Gerente de RH</span>
-                                 <span className="text-xs text-muted-foreground">Gestão de pessoas, recrutamento e treinamentos</span>
-                               </div>
-                             </SelectItem>
-                             <SelectItem value="gerente_producao" className="cursor-pointer">
-                               <div className="flex flex-col">
-                                 <span className="font-medium">Gerente de Produção</span>
-                                 <span className="text-xs text-muted-foreground">Gestão de produção, ordens de fabricação e estoque</span>
-                               </div>
-                             </SelectItem>
-                             <SelectItem value="gerente_logistica" className="cursor-pointer">
-                               <div className="flex flex-col">
-                                 <span className="font-medium">Gerente de Logística</span>
-                                 <span className="text-xs text-muted-foreground">Gestão de entregas, transportes e logística</span>
-                               </div>
-                             </SelectItem>
-                             <SelectItem value="colaborador" className="cursor-pointer">
-                               <div className="flex flex-col">
-                                 <span className="font-medium">Colaborador</span>
-                                 <span className="text-xs text-muted-foreground">Acesso básico ao sistema, execução de tarefas</span>
-                               </div>
-                             </SelectItem>
-                           </SelectContent>
+                <SelectContent className="bg-background border z-50">
+                  {/* Apenas as 10 roles oficiais - nenhuma outra é permitida */}
+                  {OFFICIAL_ROLES_ARRAY.map((role) => {
+                    // Super Admin só aparece para gutorazevedo@gmail.com
+                    if (role.key === 'superadmin' && userProfile?.email !== 'gutorazevedo@gmail.com') {
+                      return null;
+                    }
+                    
+                    return (
+                      <SelectItem key={role.key} value={role.key} className="cursor-pointer">
+                        <div className="flex flex-col">
+                          <span className="font-medium">{role.label}</span>
+                          <span className="text-xs text-muted-foreground">{role.description}</span>
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
                          </Select>
                          <p className="text-xs text-muted-foreground">
                            Perfis legados. Migrados automaticamente para roles core no banco de dados.

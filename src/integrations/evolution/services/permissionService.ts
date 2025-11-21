@@ -1,7 +1,7 @@
 
-import { UserPermissions } from "@/core/types";
+import { UserPermissions } from '@/core/modules/users/types';
 
-export class PermissionService {
+export class EvolutionPermissionService {
   static calculatePermissions(
     role: string, 
     status: string, 
@@ -23,7 +23,6 @@ export class PermissionService {
       is_active: isActive
     };
 
-    // Definir permissões padrão baseadas no papel
     let defaultPermissions: UserPermissions;
 
     if (!isActive) {
@@ -31,7 +30,7 @@ export class PermissionService {
         user_id: '',
         role: role as any,
         status: status as any,
-        access_level: 99,
+        access_level: 9,
         ...basePermissions
       };
     } else {
@@ -45,94 +44,69 @@ export class PermissionService {
             is_active: true
           };
           break;
-        case 'admin':
+        case 'admin_grupo':
           defaultPermissions = {
-            user_id: '', role: 'admin', status: status as any, access_level: 1,
+            user_id: '', role: 'admin_grupo', status: status as any, access_level: 1,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
             can_see_all_deals: true, can_create_campaigns: true, can_access_proposals: true,
             is_active: true
           };
           break;
-        case 'supervisor':
+        case 'gerente_geral':
+        case 'gerente_comercial':
+        case 'gerente_financeiro':
           defaultPermissions = {
-            user_id: '', role: 'supervisor', status: status as any, access_level: 2,
+            user_id: '', role: role as any, status: status as any, access_level: 2,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
             can_see_all_deals: true, can_create_campaigns: true, can_access_proposals: true,
             is_active: true
           };
           break;
-        case 'marketing':
+        case 'gerente_marketing':
           defaultPermissions = {
-            user_id: '', role: 'marketing', status: status as any, access_level: 3,
+            user_id: '', role: 'gerente_marketing', status: status as any, access_level: 4,
             can_access_crm: false, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: true,
             can_see_all_deals: false, can_create_campaigns: true, can_access_proposals: false,
             is_active: true
           };
           break;
-        case 'parceiro':
+        case 'gerente_rh':
+        case 'gerente_producao':
+        case 'gerente_logistica':
           defaultPermissions = {
-            user_id: '', role: 'parceiro', status: status as any, access_level: 4,
+            user_id: '', role: role as any, status: status as any, access_level: 5,
             can_access_crm: true, can_import_leads: false, can_mass_whatsapp: false,
-            can_mass_email: false, can_see_financial: false, can_see_reports: false,
+            can_mass_email: false, can_see_financial: false, can_see_reports: true,
             can_see_all_deals: false, can_create_campaigns: false, can_access_proposals: true,
             is_active: true
           };
           break;
-        case 'indicador':
+        case 'colaborador':
+        default:
           defaultPermissions = {
-            user_id: '', role: 'indicador', status: status as any, access_level: 5,
-            can_access_crm: false, can_import_leads: false, can_mass_whatsapp: false,
+            user_id: '', role: 'colaborador', status: status as any, access_level: 9,
+            can_access_crm: true, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: false,
             can_see_all_deals: false, can_create_campaigns: false, can_access_proposals: false,
             is_active: true
           };
-          break;
-        case 'vendedor':
-          defaultPermissions = {
-            user_id: '', role: 'vendedor', status: status as any, access_level: 6,
-            can_access_crm: true, can_import_leads: false, can_mass_whatsapp: true,
-            can_mass_email: false, can_see_financial: false, can_see_reports: false,
-            can_see_all_deals: true, can_create_campaigns: false, can_access_proposals: true,
-            is_active: true
-          };
-          break;
-        default:
-          defaultPermissions = {
-            user_id: '', role: 'vendedor', status: status as any,
-            access_level: 99,
-            ...basePermissions
-          };
       }
     }
 
-    // Aplicar permissões customizadas se fornecidas (sobrescrever padrões)
-    if (customPermissions) {
-      Object.keys(customPermissions).forEach(key => {
-        if (customPermissions[key as keyof UserPermissions] !== null && 
-            customPermissions[key as keyof UserPermissions] !== undefined) {
-          (defaultPermissions as any)[key] = customPermissions[key as keyof UserPermissions];
-        }
-      });
-    }
-
-    return defaultPermissions;
+    return customPermissions ? { ...defaultPermissions, ...customPermissions } : defaultPermissions;
   }
 
-  static hasPermission(permissions: UserPermissions | undefined, permission: keyof UserPermissions): boolean {
-    if (!permissions || permissions.status !== 'approved' || !permissions.is_active) {
-      return false;
-    }
-    return Boolean(permissions[permission]);
+  static hasPermission(permissions: UserPermissions, permissionKey: keyof UserPermissions): boolean {
+    return Boolean(permissions[permissionKey]);
   }
 
   static canAccessModule(permissions: UserPermissions | undefined, module: 'crm' | 'financial' | 'reports' | 'proposals' | 'marketing'): boolean {
     if (!permissions) return false;
 
-    // Usuários de marketing só podem acessar o módulo de marketing
-    if (permissions.role === 'marketing') {
+    if (permissions.role === 'gerente_marketing') {
       return module === 'marketing' || module === 'reports';
     }
 
