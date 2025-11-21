@@ -85,6 +85,8 @@ export function WoodQuotationModule() {
   const [showPreview, setShowPreview] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [pendingApprovalQuoteId, setPendingApprovalQuoteId] = useState<string | null>(null);
+  const [showApprovalConfirm, setShowApprovalConfirm] = useState(false);
+  const [quoteToApprove, setQuoteToApprove] = useState<QuoteWithDetails | null>(null);
   const [dofSelectorOpen, setDofSelectorOpen] = useState(false);
   const [tempItemForDof, setTempItemForDof] = useState<WoodItem | null>(null);
   const [validationErrors, setValidationErrors] = useState<{
@@ -535,60 +537,40 @@ export function WoodQuotationModule() {
     }
   };
 
-  // ✅ Função para visualizar orçamento existente antes de aprovar
-  const handlePreviewBeforeApprove = async (quoteId: string) => {
-    const quote = quotes.find(q => q.id === quoteId);
-    if (!quote) {
-      toast({
-        title: "Erro",
-        description: "Orçamento não encontrado.",
-        variant: "destructive"
-      });
-      return;
-    }
+  // ✅ Abrir modal de confirmação de aprovação (sem preview de PDF)
+  const handleOpenApprovalConfirm = (quote: QuoteWithDetails) => {
+    setQuoteToApprove(quote);
+    setShowApprovalConfirm(true);
+  };
 
-    // Definir orçamento pendente de aprovação
-    setPendingApprovalQuoteId(quoteId);
-    setShowPreview(true);
-    setPreviewPdfUrl(null);
+  // ✅ Cancelar confirmação de aprovação
+  const handleCancelApprovalConfirm = () => {
+    setShowApprovalConfirm(false);
+    setQuoteToApprove(null);
+  };
+
+  // ✅ Confirmar aprovação diretamente (sem preview de PDF)
+  const handleConfirmApprovalDirect = async () => {
+    if (!quoteToApprove) return;
 
     try {
-      // Gerar PDF do orçamento existente
-      const pdfBlob = await generateWoodQuotationPDF(quote, 'download');
-      
-      // Converter blob para base64 data URL (compatível com Chrome/Edge)
-      await new Promise<void>((resolve, reject) => {
-        const reader = new FileReader();
-        
-        reader.onloadend = () => {
-          try {
-            const base64data = reader.result as string;
-            if (!base64data || !base64data.startsWith('data:')) {
-              throw new Error('Formato de dados inválido');
-            }
-            setPreviewPdfUrl(base64data);
-            resolve();
-          } catch (err) {
-            reject(err);
-          }
-        };
-        
-        reader.onerror = () => {
-          reject(new Error('Erro ao converter PDF para visualização'));
-        };
-        
-        reader.readAsDataURL(pdfBlob);
+      await updateQuoteStatusMutation.mutateAsync({
+        quoteId: quoteToApprove.id,
+        status: "approved"
       });
       
-    } catch (error) {
-      console.error('Erro ao gerar preview do orçamento:', error);
-      setShowPreview(false);
-      setPreviewPdfUrl(null);
-      setPendingApprovalQuoteId(null);
+      setShowApprovalConfirm(false);
+      setQuoteToApprove(null);
       
       toast({
-        title: "Erro ao gerar preview",
-        description: error instanceof Error ? error.message : "Não foi possível gerar o preview do PDF.",
+        title: "Orçamento aprovado com sucesso!",
+        description: "O orçamento foi marcado como ganho.",
+      });
+    } catch (error) {
+      console.error('Erro ao aprovar orçamento:', error);
+      toast({
+        title: "Erro ao aprovar orçamento",
+        description: error instanceof Error ? error.message : "Erro desconhecido",
         variant: "destructive"
       });
     }
@@ -1287,7 +1269,7 @@ export function WoodQuotationModule() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() => handlePreviewBeforeApprove(quote.id)}
+                              onClick={() => handleOpenApprovalConfirm(quote)}
                               title="Marcar como Ganho"
                               disabled={quote.status === "approved" || quote.status === "rejected"}
                             >
@@ -1939,6 +1921,94 @@ export function WoodQuotationModule() {
           </Dialog>
         </CardContent>
       </Card>
+
+      {/* Modal de Confirmação de Aprovação (sem PDF) */}
+      <Dialog open={showApprovalConfirm} onOpenChange={handleCancelApprovalConfirm}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Confirmar Aprovação do Orçamento</DialogTitle>
+          </DialogHeader>
+          
+          {quoteToApprove && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
+                <div>
+                  <p className="text-sm text-muted-foreground">Cliente</p>
+                  <p className="font-medium">{quoteToApprove.mod_comercial_clientes?.name || 'N/A'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Valor Total</p>
+                  <p className="font-medium">
+                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(quoteToApprove.total_price || 0)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Data</p>
+                  <p className="font-medium">
+                    {quoteToApprove.created_at ? new Date(quoteToApprove.created_at).toLocaleDateString('pt-BR') : 'N/A'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Condição de Pagamento</p>
+                  <p className="font-medium">{quoteToApprove.payment_condition || 'N/A'}</p>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-medium mb-2">Itens do Orçamento</h4>
+                <div className="border rounded-lg overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted">
+                      <tr>
+                        <th className="text-left p-2">Produto</th>
+                        <th className="text-right p-2">Qtd</th>
+                        <th className="text-right p-2">Valor Unit.</th>
+                        <th className="text-right p-2">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {quoteToApprove.mod_comercial_orcamentos_itens?.map((item, idx) => (
+                        <tr key={idx} className="border-t">
+                          <td className="p-2">{item.product_name || 'N/A'}</td>
+                          <td className="text-right p-2">{item.quantity || 0}</td>
+                          <td className="text-right p-2">
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.unit_price || 0)}
+                          </td>
+                          <td className="text-right p-2">
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((item.quantity || 0) * (item.unit_price || 0))}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                <p className="text-sm text-blue-800 dark:text-blue-200">
+                  <strong>Atenção:</strong> Ao confirmar, este orçamento será marcado como aprovado/ganho e será criada uma ordem de produção automaticamente.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={handleCancelApprovalConfirm}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleConfirmApprovalDirect}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              <Check className="h-4 w-4 mr-2" />
+              Confirmar Aprovação
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal de Preview do PDF */}
       <Dialog open={showPreview} onOpenChange={(open) => {
