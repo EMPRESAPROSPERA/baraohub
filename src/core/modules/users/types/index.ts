@@ -5,24 +5,29 @@
  * permissions, and authentication.
  */
 
-export type UserRole = 
-  | 'superadmin' 
-  | 'admin' 
-  | 'supervisor' 
-  | 'vendedor' 
-  | 'marketing' 
-  | 'parceiro' 
-  | 'indicador';
+// Importar e re-exportar tipos oficiais de roles
+import type { OfficialRoleType, RoleMetadata } from './officialRoles';
+
+export type { OfficialRoleType as UserRole } from './officialRoles';
+export { 
+  OFFICIAL_ROLES, 
+  OFFICIAL_ROLES_ARRAY,
+  OfficialRole,
+  isValidRole,
+  getRoleMetadata,
+  mapLegacyRoleToOfficial,
+  type RoleMetadata
+} from './officialRoles';
 
 export type UserStatus = 'pending' | 'approved' | 'rejected';
 
 export interface UserPermissions {
   user_id: string;
-  role: UserRole;
+  role: OfficialRoleType;
   status: UserStatus;
   is_active: boolean;
-  access_level: number;       // 0 = mais alto (SuperAdmin), 7 = mais baixo (sem acesso)
-  legacy_role?: string;        // Role original do banco (se diferente do core role)
+  access_level: number;       // 0 = mais alto (SuperAdmin), 9 = mais baixo (colaborador)
+  legacy_role?: string;        // Role original do banco (se diferente do role oficial)
   can_access_crm: boolean;
   can_import_leads: boolean;
   can_mass_whatsapp: boolean;
