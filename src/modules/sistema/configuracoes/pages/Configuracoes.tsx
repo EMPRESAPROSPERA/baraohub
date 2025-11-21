@@ -215,17 +215,57 @@ const Configuracoes = () => {
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
     mutationFn: async ({ userId, role, companyId }: { userId: string; role: any; companyId?: string }) => {
-      const updateData: any = { role };
-      if (companyId) {
-        updateData.hub_company_id = companyId;
-      }
-      
-      const { error } = await supabase
+      // Atualizar role na tabela core_profiles
+      const { error: roleError } = await supabase
         .from('core_profiles')
-        .update(updateData)
+        .update({ role })
         .eq('user_id', userId);
 
-      if (error) throw error;
+      if (roleError) throw roleError;
+
+      // Se companyId foi fornecido, atualizar associação de empresa
+      if (companyId) {
+        // Verificar se já existe associação
+        const { data: existingAssoc } = await supabase
+          .from('core_user_companies')
+          .select('*')
+          .eq('user_id', userId)
+          .eq('company_id', companyId)
+          .maybeSingle();
+
+        if (!existingAssoc) {
+          // Remover outras associações como padrão
+          await supabase
+            .from('core_user_companies')
+            .update({ is_default: false })
+            .eq('user_id', userId);
+
+          // Criar nova associação padrão
+          const { error: companyError } = await supabase
+            .from('core_user_companies')
+            .insert({
+              user_id: userId,
+              company_id: companyId,
+              is_default: true
+            });
+
+          if (companyError) throw companyError;
+        } else {
+          // Atualizar para ser a padrão
+          await supabase
+            .from('core_user_companies')
+            .update({ is_default: false })
+            .eq('user_id', userId);
+
+          const { error: companyError } = await supabase
+            .from('core_user_companies')
+            .update({ is_default: true })
+            .eq('user_id', userId)
+            .eq('company_id', companyId);
+
+          if (companyError) throw companyError;
+        }
+      }
     },
     onSuccess: () => {
       toast({
@@ -342,17 +382,29 @@ const Configuracoes = () => {
   const approveUserMutation = useMutation({
     mutationFn: async ({ userId, companyId }: { userId: string; companyId: string }) => {
       const { data: user } = await supabase.auth.getUser();
-      const { error } = await supabase
+      
+      // Atualizar status do perfil
+      const { error: profileError } = await supabase
         .from('core_profiles')
         .update({
           status: 'approved',
           approved_at: new Date().toISOString(),
-          approved_by: user.user?.id,
-          hub_company_id: companyId
+          approved_by: user.user?.id
         })
         .eq('user_id', userId);
 
-      if (error) throw error;
+      if (profileError) throw profileError;
+
+      // Criar associação com empresa
+      const { error: companyError } = await supabase
+        .from('core_user_companies')
+        .insert({
+          user_id: userId,
+          company_id: companyId,
+          is_default: true
+        });
+
+      if (companyError) throw companyError;
     },
     onSuccess: () => {
       toast({
