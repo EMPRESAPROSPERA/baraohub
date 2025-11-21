@@ -404,6 +404,10 @@ export function WoodQuotationModule() {
       return;
     }
 
+    // Abrir modal com loading
+    setShowPreview(true);
+    setPreviewPdfUrl(null);
+
     try {
       // Preparar dados do orçamento para preview
       const quoteData = {
@@ -430,19 +434,35 @@ export function WoodQuotationModule() {
       // Gerar PDF
       const pdfBlob = await generateWoodQuotationPDF(quoteData, 'download');
       
-      // Converter blob para base64 data URL (compatível com Chrome)
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64data = reader.result as string;
-        setPreviewPdfUrl(base64data);
-        setShowPreview(true);
-      };
-      reader.onerror = () => {
-        throw new Error('Erro ao converter PDF para visualização');
-      };
-      reader.readAsDataURL(pdfBlob);
+      // Converter blob para base64 data URL (compatível com Chrome/Edge)
+      await new Promise<void>((resolve, reject) => {
+        const reader = new FileReader();
+        
+        reader.onloadend = () => {
+          try {
+            const base64data = reader.result as string;
+            if (!base64data || !base64data.startsWith('data:')) {
+              throw new Error('Formato de dados inválido');
+            }
+            setPreviewPdfUrl(base64data);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        };
+        
+        reader.onerror = () => {
+          reject(new Error('Erro ao converter PDF para visualização'));
+        };
+        
+        reader.readAsDataURL(pdfBlob);
+      });
+      
     } catch (error) {
       console.error('Erro ao gerar preview:', error);
+      setShowPreview(false);
+      setPreviewPdfUrl(null);
+      
       toast({
         title: "Erro ao gerar preview",
         description: error instanceof Error ? error.message : "Não foi possível gerar o preview do PDF.",
@@ -1789,9 +1809,8 @@ export function WoodQuotationModule() {
       {/* Modal de Preview do PDF */}
       <Dialog open={showPreview} onOpenChange={(open) => {
         if (!open) {
-          setPreviewPdfUrl(null);
+          cancelPreview();
         }
-        setShowPreview(open);
       }}>
         <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden flex flex-col">
           <DialogHeader>
@@ -1799,58 +1818,66 @@ export function WoodQuotationModule() {
               <Eye className="h-5 w-5" />
               Preview do Orçamento
             </DialogTitle>
+            <DialogDescription>
+              Revise os dados antes de confirmar a criação
+            </DialogDescription>
           </DialogHeader>
           
-          <div className="flex-1 overflow-hidden border rounded-lg bg-muted">
-            {previewPdfUrl ? (
+          <div className="flex-1 overflow-hidden border rounded-lg bg-muted min-h-[70vh]">
+            {!previewPdfUrl ? (
+              <div className="flex flex-col items-center justify-center h-full gap-4">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <p className="text-muted-foreground">Gerando preview do PDF...</p>
+              </div>
+            ) : (
               <iframe
                 src={previewPdfUrl}
-                className="w-full h-[70vh]"
+                className="w-full h-full"
                 title="Preview do Orçamento"
-                onError={() => {
+                style={{ minHeight: '70vh' }}
+                onError={(e) => {
+                  console.error('Erro ao carregar iframe:', e);
                   toast({
                     title: "Erro ao carregar preview",
-                    description: "O navegador bloqueou a visualização do PDF. Tente novamente ou use outro navegador.",
+                    description: "Não foi possível exibir o PDF. Tente fechar e abrir novamente.",
                     variant: "destructive"
                   });
                 }}
               />
-            ) : (
-              <div className="flex items-center justify-center h-full">
-                <p className="text-muted-foreground">Gerando preview...</p>
-              </div>
             )}
           </div>
 
-          <Alert className="mt-4">
-            <Info className="h-4 w-4" />
-            <AlertTitle>Revise os dados antes de confirmar</AlertTitle>
-            <AlertDescription>
-              Verifique se todas as informações estão corretas no preview acima. Após confirmar, o orçamento será criado no sistema.
-            </AlertDescription>
-          </Alert>
+          {previewPdfUrl && (
+            <>
+              <Alert className="mt-4">
+                <Info className="h-4 w-4" />
+                <AlertTitle>Revise os dados antes de confirmar</AlertTitle>
+                <AlertDescription>
+                  Verifique se todas as informações estão corretas no preview acima. Após confirmar, o orçamento será criado no sistema.
+                </AlertDescription>
+              </Alert>
 
-          <div className="flex gap-3 mt-4">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setPreviewPdfUrl(null);
-                setShowPreview(false);
-              }}
-              className="flex-1"
-            >
-              <Edit2 className="mr-2 h-4 w-4" />
-              Voltar para Editar
-            </Button>
-            <Button
-              onClick={handleConfirmCreate}
-              disabled={createQuoteMutation.isPending}
-              className="flex-1 bg-green-600 hover:bg-green-700"
-            >
-              <ThumbsUp className="mr-2 h-4 w-4" />
-              {createQuoteMutation.isPending ? "Criando..." : "Confirmar e Criar Orçamento"}
-            </Button>
-          </div>
+              <div className="flex gap-3 mt-4">
+                <Button
+                  variant="outline"
+                  onClick={cancelPreview}
+                  className="flex-1"
+                  disabled={createQuoteMutation.isPending}
+                >
+                  <Edit2 className="mr-2 h-4 w-4" />
+                  Voltar para Editar
+                </Button>
+                <Button
+                  onClick={handleConfirmCreate}
+                  disabled={createQuoteMutation.isPending}
+                  className="flex-1 bg-green-600 hover:bg-green-700"
+                >
+                  <ThumbsUp className="mr-2 h-4 w-4" />
+                  {createQuoteMutation.isPending ? "Criando..." : "Confirmar e Criar Orçamento"}
+                </Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
