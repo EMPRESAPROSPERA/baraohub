@@ -272,14 +272,14 @@ const RH = () => {
         overtimeHours = Math.max(0, totalHours - 8); // Assuming 8h is standard workday
       }
 
-      if (!companyId) throw new Error('Company ID não encontrado');
+      if (!companyScope.data.companyId) throw new Error('Company ID não encontrado');
 
       // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
         .from('employee_time_tracking')
         .insert([{
           ...data,
-          company_id: companyId,
+          company_id: companyScope.data.companyId,
           user_id: data.user_id, // Use the selected user_id from form
           total_hours: totalHours,
           overtime_hours: overtimeHours
