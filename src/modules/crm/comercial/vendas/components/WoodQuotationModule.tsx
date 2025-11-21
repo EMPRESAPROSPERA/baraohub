@@ -93,6 +93,7 @@ export function WoodQuotationModule() {
     paymentTerms?: boolean;
   }>({});
   const [showValidation, setShowValidation] = useState(false);
+  const [isCreating, setIsCreating] = useState(false); // ✅ Flag para prevenir duplo clique
   
   const [quotationForm, setQuotationForm] = useState({
     customer_id: "",
@@ -472,6 +473,14 @@ export function WoodQuotationModule() {
   };
 
   const handleConfirmCreate = async () => {
+    // ✅ Prevenir chamadas múltiplas
+    if (isCreating) {
+      console.log('[WoodQuotationModule] ⚠️ Criação já em andamento, ignorando clique');
+      return;
+    }
+
+    setIsCreating(true);
+    
     try {
       // Limpar preview (data URL não precisa ser revogada como blob URL)
       setPreviewPdfUrl(null);
@@ -486,6 +495,8 @@ export function WoodQuotationModule() {
         description: error instanceof Error ? error.message : "Erro desconhecido",
         variant: "destructive"
       });
+    } finally {
+      setIsCreating(false);
     }
   };
 
@@ -519,6 +530,65 @@ export function WoodQuotationModule() {
       toast({
         title: "Erro ao aprovar orçamento",
         description: error instanceof Error ? error.message : "Erro desconhecido",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // ✅ Função para visualizar orçamento existente antes de aprovar
+  const handlePreviewBeforeApprove = async (quoteId: string) => {
+    const quote = quotes.find(q => q.id === quoteId);
+    if (!quote) {
+      toast({
+        title: "Erro",
+        description: "Orçamento não encontrado.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Definir orçamento pendente de aprovação
+    setPendingApprovalQuoteId(quoteId);
+    setShowPreview(true);
+    setPreviewPdfUrl(null);
+
+    try {
+      // Gerar PDF do orçamento existente
+      const pdfBlob = await generateWoodQuotationPDF(quote, 'download');
+      
+      // Converter blob para base64 data URL (compatível com Chrome/Edge)
+      await new Promise<void>((resolve, reject) => {
+        const reader = new FileReader();
+        
+        reader.onloadend = () => {
+          try {
+            const base64data = reader.result as string;
+            if (!base64data || !base64data.startsWith('data:')) {
+              throw new Error('Formato de dados inválido');
+            }
+            setPreviewPdfUrl(base64data);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        };
+        
+        reader.onerror = () => {
+          reject(new Error('Erro ao converter PDF para visualização'));
+        };
+        
+        reader.readAsDataURL(pdfBlob);
+      });
+      
+    } catch (error) {
+      console.error('Erro ao gerar preview do orçamento:', error);
+      setShowPreview(false);
+      setPreviewPdfUrl(null);
+      setPendingApprovalQuoteId(null);
+      
+      toast({
+        title: "Erro ao gerar preview",
+        description: error instanceof Error ? error.message : "Não foi possível gerar o preview do PDF.",
         variant: "destructive"
       });
     }
@@ -1869,11 +1939,11 @@ export function WoodQuotationModule() {
                 </Button>
                 <Button
                   onClick={handleConfirmCreate}
-                  disabled={createQuoteMutation.isPending}
+                  disabled={createQuoteMutation.isPending || isCreating}
                   className="flex-1 bg-green-600 hover:bg-green-700"
                 >
                   <ThumbsUp className="mr-2 h-4 w-4" />
-                  {createQuoteMutation.isPending ? "Criando..." : "Confirmar e Criar Orçamento"}
+                  {(createQuoteMutation.isPending || isCreating) ? "Criando..." : "Confirmar e Criar Orçamento"}
                 </Button>
               </div>
             </>
