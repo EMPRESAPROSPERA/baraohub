@@ -13,7 +13,7 @@
 export function mapLegacyRoleToCore(legacyRole: string): string {
   const mapping: Record<string, string> = {
     // Legacy admin roles → admin
-    'admin_grupo': 'superadmin',
+    'admin_grupo': 'admin',
     'diretoria_loja': 'admin',
     'diretoria_madereira': 'admin',
     'gerente_geral': 'admin',
@@ -23,6 +23,9 @@ export function mapLegacyRoleToCore(legacyRole: string): string {
     'gerente_financeiro': 'supervisor',
     'gerente_rh': 'supervisor',
     'gerente_operacoes': 'supervisor',
+    'gerente_producao': 'supervisor',
+    'gerente_logistica': 'supervisor',
+    'gerente_marketing': 'supervisor',
     
     // Legacy vendedor roles → vendedor
     'comercial': 'vendedor',
