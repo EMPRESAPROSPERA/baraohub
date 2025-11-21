@@ -1,5 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.2';
 import { corsHeaders } from '../_shared/cors.ts';
+import { Resend } from 'npm:resend@4.0.0';
+
+const resend = new Resend(Deno.env.get('RESEND_API_KEY') as string);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -95,6 +98,97 @@ Deno.serve(async (req) => {
       }, {
         onConflict: 'user_id,company_id'
       });
+
+    // Send welcome email with credentials
+    try {
+      const emailHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+            .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+            .credentials { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #10b981; }
+            .credential-item { margin: 10px 0; }
+            .credential-label { font-weight: bold; color: #059669; }
+            .credential-value { font-family: monospace; background: #f3f4f6; padding: 8px 12px; border-radius: 4px; display: inline-block; margin-top: 5px; }
+            .footer { text-align: center; margin-top: 30px; padding-top: 20px; border-top: 2px solid #e5e7eb; color: #6b7280; font-size: 14px; }
+            .button { background: #10b981; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block; margin: 20px 0; }
+            .warning { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>🎉 Bem-vindo(a) ao Barão Hub!</h1>
+            </div>
+            <div class="content">
+              <h2>Olá, ${name}!</h2>
+              <p>Sua conta foi criada com sucesso no sistema Barão Hub. Abaixo estão suas credenciais de acesso:</p>
+              
+              <div class="credentials">
+                <div class="credential-item">
+                  <div class="credential-label">📧 Email:</div>
+                  <div class="credential-value">${email}</div>
+                </div>
+                <div class="credential-item">
+                  <div class="credential-label">🔑 Senha temporária:</div>
+                  <div class="credential-value">${tempPassword}</div>
+                </div>
+                <div class="credential-item">
+                  <div class="credential-label">👤 Função no Sistema:</div>
+                  <div class="credential-value">${role}</div>
+                </div>
+              </div>
+
+              <div class="warning">
+                <strong>⚠️ Importante:</strong> Por motivos de segurança, recomendamos que você altere sua senha no primeiro acesso ao sistema.
+              </div>
+
+              <div style="text-align: center;">
+                <a href="${Deno.env.get('SUPABASE_URL')?.replace('/rest/v1', '') || 'https://seu-projeto.lovableproject.com'}" class="button">
+                  Acessar o Sistema
+                </a>
+              </div>
+
+              <h3>Próximos passos:</h3>
+              <ol>
+                <li>Acesse o sistema usando o link acima</li>
+                <li>Faça login com o email e senha temporária fornecidos</li>
+                <li>Altere sua senha para uma de sua preferência</li>
+                <li>Complete seu perfil com informações adicionais</li>
+              </ol>
+
+              <p>Se você tiver alguma dúvida ou precisar de ajuda, entre em contato com o departamento de RH.</p>
+            </div>
+            <div class="footer">
+              <p><strong>Barão Hub</strong> - Sistema Integrado de Gestão</p>
+              <p>Este é um email automático, por favor não responda.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `;
+
+      const { error: emailError } = await resend.emails.send({
+        from: 'Barão Hub <onboarding@resend.dev>',
+        to: [email],
+        subject: '🎉 Bem-vindo(a) ao Barão Hub - Suas Credenciais de Acesso',
+        html: emailHtml,
+      });
+
+      if (emailError) {
+        console.error('Failed to send welcome email:', emailError);
+        // Don't fail the whole operation if email fails
+      } else {
+        console.log('Welcome email sent successfully to:', email);
+      }
+    } catch (emailError) {
+      console.error('Error sending welcome email:', emailError);
+      // Continue without failing the operation
+    }
 
     return new Response(
       JSON.stringify({ 
