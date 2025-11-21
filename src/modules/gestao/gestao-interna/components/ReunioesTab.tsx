@@ -39,9 +39,13 @@ interface UserProfile {
 export const ReunioesTab = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data: companyScopeData } = useCompanyScope();
+  const { data: companyScopeData, isLoading: isCompanyScopeLoading, isCompanyScopeReady } = useCompanyScope();
   
-  console.log('[ReunioesTab] 🚀 Componente renderizado - companyScopeData:', companyScopeData);
+  console.log('[ReunioesTab] 🚀 Componente renderizado:', { 
+    companyScopeData, 
+    isCompanyScopeLoading,
+    isCompanyScopeReady 
+  });
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
@@ -67,10 +71,15 @@ export const ReunioesTab = () => {
   });
 
   // Buscar todos os usuários da empresa para seleção de participantes
-  const { data: usuarios } = useQuery({
-    queryKey: ['usuarios-empresa', companyScopeData.companyId],
+  const { data: usuarios, isLoading: isLoadingUsuarios } = useQuery({
+    queryKey: ['usuarios-empresa', companyScopeData?.companyId],
     queryFn: async () => {
-      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
+      if (!companyScopeData?.companyId) {
+        console.warn('[ReunioesTab] ⚠️ companyId não disponível para buscar usuários');
+        throw new Error('Empresa não identificada');
+      }
+
+      console.log('[ReunioesTab] 🔍 Buscando usuários para company:', companyScopeData.companyId);
 
       // ✅ Buscar usuários da empresa via core_user_companies (tabela correta)
       const { data, error } = await supabase
@@ -106,21 +115,21 @@ export const ReunioesTab = () => {
 
       return usuarios as UserProfile[];
     },
-    enabled: !!companyScopeData.companyId,
+    enabled: !!companyScopeData?.companyId && !isCompanyScopeLoading,
   });
 
   const { data: reunioes, isLoading } = useQuery({
-    queryKey: ['reunioes', companyScopeData.companyId],
+    queryKey: ['reunioes', companyScopeData?.companyId],
     queryFn: async () => {
-      console.log('[ReunioesTab] 🔍 Buscando reuniões para company:', companyScopeData.companyId);
+      console.log('[ReunioesTab] 🔍 Buscando reuniões para company:', companyScopeData?.companyId);
       
-      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
+      if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       // ✅ CORRIGIDO: Usar hub_company_id (novo modelo multi-tenant)
       const { data, error } = await supabase
         .from('reunioes')
         .select('*')
-        .eq('hub_company_id', companyScopeData.companyId)
+        .eq('hub_company_id', companyScopeData?.companyId)
         .order('data_hora', { ascending: false });
 
       if (error) {
@@ -133,19 +142,19 @@ export const ReunioesTab = () => {
       
       return data as Reuniao[];
     },
-    enabled: !!companyScopeData.companyId,
+    enabled: !!companyScopeData?.companyId && !isCompanyScopeLoading,
   });
 
   console.log('[ReunioesTab] 📦 Após useQuery:', { 
     'reunioes': reunioes, 
     'reunioes?.length': reunioes?.length,
     'isLoading': isLoading,
-    'companyScopeData.companyId': companyScopeData.companyId
+    'companyScopeData?.companyId': companyScopeData?.companyId
   });
 
   const createReuniao = useMutation({
     mutationFn: async (reuniao: Omit<Reuniao, 'id' | 'created_at' | 'company_id'>) => {
-      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
+      if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       // Converter datetime-local para ISO string com timezone
       const dataHoraISO = new Date(reuniao.data_hora).toISOString();
@@ -163,7 +172,7 @@ export const ReunioesTab = () => {
           participantes: reuniao.participantes,
           pauta: reuniao.pauta,
           status: reuniao.status,
-          hub_company_id: companyScopeData.companyId,
+          hub_company_id: companyScopeData?.companyId,
         })
         .select()
         .single();
@@ -466,7 +475,15 @@ export const ReunioesTab = () => {
 
                   <div className="space-y-2">
                     <Label>Participantes</Label>
-                    {formData.setor === 'lideranca' ? (
+                    {isLoadingUsuarios ? (
+                      <div className="border rounded-md p-3 text-sm text-muted-foreground">
+                        Carregando usuários...
+                      </div>
+                    ) : !usuarios || usuarios.length === 0 ? (
+                      <div className="border rounded-md p-3 text-sm text-muted-foreground">
+                        Nenhum usuário encontrado para esta empresa
+                      </div>
+                    ) : formData.setor === 'lideranca' ? (
                       <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
                         {usuarios?.filter(u => isLider(u.role)).map((usuario) => (
                           <div key={usuario.user_id} className="flex items-center space-x-2">
