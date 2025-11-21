@@ -152,11 +152,14 @@ const Configuracoes = () => {
         throw error;
       }
       
+      console.log('[AllUsers] Usuários carregados:', users?.map(u => ({ email: u.email, role: u.role })));
+      
       return users || [];
     },
     enabled: isAdmin && !!userProfile,
     staleTime: 0, // Força recarregamento dos dados
-    refetchOnMount: true
+    refetchOnMount: true,
+    refetchOnWindowFocus: true
   });
 
   // Fetch companies - sempre executado, mas enabled baseado em isAdmin
@@ -278,16 +281,22 @@ const Configuracoes = () => {
         }
       }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       console.log('[UpdateRole] Invalidando queries e fechando dialog');
+      
+      // Invalidar todas as variações da query all-users
+      await queryClient.invalidateQueries({ queryKey: ['all-users'] });
+      
+      // Forçar refetch imediato e aguardar
+      await refetchUsers();
+      
+      console.log('[UpdateRole] Queries atualizadas, usuários após refetch:', allUsers?.map(u => ({ email: u.email, role: u.role })));
+      
       toast({
         title: "Perfil atualizado",
         description: "O perfil do usuário foi atualizado com sucesso.",
       });
-      // Invalidar todas as variações da query all-users
-      queryClient.invalidateQueries({ queryKey: ['all-users'] });
-      // Forçar refetch imediato
-      refetchUsers();
+      
       setEditUserDialogOpen(false);
     },
     onError: (error) => {
