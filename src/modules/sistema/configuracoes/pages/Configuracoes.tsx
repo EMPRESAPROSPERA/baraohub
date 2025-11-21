@@ -32,6 +32,7 @@ import {
   MoreHorizontal
 } from "lucide-react";
 import { mapLegacyRoleToCore } from "@/core/modules/users/adapters/roleAdapter";
+import { OFFICIAL_ROLES_ARRAY } from "@/core/modules/users/types/officialRoles";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/core/ui/library/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
