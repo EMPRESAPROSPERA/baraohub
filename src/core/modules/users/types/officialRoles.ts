@@ -221,6 +221,48 @@ export function getRoleMetadata(role: string): RoleMetadata | null {
 }
 
 /**
+ * Core roles do banco de dados (enum core_user_role)
+ */
+export type CoreRoleType = 'superadmin' | 'admin' | 'supervisor' | 'manager' | 'user';
+
+/**
+ * Mapeia roles oficiais (frontend) para core roles (banco de dados)
+ * Esta é a conversão CRÍTICA para salvar no banco
+ */
+export function mapOfficialRoleToCoreRole(officialRole: OfficialRoleType): CoreRoleType {
+  const mapping: Record<OfficialRoleType, CoreRoleType> = {
+    'superadmin': 'superadmin',
+    'admin_grupo': 'admin',
+    'gerente_geral': 'supervisor',
+    'gerente_comercial': 'manager',
+    'gerente_financeiro': 'manager',
+    'gerente_marketing': 'manager',
+    'gerente_rh': 'manager',
+    'gerente_producao': 'manager',
+    'gerente_logistica': 'manager',
+    'colaborador': 'user'
+  };
+  
+  return mapping[officialRole];
+}
+
+/**
+ * Mapeia core roles (banco) para roles oficiais (frontend)
+ * Para leitura do banco e exibição no frontend
+ */
+export function mapCoreRoleToOfficialRole(coreRole: CoreRoleType): OfficialRoleType {
+  const mapping: Record<CoreRoleType, OfficialRoleType> = {
+    'superadmin': 'superadmin',
+    'admin': 'admin_grupo',
+    'supervisor': 'gerente_geral',
+    'manager': 'gerente_comercial', // Padrão para manager
+    'user': 'colaborador'
+  };
+  
+  return mapping[coreRole];
+}
+
+/**
  * Mapeia roles antigas para as oficiais
  * (para retrocompatibilidade com dados antigos no banco)
  */
