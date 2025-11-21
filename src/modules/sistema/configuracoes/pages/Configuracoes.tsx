@@ -219,13 +219,20 @@ const Configuracoes = () => {
       // Mapear role legado para role core antes de salvar
       const mappedRole = mapLegacyRoleToCore(role);
       
+      console.log('[UpdateRole] Mapeando role:', { original: role, mapped: mappedRole });
+      
       // Atualizar role na tabela core_profiles
       const { error: roleError } = await supabase
         .from('core_profiles')
         .update({ role: mappedRole })
         .eq('user_id', userId);
 
-      if (roleError) throw roleError;
+      if (roleError) {
+        console.error('[UpdateRole] Erro ao atualizar role:', roleError);
+        throw roleError;
+      }
+      
+      console.log('[UpdateRole] Role atualizado com sucesso');
 
       // Se companyId foi fornecido, atualizar associação de empresa
       if (companyId) {
@@ -272,11 +279,15 @@ const Configuracoes = () => {
       }
     },
     onSuccess: () => {
+      console.log('[UpdateRole] Invalidando queries e fechando dialog');
       toast({
         title: "Perfil atualizado",
         description: "O perfil do usuário foi atualizado com sucesso.",
       });
+      // Invalidar todas as variações da query all-users
       queryClient.invalidateQueries({ queryKey: ['all-users'] });
+      // Forçar refetch imediato
+      refetchUsers();
       setEditUserDialogOpen(false);
     },
     onError: (error) => {
