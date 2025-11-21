@@ -60,3 +60,6 @@ verify_jwt = true
 
 [functions.create-employee-user]
 verify_jwt = true
+
+[functions.resend-employee-credentials]
+verify_jwt = true

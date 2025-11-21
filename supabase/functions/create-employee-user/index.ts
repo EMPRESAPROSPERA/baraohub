@@ -100,12 +100,12 @@ Deno.serve(async (req) => {
       });
 
     // Send welcome email with credentials (non-blocking)
-    const sendWelcomeEmail = async () => {
+    const sendWelcomeEmail = async (): Promise<boolean> => {
       try {
         const resendApiKey = Deno.env.get('RESEND_API_KEY');
         if (!resendApiKey) {
           console.warn('⚠️ RESEND_API_KEY not configured, skipping welcome email');
-          return;
+          return false;
         }
 
         // Dynamic import to avoid blocking if Resend fails to load
@@ -192,16 +192,47 @@ Deno.serve(async (req) => {
 
         if (emailError) {
           console.error('❌ Failed to send welcome email:', emailError);
+          return false;
         } else {
           console.log('✅ Welcome email sent successfully to:', email);
+          return true;
         }
       } catch (emailError) {
         console.error('❌ Error sending welcome email:', emailError);
+        return false;
       }
     };
 
-    // Send email asynchronously (don't wait for it)
-    sendWelcomeEmail().catch(err => console.error('Email send failed:', err));
+    // Send email asynchronously and log to database (don't wait for it)
+    sendWelcomeEmail().then(async (emailSent) => {
+      // Log email attempt to database
+      try {
+        // First, get the hr_employee id for this user
+        const { data: hrEmployee } = await supabaseAdmin
+          .from('hr_employees')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('company_id', companyId)
+          .single();
+
+        if (hrEmployee) {
+          await supabaseAdmin
+            .from('employee_credential_emails')
+            .insert({
+              employee_id: hrEmployee.id,
+              employee_email: email,
+              employee_name: name,
+              status: emailSent ? 'sent' : 'failed',
+              resend_count: 0,
+              company_id: companyId,
+              hub_company_id: companyId,
+              created_by: userId,
+            });
+        }
+      } catch (logError) {
+        console.error('⚠️ Failed to log email send:', logError);
+      }
+    }).catch(err => console.error('Email send failed:', err));
 
     console.log('✅ User created successfully, returning response');
     
