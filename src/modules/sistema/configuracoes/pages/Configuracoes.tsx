@@ -1160,7 +1160,7 @@ const Configuracoes = () => {
                             <TableCell>{user.email}</TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {getUserRoleLabel(user.role)}
+                                {user.role}
                               </Badge>
                             </TableCell>
                             <TableCell>
