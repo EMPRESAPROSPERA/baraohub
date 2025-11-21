@@ -7,7 +7,7 @@ export { BaseApiService } from './BaseApiService';
 // Business Services
 export { CampaignService } from './campaignService';
 export { DispatchService } from './dispatchService';
-export { PermissionService } from './permissionService';
+export { EvolutionPermissionService } from './permissionService';
 export { ExcelService } from './excelService';
 export { NegocioService, negocioService } from './NegocioService';
 
