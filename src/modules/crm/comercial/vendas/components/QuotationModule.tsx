@@ -1205,194 +1205,13 @@ const QuotationModule: React.FC = () => {
                           </PopoverContent>
                         </Popover>
                         
-                        <Dialog open={isNewCustomerDialogOpen} onOpenChange={setIsNewCustomerDialogOpen}>
-                          <DialogTrigger asChild>
-                            <Button variant="outline" size="icon">
-                              <UserPlus className="h-4 w-4" />
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent>
-                            <DialogHeader>
-                              <DialogTitle>Cadastrar Novo Cliente</DialogTitle>
-                            </DialogHeader>
-                            <div className="space-y-4">
-                              <div>
-                                <Label>Tipo</Label>
-                                <Select
-                                  value={newCustomerForm.customer_type}
-                                  onValueChange={(value: 'PF' | 'PJ') => 
-                                    setNewCustomerForm({ ...newCustomerForm, customer_type: value })
-                                  }
-                                >
-                                  <SelectTrigger>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="PF">Pessoa Física</SelectItem>
-                                    <SelectItem value="PJ">Pessoa Jurídica</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                              
-                              <div>
-                                <Label>Nome / Razão Social *</Label>
-                                <Input
-                                  value={newCustomerForm.name}
-                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, name: e.target.value })}
-                                  placeholder="Nome completo"
-                                />
-                              </div>
-                              
-                              <div>
-                                <Label>{newCustomerForm.customer_type === 'PF' ? 'CPF' : 'CNPJ'}</Label>
-                                <Input
-                                  value={newCustomerForm.document}
-                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, document: e.target.value })}
-                                  placeholder={newCustomerForm.customer_type === 'PF' ? '000.000.000-00' : '00.000.000/0000-00'}
-                                />
-                              </div>
-                              
-                              <div>
-                                <Label>Telefone</Label>
-                                <Input
-                                  value={newCustomerForm.phone}
-                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, phone: e.target.value })}
-                                  placeholder="(11) 99999-9999"
-                                />
-                              </div>
-                              
-                              <div>
-                                <Label>E-mail</Label>
-                                <Input
-                                  type="email"
-                                  value={newCustomerForm.email}
-                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, email: e.target.value })}
-                                  placeholder="email@exemplo.com"
-                                />
-                              </div>
-
-                              <div className="col-span-2 text-sm font-semibold text-muted-foreground mt-4">
-                                Endereço (Opcional)
-                              </div>
-
-                              <div className="grid grid-cols-3 gap-3">
-                                <div>
-                                  <Label>Tipo</Label>
-                                  <Select
-                                    value={newCustomerForm.street_type}
-                                    onValueChange={(value) => setNewCustomerForm({ ...newCustomerForm, street_type: value })}
-                                  >
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Selecione" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="Rua">Rua</SelectItem>
-                                      <SelectItem value="Avenida">Avenida</SelectItem>
-                                      <SelectItem value="Rodovia">Rodovia</SelectItem>
-                                      <SelectItem value="Estrada">Estrada</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                                <div className="col-span-2">
-                                  <Label>Nome</Label>
-                                  <Input
-                                    value={newCustomerForm.street_name}
-                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, street_name: e.target.value })}
-                                    placeholder="Nome da rua/avenida"
-                                  />
-                                </div>
-                              </div>
-
-                              <div className="grid grid-cols-4 gap-3">
-                                <div>
-                                  <Label>Número</Label>
-                                  <Input
-                                    value={newCustomerForm.number}
-                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, number: e.target.value })}
-                                    placeholder="123"
-                                  />
-                                </div>
-                                <div>
-                                  <Label>Quadra</Label>
-                                  <Input
-                                    value={newCustomerForm.block}
-                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, block: e.target.value })}
-                                    placeholder="A"
-                                  />
-                                </div>
-                                <div>
-                                  <Label>Lote</Label>
-                                  <Input
-                                    value={newCustomerForm.lot}
-                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, lot: e.target.value })}
-                                    placeholder="15"
-                                  />
-                                </div>
-                                <div>
-                                  <Label>KM</Label>
-                                  <Input
-                                    value={newCustomerForm.km}
-                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, km: e.target.value })}
-                                    placeholder="12.5"
-                                  />
-                                </div>
-                              </div>
-
-                              <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                  <Label>Bairro</Label>
-                                  <Input
-                                    value={newCustomerForm.neighborhood}
-                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, neighborhood: e.target.value })}
-                                    placeholder="Nome do bairro"
-                                  />
-                                </div>
-                                <div>
-                                  <Label>Condomínio</Label>
-                                  <Input
-                                    value={newCustomerForm.condominium}
-                                    onChange={(e) => setNewCustomerForm({ ...newCustomerForm, condominium: e.target.value })}
-                                    placeholder="Nome do condomínio"
-                                  />
-                                </div>
-                              </div>
-
-                              <div>
-                                <Label>Cidade</Label>
-                                <Input
-                                  value={newCustomerForm.city}
-                                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, city: e.target.value })}
-                                  placeholder="Nome da cidade"
-                                />
-                              </div>
-                              
-                              <div className="flex justify-end gap-2">
-                                <Button
-                                  variant="outline"
-                                  onClick={() => setIsNewCustomerDialogOpen(false)}
-                                >
-                                  Cancelar
-                                </Button>
-                                <Button
-                                  onClick={() => {
-                                    if (!newCustomerForm.name) {
-                                      toast({
-                                        title: "Campo obrigatório",
-                                        description: "Nome é obrigatório",
-                                        variant: "destructive"
-                                      });
-                                      return;
-                                    }
-                                    createCustomerMutation.mutate(newCustomerForm);
-                                  }}
-                                  disabled={createCustomerMutation.isPending}
-                                >
-                                  {createCustomerMutation.isPending ? 'Salvando...' : 'Salvar'}
-                                </Button>
-                              </div>
-                            </div>
-                          </DialogContent>
-                        </Dialog>
+                        <Button 
+                          variant="outline" 
+                          size="icon"
+                          onClick={() => setIsNewCustomerDialogOpen(true)}
+                        >
+                          <UserPlus className="h-4 w-4" />
+                        </Button>
                       </div>
                     </div>
                     
@@ -2321,6 +2140,191 @@ const QuotationModule: React.FC = () => {
                   {updateQuotationMutation.isPending ? 'Salvando...' : 'Salvar Alterações'}
                 </Button>
               </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de Cadastrar Novo Cliente - Movido para fora do dialog principal */}
+      <Dialog open={isNewCustomerDialogOpen} onOpenChange={setIsNewCustomerDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cadastrar Novo Cliente</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Tipo</Label>
+              <Select
+                value={newCustomerForm.customer_type}
+                onValueChange={(value: 'PF' | 'PJ') => 
+                  setNewCustomerForm({ ...newCustomerForm, customer_type: value })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="PF">Pessoa Física</SelectItem>
+                  <SelectItem value="PJ">Pessoa Jurídica</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label>Nome / Razão Social *</Label>
+              <Input
+                value={newCustomerForm.name}
+                onChange={(e) => setNewCustomerForm({ ...newCustomerForm, name: e.target.value })}
+                placeholder="Nome completo"
+              />
+            </div>
+            
+            <div>
+              <Label>{newCustomerForm.customer_type === 'PF' ? 'CPF' : 'CNPJ'}</Label>
+              <Input
+                value={newCustomerForm.document}
+                onChange={(e) => setNewCustomerForm({ ...newCustomerForm, document: e.target.value })}
+                placeholder={newCustomerForm.customer_type === 'PF' ? '000.000.000-00' : '00.000.000/0000-00'}
+              />
+            </div>
+            
+            <div>
+              <Label>Telefone</Label>
+              <Input
+                value={newCustomerForm.phone}
+                onChange={(e) => setNewCustomerForm({ ...newCustomerForm, phone: e.target.value })}
+                placeholder="(11) 99999-9999"
+              />
+            </div>
+            
+            <div>
+              <Label>E-mail</Label>
+              <Input
+                type="email"
+                value={newCustomerForm.email}
+                onChange={(e) => setNewCustomerForm({ ...newCustomerForm, email: e.target.value })}
+                placeholder="email@exemplo.com"
+              />
+            </div>
+
+            <div className="col-span-2 text-sm font-semibold text-muted-foreground mt-4">
+              Endereço (Opcional)
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label>Tipo</Label>
+                <Select
+                  value={newCustomerForm.street_type}
+                  onValueChange={(value) => setNewCustomerForm({ ...newCustomerForm, street_type: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Rua">Rua</SelectItem>
+                    <SelectItem value="Avenida">Avenida</SelectItem>
+                    <SelectItem value="Rodovia">Rodovia</SelectItem>
+                    <SelectItem value="Estrada">Estrada</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="col-span-2">
+                <Label>Nome</Label>
+                <Input
+                  value={newCustomerForm.street_name}
+                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, street_name: e.target.value })}
+                  placeholder="Nome da rua/avenida"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-4 gap-3">
+              <div>
+                <Label>Número</Label>
+                <Input
+                  value={newCustomerForm.number}
+                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, number: e.target.value })}
+                  placeholder="123"
+                />
+              </div>
+              <div>
+                <Label>Quadra</Label>
+                <Input
+                  value={newCustomerForm.block}
+                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, block: e.target.value })}
+                  placeholder="A"
+                />
+              </div>
+              <div>
+                <Label>Lote</Label>
+                <Input
+                  value={newCustomerForm.lot}
+                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, lot: e.target.value })}
+                  placeholder="15"
+                />
+              </div>
+              <div>
+                <Label>KM</Label>
+                <Input
+                  value={newCustomerForm.km}
+                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, km: e.target.value })}
+                  placeholder="12.5"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Bairro</Label>
+                <Input
+                  value={newCustomerForm.neighborhood}
+                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, neighborhood: e.target.value })}
+                  placeholder="Nome do bairro"
+                />
+              </div>
+              <div>
+                <Label>Condomínio</Label>
+                <Input
+                  value={newCustomerForm.condominium}
+                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, condominium: e.target.value })}
+                  placeholder="Nome do condomínio"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label>Cidade</Label>
+              <Input
+                value={newCustomerForm.city}
+                onChange={(e) => setNewCustomerForm({ ...newCustomerForm, city: e.target.value })}
+                placeholder="Nome da cidade"
+              />
+            </div>
+            
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsNewCustomerDialogOpen(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!newCustomerForm.name) {
+                    toast({
+                      title: "Campo obrigatório",
+                      description: "Nome é obrigatório",
+                      variant: "destructive"
+                    });
+                    return;
+                  }
+                  createCustomerMutation.mutate(newCustomerForm);
+                }}
+                disabled={createCustomerMutation.isPending}
+              >
+                {createCustomerMutation.isPending ? 'Salvando...' : 'Salvar'}
+              </Button>
             </div>
           </div>
         </DialogContent>
