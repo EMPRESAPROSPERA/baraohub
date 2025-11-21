@@ -594,6 +594,62 @@ export function WoodQuotationModule() {
     }
   };
 
+  // ✅ Função para preview simples sem aprovação
+  const handlePreviewQuote = async (quoteId: string) => {
+    const quote = quotes.find(q => q.id === quoteId);
+    if (!quote) {
+      toast({
+        title: "Erro",
+        description: "Orçamento não encontrado.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Preview sem pendência de aprovação (não define pendingApprovalQuoteId)
+    setShowPreview(true);
+    setPreviewPdfUrl(null);
+    setPendingApprovalQuoteId(null);
+
+    try {
+      const pdfBlob = await generateWoodQuotationPDF(quote, 'download');
+      
+      await new Promise<void>((resolve, reject) => {
+        const reader = new FileReader();
+        
+        reader.onloadend = () => {
+          try {
+            const base64data = reader.result as string;
+            if (!base64data || !base64data.startsWith('data:')) {
+              throw new Error('Formato de dados inválido');
+            }
+            setPreviewPdfUrl(base64data);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        };
+        
+        reader.onerror = () => {
+          reject(new Error('Erro ao converter PDF para visualização'));
+        };
+        
+        reader.readAsDataURL(pdfBlob);
+      });
+      
+    } catch (error) {
+      console.error('Erro ao gerar preview do orçamento:', error);
+      setShowPreview(false);
+      setPreviewPdfUrl(null);
+      
+      toast({
+        title: "Erro ao gerar preview",
+        description: error instanceof Error ? error.message : "Não foi possível gerar o preview do PDF.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const createQuoteMutation = useMutation({
     mutationFn: async () => {
       const total = items.reduce((sum, item) => sum + item.total, 0);
@@ -1199,15 +1255,23 @@ export function WoodQuotationModule() {
                               size="sm"
                               variant="ghost"
                               onClick={() => setViewingQuote(quote)}
-                              title="Visualizar"
+                              title="Visualizar Dados"
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
                             <Button
                               size="sm"
                               variant="ghost"
+                              onClick={() => handlePreviewQuote(quote.id)}
+                              title="Preview do PDF"
+                            >
+                              <FileText className="h-4 w-4 text-blue-600" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
                               onClick={() => handleExportPDF(quote)}
-                              title="Exportar PDF Profissional"
+                              title="Baixar PDF"
                             >
                               <FileDown className="h-4 w-4 text-green-600" />
                             </Button>
