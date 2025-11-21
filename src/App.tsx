@@ -110,21 +110,6 @@ const App = () => {
         }
       }
     });
-
-    // Garantir que sempre haja um data-company padrão (MOVEIS)
-    // Isso evita que o tema fique quebrado quando não há empresa selecionada
-    const ensureCompanyTheme = () => {
-      const root = document.documentElement;
-      if (!root.getAttribute('data-company')) {
-        root.setAttribute('data-company', 'MOVEIS');
-      }
-    };
-
-    ensureCompanyTheme();
-    // Verificar novamente após 1 segundo (para garantir que outros hooks não removam)
-    const timer = setTimeout(ensureCompanyTheme, 1000);
-    
-    return () => clearTimeout(timer);
   }, []);
 
   // 🔄 Listener global para mudanças de empresa - invalida cache
