@@ -726,42 +726,43 @@ const RH = () => {
                             Excluir
                           </Button>
                         </div>
-                        {employee.user_id && employee.email && (
-                          <div className="mt-3 pt-3 border-t">
-                            <Button
-                              variant="default"
-                              size="sm"
-                              className="w-full"
-                              onClick={async () => {
-                                try {
-                                  const { data, error } = await supabase.functions.invoke('resend-employee-credentials', {
-                                    body: {
-                                      employeeId: employee.id,
-                                      companyId: companyScope.data.companyId,
-                                    },
-                                  });
+                        <div className="mt-3 pt-3 border-t">
+                          <Button
+                            variant="default"
+                            size="sm"
+                            className="w-full"
+                            disabled={!employee.user_id || !employee.email}
+                            onClick={async () => {
+                              try {
+                                const { data, error } = await supabase.functions.invoke('resend-employee-credentials', {
+                                  body: {
+                                    employeeId: employee.id,
+                                    companyId: companyScope.data.companyId,
+                                  },
+                                });
 
-                                  if (error) throw error;
-                                  if (!data?.success) throw new Error(data?.error || 'Falha ao reenviar');
+                                if (error) throw error;
+                                if (!data?.success) throw new Error(data?.error || 'Falha ao reenviar');
 
-                                  toast({
-                                    title: "Credenciais reenviadas",
-                                    description: "Email enviado com sucesso.",
-                                  });
-                                } catch (error: any) {
-                                  toast({
-                                    title: "Erro ao reenviar",
-                                    description: error.message,
-                                    variant: "destructive",
-                                  });
-                                }
-                              }}
-                            >
-                              <Mail className="h-4 w-4 mr-2" />
-                              Reenviar Credenciais de Acesso
-                            </Button>
-                          </div>
-                        )}
+                                toast({
+                                  title: "Credenciais reenviadas",
+                                  description: "Email enviado com sucesso.",
+                                });
+                              } catch (error: any) {
+                                toast({
+                                  title: "Erro ao reenviar",
+                                  description: error.message,
+                                  variant: "destructive",
+                                });
+                              }
+                            }}
+                          >
+                            <Mail className="h-4 w-4 mr-2" />
+                            {employee.user_id && employee.email 
+                              ? 'Reenviar Credenciais de Acesso'
+                              : 'Sem Acesso ao Sistema'}
+                          </Button>
+                        </div>
                       </CardContent>
                     </Card>
                   ))
