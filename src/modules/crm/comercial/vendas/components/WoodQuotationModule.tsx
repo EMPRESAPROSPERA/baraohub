@@ -426,6 +426,45 @@ export function WoodQuotationModule() {
     }
   };
 
+  const cancelPreview = () => {
+    // Revogar URL temporária do preview
+    if (previewPdfUrl) {
+      URL.revokeObjectURL(previewPdfUrl);
+      setPreviewPdfUrl(null);
+    }
+    
+    setShowPreview(false);
+    setPendingApprovalQuoteId(null);
+  };
+
+  const confirmApproval = async () => {
+    if (!pendingApprovalQuoteId) {
+      toast({
+        title: "Erro",
+        description: "Nenhum orçamento selecionado para aprovação.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      await updateQuoteStatusMutation.mutateAsync({
+        quoteId: pendingApprovalQuoteId,
+        status: "approved"
+      });
+      
+      // Fechar preview após aprovação
+      cancelPreview();
+    } catch (error) {
+      console.error('Erro ao aprovar orçamento:', error);
+      toast({
+        title: "Erro ao aprovar orçamento",
+        description: error instanceof Error ? error.message : "Erro desconhecido",
+        variant: "destructive"
+      });
+    }
+  };
+
   const createQuoteMutation = useMutation({
     mutationFn: async () => {
       const total = items.reduce((sum, item) => sum + item.total, 0);
