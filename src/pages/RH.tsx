@@ -725,10 +725,13 @@ const RH = () => {
                             <Trash2 className="h-4 w-4 mr-2" />
                             Excluir
                           </Button>
-                          {employee.user_id && employee.email && (
+                        </div>
+                        {employee.user_id && employee.email && (
+                          <div className="mt-3 pt-3 border-t">
                             <Button
-                              variant="outline"
+                              variant="default"
                               size="sm"
+                              className="w-full"
                               onClick={async () => {
                                 try {
                                   const { data, error } = await supabase.functions.invoke('resend-employee-credentials', {
@@ -755,10 +758,10 @@ const RH = () => {
                               }}
                             >
                               <Mail className="h-4 w-4 mr-2" />
-                              Reenviar Credenciais
+                              Reenviar Credenciais de Acesso
                             </Button>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   ))
