@@ -119,74 +119,32 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
               user_id: existingProfile.user_id
             });
           } else {
-            // Create new user via direct creation (simplified approach)
-            const tempPassword = `Temp${Math.random().toString(36).slice(-8)}!`;
-            
+            // Create new user via edge function with proper admin privileges
             console.log('🔐 Criando novo usuário:', { email: data.email, name: data.name });
 
-            const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-              email: data.email,
-              password: tempPassword,
-              email_confirm: true,
-              user_metadata: {
-                name: data.name
+            const { data: createUserResponse, error: createUserError } = await supabase.functions.invoke('create-employee-user', {
+              body: {
+                email: data.email,
+                name: data.name,
+                companyId: currentCompanyId,
+                role: data.role
               }
             });
 
-            if (authError) {
-              console.error('❌ Erro ao criar usuário:', authError);
-              throw new Error(`Erro ao criar usuário: ${authError.message}`);
+            if (createUserError) {
+              console.error('❌ Erro ao criar usuário:', createUserError);
+              throw new Error(`Erro ao criar usuário: ${createUserError.message}`);
             }
 
-            if (!authData?.user?.id) {
-              throw new Error('Falha ao obter ID do usuário criado');
+            if (!createUserResponse?.success || !createUserResponse?.user_id) {
+              throw new Error(createUserResponse?.error || 'Falha ao criar usuário');
             }
 
-            employeeData.user_id = authData.user.id;
-
-            // Create profile record
-            const { error: profileError } = await supabase
-              .from('profiles')
-              .insert({
-                user_id: authData.user.id,
-                email: data.email,
-                name: data.name,
-                company_id: currentCompanyId,
-                role: data.role,
-                status: 'approved',
-                is_active: true
-              });
-
-            if (profileError) {
-              console.error('❌ Erro ao criar perfil:', profileError);
-              // Don't throw - profile might be created by trigger
-              console.warn('⚠️ Continuando sem criar perfil (pode ter sido criado por trigger)');
-            }
-
-            // Sync to user_roles
-            await supabase
-              .from('user_roles')
-              .upsert({
-                user_id: authData.user.id,
-                role: data.role
-              }, {
-                onConflict: 'user_id,role'
-              });
-
-            // Sync to core_user_companies  
-            await supabase
-              .from('core_user_companies')
-              .upsert({
-                user_id: authData.user.id,
-                company_id: currentCompanyId,
-                is_default: true
-              }, {
-                onConflict: 'user_id,company_id'
-              });
+            employeeData.user_id = createUserResponse.user_id;
 
             console.log('✅ Novo usuário criado:', {
               email: data.email,
-              user_id: authData.user.id,
+              user_id: createUserResponse.user_id,
               name: data.name
             });
           }
