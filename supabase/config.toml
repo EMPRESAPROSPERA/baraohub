@@ -57,3 +57,6 @@ verify_jwt = true
 
 [functions.creative-generator]
 verify_jwt = true
+
+[functions.create-employee-user]
+verify_jwt = true
