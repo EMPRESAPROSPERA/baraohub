@@ -732,19 +732,45 @@ const RH = () => {
             </div>
           )}
 
-          {viewMode === 'form' && companyScope.data.companyId && (
-            <EmployeeForm
-              employee={selectedEmployee}
-              currentCompanyId={companyScope.data.companyId}
-              onSuccess={() => {
-                setViewMode('list');
-                setSelectedEmployee(null);
-              }}
+          {viewMode === 'form' && (
+            companyScope.isLoading ? (
+              <Card>
+                <CardContent className="p-8">
+                  <div className="flex items-center justify-center gap-3">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                    <p className="text-muted-foreground">Carregando dados da empresa...</p>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : !companyScope.data.companyId ? (
+              <Card>
+                <CardContent className="p-8">
+                  <div className="text-center">
+                    <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">Empresa não identificada</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Não foi possível identificar a empresa atual. Por favor, recarregue a página.
+                    </p>
+                    <Button onClick={() => window.location.reload()}>
+                      Recarregar Página
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <EmployeeForm
+                employee={selectedEmployee}
+                currentCompanyId={companyScope.data.companyId}
+                onSuccess={() => {
+                  setViewMode('list');
+                  setSelectedEmployee(null);
+                }}
               onCancel={() => {
                 setViewMode('list');
                 setSelectedEmployee(null);
               }}
             />
+            )
           )}
 
           {viewMode === 'details' && selectedEmployee && (
