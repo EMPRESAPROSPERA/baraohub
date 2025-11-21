@@ -687,7 +687,16 @@ const Configuracoes = () => {
 
   const getUserRoleLabel = (role: string) => {
     const roleLabels: Record<string, string> = {
+      // Core roles (roles do banco após mapeamento)
       'superadmin': 'Super Admin',
+      'admin': 'Administrador',
+      'supervisor': 'Supervisor',
+      'marketing': 'Marketing',
+      'vendedor': 'Vendedor',
+      'parceiro': 'Parceiro',
+      'indicador': 'Indicador',
+      
+      // Legacy roles (para compatibilidade)
       'admin_grupo': 'Admin do Grupo',
       'gerente_geral': 'Gerente Geral',
       'gerente_rh': 'Gerente de RH',
