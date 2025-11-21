@@ -13,7 +13,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { UserCheck, Plus, Clock, Users, CheckCircle, AlertCircle, ArrowLeft, Edit, Archive, Trash2, Building2 } from "lucide-react";
+import { UserCheck, Plus, Clock, Users, CheckCircle, AlertCircle, ArrowLeft, Edit, Archive, Trash2, Building2, Mail } from "lucide-react";
 import { TalentPool } from "@/modules/hr/rh/components/TalentPool";
 import { InterviewManager } from "@/modules/hr/rh/components/InterviewManager";
 import { SelectionProcess } from "@/modules/hr/rh/components/SelectionProcess";
@@ -21,6 +21,7 @@ import { HRReports } from "@/modules/hr/rh/components/HRReports";
 import { InterviewPipeline } from "@/modules/hr/rh/components/InterviewPipeline";
 import { EmployeeForm } from "@/modules/hr/rh/components/EmployeeForm";
 import { EmployeeDetails } from "@/modules/hr/rh/components/EmployeeDetails";
+import { CredentialsMonitorPanel } from "@/modules/hr/rh/components/CredentialsMonitorPanel";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 interface TimeTrackingForm {
@@ -409,11 +410,12 @@ const RH = () => {
       </div>
 
       <Tabs defaultValue="pipeline" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-8">
+        <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
           <TabsTrigger value="time-tracking">Controle de Ponto</TabsTrigger>
           <TabsTrigger value="new-record">Novo Registro</TabsTrigger>
           <TabsTrigger value="employees">Funcionários</TabsTrigger>
+          <TabsTrigger value="credentials">Credenciais</TabsTrigger>
           <TabsTrigger value="talent-pool">Banco de Talentos</TabsTrigger>
           <TabsTrigger value="interviews">Entrevistas</TabsTrigger>
           <TabsTrigger value="selection-process">Processo Seletivo</TabsTrigger>
@@ -723,6 +725,39 @@ const RH = () => {
                             <Trash2 className="h-4 w-4 mr-2" />
                             Excluir
                           </Button>
+                          {employee.user_id && employee.email && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={async () => {
+                                try {
+                                  const { data, error } = await supabase.functions.invoke('resend-employee-credentials', {
+                                    body: {
+                                      employeeId: employee.id,
+                                      companyId: companyScope.data.companyId,
+                                    },
+                                  });
+
+                                  if (error) throw error;
+                                  if (!data?.success) throw new Error(data?.error || 'Falha ao reenviar');
+
+                                  toast({
+                                    title: "Credenciais reenviadas",
+                                    description: "Email enviado com sucesso.",
+                                  });
+                                } catch (error: any) {
+                                  toast({
+                                    title: "Erro ao reenviar",
+                                    description: error.message,
+                                    variant: "destructive",
+                                  });
+                                }
+                              }}
+                            >
+                              <Mail className="h-4 w-4 mr-2" />
+                              Reenviar Credenciais
+                            </Button>
+                          )}
                         </div>
                       </CardContent>
                     </Card>
@@ -766,6 +801,12 @@ const RH = () => {
                 setViewMode('list');
               }}
             />
+          )}
+        </TabsContent>
+
+        <TabsContent value="credentials">
+          {companyScope.data.companyId && (
+            <CredentialsMonitorPanel companyId={companyScope.data.companyId} />
           )}
         </TabsContent>
 
