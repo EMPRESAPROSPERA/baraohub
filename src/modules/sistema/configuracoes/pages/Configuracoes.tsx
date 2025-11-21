@@ -901,7 +901,7 @@ const Configuracoes = () => {
                   <div className="space-y-1">
                     <p className="text-sm font-medium">Sistema Atual</p>
                     <p className="text-lg font-semibold text-primary">
-                      {companies.find(c => c.id === userProfile?.company_id)?.name || 'Nenhum sistema selecionado'}
+                      {companies?.find(c => c.id === userProfile?.company_id)?.name || 'Nenhum sistema selecionado'}
                     </p>
                   </div>
                   <Button 
