@@ -942,7 +942,12 @@ const QuotationModule: React.FC = () => {
   };
 
   const handleCreateQuotation = () => {
+    console.log('[DEBUG] handleCreateQuotation chamado');
+    console.log('[DEBUG] customer_name:', quotationForm.customer_name);
+    console.log('[DEBUG] items.length:', items.length);
+    
     if (!quotationForm.customer_name || items.length === 0) {
+      console.log('[DEBUG] Validação falhou');
       toast({
         title: "Campos obrigatórios",
         description: "Preencha o nome do cliente e adicione ao menos um produto.",
@@ -951,6 +956,7 @@ const QuotationModule: React.FC = () => {
       return;
     }
 
+    console.log('[DEBUG] Validação passou, criando orçamento...');
     const year = new Date().getFullYear();
     const count = (quotations?.length || 0) + 1;
     const number = `ORC-${year}-${String(count).padStart(4, '0')}`;
@@ -963,6 +969,7 @@ const QuotationModule: React.FC = () => {
       number
     };
 
+    console.log('[DEBUG] Chamando mutação com dados:', quotationData);
     createQuotationMutation.mutate(quotationData);
   };
 
@@ -1711,10 +1718,23 @@ const QuotationModule: React.FC = () => {
 
               {/* Ações */}
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsCreateDialogOpen(false)}
+                >
                   Cancelar
                 </Button>
-                <Button onClick={handleCreateQuotation} disabled={createQuotationMutation.isPending}>
+                <Button 
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    console.log('[DEBUG] Botão Criar Orçamento clicado');
+                    handleCreateQuotation();
+                  }} 
+                  disabled={createQuotationMutation.isPending}
+                >
                   {createQuotationMutation.isPending ? 'Criando...' : 'Criar Orçamento'}
                 </Button>
               </div>
