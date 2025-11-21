@@ -12,7 +12,38 @@ import { RelatoriosGestaoTab } from "@/modules/gestao/gestao-interna/components/
 
 const GestaoInterna = () => {
   const navigate = useNavigate();
-  const { data: companyScope, isAdmin, companies, setCompanyId } = useCompanyScope();
+  const { data: companyScope, isAdmin, companies, setCompanyId, isCompanyScopeReady, isLoading } = useCompanyScope();
+
+  console.log('[GestaoInterna] 🚀 Renderizando página:', {
+    isLoading,
+    isCompanyScopeReady,
+    companyId: companyScope.companyId,
+    companyCode: companyScope.companyCode
+  });
+
+  // Loading state enquanto empresa está sendo carregada
+  if (isLoading || !isCompanyScopeReady) {
+    return (
+      <div className="container mx-auto p-6 space-y-6">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Voltar
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">Gestão Interna</h1>
+            <p className="text-muted-foreground">Reuniões, atas e plano de ação</p>
+          </div>
+        </div>
+        <div className="flex items-center justify-center p-12">
+          <div className="text-center space-y-4">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+            <p className="text-muted-foreground">Carregando empresa...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto p-6 space-y-6">

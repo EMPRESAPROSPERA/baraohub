@@ -318,6 +318,23 @@ export const useCompanyScope = () => {
     }
   }, [effectiveCompanyCode]);
 
+  // Flag indicando se o scope está completamente carregado
+  const isCompanyScopeReady = useMemo(() => {
+    const ready = !userQuery.isLoading 
+      && !userRolesQuery.isLoading 
+      && !!userQuery.data?.userId 
+      && effectiveCompanyId !== null;
+    
+    console.log('[useCompanyScope] 🎯 isCompanyScopeReady:', ready, {
+      userQueryLoading: userQuery.isLoading,
+      userRolesQueryLoading: userRolesQuery.isLoading,
+      hasUserId: !!userQuery.data?.userId,
+      hasEffectiveCompanyId: effectiveCompanyId !== null
+    });
+    
+    return ready;
+  }, [userQuery.isLoading, userRolesQuery.isLoading, userQuery.data?.userId, effectiveCompanyId]);
+
   const returnData = {
     data: {
       userId: userQuery.data?.userId || "",
@@ -327,6 +344,7 @@ export const useCompanyScope = () => {
       status: userQuery.data?.status,
     },
     isLoading: userQuery.isLoading || companiesQuery.isLoading || userRolesQuery.isLoading,
+    isCompanyScopeReady,
     isAdmin,
     companies: (companiesQuery.data || []) as CompanyOption[],
     setCompanyId,
@@ -334,6 +352,7 @@ export const useCompanyScope = () => {
 
   console.log('[useCompanyScope] 📤 Retornando:', {
     isLoading: returnData.isLoading,
+    isCompanyScopeReady: returnData.isCompanyScopeReady,
     isAdmin: returnData.isAdmin,
     companies: returnData.companies.length,
     companyId: returnData.data.companyId,
