@@ -430,11 +430,17 @@ export function WoodQuotationModule() {
       // Gerar PDF
       const pdfBlob = await generateWoodQuotationPDF(quoteData, 'download');
       
-      // Criar URL temporária do blob para preview
-      const pdfUrl = URL.createObjectURL(pdfBlob);
-      
-      setPreviewPdfUrl(pdfUrl);
-      setShowPreview(true);
+      // Converter blob para base64 data URL (compatível com Chrome)
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64data = reader.result as string;
+        setPreviewPdfUrl(base64data);
+        setShowPreview(true);
+      };
+      reader.onerror = () => {
+        throw new Error('Erro ao converter PDF para visualização');
+      };
+      reader.readAsDataURL(pdfBlob);
     } catch (error) {
       console.error('Erro ao gerar preview:', error);
       toast({
@@ -447,12 +453,8 @@ export function WoodQuotationModule() {
 
   const handleConfirmCreate = async () => {
     try {
-      // Revogar URL temporária do preview
-      if (previewPdfUrl) {
-        URL.revokeObjectURL(previewPdfUrl);
-        setPreviewPdfUrl(null);
-      }
-      
+      // Limpar preview (data URL não precisa ser revogada como blob URL)
+      setPreviewPdfUrl(null);
       setShowPreview(false);
       
       // Criar orçamento
@@ -468,12 +470,8 @@ export function WoodQuotationModule() {
   };
 
   const cancelPreview = () => {
-    // Revogar URL temporária do preview
-    if (previewPdfUrl) {
-      URL.revokeObjectURL(previewPdfUrl);
-      setPreviewPdfUrl(null);
-    }
-    
+    // Limpar preview (data URL não precisa ser revogada como blob URL)
+    setPreviewPdfUrl(null);
     setShowPreview(false);
     setPendingApprovalQuoteId(null);
   };
@@ -1790,8 +1788,7 @@ export function WoodQuotationModule() {
 
       {/* Modal de Preview do PDF */}
       <Dialog open={showPreview} onOpenChange={(open) => {
-        if (!open && previewPdfUrl) {
-          URL.revokeObjectURL(previewPdfUrl);
+        if (!open) {
           setPreviewPdfUrl(null);
         }
         setShowPreview(open);
@@ -1810,6 +1807,13 @@ export function WoodQuotationModule() {
                 src={previewPdfUrl}
                 className="w-full h-[70vh]"
                 title="Preview do Orçamento"
+                onError={() => {
+                  toast({
+                    title: "Erro ao carregar preview",
+                    description: "O navegador bloqueou a visualização do PDF. Tente novamente ou use outro navegador.",
+                    variant: "destructive"
+                  });
+                }}
               />
             ) : (
               <div className="flex items-center justify-center h-full">
@@ -1830,10 +1834,7 @@ export function WoodQuotationModule() {
             <Button
               variant="outline"
               onClick={() => {
-                if (previewPdfUrl) {
-                  URL.revokeObjectURL(previewPdfUrl);
-                  setPreviewPdfUrl(null);
-                }
+                setPreviewPdfUrl(null);
                 setShowPreview(false);
               }}
               className="flex-1"

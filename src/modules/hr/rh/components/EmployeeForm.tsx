@@ -39,6 +39,13 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
 
   const saveEmployeeMutation = useMutation({
     mutationFn: async (data: EmployeeFormData) => {
+      // Validar empresa antes de qualquer operação
+      if (!currentCompanyId || currentCompanyId.trim() === '') {
+        throw new Error('Empresa não identificada. Por favor, recarregue a página e tente novamente.');
+      }
+
+      console.log('🏢 Iniciando cadastro/atualização de funcionário para empresa:', currentCompanyId);
+
       if (employee) {
         // Update existing employee in hr_employees
         const updateData: any = {
