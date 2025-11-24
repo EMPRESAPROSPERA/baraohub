@@ -11,14 +11,18 @@
 -- ============================================
 
 -- ============================================
--- 1. REMOVER POLÍTICAS PROBLEMÁTICAS
+-- 1. REMOVER TODAS AS POLÍTICAS EXISTENTES
 -- ============================================
 
--- Remover policy de core_user_companies
+-- Remover TODAS as políticas de core_user_companies
 DROP POLICY IF EXISTS "Users can view company associations for their company" ON core_user_companies;
+DROP POLICY IF EXISTS "Users can view their company associations" ON core_user_companies;
+DROP POLICY IF EXISTS "Admins can view all company associations" ON core_user_companies;
 
--- Remover policy de core_profiles
+-- Remover TODAS as políticas de core_profiles
 DROP POLICY IF EXISTS "Users can view profiles from their company" ON core_profiles;
+DROP POLICY IF EXISTS "Users can view their own profile" ON core_profiles;
+DROP POLICY IF EXISTS "Admins can view all profiles" ON core_profiles;
 
 -- ============================================
 -- 2. CRIAR FUNÇÃO SECURITY DEFINER (evita recursão)
