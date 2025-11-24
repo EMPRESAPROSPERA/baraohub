@@ -21,7 +21,7 @@ DROP POLICY IF EXISTS "Users can view company associations" ON core_user_compani
 
 -- Criar nova política que permite:
 -- - Superadmin ver tudo
--- - Admin e gerentes ver usuários da própria empresa
+-- - Admin e managers (gerentes) ver usuários da própria empresa
 CREATE POLICY "Users can view company associations for their company"
 ON core_user_companies
 FOR SELECT
@@ -34,15 +34,13 @@ USING (
     AND core_profiles.role = 'superadmin'
   )
   OR
-  -- Admin e gerentes veem usuários da própria empresa
+  -- Admin e managers veem usuários da própria empresa
   EXISTS (
     SELECT 1 FROM core_profiles p
     JOIN core_user_companies uc ON uc.user_id = p.user_id
     WHERE p.user_id = auth.uid()
     AND uc.company_id = core_user_companies.company_id
-    AND p.role IN ('admin', 'manager', 'gerente_geral', 'gerente_comercial', 
-                   'gerente_rh', 'gerente_financeiro', 'gerente_marketing',
-                   'gerente_producao', 'gerente_logistica', 'admin_grupo')
+    AND p.role IN ('admin', 'manager')
   )
   OR
   -- Usuário vê seus próprios registros
@@ -58,7 +56,7 @@ DROP POLICY IF EXISTS "Users can view profiles" ON core_profiles;
 
 -- Criar nova política que permite:
 -- - Superadmin ver todos os perfis
--- - Admin e gerentes ver perfis de usuários da mesma empresa
+-- - Admin e managers (gerentes) ver perfis de usuários da mesma empresa
 CREATE POLICY "Users can view profiles from their company"
 ON core_profiles
 FOR SELECT
@@ -71,16 +69,14 @@ USING (
     AND cp.role = 'superadmin'
   )
   OR
-  -- Admin e gerentes veem perfis de usuários da mesma empresa
+  -- Admin e managers veem perfis de usuários da mesma empresa
   EXISTS (
     SELECT 1 FROM core_profiles p
     JOIN core_user_companies uc1 ON uc1.user_id = p.user_id
     JOIN core_user_companies uc2 ON uc2.user_id = core_profiles.user_id
     WHERE p.user_id = auth.uid()
     AND uc1.company_id = uc2.company_id
-    AND p.role IN ('admin', 'manager', 'gerente_geral', 'gerente_comercial', 
-                   'gerente_rh', 'gerente_financeiro', 'gerente_marketing',
-                   'gerente_producao', 'gerente_logistica', 'admin_grupo')
+    AND p.role IN ('admin', 'manager')
   )
   OR
   -- Usuário vê seu próprio perfil
