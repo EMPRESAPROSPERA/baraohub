@@ -625,11 +625,11 @@ const AICreatives = () => {
           
           <div className="space-y-4">
             {aiEditingCreative?.image_url && (
-              <div className="aspect-square bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center overflow-hidden">
+              <div className="max-h-[50vh] bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center overflow-auto">
                 <img 
                   src={aiEditingCreative.image_url} 
                   alt="Criativo atual"
-                  className="w-full h-full object-cover"
+                  className="w-full h-auto object-contain"
                 />
               </div>
             )}
