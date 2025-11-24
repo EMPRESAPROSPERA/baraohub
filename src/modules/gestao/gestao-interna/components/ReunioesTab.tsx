@@ -94,7 +94,7 @@ export const ReunioesTab = () => {
             status
           )
         `)
-        .eq('company_id', companyScopeData.companyId)
+        .eq('hub_company_id', companyScopeData.companyId)
         .eq('status', 'approved', { foreignTable: 'core_profiles' })
         .order('name', { foreignTable: 'core_profiles', ascending: true });
 
