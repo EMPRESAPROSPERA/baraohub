@@ -81,7 +81,7 @@ export const ReunioesTab = () => {
 
       console.log('[ReunioesTab] 🔍 Buscando usuários para company:', companyScopeData.companyId);
 
-      // ✅ Buscar usuários da empresa via core_user_companies (tabela correta)
+      // ✅ CORRIGIDO: core_user_companies usa company_id, não hub_company_id
       const { data, error } = await supabase
         .from('core_user_companies')
         .select(`
@@ -94,7 +94,7 @@ export const ReunioesTab = () => {
             status
           )
         `)
-        .eq('hub_company_id', companyScopeData.companyId)
+        .eq('company_id', companyScopeData.companyId)
         .eq('status', 'approved', { foreignTable: 'core_profiles' })
         .order('name', { foreignTable: 'core_profiles', ascending: true });
 
@@ -111,7 +111,7 @@ export const ReunioesTab = () => {
         role: item.core_profiles.role
       })) || [];
 
-      console.log('[ReunioesTab] ✅ Usuários da empresa carregados:', usuarios.length);
+      console.log('[ReunioesTab] ✅ Usuários da empresa carregados:', usuarios.length, usuarios);
 
       return usuarios as UserProfile[];
     },
