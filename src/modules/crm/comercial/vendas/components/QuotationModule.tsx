@@ -727,6 +727,7 @@ const QuotationModule: React.FC = () => {
       console.warn('📦 Itens do orçamento:', quote.quote_items.length);
 
       const productionItems = quote.quote_items.map((item: QuoteItem) => ({
+        hub_company_id: companyData.companyId, // ✅ Campo obrigatório para RLS e filtros
         company_id: companyData.companyId,
         quote_id: quoteId,
         customer_id: quote.customer_id,
