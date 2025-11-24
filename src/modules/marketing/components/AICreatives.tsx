@@ -3,7 +3,9 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2, Upload, X, Star } from "lucide-react";
+import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2, Upload, X, Star, Package, FileText, History, RotateCcw } from "lucide-react";
+import JSZip from 'jszip';
+import jsPDF from 'jspdf';
 import { Badge } from "@/core/ui/library/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback, useEffect } from "react";
@@ -34,6 +36,16 @@ const AICreatives = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [creativeVersions, setCreativeVersions] = useState<Map<string, Array<{
+    id: string;
+    image_url: string;
+    headline?: string;
+    timestamp: Date;
+    correction_instructions?: string;
+  }>>>(new Map());
+  const [viewingHistoryCreative, setViewingHistoryCreative] = useState<any>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportFormat, setExportFormat] = useState<'zip' | 'pdf' | null>(null);
 
   // Preencher descrição automaticamente quando uma copy for selecionada
   useEffect(() => {
@@ -248,6 +260,29 @@ const AICreatives = () => {
 
     setIsGenerating(true);
     try {
+      // Salvar versão anterior no histórico antes de aplicar correções
+      setCreativeVersions(prev => {
+        const newVersions = new Map(prev);
+        const creativeHistory = newVersions.get(aiEditingCreative.id) || [];
+        
+        // Adicionar versão atual ao histórico
+        creativeHistory.push({
+          id: `${aiEditingCreative.id}_v${creativeHistory.length}`,
+          image_url: aiEditingCreative.image_url,
+          headline: aiEditingCreative.headline,
+          timestamp: new Date(),
+          correction_instructions: aiEditInstructions
+        });
+        
+        // Limitar a 10 versões
+        if (creativeHistory.length > 10) {
+          creativeHistory.shift();
+        }
+        
+        newVersions.set(aiEditingCreative.id, creativeHistory);
+        return newVersions;
+      });
+
       const { data, error } = await supabase.functions.invoke('creative-generator', {
         body: {
           creative_type: aiEditingCreative.creative_type,
@@ -326,6 +361,158 @@ const AICreatives = () => {
       return newFavorites;
     });
   }, [toast]);
+
+  const handleRestoreVersion = useCallback((creativeId: string, versionIndex: number) => {
+    const versions = creativeVersions.get(creativeId);
+    if (!versions || !versions[versionIndex]) return;
+
+    const versionToRestore = versions[versionIndex];
+    const currentCreative = generatedCreatives.find(c => c.id === creativeId);
+    
+    if (!currentCreative) return;
+
+    // Salvar versão atual antes de restaurar
+    setCreativeVersions(prev => {
+      const newVersions = new Map(prev);
+      const creativeHistory = [...(newVersions.get(creativeId) || [])];
+      
+      creativeHistory.push({
+        id: `${creativeId}_v${creativeHistory.length}`,
+        image_url: currentCreative.image_url,
+        headline: currentCreative.headline,
+        timestamp: new Date(),
+        correction_instructions: 'Versão antes de restaurar'
+      });
+      
+      if (creativeHistory.length > 10) {
+        creativeHistory.shift();
+      }
+      
+      newVersions.set(creativeId, creativeHistory);
+      return newVersions;
+    });
+
+    // Restaurar versão selecionada
+    setGeneratedCreatives(prev =>
+      prev.map(c => c.id === creativeId ? {
+        ...c,
+        image_url: versionToRestore.image_url,
+        headline: versionToRestore.headline
+      } : c)
+    );
+
+    setViewingHistoryCreative(null);
+    
+    toast({
+      title: "🔄 Versão restaurada!",
+      description: "Criativo voltou para a versão selecionada.",
+    });
+  }, [creativeVersions, generatedCreatives, toast]);
+
+  const handleExportFavorites = useCallback(async (format: 'zip' | 'pdf') => {
+    const favoriteCreatives = generatedCreatives.filter(c => favorites.has(c.id));
+    
+    if (favoriteCreatives.length === 0) {
+      toast({
+        title: "Nenhum favorito",
+        description: "Adicione criativos aos favoritos antes de exportar",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsExporting(true);
+    
+    try {
+      if (format === 'zip') {
+        const zip = new JSZip();
+        
+        for (let i = 0; i < favoriteCreatives.length; i++) {
+          const creative = favoriteCreatives[i];
+          const response = await fetch(creative.image_url);
+          const blob = await response.blob();
+          const fileName = `criativo_${i + 1}_${creative.headline?.replace(/[^a-z0-9]/gi, '_').substring(0, 30) || 'sem_titulo'}.png`;
+          zip.file(fileName, blob);
+          
+          // Adicionar metadados
+          const metadata = `Headline: ${creative.headline || 'N/A'}\nDescrição: ${creative.description || 'N/A'}\nData: ${new Date(creative.created_at).toLocaleDateString()}\n`;
+          zip.file(`${fileName.replace('.png', '')}_info.txt`, metadata);
+        }
+        
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `criativos_favoritos_${new Date().toISOString().split('T')[0]}.zip`;
+        link.click();
+        URL.revokeObjectURL(url);
+        
+        toast({
+          title: "✅ ZIP exportado!",
+          description: `${favoriteCreatives.length} criativos exportados com sucesso`,
+        });
+      } else {
+        const pdf = new jsPDF();
+        const pageHeight = pdf.internal.pageSize.height;
+        const pageWidth = pdf.internal.pageSize.width;
+        const margin = 10;
+        
+        for (let i = 0; i < favoriteCreatives.length; i++) {
+          if (i > 0) pdf.addPage();
+          
+          const creative = favoriteCreatives[i];
+          
+          // Adicionar título
+          pdf.setFontSize(16);
+          pdf.text(`Criativo ${i + 1}`, margin, margin + 10);
+          
+          // Adicionar metadados
+          pdf.setFontSize(10);
+          pdf.text(`Headline: ${creative.headline || 'N/A'}`, margin, margin + 20);
+          pdf.text(`Descrição: ${creative.description || 'N/A'}`, margin, margin + 27);
+          pdf.text(`Data: ${new Date(creative.created_at).toLocaleDateString()}`, margin, margin + 34);
+          
+          // Adicionar imagem
+          try {
+            const response = await fetch(creative.image_url);
+            const blob = await response.blob();
+            const reader = new FileReader();
+            
+            await new Promise((resolve) => {
+              reader.onloadend = () => {
+                const imgData = reader.result as string;
+                const imgWidth = pageWidth - (margin * 2);
+                const imgHeight = (imgWidth * 3) / 4; // Proporção 4:3
+                
+                pdf.addImage(imgData, 'PNG', margin, margin + 40, imgWidth, imgHeight);
+                resolve(null);
+              };
+              reader.readAsDataURL(blob);
+            });
+          } catch (error) {
+            console.error('Erro ao adicionar imagem ao PDF:', error);
+          }
+        }
+        
+        pdf.save(`criativos_favoritos_${new Date().toISOString().split('T')[0]}.pdf`);
+        
+        toast({
+          title: "✅ PDF exportado!",
+          description: `${favoriteCreatives.length} criativos exportados com sucesso`,
+        });
+      }
+    } catch (error: any) {
+      console.error('Erro ao exportar:', error);
+      toast({
+        title: "Erro ao exportar",
+        description: error.message || "Ocorreu um erro ao exportar os criativos",
+        variant: "destructive"
+      });
+    } finally {
+      setIsExporting(false);
+      setExportFormat(null);
+    }
+  }, [generatedCreatives, favorites, toast]);
 
   const filteredCreatives = showFavoritesOnly 
     ? generatedCreatives.filter(c => favorites.has(c.id))
@@ -492,17 +679,49 @@ const AICreatives = () => {
       )}
 
       {generatedCreatives.length > 0 && (
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <h3 className="text-lg font-semibold">
             {showFavoritesOnly ? `Biblioteca de Favoritos (${favorites.size})` : `Criativos Gerados (${generatedCreatives.length})`}
           </h3>
-          <Button
-            variant={showFavoritesOnly ? "default" : "outline"}
-            size="sm"
-            onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
-          >
-            {showFavoritesOnly ? "Ver Todos" : `⭐ Ver Favoritos (${favorites.size})`}
-          </Button>
+          <div className="flex gap-2">
+            {favorites.size > 0 && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setExportFormat('zip')}
+                  disabled={isExporting}
+                >
+                  {isExporting && exportFormat === 'zip' ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Package className="h-4 w-4 mr-2" />
+                  )}
+                  Exportar ZIP
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setExportFormat('pdf')}
+                  disabled={isExporting}
+                >
+                  {isExporting && exportFormat === 'pdf' ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <FileText className="h-4 w-4 mr-2" />
+                  )}
+                  Exportar PDF
+                </Button>
+              </>
+            )}
+            <Button
+              variant={showFavoritesOnly ? "default" : "outline"}
+              size="sm"
+              onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
+            >
+              {showFavoritesOnly ? "Ver Todos" : `⭐ Ver Favoritos (${favorites.size})`}
+            </Button>
+          </div>
         </div>
       )}
 
@@ -533,6 +752,18 @@ const AICreatives = () => {
                 >
                   {favorites.has(creative.id) ? "⭐ Favorito" : "☆ Favoritar"}
                 </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="flex-1"
+                  onClick={() => setViewingHistoryCreative(creative)}
+                  disabled={!creativeVersions.has(creative.id) || creativeVersions.get(creative.id)!.length === 0}
+                >
+                  <History className="h-4 w-4 mr-2" />
+                  Histórico
+                </Button>
+              </div>
+              <div className="flex gap-2">
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -677,6 +908,116 @@ const AICreatives = () => {
                 )}
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog para seleção de formato de exportação */}
+      <Dialog open={!!exportFormat} onOpenChange={() => setExportFormat(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Exportar Favoritos</DialogTitle>
+            <DialogDescription>
+              Exportar {favorites.size} {favorites.size === 1 ? 'criativo' : 'criativos'} favoritos
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Confirme o formato de exportação selecionado:
+            </p>
+            
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setExportFormat(null)}
+                className="flex-1"
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => exportFormat && handleExportFavorites(exportFormat)}
+                disabled={isExporting}
+                className="flex-1"
+              >
+                {isExporting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Exportando...
+                  </>
+                ) : (
+                  <>
+                    {exportFormat === 'zip' ? <Package className="h-4 w-4 mr-2" /> : <FileText className="h-4 w-4 mr-2" />}
+                    Confirmar {exportFormat === 'zip' ? 'ZIP' : 'PDF'}
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog para histórico de versões */}
+      <Dialog open={!!viewingHistoryCreative} onOpenChange={() => setViewingHistoryCreative(null)}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Histórico de Versões</DialogTitle>
+            <DialogDescription>
+              Versões anteriores deste criativo com correções aplicadas
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {viewingHistoryCreative && creativeVersions.get(viewingHistoryCreative.id)?.map((version, index) => (
+              <Card key={version.id}>
+                <CardContent className="p-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="md:col-span-1">
+                      <img
+                        src={version.image_url}
+                        alt={`Versão ${index + 1}`}
+                        className="w-full h-auto rounded-lg object-cover"
+                      />
+                    </div>
+                    <div className="md:col-span-2 space-y-2">
+                      <div>
+                        <p className="text-sm font-semibold">Versão {index + 1}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(version.timestamp).toLocaleString('pt-BR')}
+                        </p>
+                      </div>
+                      {version.headline && (
+                        <div>
+                          <p className="text-xs font-medium">Headline:</p>
+                          <p className="text-sm">{version.headline}</p>
+                        </div>
+                      )}
+                      {version.correction_instructions && (
+                        <div>
+                          <p className="text-xs font-medium">Correções aplicadas:</p>
+                          <p className="text-sm text-muted-foreground">{version.correction_instructions}</p>
+                        </div>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleRestoreVersion(viewingHistoryCreative.id, index)}
+                        className="mt-2"
+                      >
+                        <RotateCcw className="h-4 w-4 mr-2" />
+                        Restaurar esta versão
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+            
+            {viewingHistoryCreative && (!creativeVersions.has(viewingHistoryCreative.id) || creativeVersions.get(viewingHistoryCreative.id)!.length === 0) && (
+              <p className="text-center text-muted-foreground py-8">
+                Nenhuma versão anterior encontrada. As versões são salvas quando você aplica correções com IA.
+              </p>
+            )}
           </div>
         </DialogContent>
       </Dialog>
