@@ -11924,6 +11924,10 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
         }[]
       }
+      get_user_role_safe: {
+        Args: never
+        Returns: Database["public"]["Enums"]["core_user_role"]
+      }
       get_user_roles: {
         Args: never
         Returns: {
