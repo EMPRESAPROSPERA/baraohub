@@ -63,3 +63,6 @@ verify_jwt = true
 
 [functions.resend-employee-credentials]
 verify_jwt = true
+
+[functions.adapt-hook]
+verify_jwt = true
