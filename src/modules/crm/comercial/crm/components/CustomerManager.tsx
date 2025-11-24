@@ -53,6 +53,7 @@ interface CustomerFormData {
   email: string;
   phone: string;
   address: string;
+  cep: string;
   street_type: string;
   street_name: string;
   number: string;
@@ -74,6 +75,7 @@ const CustomerManager: React.FC = () => {
     email: '',
     phone: '',
     address: '',
+    cep: '',
     street_type: '',
     street_name: '',
     number: '',
@@ -85,6 +87,7 @@ const CustomerManager: React.FC = () => {
     city: '',
     customer_type: 'PF'
   });
+  const [isFetchingCep, setIsFetchingCep] = useState(false);
 
   const { data: companyData } = useCompanyScope();
   const { toast } = useToast();
@@ -127,6 +130,7 @@ const CustomerManager: React.FC = () => {
             email: data.email || null,
             phone: data.phone || null,
             address: data.address || null,
+            cep: data.cep || null,
             street_type: data.street_type || null,
             street_name: data.street_name || null,
             number: data.number || null,
@@ -152,6 +156,7 @@ const CustomerManager: React.FC = () => {
             email: data.email || null,
             phone: data.phone || null,
             address: data.address || null,
+            cep: data.cep || null,
             street_type: data.street_type || null,
             street_name: data.street_name || null,
             number: data.number || null,
@@ -256,6 +261,7 @@ const CustomerManager: React.FC = () => {
         email: customer.email || '',
         phone: customer.phone || '',
         address: customer.address || '',
+        cep: (customer as any).cep || '',
         street_type: customer.street_type || '',
         street_name: customer.street_name || '',
         number: customer.number || '',
@@ -275,6 +281,7 @@ const CustomerManager: React.FC = () => {
         email: '',
         phone: '',
         address: '',
+        cep: '',
         street_type: '',
         street_name: '',
         number: '',
@@ -299,6 +306,7 @@ const CustomerManager: React.FC = () => {
       email: '',
       phone: '',
       address: '',
+      cep: '',
       street_type: '',
       street_name: '',
       number: '',
@@ -310,6 +318,62 @@ const CustomerManager: React.FC = () => {
       city: '',
       customer_type: 'PF'
     });
+  };
+
+  const handleCepBlur = async () => {
+    const cep = formData.cep.replace(/\D/g, '');
+    
+    if (cep.length !== 8) return;
+
+    setIsFetchingCep(true);
+    
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const data = await response.json();
+
+      if (data.erro) {
+        toast({
+          title: "CEP não encontrado",
+          description: "Verifique o CEP digitado ou preencha o endereço manualmente.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Extrair tipo de logradouro do início do campo "logradouro"
+      const logradouroCompleto = data.logradouro || '';
+      const palavras = logradouroCompleto.split(' ');
+      const tiposComuns = ['Rua', 'Avenida', 'Travessa', 'Alameda', 'Rodovia', 'Estrada', 'Praça'];
+      
+      let tipo = '';
+      let nome = logradouroCompleto;
+      
+      if (tiposComuns.includes(palavras[0])) {
+        tipo = palavras[0];
+        nome = palavras.slice(1).join(' ');
+      }
+
+      setFormData(prev => ({
+        ...prev,
+        street_type: tipo || prev.street_type,
+        street_name: nome || prev.street_name,
+        neighborhood: data.bairro || prev.neighborhood,
+        city: data.localidade || prev.city
+      }));
+
+      toast({
+        title: "Endereço preenchido",
+        description: "Os campos foram preenchidos automaticamente. Você pode ajustá-los se necessário."
+      });
+    } catch (error) {
+      toast({
+        title: "Erro ao buscar CEP",
+        description: "Não foi possível consultar o CEP. Preencha o endereço manualmente.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsFetchingCep(false);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -362,13 +426,14 @@ const CustomerManager: React.FC = () => {
               Novo Cliente
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
             <DialogHeader>
               <DialogTitle>
                 {editingCustomer ? 'Editar Cliente' : 'Novo Cliente'}
               </DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="overflow-y-auto flex-1 px-1">
+              <form onSubmit={handleSubmit} className="space-y-4 pb-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Tipo de Cliente *</Label>
@@ -441,6 +506,18 @@ const CustomerManager: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>CEP</Label>
+                <Input
+                  placeholder="00000-000"
+                  value={formData.cep}
+                  onChange={(e) => setFormData({ ...formData, cep: e.target.value })}
+                  onBlur={handleCepBlur}
+                  maxLength={9}
+                  disabled={isFetchingCep}
+                />
               </div>
 
               <div className="space-y-2">
@@ -530,15 +607,23 @@ const CustomerManager: React.FC = () => {
                 />
               </div>
 
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={handleCloseDialog}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={saveMutation.isPending}>
-                  {saveMutation.isPending ? 'Salvando...' : 'Salvar Cliente'}
-                </Button>
-              </div>
-            </form>
+              </form>
+            </div>
+            <div className="flex justify-end gap-2 pt-4 border-t">
+              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+                Cancelar
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={saveMutation.isPending}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleSubmit(e as any);
+                }}
+              >
+                {saveMutation.isPending ? 'Salvando...' : 'Salvar Cliente'}
+              </Button>
+            </div>
           </DialogContent>
         </Dialog>
       </div>
