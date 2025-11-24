@@ -65,6 +65,7 @@ Retorne 3 exemplos de conteúdos/estratégias de sucesso em formato JSON:
 - engagement: taxa de engajamento (ex: "15.2% CTR")
 - hook: gancho/copy usado
 - why_works: explicação de 1-2 linhas de por que funciona
+- reference_url: URL de exemplo/referência da plataforma onde esse tipo de conteúdo seria encontrado (use URLs reais de exemplo como instagram.com/reel/exemplo, tiktok.com/@usuario/video/123, etc)
 
 Retorne apenas o array JSON com os 3 resultados.`
           }

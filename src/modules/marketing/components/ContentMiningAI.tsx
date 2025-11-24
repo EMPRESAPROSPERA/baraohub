@@ -33,6 +33,8 @@ const ContentMiningAI = () => {
   const [newRefDesc, setNewRefDesc] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [showAddDialog, setShowAddDialog] = useState<'link' | 'tool' | null>(null);
+  const [adaptedHooks, setAdaptedHooks] = useState<Map<number, string>>(new Map());
+  const [adaptingIndex, setAdaptingIndex] = useState<number | null>(null);
   
   // Carregar referências salvas
   useEffect(() => {
@@ -170,6 +172,34 @@ const ContentMiningAI = () => {
       title: "Copiado!",
       description: "Texto copiado para a área de transferência",
     });
+  }, [toast]);
+
+  const handleAdaptHook = useCallback(async (hook: string, index: number) => {
+    setAdaptingIndex(index);
+    try {
+      const { data, error } = await supabase.functions.invoke('adapt-hook', {
+        body: { hook }
+      });
+
+      if (error) throw error;
+
+      if (data?.adapted_hook) {
+        setAdaptedHooks(prev => new Map(prev).set(index, data.adapted_hook));
+        toast({
+          title: "Hook adaptado!",
+          description: "O hook foi personalizado para o seu negócio",
+        });
+      }
+    } catch (error: any) {
+      console.error('Erro ao adaptar hook:', error);
+      toast({
+        title: "Erro ao adaptar",
+        description: error.message || "Não foi possível adaptar o hook neste momento",
+        variant: "destructive"
+      });
+    } finally {
+      setAdaptingIndex(null);
+    }
   }, [toast]);
 
   const hasResults = useMemo(() => trendingContent.length > 0, [trendingContent]);
@@ -452,9 +482,16 @@ const ContentMiningAI = () => {
                     <Badge variant="secondary">{content.type}</Badge>
                   </div>
                 </div>
-                <Button variant="ghost" size="icon">
-                  <ExternalLink className="h-4 w-4" />
-                </Button>
+                {content.reference_url && (
+                  <Button 
+                    variant="ghost" 
+                    size="icon"
+                    onClick={() => window.open(content.reference_url, '_blank', 'noopener,noreferrer')}
+                    title="Abrir referência em nova aba"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </Button>
+                )}
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -474,20 +511,39 @@ const ContentMiningAI = () => {
 
               <div className="p-3 bg-muted rounded-lg">
                 <div className="text-sm font-medium mb-1">Hook usado:</div>
-                <p className="text-sm italic">"{content.hook}"</p>
+                <p className="text-sm italic">
+                  "{adaptedHooks.get(index) || content.hook}"
+                </p>
+                {adaptedHooks.has(index) && (
+                  <Badge variant="secondary" className="mt-2">
+                    Adaptado para você
+                  </Badge>
+                )}
               </div>
 
               <div className="flex gap-2">
                 <Button 
                   variant="outline" 
                   size="sm"
-                  onClick={() => handleCopy(content.hook)}
+                  onClick={() => handleCopy(adaptedHooks.get(index) || content.hook)}
                 >
                   <Copy className="h-4 w-4 mr-2" />
                   Copiar Hook
                 </Button>
-                <Button variant="outline" size="sm">
-                  Adaptar para Mim
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => handleAdaptHook(content.hook, index)}
+                  disabled={adaptingIndex === index}
+                >
+                  {adaptingIndex === index ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Adaptando...
+                    </>
+                  ) : (
+                    'Adaptar para Mim'
+                  )}
                 </Button>
               </div>
 
