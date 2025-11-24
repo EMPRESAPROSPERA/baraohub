@@ -11975,6 +11975,7 @@ export type Database = {
         Returns: boolean
       }
       user_has_role: { Args: { required_roles: string[] }; Returns: boolean }
+      user_is_admin_or_manager: { Args: never; Returns: boolean }
       validate_company_access: {
         Args: {
           target_company_id: string
