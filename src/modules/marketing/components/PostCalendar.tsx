@@ -1,18 +1,33 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Textarea } from "@/core/ui/library/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { CalendarClock, Plus, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { useModal } from "@/core/ui/hooks/useModal";
 
 const PostCalendar = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: companyData } = useCompanyScope();
   const companyId = companyData?.companyId;
+  const { isOpen, openModal, closeModal } = useModal();
+
+  const [formData, setFormData] = useState({
+    platform: "",
+    post_type: "",
+    scheduled_date: "",
+    scheduled_time: "",
+    content: "",
+  });
 
   const { data: scheduledPosts = [], isLoading } = useQuery({
     queryKey: ['scheduled-posts', companyId],
@@ -36,6 +51,49 @@ const PostCalendar = () => {
     enabled: !!companyId,
     staleTime: 3 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
+  });
+
+  const createPostMutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      if (!companyId) throw new Error("Empresa não identificada");
+
+      const { error } = await supabase
+        .from('scheduled_posts')
+        .insert({
+          company_id: companyId,
+          platform: data.platform,
+          post_type: data.post_type,
+          scheduled_date: data.scheduled_date,
+          scheduled_time: data.scheduled_time,
+          content: data.content,
+          status: 'scheduled',
+        });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['scheduled-posts', companyId] });
+      toast({
+        title: "Post agendado",
+        description: "Seu post foi agendado com sucesso.",
+      });
+      closeModal();
+      setFormData({
+        platform: "",
+        post_type: "",
+        scheduled_date: "",
+        scheduled_time: "",
+        content: "",
+      });
+    },
+    onError: (error) => {
+      console.error('Erro ao criar agendamento:', error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível agendar o post.",
+        variant: "destructive"
+      });
+    }
   });
 
   const handleDelete = useCallback(async (postId: string) => {
@@ -62,6 +120,21 @@ const PostCalendar = () => {
     }
   }, [queryClient, toast]);
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.platform || !formData.post_type || !formData.scheduled_date || !formData.scheduled_time || !formData.content) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Preencha todos os campos para agendar o post.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    createPostMutation.mutate(formData);
+  };
+
   return (
     <div className="space-y-6">
       <Card>
@@ -76,7 +149,7 @@ const PostCalendar = () => {
                 Planeje e agende suas publicações com recomendações da IA
               </CardDescription>
             </div>
-            <Button>
+            <Button onClick={openModal}>
               <Plus className="h-4 w-4 mr-2" />
               Agendar Post
             </Button>
@@ -138,6 +211,99 @@ const PostCalendar = () => {
           ))}
         </div>
       )}
+
+      <Dialog open={isOpen} onOpenChange={closeModal}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Agendar Novo Post</DialogTitle>
+            <DialogDescription>
+              Preencha as informações para agendar sua publicação
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit}>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="platform">Plataforma</Label>
+                <Select 
+                  value={formData.platform} 
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, platform: value }))}
+                >
+                  <SelectTrigger id="platform">
+                    <SelectValue placeholder="Selecione a plataforma" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Instagram">Instagram</SelectItem>
+                    <SelectItem value="Facebook">Facebook</SelectItem>
+                    <SelectItem value="LinkedIn">LinkedIn</SelectItem>
+                    <SelectItem value="Twitter">Twitter</SelectItem>
+                    <SelectItem value="TikTok">TikTok</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="post_type">Tipo de Post</Label>
+                <Select 
+                  value={formData.post_type} 
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, post_type: value }))}
+                >
+                  <SelectTrigger id="post_type">
+                    <SelectValue placeholder="Selecione o tipo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Feed">Feed</SelectItem>
+                    <SelectItem value="Stories">Stories</SelectItem>
+                    <SelectItem value="Reels">Reels</SelectItem>
+                    <SelectItem value="Carrossel">Carrossel</SelectItem>
+                    <SelectItem value="Video">Vídeo</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="scheduled_date">Data</Label>
+                  <Input
+                    id="scheduled_date"
+                    type="date"
+                    value={formData.scheduled_date}
+                    onChange={(e) => setFormData(prev => ({ ...prev, scheduled_date: e.target.value }))}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="scheduled_time">Horário</Label>
+                  <Input
+                    id="scheduled_time"
+                    type="time"
+                    value={formData.scheduled_time}
+                    onChange={(e) => setFormData(prev => ({ ...prev, scheduled_time: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="content">Conteúdo do Post</Label>
+                <Textarea
+                  id="content"
+                  placeholder="Digite o texto do post..."
+                  value={formData.content}
+                  onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
+                  rows={4}
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={closeModal}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={createPostMutation.isPending}>
+                {createPostMutation.isPending ? "Agendando..." : "Agendar Post"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
