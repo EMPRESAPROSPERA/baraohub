@@ -81,36 +81,41 @@ export const ReunioesTab = () => {
 
       console.log('[ReunioesTab] 🔍 Buscando usuários para company:', companyScopeData.companyId);
 
-      // ✅ CORRIGIDO: core_user_companies usa company_id, não hub_company_id
-      const { data, error } = await supabase
+      // ✅ CORRIGIDO: Fazer duas queries separadas pois não há FK entre core_user_companies e core_profiles
+      // Passo 1: Buscar user_ids vinculados à empresa
+      const { data: userCompanies, error: errorCompanies } = await supabase
         .from('core_user_companies')
-        .select(`
-          user_id,
-          core_profiles!inner (
-            user_id,
-            name,
-            email,
-            role,
-            status
-          )
-        `)
+        .select('user_id')
         .eq('company_id', companyScopeData.companyId)
-        .eq('status', 'approved', { foreignTable: 'core_profiles' })
-        .order('name', { foreignTable: 'core_profiles', ascending: true });
+        .eq('status', 'approved');
 
-      if (error) {
-        console.error('[ReunioesTab] ❌ Erro ao buscar usuários:', error);
-        throw error;
+      if (errorCompanies) {
+        console.error('[ReunioesTab] ❌ Erro ao buscar vínculos empresa-usuário:', errorCompanies);
+        throw errorCompanies;
       }
 
-      // Transformar resultado para o formato esperado
-      const usuarios = data?.map(item => ({
-        user_id: item.core_profiles.user_id,
-        name: item.core_profiles.name,
-        email: item.core_profiles.email,
-        role: item.core_profiles.role
-      })) || [];
+      const userIds = userCompanies?.map(uc => uc.user_id) || [];
+      console.log('[ReunioesTab] 📋 User IDs vinculados à empresa:', userIds.length, userIds);
 
+      if (userIds.length === 0) {
+        console.warn('[ReunioesTab] ⚠️ Nenhum usuário vinculado à empresa');
+        return [];
+      }
+
+      // Passo 2: Buscar perfis dos usuários vinculados
+      const { data: profiles, error: errorProfiles } = await supabase
+        .from('core_profiles')
+        .select('user_id, name, email, role, status')
+        .in('user_id', userIds)
+        .eq('status', 'approved')
+        .order('name', { ascending: true });
+
+      if (errorProfiles) {
+        console.error('[ReunioesTab] ❌ Erro ao buscar perfis de usuários:', errorProfiles);
+        throw errorProfiles;
+      }
+
+      const usuarios = profiles || [];
       console.log('[ReunioesTab] ✅ Usuários da empresa carregados:', usuarios.length, usuarios);
 
       return usuarios as UserProfile[];
