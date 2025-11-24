@@ -21,16 +21,47 @@ DROP POLICY IF EXISTS "Users can view company associations for their company" ON
 DROP POLICY IF EXISTS "Users can view profiles from their company" ON core_profiles;
 
 -- ============================================
--- 2. RESTAURAR POLÍTICAS FUNCIONAIS SIMPLES
+-- 2. CRIAR FUNÇÃO SECURITY DEFINER (evita recursão)
 -- ============================================
 
--- Policy para core_user_companies: usuários veem seus próprios registros + admins veem tudo
+-- Função para verificar se usuário é admin/manager SEM recursão
+CREATE OR REPLACE FUNCTION public.user_is_admin_or_manager()
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_role TEXT;
+BEGIN
+  SELECT role INTO v_role
+  FROM core_profiles
+  WHERE user_id = auth.uid();
+  
+  RETURN v_role IN ('superadmin', 'admin', 'manager');
+END;
+$$;
+
+-- ============================================
+-- 3. RESTAURAR POLÍTICAS FUNCIONAIS SIMPLES
+-- ============================================
+
+-- Policy para core_user_companies: usuários veem seus próprios registros
 CREATE POLICY "Users can view their company associations"
 ON core_user_companies
 FOR SELECT
 TO authenticated
 USING (
   user_id = auth.uid()
+);
+
+-- Policy adicional: admins/managers veem todas as associações
+CREATE POLICY "Admins can view all company associations"
+ON core_user_companies
+FOR SELECT
+TO authenticated
+USING (
+  public.user_is_admin_or_manager()
 );
 
 -- Policy para core_profiles: usuários veem seu próprio perfil
@@ -42,21 +73,13 @@ USING (
   user_id = auth.uid()
 );
 
--- Policy adicional para admin ver todos os profiles
--- Usa a tabela core_user_companies para verificar se é admin, evitando recursão
+-- Policy adicional: admins/managers veem todos os perfis
 CREATE POLICY "Admins can view all profiles"
 ON core_profiles
 FOR SELECT
 TO authenticated
 USING (
-  -- Verifica se o usuário tem role admin/superadmin através de uma subquery
-  -- em core_user_companies (não em core_profiles para evitar recursão)
-  EXISTS (
-    SELECT 1 
-    FROM core_user_companies uc
-    WHERE uc.user_id = auth.uid()
-    AND uc.role IN ('admin', 'superadmin', 'manager')
-  )
+  public.user_is_admin_or_manager()
 );
 
 -- ============================================
