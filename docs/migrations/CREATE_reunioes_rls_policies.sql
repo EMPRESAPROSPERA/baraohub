@@ -7,7 +7,19 @@
 -- ============================================
 
 -- ============================================
--- 1. CRIAR FUNÇÃO HELPER (evita recursão)
+-- 1. REMOVER POLÍTICAS EXISTENTES (se houver)
+-- ============================================
+
+-- Remover políticas de core_user_companies
+DROP POLICY IF EXISTS "Users can view their company associations" ON core_user_companies;
+DROP POLICY IF EXISTS "Admins can view all company associations" ON core_user_companies;
+
+-- Remover políticas de core_profiles
+DROP POLICY IF EXISTS "Users can view their own profile" ON core_profiles;
+DROP POLICY IF EXISTS "Admins can view all profiles" ON core_profiles;
+
+-- ============================================
+-- 2. CRIAR FUNÇÃO HELPER (evita recursão)
 -- ============================================
 
 CREATE OR REPLACE FUNCTION public.get_user_role_safe()
@@ -29,7 +41,7 @@ END;
 $$;
 
 -- ============================================
--- 2. POLÍTICAS PARA core_user_companies
+-- 3. POLÍTICAS PARA core_user_companies
 -- ============================================
 
 -- Policy: Usuários veem suas próprias associações
@@ -51,7 +63,7 @@ USING (
 );
 
 -- ============================================
--- 3. POLÍTICAS PARA core_profiles
+-- 4. POLÍTICAS PARA core_profiles
 -- ============================================
 
 -- Policy: Usuários veem seu próprio perfil
@@ -73,7 +85,7 @@ USING (
 );
 
 -- ============================================
--- 4. VALIDAÇÃO
+-- 5. VALIDAÇÃO
 -- ============================================
 -- Após aplicar:
 -- 1. Login deve funcionar sem recursão
