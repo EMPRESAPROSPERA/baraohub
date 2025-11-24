@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { creative_type, format, description, headline, style, base_image_urls } = await req.json();
+    const { creative_type, format, description, headline, style, base_image_urls, base_image_url, correction_instructions } = await req.json();
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -91,10 +91,13 @@ serve(async (req) => {
       
       for (let i = 0; i < numSlides; i++) {
         const headlineText = generatedHeadline ? `"${generatedHeadline}"` : 'no text';
-        const slidePrompt = `Create slide ${i + 1} of ${numSlides} for a carousel post. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. Professional, high quality, optimized for social media.`;
+        const correctionText = correction_instructions ? `APPLY THESE CORRECTIONS: ${correction_instructions}. ` : '';
+        const slidePrompt = `${correctionText}Create slide ${i + 1} of ${numSlides} for a carousel post. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. Professional, high quality, optimized for social media.`;
         
         // Usar diferentes imagens base para cada slide se disponível
-        const currentBaseImage = base_image_urls && base_image_urls[i % base_image_urls.length];
+        const currentBaseImage = correction_instructions && base_image_url 
+          ? base_image_url 
+          : base_image_urls && base_image_urls[i % base_image_urls.length];
         
         const slideResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
           method: 'POST',
@@ -139,7 +142,8 @@ serve(async (req) => {
     } else if (creative_type === 'video') {
       // Para vídeos, retornar URL de vídeo de placeholder
       const headlineText = generatedHeadline ? `"${generatedHeadline}"` : 'no text';
-      const videoPrompt = `Create a video thumbnail. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'vertical 9:16'}. Professional, high quality, optimized for social media.`;
+      const correctionText = correction_instructions ? `APPLY THESE CORRECTIONS: ${correction_instructions}. ` : '';
+      const videoPrompt = `${correctionText}Create a video thumbnail. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'vertical 9:16'}. Professional, high quality, optimized for social media.`;
       
       console.log('Gerando imagem para vídeo...');
       
@@ -151,15 +155,18 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           model: 'google/gemini-2.5-flash-image-preview',
-          messages: base_image_urls && base_image_urls.length > 0 ? [
+          messages: (correction_instructions && base_image_url) || (base_image_urls && base_image_urls.length > 0) ? [
             {
               role: 'user',
               content: [
                 { type: 'text', text: videoPrompt },
-                ...base_image_urls.map((url: string) => ({ 
-                  type: 'image_url', 
-                  image_url: { url } 
-                }))
+                ...(correction_instructions && base_image_url 
+                  ? [{ type: 'image_url', image_url: { url: base_image_url } }]
+                  : base_image_urls.map((url: string) => ({ 
+                      type: 'image_url', 
+                      image_url: { url } 
+                    }))
+                )
               ]
             }
           ] : [
@@ -196,7 +203,8 @@ serve(async (req) => {
     } else {
       // Imagem única
       const headlineText = generatedHeadline ? `"${generatedHeadline}"` : 'no text';
-      const imagePrompt = `Create a social media post. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. Professional, high quality, optimized for social media.`;
+      const correctionText = correction_instructions ? `APPLY THESE CORRECTIONS: ${correction_instructions}. ` : '';
+      const imagePrompt = `${correctionText}Create a social media post. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. Professional, high quality, optimized for social media.`;
 
       const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
@@ -206,15 +214,18 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           model: 'google/gemini-2.5-flash-image-preview',
-          messages: base_image_urls && base_image_urls.length > 0 ? [
+          messages: (correction_instructions && base_image_url) || (base_image_urls && base_image_urls.length > 0) ? [
             {
               role: 'user',
               content: [
                 { type: 'text', text: imagePrompt },
-                ...base_image_urls.map((url: string) => ({ 
-                  type: 'image_url', 
-                  image_url: { url } 
-                }))
+                ...(correction_instructions && base_image_url 
+                  ? [{ type: 'image_url', image_url: { url: base_image_url } }]
+                  : base_image_urls.map((url: string) => ({ 
+                      type: 'image_url', 
+                      image_url: { url } 
+                    }))
+                )
               ]
             }
           ] : [
