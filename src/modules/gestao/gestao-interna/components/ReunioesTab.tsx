@@ -81,6 +81,15 @@ export const ReunioesTab = () => {
 
       console.log('[ReunioesTab] 🔍 Buscando usuários para company:', companyScopeData.companyId);
 
+      // ✅ DIAGNÓSTICO: Verificar role atual do usuário antes da query
+      const { data: currentUserProfile } = await supabase
+        .from('core_profiles')
+        .select('role, email')
+        .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
+        .single();
+
+      console.log('[ReunioesTab] 👤 Role atual do usuário:', currentUserProfile);
+
       // ✅ CORRIGIDO: Fazer duas queries separadas pois não há FK entre core_user_companies e core_profiles
       // Passo 1: Buscar user_ids vinculados à empresa
       const { data: userCompanies, error: errorCompanies } = await supabase
@@ -90,7 +99,15 @@ export const ReunioesTab = () => {
         .eq('status', 'approved');
 
       if (errorCompanies) {
-        console.error('[ReunioesTab] ❌ Erro ao buscar vínculos empresa-usuário:', errorCompanies);
+        console.error('[ReunioesTab] ❌ ERRO RLS em core_user_companies:', {
+          error: errorCompanies,
+          message: errorCompanies.message,
+          code: errorCompanies.code,
+          details: errorCompanies.details,
+          hint: errorCompanies.hint,
+          userRole: currentUserProfile?.role,
+          companyId: companyScopeData.companyId
+        });
         throw errorCompanies;
       }
 
@@ -111,7 +128,15 @@ export const ReunioesTab = () => {
         .order('name', { ascending: true });
 
       if (errorProfiles) {
-        console.error('[ReunioesTab] ❌ Erro ao buscar perfis de usuários:', errorProfiles);
+        console.error('[ReunioesTab] ❌ ERRO RLS em core_profiles:', {
+          error: errorProfiles,
+          message: errorProfiles.message,
+          code: errorProfiles.code,
+          details: errorProfiles.details,
+          hint: errorProfiles.hint,
+          userRole: currentUserProfile?.role,
+          userIdsCount: userIds.length
+        });
         throw errorProfiles;
       }
 
