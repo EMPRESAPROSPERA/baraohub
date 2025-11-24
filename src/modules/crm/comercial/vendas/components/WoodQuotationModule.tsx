@@ -412,13 +412,28 @@ export function WoodQuotationModule() {
     setPreviewPdfUrl(null);
 
     try {
+      // Buscar descrição das condições de pagamento se houver ID
+      let paymentTermsDescription = quotationForm.payment_terms;
+      
+      if (quotationForm.payment_terms) {
+        const { data: paymentTermData } = await supabase
+          .from('payment_terms')
+          .select('description, name')
+          .eq('id', quotationForm.payment_terms)
+          .single();
+        
+        if (paymentTermData) {
+          paymentTermsDescription = paymentTermData.description || paymentTermData.name;
+        }
+      }
+
       // Preparar dados do orçamento para preview
       const quoteData = {
         id: 'PREVIEW',
         customer_name: quotationForm.customer_name,
         customer_phone: quotationForm.customer_phone,
         valid_until: quotationForm.valid_until,
-        payment_terms: quotationForm.payment_terms,
+        payment_terms: paymentTermsDescription,
         notes: quotationForm.notes,
         created_at: new Date().toISOString(),
         status: 'draft',
@@ -588,13 +603,33 @@ export function WoodQuotationModule() {
       return;
     }
 
+    // Buscar descrição das condições de pagamento se houver ID
+    let paymentTermsDescription = quote.payment_terms;
+    
+    if (quote.payment_terms) {
+      const { data: paymentTermData } = await supabase
+        .from('payment_terms')
+        .select('description, name')
+        .eq('id', quote.payment_terms)
+        .maybeSingle();
+      
+      if (paymentTermData) {
+        paymentTermsDescription = paymentTermData.description || paymentTermData.name;
+      }
+    }
+
     // Preview sem pendência de aprovação (não define pendingApprovalQuoteId)
     setShowPreview(true);
     setPreviewPdfUrl(null);
-    setPendingApprovalQuoteId(null);
+    setPendingApprovalQuoteId(quoteId);
 
     try {
-      const pdfBlob = await generateWoodQuotationPDF(quote, 'download');
+      const quoteWithDescription = {
+        ...quote,
+        payment_terms: paymentTermsDescription
+      };
+
+      const pdfBlob = await generateWoodQuotationPDF(quoteWithDescription, 'download');
       
       await new Promise<void>((resolve, reject) => {
         const reader = new FileReader();
