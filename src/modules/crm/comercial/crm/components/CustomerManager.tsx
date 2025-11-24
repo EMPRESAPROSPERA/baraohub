@@ -221,8 +221,9 @@ const CustomerManager: React.FC = () => {
       if (!companyData?.companyId) throw new Error('Empresa não encontrada');
 
       const { error } = await supabase
-        .from('commercial_leads')
+        .from('mod_comercial_vendas_imported_leads')
         .insert({
+          hub_company_id: companyData.companyId,
           company_id: companyData.companyId,
           name: customer.name,
           phone: customer.phone || '',
@@ -231,7 +232,8 @@ const CustomerManager: React.FC = () => {
           lead_type: customer.customer_type === 'PF' ? 'individual' : 'company',
           stage: 'lead',
           priority: 'medium',
-          source: 'customer_conversion'
+          source: 'customer_conversion',
+          status: 'new'
         });
       
       if (error) throw error;
