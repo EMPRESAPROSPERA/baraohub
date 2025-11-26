@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -6,14 +6,22 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Badge } from "@/core/ui/library/badge";
-import { Compass, Sparkles, Target, Users, Calendar, DollarSign } from "lucide-react";
+import { Compass, Sparkles, Target, Users, Calendar, DollarSign, Save, ArrowRight, Loader2 } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { useMarketing } from "../context/MarketingContext";
 
 const MktPlanner = () => {
   const { toast } = useToast();
+  const { data: companyData } = useCompanyScope();
+  const { setMiningSearchTerm, navigateToMining } = useMarketing();
+  const companyId = companyData?.companyId;
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [strategy, setStrategy] = useState<any>(null);
+  const [savedStrategyId, setSavedStrategyId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     objective: '',
     budget: '',
@@ -21,6 +29,48 @@ const MktPlanner = () => {
     duration: '',
     audience: ''
   });
+
+  // Carregar último planejamento salvo ao montar componente
+  useEffect(() => {
+    const loadLastStrategy = async () => {
+      if (!companyId) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        const { data, error } = await supabase
+          .from('marketing_strategies')
+          .select('*')
+          .eq('company_id', companyId)
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .single();
+
+        if (!error && data) {
+          setSavedStrategyId(data.id);
+          setStrategy(data);
+          setFormData({
+            objective: data.objective || '',
+            budget: data.budget?.toString() || '',
+            product: data.product_info || '',
+            duration: data.duration?.toString() || '',
+            audience: data.target_audience || ''
+          });
+        }
+      } catch (error) {
+        console.error('Erro ao carregar estratégia:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadLastStrategy();
+  }, [companyId]);
 
   const handleGenerate = useCallback(async () => {
     if (!formData.objective || !formData.budget || !formData.product || !formData.duration) {
@@ -58,6 +108,7 @@ const MktPlanner = () => {
 
       console.log('Estratégia gerada com sucesso:', data.strategy);
       setStrategy(data.strategy);
+      setSavedStrategyId(data.strategy.id || null);
       
       toast({
         title: "Estratégia gerada!",
@@ -75,6 +126,101 @@ const MktPlanner = () => {
       setIsGenerating(false);
     }
   }, [formData, toast]);
+
+  const handleSave = useCallback(async () => {
+    if (!strategy || !companyId) {
+      toast({
+        title: "Nada para salvar",
+        description: "Gere uma estratégia primeiro",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Usuário não autenticado');
+
+      // Se já existe um salvamento, atualiza, senão insere
+      if (savedStrategyId) {
+        const { error } = await supabase
+          .from('marketing_strategies')
+          .update({
+            objective: formData.objective,
+            budget: parseFloat(formData.budget),
+            product_info: formData.product,
+            duration: parseInt(formData.duration),
+            target_audience: formData.audience,
+            strategy_content: strategy.strategy_content || {}
+          })
+          .eq('id', savedStrategyId);
+
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase
+          .from('marketing_strategies')
+          .insert({
+            company_id: companyId,
+            user_id: user.id,
+            objective: formData.objective,
+            budget: parseFloat(formData.budget),
+            product_info: formData.product,
+            duration: parseInt(formData.duration),
+            target_audience: formData.audience,
+            strategy_content: strategy.strategy_content || {}
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+        setSavedStrategyId(data.id);
+      }
+
+      toast({
+        title: "Planejamento salvo!",
+        description: "Sua estratégia foi salva com sucesso",
+      });
+    } catch (error: any) {
+      console.error('Erro ao salvar:', error);
+      toast({
+        title: "Erro ao salvar",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  }, [strategy, formData, companyId, savedStrategyId, toast]);
+
+  const handleContinueToMining = useCallback(() => {
+    if (!strategy) {
+      toast({
+        title: "Gere uma estratégia primeiro",
+        description: "Complete o planejamento antes de continuar",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Gerar termo de busca baseado no produto e objetivo
+    const searchTerm = `${formData.product} ${formData.objective}`.trim();
+    setMiningSearchTerm(searchTerm);
+    navigateToMining();
+    
+    toast({
+      title: "Navegando para Garimpo",
+      description: "Termo de busca pré-preenchido com base no seu planejamento",
+    });
+  }, [strategy, formData, setMiningSearchTerm, navigateToMining, toast]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -150,20 +296,50 @@ const MktPlanner = () => {
             />
           </div>
 
-          <Button 
-            onClick={handleGenerate} 
-            disabled={isGenerating}
-            className="w-full"
-          >
-            {isGenerating ? (
-              <>Gerando estratégia...</>
-            ) : (
+          <div className="flex gap-2">
+            <Button 
+              onClick={handleGenerate} 
+              disabled={isGenerating}
+              className="flex-1"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Gerando estratégia...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  Gerar Estratégia com IA
+                </>
+              )}
+            </Button>
+            {strategy && (
               <>
-                <Sparkles className="h-4 w-4 mr-2" />
-                Gerar Estratégia com IA
+                <Button 
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  variant="outline"
+                >
+                  {isSaving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Salvar
+                    </>
+                  )}
+                </Button>
+                <Button 
+                  onClick={handleContinueToMining}
+                  variant="default"
+                >
+                  <ArrowRight className="h-4 w-4 mr-2" />
+                  Continuar para Garimpo
+                </Button>
               </>
             )}
-          </Button>
+          </div>
         </CardContent>
       </Card>
 
