@@ -44,6 +44,8 @@ import { useSpeciesCatalog } from '../../hooks/useSpeciesCatalog';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { PRODUCT_PROCESSING_TYPE_LABELS } from '../../types/product-processing.types';
 import { DofFileUploadInline } from './DofFileUploadInline';
+import { StockDistributionSection, type StockPieceDistribution } from './StockDistributionSection';
+import { toast } from 'sonner';
 
 export type CreateDofLoteDialogRefactoredProps = {
   open?: boolean;
@@ -59,6 +61,7 @@ export function CreateDofLoteDialogRefactored({
   const [internalOpen, setInternalOpen] = useState(false);
   const [selectedSpeciesId, setSelectedSpeciesId] = useState<string>('');
   const [selectedProcessingType, setSelectedProcessingType] = useState<string>('');
+  const [stockDistribution, setStockDistribution] = useState<StockPieceDistribution[]>([]);
   
   const isControlled = typeof open === 'boolean';
   const effectiveOpen = isControlled ? open! : internalOpen;
@@ -112,11 +115,16 @@ export function CreateDofLoteDialogRefactored({
   const onSubmit = async (data: CreateDofLoteFormData) => {
     console.log('=== onSubmit chamado ===');
     console.log('Dados do formulário:', data);
+    console.log('Distribuição de estoque:', stockDistribution);
     
     try {
-      await createMutation.mutateAsync(data);
+      await createMutation.mutateAsync({
+        ...data,
+        stockDistribution: stockDistribution.length > 0 ? stockDistribution : undefined
+      });
       toast.success('DOF cadastrado com sucesso!');
       setOpen(false);
+      setStockDistribution([]);
     } catch (error) {
       console.error('Erro ao criar DOF:', error);
       toast.error('Erro ao cadastrar DOF');
@@ -457,7 +465,14 @@ export function CreateDofLoteDialogRefactored({
               />
             </div>
 
-            {/* SEÇÃO 6: Observações */}
+            {/* SEÇÃO 6: Distribuição em Estoque */}
+            <StockDistributionSection
+              companyId={companyId || ''}
+              maxVolume={form.watch('initial_quantity') || 0}
+              onDistributionChange={setStockDistribution}
+            />
+
+            {/* SEÇÃO 7: Observações */}
             <div className="space-y-4 p-4 border rounded-lg">
               <FormField
                 control={form.control}
