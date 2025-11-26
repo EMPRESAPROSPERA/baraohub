@@ -166,8 +166,15 @@ const AICreatives = () => {
         }
       });
 
+      if (error) {
+        // Extrair mensagem de erro amigável do backend
+        const errorMessage = data?.error || error.message || "Não foi possível gerar o criativo neste momento";
+        throw new Error(errorMessage);
+      }
+
       if (!data || !data.creative) {
-        throw new Error('Resposta inválida da IA');
+        console.error('Resposta inválida da API:', data);
+        throw new Error('O servidor retornou uma resposta inválida. Tente novamente.');
       }
 
       // Se a IA retornou uma headline, preencher o campo automaticamente
@@ -187,9 +194,15 @@ const AICreatives = () => {
       });
     } catch (error: any) {
       console.error('Erro ao gerar criativo:', error);
+      
+      // Mensagem amigável para o usuário
+      const userMessage = error.message?.includes('Failed to send')
+        ? 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'
+        : error.message || 'Não foi possível gerar o criativo agora. Tente novamente em alguns minutos.';
+      
       toast({
         title: "Erro ao gerar criativo",
-        description: error.message,
+        description: userMessage,
         variant: "destructive"
       });
     } finally {

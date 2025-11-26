@@ -407,6 +407,15 @@ Professional, high quality, optimized for social media.`;
       publicUrl = imagePublicUrl;
     }
 
+    // Validar que temos imagem para retornar
+    if (!publicUrl && carouselUrls.length === 0) {
+      console.error('Nenhuma URL de imagem foi gerada');
+      return new Response(
+        JSON.stringify({ error: 'Não foi possível gerar a imagem. Tente novamente.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+      );
+    }
+
     // Salvar criativo no banco
     const { data: savedCreative, error: saveError } = await supabaseClient
       .from('generated_creatives')
@@ -416,6 +425,7 @@ Professional, high quality, optimized for social media.`;
         creative_type,
         format,
         description,
+        headline: generatedHeadline,
         style,
         image_url: publicUrl,
         carousel_images: carouselUrls.length > 0 ? carouselUrls : null,
@@ -424,9 +434,15 @@ Professional, high quality, optimized for social media.`;
       .select()
       .single();
 
-    if (saveError) {
-      console.error('Erro ao salvar criativo:', saveError);
+    if (saveError || !savedCreative) {
+      console.error('Erro ao salvar criativo no banco:', saveError);
+      return new Response(
+        JSON.stringify({ error: 'Não foi possível salvar o criativo. Tente novamente.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+      );
     }
+
+    console.log('Criativo salvo com sucesso:', savedCreative.id);
 
     return new Response(
       JSON.stringify({ 
@@ -435,14 +451,34 @@ Professional, high quality, optimized for social media.`;
           generated_headline: generatedHeadline
         }
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     );
 
-  } catch (error) {
-    console.error('Erro:', error);
+  } catch (error: any) {
+    console.error('Erro ao gerar criativo:', error);
+    
+    // Mensagens amigáveis baseadas no tipo de erro
+    let userMessage = 'Não foi possível gerar o criativo agora. Tente novamente em alguns minutos.';
+    let statusCode = 500;
+    
+    if (error.message?.includes('429') || error.message?.includes('rate limit')) {
+      userMessage = 'Limite de requisições atingido. Aguarde alguns instantes e tente novamente.';
+      statusCode = 429;
+    } else if (error.message?.includes('402') || error.message?.includes('credits')) {
+      userMessage = 'Créditos de IA esgotados. Adicione créditos em Settings → Workspace → Usage.';
+      statusCode = 402;
+    } else if (error.message?.includes('LOVABLE_API_KEY')) {
+      userMessage = 'Serviço temporariamente indisponível. Entre em contato com o suporte.';
+    } else if (error.message?.includes('não autenticado') || error.message?.includes('Perfil não encontrado')) {
+      userMessage = 'Sessão expirada. Por favor, faça login novamente.';
+      statusCode = 401;
+    } else if (error.message) {
+      userMessage = error.message;
+    }
+    
     return new Response(
-      JSON.stringify({ error: error.message }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+      JSON.stringify({ error: userMessage }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: statusCode }
     );
   }
 });
