@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Button } from "@/core/ui/library/button";
 import { ArrowLeft, BarChart3, Compass, SearchCheck, PenLine, ImagePlus, CalendarClock, Megaphone, AreaChart, Radar } from "lucide-react";
 import { MarketingLoadingSkeleton, FormLoadingSkeleton, ListLoadingSkeleton } from "@/modules/marketing/components/LoadingFallback";
+import { MarketingProvider } from "@/modules/marketing/context/MarketingContext";
 
 // Lazy loading dos componentes
 const MarketingDashboard = lazy(() => import("@/modules/marketing/components/MarketingDashboard"));
@@ -20,7 +21,8 @@ const Marketing = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <MarketingProvider>
+      <div className="container mx-auto p-6 space-y-6">
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
           <ArrowLeft className="h-4 w-4 mr-2" />
@@ -127,6 +129,7 @@ const Marketing = () => {
         </TabsContent>
       </Tabs>
     </div>
+    </MarketingProvider>
   );
 };
 
