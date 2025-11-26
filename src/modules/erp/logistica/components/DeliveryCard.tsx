@@ -536,11 +536,11 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
               />
             </div>
             <div>
-              <Label>Endere�o de Entrega *</Label>
+              <Label>Endereço de Entrega *</Label>
               <Textarea
                 value={deliveryAddress}
                 onChange={(e) => setDeliveryAddress(e.target.value)}
-                placeholder="Digite o endere�o completo"
+                placeholder="Digite o endereço completo"
                 rows={3}
               />
             </div>
