@@ -5,7 +5,7 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
-import { useCreateMarketingCampaign } from '../../hooks/useMarketingCampaigns';
+import { useCreateMarketingCampaign } from '../../hooks/useMarketingCampaignsOptimized';
 import { useCostCenters } from '@/modules/erp/financeiro/hooks/useCostCenters';
 
 interface MarketingCampaignFormProps {
