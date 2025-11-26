@@ -11,12 +11,21 @@ import { useMarketing } from "@/modules/marketing/context/MarketingContext";
 
 const AICopywriter = () => {
   const { toast } = useToast();
-  const { setSelectedCopy, navigateToCreatives } = useMarketing();
+  const { setSelectedCopy, navigateToCreatives, copyTitle, setCopyTitle } = useMarketing();
   const [isGenerating, setIsGenerating] = useState(false);
   const [copyType, setCopyType] = useState("");
   const [objective, setObjective] = useState("");
   const [productInfo, setProductInfo] = useState("");
   const [generatedCopies, setGeneratedCopies] = useState<any[]>([]);
+
+  // Preencher campo de título quando vindo do Garimpo
+  useEffect(() => {
+    if (copyTitle) {
+      setProductInfo(copyTitle);
+      // Limpar o título do contexto após usar
+      setCopyTitle('');
+    }
+  }, [copyTitle, setCopyTitle]);
 
   const handleGenerate = useCallback(async () => {
     if (!copyType || !objective || !productInfo) {
