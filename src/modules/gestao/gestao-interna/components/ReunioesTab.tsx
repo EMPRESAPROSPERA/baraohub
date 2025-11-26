@@ -189,7 +189,7 @@ export const ReunioesTab = () => {
       // Converter datetime-local para ISO string com timezone
       const dataHoraISO = new Date(reuniao.data_hora).toISOString();
 
-      // ✅ CORRIGIDO: Usar hub_company_id (novo modelo multi-tenant)
+      // ✅ CORRIGIDO: Incluir company_id e hub_company_id para satisfazer constraints
       const { data, error } = await supabase
         .from('reunioes')
         .insert({
@@ -202,6 +202,7 @@ export const ReunioesTab = () => {
           participantes: reuniao.participantes,
           pauta: reuniao.pauta,
           status: reuniao.status,
+          company_id: companyScopeData?.companyId,
           hub_company_id: companyScopeData?.companyId,
         })
         .select()

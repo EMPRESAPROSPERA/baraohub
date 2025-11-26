@@ -130,7 +130,6 @@ export const useCreateMarketingCampaign = () => {
           ...campaign, 
           user_id: user.id,
           actual_leads: 0,
-          actual_cost: 0,
           conversion_rate: 0,
           sync_status: 'pending'
         }])
