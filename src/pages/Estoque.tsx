@@ -240,27 +240,33 @@ const Estoque = () => {
   });
 
   const calculateCubicMetersByEssence = (products: any[]): CubicMeterData[] => {
-    // Inicializar com TODAS as espécies do catálogo
+    // IMPORTANTE: Inicializar APENAS com espécies que têm DOF registrado
     const groupedByEssence: Record<string, CubicMeterData> = {};
     
+    // Primeiro, criar registros APENAS para espécies que têm DOF
+    const speciesWithDof = new Set(dofVolumes.map(dof => dof.species_id));
+    
     speciesCatalog.forEach(species => {
-      groupedByEssence[species.id] = {
-        species_id: species.id,
-        essence: species.popular_name,
-        scientific_name: species.scientific_name,
-        totalCubicMeters: 0,
-        totalPieces: 0
-      };
+      // Só adicionar se a espécie tem DOF registrado
+      if (speciesWithDof.has(species.id)) {
+        groupedByEssence[species.id] = {
+          species_id: species.id,
+          essence: species.popular_name,
+          scientific_name: species.scientific_name,
+          totalCubicMeters: 0,
+          totalPieces: 0
+        };
+      }
     });
 
-    // Adicionar volumes dos DOFs diretamente
+    // Adicionar volumes dos DOFs diretamente (fonte de verdade)
     dofVolumes.forEach(dof => {
       if (dof.species_id && groupedByEssence[dof.species_id]) {
         groupedByEssence[dof.species_id].totalCubicMeters += dof.initial_quantity || 0;
       }
     });
 
-    // Calcular volumes dos produtos em estoque
+    // Calcular volumes dos produtos em estoque APENAS se vinculados a espécie DOF
     products.forEach(product => {
       // Ignorar produtos sem estoque
       if (!product.currentStock || product.currentStock <= 0) return;
@@ -274,6 +280,7 @@ const Estoque = () => {
         const matchingSpecies = speciesCatalog.find(s => 
           s.popular_name.toUpperCase().includes(product.woodEssence?.toUpperCase() || '')
         );
+        // CRÍTICO: Só adicionar se espécie tem DOF registrado
         if (matchingSpecies && groupedByEssence[matchingSpecies.id]) {
           groupedByEssence[matchingSpecies.id].totalCubicMeters += volume;
           groupedByEssence[matchingSpecies.id].totalPieces += Math.floor(quantity);
@@ -297,13 +304,22 @@ const Estoque = () => {
         const height = heightCm / 100; // cm -> m
         const length = lengthM;        // já em metros
         const volume = width * height * length * quantity;
-        groupedByEssence[essence].totalCubicMeters += volume;
-        groupedByEssence[essence].totalPieces += quantity;
-        console.log(`[${essence}] produto: ${product.name}, ${width}x${height}x${length}m, qty: ${quantity}, volume: ${volume.toFixed(3)} m³`);
+        
+        // Buscar espécie correspondente pela essência do produto
+        const matchingSpecies = speciesCatalog.find(s => 
+          s.popular_name.toUpperCase().includes(product.woodEssence?.toUpperCase() || '')
+        );
+        
+        // CRÍTICO: Só adicionar se espécie tem DOF registrado
+        if (matchingSpecies && groupedByEssence[matchingSpecies.id]) {
+          groupedByEssence[matchingSpecies.id].totalCubicMeters += volume;
+          groupedByEssence[matchingSpecies.id].totalPieces += quantity;
+          console.log(`[${matchingSpecies.popular_name}] produto: ${product.name}, ${width}x${height}x${length}m, qty: ${quantity}, volume: ${volume.toFixed(3)} m³`);
+        }
       }
     });
     
-    // Retornar todas as essências ordenadas alfabeticamente
+    // Retornar APENAS espécies com DOF, ordenadas alfabeticamente
     return Object.values(groupedByEssence).sort((a, b) => a.essence.localeCompare(b.essence));
   };
 
@@ -474,24 +490,31 @@ const Estoque = () => {
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <div className="space-y-2">
-                    {cubicMeterData.map((item) => (
-                      <div key={item.essence} className="flex justify-between items-center border-b pb-2 last:border-0">
-                        <div>
-                          <p className="font-medium">{item.essence}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {item.totalPieces} peças
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className={`text-lg font-bold ${item.totalCubicMeters === 0 ? 'text-muted-foreground' : ''}`}>
-                            {item.totalCubicMeters.toFixed(4)} m³
-                          </p>
-                          {item.totalCubicMeters === 0 && (
-                            <p className="text-xs text-orange-600">Sem estoque</p>
-                          )}
-                        </div>
+                    {cubicMeterData.length === 0 ? (
+                      <div className="text-center py-4 text-muted-foreground">
+                        <p className="text-sm">Nenhuma espécie com DOF registrado</p>
+                        <p className="text-xs mt-1">Registre cargas DOF para visualizar volumes por essência</p>
                       </div>
-                    ))}
+                    ) : (
+                      cubicMeterData.map((item) => (
+                        <div key={item.species_id} className="flex justify-between items-center border-b pb-2 last:border-0">
+                          <div>
+                            <p className="font-medium">{item.essence} <span className="text-muted-foreground text-xs">({item.scientific_name})</span></p>
+                            <p className="text-xs text-muted-foreground">
+                              {item.totalPieces} peças
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className={`text-lg font-bold ${item.totalCubicMeters === 0 ? 'text-muted-foreground' : 'text-barao-madeiras'}`}>
+                              {item.totalCubicMeters.toFixed(4)} m³
+                            </p>
+                            {item.totalCubicMeters === 0 && (
+                              <p className="text-xs text-orange-600">DOF sem estoque</p>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </CollapsibleContent>
               </Collapsible>
