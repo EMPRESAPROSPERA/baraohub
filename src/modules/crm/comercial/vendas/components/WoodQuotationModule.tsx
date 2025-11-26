@@ -1279,7 +1279,27 @@ export function WoodQuotationModule() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() => setViewingQuote(quote)}
+                              onClick={async () => {
+                                // Buscar descrição das condições de pagamento se houver ID
+                                let paymentTermsDescription = quote.payment_terms;
+                                
+                                if (quote.payment_terms) {
+                                  const { data: paymentTermData } = await supabase
+                                    .from('payment_terms')
+                                    .select('description, name')
+                                    .eq('id', quote.payment_terms)
+                                    .maybeSingle();
+                                  
+                                  if (paymentTermData) {
+                                    paymentTermsDescription = paymentTermData.description || paymentTermData.name;
+                                  }
+                                }
+                                
+                                setViewingQuote({
+                                  ...quote,
+                                  payment_terms: paymentTermsDescription
+                                });
+                              }}
                               title="Visualizar Dados"
                             >
                               <Eye className="h-4 w-4" />
