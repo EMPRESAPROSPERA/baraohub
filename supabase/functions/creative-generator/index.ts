@@ -19,16 +19,40 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY não configurada');
     }
 
+    // Verificar se o header de autorização está presente
+    const authHeader = req.headers.get('Authorization');
+    console.log('Authorization header:', authHeader ? 'presente' : 'ausente');
+
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Token de autenticação não fornecido. Por favor, faça login novamente.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
+      );
+    }
+
+    // Criar cliente Supabase com ANON_KEY e o token do usuário
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      {
+        global: {
+          headers: { Authorization: authHeader },
+        },
+      }
     );
 
-    const { data: { user } } = await supabaseClient.auth.getUser(
-      req.headers.get('Authorization')?.replace('Bearer ', '') ?? ''
-    );
+    // Obter usuário autenticado
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
 
-    if (!user) throw new Error('Usuário não autenticado');
+    if (userError || !user) {
+      console.error('Erro de autenticação:', userError);
+      return new Response(
+        JSON.stringify({ error: 'Sessão expirada. Por favor, faça login novamente.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
+      );
+    }
+    
+    console.log('Usuário autenticado:', user.id);
 
     const { data: profile } = await supabaseClient
       .from('core_profiles')
