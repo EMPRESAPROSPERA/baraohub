@@ -148,8 +148,8 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     const configs: Record<string, { label: string; color: string; bgColor: string }> = {
       aguardando: { label: "AGUARDANDO", color: "text-foreground dark:text-foreground", bgColor: "bg-muted/50 dark:bg-muted/30" },
       pending: { label: "AGUARDANDO", color: "text-foreground dark:text-foreground", bgColor: "bg-muted/50 dark:bg-muted/30" },
-      separacao: { label: "EM SEPARA��O", color: "text-blue-700", bgColor: "bg-blue-100" },
-      produzindo: { label: "EM PRODU��O", color: "text-orange-700", bgColor: "bg-orange-100" },
+      separacao: { label: "EM SEPARAÇÃO", color: "text-blue-700", bgColor: "bg-blue-100" },
+      produzindo: { label: "EM PRODUÇÃO", color: "text-orange-700", bgColor: "bg-orange-100" },
       finalizado: { label: "FINALIZADO", color: "text-green-700", bgColor: "bg-green-100" },
       quality_check: { label: "CONTROLE DE QUALIDADE", color: "text-amber-700", bgColor: "bg-amber-100" },
     };
@@ -192,8 +192,8 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     ));
 
     toast({
-      title: !currentCompleted ? "Etapa conclu�da" : "Etapa reaberta",
-      description: !currentCompleted ? "A etapa foi marcada como conclu�da" : "A etapa foi reaberta"
+      title: !currentCompleted ? "Etapa concluída" : "Etapa reaberta",
+      description: !currentCompleted ? "A etapa foi marcada como concluída" : "A etapa foi reaberta"
     });
   };
 
@@ -205,7 +205,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
     if (error) {
       toast({
-        title: "Erro ao salvar observa��o",
+        title: "Erro ao salvar observação",
         description: error.message,
         variant: "destructive"
       });
@@ -217,8 +217,8 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     ));
 
     toast({
-      title: "Observa��o salva",
-      description: "A observa��o foi atualizada com sucesso"
+      title: "Observação salva",
+      description: "A observação foi atualizada com sucesso"
     });
   };
 
@@ -243,7 +243,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
     if (!stepName) {
       toast({
-        title: "Nome obrigat�rio",
+        title: "Nome obrigatório",
         description: "Digite um nome para a etapa ou selecione um template",
         variant: "destructive"
       });
@@ -273,7 +273,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
       return;
     }
 
-    // Se foi criada uma etapa nova (n�o template), salvar como template
+    // Se foi criada uma etapa nova (não template), salvar como template
     if (!selectedTemplate && stepName) {
       await supabase
         .from('production_step_templates')
@@ -309,25 +309,25 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     const doc = new jsPDF();
     let yPos = 20;
 
-    // CABE�ALHO
+    // CABEÇALHO
     doc.setFillColor(34, 139, 34);
     doc.rect(0, 0, 210, 40, 'F');
     
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(28);
     doc.setFont('helvetica', 'bold');
-    doc.text('ORDEM DE SERVI�O', 105, 20, { align: 'center' });
+    doc.text('ORDEM DE SERVIÇO', 105, 20, { align: 'center' });
     doc.setFontSize(12);
     doc.setFont('helvetica', 'normal');
     doc.text('MADEREIRA', 105, 30, { align: 'center' });
 
-    // Box com n�mero da OS
+    // Box com número da OS
     doc.setFillColor(255, 255, 255);
     doc.rect(15, 45, 180, 12, 'F');
     doc.setTextColor(34, 139, 34);
     doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
-    doc.text(`OS N�: ${order.id.slice(0, 8).toUpperCase()}`, 105, 53, { align: 'center' });
+    doc.text(`OS Nº: ${order.id.slice(0, 8).toUpperCase()}`, 105, 53, { align: 'center' });
 
     yPos = 65;
 
@@ -345,7 +345,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     doc.setFont('helvetica', 'normal');
 
     if (customer) {
-      doc.text(`Cliente: ${customer.name || 'N�o informado'}`, 20, yPos);
+      doc.text(`Cliente: ${customer.name || 'Não informado'}`, 20, yPos);
       yPos += 5;
       if (customer.document) {
         doc.text(`CPF/CNPJ: ${customer.document}`, 20, yPos);
@@ -360,12 +360,12 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         yPos += 5;
       }
       if (customer.address) {
-        const addressLines = doc.splitTextToSize(`Endere�o: ${customer.address}`, 170);
+        const addressLines = doc.splitTextToSize(`Endereço: ${customer.address}`, 170);
         doc.text(addressLines, 20, yPos);
         yPos += addressLines.length * 5;
       }
     } else {
-      doc.text('Cliente: N�o informado', 20, yPos);
+      doc.text('Cliente: Não informado', 20, yPos);
       yPos += 5;
     }
 
@@ -376,7 +376,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     doc.rect(15, yPos, 180, 8, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
-    doc.text('ESPECIFICA��ES DO PRODUTO', 20, yPos + 5.5);
+    doc.text('ESPECIFICAÇÕES DO PRODUTO', 20, yPos + 5.5);
 
     yPos += 12;
     doc.setTextColor(0, 0, 0);
@@ -385,7 +385,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     yPos += 6;
     doc.text(`Quantidade: ${order.quantity} unidade(s)`, 20, yPos);
     yPos += 6;
-    doc.text(`Data de Cria��o: ${new Date(order.created_at).toLocaleDateString('pt-BR')}`, 20, yPos);
+    doc.text(`Data de Criação: ${new Date(order.created_at).toLocaleDateString('pt-BR')}`, 20, yPos);
     yPos += 6;
     if (order.expected_finish_date) {
       doc.text(`Prazo de Entrega: ${new Date(order.expected_finish_date).toLocaleDateString('pt-BR')}`, 20, yPos);
@@ -396,12 +396,12 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     doc.text(`Status: ${statusConfig.label}`, 20, yPos);
     yPos += 8;
 
-    // PROCESSO DE EXECU��O COM ETAPAS DO BD
+    // PROCESSO DE EXECUÇÃO COM ETAPAS DO BD
     doc.setFillColor(46, 125, 50);
     doc.rect(15, yPos, 180, 8, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
-    doc.text('PROCESSO DE EXECU��O', 20, yPos + 5.5);
+    doc.text('PROCESSO DE EXECUÇÃO', 20, yPos + 5.5);
 
     yPos += 12;
     doc.setTextColor(0, 0, 0);
@@ -437,7 +437,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
       if (step.is_completed && step.completed_at) {
         doc.setFontSize(8);
         doc.setTextColor(34, 139, 34);
-        doc.text(`? Conclu�da em ${new Date(step.completed_at).toLocaleString('pt-BR')}`, 27, yPos);
+        doc.text(`✓ Concluída em ${new Date(step.completed_at).toLocaleString('pt-BR')}`, 27, yPos);
         yPos += 4;
         doc.setTextColor(0, 0, 0);
       }
@@ -464,7 +464,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
     yPos += 5;
 
-    // OBSERVA��ES ESPECIAIS
+    // OBSERVAÇÕES ESPECIAIS
     if (order.execution_process || order.quality_notes) {
       if (yPos > 240) {
         doc.addPage();
@@ -475,7 +475,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
       doc.rect(15, yPos, 180, 8, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
-      doc.text('OBSERVA��ES ESPECIAIS', 20, yPos + 5.5);
+      doc.text('OBSERVAÇÕES ESPECIAIS', 20, yPos + 5.5);
 
       yPos += 12;
       doc.setTextColor(0, 0, 0);
@@ -502,14 +502,14 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.text('Respons�vel pela Produ��o', 55, yPos + 5, { align: 'center' });
+    doc.text('Responsável pela Produção', 55, yPos + 5, { align: 'center' });
     doc.text('Cliente / Recebedor', 155, yPos + 5, { align: 'center' });
 
-    // RODAP�
+    // RODAPÉ
     doc.setFontSize(8);
     doc.setTextColor(128, 128, 128);
     doc.text(`Emitido em: ${new Date().toLocaleString('pt-BR')}`, 105, 285, { align: 'center' });
-    doc.text('Documento gerado automaticamente pelo Sistema de Gest�o', 105, 290, { align: 'center' });
+    doc.text('Documento gerado automaticamente pelo Sistema de Gestão', 105, 290, { align: 'center' });
 
     doc.save(`ordem-servico-${order.id.slice(0, 8)}.pdf`);
   };
@@ -517,15 +517,15 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        {/* CABE�ALHO */}
+        {/* CABEÇALHO */}
         <DialogHeader className="bg-gradient-to-r from-green-600 to-green-700 -mx-6 -mt-6 px-6 py-6 rounded-t-lg">
           <div className="flex items-center justify-between">
             <div>
               <DialogTitle className="text-2xl font-bold text-white flex items-center gap-3">
                 <Factory className="w-8 h-8" />
-                ORDEM DE SERVI�O
+                ORDEM DE SERVIÇO
               </DialogTitle>
-              <p className="text-green-100 mt-1">OS N� {order?.id?.slice(0, 8).toUpperCase()}</p>
+              <p className="text-green-100 mt-1">OS Nº {order?.id?.slice(0, 8).toUpperCase()}</p>
             </div>
             <Badge className={`${statusConfig.bgColor} ${statusConfig.color} text-sm px-4 py-2`}>
               {statusConfig.label}
@@ -539,7 +539,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
               <TabsTrigger value="details">Detalhes da OS</TabsTrigger>
               <TabsTrigger value="history" className="flex items-center gap-2">
                 <History className="w-4 h-4" />
-                Hist�rico
+                Histórico
               </TabsTrigger>
             </TabsList>
 
@@ -556,7 +556,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
             {customer ? (
               <div className="grid grid-cols-2 gap-4 bg-background dark:bg-background p-4 rounded-lg border">
                 <div>
-                  <Label className="text-xs text-muted-foreground">Nome/Raz�o Social</Label>
+                  <Label className="text-xs text-muted-foreground">Nome/Razão Social</Label>
                   <p className="font-medium">{customer.name}</p>
                 </div>
                 {customer.document && (
@@ -584,7 +584,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
                 {customer.address && (
                   <div className="col-span-2">
                     <Label className="text-xs text-muted-foreground flex items-center gap-1">
-                      <MapPin className="w-3 h-3" /> Endere�o
+                      <MapPin className="w-3 h-3" /> Endereço
                     </Label>
                     <p className="font-medium">{customer.address}</p>
                   </div>
@@ -592,19 +592,19 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
               </div>
             ) : (
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-center">
-                <p className="text-amber-800">?? Dados do cliente n�o dispon�veis</p>
+                <p className="text-amber-800">Dados do cliente não disponíveis</p>
               </div>
             )}
           </div>
 
           <Separator />
 
-          {/* ESPECIFICA��ES DO PRODUTO */}
+          {/* ESPECIFICAÇÕES DO PRODUTO */}
           <div>
             <div className="bg-green-50 border-l-4 border-green-600 px-4 py-2 mb-3">
               <h3 className="font-bold text-green-800 flex items-center gap-2">
                 <Package className="w-5 h-5" />
-                ESPECIFICA��ES DO PRODUTO
+                ESPECIFICAÇÕES DO PRODUTO
               </h3>
             </div>
             
@@ -619,7 +619,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Calendar className="w-3 h-3" /> Data Cria��o
+                  <Calendar className="w-3 h-3" /> Data Criação
                 </Label>
                 <p className="font-medium">{new Date(order?.created_at).toLocaleDateString('pt-BR')}</p>
               </div>
@@ -638,12 +638,12 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
           <Separator />
 
-          {/* PROCESSO DE EXECU��O - ETAPAS DIN�MICAS */}
+          {/* PROCESSO DE EXECUÇÃO - ETAPAS DINÂMICAS */}
           <div>
             <div className="bg-green-50 border-l-4 border-green-600 px-4 py-2 mb-3 flex items-center justify-between">
               <h3 className="font-bold text-green-800 flex items-center gap-2">
                 <CheckSquare className="w-5 h-5" />
-                PROCESSO DE EXECU��O
+                PROCESSO DE EXECUÇÃO
               </h3>
               <Button
                 size="sm"
@@ -656,7 +656,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
               </Button>
             </div>
             
-            {/* Formul�rio para adicionar nova etapa */}
+            {/* Formulário para adicionar nova etapa */}
             {showAddStep && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4 space-y-3">
                 {/* Selecionar template ou criar nova */}
@@ -680,7 +680,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
                     {stepTemplates.map((template) => (
                       <option key={template.id} value={template.id}>
                         {template.step_name}
-                        {template.is_default && ' (Padr�o)'}
+                        {template.is_default && ' (Padrão)'}
                       </option>
                     ))}
                   </select>
@@ -698,7 +698,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
                   />
                 </div>
                 <div>
-                  <Label>Descri��o (opcional)</Label>
+                  <Label>Descrição (opcional)</Label>
                   <Textarea
                     value={newStepDescription}
                     onChange={(e) => setNewStepDescription(e.target.value)}
@@ -751,14 +751,14 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
                         {step.is_completed && step.completed_at && (
                           <div className="flex items-center gap-1 mt-2 text-xs text-green-600">
                             <Clock className="w-3 h-3" />
-                            Conclu�da em {new Date(step.completed_at).toLocaleString('pt-BR')}
+                            Concluída em {new Date(step.completed_at).toLocaleString('pt-BR')}
                           </div>
                         )}
                       </div>
 
-                      {/* Observa��o do Vendedor */}
+                      {/* Observação do Vendedor */}
                       <div>
-                        <Label className="text-xs text-blue-700">Observa��o do Vendedor</Label>
+                        <Label className="text-xs text-blue-700">Observação do Vendedor</Label>
                         <Textarea
                           value={step.vendor_observation || ''}
                           onChange={(e) => {
@@ -767,15 +767,15 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
                             ));
                           }}
                           onBlur={(e) => handleUpdateObservation(step.id, 'vendor_observation', e.target.value)}
-                          placeholder="Informa��es importantes sobre acabamentos, cores, detalhes..."
+                          placeholder="Informações importantes sobre acabamentos, cores, detalhes..."
                           rows={2}
                           className="text-sm bg-blue-50 border-blue-200"
                         />
                       </div>
 
-                      {/* Observa��o do Executor */}
+                      {/* Observação do Executor */}
                       <div>
-                        <Label className="text-xs text-purple-700">Observa��o do Executor</Label>
+                        <Label className="text-xs text-purple-700">Observação do Executor</Label>
                         <Textarea
                           value={step.executor_observation || ''}
                           onChange={(e) => {
@@ -784,7 +784,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
                             ));
                           }}
                           onBlur={(e) => handleUpdateObservation(step.id, 'executor_observation', e.target.value)}
-                          placeholder="Anota��es sobre a execu��o, dificuldades encontradas..."
+                          placeholder="Anotações sobre a execução, dificuldades encontradas..."
                           rows={2}
                           className="text-sm bg-purple-50 border-purple-200"
                         />
@@ -803,18 +803,18 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
             </div>
           </div>
 
-          {/* OBSERVA��ES ESPECIAIS */}
+          {/* OBSERVAÇÕES ESPECIAIS */}
           {(order?.execution_process || order?.quality_notes) && (
             <>
               <Separator />
               <div>
                 <div className="bg-blue-50 border-l-4 border-blue-600 px-4 py-2 mb-3">
-                  <h3 className="font-bold text-blue-800">OBSERVA��ES ESPECIAIS</h3>
+                  <h3 className="font-bold text-blue-800">OBSERVAÇÕES ESPECIAIS</h3>
                 </div>
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-2">
                   {order.execution_process && (
                     <div>
-                      <Label className="text-xs text-blue-700">Processo de Execu��o</Label>
+                      <Label className="text-xs text-blue-700">Processo de Execução</Label>
                       <p className="whitespace-pre-wrap text-sm">{order.execution_process}</p>
                     </div>
                   )}
@@ -829,7 +829,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
             </>
           )}
 
-          {/* BOT�ES */}
+          {/* BOTÕES */}
           <div className="flex justify-end gap-2 pt-4 border-t">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Fechar
@@ -839,12 +839,12 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
               className="bg-green-600 hover:bg-green-700"
             >
               <Printer className="w-4 h-4 mr-2" />
-              Imprimir Ordem de Servi�o
+              Imprimir Ordem de Serviço
             </Button>
           </div>
         </TabsContent>
 
-        {/* ABA DE HIST�RICO */}
+        {/* ABA DE HISTÓRICO */}
         <TabsContent value="history" className="mt-4">
           <div className="bg-muted/30 rounded-lg p-4">
             <ProductionHistoryTimeline productionOrderId={order.id} />
