@@ -14,10 +14,11 @@ import { CreativeEditor } from "./CreativeEditor";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
 import { Label } from "@/core/ui/library/label";
 import { useMarketing } from "@/modules/marketing/context/MarketingContext";
+import { CalendarPlus } from 'lucide-react';
 
 const AICreatives = () => {
   const { toast } = useToast();
-  const { selectedCopy, setSelectedCopy } = useMarketing();
+  const { selectedCopy, setSelectedCopy, setSelectedCreative, navigateToCalendar } = useMarketing();
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedCreatives, setGeneratedCreatives] = useState<any[]>([]);
   const [modificationRequests, setModificationRequests] = useState<{[key: string]: string}>({});
@@ -447,6 +448,25 @@ const AICreatives = () => {
     });
   }, [creativeVersions, generatedCreatives, toast]);
 
+  const handleSchedulePost = useCallback((creative: any) => {
+    const caption = creative.description || '';
+    const hashtags = ''; // Adicionar hashtags se existirem no criativo
+    const fullContent = `${caption}${hashtags ? '\n\n' + hashtags : ''}`;
+    
+    setSelectedCreative({
+      imageUrl: creative.image_url,
+      caption: creative.description || '',
+      hashtags: hashtags
+    });
+    
+    navigateToCalendar();
+    
+    toast({
+      title: "Criativo selecionado",
+      description: "Abrindo calendário para agendamento...",
+    });
+  }, [setSelectedCreative, navigateToCalendar, toast]);
+
   const handleExportFavorites = useCallback(async (format: 'zip' | 'pdf') => {
     const favoriteCreatives = generatedCreatives.filter(c => favorites.has(c.id));
     
@@ -830,6 +850,15 @@ const AICreatives = () => {
                   Baixar
                 </Button>
               </div>
+              <Button 
+                variant="default" 
+                size="sm" 
+                className="w-full"
+                onClick={() => handleSchedulePost(creative)}
+              >
+                <CalendarPlus className="h-4 w-4 mr-2" />
+                Agendar Post
+              </Button>
 
               {/* Copy Completa */}
               <div className="space-y-2 p-4 bg-muted/50 rounded-lg">
