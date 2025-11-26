@@ -31,7 +31,8 @@ interface Reuniao {
 
 interface UserProfile {
   user_id: string;
-  name: string;
+  first_name: string;
+  last_name: string;
   email: string;
   role: string;
 }
@@ -122,10 +123,10 @@ export const ReunioesTab = () => {
       // Passo 2: Buscar perfis dos usuários vinculados
       const { data: profiles, error: errorProfiles } = await supabase
         .from('core_profiles')
-        .select('user_id, name, email, role, status')
+        .select('user_id, first_name, last_name, email, role, status')
         .in('user_id', userIds)
         .eq('status', 'approved')
-        .order('name', { ascending: true });
+        .order('first_name', { ascending: true });
 
       if (errorProfiles) {
         console.error('[ReunioesTab] ❌ ERRO RLS em core_profiles:', {
@@ -528,7 +529,7 @@ export const ReunioesTab = () => {
                               htmlFor={`user-${usuario.user_id}`}
                               className="text-sm cursor-pointer flex-1"
                             >
-                              {usuario.name} ({usuario.role})
+                              {usuario.first_name} {usuario.last_name} ({usuario.role})
                             </label>
                           </div>
                         ))}
@@ -548,7 +549,7 @@ export const ReunioesTab = () => {
                               htmlFor={`user-${usuario.user_id}`}
                               className="text-sm cursor-pointer flex-1"
                             >
-                              {usuario.name} - {usuario.email}
+                              {usuario.first_name} {usuario.last_name} - {usuario.email}
                             </label>
                           </div>
                         ))}
@@ -712,7 +713,7 @@ export const ReunioesTab = () => {
                     const usuario = usuarios?.find(u => u.user_id === participanteId);
                     return (
                       <div key={idx} className="text-sm">
-                        • {usuario?.name || participanteId} {usuario?.email && `(${usuario.email})`}
+                        • {usuario ? `${usuario.first_name} ${usuario.last_name}` : participanteId} {usuario?.email && `(${usuario.email})`}
                       </div>
                     );
                   })}
