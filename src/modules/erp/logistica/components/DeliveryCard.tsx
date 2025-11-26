@@ -35,7 +35,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
   const [showTracking, setShowTracking] = useState(false);
   const [showFinalize, setShowFinalize] = useState(false);
   
-  // Estados de edi��o
+  // Estados de edição
   const [editStatus, setEditStatus] = useState(delivery.status);
   const [editScheduledDate, setEditScheduledDate] = useState(delivery.scheduled_date || "");
   const [editDeliveryAddress, setEditDeliveryAddress] = useState(delivery.delivery_address || "");
@@ -52,7 +52,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
   const [signedByName, setSignedByName] = useState("");
   const [signature, setSignature] = useState("");
 
-  // Capturar foto da c�mera
+  // Capturar foto da câmera
   const handleTakePhoto = async () => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -70,7 +70,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
         setPhotoUrls(prev => [...prev, url]);
         
         toast({
-          title: "?? Foto Capturada!",
+          title: "📸 Foto Capturada!",
           description: `Total de ${photoFiles.length + 1} foto(s)`,
         });
       }
@@ -91,7 +91,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
   // Atualizar entrega
   const updateDeliveryMutation = useMutation({
     mutationFn: async () => {
-      console.log('?? Atualizando entrega:', delivery.id);
+      console.log('📝 Atualizando entrega:', delivery.id);
       
       const { data, error } = await supabase
         .from('deliveries')
@@ -109,17 +109,17 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
         .select();
 
       if (error) {
-        console.error('? Erro ao atualizar entrega:', error);
+        console.error('❌ Erro ao atualizar entrega:', error);
         throw error;
       }
       
-      console.log('? Entrega atualizada:', data);
+      console.log('✅ Entrega atualizada:', data);
       return data;
     },
     onSuccess: () => {
       toast({
-        title: "? Entrega Atualizada!",
-        description: "As informa��es foram atualizadas com sucesso.",
+        title: "✅ Entrega Atualizada!",
+        description: "As informações foram atualizadas com sucesso.",
       });
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       setShowEdit(false);
@@ -150,7 +150,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
     },
     onSuccess: () => {
       toast({
-        title: "? Entrega Agendada!",
+        title: "✅ Entrega Agendada!",
         description: `Entrega agendada para ${new Date(scheduledDate).toLocaleDateString('pt-BR')}`,
       });
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
@@ -165,7 +165,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
     }
   });
 
-  // Gerar c�digo de rastreio
+  // Gerar código de rastreio
   const generateTrackingMutation = useMutation({
     mutationFn: async () => {
       const trackingCode = `BR${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
@@ -181,21 +181,21 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 
       if (error) throw error;
 
-      // TODO: Enviar WhatsApp com c�digo de rastreio
+      // TODO: Enviar WhatsApp com código de rastreio
       
       return trackingCode;
     },
     onSuccess: (trackingCode) => {
       toast({
-        title: "? C�digo de Rastreio Gerado!",
-        description: `C�digo ${trackingCode} ser� enviado para ${customerPhone}`,
+        title: "✅ Código de Rastreio Gerado!",
+        description: `Código ${trackingCode} será enviado para ${customerPhone}`,
       });
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       setShowTracking(false);
     },
     onError: (error: any) => {
       toast({
-        title: "Erro ao gerar c�digo",
+        title: "Erro ao gerar código",
         description: error.message,
         variant: "destructive",
       });
@@ -238,8 +238,8 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
     },
     onSuccess: () => {
       toast({
-        title: "? Entrega Finalizada!",
-        description: "Entrega conclu�da com sucesso com fotos e assinatura.",
+        title: "✅ Entrega Finalizada!",
+        description: "Entrega concluída com sucesso com fotos e assinatura.",
       });
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       setShowFinalize(false);
@@ -259,9 +259,9 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
   const getStatusBadge = () => {
     const configs: Record<string, { label: string; color: string; icon: any }> = {
       pending: { label: "Aguardando Agendamento", color: "bg-muted/50 dark:bg-muted/30 text-foreground dark:text-foreground", icon: AlertTriangle },
-      separacao: { label: "Em Separa��o", color: "bg-blue-100 text-blue-700", icon: Calendar },
+      separacao: { label: "Em Separação", color: "bg-blue-100 text-blue-700", icon: Calendar },
       carregado: { label: "Carregado", color: "bg-purple-100 text-purple-700", icon: Truck },
-      in_transit: { label: "Em Tr�nsito", color: "bg-orange-100 text-orange-700", icon: Truck },
+      in_transit: { label: "Em Trânsito", color: "bg-orange-100 text-orange-700", icon: Truck },
       delivered: { label: "Entregue", color: "bg-green-100 text-green-700", icon: CheckCircle },
     };
     const config = configs[delivery.status] || configs.pending;
@@ -288,7 +288,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
             </div>
             {delivery.tracking_code && (
               <div className="text-sm text-green-700 font-medium mb-1">
-                ?? Rastreio: {delivery.tracking_code}
+                📦 Rastreio: {delivery.tracking_code}
               </div>
             )}
           </div>
@@ -309,7 +309,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
           
           {delivery.payment_terms && (
             <div className="flex items-center gap-2 text-green-700">
-              <span className="text-xs font-medium">?? Pagamento:</span>
+              <span className="text-xs font-medium">💰 Pagamento:</span>
               <span className="text-xs">{delivery.payment_terms}</span>
             </div>
           )}
@@ -401,7 +401,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
           <DialogHeader>
             <DialogTitle>Editar Entrega</DialogTitle>
             <DialogDescription>
-              Atualize as informa��es da entrega e altere o status conforme necess�rio
+              Atualize as informações da entrega e altere o status conforme necessário
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -414,16 +414,16 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
                 className="w-full p-2 border rounded-md"
               >
                 <option value="pending">Aguardando Agendamento</option>
-                <option value="separacao">Em Separa��o</option>
+                <option value="separacao">Em Separação</option>
                 <option value="carregado">Carregado</option>
-                <option value="in_transit">Em Tr�nsito</option>
+                <option value="in_transit">Em Trânsito</option>
                 <option value="delivered">Entregue</option>
               </select>
             </div>
 
             {/* Data Agendada */}
             <div>
-              <Label>Data de Entrega</Label>
+              <Label>Data de Entrega *</Label>
               <Input
                 type="date"
                 value={editScheduledDate}
@@ -431,20 +431,20 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
               />
             </div>
 
-            {/* Endere�o */}
+            {/* Endereço */}
             <div>
-              <Label>Endere�o de Entrega</Label>
+              <Label>Endereço de Entrega *</Label>
               <Textarea
                 value={editDeliveryAddress}
                 onChange={(e) => setEditDeliveryAddress(e.target.value)}
-                placeholder="Digite o endere�o completo"
+                placeholder="Digite o endereço completo"
                 rows={3}
               />
             </div>
 
             {/* Telefone */}
             <div>
-              <Label>Telefone do Cliente</Label>
+              <Label>Telefone do Cliente *</Label>
               <Input
                 type="tel"
                 value={editCustomerPhone}
@@ -464,30 +464,30 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
                 />
               </div>
               <div>
-                <Label>Ve�culo / Placa</Label>
+                <Label>Veículo / Placa</Label>
                 <Input
                   value={editVehicleInfo}
                   onChange={(e) => setEditVehicleInfo(e.target.value)}
-                  placeholder="Ex: Caminh�o ABC-1234"
+                  placeholder="Ex: Caminhão ABC-1234"
                 />
               </div>
             </div>
 
             {/* Notas */}
             <div>
-              <Label>Observa��es</Label>
+              <Label>Observações</Label>
               <Textarea
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
-                placeholder="Observa��es sobre a entrega"
+                placeholder="Observações sobre a entrega"
                 rows={3}
               />
             </div>
 
-            {/* C�digo de Rastreio (somente leitura) */}
+            {/* Código de Rastreio (somente leitura) */}
             {delivery.tracking_code && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                <Label className="text-green-700">C�digo de Rastreio</Label>
+                <Label className="text-green-700">Código de Rastreio</Label>
                 <p className="font-mono font-semibold text-green-900">{delivery.tracking_code}</p>
               </div>
             )}
@@ -501,14 +501,14 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
                 disabled={updateDeliveryMutation.isPending}
                 className="bg-green-600 hover:bg-green-700"
               >
-                Salvar Altera��es
+                Salvar Alterações
               </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Ordem de Servi�o */}
+      {/* Ordem de Serviço */}
       {delivery.production_order && (
         <WorkOrderDialog
           order={delivery.production_order}
@@ -573,21 +573,21 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
       <Dialog open={showTracking} onOpenChange={setShowTracking}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Gerar C�digo de Rastreio</DialogTitle>
+            <DialogTitle>Gerar Código de Rastreio</DialogTitle>
             <DialogDescription>
-              O c�digo ser� enviado automaticamente para o cliente via WhatsApp
+              O código será enviado automaticamente para o cliente via WhatsApp
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="bg-green-50 border border-green-200 rounded-lg p-4">
               <p className="text-sm text-green-800">
-                ?? Cliente: {customerPhone}
+                📞 Cliente: {customerPhone}
               </p>
               <p className="text-sm text-green-800">
-                ?? Endere�o: {deliveryAddress}
+                📍 Endereço: {deliveryAddress}
               </p>
               <p className="text-sm text-green-800">
-                ?? Data: {scheduledDate && new Date(scheduledDate).toLocaleDateString('pt-BR')}
+                📅 Data: {scheduledDate && new Date(scheduledDate).toLocaleDateString('pt-BR')}
               </p>
             </div>
             <div className="flex justify-end gap-2">
@@ -599,7 +599,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
                 disabled={generateTrackingMutation.isPending}
                 className="bg-green-600 hover:bg-green-700"
               >
-                Gerar e Enviar C�digo
+                Gerar e Enviar Código
               </Button>
             </div>
           </div>
@@ -612,7 +612,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
           <DialogHeader>
             <DialogTitle>Finalizar Entrega</DialogTitle>
             <DialogDescription>
-              Fa�a upload das fotos do produto entregue e capture a assinatura digital
+              Faça upload das fotos do produto entregue e capture a assinatura digital
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-6">
@@ -638,14 +638,14 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
                           onClick={() => handleRemovePhoto(index)}
                           className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
                         >
-                          ?
+                          ✕
                         </button>
                       </div>
                     ))}
                   </div>
                 )}
 
-                {/* Bot�es de a��o */}
+                {/* Botões de ação */}
                 <div className="flex gap-2">
                   <Button
                     type="button"
@@ -675,7 +675,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
                           });
                           
                           toast({
-                            title: "?? Fotos Adicionadas!",
+                            title: "📸 Fotos Adicionadas!",
                             description: `Total de ${photoFiles.length + newFiles.length} foto(s)`,
                           });
                         }
@@ -689,15 +689,15 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 
                 {photoFiles.length > 0 && (
                   <p className="text-sm text-green-700 font-medium">
-                    ? {photoFiles.length} foto(s) selecionada(s)
+                    ✓ {photoFiles.length} foto(s) selecionada(s)
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Nome do Respons�vel */}
+            {/* Nome do Responsável */}
             <div>
-              <Label>Nome do Respons�vel pela Obra / Cliente *</Label>
+              <Label>Nome do Responsável pela Obra / Cliente *</Label>
               <Input
                 value={signedByName}
                 onChange={(e) => setSignedByName(e.target.value)}
