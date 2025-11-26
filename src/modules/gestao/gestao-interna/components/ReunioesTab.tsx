@@ -96,8 +96,7 @@ export const ReunioesTab = () => {
       const { data: userCompanies, error: errorCompanies } = await supabase
         .from('core_user_companies')
         .select('user_id')
-        .eq('company_id', companyScopeData.companyId)
-        .eq('status', 'approved');
+        .eq('company_id', companyScopeData.companyId);
 
       if (errorCompanies) {
         console.error('[ReunioesTab] ❌ ERRO RLS em core_user_companies:', {
