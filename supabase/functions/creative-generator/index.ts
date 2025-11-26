@@ -31,7 +31,7 @@ serve(async (req) => {
     if (!user) throw new Error('Usuário não autenticado');
 
     const { data: profile } = await supabaseClient
-      .from('profiles')
+      .from('core_profiles')
       .select('company_id')
       .eq('user_id', user.id)
       .single();
@@ -90,9 +90,18 @@ serve(async (req) => {
       const carouselImages: string[] = [];
       
       for (let i = 0; i < numSlides; i++) {
-        const headlineText = generatedHeadline ? `"${generatedHeadline}"` : 'no text';
-        const correctionText = correction_instructions ? `APPLY THESE CORRECTIONS: ${correction_instructions}. ` : '';
-        const slidePrompt = `${correctionText}Create slide ${i + 1} of ${numSlides} for a carousel post. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. Professional, high quality, optimized for social media.`;
+        const correctionText = correction_instructions ? `APPLY THESE SPECIFIC CHANGES ONLY: ${correction_instructions}. Do NOT modify other elements. ` : '';
+        const slidePrompt = `${correctionText}Create slide ${i + 1} of ${numSlides} for a carousel post. 
+        
+CRITICAL RENDERING RULES:
+- Display ONLY this exact text on the image: "${generatedHeadline || ''}"
+- NO other text, subtitles, CTAs, hashtags, or descriptions should appear on the image
+- The text "${generatedHeadline || ''}" should be the ONLY visible text overlay
+
+Theme for visual design (do NOT render as text): ${description}
+Style: ${style || 'modern'}
+Format: ${aspectRatioMap[format] || 'square 1:1'}
+Professional, high quality, optimized for social media.`;
         
         // Usar diferentes imagens base para cada slide se disponível
         const currentBaseImage = correction_instructions && base_image_url 
@@ -141,9 +150,18 @@ serve(async (req) => {
       responseData.image_url = carouselImages[0]; // Primeira imagem como thumbnail
     } else if (creative_type === 'video') {
       // Para vídeos, retornar URL de vídeo de placeholder
-      const headlineText = generatedHeadline ? `"${generatedHeadline}"` : 'no text';
-      const correctionText = correction_instructions ? `APPLY THESE CORRECTIONS: ${correction_instructions}. ` : '';
-      const videoPrompt = `${correctionText}Create a video thumbnail. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'vertical 9:16'}. Professional, high quality, optimized for social media.`;
+      const correctionText = correction_instructions ? `APPLY THESE SPECIFIC CHANGES ONLY: ${correction_instructions}. Do NOT modify other elements. ` : '';
+      const videoPrompt = `${correctionText}Create a video thumbnail. 
+      
+CRITICAL RENDERING RULES:
+- Display ONLY this exact text on the image: "${generatedHeadline || ''}"
+- NO other text, subtitles, CTAs, hashtags, or descriptions should appear on the image
+- The text "${generatedHeadline || ''}" should be the ONLY visible text overlay
+
+Theme for visual design (do NOT render as text): ${description}
+Style: ${style || 'modern'}
+Format: ${aspectRatioMap[format] || 'vertical 9:16'}
+Professional, high quality, optimized for social media.`;
       
       console.log('Gerando imagem para vídeo...');
       
@@ -202,9 +220,18 @@ serve(async (req) => {
       responseData.video_url = imageUrl; // Por enquanto, usando a mesma imagem
     } else {
       // Imagem única
-      const headlineText = generatedHeadline ? `"${generatedHeadline}"` : 'no text';
-      const correctionText = correction_instructions ? `APPLY THESE CORRECTIONS: ${correction_instructions}. ` : '';
-      const imagePrompt = `${correctionText}Create a social media post. CRITICAL: Display ONLY this text as overlay: ${headlineText}. Theme context (do NOT render this): ${description}. Style: ${style || 'modern'}. ${aspectRatioMap[format] || 'square 1:1'}. Professional, high quality, optimized for social media.`;
+      const correctionText = correction_instructions ? `APPLY THESE SPECIFIC CHANGES ONLY: ${correction_instructions}. Do NOT modify other elements. ` : '';
+      const imagePrompt = `${correctionText}Create a social media post. 
+      
+CRITICAL RENDERING RULES:
+- Display ONLY this exact text on the image: "${generatedHeadline || ''}"
+- NO other text, subtitles, CTAs, hashtags, or descriptions should appear on the image
+- The text "${generatedHeadline || ''}" should be the ONLY visible text overlay
+
+Theme for visual design (do NOT render as text): ${description}
+Style: ${style || 'modern'}
+Format: ${aspectRatioMap[format] || 'square 1:1'}
+Professional, high quality, optimized for social media.`;
 
       const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',

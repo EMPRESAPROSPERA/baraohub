@@ -221,9 +221,11 @@ const AICreatives = () => {
         body: {
           creative_type: creative.creative_type,
           format: creative.format,
-          description: `${creative.description}. MODIFICAÇÃO: ${modRequest}`,
+          description: creative.description,
+          headline: creative.headline,
           style: creative.style,
-          base_image_url: creative.image_url
+          base_image_url: creative.image_url,
+          correction_instructions: modRequest
         }
       });
 
