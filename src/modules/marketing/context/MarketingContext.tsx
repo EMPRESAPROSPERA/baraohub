@@ -11,6 +11,11 @@ interface MarketingContextType {
   navigateToMining: () => void;
   miningTabTrigger: (() => void) | null;
   setMiningTabTrigger: (trigger: (() => void) | null) => void;
+  copyTitle: string;
+  setCopyTitle: (title: string) => void;
+  navigateToCopy: () => void;
+  copyTabTrigger: (() => void) | null;
+  setCopyTabTrigger: (trigger: (() => void) | null) => void;
 }
 
 const MarketingContext = createContext<MarketingContextType | undefined>(undefined);
@@ -20,6 +25,8 @@ export const MarketingProvider = ({ children }: { children: ReactNode }) => {
   const [creativesTabTrigger, setCreativesTabTrigger] = useState<(() => void) | null>(null);
   const [miningSearchTerm, setMiningSearchTerm] = useState<string>('');
   const [miningTabTrigger, setMiningTabTrigger] = useState<(() => void) | null>(null);
+  const [copyTitle, setCopyTitle] = useState<string>('');
+  const [copyTabTrigger, setCopyTabTrigger] = useState<(() => void) | null>(null);
 
   const navigateToCreatives = () => {
     if (creativesTabTrigger) {
@@ -30,6 +37,12 @@ export const MarketingProvider = ({ children }: { children: ReactNode }) => {
   const navigateToMining = () => {
     if (miningTabTrigger) {
       miningTabTrigger();
+    }
+  };
+
+  const navigateToCopy = () => {
+    if (copyTabTrigger) {
+      copyTabTrigger();
     }
   };
 
@@ -46,6 +59,11 @@ export const MarketingProvider = ({ children }: { children: ReactNode }) => {
         navigateToMining,
         miningTabTrigger,
         setMiningTabTrigger,
+        copyTitle,
+        setCopyTitle,
+        navigateToCopy,
+        copyTabTrigger,
+        setCopyTabTrigger,
       }}
     >
       {children}

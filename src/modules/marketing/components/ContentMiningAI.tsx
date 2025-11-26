@@ -3,7 +3,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Badge } from "@/core/ui/library/badge";
 import { Textarea } from "@/core/ui/library/textarea";
-import { SearchCheck, TrendingUp, Copy, ExternalLink, Loader2, Link, Wrench, Save, Bookmark, Plus, X } from "lucide-react";
+import { SearchCheck, TrendingUp, Copy, ExternalLink, Loader2, Link, Wrench, Save, Bookmark, Plus, X, ArrowRight } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback, useMemo, useEffect } from "react";
@@ -22,7 +22,7 @@ interface ReferenceItem {
 const ContentMiningAI = () => {
   const { toast } = useToast();
   const { data: companyData } = useCompanyScope();
-  const { miningSearchTerm, setMiningSearchTerm } = useMarketing();
+  const { miningSearchTerm, setMiningSearchTerm, setCopyTitle, navigateToCopy } = useMarketing();
   const companyId = companyData?.companyId;
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -184,6 +184,15 @@ const ContentMiningAI = () => {
       description: "Texto copiado para a área de transferência",
     });
   }, [toast]);
+
+  const handleUseTitleInCopy = useCallback((title: string) => {
+    setCopyTitle(title);
+    toast({
+      title: "Hook enviado para Copy!",
+      description: "Abrindo o Gerador de Copy...",
+    });
+    navigateToCopy();
+  }, [setCopyTitle, navigateToCopy, toast]);
 
   const handleAdaptHook = useCallback(async (hook: string, index: number) => {
     setAdaptingIndex(index);
@@ -567,6 +576,14 @@ const ContentMiningAI = () => {
                   ) : (
                     'Adaptar para Mim'
                   )}
+                </Button>
+                <Button 
+                  variant="default" 
+                  size="sm"
+                  onClick={() => handleUseTitleInCopy(adaptedHooks.get(index) || content.hook)}
+                >
+                  <ArrowRight className="h-4 w-4 mr-2" />
+                  Usar na Copy
                 </Button>
               </div>
 
