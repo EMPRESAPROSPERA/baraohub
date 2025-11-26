@@ -4102,6 +4102,7 @@ export type Database = {
           creative_type: string
           description: string
           format: string
+          headline: string | null
           id: string
           image_url: string | null
           modification_request: string | null
@@ -4116,6 +4117,7 @@ export type Database = {
           creative_type: string
           description: string
           format: string
+          headline?: string | null
           id?: string
           image_url?: string | null
           modification_request?: string | null
@@ -4130,6 +4132,7 @@ export type Database = {
           creative_type?: string
           description?: string
           format?: string
+          headline?: string | null
           id?: string
           image_url?: string | null
           modification_request?: string | null
