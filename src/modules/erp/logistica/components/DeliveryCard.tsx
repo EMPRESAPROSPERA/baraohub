@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { SignaturePad } from "./SignaturePad";
 import { WorkOrderDialog } from "@/modules/erp/producao/components/WorkOrderDialog";
+import { DofIntegrationBadge } from "@/modules/estoque/components/dof/DofIntegrationBadge";
 
 interface DeliveryCardProps {
   delivery: any;
@@ -285,6 +286,14 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
             <div className="flex items-center gap-2 mb-1">
               <h3 className="font-semibold text-lg">Entrega #{delivery.id.slice(0, 8)}</h3>
               {getStatusBadge()}
+              {delivery.dof_lote_id && (
+                <DofIntegrationBadge 
+                  lote={{ 
+                    dof_number: delivery.dof_number, 
+                    color_tag: delivery.dof_color_tag 
+                  }} 
+                />
+              )}
             </div>
             {delivery.tracking_code && (
               <div className="text-sm text-green-700 font-medium mb-1">

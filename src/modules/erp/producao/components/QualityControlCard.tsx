@@ -7,6 +7,7 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { CheckCircle, X, AlertTriangle, Eye } from "lucide-react";
 import { WorkOrderDialog } from "./WorkOrderDialog";
+import { DofIntegrationBadge } from "@/modules/estoque/components/dof/DofIntegrationBadge";
 
 interface QualityControlCardProps {
   productionOrder: any;
@@ -57,6 +58,14 @@ export function QualityControlCard({ productionOrder, qualityCheck, onApprove, o
                 <Badge variant="outline" className="border-amber-600 text-amber-700">
                   Aguardando Controle
                 </Badge>
+                {productionOrder.dof_lote_id && (
+                  <DofIntegrationBadge 
+                    lote={{ 
+                      dof_number: productionOrder.dof_number, 
+                      color_tag: productionOrder.dof_color_tag 
+                    }} 
+                  />
+                )}
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-1">
                 Quantidade: {productionOrder.quantity} unidades
