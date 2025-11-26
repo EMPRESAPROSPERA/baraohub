@@ -210,9 +210,32 @@ const AICreatives = () => {
     }
   }, [formData, uploadedImageUrls, toast]);
 
-  const handleDownload = useCallback((imageUrl: string) => {
-    window.open(imageUrl, '_blank');
-  }, []);
+  const handleDownload = useCallback(async (imageUrl: string) => {
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `criativo-${Date.now()}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      toast({
+        title: "Download iniciado",
+        description: "Seu criativo está sendo baixado",
+      });
+    } catch (error) {
+      console.error('Erro ao baixar criativo:', error);
+      toast({
+        title: "Erro ao baixar",
+        description: "Não foi possível baixar o criativo. Tente novamente.",
+        variant: "destructive"
+      });
+    }
+  }, [toast]);
 
   const handleModification = useCallback(async (creativeId: string) => {
     const modRequest = modificationRequests[creativeId];
