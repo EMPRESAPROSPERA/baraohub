@@ -35,8 +35,8 @@ serve(async (req) => {
     if (!user) throw new Error('Usuário não autenticado');
 
     const { data: profile } = await supabaseClient
-      .from('profiles')
-      .select('company_id, hub_company_id')
+      .from('core_profiles')
+      .select('company_id')
       .eq('user_id', user.id)
       .single();
 
@@ -44,9 +44,9 @@ serve(async (req) => {
 
     // Buscar informações da empresa para personalizar
     const { data: companyData } = await supabaseClient
-      .from('core_companies')
+      .from('core_hub_companies')
       .select('name, segment, description')
-      .eq('id', profile.hub_company_id)
+      .eq('id', profile.company_id)
       .single();
 
     const companyContext = companyData 
