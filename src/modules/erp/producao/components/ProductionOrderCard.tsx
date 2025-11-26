@@ -34,6 +34,7 @@ import { ProductionHistoryTimeline } from "./ProductionHistoryTimeline";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
+import { DofIntegrationBadge } from "@/modules/estoque/components/dof/DofIntegrationBadge";
 
 interface ProductionOrderCardProps {
   order: any;
@@ -259,6 +260,14 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
                 <StatusIcon className={`h-5 w-5 ${statusConfig.color} ${order.status === 'produzindo' ? 'animate-spin' : ''}`} />
                 {order.product_name}
                 <Badge variant={statusConfig.variant}>{statusConfig.label}</Badge>
+                {order.dof_lote_id && (
+                  <DofIntegrationBadge 
+                    lote={{ 
+                      dof_number: order.dof_number, 
+                      color_tag: order.dof_color_tag 
+                    }} 
+                  />
+                )}
               </CardTitle>
               <div className="text-sm text-muted-foreground space-y-1">
                 <p>Quantidade: {order.quantity} unidades</p>

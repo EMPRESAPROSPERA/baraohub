@@ -709,7 +709,10 @@ export function WoodQuotationModule() {
           observations: item.selectedLength 
             ? `Tamanho: ${item.requestedLength}m (usando ${item.selectedLength}m${item.wastePercent ? `, ${item.wastePercent.toFixed(1)}% desperdício` : ''})`
             : undefined,
-          dof_lote_id: item.dof_lote_id || null // Salvar na coluna também
+          // ✅ Campos DOF para rastreabilidade completa
+          dof_lote_id: item.dof_lote_id || null,
+          dof_number: item.dof_lote?.dof_number || null,
+          dof_color_tag: item.dof_lote?.color_tag || null,
         };
       });
 
@@ -823,6 +826,10 @@ export function WoodQuotationModule() {
             quantity: item.quantity,
             status: "aguardando",
             execution_process: item.observations || "Produzir conforme especificações do produto",
+            // ✅ Propagar DOF para rastreabilidade na produção
+            dof_lote_id: item.dof_lote_id || null,
+            dof_number: item.dof_number || null,
+            dof_color_tag: item.dof_color_tag || null,
           }));
           
           const { data: prodData, error: prodError } = await supabase

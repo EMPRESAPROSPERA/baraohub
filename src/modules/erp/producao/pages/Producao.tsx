@@ -238,6 +238,10 @@ const Producao = () => {
             payment_terms: productionOrder.payment_terms,
             status: 'pending',
             notes: `✅ Aprovado no Controle de Qualidade\nProduto: ${productionOrder.product_name}\nQuantidade: ${productionOrder.quantity}\nOrdem de Produção: ${orderId}`,
+            // ✅ Propagar DOF para rastreabilidade na entrega
+            dof_lote_id: productionOrder.dof_lote_id || null,
+            dof_number: productionOrder.dof_number || null,
+            dof_color_tag: productionOrder.dof_color_tag || null,
           });
 
         if (deliveryError) {

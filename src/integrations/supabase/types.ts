@@ -3262,6 +3262,9 @@ export type Database = {
           delivery_date: string | null
           delivery_photos: Json | null
           distance_km: number | null
+          dof_color_tag: string | null
+          dof_lote_id: string | null
+          dof_number: string | null
           driver_name: string | null
           hub_company_id: string | null
           hub_unit_id: string | null
@@ -3289,6 +3292,9 @@ export type Database = {
           delivery_date?: string | null
           delivery_photos?: Json | null
           distance_km?: number | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
           driver_name?: string | null
           hub_company_id?: string | null
           hub_unit_id?: string | null
@@ -3316,6 +3322,9 @@ export type Database = {
           delivery_date?: string | null
           delivery_photos?: Json | null
           distance_km?: number | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
           driver_name?: string | null
           hub_company_id?: string | null
           hub_unit_id?: string | null
@@ -3347,6 +3356,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers_deprecated"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deliveries_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_lotes"
             referencedColumns: ["id"]
           },
           {
@@ -7628,6 +7644,9 @@ export type Database = {
           calc_snapshot: Json | null
           created_at: string | null
           description: string | null
+          dof_color_tag: string | null
+          dof_lote_id: string | null
+          dof_number: string | null
           id: string
           product_code: string | null
           product_name: string | null
@@ -7641,6 +7660,9 @@ export type Database = {
           calc_snapshot?: Json | null
           created_at?: string | null
           description?: string | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
           id?: string
           product_code?: string | null
           product_name?: string | null
@@ -7654,6 +7676,9 @@ export type Database = {
           calc_snapshot?: Json | null
           created_at?: string | null
           description?: string | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
           id?: string
           product_code?: string | null
           product_name?: string | null
@@ -7690,6 +7715,13 @@ export type Database = {
             columns: ["quote_id"]
             isOneToOne: false
             referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_orcamentos_itens_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_lotes"
             referencedColumns: ["id"]
           },
           {
@@ -9417,6 +9449,9 @@ export type Database = {
           company_id: string
           created_at: string
           customer_id: string | null
+          dof_color_tag: string | null
+          dof_lote_id: string | null
+          dof_number: string | null
           execution_process: string | null
           expected_finish_date: string | null
           finish_date: string | null
@@ -9445,6 +9480,9 @@ export type Database = {
           company_id: string
           created_at?: string
           customer_id?: string | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
           execution_process?: string | null
           expected_finish_date?: string | null
           finish_date?: string | null
@@ -9473,6 +9511,9 @@ export type Database = {
           company_id?: string
           created_at?: string
           customer_id?: string | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
           execution_process?: string | null
           expected_finish_date?: string | null
           finish_date?: string | null
@@ -9516,6 +9557,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers_deprecated"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_lotes"
             referencedColumns: ["id"]
           },
           {
