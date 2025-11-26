@@ -194,52 +194,90 @@ const Estoque = () => {
     };
   }, [effectiveCompanyId, queryClient]);
 
-  // Calcular metros cúbicos por essência
+  // Calcular metros cúbicos por essência usando species_catalog + DOF
   interface CubicMeterData {
+    species_id: string;
     essence: string;
+    scientific_name: string;
     totalCubicMeters: number;
     totalPieces: number;
   }
 
+  // Buscar espécies do catálogo
+  const { data: speciesCatalog = [] } = useQuery({
+    queryKey: ['species-catalog', effectiveCompanyId],
+    queryFn: async () => {
+      if (!effectiveCompanyId) return [];
+
+      const { data, error } = await supabase
+        .from('species_catalog')
+        .select('*')
+        .or(`is_global.eq.true,hub_company_id.eq.${effectiveCompanyId}`)
+        .order('popular_name');
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!effectiveCompanyId,
+  });
+
+  // Buscar volumes dos DOFs por espécie
+  const { data: dofVolumes = [] } = useQuery({
+    queryKey: ['dof-volumes', effectiveCompanyId],
+    queryFn: async () => {
+      if (!effectiveCompanyId) return [];
+
+      const { data, error } = await supabase
+        .from('mod_erp_stock_dof_lotes')
+        .select('species_id, initial_quantity')
+        .eq('hub_company_id', effectiveCompanyId)
+        .eq('status', 'ativo');
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!effectiveCompanyId,
+  });
+
   const calculateCubicMetersByEssence = (products: any[]): CubicMeterData[] => {
-    // Inicializar com TODAS as essências cadastradas no sistema
+    // Inicializar com TODAS as espécies do catálogo
     const groupedByEssence: Record<string, CubicMeterData> = {};
     
-    WOOD_ESSENCES.forEach(essence => {
-      groupedByEssence[essence] = {
-        essence,
+    speciesCatalog.forEach(species => {
+      groupedByEssence[species.id] = {
+        species_id: species.id,
+        essence: species.popular_name,
+        scientific_name: species.scientific_name,
         totalCubicMeters: 0,
         totalPieces: 0
       };
     });
 
-    // Calcular volumes para produtos com estoque
-    products.forEach(product => {
-      // Ignorar produtos sem essência ou com estoque zero
-      if (!product.woodEssence || product.currentStock <= 0) return;
-      
-      // Normalizar para maiúsculas para evitar duplicatas
-      const essence = product.woodEssence.toUpperCase().trim();
-      if (!essence) return;
-      
-      // Se a essência não estiver na lista padrão, adicionar dinamicamente
-      if (!groupedByEssence[essence]) {
-        groupedByEssence[essence] = {
-          essence,
-          totalCubicMeters: 0,
-          totalPieces: 0
-        };
+    // Adicionar volumes dos DOFs diretamente
+    dofVolumes.forEach(dof => {
+      if (dof.species_id && groupedByEssence[dof.species_id]) {
+        groupedByEssence[dof.species_id].totalCubicMeters += dof.initial_quantity || 0;
       }
+    });
+
+    // Calcular volumes dos produtos em estoque
+    products.forEach(product => {
+      // Ignorar produtos sem estoque
+      if (!product.currentStock || product.currentStock <= 0) return;
       
       const quantity = product.currentStock || 0;
       
-      // Para produtos vendidos por m² (Deck, Forro) - já são metros quadrados
+      // Produtos vendidos por m² - converter para m³
       if (product.unit_of_measure === 'm2') {
-        // Converter m² para m³ assumindo espessura padrão de 2.5cm (0.025m)
-        const volume = quantity * 0.025;
-        groupedByEssence[essence].totalCubicMeters += volume;
-        groupedByEssence[essence].totalPieces += Math.floor(quantity);
-        console.log(`[${essence}] m² produto: ${product.name}, qty: ${quantity} m², volume: ${volume.toFixed(3)} m³`);
+        const volume = quantity * 0.025; // espessura padrão 2.5cm
+        // Buscar species_id do produto pela essência
+        const matchingSpecies = speciesCatalog.find(s => 
+          s.popular_name.toUpperCase().includes(product.woodEssence?.toUpperCase() || '')
+        );
+        if (matchingSpecies && groupedByEssence[matchingSpecies.id]) {
+          groupedByEssence[matchingSpecies.id].totalCubicMeters += volume;
+          groupedByEssence[matchingSpecies.id].totalPieces += Math.floor(quantity);
+        }
         return;
       }
       
