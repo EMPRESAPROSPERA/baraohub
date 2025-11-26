@@ -181,7 +181,11 @@ const ContentMiningAI = () => {
         body: { hook }
       });
 
-      if (error) throw error;
+      if (error) {
+        // Extrair mensagem de erro amigável do backend se disponível
+        const errorMessage = data?.error || error.message || "Não foi possível adaptar o hook neste momento";
+        throw new Error(errorMessage);
+      }
 
       if (data?.adapted_hook) {
         setAdaptedHooks(prev => new Map(prev).set(index, data.adapted_hook));
@@ -189,12 +193,20 @@ const ContentMiningAI = () => {
           title: "Hook adaptado!",
           description: "O hook foi personalizado para o seu negócio",
         });
+      } else {
+        throw new Error("Resposta inválida do servidor. Tente novamente.");
       }
     } catch (error: any) {
       console.error('Erro ao adaptar hook:', error);
+      
+      // Mensagem amigável para o usuário
+      const userMessage = error.message?.includes('Failed to send')
+        ? 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'
+        : error.message || 'Não foi possível adaptar o hook agora. Tente novamente em alguns minutos.';
+      
       toast({
         title: "Erro ao adaptar",
-        description: error.message || "Não foi possível adaptar o hook neste momento",
+        description: userMessage,
         variant: "destructive"
       });
     } finally {
