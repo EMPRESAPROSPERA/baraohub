@@ -8,6 +8,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { useMarketing } from "../context/MarketingContext";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 
 interface ReferenceItem {
@@ -21,8 +22,18 @@ interface ReferenceItem {
 const ContentMiningAI = () => {
   const { toast } = useToast();
   const { data: companyData } = useCompanyScope();
+  const { miningSearchTerm, setMiningSearchTerm } = useMarketing();
   const companyId = companyData?.companyId;
   const [searchTerm, setSearchTerm] = useState("");
+
+  // Preencher campo de busca quando vindo do Planejar
+  useEffect(() => {
+    if (miningSearchTerm) {
+      setSearchTerm(miningSearchTerm);
+      // Limpar o termo do contexto após usar
+      setMiningSearchTerm('');
+    }
+  }, [miningSearchTerm, setMiningSearchTerm]);
   const [referenceLinks, setReferenceLinks] = useState<ReferenceItem[]>([]);
   const [tools, setTools] = useState<ReferenceItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
