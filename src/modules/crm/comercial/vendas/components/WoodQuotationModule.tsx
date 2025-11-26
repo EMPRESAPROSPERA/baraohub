@@ -958,6 +958,21 @@ export function WoodQuotationModule() {
         }
       }
 
+      // Buscar descrição das condições de pagamento se houver ID
+      let paymentTermsDescription = quote.payment_terms;
+      
+      if (quote.payment_terms) {
+        const { data: paymentTermData } = await supabase
+          .from('payment_terms')
+          .select('description, name')
+          .eq('id', quote.payment_terms)
+          .maybeSingle();
+        
+        if (paymentTermData) {
+          paymentTermsDescription = paymentTermData.description || paymentTermData.name;
+        }
+      }
+
       const pdfData = {
         number: quote.id.slice(0, 8).toUpperCase(),
         created_at: quote.created_at,
@@ -968,7 +983,7 @@ export function WoodQuotationModule() {
         customer_address: customerAddress,
         quote_items: quote.quote_items || [],
         total: quote.total || quote.total_value || 0,
-        payment_terms: quote.payment_terms,
+        payment_terms: paymentTermsDescription,
         observations: quote.notes,
       };
 
