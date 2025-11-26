@@ -56,8 +56,8 @@ serve(async (req) => {
 
     console.log('[AUTH] Cliente Supabase criado, tentando obter usuário...');
 
-    // Obter usuário autenticado
-    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+    // Obter usuário autenticado (passando token explicitamente)
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser(token);
 
     if (userError) {
       console.error('[AUTH] Erro ao obter usuário:', userError.message);
