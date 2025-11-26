@@ -234,7 +234,7 @@ export function CreateDofLoteDialogRefactored({
                         <SelectContent>
                           {speciesList.map((species) => (
                             <SelectItem key={species.id} value={species.id}>
-                              {species.popular_name}
+                              {species.popular_name} ({species.scientific_name})
                             </SelectItem>
                           ))}
                         </SelectContent>
