@@ -163,13 +163,27 @@ export const generateWoodQuotationPDF = async (
   }
 
   // Preparar dados da tabela (reordenado: Qtd, Código/Detalhes, Especificação, Valor Unit., Total)
-  const tableData = quotation.quote_items.map(item => [
-    `${(item.quantity || 0).toString()} ${(item as any).unit || 'un'}`, // Quantidade com unidade
-    item.description || '-',
-    item.product_name || '-',
-    `R$ ${(item.unit_price || 0).toFixed(2)}`,
-    `R$ ${(item.total_price || 0).toFixed(2)}`
-  ]);
+  const tableData = quotation.quote_items.map(item => {
+    // Extrair código legível do campo description (pode conter JSON)
+    let codeDisplay = '-';
+    if (item.description) {
+      try {
+        const parsed = JSON.parse(item.description);
+        codeDisplay = parsed.code || item.description;
+      } catch {
+        // Se não for JSON, usar o valor direto
+        codeDisplay = item.description;
+      }
+    }
+    
+    return [
+      `${(item.quantity || 0).toString()} ${(item as any).unit || 'un'}`, // Quantidade com unidade
+      codeDisplay, // Código do produto (extraído do JSON)
+      item.product_name || '-', // Nome/especificação do produto
+      `R$ ${(item.unit_price || 0).toFixed(2)}`,
+      `R$ ${(item.total_price || 0).toFixed(2)}`
+    ];
+  });
 
   autoTable(doc, {
     startY: yPosition,
