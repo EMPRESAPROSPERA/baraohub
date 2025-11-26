@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
@@ -13,6 +13,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useModal } from "@/core/ui/hooks/useModal";
+import { useMarketing } from "@/modules/marketing/context/MarketingContext";
 
 const PostCalendar = () => {
   const { toast } = useToast();
@@ -20,6 +21,7 @@ const PostCalendar = () => {
   const { data: companyData } = useCompanyScope();
   const companyId = companyData?.companyId;
   const { isOpen, openModal, closeModal } = useModal();
+  const { selectedCreative, setSelectedCreative } = useMarketing();
 
   const [formData, setFormData] = useState({
     platform: "",
@@ -28,6 +30,19 @@ const PostCalendar = () => {
     scheduled_time: "",
     content: "",
   });
+
+  // Preencher conteúdo automaticamente quando vem de Criativos
+  useEffect(() => {
+    if (selectedCreative) {
+      const fullContent = `${selectedCreative.caption}${selectedCreative.hashtags ? '\n\n' + selectedCreative.hashtags : ''}`;
+      setFormData(prev => ({
+        ...prev,
+        content: fullContent
+      }));
+      // Limpar criativo selecionado para evitar preenchimento em futuras visitas
+      setSelectedCreative(null);
+    }
+  }, [selectedCreative, setSelectedCreative]);
 
   const { data: scheduledPosts = [], isLoading } = useQuery({
     queryKey: ['scheduled-posts', companyId],

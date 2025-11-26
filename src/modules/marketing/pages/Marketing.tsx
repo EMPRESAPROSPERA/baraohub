@@ -29,13 +29,14 @@ const Marketing = () => {
 };
 
 const MarketingContent = ({ activeTab, setActiveTab, navigate }: any) => {
-  const { setCreativesTabTrigger, setMiningTabTrigger, setCopyTabTrigger } = useMarketing();
+  const { setCreativesTabTrigger, setMiningTabTrigger, setCopyTabTrigger, setCalendarTabTrigger } = useMarketing();
 
   useEffect(() => {
     setCreativesTabTrigger(() => () => setActiveTab("criativos"));
     setMiningTabTrigger(() => () => setActiveTab("garimpo"));
     setCopyTabTrigger(() => () => setActiveTab("copy"));
-  }, [setActiveTab, setCreativesTabTrigger, setMiningTabTrigger, setCopyTabTrigger]);
+    setCalendarTabTrigger(() => () => setActiveTab("calendario"));
+  }, [setActiveTab, setCreativesTabTrigger, setMiningTabTrigger, setCopyTabTrigger, setCalendarTabTrigger]);
 
   return (
     <div className="container mx-auto p-6 space-y-6">

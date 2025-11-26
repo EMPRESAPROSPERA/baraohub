@@ -16,6 +16,11 @@ interface MarketingContextType {
   navigateToCopy: () => void;
   copyTabTrigger: (() => void) | null;
   setCopyTabTrigger: (trigger: (() => void) | null) => void;
+  selectedCreative: { imageUrl?: string; caption: string; hashtags: string } | null;
+  setSelectedCreative: (creative: { imageUrl?: string; caption: string; hashtags: string } | null) => void;
+  navigateToCalendar: () => void;
+  calendarTabTrigger: (() => void) | null;
+  setCalendarTabTrigger: (trigger: (() => void) | null) => void;
 }
 
 const MarketingContext = createContext<MarketingContextType | undefined>(undefined);
@@ -27,6 +32,8 @@ export const MarketingProvider = ({ children }: { children: ReactNode }) => {
   const [miningTabTrigger, setMiningTabTrigger] = useState<(() => void) | null>(null);
   const [copyTitle, setCopyTitle] = useState<string>('');
   const [copyTabTrigger, setCopyTabTrigger] = useState<(() => void) | null>(null);
+  const [selectedCreative, setSelectedCreative] = useState<{ imageUrl?: string; caption: string; hashtags: string } | null>(null);
+  const [calendarTabTrigger, setCalendarTabTrigger] = useState<(() => void) | null>(null);
 
   const navigateToCreatives = () => {
     if (creativesTabTrigger) {
@@ -43,6 +50,12 @@ export const MarketingProvider = ({ children }: { children: ReactNode }) => {
   const navigateToCopy = () => {
     if (copyTabTrigger) {
       copyTabTrigger();
+    }
+  };
+
+  const navigateToCalendar = () => {
+    if (calendarTabTrigger) {
+      calendarTabTrigger();
     }
   };
 
@@ -64,6 +77,11 @@ export const MarketingProvider = ({ children }: { children: ReactNode }) => {
         navigateToCopy,
         copyTabTrigger,
         setCopyTabTrigger,
+        selectedCreative,
+        setSelectedCreative,
+        navigateToCalendar,
+        calendarTabTrigger,
+        setCalendarTabTrigger,
       }}
     >
       {children}
