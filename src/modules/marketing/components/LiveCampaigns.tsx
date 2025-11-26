@@ -1,13 +1,15 @@
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Progress } from "@/core/ui/library/progress";
-import { Megaphone, Play, Pause, Settings, TrendingUp } from "lucide-react";
+import { Megaphone, Play, Pause, Settings, TrendingUp, Plus } from "lucide-react";
 import { useMarketingCampaigns } from "@/modules/marketing/hooks/useMarketingCampaigns";
+import { MarketingCampaignForm } from "./marketing/MarketingCampaignForm";
 
 const LiveCampaigns = () => {
   const { data: allCampaigns = [] } = useMarketingCampaigns();
+  const [showCreateForm, setShowCreateForm] = useState(false);
   
   // Filtrar apenas campanhas ativas - memoizado
   const campaigns = useMemo(() => 
@@ -30,13 +32,21 @@ const LiveCampaigns = () => {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Megaphone className="h-5 w-5" />
-            Campanhas em Execução
-          </CardTitle>
-          <CardDescription>
-            Acompanhe e ajuste suas campanhas ativas em tempo real
-          </CardDescription>
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Megaphone className="h-5 w-5" />
+                Campanhas em Execução
+              </CardTitle>
+              <CardDescription>
+                Acompanhe e ajuste suas campanhas ativas em tempo real
+              </CardDescription>
+            </div>
+            <Button onClick={() => setShowCreateForm(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Nova Campanha
+            </Button>
+          </div>
         </CardHeader>
       </Card>
 
@@ -133,6 +143,11 @@ const LiveCampaigns = () => {
           })}
         </div>
       )}
+
+      <MarketingCampaignForm 
+        isOpen={showCreateForm}
+        onClose={() => setShowCreateForm(false)}
+      />
     </div>
   );
 };

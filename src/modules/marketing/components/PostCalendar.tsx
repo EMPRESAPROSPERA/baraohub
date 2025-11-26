@@ -57,10 +57,14 @@ const PostCalendar = () => {
     mutationFn: async (data: typeof formData) => {
       if (!companyId) throw new Error("Empresa não identificada");
 
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Usuário não autenticado");
+
       const { error } = await supabase
         .from('scheduled_posts')
         .insert({
           company_id: companyId,
+          user_id: user.id,
           platform: data.platform,
           post_type: data.post_type,
           scheduled_date: data.scheduled_date,
