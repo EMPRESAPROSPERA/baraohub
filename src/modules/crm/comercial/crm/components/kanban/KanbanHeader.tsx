@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
@@ -121,17 +120,17 @@ export function KanbanHeader({
               {hasFunnelSelected && (
                 <>
                   {/* Modo Normal */}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            className="h-7 px-3 rounded-lg border-border/60 dark:border-border/40 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 bg-white/90 text-xs font-medium"
-                          >
-                            <Users className="h-3 w-3 mr-1.5" />
-                            <span className="font-medium">Selecionar</span>
-                            <ChevronDown className="h-3 w-3 ml-1.5" />
-                          </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        className="h-7 px-3 rounded-lg border-border/60 dark:border-border/40 hover:border-slate-300/60 shadow-sm hover:shadow-md transition-all duration-200 bg-white/90 text-xs font-medium"
+                      >
+                        <Users className="h-3 w-3 mr-1.5" />
+                        <span className="font-medium">Selecionar</span>
+                        <ChevronDown className="h-3 w-3 ml-1.5" />
+                      </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56">
                       <DropdownMenuItem onClick={onToggleSelectionMode}>
