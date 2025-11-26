@@ -29,11 +29,12 @@ const Marketing = () => {
 };
 
 const MarketingContent = ({ activeTab, setActiveTab, navigate }: any) => {
-  const { setCreativesTabTrigger } = useMarketing();
+  const { setCreativesTabTrigger, setMiningTabTrigger } = useMarketing();
 
   useEffect(() => {
     setCreativesTabTrigger(() => () => setActiveTab("criativos"));
-  }, [setActiveTab, setCreativesTabTrigger]);
+    setMiningTabTrigger(() => () => setActiveTab("garimpo"));
+  }, [setActiveTab, setCreativesTabTrigger, setMiningTabTrigger]);
 
   return (
     <div className="container mx-auto p-6 space-y-6">
