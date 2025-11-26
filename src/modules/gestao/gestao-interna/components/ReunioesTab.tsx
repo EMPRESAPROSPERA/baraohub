@@ -7,10 +7,11 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Badge } from "@/core/ui/library/badge";
-import { Calendar, Clock, Plus, Users, Video, Edit } from "lucide-react";
+import { Calendar, Clock, Plus, Users, Video, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/core/ui/library/alert-dialog";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { format } from "date-fns";
 
@@ -53,6 +54,8 @@ export const ReunioesTab = () => {
   const [selectedReuniao, setSelectedReuniao] = useState<Reuniao | null>(null);
   const [editingReuniao, setEditingReuniao] = useState<Reuniao | null>(null);
   const [selectedParticipantes, setSelectedParticipantes] = useState<string[]>([]);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [reuniaoToDelete, setReuniaoToDelete] = useState<string | null>(null);
   const [formData, setFormData] = useState<{
     titulo: string;
     tipo: 'missao' | 'one-on-one' | 'setor' | 'daily';
@@ -653,6 +656,18 @@ export const ReunioesTab = () => {
                         >
                           Ver Detalhes
                         </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setReuniaoToDelete(reuniao.id);
+                            setDeleteConfirmOpen(true);
+                          }}
+                          className="text-destructive hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" />
+                          Excluir
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
@@ -728,6 +743,29 @@ export const ReunioesTab = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir esta reunião? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setReuniaoToDelete(null)}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => reuniaoToDelete && deleteReuniao.mutate(reuniaoToDelete)}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
