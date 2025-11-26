@@ -130,7 +130,6 @@ const CustomerManager: React.FC = () => {
             email: data.email || null,
             phone: data.phone || null,
             address: data.address || null,
-            cep: data.cep || null,
             street_type: data.street_type || null,
             street_name: data.street_name || null,
             number: data.number || null,
@@ -156,7 +155,6 @@ const CustomerManager: React.FC = () => {
             email: data.email || null,
             phone: data.phone || null,
             address: data.address || null,
-            cep: data.cep || null,
             street_type: data.street_type || null,
             street_name: data.street_name || null,
             number: data.number || null,
@@ -224,7 +222,6 @@ const CustomerManager: React.FC = () => {
         .from('mod_comercial_vendas_imported_leads')
         .insert({
           hub_company_id: companyData.companyId,
-          company_id: companyData.companyId,
           name: customer.name,
           phone: customer.phone || '',
           email: customer.email,

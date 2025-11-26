@@ -118,13 +118,13 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {/* Per�odos R�pidos */}
+      {/* Períodos Rápidos */}
       <div className="flex items-center gap-2">
         {[
           { key: 'hoje', label: 'Hoje' },
           { key: 'ontem', label: 'Ontem' },
           { key: 'semana', label: 'Semana' },
-          { key: 'mes', label: 'M�s' },
+          { key: 'mes', label: 'Mês' },
           { key: 'todos', label: 'Todos' },
         ].map(({ key, label }) => (
           <Button
@@ -143,7 +143,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
         ))}
       </div>
 
-      {/* Seletor de Per�odo Customizado */}
+      {/* Seletor de Período Customizado */}
       <Popover>
         <PopoverTrigger asChild>
           <Button
@@ -156,13 +156,13 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
             }`}
           >
             <CalendarIcon className="w-4 h-4 mr-2" />
-            {filters.period === 'periodo' ? formatDateRange() : 'Per�odo'}
+            {filters.period === 'periodo' ? formatDateRange() : 'Período'}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0 bg-slate-800 border-slate-700" align="start">
           <div className="p-3">
             <div className="text-sm font-medium text-slate-300 mb-2">
-              Selecionar Per�odo
+              Selecionar Período
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -190,7 +190,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
         </PopoverContent>
       </Popover>
 
-      {/* Seletor de Usu�rios */}
+      {/* Seletor de Usuários */}
       <Popover>
         <PopoverTrigger asChild>
           <Button
@@ -199,7 +199,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
             className="h-8 text-slate-300 border-slate-600 hover:bg-slate-700"
           >
             <Users className="w-4 h-4 mr-2" />
-            Usu�rios
+            Usuários
             {filters.owners.length > 0 && (
               <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-xs">
                 {filters.owners.length}

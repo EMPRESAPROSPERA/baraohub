@@ -189,16 +189,16 @@ const CommercialIndicators: React.FC = () => {
       case 'today': return 'Hoje';
       case 'yesterday': return 'Ontem';
       case 'week': return 'Semana';
-      case 'month': return 'M�s';
+      case 'month': return 'Mês';
       case 'all': return 'Todos';
-      case 'custom': return 'Per�odo';
+      case 'custom': return 'Período';
       default: return 'Hoje';
     }
   };
 
   return (
     <div className="h-full bg-background p-6">
-      {/* Filtros de per�odo */}
+      {/* Filtros de período */}
       <div className="flex items-center gap-2 mb-6">
         {(['today', 'yesterday', 'week', 'month', 'all'] as DateFilter[]).map((filter) => (
           <Badge
@@ -211,7 +211,7 @@ const CommercialIndicators: React.FC = () => {
           </Badge>
         ))}
         <Badge variant="outline" className="cursor-pointer">
-          Per�odo
+          Período
         </Badge>
         <Badge variant="outline" className="cursor-pointer">
           Detalhes
@@ -265,7 +265,7 @@ const CommercialIndicators: React.FC = () => {
                 <p className="text-3xl font-bold text-blue-600">{kpiData?.active_conversations || 0}</p>
                 <p className="text-sm text-muted-foreground">{getFilterLabel(dateFilter).toLowerCase()}</p>
                 <p className="text-sm text-red-500">
-                  ? {calculatePercentageChange(kpiData?.active_conversations || 0, kpiData?.conversations_previous || 0).toFixed(1)}%
+                  {calculatePercentageChange(kpiData?.active_conversations || 0, kpiData?.conversations_previous || 0).toFixed(1)}%
                 </p>
               </div>
             </div>
@@ -332,7 +332,7 @@ const CommercialIndicators: React.FC = () => {
                 );
               }) || (
                 <div className="text-xs text-muted-foreground text-center">
-                  Nenhum dado dispon�vel
+                  Nenhum dado disponível
                 </div>
               )}
             </div>
@@ -357,8 +357,8 @@ const CommercialIndicators: React.FC = () => {
                   {formatTime(kpiData?.avg_response_time_minutes || 0)}
                 </p>
                 <p className="text-sm text-muted-foreground">{getFilterLabel(dateFilter).toLowerCase()}</p>
-                <p className="text-sm text-red-500">
-                  ? {calculatePercentageChange(kpiData?.avg_response_time_minutes || 0, kpiData?.response_time_previous || 0).toFixed(1)}%
+                <p className="text-sm text-muted-foreground">
+                  {calculatePercentageChange(kpiData?.avg_response_time_minutes || 0, kpiData?.response_time_previous || 0).toFixed(1)}%
                 </p>
               </div>
             </div>
