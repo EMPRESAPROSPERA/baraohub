@@ -52,10 +52,10 @@ type CandidateWithInterviews = {
 type InterviewType = 'triagem' | 'tecnica' | 'comportamental' | 'final';
 
 const INTERVIEW_STAGES: { type: InterviewType; label: string; description: string; order: number }[] = [
-  { type: 'triagem', label: 'Triagem', description: 'Avalia��o inicial do candidato', order: 1 },
-  { type: 'tecnica', label: 'T�cnica', description: 'Avalia��o de conhecimentos t�cnicos', order: 2 },
-  { type: 'comportamental', label: 'Comportamental', description: 'Avalia��o de soft skills', order: 3 },
-  { type: 'final', label: 'Final', description: 'Entrevista final com decis�o', order: 4 }
+  { type: 'triagem', label: 'Triagem', description: 'Avaliação inicial do candidato', order: 1 },
+  { type: 'tecnica', label: 'Técnica', description: 'Avaliação de conhecimentos técnicos', order: 2 },
+  { type: 'comportamental', label: 'Comportamental', description: 'Avaliação de soft skills', order: 3 },
+  { type: 'final', label: 'Final', description: 'Entrevista final com decisão', order: 4 }
 ];
 
 export const InterviewPipeline = () => {
@@ -233,7 +233,7 @@ export const InterviewPipeline = () => {
     };
 
     const labels = {
-      not_scheduled: "N�o Agendada",
+      not_scheduled: "Não Agendada",
       scheduled: "Agendada",
       approved: "Aprovado",
       rejected: "Reprovado",
@@ -297,10 +297,10 @@ export const InterviewPipeline = () => {
                 <TableHead>Candidato</TableHead>
                 <TableHead>Progresso</TableHead>
                 <TableHead>Triagem</TableHead>
-                <TableHead>T�cnica</TableHead>
+                <TableHead>Técnica</TableHead>
                 <TableHead>Comportamental</TableHead>
                 <TableHead>Final</TableHead>
-                <TableHead>A��es</TableHead>
+                <TableHead>Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -454,7 +454,7 @@ export const InterviewPipeline = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>Hor�rio</Label>
+                <Label>Horário</Label>
                 <Input
                   type="time"
                   value={scheduleForm.scheduled_time}
