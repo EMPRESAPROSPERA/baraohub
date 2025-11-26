@@ -255,90 +255,32 @@ const Estoque = () => {
   });
 
   const calculateCubicMetersByEssence = (products: any[]): CubicMeterData[] => {
-    // CRÍTICO: Inicializar APENAS com espécies que têm DOF ativo registrado
+    // 🎯 FONTE DE VERDADE: Catálogo de espécies (TODAS as 11 espécies)
+    // Volume vem EXCLUSIVAMENTE de DOF - produtos tradicionais são ignorados
     const groupedByEssence: Record<string, CubicMeterData> = {};
     
-    // Criar Set com species_id que têm DOF
-    const speciesWithDof = new Set(dofVolumes.map(dof => dof.species_id).filter(Boolean));
-    
-    // Log para debug
-    console.log('[Dashboard DOF] Espécies com DOF:', Array.from(speciesWithDof));
-    console.log('[Dashboard DOF] Volumes DOF:', dofVolumes);
-    
-    // Inicializar APENAS espécies que têm DOF registrado
-    speciesCatalog.forEach(species => {
-      if (speciesWithDof.has(species.id)) {
-        groupedByEssence[species.id] = {
-          species_id: species.id,
-          essence: species.popular_name,
-          scientific_name: species.scientific_name,
-          totalCubicMeters: 0,
-          totalPieces: 0
-        };
-      }
-    });
-
-    // Adicionar volumes dos DOFs (fonte de verdade)
+    // Criar mapa de volumes por species_id dos DOFs ativos
+    const dofVolumeMap: Record<string, number> = {};
     dofVolumes.forEach(dof => {
-      if (dof.species_id && groupedByEssence[dof.species_id]) {
-        groupedByEssence[dof.species_id].totalCubicMeters += dof.volume || 0;
-      }
-    });
-
-    // Calcular volumes dos produtos em estoque APENAS se vinculados a espécie DOF
-    products.forEach(product => {
-      // Ignorar produtos sem estoque
-      if (!product.currentStock || product.currentStock <= 0) return;
-      
-      const quantity = product.currentStock || 0;
-      
-      // Produtos vendidos por m² - converter para m³
-      if (product.unit_of_measure === 'm2') {
-        const volume = quantity * 0.025; // espessura padrão 2.5cm
-        // Buscar species_id do produto pela essência
-        const matchingSpecies = speciesCatalog.find(s => 
-          s.popular_name.toUpperCase().includes(product.woodEssence?.toUpperCase() || '')
-        );
-        // CRÍTICO: Só adicionar se espécie tem DOF registrado
-        if (matchingSpecies && groupedByEssence[matchingSpecies.id]) {
-          groupedByEssence[matchingSpecies.id].totalCubicMeters += volume;
-          groupedByEssence[matchingSpecies.id].totalPieces += Math.floor(quantity);
-        }
-        return;
-      }
-      
-      // Para produtos tradicionais com bitola e comprimento
-      const caliberRaw = (product.woodCaliber || '').toString();
-      // Extrair números (aceita "5 X 5 X 6.50", vírgula/ ponto, espaços e maiúsculas)
-      const nums = caliberRaw.replace(/,/g, '.').match(/\d+(?:[.,]\d+)?/g) || [];
-
-      // width/height em cm, length em m (se 3º número vier na bitola e wood_length estiver vazio)
-      const widthCm = nums[0] ? parseFloat(nums[0]) : undefined;
-      const heightCm = nums[1] ? parseFloat(nums[1]) : undefined;
-      let lengthM = typeof product.wood_length === 'number' ? product.wood_length : undefined;
-      if (!lengthM && nums[2]) lengthM = parseFloat(nums[2]);
-
-      if (widthCm && heightCm && lengthM) {
-        const width = widthCm / 100;   // cm -> m
-        const height = heightCm / 100; // cm -> m
-        const length = lengthM;        // já em metros
-        const volume = width * height * length * quantity;
-        
-        // Buscar espécie correspondente pela essência do produto
-        const matchingSpecies = speciesCatalog.find(s => 
-          s.popular_name.toUpperCase().includes(product.woodEssence?.toUpperCase() || '')
-        );
-        
-        // CRÍTICO: Só adicionar se espécie tem DOF registrado
-        if (matchingSpecies && groupedByEssence[matchingSpecies.id]) {
-          groupedByEssence[matchingSpecies.id].totalCubicMeters += volume;
-          groupedByEssence[matchingSpecies.id].totalPieces += quantity;
-          console.log(`[${matchingSpecies.popular_name}] produto: ${product.name}, ${width}x${height}x${length}m, qty: ${quantity}, volume: ${volume.toFixed(3)} m³`);
-        }
+      if (dof.species_id) {
+        dofVolumeMap[dof.species_id] = (dofVolumeMap[dof.species_id] || 0) + (dof.volume || 0);
       }
     });
     
-    // Retornar APENAS espécies com DOF, ordenadas alfabeticamente
+    // Inicializar TODAS as 11 espécies do catálogo (não filtrar)
+    speciesCatalog.forEach(species => {
+      groupedByEssence[species.id] = {
+        species_id: species.id,
+        essence: species.popular_name,
+        scientific_name: species.scientific_name,
+        totalCubicMeters: dofVolumeMap[species.id] || 0, // Volume do DOF ou 0 m³
+        totalPieces: 0 // Não calculado para DOF
+      };
+    });
+
+    // NÃO processar produtos tradicionais - apenas DOF é fonte de verdade
+    
+    // Retornar TODAS as espécies do catálogo, ordenadas alfabeticamente
     return Object.values(groupedByEssence).sort((a, b) => a.essence.localeCompare(b.essence));
   };
 
