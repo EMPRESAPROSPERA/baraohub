@@ -232,6 +232,33 @@ export const ReunioesTab = () => {
     }
   });
 
+  const deleteReuniao = useMutation({
+    mutationFn: async (reuniaoId: string) => {
+      const { error } = await supabase
+        .from('reunioes')
+        .delete()
+        .eq('id', reuniaoId);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['reunioes'] });
+      toast({
+        title: "Reunião excluída",
+        description: "A reunião foi excluída com sucesso",
+      });
+      setDeleteConfirmOpen(false);
+      setReuniaoToDelete(null);
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao excluir reunião",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   const updateReuniao = useMutation({
     mutationFn: async ({ id, ...reuniao }: Partial<Reuniao> & { id: string }) => {
       // Converter datetime-local para ISO string com timezone
