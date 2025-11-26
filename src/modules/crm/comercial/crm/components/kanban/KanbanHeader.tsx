@@ -9,7 +9,7 @@ import { LeadConversionModal } from '../LeadConversionModal';
 import { LeadImportModal } from '../LeadImportModal';
 import { FunnelTypeIndicator } from '../settings/FunnelTypeIndicator';
 import { useExcelExport } from '../../hooks/useExcelExport';
-import { useNegocioCleanup } from '../../hooks/useNegocioCleanup';
+import { useCleanupNegocios } from '../../hooks/useCleanupNegocios';
 import { useLeadConversion } from '../../hooks/useLeadConversion';
 import type { CrmFunnel } from '../../types/funnel.types';
 
@@ -43,7 +43,7 @@ export function KanbanHeader({
   const [isOptimizedImportOpen, setIsOptimizedImportOpen] = useState(false);
   
   const { handleExport, isExporting } = useExcelExport(selectedFunnelId, funnels);
-  const { handleCleanup, isCleaningUp } = useNegocioCleanup(selectedFunnelId);
+  const { cleanupOrphanCompanies, isCleaningUp } = useCleanupNegocios();
   const { handleBulkConvertLeads } = useLeadConversion(selectedFunnelId);
 
   const hasFunnelSelected = !!selectedFunnelId && funnels.length > 0;
@@ -142,7 +142,7 @@ export function KanbanHeader({
                         <Download className="h-4 w-4 mr-2" />
                         <span>{isExporting ? 'Gerando...' : 'Baixar Modelo'}</span>
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleCleanup} disabled={isCleaningUp}>
+                      <DropdownMenuItem onClick={cleanupOrphanCompanies} disabled={isCleaningUp}>
                         <TrashIcon className="h-4 w-4 mr-2" />
                         <span>{isCleaningUp ? 'Limpando...' : 'Limpar orfãs'}</span>
                       </DropdownMenuItem>
