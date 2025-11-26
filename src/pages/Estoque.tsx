@@ -221,7 +221,7 @@ const Estoque = () => {
     enabled: !!effectiveCompanyId,
   });
 
-  // Buscar volumes dos DOFs por espécie
+  // Buscar volumes dos DOFs por espécie (fonte de verdade)
   const { data: dofVolumes = [] } = useQuery({
     queryKey: ['dof-volumes', effectiveCompanyId],
     queryFn: async () => {
@@ -229,25 +229,44 @@ const Estoque = () => {
 
       const { data, error } = await supabase
         .from('mod_erp_stock_dof_lotes')
-        .select('species_id, initial_quantity')
+        .select('species_id, current_quantity')
         .eq('hub_company_id', effectiveCompanyId)
-        .eq('status', 'ativo');
+        .eq('status', 'ativo')
+        .not('species_id', 'is', null); // Apenas DOFs com espécie definida
 
       if (error) throw error;
-      return data || [];
+      
+      // Agrupar por species_id e somar volumes
+      const grouped = (data || []).reduce((acc, dof) => {
+        if (!dof.species_id) return acc;
+        if (!acc[dof.species_id]) {
+          acc[dof.species_id] = 0;
+        }
+        acc[dof.species_id] += dof.current_quantity || 0;
+        return acc;
+      }, {} as Record<string, number>);
+
+      return Object.entries(grouped).map(([species_id, volume]) => ({
+        species_id,
+        volume
+      }));
     },
     enabled: !!effectiveCompanyId,
   });
 
   const calculateCubicMetersByEssence = (products: any[]): CubicMeterData[] => {
-    // IMPORTANTE: Inicializar APENAS com espécies que têm DOF registrado
+    // CRÍTICO: Inicializar APENAS com espécies que têm DOF ativo registrado
     const groupedByEssence: Record<string, CubicMeterData> = {};
     
-    // Primeiro, criar registros APENAS para espécies que têm DOF
-    const speciesWithDof = new Set(dofVolumes.map(dof => dof.species_id));
+    // Criar Set com species_id que têm DOF
+    const speciesWithDof = new Set(dofVolumes.map(dof => dof.species_id).filter(Boolean));
     
+    // Log para debug
+    console.log('[Dashboard DOF] Espécies com DOF:', Array.from(speciesWithDof));
+    console.log('[Dashboard DOF] Volumes DOF:', dofVolumes);
+    
+    // Inicializar APENAS espécies que têm DOF registrado
     speciesCatalog.forEach(species => {
-      // Só adicionar se a espécie tem DOF registrado
       if (speciesWithDof.has(species.id)) {
         groupedByEssence[species.id] = {
           species_id: species.id,
@@ -259,10 +278,10 @@ const Estoque = () => {
       }
     });
 
-    // Adicionar volumes dos DOFs diretamente (fonte de verdade)
+    // Adicionar volumes dos DOFs (fonte de verdade)
     dofVolumes.forEach(dof => {
       if (dof.species_id && groupedByEssence[dof.species_id]) {
-        groupedByEssence[dof.species_id].totalCubicMeters += dof.initial_quantity || 0;
+        groupedByEssence[dof.species_id].totalCubicMeters += dof.volume || 0;
       }
     });
 
