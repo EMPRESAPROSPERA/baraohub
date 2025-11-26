@@ -794,12 +794,31 @@ export function WoodQuotationModule() {
             throw new Error('Empresa não identificada. Não é possível criar ordem de produção.');
           }
 
+          // ✅ VERIFICAR SE JÁ EXISTE ORDEM DE PRODUÇÃO PARA ESTE ORÇAMENTO
+          const { data: existingOrders, error: checkError } = await supabase
+            .from("production_orders")
+            .select('id')
+            .eq('mod_quote_id', quoteId)
+            .limit(1);
+
+          if (checkError) {
+            console.error('[WoodQuotationModule] ❌ Erro ao verificar ordens existentes:', checkError);
+            throw new Error(`Falha ao verificar ordens de produção: ${checkError.message}`);
+          }
+
+          if (existingOrders && existingOrders.length > 0) {
+            console.log('[WoodQuotationModule] ⚠️ Ordem de produção já existe para este orçamento');
+            // Não criar novamente, mas não é um erro
+            return;
+          }
+
           console.log('[WoodQuotationModule] 📋 Criando ordens de produção para empresa:', userCompany);
           console.log('[WoodQuotationModule] 📊 Itens a processar:', quote.quote_items?.length);
 
           const productionItems = quote.quote_items.map((item: any) => ({
             company_id: userCompany,
             hub_company_id: userCompany, // ✅ Campo obrigatório para RLS
+            mod_quote_id: quoteId, // ✅ Vincular ao orçamento para evitar duplicação
             product_name: item.product_name,
             quantity: item.quantity,
             status: "aguardando",
