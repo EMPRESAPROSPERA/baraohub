@@ -90,18 +90,41 @@ serve(async (req) => {
       const carouselImages: string[] = [];
       
       for (let i = 0; i < numSlides; i++) {
-        const correctionText = correction_instructions ? `APPLY THESE SPECIFIC CHANGES ONLY: ${correction_instructions}. Do NOT modify other elements. ` : '';
-        const slidePrompt = `${correctionText}Create slide ${i + 1} of ${numSlides} for a carousel post. 
+        let slidePrompt = '';
         
-CRITICAL RENDERING RULES:
-- Display ONLY this exact text on the image: "${generatedHeadline || ''}"
-- NO other text, subtitles, CTAs, hashtags, or descriptions should appear on the image
-- The text "${generatedHeadline || ''}" should be the ONLY visible text overlay
+        if (correction_instructions) {
+          // Modo correção: preservar tudo exceto o que foi explicitamente pedido
+          slidePrompt = `CONTEXT - Original Creative:
+- Original headline: "${generatedHeadline || ''}"
+- Visual theme: ${description}
+- Style: ${style || 'modern'}
 
-Theme for visual design (do NOT render as text): ${description}
+USER INSTRUCTIONS - Apply ONLY these specific changes:
+${correction_instructions}
+
+CRITICAL RULES:
+1. PRESERVE everything not mentioned in user instructions above
+2. Make ONLY the changes explicitly requested
+3. DO NOT modify colors, layout, fonts, or any element not mentioned
+4. Display ONLY the headline text on the image: "${generatedHeadline || ''}"
+5. NO subtitles, CTAs, descriptions, hashtags, or additional text on the image
+
+Create slide ${i + 1} of ${numSlides}. Format: ${aspectRatioMap[format] || 'square 1:1'}`;
+        } else {
+          // Modo criação inicial
+          slidePrompt = `Create slide ${i + 1} of ${numSlides} for a carousel post.
+
+CRITICAL TEXT RENDERING RULES:
+- Display ONLY this exact headline on the image: "${generatedHeadline || ''}"
+- ABSOLUTELY NO other text should appear on the image
+- NO subtitles, NO descriptions, NO CTAs, NO hashtags, NO discounts
+- The headline "${generatedHeadline || ''}" is the ONLY text overlay allowed
+
+Visual theme for design (NOT to be rendered as text): ${description}
 Style: ${style || 'modern'}
 Format: ${aspectRatioMap[format] || 'square 1:1'}
 Professional, high quality, optimized for social media.`;
+        }
         
         // Usar diferentes imagens base para cada slide se disponível
         const currentBaseImage = correction_instructions && base_image_url 
@@ -150,18 +173,41 @@ Professional, high quality, optimized for social media.`;
       responseData.image_url = carouselImages[0]; // Primeira imagem como thumbnail
     } else if (creative_type === 'video') {
       // Para vídeos, retornar URL de vídeo de placeholder
-      const correctionText = correction_instructions ? `APPLY THESE SPECIFIC CHANGES ONLY: ${correction_instructions}. Do NOT modify other elements. ` : '';
-      const videoPrompt = `${correctionText}Create a video thumbnail. 
+      let videoPrompt = '';
       
-CRITICAL RENDERING RULES:
-- Display ONLY this exact text on the image: "${generatedHeadline || ''}"
-- NO other text, subtitles, CTAs, hashtags, or descriptions should appear on the image
-- The text "${generatedHeadline || ''}" should be the ONLY visible text overlay
+      if (correction_instructions) {
+        // Modo correção: preservar tudo exceto o que foi explicitamente pedido
+        videoPrompt = `CONTEXT - Original Creative:
+- Original headline: "${generatedHeadline || ''}"
+- Visual theme: ${description}
+- Style: ${style || 'modern'}
 
-Theme for visual design (do NOT render as text): ${description}
+USER INSTRUCTIONS - Apply ONLY these specific changes:
+${correction_instructions}
+
+CRITICAL RULES:
+1. PRESERVE everything not mentioned in user instructions above
+2. Make ONLY the changes explicitly requested
+3. DO NOT modify colors, layout, fonts, or any element not mentioned
+4. Display ONLY the headline text on the image: "${generatedHeadline || ''}"
+5. NO subtitles, CTAs, descriptions, hashtags, or additional text on the image
+
+Create video thumbnail. Format: ${aspectRatioMap[format] || 'vertical 9:16'}`;
+      } else {
+        // Modo criação inicial
+        videoPrompt = `Create a video thumbnail.
+
+CRITICAL TEXT RENDERING RULES:
+- Display ONLY this exact headline on the image: "${generatedHeadline || ''}"
+- ABSOLUTELY NO other text should appear on the image
+- NO subtitles, NO descriptions, NO CTAs, NO hashtags, NO discounts
+- The headline "${generatedHeadline || ''}" is the ONLY text overlay allowed
+
+Visual theme for design (NOT to be rendered as text): ${description}
 Style: ${style || 'modern'}
 Format: ${aspectRatioMap[format] || 'vertical 9:16'}
 Professional, high quality, optimized for social media.`;
+      }
       
       console.log('Gerando imagem para vídeo...');
       
@@ -220,18 +266,41 @@ Professional, high quality, optimized for social media.`;
       responseData.video_url = imageUrl; // Por enquanto, usando a mesma imagem
     } else {
       // Imagem única
-      const correctionText = correction_instructions ? `APPLY THESE SPECIFIC CHANGES ONLY: ${correction_instructions}. Do NOT modify other elements. ` : '';
-      const imagePrompt = `${correctionText}Create a social media post. 
+      let imagePrompt = '';
       
-CRITICAL RENDERING RULES:
-- Display ONLY this exact text on the image: "${generatedHeadline || ''}"
-- NO other text, subtitles, CTAs, hashtags, or descriptions should appear on the image
-- The text "${generatedHeadline || ''}" should be the ONLY visible text overlay
+      if (correction_instructions) {
+        // Modo correção: preservar tudo exceto o que foi explicitamente pedido
+        imagePrompt = `CONTEXT - Original Creative:
+- Original headline: "${generatedHeadline || ''}"
+- Visual theme: ${description}
+- Style: ${style || 'modern'}
 
-Theme for visual design (do NOT render as text): ${description}
+USER INSTRUCTIONS - Apply ONLY these specific changes:
+${correction_instructions}
+
+CRITICAL RULES:
+1. PRESERVE everything not mentioned in user instructions above
+2. Make ONLY the changes explicitly requested
+3. DO NOT modify colors, layout, fonts, or any element not mentioned
+4. Display ONLY the headline text on the image: "${generatedHeadline || ''}"
+5. NO subtitles, CTAs, descriptions, hashtags, or additional text on the image
+
+Create social media post. Format: ${aspectRatioMap[format] || 'square 1:1'}`;
+      } else {
+        // Modo criação inicial
+        imagePrompt = `Create a social media post.
+
+CRITICAL TEXT RENDERING RULES:
+- Display ONLY this exact headline on the image: "${generatedHeadline || ''}"
+- ABSOLUTELY NO other text should appear on the image
+- NO subtitles, NO descriptions, NO CTAs, NO hashtags, NO discounts
+- The headline "${generatedHeadline || ''}" is the ONLY text overlay allowed
+
+Visual theme for design (NOT to be rendered as text): ${description}
 Style: ${style || 'modern'}
 Format: ${aspectRatioMap[format] || 'square 1:1'}
 Professional, high quality, optimized for social media.`;
+      }
 
       const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
