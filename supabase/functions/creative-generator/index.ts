@@ -19,18 +19,31 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY não configurada');
     }
 
-    // Verificar se o header de autorização está presente
+    // Extrair e validar token de autenticação
     const authHeader = req.headers.get('Authorization');
-    console.log('Authorization header:', authHeader ? 'presente' : 'ausente');
-
+    console.log('[AUTH] Header presente:', !!authHeader);
+    
     if (!authHeader) {
+      console.error('[AUTH] Nenhum header de autorização fornecido');
       return new Response(
         JSON.stringify({ error: 'Token de autenticação não fornecido. Por favor, faça login novamente.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
       );
     }
 
-    // Criar cliente Supabase com ANON_KEY e o token do usuário
+    // Validar formato do token (deve ser "Bearer <jwt>")
+    if (!authHeader.startsWith('Bearer ')) {
+      console.error('[AUTH] Formato de token inválido:', authHeader.substring(0, 20));
+      return new Response(
+        JSON.stringify({ error: 'Formato de token inválido. Por favor, faça login novamente.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
+      );
+    }
+
+    const token = authHeader.replace('Bearer ', '');
+    console.log('[AUTH] Token extraído, comprimento:', token.length);
+
+    // Criar cliente Supabase com ANON_KEY
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
@@ -41,18 +54,33 @@ serve(async (req) => {
       }
     );
 
+    console.log('[AUTH] Cliente Supabase criado, tentando obter usuário...');
+
     // Obter usuário autenticado
     const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
 
-    if (userError || !user) {
-      console.error('Erro de autenticação:', userError);
+    if (userError) {
+      console.error('[AUTH] Erro ao obter usuário:', userError.message);
+      console.error('[AUTH] Código do erro:', userError.status);
+      return new Response(
+        JSON.stringify({ 
+          error: userError.message === 'invalid JWT' 
+            ? 'Sua sessão expirou. Por favor, faça login novamente.' 
+            : 'Erro de autenticação. Por favor, tente fazer login novamente.' 
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
+      );
+    }
+
+    if (!user) {
+      console.error('[AUTH] Nenhum usuário retornado após validação');
       return new Response(
         JSON.stringify({ error: 'Sessão expirada. Por favor, faça login novamente.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
       );
     }
     
-    console.log('Usuário autenticado:', user.id);
+    console.log('[AUTH] ✅ Usuário autenticado com sucesso:', user.id, '| Email:', user.email);
 
     const { data: profile } = await supabaseClient
       .from('core_profiles')
