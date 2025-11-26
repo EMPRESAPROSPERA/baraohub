@@ -257,6 +257,11 @@ const Estoque = () => {
   const calculateCubicMetersByEssence = (products: any[]): CubicMeterData[] => {
     // 🎯 FONTE DE VERDADE: Catálogo de espécies (TODAS as 11 espécies)
     // Volume vem EXCLUSIVAMENTE de DOF - produtos tradicionais são ignorados
+    
+    console.log('🔍 [Dashboard DOF] Iniciando cálculo...');
+    console.log('📊 [Dashboard DOF] Species Catalog:', speciesCatalog.length, 'espécies');
+    console.log('📦 [Dashboard DOF] DOF Volumes:', dofVolumes.length, 'lotes');
+    
     const groupedByEssence: Record<string, CubicMeterData> = {};
     
     // Criar mapa de volumes por species_id dos DOFs ativos
@@ -266,6 +271,8 @@ const Estoque = () => {
         dofVolumeMap[dof.species_id] = (dofVolumeMap[dof.species_id] || 0) + (dof.volume || 0);
       }
     });
+    
+    console.log('💾 [Dashboard DOF] Mapa de volumes:', dofVolumeMap);
     
     // Inicializar TODAS as 11 espécies do catálogo (não filtrar)
     speciesCatalog.forEach(species => {
@@ -278,6 +285,8 @@ const Estoque = () => {
       };
     });
 
+    console.log('✅ [Dashboard DOF] Resultado final:', Object.keys(groupedByEssence).length, 'espécies');
+    
     // NÃO processar produtos tradicionais - apenas DOF é fonte de verdade
     
     // Retornar TODAS as espécies do catálogo, ordenadas alfabeticamente
