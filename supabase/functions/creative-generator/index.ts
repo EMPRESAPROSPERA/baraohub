@@ -82,13 +82,20 @@ serve(async (req) => {
     
     console.log('[AUTH] ✅ Usuário autenticado com sucesso:', user.id, '| Email:', user.email);
 
-    const { data: profile } = await supabaseClient
-      .from('core_profiles')
+    // Buscar company_id da tabela correta (core_user_companies)
+    const { data: userCompany, error: companyError } = await supabaseClient
+      .from('core_user_companies')
       .select('company_id')
       .eq('user_id', user.id)
+      .eq('is_default', true)
       .single();
 
-    if (!profile) throw new Error('Perfil não encontrado');
+    if (companyError || !userCompany) {
+      console.error('[COMPANY] Erro ao buscar empresa do usuário:', companyError);
+      throw new Error('Empresa do usuário não encontrada');
+    }
+
+    console.log('[COMPANY] Empresa do usuário:', userCompany.company_id);
 
     console.log('Gerando criativo com IA...');
 
@@ -472,7 +479,7 @@ Professional, high quality, optimized for social media.`;
     const { data: savedCreative, error: saveError } = await supabaseClient
       .from('generated_creatives')
       .insert({
-        company_id: profile.company_id,
+        company_id: userCompany.company_id,
         user_id: user.id,
         creative_type,
         format,
