@@ -83,7 +83,9 @@ export function WoodQuotationModule() {
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [showPreview, setShowPreview] = useState(false);
+  const [showPreviewForApproval, setShowPreviewForApproval] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  const [previewPdfUrlForApproval, setPreviewPdfUrlForApproval] = useState<string | null>(null);
   const [pendingApprovalQuoteId, setPendingApprovalQuoteId] = useState<string | null>(null);
   const [showApprovalConfirm, setShowApprovalConfirm] = useState(false);
   const [quoteToApprove, setQuoteToApprove] = useState<QuoteWithDetails | null>(null);
@@ -524,6 +526,12 @@ export function WoodQuotationModule() {
     setPendingApprovalQuoteId(null);
   };
 
+  const cancelPreviewForApproval = () => {
+    setPreviewPdfUrlForApproval(null);
+    setShowPreviewForApproval(false);
+    setPendingApprovalQuoteId(null);
+  };
+
   const confirmApproval = async () => {
     if (!pendingApprovalQuoteId) {
       toast({
@@ -541,7 +549,7 @@ export function WoodQuotationModule() {
       });
       
       // Fechar preview após aprovação
-      cancelPreview();
+      cancelPreviewForApproval();
     } catch (error) {
       console.error('Erro ao aprovar orçamento:', error);
       toast({
@@ -618,9 +626,9 @@ export function WoodQuotationModule() {
       }
     }
 
-    // Preview sem pendência de aprovação (não define pendingApprovalQuoteId)
-    setShowPreview(true);
-    setPreviewPdfUrl(null);
+    // Preview para aprovação de orçamento existente
+    setShowPreviewForApproval(true);
+    setPreviewPdfUrlForApproval(null);
     setPendingApprovalQuoteId(quoteId);
 
     try {
@@ -640,7 +648,7 @@ export function WoodQuotationModule() {
             if (!base64data || !base64data.startsWith('data:')) {
               throw new Error('Formato de dados inválido');
             }
-            setPreviewPdfUrl(base64data);
+            setPreviewPdfUrlForApproval(base64data);
             resolve();
           } catch (err) {
             reject(err);
@@ -656,8 +664,8 @@ export function WoodQuotationModule() {
       
     } catch (error) {
       console.error('Erro ao gerar preview do orçamento:', error);
-      setShowPreview(false);
-      setPreviewPdfUrl(null);
+      setShowPreviewForApproval(false);
+      setPreviewPdfUrlForApproval(null);
       
       toast({
         title: "Erro ao gerar preview",
@@ -2229,31 +2237,78 @@ export function WoodQuotationModule() {
         />
       )}
 
-      {/* Modal de Preview PDF antes de aprovar */}
-      <Dialog open={showPreview} onOpenChange={cancelPreview}>
-        <DialogContent className="max-w-4xl max-h-[90vh]">
+      {/* Modal de Preview PDF para aprovar orçamento existente */}
+      <Dialog open={showPreviewForApproval} onOpenChange={(open) => {
+        if (!open) {
+          cancelPreviewForApproval();
+        }
+      }}>
+        <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle>Preview do Orçamento</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5" />
+              Preview do Orçamento para Aprovação
+            </DialogTitle>
+            <DialogDescription>
+              Revise o orçamento antes de confirmar a aprovação
+            </DialogDescription>
           </DialogHeader>
-          <div className="flex-1 overflow-auto">
-            {previewPdfUrl && (
+          
+          <div className="flex-1 overflow-hidden border rounded-lg bg-muted min-h-[70vh]">
+            {!previewPdfUrlForApproval ? (
+              <div className="flex flex-col items-center justify-center h-full gap-4">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <p className="text-muted-foreground">Gerando preview do PDF...</p>
+              </div>
+            ) : (
               <iframe
-                src={previewPdfUrl}
-                className="w-full h-[70vh] border rounded"
-                title="Preview PDF"
+                src={previewPdfUrlForApproval}
+                className="w-full h-full"
+                title="Preview do Orçamento"
+                style={{ minHeight: '70vh' }}
+                onError={(e) => {
+                  console.error('Erro ao carregar iframe:', e);
+                  toast({
+                    title: "Erro ao carregar preview",
+                    description: "Não foi possível exibir o PDF. Tente fechar e abrir novamente.",
+                    variant: "destructive"
+                  });
+                }}
               />
             )}
           </div>
-          <div className="flex justify-end gap-2 pt-4 border-t">
-            <Button variant="outline" onClick={cancelPreview}>
-              <X className="mr-2 h-4 w-4" />
-              Cancelar
-            </Button>
-            <Button onClick={confirmApproval} disabled={updateQuoteStatusMutation.isPending}>
-              <Check className="mr-2 h-4 w-4" />
-              Confirmar Aprovação
-            </Button>
-          </div>
+
+          {previewPdfUrlForApproval && (
+            <>
+              <Alert className="mt-4">
+                <Info className="h-4 w-4" />
+                <AlertTitle>Revise os dados antes de confirmar</AlertTitle>
+                <AlertDescription>
+                  Verifique se todas as informações estão corretas no preview acima. Após confirmar, o orçamento será aprovado no sistema.
+                </AlertDescription>
+              </Alert>
+
+              <div className="flex gap-3 mt-4">
+                <Button
+                  variant="outline"
+                  onClick={cancelPreviewForApproval}
+                  className="flex-1"
+                  disabled={updateQuoteStatusMutation.isPending}
+                >
+                  <X className="mr-2 h-4 w-4" />
+                  Cancelar
+                </Button>
+                <Button
+                  onClick={confirmApproval}
+                  disabled={updateQuoteStatusMutation.isPending}
+                  className="flex-1 bg-green-600 hover:bg-green-700"
+                >
+                  <Check className="mr-2 h-4 w-4" />
+                  {updateQuoteStatusMutation.isPending ? "Aprovando..." : "Confirmar Aprovação"}
+                </Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>
