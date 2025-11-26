@@ -34,23 +34,42 @@ serve(async (req) => {
 
     if (!user) throw new Error('Usuário não autenticado');
 
-    const { data: profile } = await supabaseClient
-      .from('core_profiles')
+    // Buscar empresa do usuário através de core_user_companies
+    const { data: userCompany, error: userCompanyError } = await supabaseClient
+      .from('core_user_companies')
       .select('company_id')
       .eq('user_id', user.id)
+      .eq('is_default', true)
       .single();
 
-    if (!profile) throw new Error('Perfil não encontrado');
+    if (userCompanyError || !userCompany) {
+      console.error('Erro ao buscar empresa do usuário:', userCompanyError);
+      return new Response(
+        JSON.stringify({ 
+          error: 'Não foi possível identificar sua empresa. Tente novamente em alguns instantes.' 
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+      );
+    }
 
     // Buscar informações da empresa para personalizar
-    const { data: companyData } = await supabaseClient
+    const { data: companyData, error: companyError } = await supabaseClient
       .from('core_hub_companies')
-      .select('name, segment, description')
-      .eq('id', profile.company_id)
+      .select('legal_name, trade_name, metadata')
+      .eq('id', userCompany.company_id)
       .single();
 
+    if (companyError) {
+      console.error('Erro ao buscar dados da empresa:', companyError);
+    }
+
+    // Extrair informações da empresa
+    const companyName = companyData?.trade_name || companyData?.legal_name || 'Empresa';
+    const segment = companyData?.metadata?.segment || 'não especificado';
+    const description = companyData?.metadata?.description || 'não especificada';
+    
     const companyContext = companyData 
-      ? `Empresa: ${companyData.name}, Segmento: ${companyData.segment || 'não especificado'}, Descrição: ${companyData.description || 'não especificada'}`
+      ? `Empresa: ${companyName}, Segmento: ${segment}, Descrição: ${description}`
       : 'Contexto da empresa não disponível';
 
     console.log('Adaptando hook para empresa:', companyContext);
@@ -91,8 +110,33 @@ INSTRUÇÕES:
 
     if (!response.ok) {
       const errorData = await response.text();
-      console.error('Erro na API:', response.status, errorData);
-      throw new Error(`Erro na API de IA: ${response.status}`);
+      console.error('Erro na API de IA:', response.status, errorData);
+      
+      // Tratar erros específicos da API de IA
+      if (response.status === 429) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Muitas solicitações. Por favor, aguarde alguns instantes e tente novamente.' 
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 429 }
+        );
+      }
+      
+      if (response.status === 402) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Créditos de IA esgotados. Entre em contato com o suporte.' 
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 402 }
+        );
+      }
+      
+      return new Response(
+        JSON.stringify({ 
+          error: 'Erro ao processar adaptação. Tente novamente em alguns minutos.' 
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+      );
     }
 
     const data = await response.json();
@@ -107,8 +151,18 @@ INSTRUÇÕES:
 
   } catch (error) {
     console.error('Erro ao adaptar hook:', error);
+    
+    // Retornar mensagem amigável para o usuário
+    const userMessage = error.message === 'Hook não fornecido'
+      ? 'Nenhum conteúdo foi fornecido para adaptação.'
+      : error.message === 'Usuário não autenticado'
+      ? 'Sessão expirada. Por favor, faça login novamente.'
+      : error.message === 'LOVABLE_API_KEY não configurada'
+      ? 'Serviço temporariamente indisponível. Entre em contato com o suporte.'
+      : 'Não foi possível adaptar o conteúdo agora. Tente novamente em alguns minutos.';
+    
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: userMessage }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
     );
   }
