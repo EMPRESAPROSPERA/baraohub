@@ -181,7 +181,7 @@ const Producao = () => {
     mutationFn: async ({ 
       orderId, 
       action, 
-      inspectionNotes,
+      inspectionNotes, 
       issuesFound 
     }: { 
       orderId: string; 
@@ -205,6 +205,61 @@ const Producao = () => {
         });
 
       if (qcError) throw qcError;
+
+      // ✅ SE APROVADO, CRIAR ENTREGA EM LOGÍSTICA
+      if (action === 'approve') {
+        // Buscar dados da ordem de produção
+        const { data: productionOrder, error: orderError } = await supabase
+          .from('production_orders')
+          .select('*')
+          .eq('id', orderId)
+          .single();
+
+        if (orderError) {
+          console.error('[Producao] ❌ Erro ao buscar ordem de produção:', orderError);
+          throw new Error(`Não foi possível buscar dados da ordem: ${orderError.message}`);
+        }
+
+        if (!productionOrder) {
+          throw new Error('Ordem de produção não encontrada');
+        }
+
+        // Criar registro em deliveries (logística)
+        const { error: deliveryError } = await supabase
+          .from('deliveries')
+          .insert({
+            company_id: companyId!,
+            hub_company_id: companyId!,
+            order_id: productionOrder.order_id,
+            customer_id: productionOrder.customer_id,
+            mod_customer_id: productionOrder.mod_customer_id,
+            delivery_address: productionOrder.delivery_address || 'Endereço a definir',
+            customer_phone: productionOrder.customer_phone || '',
+            payment_terms: productionOrder.payment_terms,
+            status: 'pending',
+            notes: `✅ Aprovado no Controle de Qualidade\nProduto: ${productionOrder.product_name}\nQuantidade: ${productionOrder.quantity}\nOrdem de Produção: ${orderId}`,
+          });
+
+        if (deliveryError) {
+          console.error('[Producao] ❌ Erro ao criar entrega:', deliveryError);
+          throw new Error(`Não foi possível criar a entrega na logística: ${deliveryError.message}`);
+        }
+
+        console.log('[Producao] ✅ Entrega criada em logística para ordem:', orderId);
+
+        // Atualizar status da ordem de produção para finalizado
+        const { error: finalizeError } = await supabase
+          .from('production_orders')
+          .update({ 
+            status: 'finalizado',
+          })
+          .eq('id', orderId);
+
+        if (finalizeError) {
+          console.error('[Producao] ❌ Erro ao finalizar ordem:', finalizeError);
+          // Não lançar erro aqui pois a entrega já foi criada
+        }
+      }
 
       // Se reprovado ou em revisão, retornar para produção
       if (action === 'reject') {
