@@ -184,7 +184,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         .insert([{
           name: newCategoryName,
           description: newCategoryDescription,
-          company_id: currentCompanyId
+          company_id: currentCompanyId,
+          hub_company_id: currentCompanyId
         }])
         .select()
         .single();
