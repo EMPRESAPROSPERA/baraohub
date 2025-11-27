@@ -35,6 +35,92 @@ export function useCreateDofLote(companyId: string) {
         throw new Error('Já existe uma carga com este número de DOF');
       }
 
+      // Resolver species_id para a tabela species_catalog
+      // Pode vir de duas fontes:
+      // 1. ID da tabela mod_estoque_produto_madeira (nova estrutura)
+      // 2. ID da tabela species_catalog (estrutura antiga)
+      // 3. ID temporário começando com "wood_essence_" (fallback)
+      let finalSpeciesId = data.species_id;
+      let finalScientificName = data.scientific_name;
+
+      if (data.species_id) {
+        // Verificar se é ID da tabela mod_estoque_produto_madeira
+        const { data: madeira } = await supabase
+          .from('mod_estoque_produto_madeira')
+          .select('id, nome_popular, nome_cientifico')
+          .eq('id', data.species_id)
+          .eq('hub_company_id', companyId)
+          .maybeSingle();
+
+        if (madeira) {
+          // Buscar ou criar espécie correspondente em species_catalog
+          const { data: existingSpecies } = await supabase
+            .from('species_catalog')
+            .select('id, scientific_name')
+            .eq('hub_company_id', companyId)
+            .eq('popular_name', madeira.nome_popular)
+            .maybeSingle();
+
+          if (existingSpecies) {
+            finalSpeciesId = existingSpecies.id;
+            finalScientificName = existingSpecies.scientific_name || madeira.nome_cientifico;
+          } else {
+            // Criar nova espécie no species_catalog
+            const { data: newSpecies, error: speciesError } = await supabase
+              .from('species_catalog')
+              .insert({
+                hub_company_id: companyId,
+                popular_name: madeira.nome_popular,
+                scientific_name: madeira.nome_cientifico,
+                is_global: false,
+              })
+              .select()
+              .single();
+
+            if (speciesError) {
+              console.error('Erro ao criar espécie:', speciesError);
+              throw new Error(`Erro ao cadastrar espécie ${madeira.nome_popular}. Tente novamente.`);
+            }
+
+            finalSpeciesId = newSpecies.id;
+            finalScientificName = newSpecies.scientific_name;
+          }
+        } else if (data.species_id?.startsWith('wood_essence_')) {
+          // Fallback para IDs temporários (estrutura antiga)
+          const essenceName = data.species_id.replace('wood_essence_', '').replace(/_/g, ' ');
+          
+          const { data: existingSpecies } = await supabase
+            .from('species_catalog')
+            .select('id')
+            .eq('hub_company_id', companyId)
+            .ilike('popular_name', essenceName)
+            .maybeSingle();
+
+          if (existingSpecies) {
+            finalSpeciesId = existingSpecies.id;
+          } else {
+            const { data: newSpecies, error: speciesError } = await supabase
+              .from('species_catalog')
+              .insert({
+                hub_company_id: companyId,
+                popular_name: essenceName,
+                scientific_name: null,
+                is_global: false,
+              })
+              .select()
+              .single();
+
+            if (speciesError) {
+              console.error('Erro ao criar espécie:', speciesError);
+              throw new Error(`Erro ao cadastrar espécie ${essenceName}. Tente novamente.`);
+            }
+
+            finalSpeciesId = newSpecies.id;
+          }
+        }
+        // Se não for nenhum dos casos acima, assume que já é um ID válido de species_catalog
+      }
+
       // Calcular volume total da distribuição se fornecida
       let volumeDistributed = 0;
       if (stockDistribution && stockDistribution.length > 0) {
@@ -58,8 +144,8 @@ export function useCreateDofLote(companyId: string) {
           hub_company_id: companyId,
           dof_number: data.dof_number,
           color_tag: data.color_tag,
-          species_id: data.species_id,
-          scientific_name: data.scientific_name,
+          species_id: finalSpeciesId,
+          scientific_name: finalScientificName || data.scientific_name,
           product_type: data.product_processing_type,
           supplier_id: data.supplier_id || null,
           unit: data.unit,

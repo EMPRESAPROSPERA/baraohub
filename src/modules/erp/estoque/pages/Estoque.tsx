@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
-import { WOOD_ESSENCES } from "@/modules/erp/estoque/constants/wood";
 import { COMPANY_CODES } from "@/core/constants/companies";
+import { useMadeirasParaDof } from "@/modules/erp/estoque/hooks/useMadeirasParaDof";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
@@ -16,6 +16,7 @@ import { StockImportExport } from "@/modules/erp/estoque/components/StockImportE
 import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodStockByLengthTable";
 import { DofLotesPage } from "@/modules/estoque/components/dof/DofLotesPage";
 import { CreateDofLoteDialogRefactored } from "@/modules/estoque/components/dof/CreateDofLoteDialogRefactored";
+import { MadeirasManager } from "@/modules/erp/estoque/components/MadeirasManager";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -149,6 +150,46 @@ const Estoque = () => {
     enabled: !!effectiveCompanyId
   });
 
+  // Buscar madeiras que devem aparecer no DOF (mostrar_no_dof = true)
+  const { data: madeirasParaDof = [], isLoading: isLoadingMadeiras } = useMadeirasParaDof();
+  
+  // Criar mapa de essências usando ID como chave única (permite diferenciar essências com mesmo nome)
+  const essenciasParaDofMap = useMemo(() => {
+    const map = new Map<string, { id: string; popular: string; scientific: string }>();
+    madeirasParaDof.forEach(m => {
+      // Usar ID como chave para diferenciar essências com mesmo nome popular
+      map.set(m.id, {
+        id: m.id,
+        popular: m.nome_popular,
+        scientific: m.nome_cientifico
+      });
+    });
+    return map;
+  }, [madeirasParaDof]);
+  
+  // Mapa auxiliar: nome popular (maiúsculo) -> lista de IDs (para produtos que só têm nome popular)
+  const essenciasPorNomePopular = useMemo(() => {
+    const map = new Map<string, string[]>(); // nome popular -> [id1, id2, ...]
+    madeirasParaDof.forEach(m => {
+      const key = m.nome_popular.toUpperCase().trim();
+      if (!map.has(key)) {
+        map.set(key, []);
+      }
+      map.get(key)!.push(m.id);
+    });
+    return map;
+  }, [madeirasParaDof]);
+
+  // Lista de nomes populares únicos para o Select (para filtrar produtos)
+  const essenciasParaDof = useMemo(() => {
+    // Obter todos os nomes populares únicos das madeiras
+    const nomesUnicos = new Set<string>();
+    madeirasParaDof.forEach(m => {
+      nomesUnicos.add(m.nome_popular.toUpperCase().trim());
+    });
+    return Array.from(nomesUnicos).sort();
+  }, [madeirasParaDof]);
+
   
   // Merge manual de categorias com produtos
   const products = useMemo(() => {
@@ -196,18 +237,29 @@ const Estoque = () => {
 
   // Calcular metros cúbicos por essência
   interface CubicMeterData {
+    id: string; // ID único da essência
     essence: string;
+    scientificName: string;
     totalCubicMeters: number;
     totalPieces: number;
   }
 
-  const calculateCubicMetersByEssence = (products: any[]): CubicMeterData[] => {
-    // Inicializar com TODAS as essências cadastradas no sistema
+  const cubicMeterData = useMemo(() => {
+    // Verificar se o mapa está vazio
+    if (!essenciasParaDofMap || essenciasParaDofMap.size === 0) {
+      return [];
+    }
+
+    // Inicializar com APENAS as essências que aparecem no DOF (mostrar_no_dof = true)
+    // Usar ID como chave para diferenciar essências com mesmo nome popular
     const groupedByEssence: Record<string, CubicMeterData> = {};
     
-    WOOD_ESSENCES.forEach(essence => {
-      groupedByEssence[essence] = {
-        essence,
+    // Inicializar todas as essências usando ID como chave
+    essenciasParaDofMap.forEach((essenciaInfo, id) => {
+      groupedByEssence[id] = {
+        id: id,
+        essence: essenciaInfo.popular,
+        scientificName: essenciaInfo.scientific,
         totalCubicMeters: 0,
         totalPieces: 0
       };
@@ -218,17 +270,23 @@ const Estoque = () => {
       // Ignorar produtos sem essência ou com estoque zero
       if (!product.woodEssence || product.currentStock <= 0) return;
       
-      // Normalizar para maiúsculas para evitar duplicatas
-      const essence = product.woodEssence.toUpperCase().trim();
-      if (!essence) return;
+      // Normalizar para maiúsculas para buscar
+      const essenceKey = product.woodEssence.toUpperCase().trim();
+      if (!essenceKey) return;
       
-      // Se a essência não estiver na lista padrão, adicionar dinamicamente
-      if (!groupedByEssence[essence]) {
-        groupedByEssence[essence] = {
-          essence,
-          totalCubicMeters: 0,
-          totalPieces: 0
-        };
+      // Buscar IDs de essências que correspondem ao nome popular do produto
+      const matchingEssenceIds = essenciasPorNomePopular.get(essenceKey);
+      if (!matchingEssenceIds || matchingEssenceIds.length === 0) {
+        return; // Essência não está na lista para DOF
+      }
+      
+      // Se houver apenas uma essência com esse nome, usar ela
+      // Se houver múltiplas, distribuir o estoque entre elas (ou usar a primeira por enquanto)
+      // TODO: Futuramente pode-se usar nome científico do produto se disponível
+      const essenceId = matchingEssenceIds[0]; // Usar primeira correspondência
+      
+      if (!groupedByEssence[essenceId]) {
+        return; // ID não encontrado (não deveria acontecer)
       }
       
       const quantity = product.currentStock || 0;
@@ -237,9 +295,8 @@ const Estoque = () => {
       if (product.unit_of_measure === 'm2') {
         // Converter m² para m³ assumindo espessura padrão de 2.5cm (0.025m)
         const volume = quantity * 0.025;
-        groupedByEssence[essence].totalCubicMeters += volume;
-        groupedByEssence[essence].totalPieces += Math.floor(quantity);
-        console.log(`[${essence}] m² produto: ${product.name}, qty: ${quantity} m², volume: ${volume.toFixed(3)} m³`);
+        groupedByEssence[essenceId].totalCubicMeters += volume;
+        groupedByEssence[essenceId].totalPieces += Math.floor(quantity);
         return;
       }
       
@@ -259,17 +316,19 @@ const Estoque = () => {
         const height = heightCm / 100; // cm -> m
         const length = lengthM;        // já em metros
         const volume = width * height * length * quantity;
-        groupedByEssence[essence].totalCubicMeters += volume;
-        groupedByEssence[essence].totalPieces += quantity;
-        console.log(`[${essence}] produto: ${product.name}, ${width}x${height}x${length}m, qty: ${quantity}, volume: ${volume.toFixed(3)} m³`);
+        groupedByEssence[essenceId].totalCubicMeters += volume;
+        groupedByEssence[essenceId].totalPieces += quantity;
       }
     });
     
     // Retornar todas as essências ordenadas alfabeticamente
-    return Object.values(groupedByEssence).sort((a, b) => a.essence.localeCompare(b.essence));
-  };
-
-  const cubicMeterData = calculateCubicMetersByEssence(products);
+    return Object.values(groupedByEssence).sort((a, b) => {
+      // Ordenar por nome popular primeiro, depois por científico
+      const nameCompare = a.essence.localeCompare(b.essence);
+      if (nameCompare !== 0) return nameCompare;
+      return (a.scientificName || '').localeCompare(b.scientificName || '');
+    });
+  }, [products, essenciasParaDofMap, essenciasPorNomePopular]);
 
   const getStockStatus = (current: number, min: number) => {
     if (current === 0) return { status: "Sem Estoque", color: "destructive" };
@@ -435,26 +494,39 @@ const Estoque = () => {
                   </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <div className="space-y-2">
-                    {cubicMeterData.map((item) => (
-                      <div key={item.essence} className="flex justify-between items-center border-b pb-2 last:border-0">
-                        <div>
-                          <p className="font-medium">{item.essence}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {item.totalPieces} peças
-                          </p>
+                  {cubicMeterData.length === 0 ? (
+                    <div className="text-center py-4">
+                      <p className="text-sm text-muted-foreground">
+                        Nenhuma essência cadastrada para DOF
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {cubicMeterData.map((item) => (
+                        <div key={item.id} className="flex justify-between items-center border-b pb-2 last:border-0">
+                          <div>
+                            <p className="font-medium">{item.essence}</p>
+                            {item.scientificName && (
+                              <p className="text-xs text-muted-foreground italic">
+                                {item.scientificName}
+                              </p>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                              {item.totalPieces} peças
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className={`text-lg font-bold ${item.totalCubicMeters === 0 ? 'text-muted-foreground' : ''}`}>
+                              {item.totalCubicMeters.toFixed(4)} m³
+                            </p>
+                            {item.totalCubicMeters === 0 && (
+                              <p className="text-xs text-orange-600">Sem estoque</p>
+                            )}
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <p className={`text-lg font-bold ${item.totalCubicMeters === 0 ? 'text-muted-foreground' : ''}`}>
-                            {item.totalCubicMeters.toFixed(4)} m³
-                          </p>
-                          {item.totalCubicMeters === 0 && (
-                            <p className="text-xs text-orange-600">Sem estoque</p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </CollapsibleContent>
               </Collapsible>
             </CardContent>
@@ -467,7 +539,12 @@ const Estoque = () => {
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
           <TabsTrigger value="movimentacoes">Movimentações</TabsTrigger>
           <TabsTrigger value="inventario">Inventário</TabsTrigger>
-          {isMadereira && <TabsTrigger value="lotes-dof">Lotes DOF</TabsTrigger>}
+          {isMadereira && (
+            <>
+              <TabsTrigger value="madeiras">Madeiras</TabsTrigger>
+              <TabsTrigger value="lotes-dof">Lotes DOF</TabsTrigger>
+            </>
+          )}
         </TabsList>
 
         <TabsContent value="produtos" className="space-y-4">
@@ -563,9 +640,9 @@ const Estoque = () => {
                       </SelectTrigger>
                       <SelectContent className="bg-background z-50">
                         <SelectItem value="all">Todas Essências</SelectItem>
-                        {WOOD_ESSENCES.map((essence) => (
-                          <SelectItem key={essence} value={essence}>
-                            {essence}
+                        {essenciasParaDof.map((essenceName) => (
+                          <SelectItem key={essenceName} value={essenceName}>
+                            {essenceName}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -949,9 +1026,14 @@ const Estoque = () => {
         </TabsContent>
 
         {isMadereira && (
-          <TabsContent value="lotes-dof" className="space-y-4">
-            <DofLotesPage onOpenDofDialog={() => setDofDialogOpen(true)} />
-          </TabsContent>
+          <>
+            <TabsContent value="madeiras" className="space-y-4">
+              <MadeirasManager />
+            </TabsContent>
+            <TabsContent value="lotes-dof" className="space-y-4">
+              <DofLotesPage onOpenDofDialog={() => setDofDialogOpen(true)} />
+            </TabsContent>
+          </>
         )}
       </Tabs>
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -40,9 +40,9 @@ import { format } from 'date-fns';
 import { createDofLoteSchema, type CreateDofLoteFormData } from '../../schemas/dof.schema';
 import { useCreateDofLote } from '../../hooks/useCreateDofLote';
 import { useSuppliers } from '../../hooks/useSuppliers';
-import { useSpeciesCatalog } from '../../hooks/useSpeciesCatalog';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { PRODUCT_PROCESSING_TYPE_LABELS } from '../../types/product-processing.types';
+import { useMadeirasParaDof } from '@/modules/erp/estoque/hooks/useMadeirasParaDof';
 import { DofFileUploadInline } from './DofFileUploadInline';
 import { StockDistributionSection, type StockPieceDistribution } from './StockDistributionSection';
 import { toast } from 'sonner';
@@ -97,7 +97,17 @@ export function CreateDofLoteDialogRefactored({
   });
 
   const { data: suppliers = [] } = useSuppliers(companyId);
-  const { data: speciesList = [] } = useSpeciesCatalog(companyId);
+  // Buscar madeiras da tabela mod_estoque_produto_madeira com mostrar_no_dof = true
+  const { data: madeirasParaDof = [] } = useMadeirasParaDof();
+  
+  // Converter madeiras para o formato esperado pelo select
+  const speciesList = useMemo(() => {
+    return madeirasParaDof.map(madeira => ({
+      id: madeira.id,
+      popular_name: madeira.nome_popular,
+      scientific_name: madeira.nome_cientifico
+    })).sort((a, b) => a.popular_name.localeCompare(b.popular_name));
+  }, [madeirasParaDof]);
   
   const createMutation = useCreateDofLote(companyId || '');
 
@@ -231,6 +241,13 @@ export function CreateDofLoteDialogRefactored({
                         onValueChange={(value) => {
                           field.onChange(value);
                           setSelectedSpeciesId(value);
+                          // Preencher scientific_name se a espécie tiver
+                          const selected = speciesList.find(s => s.id === value);
+                          if (selected?.scientific_name) {
+                            form.setValue('scientific_name', selected.scientific_name);
+                          } else {
+                            form.setValue('scientific_name', '');
+                          }
                         }} 
                         value={field.value}
                       >
@@ -242,7 +259,8 @@ export function CreateDofLoteDialogRefactored({
                         <SelectContent>
                           {speciesList.map((species) => (
                             <SelectItem key={species.id} value={species.id}>
-                              {species.popular_name} ({species.scientific_name})
+                              {species.popular_name}
+                              {species.scientific_name && ` (${species.scientific_name})`}
                             </SelectItem>
                           ))}
                         </SelectContent>

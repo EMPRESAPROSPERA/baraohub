@@ -8,13 +8,63 @@ export function useUpdateDofLote(companyId: string) {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<CreateDofLoteInput> }) => {
+      // Resolver species_id para a tabela species_catalog (similar ao useCreateDofLote)
+      let finalSpeciesId = data.species_id;
+      let finalScientificName = data.scientific_name;
+
+      if (data.species_id) {
+        // Verificar se é ID da tabela mod_estoque_produto_madeira
+        const { data: madeira } = await supabase
+          .from('mod_estoque_produto_madeira')
+          .select('id, nome_popular, nome_cientifico')
+          .eq('id', data.species_id)
+          .eq('hub_company_id', companyId)
+          .maybeSingle();
+
+        if (madeira) {
+          // Buscar ou criar espécie correspondente em species_catalog
+          const { data: existingSpecies } = await supabase
+            .from('species_catalog')
+            .select('id, scientific_name')
+            .eq('hub_company_id', companyId)
+            .eq('popular_name', madeira.nome_popular)
+            .maybeSingle();
+
+          if (existingSpecies) {
+            finalSpeciesId = existingSpecies.id;
+            finalScientificName = existingSpecies.scientific_name || madeira.nome_cientifico;
+          } else {
+            // Criar nova espécie no species_catalog
+            const { data: newSpecies, error: speciesError } = await supabase
+              .from('species_catalog')
+              .insert({
+                hub_company_id: companyId,
+                popular_name: madeira.nome_popular,
+                scientific_name: madeira.nome_cientifico,
+                is_global: false,
+              })
+              .select()
+              .single();
+
+            if (speciesError) {
+              console.error('Erro ao criar espécie:', speciesError);
+              throw new Error(`Erro ao cadastrar espécie ${madeira.nome_popular}. Tente novamente.`);
+            }
+
+            finalSpeciesId = newSpecies.id;
+            finalScientificName = newSpecies.scientific_name;
+          }
+        }
+        // Se não for ID de mod_estoque_produto_madeira, assume que já é um ID válido de species_catalog
+      }
+
       const { data: updated, error } = await supabase
         .from('mod_erp_stock_dof_lotes')
         .update({
           dof_number: data.dof_number,
           color_tag: data.color_tag,
-          species_id: data.species_id,
-          scientific_name: data.scientific_name,
+          species_id: finalSpeciesId || data.species_id,
+          scientific_name: finalScientificName || data.scientific_name,
           supplier_id: data.supplier_id || null,
           unit: data.unit,
           initial_quantity: data.initial_quantity,

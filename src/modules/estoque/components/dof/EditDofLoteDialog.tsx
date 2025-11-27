@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { createDofLoteSchema, type CreateDofLoteFormData } from '../../schemas/dof.schema';
 import { useUpdateDofLote } from '../../hooks/useUpdateDofLote';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { useSpeciesCatalog } from '../../hooks/useSpeciesCatalog';
+import { useMadeirasParaDof } from '@/modules/erp/estoque/hooks/useMadeirasParaDof';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { format } from 'date-fns';
@@ -24,7 +24,15 @@ export function EditDofLoteDialog({ open, onOpenChange, lote }: EditDofLoteDialo
   const { data: companyScope } = useCompanyScope();
   const companyId = companyScope?.companyId || '';
   const updateMutation = useUpdateDofLote(companyId);
-  const { data: species } = useSpeciesCatalog(companyId);
+  // Usar madeiras da nova tabela mod_estoque_produto_madeira
+  const { data: madeirasParaDof = [] } = useMadeirasParaDof();
+  
+  // Converter para o formato esperado (compatibilidade com species_catalog via hook useCreateDofLote)
+  const species = madeirasParaDof.map(m => ({
+    id: m.id, // ID da mod_estoque_produto_madeira - será convertido para species_catalog no hook
+    popular_name: m.nome_popular,
+    scientific_name: m.nome_cientifico
+  }));
   const { data: suppliers } = useSuppliers(companyId);
 
   const form = useForm<CreateDofLoteFormData>({
