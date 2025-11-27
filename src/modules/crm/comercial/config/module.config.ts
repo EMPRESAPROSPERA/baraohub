@@ -7,7 +7,7 @@ import { ModuleConfig } from '@/core/systems/module-loader';
 import { comercialMenuConfig } from './menu.config';
 import { comercialSettingsConfig } from './settings.config';
 import { crmDatabaseConfig } from '../crm/database/config';
-import { atendimentoDatabaseConfig } from '../atendimento/database/config';
+// import { atendimentoDatabaseConfig } from '../atendimento/database/config'; // Módulo isolado
 import { vendasDatabaseConfig } from '../vendas/database/config';
 import { disparoDatabaseConfig } from '../disparo/database/config';
 
@@ -46,13 +46,13 @@ export const comercialModuleConfig: ModuleConfig = {
   system: 'crm',
   area: 'comercial',
   isSupermodule: true,
-  submodules: ['crm', 'atendimento', 'vendas', 'disparo', 'indicadores'],
+  submodules: ['crm', 'vendas', 'disparo', 'indicadores'], // atendimento removido (isolado)
   
   // Database config com submódulos
   database: {
     hasMigrations: true,
     requiresCore: true,
-    description: 'Super módulo Comercial - CRM, Atendimento, Vendas, Disparo e Indicadores',
+    description: 'Super módulo Comercial - CRM, Vendas, Disparo e Indicadores',
     tables: [], // Tabelas são definidas nos submódulos
     migrations: [], // Migrations são definidas nos submódulos
     submodules: [
@@ -61,11 +61,11 @@ export const comercialModuleConfig: ModuleConfig = {
         name: 'CRM',
         config: crmDatabaseConfig
       },
-      {
-        id: 'atendimento',
-        name: 'Atendimento Live',
-        config: atendimentoDatabaseConfig
-      },
+      // { // Módulo isolado
+      //   id: 'atendimento',
+      //   name: 'Atendimento Live',
+      //   config: atendimentoDatabaseConfig
+      // },
       {
         id: 'vendas',
         name: 'Vendas',
