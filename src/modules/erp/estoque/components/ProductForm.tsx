@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { WOOD_ESSENCES } from "../constants/wood";
 import { UNITS_OF_MEASURE, UNIT_LABELS, type UnitOfMeasure } from "../constants/units";
+import { useMadeirasAll } from "../hooks/useMadeirasAll";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { COLOR_TAGS } from "@/modules/estoque/types/dof.types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
@@ -40,6 +41,14 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const isMadereira = currentCompanyCode === COMPANY_CODES.MADEIRAS;
   const isMoveis = currentCompanyCode === COMPANY_CODES.MOVEIS;
   
+  // Buscar TODAS as madeiras cadastradas (sem filtrar)
+  const { data: madeirasAll = [] } = useMadeirasAll();
+  
+  // Filtrar apenas madeiras que a empresa trabalha (trabalhamos_com = true)
+  const madeirasTrabalhamos = useMemo(() => {
+    return madeirasAll.filter(m => m.trabalhamos_com ?? true);
+  }, [madeirasAll]);
+  
   // Debug log para verificar empresa
   useEffect(() => {
     if (isOpen) {
@@ -59,7 +68,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     minStock: "",
     currentStock: "",
     qr_code: "",
-    woodEssence: "",
+    madeiraId: "", // ID da madeira (FK para mod_estoque_produto_madeira)
+    woodEssence: "", // Mantido para compatibilidade (legado)
     woodCaliber: "",
     wood_length: "",
     unit_of_measure: "un", // un (peça), m2 (metro quadrado), m3 (metro cúbico), m (metro linear)
@@ -133,7 +143,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         minStock: editingProduct.minStock?.toString() || "",
         currentStock: editingProduct.currentStock?.toString() || "",
         qr_code: qrCode,
-        woodEssence: editingProduct.woodEssence || "",
+        madeiraId: editingProduct.madeira_id || editingProduct.madeiraId || "",
+        woodEssence: editingProduct.woodEssence || "", // Mantido para compatibilidade
         woodCaliber: editingProduct.woodCaliber || "",
         wood_length: editingProduct.wood_length?.toString() || "",
         unit_of_measure: unitOfMeasure,
@@ -253,7 +264,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           min_stock_quantity: productData.minStock,
           stock_quantity: productData.currentStock,
           image_url: imageUrl,
-          wood_essence: productData.woodEssence || null,
+          madeira_id: productData.madeiraId || null,
+          wood_essence: productData.woodEssence || null, // Mantido para compatibilidade (legado)
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
           unit_of_measure: productData.unit_of_measure,
@@ -295,6 +307,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         minStock: "",
         currentStock: "",
         qr_code: "",
+        madeiraId: "",
         woodEssence: "",
         woodCaliber: "",
         wood_length: "",
@@ -324,20 +337,32 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     mutationFn: async (productData: any) => {
       if (!currentCompanyId) throw new Error('Empresa não selecionada');
 
-      // ✅ VALIDAÇÃO: Verificar se já existe produto com mesma categoria + essência
-      if (productData.categoryId && productData.woodEssence) {
+      // ✅ VALIDAÇÃO: Verificar se já existe produto com mesma categoria + madeira
+      if (productData.categoryId && productData.madeiraId) {
         const { data: existingProducts, error: checkError } = await supabase
           .from('products')
           .select('id, name')
           .eq('hub_company_id', currentCompanyId)
           .eq('category_id', productData.categoryId)
-          .eq('wood_essence', productData.woodEssence)
+          .eq('madeira_id', productData.madeiraId)
           .eq('is_active', true);
+        
+        // Se estiver editando, excluir o próprio produto da verificação
+        if (editingProduct?.id) {
+          // Filtrar o produto atual
+          if (existingProducts && existingProducts.length > 0) {
+            const filtered = existingProducts.filter(p => p.id !== editingProduct.id);
+            if (filtered.length > 0) {
+              throw new Error(`Já existe um produto cadastrado com esta Categoria + Madeira: "${filtered[0].name}". Por favor, edite o produto existente ou escolha outra combinação.`);
+            }
+          }
+        } else {
+          // Criando novo produto
+          if (checkError) throw checkError;
 
-        if (checkError) throw checkError;
-
-        if (existingProducts && existingProducts.length > 0) {
-          throw new Error(`Já existe um produto cadastrado com esta Categoria + Essência: "${existingProducts[0].name}". Por favor, edite o produto existente ou escolha outra combinação.`);
+          if (existingProducts && existingProducts.length > 0) {
+            throw new Error(`Já existe um produto cadastrado com esta Categoria + Madeira: "${existingProducts[0].name}". Por favor, edite o produto existente ou escolha outra combinação.`);
+          }
         }
       }
 
@@ -381,7 +406,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           is_active: true,
           company_id: currentCompanyId,
           hub_company_id: currentCompanyId, // ✅ RLS requer este campo
-          wood_essence: productData.woodEssence || null,
+          madeira_id: productData.madeiraId || null,
+          wood_essence: productData.woodEssence || null, // Mantido para compatibilidade (legado)
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
           unit_of_measure: productData.unit_of_measure,
@@ -438,6 +464,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         minStock: "",
         currentStock: "",
         qr_code: "",
+        madeiraId: "",
         woodEssence: "",
         woodCaliber: "",
         wood_length: "",
@@ -545,6 +572,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       minStock: parseFloat(formData.minStock) || 0,
       currentStock: parseFloat(formData.currentStock) || 0,
       qr_code: formData.qr_code,
+      madeiraId: formData.madeiraId,
+      madeiraId: formData.madeiraId,
       woodEssence: formData.woodEssence,
       woodCaliber: formData.woodCaliber,
       wood_length: formData.wood_length,
@@ -984,20 +1013,44 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="woodEssence">Essência *</Label>
+                  <Label htmlFor="madeiraId">Essência *</Label>
                   <Select 
-                    value={formData.woodEssence} 
-                    onValueChange={(value) => handleInputChange("woodEssence", value)}
+                    value={formData.madeiraId} 
+                    onValueChange={(value) => {
+                      handleInputChange("madeiraId", value);
+                      // Buscar a madeira selecionada (primeiro em madeirasTrabalhamos, depois em madeirasAll caso não encontre)
+                      const madeiraSelecionada = madeirasTrabalhamos.find(m => m.id === value) || madeirasAll.find(m => m.id === value);
+                      if (madeiraSelecionada) {
+                        handleInputChange("woodEssence", madeiraSelecionada.nome_popular.toUpperCase());
+                      }
+                    }}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione a essência" />
+                      <SelectValue placeholder="Selecione a essência">
+                        {formData.madeiraId && (madeirasTrabalhamos.length > 0 || madeirasAll.length > 0)
+                          ? (madeirasTrabalhamos.find(m => m.id === formData.madeiraId) || madeirasAll.find(m => m.id === formData.madeiraId))?.nome_popular || "Selecione a essência"
+                          : "Selecione a essência"
+                        }
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {WOOD_ESSENCES.map(essence => (
-                        <SelectItem key={essence} value={essence}>
-                          {essence}
-                        </SelectItem>
-                      ))}
+                      {madeirasTrabalhamos.length > 0 ? (
+                        madeirasTrabalhamos.map(madeira => (
+                          <SelectItem 
+                            key={madeira.id} 
+                            value={madeira.id}
+                          >
+                            {madeira.nome_popular}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        // Fallback para WOOD_ESSENCES caso não haja dados no banco ainda
+                        WOOD_ESSENCES.map(essence => (
+                          <SelectItem key={essence} value={essence}>
+                            {essence}
+                          </SelectItem>
+                        ))
+                      )}
                     </SelectContent>
                   </Select>
                 </div>

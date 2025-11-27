@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, Minus, Eye, Edit2 } from "lucide-react";
 import ProductForm from "@/modules/erp/estoque/components/ProductForm";
 import QRCodeScanner from "@/modules/erp/estoque/components/QRCodeScanner";
 import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionForm";
@@ -80,7 +80,8 @@ const Estoque = () => {
         .from('products')
         .select(`
           *,
-          companies:company_id(name, code)
+          companies:company_id(name, code),
+          madeira:madeira_id(id, nome_popular, nome_cientifico, tipo_origem, trabalhamos_com)
         `, { count: 'exact' })
         .eq('hub_company_id', effectiveCompanyId);
 
@@ -88,7 +89,12 @@ const Estoque = () => {
         const term = debouncedSearch.replace(/'/g, "''");
         query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%`);
       }
-      if (essence && essence !== 'all') query = query.ilike('wood_essence', `%${essence}%`);
+      // Filtrar por madeira_id ou nome popular da madeira
+      if (essence && essence !== 'all') {
+        // Se essence é um ID, filtrar por madeira_id
+        // Se não, filtrar por nome popular da madeira relacionada
+        query = query.or(`madeira.nome_popular.ilike.%${essence}%,wood_essence.ilike.%${essence}%`);
+      }
       if (debouncedCaliber) query = query.ilike('wood_caliber', `%${debouncedCaliber}%`);
       if (categoryFilter) query = query.eq('category_id', categoryFilter);
       if (unitFilter) query = query.eq('unit_of_measure', unitFilter);
@@ -191,17 +197,29 @@ const Estoque = () => {
   }, [madeirasParaDof]);
 
   
-  // Merge manual de categorias com produtos
+  // Merge manual de categorias com produtos e processar join de madeira
   const products = useMemo(() => {
-    if (!categories || categories.length === 0) return productsResult.items as any[];
+    if (!productsResult || !productsResult.items) return [];
     
-    const categoryMap = new Map(categories.map(cat => [cat.id, cat.name]));
+    const categoryMap = categories ? new Map(categories.map(cat => [cat.id, cat.name])) : new Map();
     
-    return (productsResult.items as any[]).map(product => ({
-      ...product,
-      categoryName: product.category ? categoryMap.get(product.category) || '' : ''
-    }));
-  }, [productsResult.items, categories]);
+    return (productsResult.items as any[]).map(product => {
+      // Processar madeira do join (pode vir como objeto aninhado ou array)
+      let madeiraData = null;
+      if (product.madeira) {
+        // Se for array (join múltiplo), pegar o primeiro
+        madeiraData = Array.isArray(product.madeira) ? product.madeira[0] : product.madeira;
+      }
+      
+      return {
+        ...product,
+        categoryName: product.category ? categoryMap.get(product.category) || '' : '',
+        madeira: madeiraData,
+        // Manter compatibilidade com woodEssence legado
+        woodEssence: madeiraData?.nome_popular || product.woodEssence || null
+      };
+    });
+  }, [productsResult, categories]);
   const totalProducts = productsResult.count as number;
   const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
 
@@ -268,24 +286,33 @@ const Estoque = () => {
     // Calcular volumes para produtos com estoque
     products.forEach(product => {
       // Ignorar produtos sem essência ou com estoque zero
-      if (!product.woodEssence || product.currentStock <= 0) return;
+      if (product.currentStock <= 0) return;
+
+      // Priorizar madeira_id (nova FK) sobre woodEssence (legado)
+      let essenceId: string | undefined;
       
-      // Normalizar para maiúsculas para buscar
-      const essenceKey = product.woodEssence.toUpperCase().trim();
-      if (!essenceKey) return;
-      
-      // Buscar IDs de essências que correspondem ao nome popular do produto
-      const matchingEssenceIds = essenciasPorNomePopular.get(essenceKey);
-      if (!matchingEssenceIds || matchingEssenceIds.length === 0) {
-        return; // Essência não está na lista para DOF
+      if (product.madeira_id) {
+        // Produto tem FK para madeira
+        essenceId = product.madeira_id;
+      } else if (product.woodEssence) {
+        // Fallback: produto antigo com woodEssence (texto)
+        const essenceKey = product.woodEssence.toUpperCase().trim();
+        if (!essenceKey) return;
+        
+        // Buscar IDs de essências que correspondem ao nome popular do produto
+        const matchingEssenceIds = essenciasPorNomePopular.get(essenceKey);
+        if (!matchingEssenceIds || matchingEssenceIds.length === 0) {
+          return; // Essência não está na lista para DOF
+        }
+        
+        // Se houver apenas uma essência com esse nome, usar ela
+        // Se houver múltiplas, distribuir o estoque entre elas (ou usar a primeira por enquanto)
+        essenceId = matchingEssenceIds[0]; // Usar primeira correspondência
+      } else {
+        return; // Produto sem essência definida
       }
       
-      // Se houver apenas uma essência com esse nome, usar ela
-      // Se houver múltiplas, distribuir o estoque entre elas (ou usar a primeira por enquanto)
-      // TODO: Futuramente pode-se usar nome científico do produto se disponível
-      const essenceId = matchingEssenceIds[0]; // Usar primeira correspondência
-      
-      if (!groupedByEssence[essenceId]) {
+      if (!essenceId || !groupedByEssence[essenceId]) {
         return; // ID não encontrado (não deveria acontecer)
       }
       
@@ -698,68 +725,215 @@ const Estoque = () => {
             </div>
           ) : viewMode === 'list' ? (
             <>
-              <Card>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>SKU</TableHead>
-                      <TableHead>Nome</TableHead>
-                      {isMadereira && (
-                        <>
-                          <TableHead>Categoria</TableHead>
-                          <TableHead>Essência</TableHead>
-                          <TableHead>Bitola</TableHead>
-                          <TableHead>Unidade</TableHead>
-                        </>
-                      )}
-                      <TableHead className="text-right">Estoque</TableHead>
-                      <TableHead className="text-right">Mínimo</TableHead>
-                      <TableHead className="text-right">Custo</TableHead>
-                      <TableHead className="text-right">Venda</TableHead>
-                      <TableHead className="text-center">Status</TableHead>
-                      <TableHead className="text-center">Ações</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {products.map((product) => {
-                      const stockInfo = getStockStatus(product.currentStock, product.minStock);
-                      return (
-                        <TableRow key={product.id}>
-                          <TableCell className="font-mono text-sm">{product.sku}</TableCell>
-                          <TableCell className="font-medium">{product.name}</TableCell>
-                          {isMadereira && (
-                            <>
-                              <TableCell>{product.categoryName || '-'}</TableCell>
-                              <TableCell>{product.woodEssence || '-'}</TableCell>
-                              <TableCell>{product.woodCaliber || '-'}</TableCell>
-                              <TableCell>{product.unit_of_measure || 'un'}</TableCell>
-                            </>
-                          )}
-                          <TableCell className="text-right">
-                            {product.currentStock} {product.unit_of_measure || 'un'}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {product.minStock} {product.unit_of_measure || 'un'}
-                          </TableCell>
-                          <TableCell className="text-right">{formatCurrency(product.costPrice)}</TableCell>
-                          <TableCell className="text-right">{formatCurrency(product.sellPrice)}</TableCell>
-                          <TableCell className="text-center">
-                            <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setEditingProduct(product)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+              <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-gradient-to-r from-slate-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 border-b-2 border-gray-200 dark:border-gray-700 hover:bg-gradient-to-r hover:from-slate-50 hover:to-gray-50 dark:hover:from-gray-800 dark:hover:to-gray-900">
+                        <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[100px]">
+                          <div className="flex items-center gap-1">
+                            <PackageCheck className="h-3.5 w-3.5" />
+                            <span className="text-xs">SKU</span>
+                          </div>
+                        </TableHead>
+                        <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[180px]">
+                          <div className="flex items-center gap-1">
+                            <Package className="h-3.5 w-3.5" />
+                            <span className="text-xs">Produto</span>
+                          </div>
+                        </TableHead>
+                        {isMadereira && (
+                          <>
+                            <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[120px]">
+                              <span className="text-xs">Categoria</span>
+                            </TableHead>
+                            <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[120px]">
+                              <div className="flex items-center gap-1">
+                                <TreePine className="h-3.5 w-3.5" />
+                                <span className="text-xs">Essência</span>
+                              </div>
+                            </TableHead>
+                            <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[90px]">
+                              <span className="text-xs">Bitola</span>
+                            </TableHead>
+                            <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[80px]">
+                              <span className="text-xs">Unid.</span>
+                            </TableHead>
+                          </>
+                        )}
+                        <TableHead className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[90px]">
+                          <div className="flex items-center justify-end gap-1">
+                            <span className="text-xs">Estoque</span>
+                            <TrendingDown className="h-3.5 w-3.5" />
+                          </div>
+                        </TableHead>
+                        <TableHead className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[85px]">
+                          <div className="flex items-center justify-end gap-1">
+                            <span className="text-xs">Mín.</span>
+                            <AlertTriangle className="h-3.5 w-3.5" />
+                          </div>
+                        </TableHead>
+                        <TableHead className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[95px]">
+                          <div className="flex items-center justify-end gap-1">
+                            <span className="text-xs">Custo</span>
+                            <DollarSign className="h-3.5 w-3.5" />
+                          </div>
+                        </TableHead>
+                        <TableHead className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[95px]">
+                          <div className="flex items-center justify-end gap-1">
+                            <span className="text-xs">Venda</span>
+                            <DollarSign className="h-3.5 w-3.5" />
+                          </div>
+                        </TableHead>
+                        <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[110px]">
+                          <span className="text-xs">Status</span>
+                        </TableHead>
+                        <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[70px]">
+                          <span className="text-xs">Ações</span>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {products.map((product, index) => {
+                        const stockInfo = getStockStatus(product.currentStock, product.minStock);
+                        const isLowStock = product.currentStock <= product.minStock;
+                        const isOutOfStock = product.currentStock === 0;
+                        
+                        return (
+                          <TableRow 
+                            key={product.id}
+                            className={`
+                              transition-all duration-200 border-b border-gray-100 dark:border-gray-800
+                              ${isOutOfStock ? 'bg-red-50/50 dark:bg-red-950/20 border-l-4 border-l-red-500' : ''}
+                              ${isLowStock && !isOutOfStock ? 'bg-amber-50/50 dark:bg-amber-950/20 border-l-4 border-l-amber-500' : ''}
+                              ${!isLowStock && !isOutOfStock ? 'hover:bg-gray-50 dark:hover:bg-gray-800/50' : ''}
+                            `}
+                          >
+                            <TableCell className="py-2.5 px-2">
+                              <span className="font-mono text-xs font-medium text-gray-700 dark:text-gray-300 truncate block">
+                                {product.sku || '-'}
+                              </span>
+                            </TableCell>
+                            <TableCell className="py-2.5 px-2">
+                              <div className="flex flex-col min-w-0">
+                                <span className="text-xs font-semibold text-gray-900 dark:text-gray-100 truncate">
+                                  {product.name}
+                                </span>
+                                {product.description && (
+                                  <span className="text-[10px] text-muted-foreground mt-0.5 truncate">
+                                    {product.description}
+                                  </span>
+                                )}
+                              </div>
+                            </TableCell>
+                            {isMadereira && (
+                              <>
+                                <TableCell className="py-2.5 px-2">
+                                  {product.categoryName ? (
+                                    <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 truncate max-w-full">
+                                      <span className="truncate block">{product.categoryName}</span>
+                                    </Badge>
+                                  ) : (
+                                    <span className="text-xs text-muted-foreground">-</span>
+                                  )}
+                                </TableCell>
+                                <TableCell className="py-2.5 px-2">
+                                  {product.madeira?.nome_popular || product.woodEssence ? (
+                                    <div className="flex flex-col min-w-0">
+                                      <span className="text-xs font-medium text-gray-900 dark:text-gray-100 truncate">
+                                        {product.madeira?.nome_popular || product.woodEssence}
+                                      </span>
+                                      {product.madeira?.nome_cientifico && (
+                                        <span className="text-[10px] text-muted-foreground italic truncate">
+                                          {product.madeira.nome_cientifico}
+                                        </span>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-xs text-muted-foreground">-</span>
+                                  )}
+                                </TableCell>
+                                <TableCell className="py-2.5 px-2">
+                                  <span className="text-xs text-gray-700 dark:text-gray-300 truncate block">
+                                    {product.woodCaliber || '-'}
+                                  </span>
+                                </TableCell>
+                                <TableCell className="py-2.5 px-2">
+                                  <Badge variant="secondary" className="text-[10px] font-medium px-1.5 py-0.5">
+                                    {product.unit_of_measure || 'un'}
+                                  </Badge>
+                                </TableCell>
+                              </>
+                            )}
+                            <TableCell className="text-right py-2.5 px-2">
+                              <div className="flex flex-col items-end">
+                                <span className={`text-xs font-semibold ${
+                                  isOutOfStock ? 'text-red-600 dark:text-red-400' : 
+                                  isLowStock ? 'text-amber-600 dark:text-amber-400' : 
+                                  'text-gray-900 dark:text-gray-100'
+                                }`}>
+                                  {product.currentStock.toLocaleString('pt-BR')}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground">
+                                  {product.unit_of_measure || 'un'}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right py-2.5 px-2">
+                              <div className="flex flex-col items-end">
+                                <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                                  {product.minStock.toLocaleString('pt-BR')}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground">
+                                  {product.unit_of_measure || 'un'}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right py-2.5 px-2">
+                              <span className="text-xs font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                                {formatCurrency(product.costPrice || 0)}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-right py-2.5 px-2">
+                              <span className="text-xs font-semibold text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                                {formatCurrency(product.sellPrice || 0)}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-center py-2.5 px-2">
+                              <Badge 
+                                variant={stockInfo.color as any}
+                                className={`
+                                  font-medium px-2 py-0.5 text-[10px]
+                                  ${stockInfo.status === 'Sem Estoque' ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300 border-red-300 dark:border-red-700' : ''}
+                                  ${stockInfo.status === 'Estoque Baixo' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700' : ''}
+                                  ${stockInfo.status === 'Normal' ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 border-green-300 dark:border-green-700' : ''}
+                                `}
+                              >
+                                {stockInfo.status === 'Sem Estoque' ? 'Sem' : stockInfo.status === 'Estoque Baixo' ? 'Baixo' : 'Normal'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-center py-2.5 px-2">
+                              <div className="flex items-center justify-center">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditingProduct(product);
+                                    setIsProductFormOpen(true);
+                                  }}
+                                  className="h-7 w-7 p-0 text-blue-600 hover:bg-blue-500/10 dark:text-blue-400 dark:hover:bg-blue-400/10"
+                                  title="Editar produto"
+                                >
+                                  <Edit2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
               </Card>
 
               {/* Paginação */}
