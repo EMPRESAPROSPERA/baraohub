@@ -68,7 +68,8 @@ export async function syncUserCompany(): Promise<{
       .eq('user_id', user.id)
       .maybeSingle();
 
-    const isAdmin = profile?.role === 'superadmin' || profile?.role === 'admin_grupo';
+    // 🔑 Incluir 'admin' (core role do banco) além dos legacy roles
+    const isAdmin = profile?.role === 'superadmin' || profile?.role === 'admin_grupo' || profile?.role === 'admin';
 
     // 5. Se não é admin e o storage está diferente da empresa RPC, corrigir
     if (!isAdmin && storedCompanyId !== companyId) {
