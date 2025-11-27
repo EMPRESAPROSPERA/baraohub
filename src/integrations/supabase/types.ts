@@ -8250,6 +8250,50 @@ export type Database = {
           },
         ]
       }
+      mod_estoque_produto_madeira: {
+        Row: {
+          created_at: string
+          hub_company_id: string | null
+          id: string
+          is_nacional: boolean
+          mostrar_no_dof: boolean
+          nome_cientifico: string
+          nome_popular: string
+          tipo_origem: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          hub_company_id?: string | null
+          id?: string
+          is_nacional?: boolean
+          mostrar_no_dof?: boolean
+          nome_cientifico: string
+          nome_popular: string
+          tipo_origem?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          hub_company_id?: string | null
+          id?: string
+          is_nacional?: boolean
+          mostrar_no_dof?: boolean
+          nome_cientifico?: string
+          nome_popular?: string
+          tipo_origem?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_estoque_produto_madeira_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mod_financeiro_lancamentos_caixa: {
         Row: {
           account: string | null
@@ -11816,6 +11860,7 @@ export type Database = {
       }
     }
     Functions: {
+      can_manage_categories: { Args: never; Returns: boolean }
       can_manage_user_roles: { Args: never; Returns: boolean }
       can_view_profile: {
         Args: { _profile_company_id: string; _profile_user_id: string }
@@ -11878,6 +11923,7 @@ export type Database = {
       }
       core_hub_is_admin: { Args: never; Returns: boolean }
       core_is_admin: { Args: never; Returns: boolean }
+      core_is_admin_or_superadmin: { Args: never; Returns: boolean }
       core_is_superadmin: { Args: never; Returns: boolean }
       core_secure_approve_user: {
         Args: { user_uuid: string }
@@ -12026,6 +12072,10 @@ export type Database = {
         }[]
       }
       user_has_access_to_company: {
+        Args: { p_company_id: string }
+        Returns: boolean
+      }
+      user_has_company_access: {
         Args: { p_company_id: string }
         Returns: boolean
       }
