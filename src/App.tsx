@@ -42,7 +42,7 @@ const ResetPassword = lazy(() => import("@/core/pages/ResetPassword.tsx"));
 const Dashboard = lazy(() => import("@/modules/sistema/dashboard/pages/Dashboard.tsx"));
 const Marketing = lazy(() => import("@/modules/marketing/pages/Marketing.tsx"));
 const Comercial = lazy(() => import("@/modules/crm/comercial/pages/Comercial.tsx"));
-const ConfiguracoesComercial = lazy(() => import("@/modules/crm/comercial/crm/pages/Settings.tsx"));
+// const ConfiguracoesComercial = lazy(() => import("@/modules/crm/comercial/crm/pages/Settings.tsx")); // Módulo CRM isolado temporariamente
 const Financeiro = lazy(() => import("@/modules/erp/financeiro/pages/Financeiro.tsx"));
 const Estoque = lazy(() => import("@/modules/erp/estoque/pages/Estoque.tsx"));
 const Producao = lazy(() => import("@/modules/erp/producao/pages/Producao.tsx"));
@@ -57,10 +57,10 @@ const PrecificacaoMoveis = lazy(() => import("@/modules/precificacao/precificaca
 const NotFound = lazy(() => import("@/core/systems/routing/pages/NotFound.tsx"));
 
 // 🎯 Módulos do Core - Comercial
-const CRMPage = lazy(() => import("@/modules/crm/comercial/crm/pages/CRMPage"));
+// const CRMPage = lazy(() => import("@/modules/crm/comercial/crm/pages/CRMPage")); // Módulo CRM isolado temporariamente
 // const AtendimentoLive = lazy(() => import("@/modules/crm/comercial/atendimento/pages/AtendimentoLive")); // Módulo isolado
 const VendasPage = lazy(() => import("@/modules/crm/comercial/vendas/pages/Vendas"));
-const DisparoPage = lazy(() => import("@/modules/crm/comercial/disparo/pages/Disparo"));
+// const DisparoPage = lazy(() => import("@/modules/crm/comercial/disparo/pages/Disparo")); // Dependências quebradas temporariamente
 const IndicadoresPage = lazy(() => import("@/modules/crm/comercial/indicadores/pages/Indicadores"));
 
 // 🎯 Módulos Core - Documentação
@@ -183,13 +183,7 @@ const App = () => {
                         </ModularLayout>
                       </ProtectedRoute>
                     } />
-                    <Route path="/comercial/configuracoes" element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <ConfiguracoesComercial />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
+                    {/* CRM Configuracoes - Módulo isolado temporariamente */}
                     <Route path={ROUTES.FINANCEIRO} element={
                       <ProtectedRoute>
                         <ModularLayout>

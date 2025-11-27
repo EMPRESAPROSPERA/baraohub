@@ -71,24 +71,44 @@ export async function syncUserCompany(): Promise<{
     // 🔑 Incluir 'admin' (core role do banco) além dos legacy roles
     const isAdmin = profile?.role === 'superadmin' || profile?.role === 'admin_grupo' || profile?.role === 'admin';
 
-    // 5. Se não é admin e o storage está diferente da empresa RPC, corrigir
-    if (!isAdmin && storedCompanyId !== companyId) {
-      console.warn('[CompanySync] ⚠️ Storage inconsistente detectado!');
-      console.warn('[CompanySync] Storage:', storedCompanyId, '| RPC:', companyId);
+    // 5. Buscar todas as empresas do usuário para validar se o storedCompanyId é válido
+    const { data: userCompanies } = await supabase
+      .from('core_user_companies')
+      .select('company_id')
+      .eq('user_id', user.id);
+
+    const validCompanyIds = (userCompanies || []).map(uc => uc.company_id);
+    const storedCompanyIsValid = storedCompanyId && validCompanyIds.includes(storedCompanyId);
+
+    // 6. LÓGICA CORRIGIDA: Respeitar seleção do Hub para TODOS os usuários
+    // Se o storedCompanyId é válido (usuário tem acesso), NÃO sobrescrever
+    if (storedCompanyIsValid) {
+      console.log('[CompanySync] ✅ Empresa selecionada é válida, mantendo:', storedCompanyId);
+      // Não fazer nada - a empresa selecionada no Hub é respeitada
+    } else if (storedCompanyId && !storedCompanyIsValid) {
+      // storedCompanyId existe mas é inválido - corrigir para default
+      console.warn('[CompanySync] ⚠️ Empresa selecionada inválida! Corrigindo para default.');
+      console.warn('[CompanySync] Storage:', storedCompanyId, '| Válidas:', validCompanyIds);
       
-      // Forçar sincronização
       if (companyId) {
         localStorage.setItem(STORAGE_KEYS.COMPANY_ID, companyId);
       } else {
         localStorage.removeItem(STORAGE_KEYS.COMPANY_ID);
       }
-    }
-
-    if (!isAdmin && storedCompanyCode !== companyCode) {
+      
       if (companyCode) {
         localStorage.setItem(STORAGE_KEYS.COMPANY_CODE, companyCode);
       } else {
         localStorage.removeItem(STORAGE_KEYS.COMPANY_CODE);
+      }
+    } else if (!storedCompanyId) {
+      // Não tem seleção - usar default do RPC
+      console.log('[CompanySync] 📌 Sem seleção prévia, usando default:', companyId);
+      if (companyId) {
+        localStorage.setItem(STORAGE_KEYS.COMPANY_ID, companyId);
+      }
+      if (companyCode) {
+        localStorage.setItem(STORAGE_KEYS.COMPANY_CODE, companyCode);
       }
     }
 
