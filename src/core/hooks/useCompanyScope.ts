@@ -161,7 +161,8 @@ export const useCompanyScope = () => {
       }
       
       const roles = userRolesQuery.data || [];
-      const hasAdminRole = roles.some(role => ["superadmin", "admin_grupo"].includes(role));
+      // 🔑 Incluir 'admin' (core role do banco) além dos legacy roles
+      const hasAdminRole = roles.some(role => ["superadmin", "admin_grupo", "admin"].includes(role));
       
       console.log('[useCompanyScope] 🎯 isAdmin =', hasAdminRole, '| Roles:', roles);
       
