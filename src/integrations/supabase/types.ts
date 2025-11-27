@@ -8260,6 +8260,7 @@ export type Database = {
           nome_cientifico: string
           nome_popular: string
           tipo_origem: string
+          trabalhamos_com: boolean
           updated_at: string
         }
         Insert: {
@@ -8271,6 +8272,7 @@ export type Database = {
           nome_cientifico: string
           nome_popular: string
           tipo_origem?: string
+          trabalhamos_com?: boolean
           updated_at?: string
         }
         Update: {
@@ -8282,6 +8284,7 @@ export type Database = {
           nome_cientifico?: string
           nome_popular?: string
           tipo_origem?: string
+          trabalhamos_com?: boolean
           updated_at?: string
         }
         Relationships: [
