@@ -57,10 +57,10 @@ const PrecificacaoMoveis = lazy(() => import("@/modules/precificacao/precificaca
 const NotFound = lazy(() => import("@/core/systems/routing/pages/NotFound.tsx"));
 
 // 🎯 Módulos do Core - Comercial
-// const CRMPage = lazy(() => import("@/modules/crm/comercial/crm/pages/CRMPage")); // Módulo CRM isolado temporariamente
+const CRMPage = lazy(() => import("@/modules/crm/comercial/crm/pages/CRMPage"));
 // const AtendimentoLive = lazy(() => import("@/modules/crm/comercial/atendimento/pages/AtendimentoLive")); // Módulo isolado
 const VendasPage = lazy(() => import("@/modules/crm/comercial/vendas/pages/Vendas"));
-// const DisparoPage = lazy(() => import("@/modules/crm/comercial/disparo/pages/Disparo")); // Dependências quebradas temporariamente
+const DisparoPage = lazy(() => import("@/modules/crm/comercial/disparo/pages/Disparo"));
 const IndicadoresPage = lazy(() => import("@/modules/crm/comercial/indicadores/pages/Indicadores"));
 
 // 🎯 Módulos Core - Documentação
