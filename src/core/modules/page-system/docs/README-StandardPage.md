@@ -9,8 +9,8 @@ Este sistema fornece componentes reutilizáveis e flexíveis para criar páginas
 Versão melhorada com suporte a variants, filtros e layouts específicos:
 
 ```tsx
-import { StandardPage } from '@/components/ui/StandardPage';
-import { Button } from '@/components/ui/button';
+import { StandardPage } from '@/core/ui/library/StandardPage';
+import { Button } from '@/core/ui/library/button';
 
 const MinhaPage = () => {
   return (
@@ -34,7 +34,7 @@ const MinhaPage = () => {
 Para páginas com múltiplas seções customizadas:
 
 ```tsx
-import { FlexiblePage } from '@/components/ui/FlexiblePage';
+import { FlexiblePage } from '@/core/ui/library/FlexiblePage';
 
 const PaginaComplexa = () => {
   return (
@@ -70,7 +70,7 @@ Configurações automáticas baseadas no tipo da página:
 
 ```tsx
 import { usePageConfig } from '@/hooks/usePageConfig';
-import { StandardPage } from '@/components/ui/StandardPage';
+import { StandardPage } from '@/core/ui/library/StandardPage';
 
 const DashboardPage = () => {
   const config = usePageConfig('dashboard', {
@@ -94,9 +94,9 @@ const DashboardPage = () => {
 Para mais controle, use os componentes separadamente:
 
 ```tsx
-import { PageContainer } from '@/components/ui/PageContainer';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { PageContent } from '@/components/ui/PageContent';
+import { PageContainer } from '@/core/ui/library/PageContainer';
+import { PageHeader } from '@/core/ui/library/PageHeader';
+import { PageContent } from '@/core/ui/library/PageContent';
 
 const MinhaPageCustomizada = () => {
   return (
@@ -318,7 +318,7 @@ const MinhaPage = () => {
 ### Depois (Usando StandardPage)
 
 ```tsx
-import { StandardPage } from '@/components/ui/StandardPage';
+import { StandardPage } from '@/core/ui/library/StandardPage';
 
 const MinhaPage = () => {
   return (
@@ -348,7 +348,7 @@ const MinhaPage = () => {
 Para criar uma nova página, simplesmente use:
 
 ```tsx
-import { StandardPage } from '@/components/ui/StandardPage';
+import { StandardPage } from '@/core/ui/library/StandardPage';
 
 const NovaPage = () => {
   return (

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+﻿// import React from 'react'; // React 17+ JSX transform handles this
 import PageContainer from './PageContainer';
 import { PageHeader } from './PageHeader';
 import { PageContent } from './PageContent';
