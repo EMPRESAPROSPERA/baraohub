@@ -11878,6 +11878,7 @@ export type Database = {
       }
       core_hub_is_admin: { Args: never; Returns: boolean }
       core_is_admin: { Args: never; Returns: boolean }
+      core_is_admin_or_superadmin: { Args: never; Returns: boolean }
       core_is_superadmin: { Args: never; Returns: boolean }
       core_secure_approve_user: {
         Args: { user_uuid: string }
@@ -12026,6 +12027,10 @@ export type Database = {
         }[]
       }
       user_has_access_to_company: {
+        Args: { p_company_id: string }
+        Returns: boolean
+      }
+      user_has_company_access: {
         Args: { p_company_id: string }
         Returns: boolean
       }
