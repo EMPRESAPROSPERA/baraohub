@@ -35,7 +35,7 @@ export const CategoryManager = ({ isOpen, onClose, categories, companyId }: Cate
   const createMutation = useMutation({
     mutationFn: async (data: { name: string; description: string }) => {
       const { error } = await supabase
-        .from('product_categories')
+        .from('mod_estoque_produto_categoria')
         .insert([{
           name: data.name,
           description: data.description,
@@ -61,7 +61,7 @@ export const CategoryManager = ({ isOpen, onClose, categories, companyId }: Cate
   const updateMutation = useMutation({
     mutationFn: async (data: { id: string; name: string; description: string }) => {
       const { error } = await supabase
-        .from('product_categories')
+        .from('mod_estoque_produto_categoria')
         .update({
           name: data.name,
           description: data.description
@@ -88,7 +88,7 @@ export const CategoryManager = ({ isOpen, onClose, categories, companyId }: Cate
   const deleteMutation = useMutation({
     mutationFn: async (categoryId: string) => {
       const { error } = await supabase
-        .from('product_categories')
+        .from('mod_estoque_produto_categoria')
         .delete()
         .eq('id', categoryId);
 

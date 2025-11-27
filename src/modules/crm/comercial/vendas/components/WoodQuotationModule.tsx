@@ -296,7 +296,7 @@ export function WoodQuotationModule() {
       // Buscar categorias separadamente
       const categoryIds = [...new Set(data.map(p => p.category_id).filter(Boolean))];
       const { data: categories } = await supabase
-        .from("product_categories")
+        .from("mod_estoque_produto_categoria")
         .select("id, name")
         .in("id", categoryIds);
       

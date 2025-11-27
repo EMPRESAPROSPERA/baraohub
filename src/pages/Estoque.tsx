@@ -137,7 +137,7 @@ const Estoque = () => {
       if (!effectiveCompanyId) return [];
 
       const { data, error } = await supabase
-        .from('product_categories')
+        .from('mod_estoque_produto_categoria')
         .select('*')
         .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)

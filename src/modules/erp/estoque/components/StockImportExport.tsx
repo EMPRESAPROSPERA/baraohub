@@ -114,7 +114,7 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
 
       // Buscar categorias separadamente
       const { data: categories } = await supabase
-        .from('product_categories')
+        .from('mod_estoque_produto_categoria')
         .select('id, name');
 
       const categoriesMap = new Map(
@@ -358,9 +358,9 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
         variant="outline"
         size="sm"
         onClick={handleDownloadTemplate}
-        className="gap-2"
+        className="h-8 gap-2"
       >
-        <Download className="h-4 w-4" />
+        <Download className="h-3.5 w-3.5" />
         Baixar Template
       </Button>
 
@@ -368,9 +368,9 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
         variant="outline"
         size="sm"
         onClick={handleDownloadCurrentStock}
-        className="gap-2"
+        className="h-8 gap-2"
       >
-        <Download className="h-4 w-4" />
+        <Download className="h-3.5 w-3.5" />
         Exportar Estoque
       </Button>
 
@@ -386,12 +386,12 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
         <Button
           variant="default"
           size="sm"
-          className="gap-2"
+          className="h-8 gap-2"
           disabled={isImporting}
           asChild
         >
           <label htmlFor="stock-upload" className="cursor-pointer">
-            <Upload className="h-4 w-4" />
+            <Upload className="h-3.5 w-3.5" />
             {isImporting ? 'Importando...' : 'Importar Planilha'}
           </label>
         </Button>

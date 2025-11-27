@@ -101,7 +101,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       if (!currentCompanyId) return [];
 
       const { data, error } = await supabase
-        .from('product_categories')
+        .from('mod_estoque_produto_categoria')
         .select('*')
         .eq('hub_company_id', currentCompanyId)
         .eq('is_active', true)
@@ -191,7 +191,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       if (!currentCompanyId) throw new Error('Empresa não selecionada');
 
       const { data, error } = await supabase
-        .from('product_categories')
+        .from('mod_estoque_produto_categoria')
         .insert([{
           name: newCategoryName,
           description: newCategoryDescription,
@@ -1027,10 +1027,15 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione a essência">
-                        {formData.madeiraId && (madeirasTrabalhamos.length > 0 || madeirasAll.length > 0)
-                          ? (madeirasTrabalhamos.find(m => m.id === formData.madeiraId) || madeirasAll.find(m => m.id === formData.madeiraId))?.nome_popular || "Selecione a essência"
-                          : "Selecione a essência"
-                        }
+                        {formData.madeiraId && (madeirasTrabalhamos.length > 0 || madeirasAll.length > 0) ? (() => {
+                          const madeiraSelecionada = madeirasTrabalhamos.find(m => m.id === formData.madeiraId) || madeirasAll.find(m => m.id === formData.madeiraId);
+                          if (madeiraSelecionada) {
+                            return madeiraSelecionada.nome_cientifico 
+                              ? `${madeiraSelecionada.nome_popular} (${madeiraSelecionada.nome_cientifico})`
+                              : madeiraSelecionada.nome_popular;
+                          }
+                          return "Selecione a essência";
+                        })() : "Selecione a essência"}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -1040,7 +1045,14 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                             key={madeira.id} 
                             value={madeira.id}
                           >
-                            {madeira.nome_popular}
+                            <div className="flex flex-col">
+                              <span className="font-medium">{madeira.nome_popular}</span>
+                              {madeira.nome_cientifico && (
+                                <span className="text-xs text-muted-foreground italic">
+                                  {madeira.nome_cientifico}
+                                </span>
+                              )}
+                            </div>
                           </SelectItem>
                         ))
                       ) : (

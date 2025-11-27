@@ -60,7 +60,7 @@ const Estoque = () => {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [unitFilter, setUnitFilter] = useState(''); // Filtro por unidade
   const [page, setPage] = useState(1);
-  const pageSize = 50;
+  const [pageSize, setPageSize] = useState<number>(50); // 10, 20, 50, 100 ou -1 (todos)
   const [dofDialogOpen, setDofDialogOpen] = useState(false);
 
   // OTIMIZAÇÃO: Debounce nos filtros de busca para evitar queries excessivas
@@ -72,10 +72,11 @@ const Estoque = () => {
 
   // OTIMIZAÇÃO: Usar valores debounced para evitar queries enquanto usuário digita
   const { data: productsResult = { items: [], count: 0 }, isLoading } = useQuery({
-    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, debouncedCaliber, categoryFilter],
+    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, debouncedCaliber, categoryFilter, unitFilter],
     queryFn: async () => {
       if (!effectiveCompanyId) return { items: [], count: 0 };
 
+      // Buscar produtos com joins
       let query = supabase
         .from('products')
         .select(`
@@ -89,45 +90,81 @@ const Estoque = () => {
         const term = debouncedSearch.replace(/'/g, "''");
         query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%`);
       }
-      // Filtrar por madeira_id ou nome popular da madeira
+      // Filtrar APENAS por nome popular da madeira (tabela mod_estoque_produto_madeira)
       if (essence && essence !== 'all') {
-        // Se essence é um ID, filtrar por madeira_id
-        // Se não, filtrar por nome popular da madeira relacionada
-        query = query.or(`madeira.nome_popular.ilike.%${essence}%,wood_essence.ilike.%${essence}%`);
+        // Filtrar por nome popular da madeira relacionada via join
+        query = query.ilike('madeira.nome_popular', `%${essence}%`);
       }
       if (debouncedCaliber) query = query.ilike('wood_caliber', `%${debouncedCaliber}%`);
       if (categoryFilter) query = query.eq('category_id', categoryFilter);
       if (unitFilter) query = query.eq('unit_of_measure', unitFilter);
 
-      const from = (page - 1) * pageSize;
-      const to = from + pageSize - 1;
+      // Se pageSize for -1, buscar todos (sem range). Caso contrário, aplicar paginação
+      let finalQuery = query.order('name');
+      if (pageSize > 0) {
+        const from = (page - 1) * pageSize;
+        const to = from + pageSize - 1;
+        finalQuery = finalQuery.range(from, to);
+      }
+      // Se pageSize === -1, não aplicar range (buscar todos)
 
-      const { data, error, count } = await query.order('name').range(from, to);
+      const { data, error, count } = await finalQuery;
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erro na query de produtos:', error);
+        throw error;
+      }
       
-      const items = (data || []).map(p => ({
-        id: p.id,
-        name: p.name,
-        sku: p.sku,
-        category: p.category_id,
-        categoryName: '', // Será preenchido depois
-        description: p.description,
-        costPrice: p.cost || 0,
-        sellPrice: p.price || 0,
-        minStock: p.min_stock_quantity || 0,
-        currentStock: p.stock_quantity || 0,
-        isActive: p.is_active,
-        createdAt: p.created_at,
-        imageUrl: p.image_url,
-        companyName: p.companies?.name || '',
-        companyCode: p.companies?.code || '',
-        woodEssence: p.wood_essence || '',
-        woodCaliber: p.wood_caliber || '',
-        wood_length: p.wood_length || 0,
-        qr_code: p.qr_code || '',
-        unit_of_measure: p.unit_of_measure || 'un'
-      }));
+      // Buscar categorias separadamente para fazer join manual
+      const categoryIds = [...new Set((data || []).map(p => p.category_id).filter(Boolean))];
+      let categoryMap = new Map();
+      
+      if (categoryIds.length > 0) {
+        const { data: categoriesData } = await supabase
+          .from('mod_estoque_produto_categoria')
+          .select('id, name')
+          .in('id', categoryIds);
+        
+        if (categoriesData) {
+          categoryMap = new Map(categoriesData.map(c => [c.id, c]));
+        }
+      }
+      
+      const items = (data || []).map(p => {
+        // Processar join de madeira (Supabase retorna como objeto aninhado)
+        const madeiraJoin = p.madeira;
+        const madeiraData = Array.isArray(madeiraJoin) ? madeiraJoin[0] : madeiraJoin;
+        
+        // Buscar categoria do mapa manual
+        const categoriaData = p.category_id ? categoryMap.get(p.category_id) || null : null;
+        
+        return {
+          id: p.id,
+          name: p.name,
+          sku: p.sku,
+          category: p.category_id,
+          categoria: categoriaData, // Objeto completo da categoria
+          categoryName: categoriaData?.name || null, // Nome da categoria do join
+          description: p.description,
+          costPrice: p.cost || 0,
+          sellPrice: p.price || 0,
+          minStock: p.min_stock_quantity || 0,
+          currentStock: p.stock_quantity || 0,
+          isActive: p.is_active,
+          createdAt: p.created_at,
+          imageUrl: p.image_url,
+          companyName: p.companies?.name || '',
+          companyCode: p.companies?.code || '',
+          // Usar APENAS dados da tabela madeira (sem fallback para wood_essence legado)
+          woodEssence: madeiraData?.nome_popular || null, // Apenas da tabela madeira
+          madeira: madeiraData, // Objeto completo da madeira
+          madeira_id: p.madeira_id, // ID da FK
+          woodCaliber: p.wood_caliber || '',
+          wood_length: p.wood_length || 0,
+          qr_code: p.qr_code || '',
+          unit_of_measure: p.unit_of_measure || 'un'
+        };
+      });
 
       return { items, count: count || 0 };
     },
@@ -144,7 +181,7 @@ const Estoque = () => {
       if (!effectiveCompanyId) return [];
 
       const { data, error } = await supabase
-        .from('product_categories')
+        .from('mod_estoque_produto_categoria')
         .select('*')
         .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
@@ -197,34 +234,18 @@ const Estoque = () => {
   }, [madeirasParaDof]);
 
   
-  // Merge manual de categorias com produtos e processar join de madeira
+  // Produtos já estão processados com joins de madeira e categoria
   const products = useMemo(() => {
     if (!productsResult || !productsResult.items) return [];
     
-    const categoryMap = categories ? new Map(categories.map(cat => [cat.id, cat.name])) : new Map();
-    
-    return (productsResult.items as any[]).map(product => {
-      // Processar madeira do join (pode vir como objeto aninhado ou array)
-      let madeiraData = null;
-      if (product.madeira) {
-        // Se for array (join múltiplo), pegar o primeiro
-        madeiraData = Array.isArray(product.madeira) ? product.madeira[0] : product.madeira;
-      }
-      
-      return {
-        ...product,
-        categoryName: product.category ? categoryMap.get(product.category) || '' : '',
-        madeira: madeiraData,
-        // Manter compatibilidade com woodEssence legado
-        woodEssence: madeiraData?.nome_popular || product.woodEssence || null
-      };
-    });
-  }, [productsResult, categories]);
+    // Categorias e madeiras já foram processadas no primeiro map via join
+    return productsResult.items as any[];
+  }, [productsResult]);
   const totalProducts = productsResult.count as number;
-  const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
+  const totalPages = pageSize > 0 ? Math.max(1, Math.ceil(totalProducts / pageSize)) : 1;
 
-  // Mostrar painel de essências quando for a Madereira ou existir ao menos um produto com essência
-  const showEssenceDashboard = isMadereira || products.some(p => !!p.woodEssence);
+  // Mostrar painel de essências quando for a Madereira ou existir ao menos um produto com madeira associada
+  const showEssenceDashboard = isMadereira || products.some(p => !!p.madeira?.nome_popular);
 
   // Configurar realtime updates para a tabela products
   useEffect(() => {
@@ -288,29 +309,13 @@ const Estoque = () => {
       // Ignorar produtos sem essência ou com estoque zero
       if (product.currentStock <= 0) return;
 
-      // Priorizar madeira_id (nova FK) sobre woodEssence (legado)
-      let essenceId: string | undefined;
-      
-      if (product.madeira_id) {
-        // Produto tem FK para madeira
-        essenceId = product.madeira_id;
-      } else if (product.woodEssence) {
-        // Fallback: produto antigo com woodEssence (texto)
-        const essenceKey = product.woodEssence.toUpperCase().trim();
-        if (!essenceKey) return;
-        
-        // Buscar IDs de essências que correspondem ao nome popular do produto
-        const matchingEssenceIds = essenciasPorNomePopular.get(essenceKey);
-        if (!matchingEssenceIds || matchingEssenceIds.length === 0) {
-          return; // Essência não está na lista para DOF
-        }
-        
-        // Se houver apenas uma essência com esse nome, usar ela
-        // Se houver múltiplas, distribuir o estoque entre elas (ou usar a primeira por enquanto)
-        essenceId = matchingEssenceIds[0]; // Usar primeira correspondência
-      } else {
-        return; // Produto sem essência definida
+      // Usar APENAS madeira_id (FK para tabela mod_estoque_produto_madeira)
+      // Todos os produtos devem ter madeira_id após a migração
+      if (!product.madeira_id) {
+        return; // Produto sem madeira associada
       }
+      
+      const essenceId = product.madeira_id;
       
       if (!essenceId || !groupedByEssence[essenceId]) {
         return; // ID não encontrado (não deveria acontecer)
@@ -583,7 +588,7 @@ const Estoque = () => {
                   variant={viewMode === 'list' ? 'default' : 'ghost'}
                   size="sm"
                   onClick={() => setViewMode('list')}
-                  className="h-8"
+                  className="h-8 px-2"
                 >
                   <List className="h-4 w-4" />
                 </Button>
@@ -591,7 +596,7 @@ const Estoque = () => {
                   variant={viewMode === 'grid' ? 'default' : 'ghost'}
                   size="sm"
                   onClick={() => setViewMode('grid')}
-                  className="h-8"
+                  className="h-8 px-2"
                 >
                   <LayoutGrid className="h-4 w-4" />
                 </Button>
@@ -602,9 +607,10 @@ const Estoque = () => {
                     console.log('[Estoque] Botão DOF clicado');
                     setDofDialogOpen(true);
                   }}
-                  className="bg-barao-madeiras hover:bg-barao-madeiras/90 text-white"
+                  size="sm"
+                  className="h-8 bg-barao-madeiras hover:bg-barao-madeiras/90 text-white"
                 >
-                  <TreePine className="h-4 w-4 mr-2" />
+                  <TreePine className="h-3.5 w-3.5 mr-2" />
                   Cadastrar Carga DOF
                 </Button>
               )}
@@ -718,8 +724,12 @@ const Estoque = () => {
               <p className="text-muted-foreground mb-6">
                 Comece cadastrando seu primeiro produto no estoque
               </p>
-              <Button onClick={() => setIsProductFormOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" />
+              <Button 
+                onClick={() => setIsProductFormOpen(true)}
+                size="sm"
+                className="h-8"
+              >
+                <Plus className="h-3.5 w-3.5 mr-2" />
                 Cadastrar Produto
               </Button>
             </div>
@@ -838,12 +848,12 @@ const Estoque = () => {
                                   )}
                                 </TableCell>
                                 <TableCell className="py-2.5 px-2">
-                                  {product.madeira?.nome_popular || product.woodEssence ? (
+                                  {product.madeira?.nome_popular ? (
                                     <div className="flex flex-col min-w-0">
                                       <span className="text-xs font-medium text-gray-900 dark:text-gray-100 truncate">
-                                        {product.madeira?.nome_popular || product.woodEssence}
+                                        {product.madeira.nome_popular}
                                       </span>
-                                      {product.madeira?.nome_cientifico && (
+                                      {product.madeira.nome_cientifico && (
                                         <span className="text-[10px] text-muted-foreground italic truncate">
                                           {product.madeira.nome_cientifico}
                                         </span>
@@ -938,31 +948,63 @@ const Estoque = () => {
 
               {/* Paginação */}
               <div className="flex items-center justify-between">
-                <p className="text-sm text-muted-foreground">
-                  Mostrando {products.length} de {totalProducts} produtos
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page === 1}
-                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                  >
-                    Anterior
-                  </Button>
-                  <div className="flex items-center gap-2 px-4">
-                    <span className="text-sm">
-                      Página {page} de {totalPages}
-                    </span>
+                <div className="flex items-center gap-4">
+                  <p className="text-sm text-muted-foreground">
+                    Mostrando {pageSize > 0 ? `${products.length} de ${totalProducts}` : totalProducts} produtos
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="page-size" className="text-sm text-muted-foreground">
+                      Itens por página:
+                    </label>
+                    <Select
+                      value={pageSize === -1 ? 'all' : pageSize.toString()}
+                      onValueChange={(value) => {
+                        const newPageSize = value === 'all' ? -1 : parseInt(value);
+                        setPageSize(newPageSize);
+                        setPage(1); // Resetar para primeira página ao mudar o tamanho
+                      }}
+                    >
+                      <SelectTrigger id="page-size" className="h-8 w-24">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="20">20</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                        <SelectItem value="all">Todos</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  >
-                    Próxima
-                  </Button>
+                </div>
+                <div className="flex gap-2">
+                  {pageSize > 0 && (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={page === 1}
+                        onClick={() => setPage(p => Math.max(1, p - 1))}
+                        className="h-8"
+                      >
+                        Anterior
+                      </Button>
+                      <div className="flex items-center gap-2 px-4">
+                        <span className="text-sm">
+                          Página {page} de {totalPages}
+                        </span>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                        className="h-8"
+                      >
+                        Próxima
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </>
@@ -1010,10 +1052,17 @@ const Estoque = () => {
                                <span className="font-medium">{product.categoryName}</span>
                              </div>
                            )}
-                           {product.woodEssence && (
+                           {product.madeira?.nome_popular && (
                              <div className="flex justify-between text-sm">
                                <span className="text-muted-foreground">Essência:</span>
-                               <span className="font-medium">{product.woodEssence}</span>
+                               <div className="flex flex-col items-end">
+                                 <span className="font-medium">{product.madeira.nome_popular}</span>
+                                 {product.madeira.nome_cientifico && (
+                                   <span className="text-xs text-muted-foreground italic">
+                                     {product.madeira.nome_cientifico}
+                                   </span>
+                                 )}
+                               </div>
                              </div>
                            )}
                            {product.woodCaliber && (
@@ -1123,6 +1172,7 @@ const Estoque = () => {
                     size="sm"
                     disabled={page === 1}
                     onClick={() => setPage(p => Math.max(1, p - 1))}
+                    className="h-8"
                   >
                     Anterior
                   </Button>
@@ -1136,6 +1186,7 @@ const Estoque = () => {
                     size="sm"
                     disabled={page >= totalPages}
                     onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                    className="h-8"
                   >
                     Próxima
                   </Button>
