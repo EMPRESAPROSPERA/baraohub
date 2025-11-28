@@ -95,11 +95,17 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const { data: existingCalibers = [] } = useWoodCalibers(currentCompanyId);
 
   // Fetch categories
-  const { data: categories, refetch: refetchCategories } = useQuery({
+  const { data: categories, refetch: refetchCategories, isLoading: isLoadingCategories, error: categoriesError } = useQuery({
     queryKey: ['product-categories', currentCompanyId],
     queryFn: async () => {
-      if (!currentCompanyId) return [];
+      if (!currentCompanyId) {
+        console.log('[ProductForm] Sem companyId, retornando array vazio');
+        return [];
+      }
 
+      console.log('[ProductForm] Buscando categorias para companyId:', currentCompanyId);
+      
+      // Buscar categorias apenas por hub_company_id (sistema novo)
       const { data, error } = await supabase
         .from('mod_estoque_produto_categoria')
         .select('*')
@@ -107,11 +113,68 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         .eq('is_active', true)
         .order('name');
 
-      if (error) throw error;
-      return data;
+      if (error) {
+        console.error('[ProductForm] Erro ao buscar categorias:', error);
+        throw error;
+      }
+      
+      console.log('[ProductForm] Categorias encontradas:', data?.length || 0, data);
+      return data || [];
     },
-    enabled: !!currentCompanyId
+    enabled: !!currentCompanyId && isOpen
   });
+
+  // Log quando categorias mudarem
+  useEffect(() => {
+    if (isOpen) {
+      console.log('[ProductForm] Estado das categorias:', {
+        categories,
+        isLoadingCategories,
+        categoriesError,
+        currentCompanyId,
+        categoriesLength: categories?.length || 0
+      });
+    }
+  }, [categories, isLoadingCategories, categoriesError, currentCompanyId, isOpen]);
+
+  // Subscription para atualização em tempo real das categorias
+  useEffect(() => {
+    if (!currentCompanyId || !isOpen) return;
+
+    console.log('[ProductForm] Configurando subscription Realtime para categorias, companyId:', currentCompanyId);
+
+    // Criar subscription para escutar mudanças na tabela de categorias
+    const channel = supabase
+      .channel(`product-form-categories-${currentCompanyId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*', // Escutar todos os eventos (INSERT, UPDATE, DELETE)
+          schema: 'public',
+          table: 'mod_estoque_produto_categoria',
+          filter: `hub_company_id=eq.${currentCompanyId}`, // Apenas categorias da empresa atual
+        },
+        (payload) => {
+          console.log('[ProductForm] Mudança detectada via Realtime nas categorias:', payload);
+          
+          // Invalidar e refetch automaticamente quando houver mudanças
+          queryClient.invalidateQueries({ queryKey: ['product-categories', currentCompanyId] });
+          queryClient.invalidateQueries({ queryKey: ['product-categories'] });
+          
+          // Refetch imediato
+          queryClient.refetchQueries({ queryKey: ['product-categories', currentCompanyId] });
+        }
+      )
+      .subscribe((status) => {
+        console.log('[ProductForm] Status da subscription de categorias:', status);
+      });
+
+    // Cleanup: remover subscription quando o componente desmontar, dialog fechar ou companyId mudar
+    return () => {
+      console.log('[ProductForm] Removendo subscription Realtime de categorias');
+      supabase.removeChannel(channel);
+    };
+  }, [currentCompanyId, isOpen, queryClient]);
 
   // Função para gerar SKU automaticamente
   const generateAutoSKU = () => {
@@ -195,7 +258,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         .insert([{
           name: newCategoryName,
           description: newCategoryDescription,
-          company_id: currentCompanyId,
           hub_company_id: currentCompanyId
         }])
         .select()
@@ -797,14 +859,22 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                 ) : (
                   <Select value={formData.categoryId} onValueChange={(value) => handleInputChange("categoryId", value)}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione uma categoria" />
+                      <SelectValue placeholder="Selecione uma categoria">
+                        {formData.categoryId && categories?.find(c => c.id === formData.categoryId)?.name}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {categories?.map((category) => (
-                        <SelectItem key={category.id} value={category.id}>
-                          {category.name}
+                      {categories && categories.length > 0 ? (
+                        categories.map((category) => (
+                          <SelectItem key={category.id} value={category.id}>
+                            {category.name}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="no-categories" disabled>
+                          Nenhuma categoria disponível
                         </SelectItem>
-                      ))}
+                      )}
                     </SelectContent>
                   </Select>
                 )}
@@ -952,14 +1022,22 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                 ) : (
                   <Select value={formData.categoryId} onValueChange={(value) => handleInputChange("categoryId", value)}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione uma categoria" />
+                      <SelectValue placeholder="Selecione uma categoria">
+                        {formData.categoryId && categories?.find(c => c.id === formData.categoryId)?.name}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {categories?.map((category) => (
-                        <SelectItem key={category.id} value={category.id}>
-                          {category.name}
+                      {categories && categories.length > 0 ? (
+                        categories.map((category) => (
+                          <SelectItem key={category.id} value={category.id}>
+                            {category.name}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="no-categories" disabled>
+                          Nenhuma categoria disponível
                         </SelectItem>
-                      ))}
+                      )}
                     </SelectContent>
                   </Select>
                 )}

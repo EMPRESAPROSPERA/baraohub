@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, Minus, Eye, Edit2 } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, Minus, Eye, Edit2, Filter, Download, Upload, ChevronLeft, ChevronRight } from "lucide-react";
 import ProductForm from "@/modules/erp/estoque/components/ProductForm";
 import QRCodeScanner from "@/modules/erp/estoque/components/QRCodeScanner";
 import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionForm";
@@ -17,6 +17,7 @@ import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodSto
 import { DofLotesPage } from "@/modules/estoque/components/dof/DofLotesPage";
 import { CreateDofLoteDialogRefactored } from "@/modules/estoque/components/dof/CreateDofLoteDialogRefactored";
 import { MadeirasManager } from "@/modules/erp/estoque/components/MadeirasManager";
+import { CategoryManager } from "@/modules/erp/estoque/components/CategoryManager";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -54,6 +55,7 @@ const Estoque = () => {
   }, [companyData.companyId, companyData.companyCode, isMadereira, isAdmin]);
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [essence, setEssence] = useState('');
   const [caliber, setCaliber] = useState('');
@@ -180,6 +182,7 @@ const Estoque = () => {
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
 
+      // Buscar categorias apenas por hub_company_id (sistema novo)
       const { data, error } = await supabase
         .from('mod_estoque_produto_categoria')
         .select('*')
@@ -569,6 +572,7 @@ const Estoque = () => {
       <Tabs defaultValue="produtos" className="space-y-4">
         <TabsList>
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
+          <TabsTrigger value="categorias">Categorias</TabsTrigger>
           <TabsTrigger value="movimentacoes">Movimentações</TabsTrigger>
           <TabsTrigger value="inventario">Inventário</TabsTrigger>
           {isMadereira && (
@@ -580,54 +584,155 @@ const Estoque = () => {
         </TabsList>
 
         <TabsContent value="produtos" className="space-y-4">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold">Produtos Cadastrados</h2>
-            <div className="flex gap-2 items-center">
-              <div className="flex gap-1 border rounded-md p-1">
-                <Button
-                  variant={viewMode === 'list' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setViewMode('list')}
-                  className="h-8 px-2"
-                >
-                  <List className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant={viewMode === 'grid' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setViewMode('grid')}
-                  className="h-8 px-2"
-                >
-                  <LayoutGrid className="h-4 w-4" />
-                </Button>
-              </div>
-              {isMadereira && (
-                <Button
-                  onClick={() => {
-                    console.log('[Estoque] Botão DOF clicado');
-                    setDofDialogOpen(true);
-                  }}
-                  size="sm"
-                  className="h-8 bg-barao-madeiras hover:bg-barao-madeiras/90 text-white"
-                >
-                  <TreePine className="h-3.5 w-3.5 mr-2" />
-                  Cadastrar Carga DOF
-                </Button>
-              )}
-              {effectiveCompanyId && (
-                <StockImportExport 
-                  companyId={effectiveCompanyId}
-                  companyCode={companyData.companyCode}
-                  products={products}
-                />
-              )}
-            </div>
-          </div>
+          {/* Header com ações */}
+          <Card className="p-4 bg-gradient-to-br from-background to-muted/20 border-2">
+            <div className="flex flex-col gap-3">
+              {/* Título e descrição */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2.5">
+                  <div 
+                    className="p-2 rounded-lg text-primary-foreground shadow-md shadow-primary/20"
+                    style={{
+                      background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)))'
+                    }}
+                  >
+                    <Package className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold tracking-tight">
+                      Produtos Cadastrados
+                    </h2>
+                    <p className="text-muted-foreground text-xs">
+                      Gerencie seu inventário de produtos e estoque
+                    </p>
+                  </div>
+                </div>
+                
+                {/* Botões de ação */}
+                <div className="flex items-center gap-2">
+                  {isMadereira && (
+                    <Button
+                      onClick={() => {
+                        console.log('[Estoque] Botão DOF clicado');
+                        setDofDialogOpen(true);
+                      }}
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2.5 gap-1.5 text-xs"
+                    >
+                      <TreePine className="h-3.5 w-3.5" />
+                      Cadastrar Carga DOF
+                    </Button>
+                  )}
 
-          {/* Filtros */}
-          <Card>
-            <CardContent className="pt-6">
-              <div className={`grid grid-cols-1 gap-4 ${isMadereira ? 'md:grid-cols-5' : 'md:grid-cols-3'}`}>
+                  <Button 
+                    onClick={() => {
+                      setEditingProduct(null);
+                      setIsProductFormOpen(true);
+                    }}
+                    size="sm"
+                    className="h-7 px-2.5 gap-1.5 text-xs shadow-sm hover:shadow-md transition-shadow"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Novo Produto
+                  </Button>
+
+                  {/* Separador visual */}
+                  <div className="h-6 w-px bg-border" />
+
+                  {/* Botão de filtros */}
+                  <Button
+                    variant={isFiltersOpen ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setIsFiltersOpen(!isFiltersOpen)}
+                    className="h-7 w-7 p-0 relative"
+                    title="Filtros"
+                  >
+                    <Filter className="h-3.5 w-3.5" />
+                    {(search || essence || caliber || categoryFilter || unitFilter) && (
+                      <Badge variant="secondary" className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px] font-semibold">
+                        {[
+                          search ? 1 : 0,
+                          essence ? 1 : 0,
+                          caliber ? 1 : 0,
+                          categoryFilter ? 1 : 0,
+                          unitFilter ? 1 : 0
+                        ].reduce((a, b) => a + b, 0)}
+                      </Badge>
+                    )}
+                  </Button>
+                  
+                  {effectiveCompanyId && (
+                    <StockImportExport 
+                      companyId={effectiveCompanyId}
+                      companyCode={companyData.companyCode}
+                      products={products}
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* Barra de ferramentas */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 pt-3 border-t">
+                {/* Todos os controles alinhados à direita */}
+                <div className="flex items-center gap-2 flex-wrap justify-end">
+                  {/* Toggle de visualização */}
+                  <div className="flex items-center gap-0.5 p-0.5 bg-muted/50 rounded-md border">
+                    <Button
+                      variant={viewMode === "list" ? "default" : "ghost"}
+                      size="sm"
+                      onClick={() => setViewMode('list')}
+                      className="h-7 px-2.5"
+                      title="Visualização em Lista"
+                    >
+                      <List className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant={viewMode === "grid" ? "default" : "ghost"}
+                      size="sm"
+                      onClick={() => setViewMode('grid')}
+                      className="h-7 px-2.5"
+                      title="Visualização em Grid"
+                    >
+                      <LayoutGrid className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+
+                  {/* Separador visual */}
+                  <div className="h-6 w-px bg-border" />
+
+                  {/* Seletor de itens por página */}
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="page-size" className="text-xs text-muted-foreground whitespace-nowrap hidden sm:block">
+                      Por página:
+                    </label>
+                    <Select
+                      value={pageSize === -1 ? 'all' : pageSize.toString()}
+                      onValueChange={(value) => {
+                        const newPageSize = value === 'all' ? -1 : parseInt(value);
+                        setPageSize(newPageSize);
+                        setPage(1);
+                      }}
+                    >
+                      <SelectTrigger id="page-size" className="h-7 w-16 text-xs font-medium">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="20">20</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                        <SelectItem value="all">Todos</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Filtros - Collapsible */}
+              <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
+                <CollapsibleContent className="pt-3 border-t space-y-3">
+                  <div className={`grid grid-cols-1 gap-3 ${isMadereira ? 'md:grid-cols-5' : 'md:grid-cols-3'}`}>
                 <div className={isMadereira ? 'md:col-span-2' : ''}>
                   <Input
                     placeholder="Buscar por nome ou SKU..."
@@ -690,26 +795,28 @@ const Estoque = () => {
                     />
                   </>
                 )}
-              </div>
-              {(search || essence || caliber || categoryFilter || unitFilter) && (
-                <div className="mt-4">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setSearch('');
-                      setEssence('');
-                      setCaliber('');
-                      setCategoryFilter('');
-                      setUnitFilter('');
-                      setPage(1);
-                    }}
-                  >
-                    Limpar Filtros
-                  </Button>
-                </div>
-              )}
-            </CardContent>
+                  </div>
+                  {(search || essence || caliber || categoryFilter || unitFilter) && (
+                    <div className="mt-3">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSearch('');
+                          setEssence('');
+                          setCaliber('');
+                          setCategoryFilter('');
+                          setUnitFilter('');
+                          setPage(1);
+                        }}
+                      >
+                        Limpar Filtros
+                      </Button>
+                    </div>
+                  )}
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
           </Card>
 
           {isLoading ? (
@@ -752,6 +859,11 @@ const Estoque = () => {
                             <span className="text-xs">Produto</span>
                           </div>
                         </TableHead>
+                        {!isMadereira && (
+                          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[120px]">
+                            <span className="text-xs">Categoria</span>
+                          </TableHead>
+                        )}
                         {isMadereira && (
                           <>
                             <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[120px]">
@@ -836,6 +948,17 @@ const Estoque = () => {
                                 )}
                               </div>
                             </TableCell>
+                            {!isMadereira && (
+                              <TableCell className="py-2.5 px-2">
+                                {product.categoryName ? (
+                                  <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 truncate max-w-full">
+                                    <span className="truncate block">{product.categoryName}</span>
+                                  </Badge>
+                                ) : (
+                                  <span className="text-xs text-muted-foreground">-</span>
+                                )}
+                              </TableCell>
+                            )}
                             {isMadereira && (
                               <>
                                 <TableCell className="py-2.5 px-2">
@@ -946,216 +1069,300 @@ const Estoque = () => {
                 </div>
               </Card>
 
-              {/* Paginação */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <p className="text-sm text-muted-foreground">
-                    Mostrando {pageSize > 0 ? `${products.length} de ${totalProducts}` : totalProducts} produtos
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <label htmlFor="page-size" className="text-sm text-muted-foreground">
-                      Itens por página:
-                    </label>
-                    <Select
-                      value={pageSize === -1 ? 'all' : pageSize.toString()}
-                      onValueChange={(value) => {
-                        const newPageSize = value === 'all' ? -1 : parseInt(value);
-                        setPageSize(newPageSize);
-                        setPage(1); // Resetar para primeira página ao mudar o tamanho
-                      }}
-                    >
-                      <SelectTrigger id="page-size" className="h-8 w-24">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="10">10</SelectItem>
-                        <SelectItem value="20">20</SelectItem>
-                        <SelectItem value="50">50</SelectItem>
-                        <SelectItem value="100">100</SelectItem>
-                        <SelectItem value="all">Todos</SelectItem>
-                      </SelectContent>
-                    </Select>
+              {/* Navegação de páginas */}
+              {pageSize > 0 && (
+                <div className="flex items-center justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 1}
+                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                    className="h-7 w-7 p-0"
+                    title="Página anterior"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <div className="flex items-center gap-2 px-3">
+                    <span className="text-xs text-muted-foreground">
+                      <span className="font-semibold text-foreground">{page}</span> de {totalPages}
+                    </span>
                   </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                    className="h-7 w-7 p-0"
+                    title="Próxima página"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
                 </div>
-                <div className="flex gap-2">
-                  {pageSize > 0 && (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={page === 1}
-                        onClick={() => setPage(p => Math.max(1, p - 1))}
-                        className="h-8"
-                      >
-                        Anterior
-                      </Button>
-                      <div className="flex items-center gap-2 px-4">
-                        <span className="text-sm">
-                          Página {page} de {totalPages}
-                        </span>
-                      </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                        className="h-8"
-                      >
-                        Próxima
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
+              )}
             </>
           ) : (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                 {products.map((product) => {
                   const stockInfo = getStockStatus(product.currentStock, product.minStock);
+                  const isOutOfStock = stockInfo.status === 'Sem Estoque';
+                  const isLowStock = stockInfo.status === 'Estoque Baixo';
+                  
                   return (
-                    <Card key={product.id} className="overflow-hidden">
-                      {product.imageUrl && (
+                    <Card 
+                      key={product.id} 
+                      className="overflow-hidden group hover:shadow-xl transition-all duration-300 border border-border/50 hover:border-primary/30 bg-card flex flex-col"
+                    >
+                      {/* Imagem do produto ou placeholder com título */}
+                      {product.imageUrl ? (
                         <div 
-                          className="w-full h-48 bg-muted flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+                          className="w-full h-32 bg-muted flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-95 transition-opacity relative group/image"
                           onClick={() => setSelectedImage({url: product.imageUrl, name: product.name})}
                         >
                           <img 
                             src={product.imageUrl} 
                             alt={product.name}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover group-hover/image:scale-105 transition-transform duration-300"
                           />
+                          {/* Badge de estoque */}
+                          <Badge 
+                            variant={stockInfo.color as any}
+                            className={`
+                              absolute top-2 right-2 text-[10px] px-2 py-0.5 font-semibold rounded-md z-10 shadow-sm
+                              ${isOutOfStock ? 'bg-red-500/10 text-red-700 dark:bg-red-500/20 dark:text-red-400 border border-red-300/50 dark:border-red-700/50' : ''}
+                              ${isLowStock ? 'bg-amber-500/10 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 border border-amber-300/50 dark:border-amber-700/50' : ''}
+                              ${stockInfo.status === 'Normal' ? 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 border border-emerald-300/50 dark:border-emerald-700/50' : ''}
+                            `}
+                          >
+                            {stockInfo.status === 'Sem Estoque' ? 'Sem' : stockInfo.status === 'Estoque Baixo' ? 'Baixo' : 'Normal'}
+                          </Badge>
+                          {product.require_dof && (
+                            <Badge className="absolute bottom-2 right-2 bg-primary/90 backdrop-blur-sm text-primary-foreground border-0 text-[10px] px-1.5 py-0.5 font-semibold shadow-sm">
+                              DOF
+                            </Badge>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="w-full h-16 bg-gradient-to-br from-muted/80 to-muted/40 flex flex-col items-start justify-center relative p-3">
+                          <CardTitle className="text-lg font-bold leading-tight line-clamp-1 text-foreground text-left mb-0.5">
+                            {product.name}
+                          </CardTitle>
+                          {product.sku && (
+                            <CardDescription className="text-[10px] text-muted-foreground/70 font-medium text-left">
+                              SKU: <span className="font-semibold">{product.sku}</span>
+                            </CardDescription>
+                          )}
+                          {/* Badge de estoque */}
+                          <Badge 
+                            variant={stockInfo.color as any}
+                            className={`
+                              absolute top-3 right-3 text-[10px] px-2 py-0.5 font-semibold rounded-md z-10 shadow-sm
+                              ${isOutOfStock ? 'bg-red-500/10 text-red-700 dark:bg-red-500/20 dark:text-red-400 border border-red-300/50 dark:border-red-700/50' : ''}
+                              ${isLowStock ? 'bg-amber-500/10 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 border border-amber-300/50 dark:border-amber-700/50' : ''}
+                              ${stockInfo.status === 'Normal' ? 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 border border-emerald-300/50 dark:border-emerald-700/50' : ''}
+                            `}
+                          >
+                            {stockInfo.status === 'Sem Estoque' ? 'Sem' : stockInfo.status === 'Estoque Baixo' ? 'Baixo' : 'Normal'}
+                          </Badge>
+                          {product.require_dof && (
+                            <Badge className="absolute bottom-1.5 right-1.5 bg-primary/90 backdrop-blur-sm text-primary-foreground border-0 text-[10px] px-1.5 py-0.5 font-semibold shadow-sm">
+                              DOF
+                            </Badge>
+                          )}
                         </div>
                       )}
-                       <CardHeader>
-                        <div className="flex justify-between items-start">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <CardTitle className="text-lg">{product.name}</CardTitle>
-                              {product.require_dof && (
-                                <Badge className="bg-barao-madeiras/10 text-barao-madeiras border-barao-madeiras">
-                                  DOF
+
+                      {/* Header melhorado */}
+                      <CardHeader className="p-3.5 pb-3 space-y-1.5 bg-gradient-to-b from-transparent to-muted/20">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex-1 min-w-0">
+                            {product.categoryName ? (
+                              <div className="mb-1.5 flex items-center gap-1.5">
+                                <span className="text-[10px] font-medium text-muted-foreground/70 uppercase tracking-wide">Categoria:</span>
+                                <Badge variant="outline" className="text-xs px-2 py-0.5 h-5 font-semibold bg-primary/8 border-primary/25 text-primary shadow-sm">
+                                  {product.categoryName}
                                 </Badge>
-                              )}
-                            </div>
-                            <CardDescription>SKU: {product.sku}</CardDescription>
+                              </div>
+                            ) : null}
+                            {product.imageUrl && (
+                              <>
+                                <CardTitle className="text-sm font-bold leading-snug line-clamp-2 text-foreground">
+                                  {product.name}
+                                </CardTitle>
+                                {product.sku && (
+                                  <CardDescription className="text-[10px] text-muted-foreground/80 font-medium mt-0.5">
+                                    SKU: <span className="font-semibold">{product.sku}</span>
+                                  </CardDescription>
+                                )}
+                              </>
+                            )}
                           </div>
-                          <Badge variant={stockInfo.color as any}>{stockInfo.status}</Badge>
                         </div>
                       </CardHeader>
-                       <CardContent className="space-y-3">
-                         {/* Sempre mostrar campos básicos */}
-                         <div className="space-y-2">
-                           {product.categoryName && (
-                             <div className="flex justify-between text-sm">
-                               <span className="text-muted-foreground">Categoria:</span>
-                               <span className="font-medium">{product.categoryName}</span>
-                             </div>
-                           )}
-                           {product.madeira?.nome_popular && (
-                             <div className="flex justify-between text-sm">
-                               <span className="text-muted-foreground">Essência:</span>
-                               <div className="flex flex-col items-end">
-                                 <span className="font-medium">{product.madeira.nome_popular}</span>
-                                 {product.madeira.nome_cientifico && (
-                                   <span className="text-xs text-muted-foreground italic">
-                                     {product.madeira.nome_cientifico}
-                                   </span>
-                                 )}
-                               </div>
-                             </div>
-                           )}
-                           {product.woodCaliber && (
-                             <div className="flex justify-between text-sm">
-                               <span className="text-muted-foreground">Bitola:</span>
-                               <span className="font-medium">{product.woodCaliber}</span>
-                             </div>
-                           )}
-                           {product.unit_of_measure && (
-                             <div className="flex justify-between text-sm">
-                               <span className="text-muted-foreground">Unidade:</span>
-                               <span className="font-medium">{product.unit_of_measure}</span>
-                             </div>
-                           )}
-                           <div className="flex justify-between text-sm">
-                             <span className="text-muted-foreground">Estoque Atual:</span>
-                             <span className="font-medium">
-                               {product.currentStock} {product.unit_of_measure || 'un'}
-                             </span>
-                           </div>
-                           <div className="flex justify-between text-sm">
-                             <span className="text-muted-foreground">Estoque Mínimo:</span>
-                             <span className="font-medium">
-                               {product.minStock} {product.unit_of_measure || 'un'}
-                             </span>
-                           </div>
-                           <div className="flex justify-between text-sm">
-                             <span className="text-muted-foreground">Preço Custo:</span>
-                             <span className="font-medium">{formatCurrency(product.costPrice)}</span>
-                           </div>
-                           <div className="flex justify-between text-sm">
-                             <span className="text-muted-foreground">Preço Venda:</span>
-                             <span className="font-medium">{formatCurrency(product.sellPrice)}</span>
-                           </div>
-                         </div>
 
-                         {/* Adicionar estoque por tamanho se for produto de madeira */}
-                         {isMadereira && (
-                           product.name?.toLowerCase().includes('viga') ||
-                           product.name?.toLowerCase().includes('tabua') ||
-                           product.name?.toLowerCase().includes('tábua') ||
-                           product.name?.toLowerCase().includes('sarrafo') ||
-                           product.name?.toLowerCase().includes('caibro') ||
-                           product.name?.toLowerCase().includes('ripa') ||
-                           product.name?.toLowerCase().includes('coluna') ||
-                           product.name?.toLowerCase().includes('cordao') ||
-                           product.name?.toLowerCase().includes('cordão') ||
-                           product.name?.toLowerCase().includes('deck') ||
-                           product.name?.toLowerCase().includes('forro') ||
-                           product.name?.toLowerCase().includes('prancha') ||
-                           product.name?.toLowerCase().includes('ripao') ||
-                           product.name?.toLowerCase().includes('ripão') ||
-                           product.name?.toLowerCase().includes('rodape') ||
-                           product.name?.toLowerCase().includes('rodapé')
-                         ) && (
-                           <div className="pt-2 border-t">
-                             <WoodStockByLengthTable 
-                               productId={product.id}
-                               companyId={effectiveCompanyId || ''}
-                               readonly={true}
-                             />
-                           </div>
-                         )}
-
-                         <div className="flex gap-2 mt-2">
-                          <Button 
-                            variant="outline" 
-                            className="flex-1"
-                            onClick={() => setEditingProduct(product)}
-                          >
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Editar
-                          </Button>
-                          <Button 
-                            className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                            onClick={() => {
-                              // Armazenar produto para adicionar ao orçamento
-                              localStorage.setItem('pendingQuotationProduct', JSON.stringify({
-                                id: product.id,
-                                name: product.name,
-                                price: product.sellPrice,
-                                stock_quantity: product.currentStock,
-                                sku: product.sku
-                              }));
-                              navigate('/comercial');
-                            }}
-                            disabled={product.currentStock === 0}
-                          >
-                            <Plus className="h-4 w-4 mr-2" />
-                            Adicionar ao Orçamento
-                          </Button>
+                      {/* Conteúdo organizado */}
+                      <CardContent className="p-3.5 flex-1 flex flex-col gap-3">
+                        {/* Seção 1: Informações do Produto */}
+                        <div className="space-y-2.5">
+                          <div className="flex items-center gap-2">
+                            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2">Informações</span>
+                            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+                            {isMadereira && (
+                              <>
+                                <div className="flex items-center justify-between gap-3 col-span-2">
+                                  <span className="text-xs font-medium text-muted-foreground/90 whitespace-nowrap">Essência</span>
+                                  <div className="flex-1 min-w-0 text-right">
+                                    <span className="text-xs font-semibold text-foreground">
+                                      {product.madeira?.nome_popular || '-'}
+                                    </span>
+                                    {product.madeira?.nome_cientifico && (
+                                      <span className="text-[10px] text-muted-foreground/70 italic ml-1.5">
+                                        ({product.madeira.nome_cientifico})
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="text-xs font-medium text-muted-foreground/90 whitespace-nowrap">Bitola</span>
+                                  <span className="text-xs font-semibold text-foreground">
+                                    {product.woodCaliber || '-'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="text-xs font-medium text-muted-foreground/90 whitespace-nowrap">Unidade</span>
+                                  <span className="text-xs font-semibold text-foreground whitespace-nowrap">
+                                    {product.unit_of_measure || 'un'}
+                                  </span>
+                                </div>
+                              </>
+                            )}
+                            {!isMadereira && (
+                              <div className="flex items-center justify-between gap-3 col-span-2">
+                                <span className="text-xs font-medium text-muted-foreground/90 whitespace-nowrap">Unidade</span>
+                                <span className="text-xs font-semibold text-foreground whitespace-nowrap">
+                                  {product.unit_of_measure || 'un'}
+                                </span>
+                              </div>
+                            )}
+                          </div>
                         </div>
+
+                        {/* Seção 2: Estoque */}
+                        <div className="space-y-2.5">
+                          <div className="flex items-center gap-2">
+                            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2">Estoque</span>
+                            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-xs font-medium text-muted-foreground/90 whitespace-nowrap">Atual</span>
+                              <span className={`text-xs font-bold whitespace-nowrap ${
+                                isOutOfStock ? 'text-red-600 dark:text-red-400' :
+                                isLowStock ? 'text-amber-600 dark:text-amber-400' :
+                                'text-emerald-600 dark:text-emerald-400'
+                              }`}>
+                                {product.currentStock.toLocaleString('pt-BR')} {product.unit_of_measure || 'un'}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-xs font-medium text-muted-foreground/90 whitespace-nowrap">Mínimo</span>
+                              <span className="text-xs font-semibold text-foreground whitespace-nowrap">
+                                {product.minStock.toLocaleString('pt-BR')} {product.unit_of_measure || 'un'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Seção 3: Preços */}
+                        <div className="space-y-2.5">
+                          <div className="flex items-center gap-2">
+                            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2">Preços</span>
+                            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-xs font-medium text-muted-foreground/90 whitespace-nowrap">Custo</span>
+                              <span className="text-xs font-semibold text-foreground whitespace-nowrap">
+                                {formatCurrency(product.costPrice || 0)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-xs font-medium text-muted-foreground/90 whitespace-nowrap">Venda</span>
+                              <span className="text-xs font-bold text-primary whitespace-nowrap">
+                                {formatCurrency(product.sellPrice || 0)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Adicionar estoque por tamanho se for produto de madeira */}
+                        {isMadereira && (
+                          product.name?.toLowerCase().includes('viga') ||
+                          product.name?.toLowerCase().includes('tabua') ||
+                          product.name?.toLowerCase().includes('tábua') ||
+                          product.name?.toLowerCase().includes('sarrafo') ||
+                          product.name?.toLowerCase().includes('caibro') ||
+                          product.name?.toLowerCase().includes('ripa') ||
+                          product.name?.toLowerCase().includes('coluna') ||
+                          product.name?.toLowerCase().includes('cordao') ||
+                          product.name?.toLowerCase().includes('cordão') ||
+                          product.name?.toLowerCase().includes('deck') ||
+                          product.name?.toLowerCase().includes('forro') ||
+                          product.name?.toLowerCase().includes('prancha') ||
+                          product.name?.toLowerCase().includes('ripao') ||
+                          product.name?.toLowerCase().includes('ripão') ||
+                          product.name?.toLowerCase().includes('rodape') ||
+                          product.name?.toLowerCase().includes('rodapé')
+                        ) && (
+                          <div className="pt-2 mt-auto border-t">
+                            <WoodStockByLengthTable 
+                              productId={product.id}
+                              companyId={effectiveCompanyId || ''}
+                              readonly={true}
+                            />
+                          </div>
+                        )}
                       </CardContent>
+
+                      {/* Footer com botões */}
+                      <div className="p-3.5 pt-3 border-t border-border/50 bg-gradient-to-b from-muted/20 to-muted/40 flex gap-2">
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          className="flex-1 h-8 text-xs px-3 gap-1.5 font-medium text-blue-600 hover:bg-blue-500/10 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-blue-400/10 transition-colors"
+                          onClick={() => {
+                            setEditingProduct(product);
+                            setIsProductFormOpen(true);
+                          }}
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                          Editar
+                        </Button>
+                        <Button 
+                          size="sm"
+                          className="flex-1 h-8 text-xs px-3 gap-1.5 font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                          onClick={() => {
+                            // Armazenar produto para adicionar ao orçamento
+                            localStorage.setItem('pendingQuotationProduct', JSON.stringify({
+                              id: product.id,
+                              name: product.name,
+                              price: product.sellPrice,
+                              stock_quantity: product.currentStock,
+                              sku: product.sku
+                            }));
+                            navigate('/comercial');
+                          }}
+                          disabled={product.currentStock === 0}
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Orçamento
+                        </Button>
+                      </div>
                     </Card>
                   );
                 })}
@@ -1196,6 +1403,19 @@ const Estoque = () => {
           )}
         </TabsContent>
 
+
+        <TabsContent value="categorias" className="space-y-4">
+          {effectiveCompanyId ? (
+            <CategoryManager
+              companyId={effectiveCompanyId}
+              asTab={true}
+            />
+          ) : (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">Selecione uma empresa para gerenciar categorias</p>
+            </div>
+          )}
+        </TabsContent>
 
         <TabsContent value="movimentacoes" className="space-y-4">
           {!isScannerOpen && !scannedQRCode && (

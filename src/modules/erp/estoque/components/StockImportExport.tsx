@@ -1,10 +1,17 @@
 import { Button } from "@/core/ui/library/button";
-import { Download, Upload } from "lucide-react";
+import { Download, Upload, MoreVertical } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import * as XLSX from 'xlsx';
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import { WOOD_ESSENCES } from "@/modules/erp/estoque/constants/wood";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/core/ui/library/dropdown-menu";
 
 interface StockImportExportProps {
   companyId: string;
@@ -353,49 +360,48 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
   };
 
   return (
-    <div className="flex gap-2 flex-wrap">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={handleDownloadTemplate}
-        className="h-8 gap-2"
-      >
-        <Download className="h-3.5 w-3.5" />
-        Baixar Template
-      </Button>
-
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={handleDownloadCurrentStock}
-        className="h-8 gap-2"
-      >
-        <Download className="h-3.5 w-3.5" />
-        Exportar Estoque
-      </Button>
-
-      <div className="relative">
-        <input
-          type="file"
-          accept=".xlsx,.xls"
-          onChange={handleFileUpload}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          disabled={isImporting}
-          id="stock-upload"
-        />
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
-          variant="default"
+          variant="outline"
           size="sm"
-          className="h-8 gap-2"
-          disabled={isImporting}
-          asChild
+          className="h-7 w-7 p-0"
+          title="Mais opções"
         >
-          <label htmlFor="stock-upload" className="cursor-pointer">
-            <Upload className="h-3.5 w-3.5" />
-            {isImporting ? 'Importando...' : 'Importar Planilha'}
-          </label>
+          <MoreVertical className="h-3.5 w-3.5" />
         </Button>
-      </div>
-    </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem onClick={handleDownloadTemplate} className="cursor-pointer">
+          <Download className="h-4 w-4 mr-2" />
+          Baixar Template
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={handleDownloadCurrentStock} className="cursor-pointer">
+          <Download className="h-4 w-4 mr-2" />
+          Exportar Estoque
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <div className="relative">
+          <input
+            type="file"
+            accept=".xlsx,.xls"
+            onChange={handleFileUpload}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            disabled={isImporting}
+            id="stock-upload"
+          />
+          <DropdownMenuItem
+            disabled={isImporting}
+            className="cursor-pointer"
+            asChild
+          >
+            <label htmlFor="stock-upload" className="cursor-pointer flex items-center w-full">
+              <Upload className="h-4 w-4 mr-2" />
+              {isImporting ? 'Importando...' : 'Importar Planilha'}
+            </label>
+          </DropdownMenuItem>
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
