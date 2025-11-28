@@ -64,6 +64,7 @@ const Estoque = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(50); // 10, 20, 50, 100 ou -1 (todos)
   const [dofDialogOpen, setDofDialogOpen] = useState(false);
+  const [isInventoryVisible, setIsInventoryVisible] = useState(false);
 
   // OTIMIZAÇÃO: Debounce nos filtros de busca para evitar queries excessivas
   const debouncedSearch = useDebounce(search, 300);
@@ -395,9 +396,9 @@ const Estoque = () => {
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Voltar
+          <Button variant="ghost" size="sm" className="h-8" onClick={() => navigate('/dashboard')}>
+            <ArrowLeft className="h-4 w-4 mr-1.5" />
+            <span className="text-xs">Voltar</span>
           </Button>
           <div>
             <h1 className="text-3xl font-bold">Estoque & Produtos</h1>
@@ -415,7 +416,7 @@ const Estoque = () => {
                   setPage(1); // Reset página ao mudar empresa
                 }}
               >
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger className="w-[200px] h-8 text-xs">
                   <SelectValue placeholder="Selecione empresa" />
                 </SelectTrigger>
                 <SelectContent>
@@ -428,146 +429,166 @@ const Estoque = () => {
               </Select>
             </div>
           )}
-          <Button variant="outline" onClick={() => {
-            // Navegar para a aba de inventário
-            const tabsElement = document.querySelector('[data-value="inventario"]') as HTMLElement;
-            if (tabsElement) {
-              tabsElement.click();
-            }
-          }}>
-            <BarChart3 className="h-4 w-4 mr-2" />
-            Inventário
+          <Button 
+            size="sm"
+            className="h-8"
+            onClick={() => setIsProductFormOpen(true)}
+          >
+            <Plus className="h-4 w-4 mr-1.5" />
+            <span className="text-xs font-medium">Novo Produto</span>
           </Button>
-          <Button onClick={() => setIsProductFormOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Novo Produto
+          <Button 
+            variant={isInventoryVisible ? "default" : "outline"}
+            size="sm"
+            className="h-8 w-8 p-0"
+            onClick={() => {
+              setIsInventoryVisible(!isInventoryVisible);
+            }}
+            title="Inventário"
+          >
+            <BarChart3 className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      {/* KPIs Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Produtos</CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-            <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : totalProducts}</div>
-            <p className="text-xs text-muted-foreground">
-              {isLoading ? 'Carregando...' : `Exibindo ${products.length} de ${totalProducts}`}
-            </p>
-          </CardContent>
-        </Card>
+      {/* KPIs Summary - Design Unificado */}
+      {isInventoryVisible && (
+        <Card className="p-4 bg-gradient-to-br from-background to-muted/20 border-2">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors">
+            <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <Package className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-muted-foreground mb-0.5">Total Produtos</p>
+              <p className="text-lg font-bold text-foreground">
+                {isLoading ? '...' : totalProducts}
+              </p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                {isLoading ? 'Carregando...' : `Exibindo ${products.length} de ${totalProducts}`}
+              </p>
+            </div>
+          </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Valor Estoque (Custo)</CardTitle>
-            <TrendingDown className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(totalCostValue)}</div>
-            <p className="text-xs text-muted-foreground">
-              Custo total do estoque
-            </p>
-          </CardContent>
-        </Card>
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors">
+            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <DollarSign className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-muted-foreground mb-0.5">Valor Estoque (Custo)</p>
+              <p className="text-lg font-bold text-foreground">
+                {formatCurrency(totalCostValue)}
+              </p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                Custo total do estoque
+              </p>
+            </div>
+          </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Valor Estoque (Venda)</CardTitle>
-            <TrendingDown className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(totalSellValue)}</div>
-            <p className="text-xs text-muted-foreground">
-              Valor de venda do estoque
-            </p>
-          </CardContent>
-        </Card>
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors">
+            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <TrendingDown className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-muted-foreground mb-0.5">Valor Estoque (Venda)</p>
+              <p className="text-lg font-bold text-foreground">
+                {formatCurrency(totalSellValue)}
+              </p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                Valor de venda do estoque
+              </p>
+            </div>
+          </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Estoque Crítico</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">{criticalProducts.length}</div>
-            <p className="text-xs text-muted-foreground">
-              Produtos abaixo do mínimo
-            </p>
-          </CardContent>
-        </Card>
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-red-300/50 dark:border-red-700/50 hover:bg-background/80 transition-colors">
+            <div className="p-2 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-muted-foreground mb-0.5">Estoque Crítico</p>
+              <p className="text-lg font-bold text-red-600 dark:text-red-400">
+                {criticalProducts.length}
+              </p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                Produtos abaixo do mínimo
+              </p>
+            </div>
+          </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Movimentações</CardTitle>
-            <BarChart3 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{movements.length}</div>
-            <p className="text-xs text-muted-foreground">
-              Esta semana
-            </p>
-          </CardContent>
-        </Card>
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors">
+            <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400">
+              <BarChart3 className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-muted-foreground mb-0.5">Movimentações</p>
+              <p className="text-lg font-bold text-foreground">
+                {movements.length}
+              </p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                Esta semana
+              </p>
+            </div>
+          </div>
+        </div>
 
+        {/* Seção de Metros Cúbicos por Essência */}
         {showEssenceDashboard && (
-          <Card className="md:col-span-5">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Package className="h-4 w-4" />
+          <div className="mt-4 pt-4 border-t border-border/50">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
+              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider px-2 flex items-center gap-1.5">
+                <Package className="h-3.5 w-3.5" />
                 Metros Cúbicos por Essência
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Collapsible>
-                <CollapsibleTrigger asChild>
-                  <Button variant="outline" className="w-full mb-4">
-                    <ChevronsUpDown className="h-4 w-4 mr-2" />
-                    {cubicMeterData.length === 0 ? 'Ver Essências Cadastradas' : `Ver ${cubicMeterData.length} Essências`}
-                  </Button>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  {cubicMeterData.length === 0 ? (
-                    <div className="text-center py-4">
-                      <p className="text-sm text-muted-foreground">
-                        Nenhuma essência cadastrada para DOF
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {cubicMeterData.map((item) => (
-                        <div key={item.id} className="flex justify-between items-center border-b pb-2 last:border-0">
-                          <div>
-                            <p className="font-medium">{item.essence}</p>
-                            {item.scientificName && (
-                              <p className="text-xs text-muted-foreground italic">
-                                {item.scientificName}
-                              </p>
-                            )}
-                            <p className="text-xs text-muted-foreground">
-                              {item.totalPieces} peças
+              </span>
+              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
+            </div>
+            <Collapsible>
+              <CollapsibleTrigger asChild>
+                <Button variant="outline" size="sm" className="w-full mb-3 text-xs">
+                  <ChevronsUpDown className="h-3.5 w-3.5 mr-2" />
+                  {cubicMeterData.length === 0 ? 'Ver Essências Cadastradas' : `Ver ${cubicMeterData.length} Essências`}
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                {cubicMeterData.length === 0 ? (
+                  <div className="text-center py-4">
+                    <p className="text-xs text-muted-foreground">
+                      Nenhuma essência cadastrada para DOF
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {cubicMeterData.map((item) => (
+                      <div key={item.id} className="flex justify-between items-center border-b pb-2 last:border-0">
+                        <div>
+                          <p className="text-sm font-medium">{item.essence}</p>
+                          {item.scientificName && (
+                            <p className="text-xs text-muted-foreground italic">
+                              {item.scientificName}
                             </p>
-                          </div>
-                          <div className="text-right">
-                            <p className={`text-lg font-bold ${item.totalCubicMeters === 0 ? 'text-muted-foreground' : ''}`}>
-                              {item.totalCubicMeters.toFixed(4)} m³
-                            </p>
-                            {item.totalCubicMeters === 0 && (
-                              <p className="text-xs text-orange-600">Sem estoque</p>
-                            )}
-                          </div>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            {item.totalPieces} peças
+                          </p>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </CollapsibleContent>
-              </Collapsible>
-            </CardContent>
-          </Card>
+                        <div className="text-right">
+                          <p className={`text-sm font-bold ${item.totalCubicMeters === 0 ? 'text-muted-foreground' : ''}`}>
+                            {item.totalCubicMeters.toFixed(4)} m³
+                          </p>
+                          {item.totalCubicMeters === 0 && (
+                            <p className="text-xs text-orange-600">Sem estoque</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CollapsibleContent>
+            </Collapsible>
+          </div>
         )}
-      </div>
+      </Card>
+      )}
 
       <Tabs defaultValue="produtos" className="space-y-4">
         <TabsList>
