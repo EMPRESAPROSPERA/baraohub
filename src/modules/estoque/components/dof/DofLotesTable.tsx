@@ -61,34 +61,52 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
     return `${qty.toFixed(2)} ${unit}`;
   };
 
-  if (lotes.length === 0) {
-    return (
-      <div className="text-center py-12 text-muted-foreground">
-        Nenhum lote DOF encontrado
-      </div>
-    );
-  }
-
   return (
-    <div className="border rounded-lg">
+    <>
       <Table>
-        <TableHeader>
+      <TableHeader>
+        <TableRow className="bg-gradient-to-r from-slate-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 border-b-2 border-gray-200 dark:border-gray-700 hover:bg-gradient-to-r hover:from-slate-50 hover:to-gray-50 dark:hover:from-gray-800 dark:hover:to-gray-900">
+          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 rounded-tl-lg">
+            <span className="text-xs">Cor</span>
+          </TableHead>
+          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2">
+            <span className="text-xs">Nº DOF</span>
+          </TableHead>
+          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2">
+            <span className="text-xs">Espécie</span>
+          </TableHead>
+          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2">
+            <span className="text-xs">Produto</span>
+          </TableHead>
+          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2">
+            <span className="text-xs">Fornecedor</span>
+          </TableHead>
+          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 text-right">
+            <span className="text-xs">Qtd. Inicial</span>
+          </TableHead>
+          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 text-right">
+            <span className="text-xs">Saldo Atual</span>
+          </TableHead>
+          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2">
+            <span className="text-xs">Data Entrada</span>
+          </TableHead>
+          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2">
+            <span className="text-xs">Status</span>
+          </TableHead>
+          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[100px] rounded-tr-lg">
+            <span className="text-xs">Ações</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {lotes.length === 0 ? (
           <TableRow>
-            <TableHead>Cor</TableHead>
-            <TableHead>Nº DOF</TableHead>
-            <TableHead>Espécie</TableHead>
-            <TableHead>Produto</TableHead>
-            <TableHead>Fornecedor</TableHead>
-            <TableHead className="text-right">Qtd. Inicial</TableHead>
-            <TableHead className="text-right">Saldo Atual</TableHead>
-            <TableHead>Data Entrada</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="w-[100px]">Ações</TableHead>
-            <TableHead className="w-[50px]"></TableHead>
+            <TableCell colSpan={10} className="text-center py-12 text-muted-foreground">
+              Nenhum lote DOF encontrado
+            </TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {lotes.map((lote) => (
+        ) : (
+          lotes.map((lote) => (
             <TableRow key={lote.id} className="cursor-pointer hover:bg-muted/50">
               <TableCell onClick={() => onViewDetails?.(lote)}>
                 <div className="flex items-center gap-2">
@@ -140,48 +158,49 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
                   {DOF_STATUS_LABELS[lote.status]}
                 </Badge>
               </TableCell>
-              <TableCell onClick={(e) => e.stopPropagation()}>
-                {lote.status === 'ativo' && (lote.current_quantity ?? 0) > 0 && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={(e) => handleOpenAddPieces(lote, e)}
-                    className="gap-1"
-                  >
-                    <Package className="h-3 w-3" />
-                    Lançar Peças
-                  </Button>
-                )}
-              </TableCell>
-              <TableCell>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm">
-                      <MoreHorizontal className="h-4 w-4" />
+              <TableCell onClick={(e) => e.stopPropagation()} className="w-[100px]">
+                <div className="flex items-center gap-1">
+                  {lote.status === 'ativo' && (lote.current_quantity ?? 0) > 0 && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={(e) => handleOpenAddPieces(lote, e)}
+                      className="gap-1 h-7 text-xs"
+                    >
+                      <Package className="h-3 w-3" />
+                      Lançar Peças
                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => onViewDetails?.(lote)}>
-                      Ver Detalhes
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onEdit?.(lote)}>
-                      Editar
-                    </DropdownMenuItem>
-                    {lote.status === 'ativo' && (
-                      <DropdownMenuItem
+                  )}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                        <MoreHorizontal className="h-3.5 w-3.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => onViewDetails?.(lote)}>
+                        Ver Detalhes
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => onEdit?.(lote)}>
+                        Editar
+                      </DropdownMenuItem>
+                      {lote.status === 'ativo' && (
+                        <DropdownMenuItem
                         onClick={() => blockLote.mutate(lote.id)}
                         className="text-destructive"
                       >
-                        <Lock className="h-4 w-4 mr-2" />
+                          <Lock className="h-4 w-4 mr-2" />
                         Bloquear Lote
                       </DropdownMenuItem>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </TableCell>
             </TableRow>
-          ))}
-        </TableBody>
+          ))
+        )}
+      </TableBody>
       </Table>
 
       {/* Dialog de Lançamento de Peças */}
@@ -192,6 +211,6 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
           onOpenChange={setShowAddPieces}
         />
       )}
-    </div>
+    </>
   );
 }

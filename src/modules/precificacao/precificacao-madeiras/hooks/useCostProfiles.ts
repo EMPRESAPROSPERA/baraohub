@@ -30,7 +30,7 @@ export const useCostProfiles = (companyId: string | null) => {
       
       const { data, error } = await supabase
         .from('cost_profiles')
-        .select('*, products(name, sku)')
+        .select('*, products:mod_estoque_produto(name, sku)')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
       

@@ -43,7 +43,7 @@ export const PricingCalculator = () => {
     queryFn: async () => {
       console.log('[PricingCalculator] 🔍 Buscando produtos para company:', companyId);
       const { data } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true);

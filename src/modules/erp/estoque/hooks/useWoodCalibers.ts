@@ -12,7 +12,7 @@ export const useWoodCalibers = (companyId: string | null | undefined) => {
       if (!companyId) return [];
 
       const { data, error } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select('wood_caliber')
         .eq('hub_company_id', companyId)
         .not('wood_caliber', 'is', null)

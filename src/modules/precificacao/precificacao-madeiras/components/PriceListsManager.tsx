@@ -188,7 +188,7 @@ const PriceListItemsGrid = ({ priceListId, channel, onEditList, onDeleteList }: 
     queryFn: async () => {
       if (!companyData?.companyId) return [];
       const { data } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select('id, name, sku, unit_of_measure')
         .eq('hub_company_id', companyData.companyId)
         .order('name');

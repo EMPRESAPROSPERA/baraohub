@@ -126,7 +126,7 @@ export const deductStockByLength = async (
   const totalStock = allStock?.reduce((sum, s) => sum + s.quantity, 0) || 0;
 
   await supabase
-    .from('products')
+    .from('mod_estoque_produto')
     .update({ stock_quantity: totalStock })
     .eq('id', productId);
 };

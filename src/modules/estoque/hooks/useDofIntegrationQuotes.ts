@@ -32,7 +32,7 @@ export async function validateQuoteDofRequirements(
 
     // Verificar se produto exige DOF
     const { data: product } = await supabase
-      .from('products')
+      .from('mod_estoque_produto')
       .select('require_dof, name')
       .eq('id', item.product_id)
       .single();
@@ -66,7 +66,7 @@ export function useProcessQuoteConversionWithDof() {
       // 1. Buscar itens do orçamento
       const { data: quoteItems, error: itemsError } = await supabase
         .from('mod_comercial_orcamentos_itens')
-        .select('*, product:products(id, require_dof, name, unit_of_measure)')
+        .select('*, product:mod_estoque_produto(id, require_dof, name, unit_of_measure)')
         .eq('quote_id', quoteId);
 
       if (itemsError) throw itemsError;
@@ -147,7 +147,7 @@ export function useProcessQuoteConversionWithDof() {
  */
 export async function checkProductRequiresDof(productId: string): Promise<boolean> {
   const { data, error } = await supabase
-    .from('products')
+    .from('mod_estoque_produto')
     .select('require_dof')
     .eq('id', productId)
     .single();

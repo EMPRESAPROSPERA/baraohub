@@ -94,7 +94,7 @@ export function useAddStockPieces() {
       const totalPieces = input.pieces.reduce((sum, p) => sum + p.quantity, 0);
       
       const { data: product, error: productError } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select('stock_quantity')
         .eq('id', input.product_id)
         .single();
@@ -102,7 +102,7 @@ export function useAddStockPieces() {
       if (productError) throw productError;
 
       const { error: updateProductError } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .update({ stock_quantity: product.stock_quantity + totalPieces })
         .eq('id', input.product_id);
 

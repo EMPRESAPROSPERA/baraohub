@@ -306,64 +306,60 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
               </div>
             </div>
             
-            {/* Botão principal de ação */}
-            <Button 
-              onClick={handleOpenCreateDialog} 
-              size="sm"
-              className="gap-2 shadow-sm hover:shadow-md transition-shadow"
-            >
-              <Plus className="h-4 w-4" />
-              Nova Categoria
-            </Button>
+            {/* Botões de ação */}
+            <div className="flex items-center gap-2">
+              <Button 
+                onClick={handleOpenCreateDialog} 
+                size="sm"
+                className="h-7 px-2.5 gap-1.5 text-xs shadow-sm hover:shadow-md transition-shadow"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Nova Categoria
+              </Button>
+            </div>
           </div>
 
           {/* Barra de ferramentas */}
-          <div className="flex items-center justify-between gap-3 pt-3 border-t">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 pt-3 border-t">
+            {/* Todos os controles alinhados à direita */}
+            <div className="flex items-center gap-2 flex-wrap justify-end">
               {/* Toggle de visualização */}
-              <div className="flex items-center gap-1 p-1 bg-background rounded-lg border shadow-sm">
+              <div className="flex items-center gap-0.5 p-0.5 bg-muted/50 rounded-md border">
                 <Button
                   variant={viewMode === "list" ? "default" : "ghost"}
                   size="sm"
                   onClick={() => setViewMode("list")}
-                  className="h-8 px-3"
+                  className="h-7 px-2.5"
                   title="Visualização em Lista"
                 >
-                  <List className="h-4 w-4" />
+                  <List className="h-3.5 w-3.5" />
                 </Button>
                 <Button
                   variant={viewMode === "cards" ? "default" : "ghost"}
                   size="sm"
                   onClick={() => setViewMode("cards")}
-                  className="h-8 px-3"
+                  className="h-7 px-2.5"
                   title="Visualização em Cards"
                 >
-                  <Grid3x3 className="h-4 w-4" />
+                  <Grid3x3 className="h-3.5 w-3.5" />
                 </Button>
               </div>
-              
-              {/* Contador de categorias */}
-              {categories && categories.length > 0 && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Package className="h-4 w-4" />
-                  <span className="font-medium">
-                    {categories.length} {categories.length === 1 ? 'categoria' : 'categorias'}
-                  </span>
-                </div>
-              )}
-            </div>
 
-            {/* Botão de atualizar */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => refetchCategories()}
-              disabled={isLoadingCategories}
-              className="gap-2"
-            >
-              <RefreshCw className={`h-4 w-4 ${isLoadingCategories ? 'animate-spin' : ''}`} />
-              {isLoadingCategories ? 'Atualizando...' : 'Atualizar'}
-            </Button>
+              {/* Separador visual */}
+              <div className="h-6 w-px bg-border" />
+
+              {/* Botão de atualizar */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => refetchCategories()}
+                disabled={isLoadingCategories}
+                className="h-7 px-2.5 gap-1.5 text-xs"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoadingCategories ? 'animate-spin' : ''}`} />
+                {isLoadingCategories ? 'Atualizando...' : 'Atualizar'}
+              </Button>
+            </div>
           </div>
         </div>
       </Card>

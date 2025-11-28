@@ -355,7 +355,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       
       if (isModuleManager('estoque')) {
         const { data: products } = await supabase
-          .from("products")
+          .from("mod_estoque_produto")
           .select("stock_quantity, min_stock_quantity")
           .eq("company_id", companyId)
           .eq("is_active", true);

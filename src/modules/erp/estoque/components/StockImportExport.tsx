@@ -111,7 +111,7 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
 
       // Buscar TODOS os produtos da empresa sem paginação
       const { data: allProducts, error } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
@@ -278,8 +278,7 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
           
           // Preparar dados base
           const productData: any = {
-            company_id: companyId,
-            hub_company_id: companyId, // ✅ CRÍTICO: Multi-tenant
+            hub_company_id: companyId, // ✅ CRÍTICO: Multi-tenant (sistema novo)
             sku: row['SKU'] ? String(row['SKU']).trim() : generateSKU(productName),
             name: productName.trim(),
             unit_of_measure: String(row['Unidade'] || 'un'),
@@ -307,7 +306,7 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
 
           // Usar SKU como chave única para evitar duplicatas
           const { data: existing } = await supabase
-            .from('products')
+            .from('mod_estoque_produto')
             .select('id')
             .eq('hub_company_id', companyId)
             .eq('sku', productData.sku)
@@ -316,7 +315,7 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
           if (existing) {
             // Atualizar produto existente
             const { error } = await supabase
-              .from('products')
+              .from('mod_estoque_produto')
               .update(productData)
               .eq('id', existing.id);
 
@@ -324,7 +323,7 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
           } else {
             // Inserir novo produto
             const { error } = await supabase
-              .from('products')
+              .from('mod_estoque_produto')
               .insert(productData);
 
             if (error) throw error;

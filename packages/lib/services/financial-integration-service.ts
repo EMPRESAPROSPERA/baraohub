@@ -102,7 +102,7 @@ export class FinancialIntegrationService {
       if (item.sku) {
         // Find product by SKU and company
         const { data: product, error: findError } = await supabase
-          .from('products')
+          .from('mod_estoque_produto')
           .select('id, stock_quantity')
           .eq('sku', item.sku)
           .eq('company_id', companyId)
@@ -116,7 +116,7 @@ export class FinancialIntegrationService {
         // Update stock quantity
         const newQuantity = product.stock_quantity - item.quantity;
         const { error: updateError } = await supabase
-          .from('products')
+          .from('mod_estoque_produto')
           .update({ stock_quantity: Math.max(0, newQuantity) })
           .eq('id', product.id);
 
@@ -126,14 +126,15 @@ export class FinancialIntegrationService {
 
         // Create stock movement record
         await supabase
-          .from('stock_movements')
+          .from('mod_estoque_produto_movimentacoes')
           .insert([{
             product_id: product.id,
-            type: 'saida',
+            user_id: (await supabase.auth.getUser()).data.user?.id || '00000000-0000-0000-0000-000000000000',
+            movement_type: 'saida',
             quantity: item.quantity,
             reason: 'Venda',
-            company_id: companyId,
-            reference_id: null // Could link to order if needed
+            hub_company_id: companyId,
+            order_reference: null // Could link to order if needed
           }]);
       }
     });

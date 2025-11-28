@@ -235,14 +235,14 @@ export function useCreateDofLote(companyId: string) {
 
           // Atualizar stock_quantity do produto
           const { data: product } = await supabase
-            .from('products')
+            .from('mod_estoque_produto')
             .select('stock_quantity')
             .eq('id', piece.product_id)
             .single();
 
           if (product) {
             await supabase
-              .from('products')
+              .from('mod_estoque_produto')
               .update({ stock_quantity: product.stock_quantity + piece.quantity })
               .eq('id', piece.product_id);
           }

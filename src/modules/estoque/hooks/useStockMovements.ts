@@ -18,7 +18,7 @@ export function useStockMovements(dofLoteId?: string) {
         .select(`
           *,
           dof_lote:mod_erp_stock_dof_lotes(*),
-          product:products(id, name, sku)
+          product:mod_estoque_produto(id, name, sku)
         `)
         .eq('hub_company_id', companyId)
         .order('movement_date', { ascending: false });

@@ -76,7 +76,7 @@ const Estoque = () => {
       if (!effectiveCompanyId) return { items: [], count: 0 };
 
       let query = supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select(`
           *,
           companies:company_id(name, code)

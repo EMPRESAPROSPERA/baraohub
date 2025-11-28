@@ -10,9 +10,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/l
 import { useNavigate } from "react-router-dom";
 import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, Minus, Eye, Edit2, Filter, Download, Upload, ChevronLeft, ChevronRight } from "lucide-react";
 import ProductForm from "@/modules/erp/estoque/components/ProductForm";
-import QRCodeScanner from "@/modules/erp/estoque/components/QRCodeScanner";
-import StockDeductionForm from "@/modules/erp/estoque/components/StockDeductionForm";
 import { StockImportExport } from "@/modules/erp/estoque/components/StockImportExport";
+import { StockEntryPage } from "@/modules/erp/estoque/components/StockEntryPage";
+import { StockExitPage } from "@/modules/erp/estoque/components/StockExitPage";
+import { StockMovementsTable } from "@/modules/erp/estoque/components/StockMovementsTable";
 import { WoodStockByLengthTable } from "@/modules/erp/estoque/components/WoodStockByLengthTable";
 import { DofLotesPage } from "@/modules/estoque/components/dof/DofLotesPage";
 import { CreateDofLoteDialogRefactored } from "@/modules/estoque/components/dof/CreateDofLoteDialogRefactored";
@@ -32,8 +33,6 @@ const Estoque = () => {
   const queryClient = useQueryClient();
   const [movements] = useState([]);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
-  const [scannedQRCode, setScannedQRCode] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [selectedImage, setSelectedImage] = useState<{url: string, name: string} | null>(null);
   
@@ -79,12 +78,11 @@ const Estoque = () => {
     queryFn: async () => {
       if (!effectiveCompanyId) return { items: [], count: 0 };
 
-      // Buscar produtos com joins
+      // Buscar produtos com joins (usando apenas sistema novo)
       let query = supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select(`
           *,
-          companies:company_id(name, code),
           madeira:madeira_id(id, nome_popular, nome_cientifico, tipo_origem, trabalhamos_com)
         `, { count: 'exact' })
         .eq('hub_company_id', effectiveCompanyId);
@@ -156,8 +154,6 @@ const Estoque = () => {
           isActive: p.is_active,
           createdAt: p.created_at,
           imageUrl: p.image_url,
-          companyName: p.companies?.name || '',
-          companyCode: p.companies?.code || '',
           // Usar APENAS dados da tabela madeira (sem fallback para wood_essence legado)
           woodEssence: madeiraData?.nome_popular || null, // Apenas da tabela madeira
           madeira: madeiraData, // Objeto completo da madeira
@@ -262,7 +258,7 @@ const Estoque = () => {
         {
           event: '*',
           schema: 'public',
-          table: 'products',
+          table: 'mod_estoque_produto',
           filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         (payload) => {
@@ -383,14 +379,6 @@ const Estoque = () => {
   const totalCostValue = products.reduce((sum, p) => sum + (p.costPrice * p.currentStock), 0);
   const totalSellValue = products.reduce((sum, p) => sum + (p.sellPrice * p.currentStock), 0);
 
-  const handleScanSuccess = (qrCode: string) => {
-    setScannedQRCode(qrCode);
-    setIsScannerOpen(false);
-  };
-
-  const handleDeductionSuccess = () => {
-    setScannedQRCode(null);
-  };
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -594,13 +582,10 @@ const Estoque = () => {
         <TabsList>
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
           <TabsTrigger value="categorias">Categorias</TabsTrigger>
-          <TabsTrigger value="movimentacoes">Movimentações</TabsTrigger>
+          <TabsTrigger value="estoque">Estoque</TabsTrigger>
           <TabsTrigger value="inventario">Inventário</TabsTrigger>
           {isMadereira && (
-            <>
-              <TabsTrigger value="madeiras">Madeiras</TabsTrigger>
-              <TabsTrigger value="lotes-dof">Lotes DOF</TabsTrigger>
-            </>
+            <TabsTrigger value="madeiras">Madeiras</TabsTrigger>
           )}
         </TabsList>
 
@@ -631,21 +616,6 @@ const Estoque = () => {
                 
                 {/* Botões de ação */}
                 <div className="flex items-center gap-2">
-                  {isMadereira && (
-                    <Button
-                      onClick={() => {
-                        console.log('[Estoque] Botão DOF clicado');
-                        setDofDialogOpen(true);
-                      }}
-                      size="sm"
-                      variant="outline"
-                      className="h-7 px-2.5 gap-1.5 text-xs"
-                    >
-                      <TreePine className="h-3.5 w-3.5" />
-                      Cadastrar Carga DOF
-                    </Button>
-                  )}
-
                   <Button 
                     onClick={() => {
                       setEditingProduct(null);
@@ -868,7 +838,7 @@ const Estoque = () => {
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-gradient-to-r from-slate-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 border-b-2 border-gray-200 dark:border-gray-700 hover:bg-gradient-to-r hover:from-slate-50 hover:to-gray-50 dark:hover:from-gray-800 dark:hover:to-gray-900">
-                        <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[100px]">
+                        <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[100px] rounded-tl-lg">
                           <div className="flex items-center gap-1">
                             <PackageCheck className="h-3.5 w-3.5" />
                             <span className="text-xs">SKU</span>
@@ -931,7 +901,7 @@ const Estoque = () => {
                         <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[110px]">
                           <span className="text-xs">Status</span>
                         </TableHead>
-                        <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[70px]">
+                        <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[70px] rounded-tr-lg">
                           <span className="text-xs">Ações</span>
                         </TableHead>
                       </TableRow>
@@ -1088,38 +1058,40 @@ const Estoque = () => {
                     </TableBody>
                   </Table>
                 </div>
-              </Card>
 
-              {/* Navegação de páginas */}
-              {pageSize > 0 && (
-                <div className="flex items-center justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page === 1}
-                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                    className="h-7 w-7 p-0"
-                    title="Página anterior"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <div className="flex items-center gap-2 px-3">
-                    <span className="text-xs text-muted-foreground">
-                      <span className="font-semibold text-foreground">{page}</span> de {totalPages}
-                    </span>
+                {/* Paginação */}
+                {pageSize > 0 && (
+                  <div className="flex items-center justify-end border-t py-3 px-4">
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPage(p => Math.max(1, p - 1))}
+                        disabled={page === 1 || totalPages === 0}
+                        className="h-7 w-7 p-0"
+                        title="Página anterior"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+                      <div className="flex items-center gap-2 px-3">
+                        <span className="text-xs text-muted-foreground">
+                          <span className="font-semibold text-foreground">{page}</span> de {totalPages || 1}
+                        </span>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPage(p => Math.min(totalPages || 1, p + 1))}
+                        disabled={page >= (totalPages || 1) || totalPages === 0}
+                        className="h-7 w-7 p-0"
+                        title="Próxima página"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                    className="h-7 w-7 p-0"
-                    title="Próxima página"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              )}
+                )}
+              </Card>
             </>
           ) : (
             <>
@@ -1438,41 +1410,43 @@ const Estoque = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="movimentacoes" className="space-y-4">
-          {!isScannerOpen && !scannedQRCode && (
-            <div className="flex justify-end mb-4">
-              <Button onClick={() => setIsScannerOpen(true)}>
-                <ScanLine className="h-4 w-4 mr-2" />
-                Baixa por QR Code
-              </Button>
-            </div>
-          )}
+        <TabsContent value="estoque" className="space-y-4">
+          <Tabs defaultValue={isMadereira ? "dof" : "entrada"} className="space-y-4">
+            <TabsList>
+              {isMadereira && (
+                <TabsTrigger value="dof">DOF</TabsTrigger>
+              )}
+              <TabsTrigger value="entrada">Entrada</TabsTrigger>
+              <TabsTrigger value="saida">Saída</TabsTrigger>
+              <TabsTrigger value="movimentacoes">Movimentações</TabsTrigger>
+            </TabsList>
 
-          {isScannerOpen && (
-            <QRCodeScanner
-              onScanSuccess={handleScanSuccess}
-              onClose={() => setIsScannerOpen(false)}
-            />
-          )}
+            {isMadereira && (
+              <TabsContent value="dof" className="space-y-4">
+                {effectiveCompanyId && (
+                  <DofLotesPage onOpenDofDialog={() => setDofDialogOpen(true)} />
+                )}
+              </TabsContent>
+            )}
 
-          {scannedQRCode && !isScannerOpen && (
-            <StockDeductionForm
-              qrCode={scannedQRCode}
-              onClose={() => setScannedQRCode(null)}
-              onSuccess={handleDeductionSuccess}
-              companyId={effectiveCompanyId as string}
-            />
-          )}
+            <TabsContent value="entrada" className="space-y-4">
+              {effectiveCompanyId && (
+                <StockEntryPage companyId={effectiveCompanyId} />
+              )}
+            </TabsContent>
 
-          {!isScannerOpen && !scannedQRCode && (
-            <div className="text-center py-12">
-              <BarChart3 className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Nenhuma movimentação registrada</h3>
-              <p className="text-muted-foreground mb-6">
-                As movimentações de estoque aparecerão aqui conforme você registrar entradas e saídas
-              </p>
-            </div>
-          )}
+            <TabsContent value="saida" className="space-y-4">
+              {effectiveCompanyId && (
+                <StockExitPage companyId={effectiveCompanyId} />
+              )}
+            </TabsContent>
+
+            <TabsContent value="movimentacoes" className="space-y-4">
+              {effectiveCompanyId && (
+                <StockMovementsTable companyId={effectiveCompanyId} />
+              )}
+            </TabsContent>
+          </Tabs>
         </TabsContent>
 
         <TabsContent value="inventario" className="space-y-4">
@@ -1492,14 +1466,9 @@ const Estoque = () => {
         </TabsContent>
 
         {isMadereira && (
-          <>
-            <TabsContent value="madeiras" className="space-y-4">
-              <MadeirasManager />
-            </TabsContent>
-            <TabsContent value="lotes-dof" className="space-y-4">
-              <DofLotesPage onOpenDofDialog={() => setDofDialogOpen(true)} />
-            </TabsContent>
-          </>
+          <TabsContent value="madeiras" className="space-y-4">
+            <MadeirasManager />
+          </TabsContent>
         )}
       </Tabs>
 

@@ -127,7 +127,7 @@ export const usePriceListItems = (priceListId: string | null) => {
       
       const { data, error } = await supabase
         .from('price_list_items')
-        .select('*, products(name, sku, cost, unit_of_measure)')
+        .select('*, products:mod_estoque_produto(name, sku, cost, unit_of_measure)')
         .eq('price_list_id', priceListId)
         .order('created_at', { ascending: false });
       

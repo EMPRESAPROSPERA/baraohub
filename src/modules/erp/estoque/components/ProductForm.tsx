@@ -313,7 +313,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       }
 
       const { data, error } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .update({
           name: productData.name,
           sku: productData.sku,
@@ -402,7 +402,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       // ✅ VALIDAÇÃO: Verificar se já existe produto com mesma categoria + madeira
       if (productData.categoryId && productData.madeiraId) {
         const { data: existingProducts, error: checkError } = await supabase
-          .from('products')
+          .from('mod_estoque_produto')
           .select('id, name')
           .eq('hub_company_id', currentCompanyId)
           .eq('category_id', productData.categoryId)
@@ -450,7 +450,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       }
 
       const { data, error } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .insert([{
           name: productData.name,
           sku: productData.sku,
@@ -466,8 +466,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           qr_code: productData.qr_code,
           qr_code_generated_at: new Date().toISOString(),
           is_active: true,
-          company_id: currentCompanyId,
-          hub_company_id: currentCompanyId, // ✅ RLS requer este campo
+          hub_company_id: currentCompanyId, // ✅ RLS requer este campo (sistema novo)
           madeira_id: productData.madeiraId || null,
           wood_essence: productData.woodEssence || null, // Mantido para compatibilidade (legado)
           wood_caliber: productData.woodCaliber || null,
@@ -555,7 +554,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const deleteProductMutation = useMutation({
     mutationFn: async (productId: string) => {
       const { error } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .delete()
         .eq('id', productId);
 

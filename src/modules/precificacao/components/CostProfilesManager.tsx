@@ -45,7 +45,7 @@ export const CostProfilesManager = () => {
     queryFn: async () => {
       if (!companyData?.companyId) return [];
       const { data } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select('id, name, sku, cost')
         .eq('hub_company_id', companyData.companyId)
         .order('name');

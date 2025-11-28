@@ -31,7 +31,7 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDedu
     queryKey: ['product-by-qr', qrCode, companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select('*')
         .eq('qr_code', qrCode)
         .eq('hub_company_id', companyId)
@@ -53,31 +53,27 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDedu
       const { data: user } = await supabase.auth.getUser();
 
       // Registrar movimentação
+      // O trigger update_stock_on_movement irá atualizar automaticamente o estoque
+      // Usar quantity positiva (o trigger sabe que qr_code_deduction é uma saída)
       const { error: movementError } = await supabase
-        .from('stock_movements')
+        .from('mod_estoque_produto_movimentacoes')
         .insert({
           product_id: product.id,
           user_id: user.user?.id,
-          quantity: -realized, // Negativo para baixa
+          quantity: realized, // Valor positivo (o trigger trata como saída pelo movement_type)
           movement_type: 'qr_code_deduction',
           predicted_quantity: predicted,
           realized_quantity: realized,
           variance: variance,
           order_reference: formData.order_reference,
           reason: formData.reason,
-          scanned_at: new Date().toISOString()
+          scanned_at: new Date().toISOString(),
+          hub_company_id: companyId // Sistema novo multi-tenant
         });
 
       if (movementError) throw movementError;
-
-      // Atualizar estoque atual do produto
-      const newStock = (product.stock_quantity || 0) - realized;
-      const { error: updateError } = await supabase
-        .from('products')
-        .update({ stock_quantity: newStock })
-        .eq('id', product.id);
-
-      if (updateError) throw updateError;
+      
+      // O trigger update_stock_on_movement irá atualizar automaticamente o stock_quantity
 
       return { variance, realized, predicted };
     },

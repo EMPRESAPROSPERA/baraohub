@@ -36,7 +36,7 @@ export function StockDistributionSection({
     queryKey: ['products-for-distribution', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select('id, name, sku')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)

@@ -8,7 +8,7 @@ export const useCompanyProducts = (companyId: string | null) => {
       if (!companyId) return [];
 
       const { data, error } = await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)

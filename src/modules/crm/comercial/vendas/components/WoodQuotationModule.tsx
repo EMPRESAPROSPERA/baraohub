@@ -287,7 +287,7 @@ export function WoodQuotationModule() {
     queryKey: ["all-wood-products", userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("products")
+        .from("mod_estoque_produto")
         .select("*, unit_of_measure")
         .eq('hub_company_id', userCompany)
         .or("wood_essence.not.is.null,wood_caliber.not.is.null");
@@ -314,7 +314,7 @@ export function WoodQuotationModule() {
     queryKey: ["wood-products-stock", userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("products")
+        .from("mod_estoque_produto")
         .select("*")
         .eq('hub_company_id', userCompany)
         .or("wood_essence.not.is.null,wood_caliber.not.is.null")

@@ -86,8 +86,7 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
       // Preparar dados para upsert
       const upsertData = stockData.map(item => ({
         product_id: productId,
-        company_id: companyId,
-        hub_company_id: companyId, // ✅ Multi-tenant
+        hub_company_id: companyId, // ✅ Multi-tenant (sistema novo)
         length: item.length,
         quantity: item.quantity
       }));
@@ -104,7 +103,7 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
       const totalStock = stockData.reduce((sum, item) => sum + item.quantity, 0);
       
       await supabase
-        .from('products')
+        .from('mod_estoque_produto')
         .update({ stock_quantity: totalStock })
         .eq('id', productId);
 
