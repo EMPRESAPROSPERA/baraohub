@@ -58,7 +58,7 @@ const NotFound = lazy(() => import("@/core/systems/routing/pages/NotFound.tsx"))
 
 // 🎯 Módulos do Core - Comercial
 const CRMPage = lazy(() => import("@/modules/crm/comercial/crm/pages/CRMPage"));
-// const AtendimentoLive = lazy(() => import("@/modules/crm/comercial/atendimento/pages/AtendimentoLive")); // Módulo isolado
+const AtendimentoLive = lazy(() => import("@/modules/crm/comercial/atendimento/pages/AtendimentoLive"));
 const VendasPage = lazy(() => import("@/modules/crm/comercial/vendas/pages/Vendas"));
 const DisparoPage = lazy(() => import("@/modules/crm/comercial/disparo/pages/Disparo"));
 const IndicadoresPage = lazy(() => import("@/modules/crm/comercial/indicadores/pages/Indicadores"));
@@ -270,7 +270,6 @@ const App = () => {
                         </ModularLayout>
                       </ProtectedRoute>
                     } />
-                    {/* Atendimento Live - Módulo isolado
                     <Route path="/comercial/atendimento-live" element={
                       <ProtectedRoute>
                         <ModularLayout>
@@ -278,7 +277,6 @@ const App = () => {
                         </ModularLayout>
                       </ProtectedRoute>
                     } />
-                    */}
                     <Route path="/comercial/vendas" element={
                       <ProtectedRoute>
                         <ModularLayout>

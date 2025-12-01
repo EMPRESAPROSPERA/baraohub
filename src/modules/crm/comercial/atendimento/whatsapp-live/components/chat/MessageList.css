@@ -1,0 +1,377 @@
+/**
+ * Estilos para o componente MessageList
+ * Sistema de chat com mensagens, separadores de dia e botão "Carregar mais"
+ */
+
+/* ============================================
+   CONTAINER PRINCIPAL
+   ============================================ */
+
+.message-list {
+  @apply flex-1 overflow-y-auto bg-background;
+  /* Scroll suave */
+  scroll-behavior: smooth;
+  /* Performance otimizada */
+  will-change: scroll-position;
+}
+
+/* ============================================
+   BOTÃO "CARREGAR MAIS"
+   ============================================ */
+
+.message-list__load-more-container {
+  @apply flex justify-center py-3 px-4;
+  @apply border-b border-border;
+  @apply bg-card/95 backdrop-blur-sm;
+  @apply sticky top-0 z-10;
+  /* Sombra sutil */
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.message-list__load-more-button {
+  @apply px-4 py-2 rounded-lg;
+  @apply text-sm font-medium;
+  @apply transition-all duration-200;
+  @apply flex items-center gap-2;
+  @apply shadow-sm;
+  
+  /* Estado normal - usando primary do design system */
+  @apply bg-primary text-primary-foreground;
+  
+  /* Hover */
+  &:hover:not(:disabled) {
+    @apply bg-primary/90 shadow-md;
+    transform: translateY(-1px);
+  }
+  
+  /* Active */
+  &:active:not(:disabled) {
+    @apply bg-primary/80;
+    transform: translateY(0);
+  }
+  
+  /* Disabled */
+  &:disabled {
+    @apply bg-muted text-muted-foreground cursor-not-allowed;
+    @apply shadow-none;
+  }
+}
+
+.message-list__load-more-spinner {
+  @apply animate-spin rounded-full h-4 w-4;
+  @apply border-2 border-transparent border-t-white;
+}
+
+.message-list__load-more-icon {
+  @apply w-4 h-4;
+}
+
+/* ============================================
+   SEPARADORES DE DIA
+   ============================================ */
+
+.message-list__day-separator {
+  @apply flex items-center justify-center py-4;
+}
+
+.message-list__day-separator-label {
+  @apply text-xs font-medium;
+  @apply bg-muted text-muted-foreground;
+  @apply px-3 py-1 rounded-full;
+  @apply backdrop-blur-sm;
+  /* Sombra suave */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* ============================================
+   MENSAGENS
+   ============================================ */
+
+.message-item {
+  @apply px-4;
+  @apply flex;
+  /* Espaçamento entre mensagens */
+  margin-bottom: 0.5rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  /* Animação de entrada */
+  animation: message-fade-in 0.2s ease-out;
+}
+
+@keyframes message-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Container da mensagem */
+.message-item__container {
+  /* Largura máxima similar ao WhatsApp - aproximadamente 65-70% da largura */
+  max-width: min(65%, 420px);
+  /* Remover espaçamento extra */
+  margin: 0;
+  padding: 0;
+}
+
+/* Bubble da mensagem */
+.message-item__bubble {
+  @apply px-3 py-1.5 rounded-2xl shadow-sm;
+  @apply transition-all duration-150;
+  /* Animação ao hover */
+  &:hover {
+    @apply shadow-md;
+  }
+}
+
+/* Mensagem enviada (eu) */
+.message-item--from-me {
+  @apply justify-end;
+}
+
+.message-item--from-me .message-item__bubble {
+  @apply bg-primary text-primary-foreground rounded-tr-sm;
+}
+
+/* Mensagem recebida (outros) */
+.message-item--from-them {
+  @apply justify-start;
+}
+
+.message-item--from-them .message-item__bubble {
+  @apply bg-card border border-border rounded-tl-sm;
+}
+
+/* ============================================
+   CONTEÚDO DA MENSAGEM
+   ============================================ */
+
+.message-item__media {
+  @apply mb-1 rounded-lg overflow-hidden;
+}
+
+.message-item__text {
+  @apply text-[13px] leading-snug break-words;
+  @apply whitespace-pre-wrap;
+  margin: 0;
+  padding: 0;
+}
+
+.message-item--from-me .message-item__text {
+  @apply text-primary-foreground;
+}
+
+.message-item--from-them .message-item__text {
+  @apply text-foreground;
+}
+
+/* Footer da mensagem (hora, status) */
+.message-item__footer {
+  @apply flex items-center justify-end gap-2 mt-0.5;
+  @apply text-xs;
+}
+
+.message-item--from-me .message-item__footer {
+  @apply text-primary-foreground/80;
+}
+
+.message-item--from-them .message-item__footer {
+  @apply text-muted-foreground;
+}
+
+.message-item__time {
+  @apply opacity-80;
+}
+
+.message-item__status {
+  @apply opacity-90;
+}
+
+/* Debug info (apenas em dev) */
+.message-item__debug {
+  @apply text-xs text-muted-foreground mt-0.5 px-2;
+  @apply font-mono;
+  margin-bottom: 0;
+}
+
+/* ============================================
+   ESTADOS DE LOADING
+   ============================================ */
+
+.message-list__loading {
+  @apply flex-1 flex items-center justify-center;
+  @apply bg-background p-8;
+}
+
+.message-list__loading-content {
+  @apply text-center text-muted-foreground;
+}
+
+.message-list__loading-spinner {
+  @apply animate-spin rounded-full;
+  @apply h-12 w-12 mb-4 mx-auto;
+  @apply border-4 border-muted border-t-primary;
+}
+
+.message-list__loading-skeleton {
+  @apply animate-pulse space-y-4;
+}
+
+.message-list__skeleton-message {
+  @apply bg-card border border-border rounded-2xl p-3 shadow-sm;
+}
+
+.message-list__skeleton-line {
+  @apply bg-muted rounded;
+}
+
+/* ============================================
+   ESTADO VAZIO
+   ============================================ */
+
+.message-list__empty {
+  @apply flex-1 flex items-center justify-center p-8;
+}
+
+.message-list__empty-content {
+  @apply text-center text-muted-foreground;
+}
+
+.message-list__empty-icon {
+  @apply text-6xl mb-4;
+}
+
+.message-list__empty-title {
+  @apply text-lg font-medium text-foreground;
+}
+
+.message-list__empty-description {
+  @apply text-sm mt-2 text-muted-foreground;
+}
+
+.message-list__empty-debug {
+  @apply mt-4 p-3 bg-muted rounded-lg;
+  @apply text-xs text-left max-w-md;
+  @apply text-muted-foreground;
+}
+
+/* ============================================
+   SCROLLBAR CUSTOMIZADA
+   ============================================ */
+
+.message-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.message-list::-webkit-scrollbar-track {
+  @apply bg-muted;
+}
+
+.message-list::-webkit-scrollbar-thumb {
+  @apply bg-muted-foreground/30 rounded-full;
+  
+  &:hover {
+    @apply bg-muted-foreground/50;
+  }
+}
+
+/* ============================================
+   RESPONSIVIDADE
+   ============================================ */
+
+@media (max-width: 640px) {
+  .message-item__container {
+    @apply max-w-[85vw];
+  }
+  
+  .message-list__load-more-button {
+    @apply text-xs px-3 py-1.5;
+  }
+  
+  .message-list__load-more-icon,
+  .message-list__load-more-spinner {
+    @apply h-3 w-3;
+  }
+}
+
+/* ============================================
+   MODO ESCURO (OPCIONAL)
+   ============================================ */
+
+@media (prefers-color-scheme: dark) {
+  .message-list {
+    @apply bg-background;
+  }
+  
+  .message-list__load-more-container {
+    @apply bg-card/95 border-border;
+  }
+  
+  .message-list__day-separator-label {
+    @apply bg-muted text-muted-foreground;
+  }
+  
+  .message-item--from-them .message-item__bubble {
+    @apply bg-card border-border;
+  }
+  
+  .message-item--from-them .message-item__text {
+    @apply text-foreground;
+  }
+  
+  .message-item--from-them .message-item__footer {
+    @apply text-muted-foreground;
+  }
+  
+  .message-list::-webkit-scrollbar-track {
+    @apply bg-muted;
+  }
+  
+  .message-list::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/30;
+    
+    &:hover {
+      @apply bg-muted-foreground/50;
+    }
+  }
+}
+
+/* ============================================
+   ANIMAÇÕES DE TRANSIÇÃO
+   ============================================ */
+
+@keyframes slide-in-top {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.message-list__load-more-container {
+  animation: slide-in-top 0.3s ease-out;
+}
+
+/* ============================================
+   UTILITÁRIOS
+   ============================================ */
+
+.message-list--loading {
+  @apply opacity-60 pointer-events-none;
+}
+
+.message-list--scrolled-top {
+  /* Pode adicionar sombra quando scrolled */
+}
+
+.message-list--scrolled-bottom {
+  /* Pode adicionar indicador de novas mensagens */
+}
+

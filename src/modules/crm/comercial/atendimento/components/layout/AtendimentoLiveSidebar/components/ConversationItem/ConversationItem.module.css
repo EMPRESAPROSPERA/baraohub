@@ -1,0 +1,298 @@
+/**
+ * CSS Module para ConversationItem
+ * Item de conversa na lista lateral
+ */
+
+/* ===== CONTAINER ===== */
+.container {
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem;
+  transition: all 150ms ease;
+  border-left-width: 4px;
+  border-left-style: solid;
+  justify-content: flex-start;
+  height: auto;
+  border-radius: 0.75rem 0 0 0.75rem;
+  border-top-right-radius: 0.375rem;
+  border-bottom-right-radius: 0.375rem;
+  position: relative;
+  z-index: 0;
+}
+
+/* Classes de status para identificar a cor do card */
+.statusAssigned {
+  /* Classe marcadora para cards atribuídos (verde) */
+}
+
+.statusFree {
+  /* Classe marcadora para cards livres (vermelho) */
+}
+
+/* Indicador de seleção: mantém cor base mas adiciona destaque visual */
+.containerSelected {
+  border-left-width: 6px !important;
+  /* Sombra mais sutil no modo claro para não sobrepor outros cards */
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.1));
+  position: relative;
+  z-index: 1;
+}
+
+/* Barra de seleção: usa a mesma cor da borda do card */
+.containerSelected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  opacity: 0.9;
+}
+
+/* Para cards verdes (atribuídos) - usa a cor verde do design system */
+.statusAssigned.containerSelected::before {
+  background: hsl(142 76% 36%);
+}
+
+/* Para cards vermelhos (livres) - usa a cor vermelha do design system */
+.statusFree.containerSelected::before {
+  background: hsl(0 84% 60%);
+}
+
+.dark .containerSelected {
+  /* Sombra mais pronunciada no modo escuro para melhor visibilidade */
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.7));
+}
+
+.dark .statusAssigned.containerSelected::before {
+  background: hsl(142 76% 45%);
+}
+
+.dark .statusFree.containerSelected::before {
+  background: hsl(0 84% 65%);
+}
+
+/* ===== CONTENT WRAPPER ===== */
+.contentWrapper {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+/* ===== AVATAR ===== */
+.avatarContainer {
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+}
+
+.avatarImage {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  object-fit: cover;
+}
+
+.avatarFallback {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  background: hsl(var(--muted));
+  border: 1px solid hsl(var(--border));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.avatarFallbackIcon {
+  height: 1.25rem;
+  width: 1.25rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.avatarInitials {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.avatarInitialsGroup {
+  background: hsl(var(--mp-pastel-blue));
+  color: hsl(var(--primary-foreground));
+}
+
+.avatarInitialsIndividual {
+  background: hsl(var(--muted));
+  border: 1px solid hsl(var(--border));
+}
+
+.avatarIcon {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.avatarIconGroup {
+  color: #ffffff;
+}
+
+.avatarIconIndividual {
+  color: hsl(var(--muted-foreground));
+}
+
+.avatarText {
+  color: hsl(var(--muted-foreground));
+}
+
+.avatarTextGroup {
+  color: hsl(var(--primary-foreground));
+}
+
+/* ===== CONTENT ===== */
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* ===== HEADER ===== */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.headerIcon {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+}
+
+.headerIconGroup {
+  color: hsl(var(--mp-lavender));
+}
+
+.container:hover .headerIconGroup {
+  color: hsl(var(--mp-lavender) / 0.8);
+}
+
+.headerIconIndividual {
+  color: hsl(var(--muted-foreground));
+}
+
+.container:hover .headerIconIndividual {
+  color: hsl(var(--foreground));
+}
+
+.displayName {
+  font-weight: 500;
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.container:hover .displayName {
+  color: hsl(var(--foreground));
+}
+
+.participantCount {
+  font-size: 0.75rem;
+  color: hsl(var(--muted-foreground));
+  margin-left: 0.25rem;
+}
+
+.timestamp {
+  font-size: 0.75rem;
+  color: hsl(var(--muted-foreground));
+  flex-shrink: 0;
+  margin-left: 0.5rem;
+}
+
+/* ===== MESSAGE PREVIEW ===== */
+.messagePreview {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.messageText {
+  font-size: 0.75rem;
+  color: hsl(var(--muted-foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.unreadBadge {
+  background: hsl(var(--mp-lavender));
+  color: hsl(var(--foreground));
+  font-size: 0.75rem;
+  padding: 0.125rem 0.375rem;
+  font-weight: 600;
+  flex-shrink: 0;
+  border: none !important;
+}
+
+/* ===== STATUS ===== */
+.statusContainer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* Badge Atribuído: Verde (success) - cor semântica para "em atendimento" */
+.statusBadgeAssigned {
+  font-size: 0.75rem;
+  background: hsl(142 76% 36% / 0.1) !important;
+  color: hsl(142 76% 36%);
+  border-color: hsl(142 76% 36% / 0.3);
+  padding: 0.125rem 0.375rem;
+}
+
+.dark .statusBadgeAssigned {
+  background: hsl(142 76% 36% / 0.2) !important;
+  color: hsl(142 76% 50%);
+  border-color: hsl(142 76% 36% / 0.4);
+}
+
+/* Badge Livre: Vermelho (destructive) - cor semântica para "precisa atenção" */
+.statusBadgeFree {
+  font-size: 0.75rem;
+  background: hsl(0 84% 60% / 0.1) !important;
+  color: hsl(0 84% 60%);
+  border-color: hsl(0 84% 60% / 0.3);
+  padding: 0.125rem 0.375rem;
+}
+
+.dark .statusBadgeFree {
+  background: hsl(0 84% 60% / 0.2) !important;
+  color: hsl(0 84% 65%);
+  border-color: hsl(0 84% 60% / 0.4);
+}
+

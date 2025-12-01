@@ -1,0 +1,181 @@
+/**
+ * CSS Module para AtendimentoLiveLayout
+ * Estilos dedicados para o layout principal do atendimento
+ */
+
+/* ===== CONTAINER PRINCIPAL (3 COLUNAS) ===== */
+.container {
+  display: flex;
+  height: 100%;
+  background: hsl(var(--background));
+  overflow: hidden;
+}
+
+/* ===== SIDEBAR (Coluna 1) ===== */
+.sidebar {
+  width: 320px;
+  border-right: 1px solid hsl(var(--border));
+  flex-shrink: 0;
+  background: hsl(var(--background));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== LEAD PANEL (Coluna 2) ===== */
+.leadPanel {
+  width: 500px;
+  border-right: 1px solid hsl(var(--border));
+  flex-shrink: 0;
+  background: hsl(var(--background));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== CHAT COLUMN (Coluna 3) ===== */
+.chatColumn {
+  flex: 1;
+  background: hsl(var(--background));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ===== EMPTY STATES ===== */
+.emptyPanel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background: hsl(var(--background));
+}
+
+.emptyContent {
+  text-align: center;
+  padding: 2rem;
+}
+
+.emptyIcon {
+  height: 4rem;
+  width: 4rem;
+  margin: 0 auto 1rem;
+  opacity: 0.3;
+  color: hsl(var(--muted-foreground));
+}
+
+.emptyTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  margin-bottom: 0.5rem;
+}
+
+.emptyDescription {
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ===== ASSIGNMENT CONTROLS ===== */
+.assignmentBanner {
+  background: rgba(5, 150, 105, 0.1);
+  border: 1px solid rgba(5, 150, 105, 0.2);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  margin: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.assignmentText {
+  font-size: 0.875rem;
+  color: hsl(var(--mp-success-green));
+  font-weight: 500;
+}
+
+.assignmentActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ===== MEDIA MODAL ===== */
+.mediaModal {
+  max-width: 90vw;
+  max-height: 90vh;
+}
+
+.mediaContent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: black;
+  border-radius: 0.5rem;
+}
+
+.mediaImage {
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+}
+
+.mediaVideo {
+  max-width: 100%;
+  max-height: 80vh;
+}
+
+.mediaAudio {
+  width: 100%;
+  max-width: 32rem;
+}
+
+.mediaDocument {
+  text-align: center;
+  padding: 2rem;
+  color: hsl(var(--foreground));
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1280px) {
+  .sidebar {
+    width: 280px;
+  }
+  
+  .leadPanel {
+    width: 400px;
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    flex-direction: column;
+  }
+  
+  .sidebar,
+  .leadPanel {
+    display: none;
+  }
+  
+  .chatColumn {
+    border-left: none;
+    border-right: none;
+  }
+}
+
+/* ===== LOADING SKELETON ===== */
+.skeleton {
+  background: hsl(var(--muted));
+  border-radius: 0.25rem;
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}

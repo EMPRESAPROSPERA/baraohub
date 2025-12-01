@@ -1,0 +1,280 @@
+/**
+ * CSS Module para LeadDetailsPanel
+ * Baseado EXATAMENTE no TabPageSystem.tsx
+ */
+
+.container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: hsl(var(--background));
+}
+
+/* ===== MENU PRINCIPAL - EXATAMENTE COMO TABPAGESYSTEM ===== */
+.mainMenu {
+  position: relative;
+  background: hsl(var(--background));
+  flex-shrink: 0;
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.menuButtons {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem 1rem 0 1rem;
+  width: 100%;
+}
+
+/* Distribuição uniforme dos botões */
+.menuButtons > button {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+}
+
+/* Botão do menu - estado NORMAL */
+.menuButton {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  border: none;
+  cursor: pointer;
+  border-radius: 0.75rem 0.75rem 0 0;
+  color: hsl(var(--muted-foreground));
+  background: transparent;
+}
+
+/* Hover - estado normal */
+.menuButton:hover {
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+
+/* Estado ATIVO */
+.menuButton[data-active="true"] {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 0.75rem 0.75rem 0 0;
+  border-bottom: 2px solid hsl(var(--primary));
+}
+
+/* Gradiente de fundo quando ativo - IGUAL AO TABPAGESYSTEM */
+.menuButton[data-active="true"]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--card));
+  border-radius: 0.75rem 0.75rem 0 0;
+  z-index: 0;
+}
+
+/* Conteúdo interno com z-index maior */
+.menuButton > * {
+  position: relative;
+  z-index: 10;
+}
+
+/* Hover no estado ativo */
+.menuButton[data-active="true"]:hover {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* ===== CUSTOM TABS (ABAS SECUNDÁRIAS) - EXATAMENTE COMO TABPAGESYSTEM ===== */
+.customTabsList {
+  position: relative !important;
+  display: flex !important;
+  gap: 0.5rem !important;
+  padding: 0.5rem 1rem 0 1rem !important;
+  background: hsl(var(--background)) !important;
+  border-bottom: 1px solid hsl(var(--border)) !important;
+  width: 100% !important;
+  /* Sobrescrever classes do Radix UI */
+  grid-template-columns: none !important;
+  height: auto !important;
+}
+
+/* Distribuição uniforme das abas secundárias */
+.customTabsList > button {
+  flex: 1 !important;
+  min-width: 0 !important;
+  justify-content: center !important;
+}
+
+/* Gradiente de transição suave - IGUAL AO TABPAGESYSTEM */
+.customTabsList::before {
+  content: '' !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 0.25rem !important;
+  background: linear-gradient(to bottom, hsl(var(--background)), transparent) !important;
+}
+
+/* Botão de aba secundária - estado normal */
+.customTabsTrigger {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  padding: 0.5rem 0.75rem !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+  transition: all 0.2s ease !important;
+  border: none !important;
+  cursor: pointer !important;
+  border-radius: 0.75rem 0.75rem 0 0 !important;
+  background: hsl(var(--muted)) !important;
+  color: hsl(var(--muted-foreground)) !important;
+  /* Sobrescrever classes do Radix UI */
+  white-space: nowrap !important;
+  text-align: center !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Hover - estado normal (SEM scale, apenas cor com MAIOR CONTRASTE) */
+.customTabsTrigger:hover {
+  background: hsl(var(--muted)) !important;
+  color: hsl(var(--foreground)) !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Estado ATIVO - EXATAMENTE como no TabPageSystem */
+.customTabsTrigger[data-state="active"],
+.customTabsTrigger[aria-selected="true"],
+.customTabsTrigger[data-radix-collection-item][data-state="active"],
+.customTabsTrigger[data-radix-collection-item][aria-selected="true"] {
+  background: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+  border: none !important;
+  border-radius: 0.75rem 0.75rem 0 0 !important;
+  transform: scale(1.05) !important;
+  border-bottom: none !important;
+}
+
+/* Gradiente de fundo quando ativo (sub-aba) */
+.customTabsTrigger[data-state="active"]::before,
+.customTabsTrigger[aria-selected="true"]::before {
+  content: '' !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background: hsl(var(--primary)) !important;
+  border-radius: 0.75rem 0.75rem 0 0 !important;
+  z-index: -1 !important;
+}
+
+/* Hover no estado ativo (SEM scale, apenas cor mais escura) */
+.customTabsTrigger[data-state="active"]:hover,
+.customTabsTrigger[aria-selected="true"]:hover,
+.customTabsTrigger[data-radix-collection-item][data-state="active"]:hover,
+.customTabsTrigger[data-radix-collection-item][aria-selected="true"]:hover {
+  background: hsl(var(--primary)) !important;
+  opacity: 0.9 !important;
+  color: hsl(var(--primary-foreground)) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* ===== ÁREA DE CONTEÚDO ===== */
+.contentArea {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+  background: hsl(var(--background));
+}
+
+.scrollArea {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.tabContent {
+  padding: 1rem;
+  margin: 0;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  /* Garantir que o padding seja mantido mesmo com scroll */
+  min-height: 100%;
+  padding-bottom: 1rem;
+}
+
+/* ===== CARDS ===== */
+.infoCard {
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  border: none;
+  background: hsl(var(--card));
+  border-radius: 0.5rem;
+}
+
+.cardHeader {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.cardTitle {
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ===== FORM FIELDS ===== */
+.fieldLabel {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.fieldValue {
+  font-size: 0.875rem;
+  color: hsl(var(--foreground));
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .mainMenu {
+    padding: 0.375rem 0.75rem 0 0.75rem;
+  }
+  
+  .menuButtons {
+    gap: 0.25rem;
+  }
+  
+  .menuButton {
+    padding: 0.625rem 0.875rem;
+    font-size: 0.8125rem;
+    gap: 0.375rem;
+  }
+  
+  .customTabsList {
+    padding: 0.375rem 0.75rem 0 0.75rem !important;
+    gap: 0.375rem !important;
+  }
+  
+  .customTabsTrigger {
+    padding: 0.5rem 0.625rem !important;
+    font-size: 0.8125rem !important;
+  }
+  
+  .tabContent {
+    padding: 0.75rem;
+  }
+}

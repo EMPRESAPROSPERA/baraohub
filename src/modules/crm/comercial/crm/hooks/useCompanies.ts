@@ -1,0 +1,50 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+
+export interface Company {
+  id: string;
+  name: string;
+  code?: string | null;
+  legal_name?: string | null;
+  trade_name?: string | null;
+  document?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  company_type?: string | null;
+  status?: string | null;
+  hub_company_id?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const useCompanies = () => {
+  const { data: companyScope, isCompanyScopeReady } = useCompanyScope();
+
+  return useQuery({
+    queryKey: ['companies', companyScope?.companyId],
+    queryFn: async () => {
+      if (!companyScope?.companyId) {
+        return [];
+      }
+
+      const { data, error } = await supabase
+        .from('companies')
+        .select('*')
+        .eq('hub_company_id', companyScope.companyId)
+        .order('name', { ascending: true });
+
+      if (error) {
+        console.error('[useCompanies] Erro ao buscar empresas:', error);
+        throw error;
+      }
+
+      return (data || []) as Company[];
+    },
+    enabled: isCompanyScopeReady && !!companyScope?.companyId,
+    staleTime: 30000, // 30 segundos
+    refetchOnWindowFocus: false,
+  });
+};
+

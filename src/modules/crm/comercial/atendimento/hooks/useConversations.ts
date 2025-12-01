@@ -1,0 +1,133 @@
+/**
+ * Hook principal para gerenciar conversas no sistema de atendimento
+ */
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useEffect } from 'react';
+import { useWhatsAppIntegration } from '@/integrations/evolution';
+import type { ChatConversation } from '../types';
+
+// Hook placeholder para useSellerAssignments
+const useSellerAssignments = () => {
+  return {
+    myAssignment: null,
+    canSeeAllInstances: true,
+    getMyInstances: () => []
+  };
+};
+
+/**
+ * Hook principal para buscar e gerenciar conversas
+ */
+export function useConversations() {
+  const queryClient = useQueryClient();
+  const { integrations } = useWhatsAppIntegration();
+  const { myAssignment, canSeeAllInstances, getMyInstances } = useSellerAssignments();
+
+  // Determinar quais instâncias o usuário pode ver
+  const allInstances = integrations?.map(i => i.instance_name) || [];
+  const connectedInstances = integrations?.filter(i => i.is_connected).map(i => i.instance_name) || [];
+
+  const query = useQuery({
+    queryKey: ['conversations-grouped', allInstances, connectedInstances],
+    queryFn: async () => {
+      console.log('🔍 [useConversations] Buscando conversas...');
+      console.log('📋 [useConversations] Instâncias disponíveis:', allInstances);
+      
+      // Buscar TODAS as conversas sem nenhum filtro ou ordenação
+      // Fazer tudo no código para evitar erros 400
+      const { data, error } = await supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('*');
+
+      if (error) {
+        console.error('❌ [useConversations] Erro ao buscar conversas:', error);
+        // Tentar buscar sem ordenação para debug
+        const { data: allData, error: allError } = await supabase
+          .from('mod_comercial_atendimento_chat_conversations')
+          .select('*')
+          .limit(5);
+        
+        if (!allError && allData) {
+          console.log('📊 [useConversations] Amostra de dados (primeiras 5 conversas):', allData);
+          console.log('📋 [useConversations] Campos disponíveis:', allData.length > 0 ? Object.keys(allData[0]) : []);
+        }
+        throw error;
+      }
+      
+      console.log('✅ [useConversations] Conversas encontradas:', data?.length || 0);
+      
+      if (data && data.length > 0) {
+        console.log('📋 [useConversations] Primeira conversa (amostra):', data[0]);
+        console.log('📋 [useConversations] Campos da primeira conversa:', Object.keys(data[0]));
+      }
+      
+      // Filtrar por instâncias no código (se necessário)
+      let filteredData = data || [];
+      if (allInstances.length > 0 && filteredData.length > 0) {
+        filteredData = filteredData.filter((conv: any) => {
+          const instanceName = conv.wa_instance_name || conv.whatsapp_instance_name;
+          return !instanceName || allInstances.includes(instanceName);
+        });
+        console.log('🔍 [useConversations] Conversas após filtro de instâncias:', filteredData.length);
+      }
+      
+      // Ordenar conversas por data da última mensagem ou criação
+      const sortedData = filteredData.sort((a: any, b: any) => {
+        const dateA = new Date(a.conv_last_message_at || a.last_message_at || a.conv_created_at || a.created_at || 0).getTime();
+        const dateB = new Date(b.conv_last_message_at || b.last_message_at || b.conv_created_at || b.created_at || 0).getTime();
+        return dateB - dateA;
+      });
+
+      return sortedData as unknown as ChatConversation[];
+    },
+    enabled: true,
+  });
+
+  // Separar conversas por status
+  const activeConversations = query.data?.filter(conv => {
+    const status = conv.conv_status || conv.status;
+    const isActive = (status === 'atribuida' || status === 'ativa' || status === 'assigned') && (conv.conv_assigned_to || conv.assigned_to);
+    return isActive;
+  }) || [];
+
+  const queueConversations = query.data?.filter(conv => {
+    const status = conv.conv_status || conv.status;
+    const isInQueue = (status === 'aberta' || status === 'aguardando' || status === 'open' || status === 'pending') && !(conv.conv_assigned_to || conv.assigned_to);
+    return isInQueue;
+  }) || [];
+
+  // Real-time subscription
+  useEffect(() => {
+    const channel = supabase
+      .channel('conversations-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'mod_comercial_atendimento_chat_conversations'
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['conversations'] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
+  return {
+    ...query,
+    data: query.data || [],
+    activeConversations,
+    queueConversations,
+    refetch: query.refetch,
+  };
+}
+
+export default useConversations;
+

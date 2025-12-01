@@ -1,0 +1,184 @@
+/**
+ * CSS Module para StatisticsTab
+ * Estatísticas e métricas do lead
+ */
+
+/* ===== CARD ===== */
+.card {
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  border: none;
+  background: hsl(var(--card)) !important;
+  border-radius: 0.5rem;
+  transition: none !important;
+}
+
+.card:hover {
+  background: hsl(var(--card)) !important;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05) !important;
+  transform: none !important;
+}
+
+/* ===== HEADER ===== */
+.header {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.title {
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.titleIcon {
+  padding: 0.375rem;
+  background-color: hsl(var(--mp-success-green) / 0.1);
+  border-radius: 0.5rem;
+}
+
+/* ===== METRICS GRID ===== */
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+@media (max-width: 768px) {
+  .metricsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== METRIC CARD ===== */
+.metricCard {
+  text-align: center;
+  padding: 1rem;
+  background: linear-gradient(to bottom right, var(--from), var(--to));
+  border-radius: 0.5rem;
+}
+
+.metricCardBlue {
+  --from: hsl(var(--primary) / 0.1);
+  --to: hsl(var(--primary) / 0.2);
+}
+
+.metricCardGreen {
+  --from: hsl(var(--mp-success-green) / 0.1);
+  --to: hsl(var(--mp-success-green) / 0.2);
+}
+
+.metricValue {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.metricValueBlue {
+  color: hsl(var(--primary));
+}
+
+.metricValueGreen {
+  color: hsl(var(--mp-success-green));
+}
+
+.metricLabel {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.metricLabelBlue {
+  color: hsl(var(--primary));
+}
+
+.metricLabelGreen {
+  color: hsl(var(--mp-success-green));
+}
+
+/* ===== ACTIVITY SECTION ===== */
+.activitySection {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.activityTitle {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.activityTitleIcon {
+  height: 0.75rem;
+  width: 0.75rem;
+}
+
+.activityList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.activityItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: hsl(var(--muted) / 0.5);
+  border-radius: 0.5rem;
+  border-left: 3px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.activityItem:hover {
+  background: hsl(var(--muted));
+  border-left-color: hsl(var(--primary) / 0.5);
+}
+
+.activityDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  margin-top: 0.375rem;
+}
+
+.activityDotBlue {
+  background-color: hsl(var(--primary));
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.2);
+}
+
+.activityDotGreen {
+  background-color: hsl(var(--mp-success-green));
+  box-shadow: 0 0 0 2px hsl(var(--mp-success-green) / 0.2);
+}
+
+.activityContent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.activityLabel {
+  font-size: 0.75rem;
+  color: hsl(var(--muted-foreground));
+  font-weight: 500;
+}
+
+.activityDate {
+  font-size: 0.875rem;
+  color: hsl(var(--foreground));
+  font-weight: 600;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+}
+
+.activityText {
+  font-size: 0.75rem;
+  color: hsl(var(--muted-foreground));
+}
+

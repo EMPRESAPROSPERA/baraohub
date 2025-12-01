@@ -1,0 +1,72 @@
+/**
+ * CSS Module para LeadAssignmentButton
+ * Botão de atribuição de leads
+ */
+
+/* ===== BUTTON STATES ===== */
+.assignButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.15s;
+}
+
+.assignButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.assignedButton {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  border: 1px solid hsl(var(--border));
+}
+
+.assignedByOtherButton {
+  background-color: hsl(38, 92%, 50% / 0.1);
+  color: hsl(38, 92%, 50%);
+  border: 1px solid hsl(38, 92%, 50% / 0.3);
+}
+
+.availableButton {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border: 1px solid hsl(var(--primary));
+}
+
+.availableButton:hover:not(:disabled) {
+  background-color: hsl(var(--primary) / 0.9);
+}
+
+/* ===== ICONS ===== */
+.icon {
+  height: 1rem;
+  width: 1rem;
+}
+
+.spinningIcon {
+  height: 1rem;
+  width: 1rem;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .assignButton {
+    font-size: 0.8125rem;
+    padding: 0.375rem 0.75rem;
+  }
+  
+  .icon,
+  .spinningIcon {
+    height: 0.875rem;
+    width: 0.875rem;
+  }
+}
+
