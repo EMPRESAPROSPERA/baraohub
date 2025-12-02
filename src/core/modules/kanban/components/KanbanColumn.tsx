@@ -24,14 +24,14 @@ export interface KanbanColumnProps {
   onToggleItemSelection: (itemId: string) => void;
   isItemSelected: (itemId: string) => boolean;
   
-  // Renderização customizada
+  // Renderizaï¿½ï¿½o customizada
   renderItem?: (item: KanbanItem) => React.ReactNode;
   
   // Classes CSS
   columnClassName?: string;
   itemClassName?: string;
   
-  // Configuração
+  // Configuraï¿½ï¿½o
   config: KanbanConfig;
 }
 
@@ -78,7 +78,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
     };
   }, [isColorPickerOpen]);
 
-  // Cores disponíveis para o seletor
+  // Cores disponï¿½veis para o seletor
   const colors = [
     // Grayscale
     '#000000', '#1a1a1a', '#333333', '#4d4d4d', '#666666', '#808080', '#999999', '#b3b3b3', '#cccccc', '#e6e6e6',
@@ -139,22 +139,22 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
           style={{ width: '280px' }}
         >
           <Card 
-            className="h-full bg-gradient-to-br from-white to-muted/30 dark:to-muted/20/50 shadow-md border border-border/60 dark:border-border/40 flex flex-col hover:shadow-lg transition-all duration-200" 
-            style={{ borderLeftColor: columnColor, borderLeftWidth: '4px' }}
+            className="h-full bg-gradient-to-br from-white via-gray-50/50 to-white dark:from-gray-800 dark:via-gray-800/90 dark:to-gray-800 shadow-lg border border-gray-200 dark:border-gray-700 flex flex-col hover:shadow-xl transition-all duration-300 rounded-xl overflow-hidden" 
+            style={{ borderLeftColor: columnColor, borderLeftWidth: '5px' }}
           >
             <CardHeader 
               {...(isColumnEditMode ? provided.dragHandleProps : {})}
-              className={`py-2 px-3 pb-1.5 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-muted/30 dark:from-muted/20/50 to-white ${
+              className={`py-3 px-4 pb-2.5 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50/80 dark:from-gray-700/50 to-white dark:to-gray-800 ${
                 isColumnEditMode 
                   ? 'cursor-grab active:cursor-grabbing' 
                   : 'cursor-default'
               }`}
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   <div className="relative">
                     <div 
-                      className="w-3 h-3 rounded-full cursor-pointer hover:scale-110 transition-transform"
+                      className="w-3.5 h-3.5 rounded-full cursor-pointer hover:scale-125 transition-transform shadow-sm ring-2 ring-white dark:ring-gray-700"
                       style={{ backgroundColor: columnColor }}
                       onClick={() => setIsColorPickerOpen(!isColorPickerOpen)}
                     ></div>
@@ -228,20 +228,20 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
                       </div>
                     )}
                   </div>
-                  <CardTitle className="text-xs font-semibold text-foreground dark:text-foreground">
+                  <CardTitle className="text-sm font-bold text-gray-900 dark:text-gray-100 tracking-tight">
                     {column.name}
                   </CardTitle>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   {config.showItemCount && (
-                    <Badge variant="secondary" className="text-[10px] bg-gradient-to-r from-blue-50 to-purple-50 text-foreground dark:text-foreground border border-border/60 dark:border-border/40 px-1.5 py-0">
+                    <Badge variant="secondary" className="text-xs font-bold bg-gradient-to-r from-blue-500 to-purple-500 text-white border-0 px-2 py-0.5 shadow-sm">
                       {items.length}
                     </Badge>
                   )}
                   <div className="flex gap-1">
-                    <div className="w-1 h-1 bg-gray-300 rounded-full"></div>
-                    <div className="w-1 h-1 bg-gray-300 rounded-full"></div>
-                    <div className="w-1 h-1 bg-gray-300 rounded-full"></div>
+                    <div className="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-500 rounded-full"></div>
+                    <div className="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-500 rounded-full"></div>
+                    <div className="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-500 rounded-full"></div>
                   </div>
                 </div>
               </div>
@@ -290,11 +290,11 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
                     <div
                       {...provided.droppableProps}
                       ref={provided.innerRef}
-                      className={`space-y-2 flex-1 overflow-y-auto transition-colors duration-200 kanban-column-scroll ${
-                        snapshot.isDraggingOver ? 'bg-gradient-to-br from-blue-50/80 to-purple-50/80 ring-2 ring-blue-300' : ''
+                      className={`space-y-3 flex-1 overflow-y-auto transition-colors duration-300 kanban-column-scroll px-1 ${
+                        snapshot.isDraggingOver ? 'bg-gradient-to-br from-blue-50/90 to-purple-50/90 dark:from-blue-900/20 dark:to-purple-900/20 ring-2 ring-blue-400 dark:ring-blue-500 rounded-lg' : ''
                       }`}
                       style={{
-                        maxHeight: 'calc(100% - 40px)' // Reserva espaço para o botão (reduzido)
+                        maxHeight: 'calc(100% - 40px)' // Reserva espaï¿½o para o botï¿½o (reduzido)
                       }}
                     >
                       {items.map((item, itemIndex) => (
@@ -320,15 +320,15 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
                       {provided.placeholder}
                     </div>
                     
-                    {/* Botão Add Item - Fixo na parte inferior */}
-                    <div className="flex-shrink-0 p-1.5">
+                    {/* Botï¿½o Add Item - Fixo na parte inferior */}
+                    <div className="flex-shrink-0 p-2">
                       <Button 
                         variant="ghost" 
                         size="sm"
                         onClick={() => onItemCreate(column.id, column.name)}
-                        className="w-full h-7 text-[10px] text-muted-foreground dark:text-muted-foreground/70 hover:text-foreground dark:text-foreground hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 border border-dashed border-slate-300 hover:border-slate-400 transition-all duration-200 rounded-lg"
+                        className="w-full h-8 text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-blue-900/20 dark:hover:to-purple-900/20 border border-dashed border-gray-300 dark:border-gray-600 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200 rounded-lg shadow-sm hover:shadow-md"
                       >
-                        <Plus className="h-2.5 w-2.5 mr-1" />
+                        <Plus className="h-3.5 w-3.5 mr-1.5" />
                         Add item
                       </Button>
                     </div>

@@ -101,13 +101,14 @@
 .editButton {
   margin-left: auto;
   white-space: nowrap;
-  font-size: 0.75rem;
-  height: 1.75rem;
-  padding: 0 0.625rem;
+  font-size: 0.6875rem;
+  height: 1.5rem !important;
+  padding: 0 0.5rem !important;
   font-weight: 500;
   border-radius: calc(var(--radius) * 0.375);
   transition: all 0.2s ease;
   flex-shrink: 0;
+  min-height: 1.5rem !important;
 }
 
 .editActions {
@@ -262,102 +263,138 @@
 }
 
 /* ===== BADGES ===== */
-/* Sobrescrever cores dos badges para usar design system */
-.field :global([class*="bg-blue-100"]),
-.field :global([class*="bg-yellow-100"]),
-.field :global([class*="bg-green-100"]),
-.field :global([class*="bg-gray-100"]),
-.field :global([class*="bg-purple-100"]),
-.field :global([class*="bg-pink-100"]),
-.field :global(.bg-blue-100),
-.field :global(.bg-yellow-100),
-.field :global(.bg-green-100),
-.field :global(.bg-gray-100),
-.field :global(.bg-purple-100),
-.field :global(.bg-pink-100) {
+.badge {
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 0.375rem 0.875rem !important; /* Increased padding significantly */
+  border-radius: calc(var(--radius) * 0.5);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Default fallback */
   background: hsl(var(--muted)) !important;
+  color: hsl(var(--muted-foreground)) !important;
   border-color: hsl(var(--border)) !important;
-  color: hsl(var(--foreground)) !important;
+  line-height: 1.4;
 }
 
-/* Status: Aguardando (pending) - Amarelo/Amber usando coral-pink com ajuste */
-.field :global([class*="bg-yellow-100"]),
-.field :global(.bg-yellow-100) {
+/* Sobrescrever classes Tailwind de padding que vêm do componente Badge */
+.badge:global(.px-2\.5),
+.badge:global([class*="px-2.5"]),
+.badge:global([class*="px-2"]),
+.badge:global(.py-0\.5),
+.badge:global([class*="py-0.5"]),
+.badge:global([class*="py-0"]) {
+  padding: 0.375rem 0.875rem !important;
+}
+
+/* Sobrescrever qualquer padding inline ou de classes utilitárias */
+.field .badge,
+.fieldValue .badge {
+  padding: 0.375rem 0.875rem !important;
+}
+
+/* Sobrescrever padding usando seletores globais mais específicos */
+.field :global(.badge),
+.fieldValue :global(.badge) {
+  padding: 0.375rem 0.875rem !important;
+  padding-left: 0.875rem !important;
+  padding-right: 0.875rem !important;
+  padding-top: 0.375rem !important;
+  padding-bottom: 0.375rem !important;
+}
+
+/* Sobrescrever especificamente as classes px-2.5 e py-0.5 */
+.field :global(.px-2\.5),
+.field :global([class*="px-2.5"]),
+.fieldValue :global(.px-2\.5),
+.fieldValue :global([class*="px-2.5"]) {
+  padding-left: 0.875rem !important;
+  padding-right: 0.875rem !important;
+}
+
+.field :global(.py-0\.5),
+.field :global([class*="py-0.5"]),
+.fieldValue :global(.py-0\.5),
+.fieldValue :global([class*="py-0.5"]) {
+  padding-top: 0.375rem !important;
+  padding-bottom: 0.375rem !important;
+}
+
+/* --- STATUS --- */
+
+/* Status: Aguardando (pending) - Amarelo/Amber/Coral */
+.badge[data-status="pending"],
+.badge[data-status="Aguardando"] {
   background: hsl(var(--mp-coral-pink) / 0.15) !important;
   border-color: hsl(var(--mp-coral-pink) / 0.4) !important;
   color: hsl(var(--mp-coral-pink)) !important;
 }
 
 /* Status: Em Atendimento (assigned) - Verde */
-.field :global([class*="bg-green-100"]),
-.field :global(.bg-green-100) {
+.badge[data-status="assigned"],
+.badge[data-status="Em Atendimento"] {
   background: hsl(var(--mp-success-green) / 0.1) !important;
   border-color: hsl(var(--mp-success-green) / 0.3) !important;
   color: hsl(var(--mp-success-green)) !important;
 }
 
 /* Status: Fechado (closed) - Cinza */
-.field :global([class*="bg-gray-100"]),
-.field :global(.bg-gray-100) {
+.badge[data-status="closed"],
+.badge[data-status="Fechado"] {
   background: hsl(var(--muted)) !important;
   border-color: hsl(var(--border)) !important;
   color: hsl(var(--muted-foreground)) !important;
 }
 
-/* Status: Default/Aguardando - Azul/Primary */
-.field :global([class*="bg-blue-100"]),
-.field :global(.bg-blue-100) {
+/* --- CATEGORIA (CONVERSA) --- */
+
+/* Categoria: Pós-Venda - Roxo */
+.badge[data-category="pos_venda"],
+.badge[data-category="Pós-Venda"] {
+  background: hsl(var(--mp-lavender) / 0.15) !important;
+  border-color: hsl(var(--mp-lavender) / 0.4) !important;
+  color: hsl(var(--mp-lavender)) !important;
+}
+
+/* Categoria: CRM - Azul */
+.badge[data-category="crm"],
+.badge[data-category="CRM"] {
   background: hsl(var(--primary) / 0.1) !important;
   border-color: hsl(var(--primary) / 0.3) !important;
   color: hsl(var(--primary)) !important;
 }
 
-/* Categoria: Pós-Venda - Roxo */
-.field :global([class*="bg-purple-100"]),
-.field :global(.bg-purple-100) {
-  background: hsl(var(--mp-lavender) / 0.1) !important;
-  border-color: hsl(var(--mp-lavender) / 0.3) !important;
+/* --- LEAD CATEGORY --- */
+
+/* Lead: Imóvel - Azul */
+.badge[data-lead-category="imovel"] {
+  background: hsl(var(--primary) / 0.1) !important;
+  border-color: hsl(var(--primary) / 0.3) !important;
+  color: hsl(var(--primary)) !important;
+}
+
+/* Lead: Automóvel - Verde */
+.badge[data-lead-category="automovel"] {
+  background: hsl(var(--mp-success-green) / 0.1) !important;
+  border-color: hsl(var(--mp-success-green) / 0.3) !important;
+  color: hsl(var(--mp-success-green)) !important;
+}
+
+/* Lead: Seguros - Roxo */
+.badge[data-lead-category="seguros"] {
+  background: hsl(var(--mp-lavender) / 0.15) !important;
+  border-color: hsl(var(--mp-lavender) / 0.4) !important;
   color: hsl(var(--mp-lavender)) !important;
 }
 
-/* Lead Category: Plano de Saúde - Rosa */
-.field :global([class*="bg-pink-100"]),
-.field :global(.bg-pink-100) {
-  background: hsl(var(--mp-coral-pink) / 0.1) !important;
-  border-color: hsl(var(--mp-coral-pink) / 0.3) !important;
+/* Lead: Plano de Saúde - Rosa */
+.badge[data-lead-category="plano_saude"] {
+  background: hsl(var(--mp-coral-pink) / 0.15) !important;
+  border-color: hsl(var(--mp-coral-pink) / 0.4) !important;
   color: hsl(var(--mp-coral-pink)) !important;
-}
-
-/* Sobrescrever cores de texto dos badges */
-.field :global([class*="text-blue-800"]),
-.field :global([class*="text-yellow-800"]),
-.field :global([class*="text-green-800"]),
-.field :global([class*="text-gray-800"]),
-.field :global([class*="text-purple-800"]),
-.field :global([class*="text-pink-800"]),
-.field :global(.text-blue-800),
-.field :global(.text-yellow-800),
-.field :global(.text-green-800),
-.field :global(.text-gray-800),
-.field :global(.text-purple-800),
-.field :global(.text-pink-800) {
-  color: inherit !important;
-}
-
-/* Sobrescrever cores de borda dos badges */
-.field :global([class*="border-blue-300"]),
-.field :global([class*="border-yellow-300"]),
-.field :global([class*="border-green-300"]),
-.field :global([class*="border-gray-300"]),
-.field :global([class*="border-purple-300"]),
-.field :global([class*="border-pink-300"]),
-.field :global(.border-blue-300),
-.field :global(.border-yellow-300),
-.field :global(.border-green-300),
-.field :global(.border-gray-300),
-.field :global(.border-purple-300),
-.field :global(.border-pink-300) {
-  border-color: inherit !important;
 }
 
 .fieldLabel {

@@ -63,7 +63,7 @@ const Estoque = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(50); // 10, 20, 50, 100 ou -1 (todos)
   const [dofDialogOpen, setDofDialogOpen] = useState(false);
-  const [isInventoryVisible, setIsInventoryVisible] = useState(false);
+  const [isInventoryVisible, setIsInventoryVisible] = useState(true);
 
   // OTIMIZAÇÃO: Debounce nos filtros de busca para evitar queries excessivas
   const debouncedSearch = useDebounce(search, 300);
@@ -417,14 +417,6 @@ const Estoque = () => {
               </Select>
             </div>
           )}
-          <Button 
-            size="sm"
-            className="h-8"
-            onClick={() => setIsProductFormOpen(true)}
-          >
-            <Plus className="h-4 w-4 mr-1.5" />
-            <span className="text-xs font-medium">Novo Produto</span>
-          </Button>
           <Button 
             variant={isInventoryVisible ? "default" : "outline"}
             size="sm"

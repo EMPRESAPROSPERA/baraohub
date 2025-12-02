@@ -3,7 +3,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Separator } from "@/core/ui/library/separator";
-import { Building2, User, Phone, Mail, Edit3, Save, X } from 'lucide-react';
+import { Building2, User, Phone, Mail, Edit3, Save, X, UserCheck } from 'lucide-react';
 import { formatPhone } from '../../utils/formatters';
 import { CompaniesSection } from '../CompaniesSection';
 import styles from './ClientInfoPJ.module.css';
@@ -17,6 +17,7 @@ export interface ClientInfoPJProps {
   onSave: (data: { name: string; email: string; document: string }) => Promise<void>;
   onCancel: () => void;
   onCreateClient: () => void;
+  onConvertToRegistered?: () => void;
 }
 
 export const ClientInfoPJ: React.FC<ClientInfoPJProps> = ({
@@ -28,6 +29,7 @@ export const ClientInfoPJ: React.FC<ClientInfoPJProps> = ({
   onSave,
   onCancel,
   onCreateClient,
+  onConvertToRegistered,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editedClient, setEditedClient] = useState({
@@ -108,10 +110,18 @@ export const ClientInfoPJ: React.FC<ClientInfoPJProps> = ({
           Informações
         </div>
         {!isEditing ? (
-          <Button size="sm" variant="outline" onClick={() => setIsEditing(true)} className="h-7 px-2 text-xs">
-            <Edit3 className="h-3 w-3 mr-1" />
-            Editar
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setIsEditing(true)} className="h-7 px-2 text-xs">
+              <Edit3 className="h-3 w-3 mr-1" />
+              Editar
+            </Button>
+            {onConvertToRegistered && (
+              <Button size="sm" variant="default" onClick={onConvertToRegistered} className="h-7 px-2 text-xs bg-green-600 hover:bg-green-700 text-white">
+                <UserCheck className="h-3 w-3 mr-1" />
+                Cadastrar Cliente
+              </Button>
+            )}
+          </div>
         ) : (
           <div className="flex items-center gap-2">
             <Button size="sm" onClick={handleSaveClick} className="h-7 px-2 text-xs bg-blue-600 hover:bg-blue-700 text-white">

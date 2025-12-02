@@ -49,6 +49,13 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   // Usar ações customizadas se fornecidas
   const finalActions = actions ? { ...kanbanActions, ...actions } : kanbanActions;
 
+  // Handler para movimento de item
+  const handleItemMove = (itemId: string, fromColumnId: string, toColumnId: string, newIndex: number) => {
+    if (finalActions.moveItem) {
+      finalActions.moveItem(itemId, fromColumnId, toColumnId, newIndex);
+    }
+  };
+
   // Handlers
   const handleItemClick = (item: any) => {
     config.onItemClick?.(item);
@@ -141,6 +148,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
           onToggleItemSelection={toggleItemSelection}
           isItemSelected={isItemSelected}
           getColumnSelectionCount={getColumnSelectionCount}
+          onItemMove={handleItemMove}
           renderItem={renderItem}
           renderColumn={renderColumn}
           columnClassName={columnClassName}

@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { Truck, ArrowLeft, Package } from "lucide-react";
 import { DeliveryCard } from "@/modules/erp/logistica/components/DeliveryCard";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 const Logistica = () => {
   const navigate = useNavigate();
@@ -45,7 +46,7 @@ const Logistica = () => {
           // Buscar dados do cliente
           if (delivery.customer_id) {
             const { data: customer } = await supabase
-              .from('customers')
+              .from(TABLES.CLIENTES)
               .select('*')
               .eq('id', delivery.customer_id)
               .single();

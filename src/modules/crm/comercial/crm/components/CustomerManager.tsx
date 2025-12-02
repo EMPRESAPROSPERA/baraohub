@@ -111,20 +111,20 @@ export const CustomerManager = () => {
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2">
-                        {customer.customer_type === 'juridica' ? (
+                        {customer.customer_type === 'PJ' ? (
                           <Building2 className="h-5 w-5 text-purple-500" />
                         ) : (
                           <User className="h-5 w-5 text-blue-500" />
                         )}
-                        <Badge variant={customer.customer_type === 'juridica' ? 'secondary' : 'default'}>
-                          {customer.customer_type === 'juridica' ? 'PJ' : 'PF'}
+                        <Badge variant={customer.customer_type === 'PJ' ? 'secondary' : 'default'}>
+                          {customer.customer_type === 'PJ' ? 'PJ' : 'PF'}
                         </Badge>
                       </div>
                     </div>
                     <CardTitle className="text-lg mt-2">{customer.name}</CardTitle>
                     {customer.document && (
                       <CardDescription>
-                        {customer.customer_type === 'juridica' ? 'CNPJ' : 'CPF'}: {customer.document}
+                        {customer.customer_type === 'PJ' ? 'CNPJ' : 'CPF'}: {customer.document}
                       </CardDescription>
                     )}
                   </CardHeader>

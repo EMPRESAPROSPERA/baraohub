@@ -3,7 +3,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Separator } from "@/core/ui/library/separator";
-import { User, Phone, Mail, Edit3, Save, X } from 'lucide-react';
+import { User, Phone, Mail, Edit3, Save, X, UserCheck } from 'lucide-react';
 import { formatPhone } from '../../utils/formatters';
 import { DealsSection } from '../DealsSection';
 import styles from './ClientInfoPF.module.css';
@@ -19,6 +19,7 @@ export interface ClientInfoPFProps {
   onCancel: () => void;
   onCreateClient: () => void;
   onCreateDeal: () => void;
+  onConvertToRegistered?: () => void;
 }
 
 export const ClientInfoPF: React.FC<ClientInfoPFProps> = ({
@@ -32,6 +33,7 @@ export const ClientInfoPF: React.FC<ClientInfoPFProps> = ({
   onCancel,
   onCreateClient,
   onCreateDeal,
+  onConvertToRegistered,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editedClient, setEditedClient] = useState({
@@ -86,7 +88,7 @@ export const ClientInfoPF: React.FC<ClientInfoPFProps> = ({
               </div>
               Pessoa Física
             </CardTitle>
-            <Button size="sm" onClick={onCreateClient}>
+            <Button size="sm" variant="outline" onClick={onCreateClient}>
               Cadastrar Pessoa Física
             </Button>
           </div>
@@ -112,10 +114,18 @@ export const ClientInfoPF: React.FC<ClientInfoPFProps> = ({
           Informa��es
         </div>
         {!isEditing ? (
-          <Button size="sm" variant="outline" onClick={() => setIsEditing(true)} className="h-7 px-2 text-xs">
-            <Edit3 className="h-3 w-3 mr-1" />
-            Editar
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setIsEditing(true)} className="h-7 px-2 text-xs">
+              <Edit3 className="h-3 w-3 mr-1" />
+              Editar
+            </Button>
+            {onConvertToRegistered && (
+              <Button size="sm" variant="default" onClick={onConvertToRegistered} className="h-7 px-2 text-xs bg-green-600 hover:bg-green-700 text-white">
+                <UserCheck className="h-3 w-3 mr-1" />
+                Cadastrar Cliente
+              </Button>
+            )}
+          </div>
         ) : (
           <div className="flex items-center gap-2">
             <Button size="sm" onClick={handleSaveClick} className="h-7 px-2 text-xs bg-blue-600 hover:bg-blue-700 text-white">

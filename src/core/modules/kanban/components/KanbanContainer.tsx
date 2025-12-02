@@ -23,6 +23,7 @@ export interface KanbanContainerProps {
   onToggleItemSelection: (itemId: string) => void;
   isItemSelected: (itemId: string) => boolean;
   getColumnSelectionCount: (columnId: string) => number;
+  onItemMove?: (itemId: string, fromColumnId: string, toColumnId: string, newIndex: number) => void;
   
   // Renderização customizada
   renderItem?: (item: KanbanItem) => React.ReactNode;
@@ -53,6 +54,7 @@ export const KanbanContainer: React.FC<KanbanContainerProps> = ({
   onToggleItemSelection,
   isItemSelected,
   getColumnSelectionCount,
+  onItemMove,
   renderItem,
   renderColumn,
   columnClassName = '',
@@ -83,8 +85,8 @@ export const KanbanContainer: React.FC<KanbanContainerProps> = ({
       if (item) {
         // Atualizar o stage do item
         const updatedItem = { ...item, stage: destination.droppableId };
-        // Aqui você pode chamar a função de atualização do item
-        // onItemUpdate?.(updatedItem);
+        // Chamar callback de movimento se fornecido
+        onItemMove?.(draggableId, source.droppableId, destination.droppableId, destination.index);
       }
     }
 

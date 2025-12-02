@@ -35,9 +35,9 @@ export const TABLES = {
   
   /**
    * Cadastro de clientes
-   * TEMPORÁRIO: Usando tabela legada customers até criar mod_comercial_clientes
+   * ✅ ATUALIZADO: Usando tabela modular mod_comercial_clientes
    */
-  CLIENTES: 'customers',
+  CLIENTES: 'mod_comercial_clientes',
   
   /**
    * Orçamentos/Propostas comerciais
@@ -107,12 +107,12 @@ export function isDeprecatedTable(tableName: string): boolean {
   return deprecatedTables.includes(tableName as any);
 }
 
-/**
- * Retorna nome da tabela modular correspondente
- */
+  /**
+   * Retorna nome da tabela modular correspondente
+   */
 export function getModularTableName(deprecatedName: string): string | null {
   const mapping: Record<string, string> = {
-    'customers': TABLES.CLIENTES,
+    'customers': TABLES.CLIENTES, // Agora aponta para mod_comercial_clientes
     'quotes': TABLES.ORCAMENTOS_PROPOSTAS,
     'quote_items': TABLES.ORCAMENTOS_ITENS,
     'payment_terms': TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO,

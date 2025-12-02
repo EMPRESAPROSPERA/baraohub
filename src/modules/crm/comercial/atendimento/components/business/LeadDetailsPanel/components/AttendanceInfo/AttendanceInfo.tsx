@@ -84,7 +84,11 @@ export const AttendanceInfo: React.FC<AttendanceInfoProps> = ({
           <div className={styles.field}>
             <label className={styles.fieldLabel}>Status</label>
             <div className={styles.fieldValue}>
-              <Badge variant="outline" className={getStatusColor(conversation.conv_status || '')}>
+              <Badge 
+                variant="outline" 
+                className={styles.badge} 
+                data-status={conversation.conv_status || 'pending'}
+              >
                 {getStatusLabel(conversation.conv_status || '')}
               </Badge>
             </div>
@@ -92,7 +96,11 @@ export const AttendanceInfo: React.FC<AttendanceInfoProps> = ({
           <div className={styles.field}>
             <label className={styles.fieldLabel}>Categoria</label>
             <div className={styles.fieldValue}>
-              <Badge variant="outline" className={getCategoryColor(conversation.conv_category || '')}>
+              <Badge 
+                variant="outline" 
+                className={styles.badge} 
+                data-category={conversation.conv_category || 'default'}
+              >
                 {getCategoryLabel(conversation.conv_category || '')}
               </Badge>
             </div>
@@ -178,7 +186,11 @@ export const AttendanceInfo: React.FC<AttendanceInfoProps> = ({
                 </SelectContent>
               </Select>
             ) : (
-              <Badge variant="outline" className={getLeadCategoryColor(conversation.lead_category || '')}>
+              <Badge 
+                variant="outline" 
+                className={styles.badge} 
+                data-lead-category={conversation.lead_category || 'default'}
+              >
                 {getLeadCategoryLabel(conversation.lead_category || '')}
               </Badge>
             )}

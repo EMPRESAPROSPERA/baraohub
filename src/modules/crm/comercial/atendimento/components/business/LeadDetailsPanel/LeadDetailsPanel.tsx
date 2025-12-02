@@ -43,6 +43,7 @@ import { StatisticsTab } from './components/StatisticsTab';
 import { ClientInfoPF } from './components/ClientInfoPF';
 import { ClientInfoPJ } from './components/ClientInfoPJ';
 import { CreateClientDialog } from './components/CreateClientDialog';
+import { ConvertToRegisteredClientDialog } from './components/ConvertToRegisteredClientDialog';
 
 // Hooks PRIVADOS
 import { useLeadData } from './hooks/useLeadData';
@@ -92,6 +93,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
   const [createClientMode, setCreateClientMode] = React.useState<'pf' | 'pj'>('pf');
   const [showCreateDeal, setShowCreateDeal] = React.useState(false);
   const [createMode, setCreateMode] = React.useState<'client' | 'company'>('client');
+  const [showConvertToRegistered, setShowConvertToRegistered] = React.useState(false);
 
 
 
@@ -389,6 +391,9 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
                       setCreateMode('client');
                       setShowCreateDeal(true);
                     }}
+                    onConvertToRegistered={() => {
+                      setShowConvertToRegistered(true);
+                    }}
                   />
                 ) : (
                   <ClientInfoPJ
@@ -402,6 +407,9 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
                     onCreateClient={() => {
                       setCreateClientMode('pj');
                       setShowCreateClient(true);
+                    }}
+                    onConvertToRegistered={() => {
+                      setShowConvertToRegistered(true);
                     }}
                   />
                 )}
@@ -426,6 +434,25 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
           toast.success('Cliente criado e vinculado!');
         }}
       />
+
+      {/* ===== DIALOG: CONVERTER PARA CLIENTE CADASTRADO ===== */}
+      {client && (
+        <ConvertToRegisteredClientDialog
+          isOpen={showConvertToRegistered}
+          onClose={() => setShowConvertToRegistered(false)}
+          atendimentoClientId={client.id}
+          atendimentoClientData={{
+            name: client.name,
+            email: client.email,
+            document: client.document,
+            phone: conversation.client_phone || '',
+          }}
+          onSuccess={(registeredClientId) => {
+            setShowConvertToRegistered(false);
+            toast.success('Cliente convertido para cadastrado com sucesso!');
+          }}
+        />
+      )}
 
       {/* ===== DIALOG: CRIAR NEGÓCIO ===== */}
       <Dialog open={showCreateDeal} onOpenChange={setShowCreateDeal}>
