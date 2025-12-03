@@ -185,3 +185,4 @@ CREATE POLICY "backup_no_access_policy" ON public.backup_auditoria_final_2025103
 
 COMMIT;
 
+

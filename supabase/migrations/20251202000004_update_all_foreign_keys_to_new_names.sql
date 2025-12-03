@@ -172,3 +172,4 @@ COMMENT ON CONSTRAINT mod_estoque_produto_madeira_id_fkey
 
 COMMIT;
 
+

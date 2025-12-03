@@ -8,7 +8,7 @@ export function useSuppliers(companyId?: string) {
       if (!companyId) return [];
       
       const { data, error } = await supabase
-        .from('suppliers')
+        .from('mod_supply_fornecedores')
         .select('id, name')
         .eq('hub_company_id', companyId)
         .eq('status', 'active')

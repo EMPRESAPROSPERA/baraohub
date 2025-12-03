@@ -34,3 +34,4 @@ COMMIT;
 -- - Performance de INSERT/UPDATE/DELETE melhorada
 -- ============================================================================
 
+

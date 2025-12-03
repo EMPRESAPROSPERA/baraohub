@@ -91,7 +91,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
     const { data: { user } } = await supabase.auth.getUser();
     
     const { error } = await supabase
-      .from('production_orders')
+      .from('mod_producao_ordens')
       .update({
         status: 'produzindo',
         production_started_at: new Date().toISOString()
@@ -140,7 +140,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
 
     // Atualizar ordem de produção
     const { error } = await supabase
-      .from('production_orders')
+      .from('mod_producao_ordens')
       .update({
         production_paused_at: new Date().toISOString()
       })
@@ -192,7 +192,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
 
       // Atualizar tempo total de pausa na ordem
       const { error } = await supabase
-        .from('production_orders')
+        .from('mod_producao_ordens')
         .update({
           production_paused_at: null,
           total_pause_time_minutes: (order.total_pause_time_minutes || 0) + durationMinutes
@@ -219,7 +219,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
 
   const handleFinishProduction = async () => {
     const { error } = await supabase
-      .from('production_orders')
+      .from('mod_producao_ordens')
       .update({
         status: 'finalizado',
         production_finished_at: new Date().toISOString()

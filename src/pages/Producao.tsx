@@ -35,7 +35,7 @@ const Producao = () => {
       }
       
       const { data, error } = await supabase
-        .from('production_orders')
+        .from('mod_producao_ordens')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -63,7 +63,7 @@ const Producao = () => {
       // ✅ CORRIGIDO: quality_control usa company_id (não migrada)
       const { data, error } = await supabase
         .from('quality_control')
-        .select('*, production_orders(*)')
+        .select('*, mod_producao_ordens(*)')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false });
 
@@ -120,7 +120,7 @@ const Producao = () => {
       console.log('🔄 Atualizando ordem:', orderId, 'para status:', status);
       
       const { data, error } = await supabase
-        .from('production_orders')
+        .from('mod_producao_ordens')
         .update(updateData)
         .eq('id', orderId)
         .select();
@@ -154,7 +154,7 @@ const Producao = () => {
   const deleteOrderMutation = useMutation({
     mutationFn: async (orderId: string) => {
       const { error } = await supabase
-        .from('production_orders')
+        .from('mod_producao_ordens')
         .delete()
         .eq('id', orderId);
 
@@ -209,7 +209,7 @@ const Producao = () => {
       // Se reprovado ou em revisão, retornar para produção
       if (action === 'reject') {
         const { error: updateError } = await supabase
-          .from('production_orders')
+          .from('mod_producao_ordens')
           .update({
             status: 'produzindo',
             issue_notes: `❌ Reprovado no controle de qualidade: ${issuesFound}`
@@ -219,7 +219,7 @@ const Producao = () => {
         if (updateError) throw updateError;
       } else if (action === 'revision') {
         const { error: updateError } = await supabase
-          .from('production_orders')
+          .from('mod_producao_ordens')
           .update({ 
             status: 'produzindo',
             issue_notes: `⚠️ Em revisão - Ajustes solicitados: ${issuesFound}`
@@ -437,7 +437,7 @@ const Producao = () => {
                     <div key={entry.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
                       <div className="flex-1">
                         <p className="font-medium">
-                          {entry.production_orders?.product_name || 'Produto removido'}
+                          {entry.mod_producao_ordens?.product_name || 'Produto removido'}
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {entry.previous_status || 'Início'} → {entry.new_status}

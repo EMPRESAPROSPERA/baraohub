@@ -42,7 +42,7 @@ const Relatorios = () => {
 
       // Sales data
       const { data: sales } = await supabase
-        .from('sales')
+        .from('mod_financeiro_vendas')
         .select('*')
         .gte('sale_date', startDate)
         .lte('sale_date', endDate);
@@ -77,14 +77,14 @@ const Relatorios = () => {
 
       // Deliveries
       const { data: deliveries } = await supabase
-        .from('deliveries')
+        .from('mod_logistica_entregas')
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);
 
       // Production orders
       const { data: production } = await supabase
-        .from('production_orders')
+        .from('mod_producao_ordens')
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);

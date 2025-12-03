@@ -41,3 +41,4 @@ COMMENT ON COLUMN public.mod_estoque_produto.dof_lote_id IS
 
 COMMIT;
 
+

@@ -143,3 +143,4 @@ COMMENT ON COLUMN public.mod_estoque_produto_comprimento.hub_company_id IS
 
 COMMIT;
 
+

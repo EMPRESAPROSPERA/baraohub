@@ -47,7 +47,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
       console.log('🏢 Iniciando cadastro/atualização de funcionário para empresa:', currentCompanyId);
 
       if (employee) {
-        // Update existing employee in hr_employees
+        // Update existing employee in mod_rh_funcionarios
         const updateData: any = {
           name: data.name,
           cpf: data.cpf,
@@ -67,7 +67,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         }
 
         const { error } = await supabase
-          .from('hr_employees')
+          .from('mod_rh_funcionarios')
           .update(updateData)
           .eq('id', employee.id);
 
@@ -76,8 +76,8 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         // Create new employee
         const employeeData: any = {
           name: data.name,
-          company_id: currentCompanyId,
-          hub_company_id: currentCompanyId, // CORREÇÃO: Adicionar hub_company_id para RLS
+          company_id: currentCompanyId, // Legacy
+          hub_company_id: currentCompanyId, // New Standard
           role: data.role,
         };
 
@@ -111,7 +111,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
           const existingProfile = profileCheck.data || coreProfileCheck.data;
 
           if (existingProfile) {
-            // User already exists - just link to hr_employees
+            // User already exists - just link to mod_rh_funcionarios
             employeeData.user_id = existingProfile.user_id;
             
             console.log('✅ Vinculando funcionário ao usuário existente:', {
@@ -153,9 +153,9 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
           console.log('ℹ️ Cadastrando funcionário SEM acesso ao sistema (sem e-mail)');
         }
 
-        // Upsert into hr_employees to evitar duplicidade quando o trigger também insere
+        // Upsert into mod_rh_funcionarios to evitar duplicidade quando o trigger também insere
         const { error: upsertError } = await supabase
-          .from('hr_employees')
+          .from('mod_rh_funcionarios')
           .upsert([
             {
               ...employeeData,
@@ -174,7 +174,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         title: employee ? "Funcionário atualizado" : "Funcionário cadastrado",
         description: "As informações foram salvas com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['hr-employees', currentCompanyId] });
+      queryClient.invalidateQueries({ queryKey: ['mod_rh_funcionarios', currentCompanyId] });
       onSuccess();
     },
     onError: (error) => {

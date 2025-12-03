@@ -56,3 +56,4 @@ COMMIT;
 -- - Performance: Melhoria em queries de auditoria
 -- ============================================================================
 
+

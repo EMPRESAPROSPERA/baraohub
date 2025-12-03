@@ -149,3 +149,4 @@ COMMENT ON FUNCTION fn_process_dof_saida(UUID, NUMERIC, TEXT, DATE, UUID, UUID, 
 
 COMMIT;
 
+

@@ -55,14 +55,14 @@ const Fornecedores = () => {
 
   // Fetch suppliers - Otimizado com staleTime
   const { data: suppliers, isLoading: loadingSuppliers } = useQuery({
-    queryKey: ['suppliers', userCompany?.companyId],
+    queryKey: ['mod_supply_fornecedores', userCompany?.companyId],
     queryFn: async () => {
       if (!userCompany?.companyId) {
         throw new Error('Company ID not found');
       }
 
       const { data, error } = await supabase
-        .from('suppliers')
+        .from('mod_supply_fornecedores')
         .select('*')
         .eq('hub_company_id', userCompany.companyId)
         .order('name');
@@ -94,10 +94,10 @@ const Fornecedores = () => {
       }
 
       const { data, error } = await supabase
-        .from('purchase_orders')
+        .from('mod_supply_pedidos_compra')
         .select(`
           *,
-          suppliers:supplier_id (name)
+          mod_supply_fornecedores:supplier_id (name)
         `)
         .eq('hub_company_id', userCompany.companyId)
         .order('created_at', { ascending: false });
@@ -118,9 +118,10 @@ const Fornecedores = () => {
       }
 
       const { error } = await supabase
-        .from('suppliers')
+        .from('mod_supply_fornecedores')
         .insert([{
           ...data,
+          hub_company_id: userCompany.companyId,
           company_id: userCompany.companyId,
           status: 'active'
         }]);
@@ -133,7 +134,7 @@ const Fornecedores = () => {
         description: "O fornecedor foi adicionado com sucesso.",
       });
       resetSupplier();
-      queryClient.invalidateQueries({ queryKey: ['suppliers', userCompany?.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['mod_supply_fornecedores', userCompany?.companyId] });
     },
     onError: (error) => {
       toast({
@@ -154,7 +155,7 @@ const Fornecedores = () => {
       }
 
       const { error } = await supabase
-        .from('purchase_orders')
+        .from('mod_supply_pedidos_compra')
         .update(updateData)
         .eq('id', id);
 
@@ -165,7 +166,7 @@ const Fornecedores = () => {
         title: "Status atualizado",
         description: "Status do fornecedor foi atualizado.",
       });
-      queryClient.invalidateQueries({ queryKey: ['suppliers', userCompany?.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['mod_supply_fornecedores', userCompany?.companyId] });
     }
   });
 
@@ -179,7 +180,7 @@ const Fornecedores = () => {
       }
 
       const { error } = await supabase
-        .from('purchase_orders')
+        .from('mod_supply_pedidos_compra')
         .update(updateData)
         .eq('id', id);
 
@@ -198,7 +199,7 @@ const Fornecedores = () => {
   const deleteSupplierMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('suppliers')
+        .from('mod_supply_fornecedores')
         .delete()
         .eq('id', id)
         .eq('hub_company_id', userCompany!.companyId!);
@@ -210,7 +211,7 @@ const Fornecedores = () => {
         title: "Fornecedor excluído",
         description: "O fornecedor foi removido com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['suppliers', userCompany?.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['mod_supply_fornecedores', userCompany?.companyId] });
     },
     onError: (error) => {
       toast({
@@ -672,4 +673,5 @@ const Fornecedores = () => {
   );
 };
 
+export default Fornecedores;
 export default Fornecedores;

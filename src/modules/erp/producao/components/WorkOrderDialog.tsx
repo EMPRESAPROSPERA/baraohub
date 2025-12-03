@@ -117,32 +117,68 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     (async () => {
       try {
         let customerId: string | null = null;
-        if (order.quote_id) {
+        
+        // 1. Tentar buscar mod_customer_id diretamente da ordem de produção (campo novo)
+        if (order.mod_customer_id) {
+          customerId = order.mod_customer_id;
+          console.log('[WorkOrderDialog] ✅ mod_customer_id encontrado na OS:', customerId);
+        }
+        // 2. Se não tiver, tentar buscar através do mod_quote_id (sistema de madeiras)
+        else if (order.mod_quote_id) {
+          console.log('[WorkOrderDialog] Buscando customer através do mod_quote_id:', order.mod_quote_id);
           const { data: quote } = await supabase
             .from(TABLES.ORCAMENTOS_PROPOSTAS)
+            .select('customer_id')
+            .eq('id', order.mod_quote_id)
+            .maybeSingle();
+          customerId = quote?.customer_id ?? null;
+          console.log('[WorkOrderDialog] Customer ID do mod_quote:', customerId);
+        }
+        // 3. Fallback para customer_id + quote_id (sistema antigo - móveis)
+        else if (order.customer_id) {
+          customerId = order.customer_id;
+          console.log('[WorkOrderDialog] customer_id legado encontrado:', customerId);
+        }
+        else if (order.quote_id) {
+          console.log('[WorkOrderDialog] Buscando customer através do quote_id legado:', order.quote_id);
+          const { data: quote } = await supabase
+            .from('quotes_deprecated')
             .select('customer_id')
             .eq('id', order.quote_id)
             .maybeSingle();
           customerId = quote?.customer_id ?? null;
+          console.log('[WorkOrderDialog] Customer ID do quote legado:', customerId);
         }
+        
+        // 4. Buscar dados do cliente
         if (customerId) {
-          const { data: cust } = await supabase
+          console.log('[WorkOrderDialog] 🔍 Buscando dados do cliente:', customerId);
+          const { data: cust, error } = await supabase
             .from(TABLES.CLIENTES)
             .select('*')
             .eq('id', customerId)
             .maybeSingle();
-          if (isMounted) setCustomer(cust ?? null);
-        } else if (isMounted) {
-          setCustomer(null);
+          
+          if (error) {
+            console.error('[WorkOrderDialog] ❌ Erro ao buscar cliente:', error);
+          }
+          
+          if (isMounted) {
+            setCustomer(cust ?? null);
+            console.log('[WorkOrderDialog]', cust ? `✅ Cliente carregado: ${cust.name}` : '⚠️ Cliente não encontrado');
+          }
+        } else {
+          console.warn('[WorkOrderDialog] ⚠️ Nenhum customer_id disponível para esta OS');
+          if (isMounted) setCustomer(null);
         }
       } catch (e) {
-        console.error('Erro ao carregar cliente da OS', e);
+        console.error('[WorkOrderDialog] ❌ Erro ao carregar cliente da OS', e);
         if (isMounted) setCustomer(null);
       }
     })();
     
     return () => { isMounted = false; };
-  }, [open, order?.quote_id]);
+  }, [open, order?.mod_customer_id, order?.customer_id, order?.mod_quote_id, order?.quote_id]);
 
   const getStatusConfig = (status: string) => {
     const configs: Record<string, { label: string; color: string; bgColor: string }> = {

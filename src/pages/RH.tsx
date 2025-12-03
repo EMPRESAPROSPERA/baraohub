@@ -74,17 +74,17 @@ const RH = () => {
   const breakStartTime = watch("break_start_time");
   const breakEndTime = watch("break_end_time");
 
-  // Fetch hr_employees filtered by company
+  // Fetch mod_rh_funcionarios filtered by company
   const { data: employees } = useQuery({
-    queryKey: ['hr-employees', companyScope.data.companyId],
+    queryKey: ['mod_rh_funcionarios', companyScope.data.companyId],
     queryFn: async () => {
       if (!companyScope.data.companyId) return [];
       
-      // ✅ CORRIGIDO: hr_employees usa company_id (não migrada)
+      // ✅ CORRIGIDO: mod_rh_funcionarios usa hub_company_id
       const { data, error } = await supabase
-        .from('hr_employees')
+        .from('mod_rh_funcionarios')
         .select('*')
-        .eq('company_id', companyScope.data.companyId)
+        .eq('hub_company_id', companyScope.data.companyId)
         .order('name');
 
       if (error) throw error;
@@ -93,23 +93,23 @@ const RH = () => {
     enabled: !!companyScope.data.companyId
   });
 
-  // Realtime subscription for hr_employees
+  // Realtime subscription for mod_rh_funcionarios
   useEffect(() => {
     if (!companyScope.data.companyId) return;
 
     const channel = supabase
-      .channel('hr-employees-changes')
+      .channel('mod_rh_funcionarios-changes')
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
-          table: 'hr_employees',
-          filter: `company_id=eq.${companyScope.data.companyId}`
+          table: 'mod_rh_funcionarios',
+          filter: `hub_company_id=eq.${companyScope.data.companyId}`
         },
         (payload) => {
-          console.log('📡 Realtime hr_employees:', payload);
-          queryClient.invalidateQueries({ queryKey: ['hr-employees', companyScope.data.companyId] });
+          console.log('📡 Realtime mod_rh_funcionarios:', payload);
+          queryClient.invalidateQueries({ queryKey: ['mod_rh_funcionarios', companyScope.data.companyId] });
         }
       )
       .subscribe();
@@ -123,7 +123,7 @@ const RH = () => {
   const archiveEmployeeMutation = useMutation({
     mutationFn: async ({ employeeId, isArchived }: { employeeId: string; isArchived: boolean }) => {
       const { error } = await supabase
-        .from('hr_employees')
+        .from('mod_rh_funcionarios')
         .update({ is_archived: isArchived })
         .eq('id', employeeId);
 
@@ -134,7 +134,7 @@ const RH = () => {
         title: variables.isArchived ? "Funcionário arquivado" : "Funcionário desarquivado",
         description: "A operação foi realizada com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ['hr-employees', companyScope.data.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['mod_rh_funcionarios', companyScope.data.companyId] });
     },
     onError: (error) => {
       toast({
@@ -150,7 +150,7 @@ const RH = () => {
     mutationFn: async (employeeId: string) => {
       // First check if employee has a user_id (system access)
       const { data: employee } = await supabase
-        .from('hr_employees')
+        .from('mod_rh_funcionarios')
         .select('user_id')
         .eq('id', employeeId)
         .single();
@@ -168,9 +168,9 @@ const RH = () => {
         if (!data?.success) throw new Error('Falha ao excluir usuário do sistema');
       }
 
-      // Delete from hr_employees (will cascade if user was deleted)
+      // Delete from mod_rh_funcionarios (will cascade if user was deleted)
       const { error: deleteError } = await supabase
-        .from('hr_employees')
+        .from('mod_rh_funcionarios')
         .delete()
         .eq('id', employeeId);
       
@@ -181,7 +181,7 @@ const RH = () => {
         title: "Funcionário excluído",
         description: "O funcionário foi removido do sistema.",
       });
-      queryClient.invalidateQueries({ queryKey: ['hr-employees', companyScope.data.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['mod_rh_funcionarios', companyScope.data.companyId] });
       setViewMode('list');
       setSelectedEmployee(null);
     },

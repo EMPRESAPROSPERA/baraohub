@@ -174,3 +174,4 @@ COMMENT ON VIEW public.v_dre_consolidada IS 'View de DRE (Demonstrativo de Resul
 
 COMMIT;
 
+

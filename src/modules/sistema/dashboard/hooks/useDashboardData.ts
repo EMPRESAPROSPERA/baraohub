@@ -263,19 +263,19 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         
         // Produção - ✅ CORRIGIDO: Status reais do sistema
         isModuleManager('producao') ? supabase
-          .from("production_orders")
+          .from("mod_producao_ordens")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId)
           .in("status", ["aguardando", "separacao", "produzindo", "quality_check"]) : Promise.resolve({ count: null }),
         
         isModuleManager('producao') ? supabase
-          .from("production_orders")
+          .from("mod_producao_ordens")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId)
           .eq("status", "completed") : Promise.resolve({ count: null }),
         
         isModuleManager('producao') ? supabase
-          .from("production_orders")
+          .from("mod_producao_ordens")
           .select("finish_date, expected_finish_date")
           .eq("hub_company_id", companyId)
           .not("finish_date", "is", null)
@@ -283,19 +283,19 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         
         // Fornecedores
         isModuleManager('fornecedores') ? supabase
-          .from("suppliers")
+          .from("mod_supply_fornecedores")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId)
           .eq("status", "active") : Promise.resolve({ count: null }),
         
         isModuleManager('fornecedores') ? supabase
-          .from("purchase_orders")
+          .from("mod_supply_pedidos_compra")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId)
           .eq("status", "pending") : Promise.resolve({ count: null }),
         
         isModuleManager('fornecedores') ? supabase
-          .from("purchase_orders")
+          .from("mod_supply_pedidos_compra")
           .select("delivery_date, expected_delivery_date")
           .eq("hub_company_id", companyId)
           .not("delivery_date", "is", null)
@@ -308,29 +308,29 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           .eq("hub_company_id", companyId)
           .eq("is_active", true) : Promise.resolve({ data: null }),
         
-        // RH - ✅ CORRIGIDO: Buscar de hr_employees (usa company_id)
+        // RH - ✅ CORRIGIDO: Buscar de mod_rh_funcionarios (usa hub_company_id)
         isModuleManager('rh') ? supabase
-          .from("hr_employees")
+          .from("mod_rh_funcionarios")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .eq("is_archived", false) : Promise.resolve({ count: null }),
         
         // Logística
         isModuleManager('logistica') ? supabase
-          .from("deliveries")
+          .from("mod_logistica_entregas")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId)
           .gte("created_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()) : Promise.resolve({ count: null }),
         
         isModuleManager('logistica') ? supabase
-          .from("deliveries")
+          .from("mod_logistica_entregas")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId)
           .eq("status", "delivered")
           .gte("created_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()) : Promise.resolve({ count: null }),
         
         isModuleManager('logistica') ? supabase
-          .from("deliveries")
+          .from("mod_logistica_entregas")
           .select("distance_km")
           .eq("hub_company_id", companyId)
           .gte("created_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString())
@@ -338,7 +338,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         
         // Financeiro
         isModuleManager('financeiro') ? supabase
-          .from("sales")
+          .from("mod_financeiro_vendas")
           .select("amount")
           .eq("hub_company_id", companyId)
           .gte("sale_date", `${new Date().getFullYear()}-${(new Date().getMonth() + 1).toString().padStart(2, "0")}-01`) : Promise.resolve({ data: null }),

@@ -54,25 +54,33 @@ const Fornecedores = () => {
   const { data: userCompany, isLoading: loadingUserCompany, isAdmin, companies, setCompanyId } = useCompanyScope();
 
   // Fetch suppliers - Otimizado com staleTime
-  const { data: suppliers, isLoading: loadingSuppliers } = useQuery({
+  const { data: suppliers, isLoading: loadingSuppliers, refetch: refetchSuppliers } = useQuery({
     queryKey: ['suppliers', userCompany?.companyId],
     queryFn: async () => {
       if (!userCompany?.companyId) {
         throw new Error('Company ID not found');
       }
 
+      console.log('[Fornecedores] 🔍 Buscando fornecedores para empresa:', userCompany.companyId);
+
       const { data, error } = await supabase
-        .from('suppliers')
+        .from('mod_supply_fornecedores')
         .select('*')
         .eq('hub_company_id', userCompany.companyId)
         .order('name');
 
-      if (error) throw error;
+      if (error) {
+        console.error('[Fornecedores] ❌ Erro ao buscar fornecedores:', error);
+        throw error;
+      }
+
+      console.log('[Fornecedores] ✅ Fornecedores encontrados:', data?.length);
       return data;
     },
     enabled: !!userCompany?.companyId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-    refetchOnWindowFocus: false
+    staleTime: 30 * 1000, // ✅ Reduzido para 30 segundos
+    gcTime: 5 * 60 * 1000, // Cache time
+    refetchOnWindowFocus: true // ✅ Reativar refetch ao voltar foco
   });
   
   // Debug log para verificar empresa ao abrir Fornecedores
@@ -94,7 +102,7 @@ const Fornecedores = () => {
       }
 
       const { data, error } = await supabase
-        .from('purchase_orders')
+        .from('mod_supply_pedidos_compra')
         .select(`
           *,
           suppliers:supplier_id (name)
@@ -117,15 +125,25 @@ const Fornecedores = () => {
         throw new Error('Company ID not found');
       }
 
-      const { error } = await supabase
-        .from('suppliers')
+      console.log('[Fornecedores] 📝 Criando fornecedor para empresa:', userCompany.companyId);
+
+      const { data: newSupplier, error } = await supabase
+        .from('mod_supply_fornecedores')
         .insert([{
           ...data,
           company_id: userCompany.companyId,
+          hub_company_id: userCompany.companyId, // ✅ Campo obrigatório
           status: 'active'
-        }]);
+        }])
+        .select();
 
-      if (error) throw error;
+      if (error) {
+        console.error('[Fornecedores] ❌ Erro ao criar fornecedor:', error);
+        throw error;
+      }
+
+      console.log('[Fornecedores] ✅ Fornecedor criado:', newSupplier);
+      return newSupplier;
     },
     onSuccess: () => {
       toast({
@@ -133,7 +151,11 @@ const Fornecedores = () => {
         description: "O fornecedor foi adicionado com sucesso.",
       });
       resetSupplier();
-      queryClient.invalidateQueries({ queryKey: ['suppliers', userCompany?.companyId] });
+      setIsSupplierDialogOpen(false); // ✅ Fechar dialog após sucesso
+      
+      // ✅ Forçar refetch imediato da lista
+      console.log('[Fornecedores] 🔄 Atualizando lista de fornecedores...');
+      refetchSuppliers();
     },
     onError: (error) => {
       toast({
@@ -154,7 +176,7 @@ const Fornecedores = () => {
       }
 
       const { error } = await supabase
-        .from('purchase_orders')
+        .from('mod_supply_pedidos_compra')
         .update(updateData)
         .eq('id', id);
 
@@ -179,7 +201,7 @@ const Fornecedores = () => {
       }
 
       const { error } = await supabase
-        .from('purchase_orders')
+        .from('mod_supply_pedidos_compra')
         .update(updateData)
         .eq('id', id);
 
@@ -198,7 +220,7 @@ const Fornecedores = () => {
   const deleteSupplierMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('suppliers')
+        .from('mod_supply_fornecedores')
         .delete()
         .eq('id', id)
         .eq('hub_company_id', userCompany!.companyId!);
@@ -226,10 +248,11 @@ const Fornecedores = () => {
     setCompanyId(value);
   }, [setCompanyId]);
 
-  const onSubmitSupplier = useCallback((data: SupplierForm) => {
+  const onSubmitSupplier = (data: SupplierForm) => {
+    console.log('[Fornecedores] 📤 Submetendo formulário:', data);
     createSupplierMutation.mutate(data);
-    setIsSupplierDialogOpen(false);
-  }, [createSupplierMutation]);
+    // ✅ Não fechar aqui - deixar o onSuccess da mutation fechar após confirmação
+  };
 
   const getStatusBadge = useCallback((status: string) => {
     const statusConfig = {

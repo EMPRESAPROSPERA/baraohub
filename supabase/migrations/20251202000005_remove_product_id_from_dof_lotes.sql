@@ -40,3 +40,4 @@ COMMENT ON TABLE public.mod_erp_stock_dof_lotes IS
 
 COMMIT;
 
+

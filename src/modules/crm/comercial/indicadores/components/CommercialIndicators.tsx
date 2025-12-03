@@ -15,7 +15,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
-// Tipos m�nimos para os dados usados neste componente
+// Tipos mínimos para os dados usados neste componente
 interface Conversation { id: string; status: string; created_at: string; }
 interface Message { id: string; created_at: string; direction: string; conversation_id: string; }
 interface Lead { id: string; source?: string | null; stage: string; value?: number | null; created_at: string; }
@@ -145,7 +145,7 @@ const CommercialIndicators: React.FC = () => {
 
       return {
         messages_received: messagesReceived,
-        messages_previous: 0, // Calcular per�odo anterior posteriormente
+        messages_previous: 0, // Calcular período anterior posteriormente
         active_conversations: activeConversations,
         conversations_previous: 0,
         unanswered_chats: unansweredChats,
@@ -382,7 +382,7 @@ const CommercialIndicators: React.FC = () => {
                 <p className="text-3xl font-bold text-yellow-600">
                   {formatTime(0)} {/* Calcular depois */}
                 </p>
-                <p className="text-sm text-muted-foreground">tempo m�ximo</p>
+                <p className="text-sm text-muted-foreground">tempo máximo</p>
               </div>
             </div>
           </CardContent>

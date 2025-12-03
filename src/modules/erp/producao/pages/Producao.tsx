@@ -35,7 +35,7 @@ const Producao = () => {
       }
       
       const { data, error } = await supabase
-        .from('production_orders')
+        .from('mod_producao_ordens')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -120,7 +120,7 @@ const Producao = () => {
       console.log('🔄 Atualizando ordem:', orderId, 'para status:', status);
       
       const { data, error } = await supabase
-        .from('production_orders')
+        .from('mod_producao_ordens')
         .update(updateData)
         .eq('id', orderId)
         .select();
@@ -154,7 +154,7 @@ const Producao = () => {
   const deleteOrderMutation = useMutation({
     mutationFn: async (orderId: string) => {
       const { error } = await supabase
-        .from('production_orders')
+        .from('mod_producao_ordens')
         .delete()
         .eq('id', orderId);
 
@@ -210,7 +210,7 @@ const Producao = () => {
       if (action === 'approve') {
         // Buscar dados da ordem de produção
         const { data: productionOrder, error: orderError } = await supabase
-          .from('production_orders')
+          .from('mod_producao_ordens')
           .select('*')
           .eq('id', orderId)
           .single();
@@ -226,7 +226,7 @@ const Producao = () => {
 
         // Criar registro em deliveries (logística)
         const { error: deliveryError } = await supabase
-          .from('deliveries')
+          .from('mod_logistica_entregas')
           .insert({
             company_id: companyId!,
             hub_company_id: companyId!,
@@ -253,7 +253,7 @@ const Producao = () => {
 
         // Atualizar status da ordem de produção para finalizado
         const { error: finalizeError } = await supabase
-          .from('production_orders')
+          .from('mod_producao_ordens')
           .update({ 
             status: 'finalizado',
           })
@@ -268,7 +268,7 @@ const Producao = () => {
       // Se reprovado ou em revisão, retornar para produção
       if (action === 'reject') {
         const { error: updateError } = await supabase
-          .from('production_orders')
+          .from('mod_producao_ordens')
           .update({
             status: 'produzindo',
             issue_notes: `❌ Reprovado no controle de qualidade: ${issuesFound}`
@@ -278,7 +278,7 @@ const Producao = () => {
         if (updateError) throw updateError;
       } else if (action === 'revision') {
         const { error: updateError } = await supabase
-          .from('production_orders')
+          .from('mod_producao_ordens')
           .update({ 
             status: 'produzindo',
             issue_notes: `⚠️ Em revisão - Ajustes solicitados: ${issuesFound}`

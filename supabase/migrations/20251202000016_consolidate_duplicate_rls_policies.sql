@@ -98,3 +98,4 @@ COMMIT;
 -- Performance: Menos policies = menos overhead no RLS
 -- ============================================================================
 
+

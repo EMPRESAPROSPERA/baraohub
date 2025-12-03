@@ -209,10 +209,10 @@ Deno.serve(async (req) => {
       try {
         // First, get the hr_employee id for this user
         const { data: hrEmployee } = await supabaseAdmin
-          .from('hr_employees')
+          .from('mod_rh_funcionarios')
           .select('id')
           .eq('user_id', userId)
-          .eq('company_id', companyId)
+          .eq('hub_company_id', companyId)
           .single();
 
         if (hrEmployee) {

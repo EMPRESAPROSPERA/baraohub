@@ -174,3 +174,4 @@ COMMENT ON COLUMN public.mod_estoque_especies_catalogo.hub_company_id IS
 
 COMMIT;
 
+

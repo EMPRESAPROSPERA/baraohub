@@ -741,7 +741,7 @@ const QuotationModule: React.FC = () => {
       console.warn('✅ Criando', productionItems.length, 'ordem(ns) de serviço');
 
       const { error } = await supabase
-        .from('production_orders')
+        .from('mod_producao_ordens')
         .insert(productionItems);
 
       if (error) throw error;

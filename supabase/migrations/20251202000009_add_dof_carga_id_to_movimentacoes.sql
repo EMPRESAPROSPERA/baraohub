@@ -46,3 +46,4 @@ COMMENT ON COLUMN public.mod_estoque_produto_movimentacoes.dof_carga_id IS
 
 COMMIT;
 
+

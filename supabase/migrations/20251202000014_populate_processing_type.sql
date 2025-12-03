@@ -107,3 +107,4 @@ BEGIN
   RAISE NOTICE '  - TOTAL: % produtos classificados', v_total;
 END $$;
 
+

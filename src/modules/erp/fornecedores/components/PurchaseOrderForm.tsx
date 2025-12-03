@@ -111,7 +111,7 @@ export const PurchaseOrderForm = ({
       if (!finalOrderNumber) {
         // Buscar último número de pedido da empresa
         const { data: lastOrder } = await supabase
-          .from('purchase_orders')
+          .from('mod_supply_pedidos_compra')
           .select('order_number')
           .eq('company_id', companyId)
           .order('created_at', { ascending: false })
@@ -125,7 +125,7 @@ export const PurchaseOrderForm = ({
       } else {
         // Validar se número informado já existe
         const { data: existingOrder } = await supabase
-          .from('purchase_orders')
+          .from('mod_supply_pedidos_compra')
           .select('id')
           .eq('company_id', companyId)
           .eq('order_number', finalOrderNumber)
@@ -138,7 +138,7 @@ export const PurchaseOrderForm = ({
 
       // Criar pedido de compra
       const { data: purchaseOrder, error: orderError } = await supabase
-        .from('purchase_orders')
+        .from('mod_supply_pedidos_compra')
         .insert({
           company_id: companyId,
           hub_company_id: companyId, // CORREÇÃO: Adicionar hub_company_id para RLS
@@ -155,11 +155,11 @@ export const PurchaseOrderForm = ({
 
       if (orderError) throw orderError;
 
-      // Criar itens do pedido
+      // Criar itens do pedido na tabela correta
       const purchaseItems = items
         .filter(item => item.product_name.trim())
         .map(item => ({
-          order_id: purchaseOrder.id,
+          purchase_order_id: purchaseOrder.id, // ✅ Campo correto
           product_name: item.product_name,
           product_description: item.description || null,
           quantity: item.quantity,
@@ -167,11 +167,18 @@ export const PurchaseOrderForm = ({
           total_price: item.total
         }));
 
+      console.log('[PurchaseOrderForm] 📦 Criando itens:', purchaseItems.length);
+
       const { error: itemsError } = await supabase
-        .from('order_items')
+        .from('mod_supply_pedidos_compra_itens') // ✅ Tabela correta
         .insert(purchaseItems);
 
-      if (itemsError) throw itemsError;
+      if (itemsError) {
+        console.error('[PurchaseOrderForm] ❌ Erro ao criar itens:', itemsError);
+        throw itemsError;
+      }
+
+      console.log('[PurchaseOrderForm] ✅ Itens criados com sucesso');
 
       return purchaseOrder;
     },

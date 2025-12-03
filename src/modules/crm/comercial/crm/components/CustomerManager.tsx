@@ -6,15 +6,36 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/cor
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { useCustomers } from '../hooks/useCustomers';
-import { User, Phone, Mail, MapPin, Search, Loader2, Building2 } from 'lucide-react';
+import { useCustomers, type Customer } from '../hooks/useCustomers';
+import { User, Phone, Mail, MapPin, Search, Loader2, Building2, Edit, X, Save } from 'lucide-react';
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/core/ui/library/dialog";
+import { Label } from "@/core/ui/library/label";
+import { supabase } from '@/integrations/supabase/client';
+import { useQueryClient } from '@tanstack/react-query';
+import { useToast } from "@/core/ui/library/use-toast";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 export const CustomerManager = () => {
   const { data: customers, isLoading, error } = useCustomers();
+  const { data: companyData } = useCompanyScope();
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [editedCustomer, setEditedCustomer] = useState<Customer | null>(null);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   // Filtrar clientes por termo de busca
   const filteredCustomers = customers?.filter(customer => {
@@ -27,6 +48,63 @@ export const CustomerManager = () => {
       customer.document?.includes(search)
     );
   }) || [];
+
+  // Abrir modal com detalhes do cliente
+  const handleCustomerClick = (customer: Customer) => {
+    setSelectedCustomer(customer);
+    setEditedCustomer(customer);
+    setIsEditing(false);
+    setIsDialogOpen(true);
+  };
+
+  // Fechar modal
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setSelectedCustomer(null);
+    setEditedCustomer(null);
+    setIsEditing(false);
+  };
+
+  // Salvar alterações
+  const handleSaveCustomer = async () => {
+    if (!editedCustomer || !companyData?.companyId) return;
+
+    setIsSaving(true);
+    try {
+      const { error } = await supabase
+        .from('customers')
+        .update({
+          name: editedCustomer.name,
+          email: editedCustomer.email,
+          phone: editedCustomer.phone,
+          document: editedCustomer.document,
+          address: editedCustomer.address,
+        })
+        .eq('id', editedCustomer.id);
+
+      if (error) throw error;
+
+      // Invalidar cache e atualizar
+      await queryClient.invalidateQueries({ queryKey: ['customers', companyData.companyId] });
+      
+      toast({
+        title: "Cliente atualizado",
+        description: "As informações do cliente foram salvas com sucesso.",
+      });
+
+      setIsEditing(false);
+      handleCloseDialog();
+    } catch (error) {
+      console.error('Erro ao salvar cliente:', error);
+      toast({
+        title: "Erro ao salvar",
+        description: "Não foi possível salvar as alterações do cliente.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -107,7 +185,11 @@ export const CustomerManager = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredCustomers.map((customer) => (
-                <Card key={customer.id} className="hover:shadow-lg transition-shadow">
+                <Card 
+                  key={customer.id} 
+                  className="hover:shadow-lg transition-shadow cursor-pointer"
+                  onClick={() => handleCustomerClick(customer)}
+                >
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2">
@@ -161,6 +243,181 @@ export const CustomerManager = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Dialog de Detalhes/Edição do Cliente */}
+      <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>Detalhes do Cliente</span>
+              {!isEditing && (
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setIsEditing(true)}
+                >
+                  <Edit className="h-4 w-4 mr-2" />
+                  Editar
+                </Button>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              {isEditing ? 'Edite as informações do cliente' : 'Visualize as informações do cliente'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {editedCustomer && (
+            <div className="space-y-4 py-4">
+              {/* Tipo de Cliente */}
+              <div className="flex items-center gap-2">
+                {editedCustomer.customer_type === 'PJ' ? (
+                  <Building2 className="h-5 w-5 text-purple-500" />
+                ) : (
+                  <User className="h-5 w-5 text-blue-500" />
+                )}
+                <Badge variant={editedCustomer.customer_type === 'PJ' ? 'secondary' : 'default'}>
+                  {editedCustomer.customer_type === 'PJ' ? 'Pessoa Jurídica' : 'Pessoa Física'}
+                </Badge>
+              </div>
+
+              {/* Nome */}
+              <div className="space-y-2">
+                <Label htmlFor="name">Nome {editedCustomer.customer_type === 'PJ' ? 'da Empresa' : 'Completo'}</Label>
+                {isEditing ? (
+                  <Input
+                    id="name"
+                    value={editedCustomer.name || ''}
+                    onChange={(e) => setEditedCustomer({ ...editedCustomer, name: e.target.value })}
+                  />
+                ) : (
+                  <p className="text-lg font-semibold">{editedCustomer.name}</p>
+                )}
+              </div>
+
+              {/* Documento */}
+              <div className="space-y-2">
+                <Label htmlFor="document">
+                  {editedCustomer.customer_type === 'PJ' ? 'CNPJ' : 'CPF'}
+                </Label>
+                {isEditing ? (
+                  <Input
+                    id="document"
+                    value={editedCustomer.document || ''}
+                    onChange={(e) => setEditedCustomer({ ...editedCustomer, document: e.target.value })}
+                  />
+                ) : (
+                  <p className="flex items-center gap-2">
+                    {editedCustomer.document || 'Não informado'}
+                  </p>
+                )}
+              </div>
+
+              {/* Telefone */}
+              <div className="space-y-2">
+                <Label htmlFor="phone">Telefone</Label>
+                {isEditing ? (
+                  <Input
+                    id="phone"
+                    value={editedCustomer.phone || ''}
+                    onChange={(e) => setEditedCustomer({ ...editedCustomer, phone: e.target.value })}
+                    placeholder="(00) 00000-0000"
+                  />
+                ) : (
+                  <p className="flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-muted-foreground" />
+                    {editedCustomer.phone || 'Não informado'}
+                  </p>
+                )}
+              </div>
+
+              {/* Email */}
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                {isEditing ? (
+                  <Input
+                    id="email"
+                    type="email"
+                    value={editedCustomer.email || ''}
+                    onChange={(e) => setEditedCustomer({ ...editedCustomer, email: e.target.value })}
+                    placeholder="email@exemplo.com"
+                  />
+                ) : (
+                  <p className="flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-muted-foreground" />
+                    {editedCustomer.email || 'Não informado'}
+                  </p>
+                )}
+              </div>
+
+              {/* Endereço */}
+              <div className="space-y-2">
+                <Label htmlFor="address">Endereço</Label>
+                {isEditing ? (
+                  <Input
+                    id="address"
+                    value={editedCustomer.address || ''}
+                    onChange={(e) => setEditedCustomer({ ...editedCustomer, address: e.target.value })}
+                    placeholder="Rua, número, bairro, cidade - UF"
+                  />
+                ) : (
+                  <p className="flex items-start gap-2">
+                    <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
+                    {editedCustomer.address || 'Não informado'}
+                  </p>
+                )}
+              </div>
+
+              {/* Data de Cadastro */}
+              {editedCustomer.created_at && (
+                <div className="pt-4 border-t">
+                  <Label>Data de Cadastro</Label>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {format(new Date(editedCustomer.created_at), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", {
+                      locale: ptBR
+                    })}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter>
+            {isEditing ? (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setEditedCustomer(selectedCustomer);
+                    setIsEditing(false);
+                  }}
+                  disabled={isSaving}
+                >
+                  <X className="h-4 w-4 mr-2" />
+                  Cancelar
+                </Button>
+                <Button
+                  onClick={handleSaveCustomer}
+                  disabled={isSaving}
+                >
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Salvando...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Salvar
+                    </>
+                  )}
+                </Button>
+              </>
+            ) : (
+              <Button onClick={handleCloseDialog}>Fechar</Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

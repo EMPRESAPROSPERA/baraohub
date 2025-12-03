@@ -17,7 +17,8 @@ import {
   Camera,
   CheckCircle,
   AlertTriangle,
-  User
+  User,
+  Package
 } from "lucide-react";
 import { SignaturePad } from "./SignaturePad";
 import { WorkOrderDialog } from "@/modules/erp/producao/components/WorkOrderDialog";
@@ -30,6 +31,7 @@ interface DeliveryCardProps {
 export function DeliveryCard({ delivery }: DeliveryCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [showDetails, setShowDetails] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showWorkOrder, setShowWorkOrder] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
@@ -95,7 +97,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
       console.log('📝 Atualizando entrega:', delivery.id);
       
       const { data, error } = await supabase
-        .from('deliveries')
+        .from('mod_logistica_entregas')
         .update({
           status: editStatus,
           scheduled_date: editScheduledDate || null,
@@ -138,7 +140,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
   const scheduleDeliveryMutation = useMutation({
     mutationFn: async () => {
       const { error } = await supabase
-        .from('deliveries')
+        .from('mod_logistica_entregas')
         .update({
           status: 'separacao',
           scheduled_date: scheduledDate,
@@ -172,7 +174,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
       const trackingCode = `BR${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
       
       const { error } = await supabase
-        .from('deliveries')
+        .from('mod_logistica_entregas')
         .update({
           status: 'carregado',
           tracking_code: trackingCode,
@@ -224,7 +226,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
       }
 
       const { error } = await supabase
-        .from('deliveries')
+        .from('mod_logistica_entregas')
         .update({
           status: 'delivered',
           delivery_date: new Date().toISOString().split('T')[0],
@@ -279,7 +281,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
     <>
       <div 
         className="bg-background dark:bg-background border rounded-lg p-4 hover:shadow-lg hover:border-green-500 transition-all cursor-pointer"
-        onClick={() => setShowEdit(true)}
+        onClick={() => setShowDetails(true)}
       >
         <div className="flex justify-between items-start mb-3">
           <div className="flex-1">
@@ -342,16 +344,6 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
         </div>
 
         <div className="flex gap-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
-          {delivery.production_order && (
-            <Button
-              size="sm"
-              onClick={() => setShowWorkOrder(true)}
-              className="bg-green-600 hover:bg-green-700 text-white"
-            >
-              Ver Ordem
-            </Button>
-          )}
-          
           {delivery.status === 'pending' && (
             <Button
               size="sm"
@@ -379,7 +371,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
               size="sm"
               onClick={() => {
                 supabase
-                  .from('deliveries')
+                  .from('mod_logistica_entregas')
                   .update({ status: 'in_transit' })
                   .eq('id', delivery.id)
                   .then(() => queryClient.invalidateQueries({ queryKey: ['deliveries'] }));
@@ -403,6 +395,256 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
           )}
         </div>
       </div>
+
+      {/* Dialog Detalhes Completos da Entrega */}
+      <Dialog open={showDetails} onOpenChange={setShowDetails}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              <Truck className="w-6 h-6 text-pink-500" />
+              Detalhes da Entrega #{delivery.id.slice(0, 8)}
+            </DialogTitle>
+            <DialogDescription>
+              Informações completas do pedido, cliente e entrega
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-6">
+            {/* Status */}
+            <div className="flex items-center gap-3">
+              <Label>Status Atual:</Label>
+              {getStatusBadge()}
+            </div>
+
+            {/* Código de Rastreio */}
+            {delivery.tracking_code && (
+              <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg p-4">
+                <Label className="text-green-700 dark:text-green-300 mb-2 block">Código de Rastreio</Label>
+                <p className="font-mono font-bold text-xl text-green-900 dark:text-green-100">{delivery.tracking_code}</p>
+                {delivery.tracking_sent_at && (
+                  <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                    Enviado em {new Date(delivery.tracking_sent_at).toLocaleString('pt-BR')}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Informações do Cliente */}
+            {delivery.customer && (
+              <div className="border rounded-lg p-4">
+                <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                  <User className="w-5 h-5 text-green-600" />
+                  Dados do Cliente
+                </h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Nome</Label>
+                    <p className="font-medium">{delivery.customer.name}</p>
+                  </div>
+                  {delivery.customer.document && (
+                    <div>
+                      <Label className="text-xs text-muted-foreground">CPF/CNPJ</Label>
+                      <p className="font-medium">{delivery.customer.document}</p>
+                    </div>
+                  )}
+                  {delivery.customer.phone && (
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Telefone</Label>
+                      <p className="font-medium">{delivery.customer.phone}</p>
+                    </div>
+                  )}
+                  {delivery.customer.email && (
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Email</Label>
+                      <p className="font-medium">{delivery.customer.email}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Dados da Ordem de Produção */}
+            {delivery.production_order && (
+              <div className="border rounded-lg p-4 bg-green-50 dark:bg-green-950/30">
+                <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                  <Package className="w-5 h-5 text-green-600" />
+                  Ordem de Produção
+                </h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Produto</Label>
+                    <p className="font-medium text-green-900 dark:text-green-100">{delivery.production_order.product_name}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Quantidade</Label>
+                    <p className="font-medium">{delivery.production_order.quantity} unidades</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Status Produção</Label>
+                    <p className="font-medium">{delivery.production_order.status}</p>
+                  </div>
+                  {delivery.production_order.created_at && (
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Criado em</Label>
+                      <p className="font-medium">{new Date(delivery.production_order.created_at).toLocaleDateString('pt-BR')}</p>
+                    </div>
+                  )}
+                </div>
+                {delivery.production_order.execution_process && (
+                  <div className="mt-3 pt-3 border-t">
+                    <Label className="text-xs text-muted-foreground">Observações</Label>
+                    <p className="text-sm mt-1">{delivery.production_order.execution_process}</p>
+                  </div>
+                )}
+                <Button
+                  size="sm"
+                  onClick={() => setShowWorkOrder(true)}
+                  className="mt-3 bg-green-600 hover:bg-green-700"
+                >
+                  Ver Ordem Completa
+                </Button>
+              </div>
+            )}
+
+            {/* Informações de Entrega */}
+            <div className="border rounded-lg p-4">
+              <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                <MapPin className="w-5 h-5 text-pink-500" />
+                Informações de Entrega
+              </h3>
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Endereço de Entrega</Label>
+                  <p className="font-medium">{delivery.delivery_address}</p>
+                </div>
+                {delivery.customer_phone && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Phone className="w-3 h-3" /> Telefone
+                    </Label>
+                    <p className="font-medium">{delivery.customer_phone}</p>
+                  </div>
+                )}
+                {delivery.scheduled_date && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Calendar className="w-3 h-3" /> Data Agendada
+                    </Label>
+                    <p className="font-medium">{new Date(delivery.scheduled_date).toLocaleDateString('pt-BR')}</p>
+                  </div>
+                )}
+                {delivery.payment_terms && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Condições de Pagamento</Label>
+                    <p className="font-medium">{delivery.payment_terms}</p>
+                  </div>
+                )}
+                {delivery.driver_name && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Motorista</Label>
+                    <p className="font-medium">{delivery.driver_name}</p>
+                  </div>
+                )}
+                {delivery.vehicle_info && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Veículo</Label>
+                    <p className="font-medium">{delivery.vehicle_info}</p>
+                  </div>
+                )}
+                {delivery.notes && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Observações</Label>
+                    <p className="text-sm whitespace-pre-wrap">{delivery.notes}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Fotos da Entrega */}
+            {delivery.delivery_photos && delivery.delivery_photos.length > 0 && (
+              <div className="border rounded-lg p-4">
+                <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                  <Camera className="w-5 h-5 text-blue-500" />
+                  Fotos da Entrega
+                </h3>
+                <div className="grid grid-cols-3 gap-2">
+                  {delivery.delivery_photos.map((url: string, index: number) => (
+                    <img 
+                      key={index}
+                      src={url} 
+                      alt={`Foto ${index + 1}`}
+                      className="w-full h-32 object-cover rounded-lg border cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={() => window.open(url, '_blank')}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Assinatura Digital */}
+            {delivery.signature_data && (
+              <div className="border rounded-lg p-4 bg-blue-50 dark:bg-blue-950/30">
+                <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-blue-600" />
+                  Assinatura Digital
+                </h3>
+                <div className="space-y-3">
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Recebido por</Label>
+                    <p className="font-medium">{delivery.signed_by_name}</p>
+                  </div>
+                  {delivery.signed_at && (
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Data/Hora</Label>
+                      <p className="font-medium">{new Date(delivery.signed_at).toLocaleString('pt-BR')}</p>
+                    </div>
+                  )}
+                  <div className="bg-white dark:bg-background rounded-lg border p-2">
+                    <img 
+                      src={delivery.signature_data} 
+                      alt="Assinatura"
+                      className="max-h-32 mx-auto"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* DOF Integration */}
+            {delivery.dof_lote_id && (
+              <div className="border rounded-lg p-4 bg-amber-50 dark:bg-amber-950/30">
+                <h3 className="font-semibold text-lg mb-3">Rastreamento DOF</h3>
+                <DofIntegrationBadge 
+                  lote={{ 
+                    dof_number: delivery.dof_number, 
+                    color_tag: delivery.dof_color_tag 
+                  }} 
+                />
+                <p className="text-sm text-muted-foreground mt-2">
+                  Este produto está vinculado a um lote DOF para rastreabilidade de madeira nativa.
+                </p>
+              </div>
+            )}
+
+            {/* Botões de Ação */}
+            <div className="flex justify-end gap-2 pt-4 border-t">
+              <Button variant="outline" onClick={() => setShowDetails(false)}>
+                Fechar
+              </Button>
+              <Button 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowDetails(false);
+                  setShowEdit(true);
+                }}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                Editar Entrega
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog Editar Entrega */}
       <Dialog open={showEdit} onOpenChange={setShowEdit}>

@@ -6,7 +6,7 @@
  * 
  * USO:
  * ```typescript
- * const query = useMultiTenantQuery(supabase.from('sales'));
+ * const query = useMultiTenantQuery(supabase.from('mod_financeiro_vendas'));
  * const { data } = await query.select('*');
  * ```
  */
@@ -87,7 +87,7 @@ export function useMultiTenantQuery<T = any>(
  * USO:
  * ```typescript
  * const { data } = await withCompanyFilter(
- *   supabase.from('sales').select('*')
+ *   supabase.from('mod_financeiro_vendas').select('*')
  * );
  * ```
  */

@@ -131,3 +131,4 @@ COMMENT ON VIEW public.v_product_dof_history IS
 
 COMMIT;
 
+

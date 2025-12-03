@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
 
     // Buscar dados do funcionário
     const { data: employee, error: employeeError } = await supabase
-      .from('hr_employees')
+      .from('mod_rh_funcionarios')
       .select('*')
       .eq('id', employeeId)
       .eq('hub_company_id', companyId)

@@ -60,3 +60,4 @@ COMMENT ON FUNCTION fn_get_next_dof_carga_fifo(UUID, NUMERIC, UUID) IS
 
 COMMIT;
 
+

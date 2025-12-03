@@ -391,22 +391,22 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 
         const { count: monthlyDeliveries } = await supabase
-          .from("deliveries")
+          .from("mod_logistica_entregas")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .gte("created_at", startOfMonth.toISOString());
 
         const { count: onTimeDeliveries } = await supabase
-          .from("deliveries")
+          .from("mod_logistica_entregas")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .eq("status", "delivered")
           .gte("created_at", startOfMonth.toISOString());
 
         const { data: deliveriesWithDistance } = await supabase
-          .from("deliveries")
+          .from("mod_logistica_entregas")
           .select("distance_km")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .gte("created_at", startOfMonth.toISOString())
           .not("distance_km", "is", null);
 
@@ -425,9 +425,9 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
         
         const { data: monthlySales } = await supabase
-          .from("sales")
+          .from("mod_financeiro_vendas")
           .select("amount")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId)
           .gte("sale_date", startOfMonth.toISOString());
 
         const monthlyRevenue = monthlySales?.reduce((sum, sale) => sum + Number(sale.amount), 0) || 0;

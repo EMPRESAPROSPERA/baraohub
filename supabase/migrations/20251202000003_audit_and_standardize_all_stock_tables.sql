@@ -229,3 +229,4 @@ CREATE INDEX IF NOT EXISTS idx_mod_erp_stock_dof_lotes_species
 
 COMMIT;
 
+

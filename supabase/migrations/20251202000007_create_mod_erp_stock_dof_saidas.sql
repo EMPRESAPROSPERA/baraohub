@@ -127,3 +127,4 @@ COMMENT ON COLUMN public.mod_erp_stock_dof_saidas.hub_company_id IS
 
 COMMIT;
 
+

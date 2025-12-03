@@ -799,7 +799,7 @@ export function WoodQuotationModule() {
 
           // ✅ VERIFICAR SE JÁ EXISTE ORDEM DE PRODUÇÃO PARA ESTE ORÇAMENTO
           const { data: existingOrders, error: checkError } = await supabase
-            .from("production_orders")
+            .from("mod_producao_ordens")
             .select('id')
             .eq('mod_quote_id', quoteId)
             .limit(1);
@@ -822,6 +822,7 @@ export function WoodQuotationModule() {
             company_id: userCompany,
             hub_company_id: userCompany, // ✅ Campo obrigatório para RLS
             mod_quote_id: quoteId, // ✅ Vincular ao orçamento para evitar duplicação
+            customer_id: quote.customer_id || null, // ✅ Propagar customer_id para exibição na OS
             product_name: item.product_name,
             quantity: item.quantity,
             status: "aguardando",
@@ -833,7 +834,7 @@ export function WoodQuotationModule() {
           }));
           
           const { data: prodData, error: prodError } = await supabase
-            .from("production_orders")
+            .from("mod_producao_ordens")
             .insert(productionItems)
             .select();
           

@@ -28,7 +28,7 @@ const Logistica = () => {
       console.log('🚚 Buscando entregas para company:', companyId, companyData?.companyCode);
       
       const { data: deliveriesData, error } = await supabase
-        .from('deliveries')
+        .from('mod_logistica_entregas')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -43,22 +43,29 @@ const Logistica = () => {
         (deliveriesData || []).map(async (delivery) => {
           let enrichedDelivery: any = { ...delivery };
 
-          // Buscar dados do cliente
-          if (delivery.customer_id) {
-            const { data: customer } = await supabase
+          // Buscar dados do cliente (priorizar mod_customer_id, depois customer_id legado)
+          const customerId = delivery.mod_customer_id || delivery.customer_id;
+          if (customerId) {
+            console.log('[Logística] 🔍 Buscando cliente:', customerId);
+            const { data: customer, error } = await supabase
               .from(TABLES.CLIENTES)
               .select('*')
-              .eq('id', delivery.customer_id)
-              .single();
+              .eq('id', customerId)
+              .maybeSingle();
             
-            enrichedDelivery.customer = customer;
+            if (error) {
+              console.error('[Logística] ❌ Erro ao buscar cliente:', error);
+            } else {
+              enrichedDelivery.customer = customer;
+              console.log('[Logística] ✅ Cliente carregado:', customer?.name);
+            }
           }
 
           // Extrair production_order_id das notes e buscar ordem de produção
           const match = delivery.notes?.match(/ID OP: ([a-f0-9-]+)/);
           if (match) {
             const { data: productionOrder } = await supabase
-              .from('production_orders')
+              .from('mod_producao_ordens')
               .select('*')
               .eq('id', match[1])
               .single();
@@ -147,3 +154,4 @@ const Logistica = () => {
 };
 
 export default Logistica;
+

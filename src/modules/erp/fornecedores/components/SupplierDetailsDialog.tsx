@@ -120,7 +120,7 @@ export const SupplierDetailsDialog = ({ supplier, isOpen, onClose }: SupplierDet
       if (!supplier?.id) throw new Error('Supplier ID not found');
 
       const { error } = await supabase
-        .from('suppliers')
+        .from('mod_supply_fornecedores')
         .update(data)
         .eq('id', supplier.id);
 
