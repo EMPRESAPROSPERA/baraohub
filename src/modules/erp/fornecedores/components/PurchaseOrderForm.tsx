@@ -113,7 +113,7 @@ export const PurchaseOrderForm = ({
         const { data: lastOrder } = await supabase
           .from('mod_supply_pedidos_compra')
           .select('order_number')
-          .eq('company_id', companyId)
+          .eq('hub_company_id', companyId) // ✅ CORREÇÃO: Usar hub_company_id para consistência
           .order('created_at', { ascending: false })
           .limit(1)
           .single();
@@ -127,7 +127,7 @@ export const PurchaseOrderForm = ({
         const { data: existingOrder } = await supabase
           .from('mod_supply_pedidos_compra')
           .select('id')
-          .eq('company_id', companyId)
+          .eq('hub_company_id', companyId) // ✅ CORREÇÃO: Usar hub_company_id para consistência
           .eq('order_number', finalOrderNumber)
           .single();
 

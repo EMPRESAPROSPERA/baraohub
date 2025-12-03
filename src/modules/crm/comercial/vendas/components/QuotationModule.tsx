@@ -729,7 +729,7 @@ const QuotationModule: React.FC = () => {
       const productionItems = quote.quote_items.map((item: QuoteItem) => ({
         hub_company_id: companyData.companyId, // ✅ Campo obrigatório para RLS e filtros
         company_id: companyData.companyId,
-        quote_id: quoteId,
+        mod_quote_id: quoteId, // ✅ CORREÇÃO: Usar mod_quote_id para consistência com WoodQuotationModule
         customer_id: quote.customer_id,
         product_name: item.product_name,
         quantity: item.quantity,

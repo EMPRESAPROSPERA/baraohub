@@ -105,16 +105,16 @@ export const useDashboardMetrics = (companyId: string | null, userRole?: string)
 
       // Faturamento do dia
       const { data: todaySales } = await supabase
-        .from("sales")
+        .from("mod_financeiro_vendas") // ✅ CORREÇÃO: Tabela modular
         .select("amount")
-        .eq("company_id", companyId)
+        .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Isolamento multi-tenant
         .gte("sale_date", today.toISOString().split("T")[0])
         .lt("sale_date", new Date(today.getTime() + 24 * 60 * 60 * 1000).toISOString().split("T")[0]);
 
       const { data: yesterdaySales } = await supabase
-        .from("sales")
+        .from("mod_financeiro_vendas") // ✅ CORREÇÃO: Tabela modular
         .select("amount")
-        .eq("company_id", companyId)
+        .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Isolamento multi-tenant
         .gte("sale_date", yesterday.toISOString().split("T")[0])
         .lt("sale_date", today.toISOString().split("T")[0]);
 
@@ -171,9 +171,9 @@ export const useDashboardMetrics = (companyId: string | null, userRole?: string)
         .single();
 
       const { data: monthlyRevenue } = await supabase
-        .from("sales")
+        .from("mod_financeiro_vendas") // ✅ CORREÇÃO: Tabela modular
         .select("amount")
-        .eq("company_id", companyId)
+        .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Isolamento multi-tenant
         .gte("sale_date", `${currentYear}-${currentMonth.toString().padStart(2, "0")}-01`);
 
       const totalMonthlyRevenue = monthlyRevenue?.reduce((sum, sale) => sum + Number(sale.amount), 0) || 0;
@@ -262,9 +262,9 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
 
       if (isModuleManager('marketing')) {
         const { data: campaigns } = await supabase
-          .from("marketing_campaigns")
+          .from("mod_marketing_campanhas") // ✅ CORREÇÃO: Tabela modular
           .select("budget, spent, impressions, clicks, conversions")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Isolamento multi-tenant
           .eq("status", "active");
 
         const totalSpent = campaigns?.reduce((sum, c) => sum + Number(c.spent), 0) || 0;
@@ -276,9 +276,9 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         const today = new Date();
         const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
         const { data: monthlySalesForRoas } = await supabase
-          .from("sales")
+          .from("mod_financeiro_vendas") // ✅ CORREÇÃO: Tabela modular
           .select("amount")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Isolamento multi-tenant
           .gte("sale_date", startOfMonth.toISOString());
 
         const monthlyRevenueForRoas = monthlySalesForRoas?.reduce((sum, sale) => sum + Number(sale.amount), 0) || 0;
@@ -295,12 +295,12 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         const { count: totalLeads } = await supabase
           .from("mod_marketing_leads")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId);
+          .eq("hub_company_id", companyId); // ✅ CORREÇÃO: Usar hub_company_id para isolamento multi-tenant
 
         const { count: convertedLeads } = await supabase
           .from("mod_marketing_leads")
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Usar hub_company_id para isolamento multi-tenant
           .eq("status", "won");
 
         comercialKPIs.leads = totalLeads || 0;
@@ -313,15 +313,15 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       
       if (isModuleManager('producao')) {
         const { count: inProduction } = await supabase
-          .from("production_orders")
+          .from("mod_producao_ordens") // ✅ CORREÇÃO: Tabela modular
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Isolamento multi-tenant
           .in("status", ["pending", "in_progress"]);
 
         const { count: delivered } = await supabase
-          .from("production_orders")
+          .from("mod_producao_ordens") // ✅ CORREÇÃO: Tabela modular
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Isolamento multi-tenant
           .eq("status", "delivered");
 
         producaoKPIs.inProduction = inProduction || 0;
@@ -334,15 +334,15 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       
       if (isModuleManager('fornecedores')) {
         const { count: activeSuppliers } = await supabase
-          .from("suppliers")
+          .from("mod_supply_fornecedores") // ✅ CORREÇÃO: Tabela modular
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Isolamento multi-tenant
           .eq("status", "active");
 
         const { count: pendingOrders } = await supabase
-          .from("purchase_orders")
+          .from("mod_supply_pedidos_compra") // ✅ CORREÇÃO: Tabela modular
           .select("*", { count: "exact", head: true })
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Isolamento multi-tenant
           .eq("status", "pending");
 
         fornecedoresKPIs.activeSuppliers = activeSuppliers || 0;
@@ -357,7 +357,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         const { data: products } = await supabase
           .from("mod_estoque_produto")
           .select("stock_quantity, min_stock_quantity")
-          .eq("company_id", companyId)
+          .eq("hub_company_id", companyId) // ✅ CORREÇÃO: Isolamento multi-tenant
           .eq("is_active", true);
 
         const totalItems = products?.reduce((sum, p) => sum + p.stock_quantity, 0) || 0;

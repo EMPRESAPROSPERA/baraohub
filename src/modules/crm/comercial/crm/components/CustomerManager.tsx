@@ -72,7 +72,7 @@ export const CustomerManager = () => {
     setIsSaving(true);
     try {
       const { error } = await supabase
-        .from('customers')
+        .from(TABLES.CLIENTES) // ✅ CORREÇÃO: Usar tabela modular correta
         .update({
           name: editedCustomer.name,
           email: editedCustomer.email,
