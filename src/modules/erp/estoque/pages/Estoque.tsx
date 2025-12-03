@@ -7,6 +7,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
+import { useSidebar } from "@/core/ui/library/sidebar";
 import { useNavigate } from "react-router-dom";
 import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, Minus, Eye, Edit2, Filter, Download, Upload, ChevronLeft, ChevronRight } from "lucide-react";
 import ProductForm from "@/modules/erp/estoque/components/ProductForm";
@@ -37,6 +38,7 @@ const Estoque = () => {
   const [selectedImage, setSelectedImage] = useState<{url: string, name: string} | null>(null);
   
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
+  const { open: isSidebarOpen } = useSidebar();
 
   // Usar companyCode diretamente do hook useCompanyScope
   const isMadereira = companyData.companyCode === COMPANY_CODES.MADEIRAS;
@@ -431,80 +433,84 @@ const Estoque = () => {
         </div>
       </div>
 
-      {/* KPIs Summary - Design Unificado */}
+      {/* KPIs Summary - Design Unificado e Responsivo */}
       {isInventoryVisible && (
-        <Card className="p-4 bg-gradient-to-br from-background to-muted/20 border-2">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors">
-            <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
-              <Package className="h-5 w-5" />
+        <Card className={`${isSidebarOpen ? 'p-3 md:p-4' : 'p-4'} bg-gradient-to-br from-background to-muted/20 border-2`}>
+        <div className={`grid gap-3 ${
+          isSidebarOpen 
+            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5' 
+            : 'grid-cols-1 md:grid-cols-5'
+        }`}>
+          <div className={`flex items-center ${isSidebarOpen ? 'gap-2 md:gap-3 p-2 md:p-3' : 'gap-3 p-3'} rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors`}>
+            <div className={`${isSidebarOpen ? 'p-1.5 md:p-2' : 'p-2'} rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex-shrink-0`}>
+              <Package className={isSidebarOpen ? 'h-4 w-4 md:h-5 md:w-5' : 'h-5 w-5'} />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-muted-foreground mb-0.5">Total Produtos</p>
-              <p className="text-lg font-bold text-foreground">
+              <p className={`${isSidebarOpen ? 'text-[10px] md:text-xs' : 'text-xs'} font-medium text-muted-foreground mb-0.5 truncate`}>Total Produtos</p>
+              <p className={`${isSidebarOpen ? 'text-base md:text-lg' : 'text-lg'} font-bold text-foreground`}>
                 {isLoading ? '...' : totalProducts}
               </p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
+              <p className={`${isSidebarOpen ? 'text-[9px] md:text-[10px]' : 'text-[10px]'} text-muted-foreground mt-0.5 truncate`}>
                 {isLoading ? 'Carregando...' : `Exibindo ${products.length} de ${totalProducts}`}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors">
-            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <DollarSign className="h-5 w-5" />
+          <div className={`flex items-center ${isSidebarOpen ? 'gap-2 md:gap-3 p-2 md:p-3' : 'gap-3 p-3'} rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors`}>
+            <div className={`${isSidebarOpen ? 'p-1.5 md:p-2' : 'p-2'} rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex-shrink-0`}>
+              <DollarSign className={isSidebarOpen ? 'h-4 w-4 md:h-5 md:w-5' : 'h-5 w-5'} />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-muted-foreground mb-0.5">Valor Estoque (Custo)</p>
-              <p className="text-lg font-bold text-foreground">
+              <p className={`${isSidebarOpen ? 'text-[10px] md:text-xs' : 'text-xs'} font-medium text-muted-foreground mb-0.5 truncate`}>Valor Estoque (Custo)</p>
+              <p className={`${isSidebarOpen ? 'text-base md:text-lg' : 'text-lg'} font-bold text-foreground`}>
                 {formatCurrency(totalCostValue)}
               </p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
+              <p className={`${isSidebarOpen ? 'text-[9px] md:text-[10px]' : 'text-[10px]'} text-muted-foreground mt-0.5 truncate`}>
                 Custo total do estoque
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors">
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <TrendingDown className="h-5 w-5" />
+          <div className={`flex items-center ${isSidebarOpen ? 'gap-2 md:gap-3 p-2 md:p-3' : 'gap-3 p-3'} rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors`}>
+            <div className={`${isSidebarOpen ? 'p-1.5 md:p-2' : 'p-2'} rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex-shrink-0`}>
+              <TrendingDown className={isSidebarOpen ? 'h-4 w-4 md:h-5 md:w-5' : 'h-5 w-5'} />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-muted-foreground mb-0.5">Valor Estoque (Venda)</p>
-              <p className="text-lg font-bold text-foreground">
+              <p className={`${isSidebarOpen ? 'text-[10px] md:text-xs' : 'text-xs'} font-medium text-muted-foreground mb-0.5 truncate`}>Valor Estoque (Venda)</p>
+              <p className={`${isSidebarOpen ? 'text-base md:text-lg' : 'text-lg'} font-bold text-foreground`}>
                 {formatCurrency(totalSellValue)}
               </p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
+              <p className={`${isSidebarOpen ? 'text-[9px] md:text-[10px]' : 'text-[10px]'} text-muted-foreground mt-0.5 truncate`}>
                 Valor de venda do estoque
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-red-300/50 dark:border-red-700/50 hover:bg-background/80 transition-colors">
-            <div className="p-2 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400">
-              <AlertTriangle className="h-5 w-5" />
+          <div className={`flex items-center ${isSidebarOpen ? 'gap-2 md:gap-3 p-2 md:p-3' : 'gap-3 p-3'} rounded-lg bg-background/50 border border-red-300/50 dark:border-red-700/50 hover:bg-background/80 transition-colors`}>
+            <div className={`${isSidebarOpen ? 'p-1.5 md:p-2' : 'p-2'} rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex-shrink-0`}>
+              <AlertTriangle className={isSidebarOpen ? 'h-4 w-4 md:h-5 md:w-5' : 'h-5 w-5'} />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-muted-foreground mb-0.5">Estoque Crítico</p>
-              <p className="text-lg font-bold text-red-600 dark:text-red-400">
+              <p className={`${isSidebarOpen ? 'text-[10px] md:text-xs' : 'text-xs'} font-medium text-muted-foreground mb-0.5 truncate`}>Estoque Crítico</p>
+              <p className={`${isSidebarOpen ? 'text-base md:text-lg' : 'text-lg'} font-bold text-red-600 dark:text-red-400`}>
                 {criticalProducts.length}
               </p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
+              <p className={`${isSidebarOpen ? 'text-[9px] md:text-[10px]' : 'text-[10px]'} text-muted-foreground mt-0.5 truncate`}>
                 Produtos abaixo do mínimo
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors">
-            <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400">
-              <BarChart3 className="h-5 w-5" />
+          <div className={`flex items-center ${isSidebarOpen ? 'gap-2 md:gap-3 p-2 md:p-3' : 'gap-3 p-3'} rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors`}>
+            <div className={`${isSidebarOpen ? 'p-1.5 md:p-2' : 'p-2'} rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex-shrink-0`}>
+              <BarChart3 className={isSidebarOpen ? 'h-4 w-4 md:h-5 md:w-5' : 'h-5 w-5'} />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-muted-foreground mb-0.5">Movimentações</p>
-              <p className="text-lg font-bold text-foreground">
+              <p className={`${isSidebarOpen ? 'text-[10px] md:text-xs' : 'text-xs'} font-medium text-muted-foreground mb-0.5 truncate`}>Movimentações</p>
+              <p className={`${isSidebarOpen ? 'text-base md:text-lg' : 'text-lg'} font-bold text-foreground`}>
                 {movements.length}
               </p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
+              <p className={`${isSidebarOpen ? 'text-[9px] md:text-[10px]' : 'text-[10px]'} text-muted-foreground mt-0.5 truncate`}>
                 Esta semana
               </p>
             </div>

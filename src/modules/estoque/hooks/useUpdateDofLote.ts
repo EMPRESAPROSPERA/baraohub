@@ -8,7 +8,7 @@ export function useUpdateDofLote(companyId: string) {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<CreateDofLoteInput> }) => {
-      // Resolver species_id para a tabela species_catalog (similar ao useCreateDofLote)
+      // Resolver species_id para a tabela mod_estoque_especies_catalogo (similar ao useCreateDofLote)
       let finalSpeciesId = data.species_id;
       let finalScientificName = data.scientific_name;
 
@@ -22,9 +22,9 @@ export function useUpdateDofLote(companyId: string) {
           .maybeSingle();
 
         if (madeira) {
-          // Buscar ou criar espécie correspondente em species_catalog
+          // Buscar ou criar espécie correspondente em mod_estoque_especies_catalogo
           const { data: existingSpecies } = await supabase
-            .from('species_catalog')
+            .from('mod_estoque_especies_catalogo')
             .select('id, scientific_name')
             .eq('hub_company_id', companyId)
             .eq('popular_name', madeira.nome_popular)
@@ -34,9 +34,9 @@ export function useUpdateDofLote(companyId: string) {
             finalSpeciesId = existingSpecies.id;
             finalScientificName = existingSpecies.scientific_name || madeira.nome_cientifico;
           } else {
-            // Criar nova espécie no species_catalog
+            // Criar nova espécie no mod_estoque_especies_catalogo
             const { data: newSpecies, error: speciesError } = await supabase
-              .from('species_catalog')
+              .from('mod_estoque_especies_catalogo')
               .insert({
                 hub_company_id: companyId,
                 popular_name: madeira.nome_popular,
@@ -55,7 +55,7 @@ export function useUpdateDofLote(companyId: string) {
             finalScientificName = newSpecies.scientific_name;
           }
         }
-        // Se não for ID de mod_estoque_produto_madeira, assume que já é um ID válido de species_catalog
+        // Se não for ID de mod_estoque_produto_madeira, assume que já é um ID válido de mod_estoque_especies_catalogo
       }
 
       const { data: updated, error } = await supabase

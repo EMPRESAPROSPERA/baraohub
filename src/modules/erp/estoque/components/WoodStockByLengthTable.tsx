@@ -41,7 +41,7 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('wood_stock_by_length')
+        .from('mod_estoque_produto_comprimento')
         .select('*')
         .eq('product_id', productId)
         .eq('hub_company_id', companyId);
@@ -92,7 +92,7 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
       }));
 
       const { error } = await supabase
-        .from('wood_stock_by_length')
+        .from('mod_estoque_produto_comprimento')
         .upsert(upsertData, {
           onConflict: 'product_id,length'
         });

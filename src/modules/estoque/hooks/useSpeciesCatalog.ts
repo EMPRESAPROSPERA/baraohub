@@ -18,7 +18,7 @@ export function useSpeciesCatalog(companyId?: string) {
       if (!companyId) return [];
 
       const { data, error } = await supabase
-        .from('species_catalog')
+        .from('mod_estoque_especies_catalogo')
         .select('*')
         .or(`is_global.eq.true,hub_company_id.eq.${companyId}`)
         .order('popular_name');

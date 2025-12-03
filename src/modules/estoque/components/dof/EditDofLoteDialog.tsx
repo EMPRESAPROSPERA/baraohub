@@ -27,9 +27,9 @@ export function EditDofLoteDialog({ open, onOpenChange, lote }: EditDofLoteDialo
   // Usar madeiras da nova tabela mod_estoque_produto_madeira
   const { data: madeirasParaDof = [] } = useMadeirasParaDof();
   
-  // Converter para o formato esperado (compatibilidade com species_catalog via hook useCreateDofLote)
+  // Converter para o formato esperado (compatibilidade com mod_estoque_especies_catalogo via hook useCreateDofLote)
   const species = madeirasParaDof.map(m => ({
-    id: m.id, // ID da mod_estoque_produto_madeira - será convertido para species_catalog no hook
+    id: m.id, // ID da mod_estoque_produto_madeira - será convertido para mod_estoque_especies_catalogo no hook
     popular_name: m.nome_popular,
     scientific_name: m.nome_cientifico
   }));

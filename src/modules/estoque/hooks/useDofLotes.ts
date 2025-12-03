@@ -19,7 +19,7 @@ export function useDofLotes(filters?: DofLoteFilters) {
           *,
           supplier:suppliers(id, name),
           product:mod_estoque_produto(id, name, sku),
-          mod_erp_wood_species:species_catalog(id, popular_name, scientific_name)
+          mod_erp_wood_species:mod_estoque_especies_catalogo(id, popular_name, scientific_name)
         `)
         .eq('hub_company_id', companyId)
         .order('entry_date', { ascending: false });
@@ -74,7 +74,7 @@ export function useDofLote(id: string) {
           *,
           supplier:suppliers(id, name),
           product:mod_estoque_produto(id, name, sku),
-          mod_erp_wood_species:species_catalog(id, popular_name, scientific_name)
+          mod_erp_wood_species:mod_estoque_especies_catalogo(id, popular_name, scientific_name)
         `)
         .eq('id', id)
         .eq('hub_company_id', companyId)

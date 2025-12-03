@@ -235,10 +235,10 @@ export const MadeirasManager = () => {
           throw error;
         }
 
-        // Sincronizar com species_catalog se mostrar_no_dof = true
+        // Sincronizar com mod_estoque_especies_catalogo se mostrar_no_dof = true
         if (data.mostrar_no_dof && updated) {
           const { data: existingSpecies } = await supabase
-            .from('species_catalog')
+            .from('mod_estoque_especies_catalogo')
             .select('id')
             .eq('hub_company_id', companyId)
             .eq('popular_name', data.nome_popular)
@@ -246,9 +246,9 @@ export const MadeirasManager = () => {
             .maybeSingle();
 
           if (!existingSpecies) {
-            // Criar ou atualizar em species_catalog
+            // Criar ou atualizar em mod_estoque_especies_catalogo
             await supabase
-              .from('species_catalog')
+              .from('mod_estoque_especies_catalogo')
               .upsert({
                 hub_company_id: companyId,
                 popular_name: data.nome_popular,
@@ -261,7 +261,7 @@ export const MadeirasManager = () => {
           } else if (existingSpecies) {
             // Atualizar existente se necessário
             await supabase
-              .from('species_catalog')
+              .from('mod_estoque_especies_catalogo')
               .update({
                 popular_name: data.nome_popular,
                 scientific_name: data.nome_cientifico,
@@ -289,10 +289,10 @@ export const MadeirasManager = () => {
           throw error;
         }
 
-        // Sincronizar com species_catalog se mostrar_no_dof = true
+        // Sincronizar com mod_estoque_especies_catalogo se mostrar_no_dof = true
         if (data.mostrar_no_dof && created) {
           await supabase
-            .from('species_catalog')
+            .from('mod_estoque_especies_catalogo')
             .upsert({
               hub_company_id: companyId,
               popular_name: data.nome_popular,
@@ -328,7 +328,7 @@ export const MadeirasManager = () => {
     },
   });
 
-  // Mutation para atualização inline (sem sincronização com species_catalog)
+  // Mutation para atualização inline (sem sincronização com mod_estoque_especies_catalogo)
   const inlineUpdateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Madeira> }) => {
       if (!companyId) throw new Error('Company ID não encontrado');

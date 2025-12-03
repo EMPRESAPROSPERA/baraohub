@@ -19,16 +19,27 @@ interface CompanySelectorProps {
   companies: Company[];
   currentCompanyId?: string;
   onCompanyChange: (companyId: string) => void;
+  isSidebarVisible?: boolean;
 }
 
 export function CompanySelector({
   companies,
   currentCompanyId,
-  onCompanyChange
+  onCompanyChange,
+  isSidebarVisible = false
 }: CompanySelectorProps) {
+  // Classes dinâmicas baseadas em se a sidebar está visível
+  // Se sidebar fechada: mostrar nomes em MD+ (768px+) - aproveita espaço disponível
+  // Se sidebar aberta: mostrar nomes apenas em XL+ (1280px+) - telas grandes
+  const textClass = isSidebarVisible ? 'hidden xl:inline-block' : 'hidden md:inline-block';
+  const marginClass = isSidebarVisible ? 'xl:ml-2' : 'md:ml-2';
+  const gapClass = isSidebarVisible ? 'gap-0 xl:gap-2.5' : 'gap-0 md:gap-2.5';
+  const paddingClass = isSidebarVisible ? 'px-3 xl:px-6' : 'px-4 md:px-6';
+  const fontSizeClass = isSidebarVisible ? 'text-xs xl:text-sm' : 'text-xs md:text-sm';
+
   return (
     <TooltipProvider>
-      <div className="flex bg-white dark:bg-muted/30 rounded-md md:rounded-lg p-0.5 md:p-1 shadow-sm border border-border/30 dark:border-border/25 gap-0.5 md:gap-1">
+      <div className="flex bg-white dark:bg-muted/30 rounded-md md:rounded-lg p-1 md:p-1.5 shadow-sm border border-border/30 dark:border-border/25 gap-1 md:gap-1.5">
         {companies.map((company) => {
           const isSelected = currentCompanyId === company.id;
           const isMoveis = company.code === 'MOVEIS';
@@ -44,7 +55,7 @@ export function CompanySelector({
                     console.log('[CompanySelector] 🔥 Mudando para:', company.name, '- ID:', company.id);
                     onCompanyChange(company.id);
                   }}
-                  className={`flex items-center justify-center space-x-1 md:space-x-2 transition-all rounded-md md:rounded-lg h-6 md:h-8 px-1.5 md:px-3 text-[10px] md:text-sm font-medium ${
+                  className={`flex items-center justify-center ${gapClass} transition-all rounded-md md:rounded-lg h-6 md:h-9 ${paddingClass} ${fontSizeClass} font-medium ${
                     isSelected
                       ? isMoveis
                         ? "!bg-gradient-to-r !from-[hsl(217,91%,60%)] !to-[hsl(270,91%,65%)] text-white hover:!from-[hsl(217,91%,55%)] hover:!to-[hsl(270,91%,60%)] shadow-md hover:shadow-lg"
@@ -58,8 +69,8 @@ export function CompanySelector({
                       : "text-foreground dark:text-foreground/90 hover:!bg-primary/10 dark:hover:!bg-primary/20 hover:text-primary"
                   }`}
                 >
-                  {isMoveis ? <Store className="w-2.5 h-2.5 md:w-4 md:h-4 flex-shrink-0" /> : isMadeiras ? <Factory className="w-2.5 h-2.5 md:w-4 md:h-4 flex-shrink-0" /> : <Store className="w-2.5 h-2.5 md:w-4 md:h-4 flex-shrink-0" />}
-                  <span className="hidden lg:inline whitespace-nowrap">{company.name}</span>
+                  {isMoveis ? <Store className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" /> : isMadeiras ? <Factory className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" /> : <Store className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" />}
+                  <span className={`${textClass} ${marginClass} whitespace-nowrap`}>{company.name}</span>
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-card dark:bg-card border-border dark:border-border/60">

@@ -21,31 +21,90 @@ export interface StockPieceDistribution {
 interface StockDistributionSectionProps {
   companyId: string;
   maxVolume: number;
+  speciesId?: string; // ID da espécie selecionada no formulário
+  processingType?: string; // Tipo de processamento selecionado
   onDistributionChange: (distribution: StockPieceDistribution[]) => void;
 }
 
 export function StockDistributionSection({ 
   companyId, 
-  maxVolume, 
+  maxVolume,
+  speciesId,
+  processingType,
   onDistributionChange 
 }: StockDistributionSectionProps) {
   const [pieces, setPieces] = useState<StockPieceDistribution[]>([]);
 
-  // Buscar produtos do estoque
+  // Buscar produtos do estoque filtrados por espécie e tipo de processamento
   const { data: products = [] } = useQuery({
-    queryKey: ['products-for-distribution', companyId],
+    queryKey: ['products-for-distribution', companyId, speciesId, processingType],
     queryFn: async () => {
-      const { data, error } = await supabase
+      if (!speciesId) {
+        // Se não houver espécie selecionada, não retornar produtos
+        return [];
+      }
+
+      // Primeiro, buscar o nome popular da espécie selecionada no DOF
+      const { data: speciesData, error: speciesError } = await supabase
+        .from('mod_estoque_especies_catalogo')
+        .select('popular_name')
+        .eq('id', speciesId)
+        .single();
+
+      if (speciesError || !speciesData) {
+        console.error('Erro ao buscar espécie:', speciesError);
+        return [];
+      }
+
+      const speciesPopularName = speciesData.popular_name;
+
+      // Buscar produtos que:
+      // 1. São da mesma espécie (nome popular)
+      // 2. Opcionalmente do tipo de processamento selecionado (se houver)
+      // 3. São madeiras nativas
+      let query = supabase
         .from('mod_estoque_produto')
-        .select('id, name, sku')
+        .select(`
+          id, 
+          name, 
+          sku,
+          processing_type,
+          madeira:madeira_id(
+            id,
+            nome_popular,
+            tipo_origem
+          )
+        `)
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
-        .order('name');
+        .not('madeira_id', 'is', null); // Apenas produtos com madeira vinculada
+
+      // Aplicar filtro de processing_type apenas se estiver selecionado E houver produtos com esse campo preenchido
+      if (processingType) {
+        query = query.eq('processing_type', processingType);
+      }
+
+      query = query.order('name');
+
+      const { data, error } = await query;
 
       if (error) throw error;
-      return data || [];
+      
+      // Filtrar apenas madeiras nativas da espécie selecionada (por nome popular)
+      const filtered = (data || []).filter(p => {
+        const madeiraData = Array.isArray(p.madeira) ? p.madeira[0] : p.madeira;
+        // Verificar se é nativa E se o nome popular coincide com a espécie do DOF
+        return madeiraData?.tipo_origem === 'nativa' && 
+               madeiraData?.nome_popular?.toLowerCase() === speciesPopularName.toLowerCase();
+      });
+      
+      return filtered.map(p => ({
+        id: p.id,
+        name: p.name,
+        sku: p.sku
+      }));
     },
-    enabled: !!companyId,
+    enabled: !!companyId && !!speciesId,
   });
 
   // Calcular volume total das peças
@@ -96,13 +155,19 @@ export function StockDistributionSection({
     onDistributionChange(updated);
   };
 
+  // Verificar se espécie foi selecionada (tipo de processamento é opcional)
+  const hasRequiredFilters = !!speciesId;
+
   return (
     <div className="space-y-4 p-4 border rounded-lg">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="font-semibold text-sm">Distribuição em Estoque (Opcional)</h3>
           <p className="text-xs text-muted-foreground mt-1">
-            Vincule esta carga aos produtos em estoque e especifique as dimensões das peças
+            {hasRequiredFilters 
+              ? `Vincule esta carga aos produtos em estoque e especifique as dimensões das peças${processingType ? '' : ' (filtrando por espécie selecionada)'}`
+              : '⚠️ Selecione primeiro a espécie acima para adicionar produtos ao estoque'
+            }
           </p>
         </div>
         <Button
@@ -110,6 +175,7 @@ export function StockDistributionSection({
           variant="outline"
           size="sm"
           onClick={addPiece}
+          disabled={!hasRequiredFilters}
         >
           <Plus className="h-4 w-4 mr-2" />
           Adicionar Produto

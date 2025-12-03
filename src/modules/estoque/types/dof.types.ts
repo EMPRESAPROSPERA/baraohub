@@ -9,7 +9,7 @@ export interface DofLote {
   supplier_id?: string;
   dof_number: string;
   color_tag: string;
-  species_id?: string; // FK para species_catalog
+  species_id?: string; // FK para mod_estoque_especies_catalogo
   wood_species?: string; // Nome Popular (Espécie de Madeira)
   scientific_name?: string; // Nome Científico
   product_type?: string; // Tipo de processamento (madeira_beneficiada, etc)
@@ -181,3 +181,95 @@ export const ASSOCIATED_PRODUCT_TYPES = [
   'Deck',
   'Forro',
 ] as const;
+
+// ============================================================================
+// TIPOS DO SISTEMA DE RASTREABILIDADE
+// ============================================================================
+
+/**
+ * Carga DOF - Registra entrada de produto vinda de um DOF específico
+ */
+export interface DofCarga {
+  id: string;
+  dof_lote_id: string;
+  product_id: string;
+  quantity: number;
+  volume_m3: number;
+  unit_price?: number;
+  total_price?: number;
+  remaining_quantity: number; // Quantidade disponível (controle FIFO)
+  entry_date: string;
+  hub_company_id: string;
+  created_at: string;
+  created_by?: string;
+  updated_at: string;
+}
+
+/**
+ * Saída DOF - Registra saída de produto vinculada a uma carga específica
+ */
+export interface DofSaida {
+  id: string;
+  dof_carga_id: string;
+  product_id: string;
+  movement_id?: string;
+  quantity: number;
+  volume_m3: number;
+  exit_type: 'venda' | 'transferencia' | 'ajuste' | 'perda' | 'producao';
+  is_manual_allocation: boolean; // Se foi alocação manual ou automática (FIFO)
+  notes?: string;
+  exit_date: string;
+  hub_company_id: string;
+  created_at: string;
+  created_by?: string;
+}
+
+/**
+ * View: Estoque atual por DOF
+ */
+export interface VStockByDof {
+  product_id: string;
+  product_name: string;
+  sku: string;
+  dof_lote_id: string;
+  dof_number: string;
+  color_tag: string;
+  dof_entry_date: string;
+  total_quantity: number;
+  remaining_quantity: number;
+  total_volume_m3: number;
+  first_entry_date: string;
+  last_entry_date: string;
+  hub_company_id: string;
+}
+
+/**
+ * View: Rastreabilidade completa
+ */
+export interface VRastreabilidadeCompleta {
+  dof_lote_id: string;
+  dof_number: string;
+  color_tag: string;
+  dof_entry_date: string;
+  dof_status: string;
+  carga_id: string;
+  carga_entry_date: string;
+  product_id: string;
+  product_name: string;
+  sku: string;
+  carga_quantity: number;
+  carga_remaining: number;
+  carga_volume_m3: number;
+  unit_price?: number;
+  total_price?: number;
+  saida_id?: string;
+  exit_date?: string;
+  saida_quantity?: number;
+  saida_volume_m3?: number;
+  exit_type?: string;
+  is_manual_allocation?: boolean;
+  movement_id?: string;
+  saida_created_at?: string;
+  saida_created_by?: string;
+  hub_company_id: string;
+}

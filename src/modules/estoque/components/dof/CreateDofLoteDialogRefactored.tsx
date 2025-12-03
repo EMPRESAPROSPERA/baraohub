@@ -487,6 +487,8 @@ export function CreateDofLoteDialogRefactored({
             <StockDistributionSection
               companyId={companyId || ''}
               maxVolume={form.watch('initial_quantity') || 0}
+              speciesId={form.watch('species_id')}
+              processingType={form.watch('product_processing_type')}
               onDistributionChange={setStockDistribution}
             />
 

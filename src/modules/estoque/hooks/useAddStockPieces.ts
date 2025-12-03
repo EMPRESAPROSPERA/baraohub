@@ -44,7 +44,7 @@ export function useAddStockPieces() {
         throw new Error(`Volume total (${totalVolume.toFixed(3)}m³) excede o disponível no lote (${dofLote.current_quantity.toFixed(3)}m³)`);
       }
 
-      // 4. Agrupar peças por comprimento para wood_stock_by_length
+      // 4. Agrupar peças por comprimento para mod_estoque_produto_comprimento
       const piecesByLength = input.pieces.reduce((acc, piece) => {
         const key = piece.length.toString();
         if (!acc[key]) {
@@ -54,11 +54,11 @@ export function useAddStockPieces() {
         return acc;
       }, {} as Record<string, { length: number; quantity: number }>);
 
-      // 5. Inserir/atualizar wood_stock_by_length
+      // 5. Inserir/atualizar mod_estoque_produto_comprimento
       for (const lengthData of Object.values(piecesByLength)) {
         // Verificar se já existe registro para este produto/comprimento
         const { data: existing } = await supabase
-          .from('wood_stock_by_length')
+          .from('mod_estoque_produto_comprimento')
           .select('quantity')
           .eq('product_id', input.product_id)
           .eq('hub_company_id', dofLote.hub_company_id)
@@ -68,7 +68,7 @@ export function useAddStockPieces() {
         if (existing) {
           // Atualizar quantidade existente
           const { error: updateError } = await supabase
-            .from('wood_stock_by_length')
+            .from('mod_estoque_produto_comprimento')
             .update({ quantity: existing.quantity + lengthData.quantity })
             .eq('product_id', input.product_id)
             .eq('hub_company_id', dofLote.hub_company_id)
@@ -78,7 +78,7 @@ export function useAddStockPieces() {
         } else {
           // Inserir novo registro
           const { error: insertError } = await supabase
-            .from('wood_stock_by_length')
+            .from('mod_estoque_produto_comprimento')
             .insert({
               product_id: input.product_id,
               hub_company_id: dofLote.hub_company_id,

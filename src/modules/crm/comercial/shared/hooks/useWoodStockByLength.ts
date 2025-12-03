@@ -11,7 +11,7 @@ export const useWoodStockByLength = (productId: string, companyId: string) => {
     queryKey: ['wood-stock-by-length', productId, companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('wood_stock_by_length')
+        .from('mod_estoque_produto_comprimento')
         .select('*')
         .eq('product_id', productId)
         .eq('hub_company_id', companyId)
@@ -95,7 +95,7 @@ export const deductStockByLength = async (
 ): Promise<void> => {
   // Buscar estoque atual
   const { data: currentStock, error: fetchError } = await supabase
-    .from('wood_stock_by_length')
+    .from('mod_estoque_produto_comprimento')
     .select('quantity')
     .eq('product_id', productId)
     .eq('hub_company_id', companyId)
@@ -108,7 +108,7 @@ export const deductStockByLength = async (
 
   // Atualizar estoque
   const { error: updateError } = await supabase
-    .from('wood_stock_by_length')
+    .from('mod_estoque_produto_comprimento')
     .update({ quantity: newQuantity })
     .eq('product_id', productId)
     .eq('hub_company_id', companyId)
@@ -118,7 +118,7 @@ export const deductStockByLength = async (
 
   // Recalcular e atualizar estoque total do produto
   const { data: allStock } = await supabase
-    .from('wood_stock_by_length')
+    .from('mod_estoque_produto_comprimento')
     .select('quantity')
     .eq('product_id', productId)
     .eq('hub_company_id', companyId);

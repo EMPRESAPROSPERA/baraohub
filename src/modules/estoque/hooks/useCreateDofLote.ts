@@ -35,10 +35,10 @@ export function useCreateDofLote(companyId: string) {
         throw new Error('Já existe uma carga com este número de DOF');
       }
 
-      // Resolver species_id para a tabela species_catalog
+      // Resolver species_id para a tabela mod_estoque_especies_catalogo
       // Pode vir de duas fontes:
       // 1. ID da tabela mod_estoque_produto_madeira (nova estrutura)
-      // 2. ID da tabela species_catalog (estrutura antiga)
+      // 2. ID da tabela mod_estoque_especies_catalogo (estrutura antiga)
       // 3. ID temporário começando com "wood_essence_" (fallback)
       let finalSpeciesId = data.species_id;
       let finalScientificName = data.scientific_name;
@@ -53,9 +53,9 @@ export function useCreateDofLote(companyId: string) {
           .maybeSingle();
 
         if (madeira) {
-          // Buscar ou criar espécie correspondente em species_catalog
+          // Buscar ou criar espécie correspondente em mod_estoque_especies_catalogo
           const { data: existingSpecies } = await supabase
-            .from('species_catalog')
+            .from('mod_estoque_especies_catalogo')
             .select('id, scientific_name')
             .eq('hub_company_id', companyId)
             .eq('popular_name', madeira.nome_popular)
@@ -65,9 +65,9 @@ export function useCreateDofLote(companyId: string) {
             finalSpeciesId = existingSpecies.id;
             finalScientificName = existingSpecies.scientific_name || madeira.nome_cientifico;
           } else {
-            // Criar nova espécie no species_catalog
+            // Criar nova espécie no mod_estoque_especies_catalogo
             const { data: newSpecies, error: speciesError } = await supabase
-              .from('species_catalog')
+              .from('mod_estoque_especies_catalogo')
               .insert({
                 hub_company_id: companyId,
                 popular_name: madeira.nome_popular,
@@ -90,7 +90,7 @@ export function useCreateDofLote(companyId: string) {
           const essenceName = data.species_id.replace('wood_essence_', '').replace(/_/g, ' ');
           
           const { data: existingSpecies } = await supabase
-            .from('species_catalog')
+            .from('mod_estoque_especies_catalogo')
             .select('id')
             .eq('hub_company_id', companyId)
             .ilike('popular_name', essenceName)
@@ -100,7 +100,7 @@ export function useCreateDofLote(companyId: string) {
             finalSpeciesId = existingSpecies.id;
           } else {
             const { data: newSpecies, error: speciesError } = await supabase
-              .from('species_catalog')
+              .from('mod_estoque_especies_catalogo')
               .insert({
                 hub_company_id: companyId,
                 popular_name: essenceName,
@@ -118,7 +118,7 @@ export function useCreateDofLote(companyId: string) {
             finalSpeciesId = newSpecies.id;
           }
         }
-        // Se não for nenhum dos casos acima, assume que já é um ID válido de species_catalog
+        // Se não for nenhum dos casos acima, assume que já é um ID válido de mod_estoque_especies_catalogo
       }
 
       // Calcular volume total da distribuição se fornecida
@@ -199,16 +199,41 @@ export function useCreateDofLote(companyId: string) {
 
       // 2. Processar distribuição em estoque se fornecida
       if (stockDistribution && stockDistribution.length > 0) {
+        const { data: user } = await supabase.auth.getUser();
         const { data: profile } = await supabase
           .from('core_profiles')
           .select('id')
-          .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
+          .eq('user_id', user?.user?.id)
           .single();
 
         for (const piece of stockDistribution) {
-          // Agrupar por comprimento para wood_stock_by_length
+          // Calcular volume por peça
+          const pieceVolume = piece.length * (piece.width / 100) * (piece.thickness / 100) * piece.quantity;
+          
+          // 2.1. Criar registro em mod_erp_stock_dof_cargas (NOVO - Rastreabilidade)
+          const { error: cargaError } = await supabase
+            .from('mod_erp_stock_dof_cargas')
+            .insert({
+              dof_lote_id: newLote.id,
+              product_id: piece.product_id,
+              quantity: piece.quantity,
+              volume_m3: pieceVolume,
+              unit_price: data.unit_price,
+              total_price: (data.unit_price || 0) * piece.quantity,
+              remaining_quantity: piece.quantity, // Inicialmente, toda quantidade está disponível
+              entry_date: data.entry_date,
+              hub_company_id: companyId,
+              created_by: user?.user?.id,
+            });
+
+          if (cargaError) {
+            console.error('Erro ao criar carga DOF:', cargaError);
+            throw new Error(`Erro ao registrar carga DOF para ${piece.product_name}`);
+          }
+
+          // 2.2. Agrupar por comprimento para mod_estoque_produto_comprimento
           const { data: existingStock } = await supabase
-            .from('wood_stock_by_length')
+            .from('mod_estoque_produto_comprimento')
             .select('quantity')
             .eq('product_id', piece.product_id)
             .eq('hub_company_id', companyId)
@@ -217,14 +242,14 @@ export function useCreateDofLote(companyId: string) {
 
           if (existingStock) {
             await supabase
-              .from('wood_stock_by_length')
+              .from('mod_estoque_produto_comprimento')
               .update({ quantity: existingStock.quantity + piece.quantity })
               .eq('product_id', piece.product_id)
               .eq('hub_company_id', companyId)
               .eq('length', piece.length);
           } else {
             await supabase
-              .from('wood_stock_by_length')
+              .from('mod_estoque_produto_comprimento')
               .insert({
                 product_id: piece.product_id,
                 hub_company_id: companyId,
@@ -233,7 +258,7 @@ export function useCreateDofLote(companyId: string) {
               });
           }
 
-          // Atualizar stock_quantity do produto
+          // 2.3. Atualizar stock_quantity do produto
           const { data: product } = await supabase
             .from('mod_estoque_produto')
             .select('stock_quantity')
@@ -247,18 +272,19 @@ export function useCreateDofLote(companyId: string) {
               .eq('id', piece.product_id);
           }
 
-          // Registrar movimentação
-          const pieceVolume = piece.length * (piece.width / 100) * (piece.thickness / 100) * piece.quantity;
+          // 2.4. Registrar movimentação
           await supabase
-            .from('mod_erp_stock_movements')
+            .from('mod_estoque_produto_movimentacoes')
             .insert({
               hub_company_id: companyId,
-              dof_lote_id: newLote.id,
               product_id: piece.product_id,
-              direction: 'saida',
-              quantity: pieceVolume,
-              unit: 'm3',
-              reason: 'ajuste',
+              movement_type: 'entrada',
+              type: 'entrada',
+              quantity: piece.quantity,
+              unit: 'peças',
+              unit_price: data.unit_price,
+              total_amount: (data.unit_price || 0) * piece.quantity,
+              reason: 'entrada_dof',
               notes: `Entrada de estoque via DOF ${data.dof_number}: ${piece.quantity} peças de ${piece.product_name}`,
               created_by: profile?.id,
             });
@@ -270,9 +296,12 @@ export function useCreateDofLote(companyId: string) {
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['dof-lotes', companyId] });
       queryClient.invalidateQueries({ queryKey: ['dof-volumes', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['dof-cargas', companyId] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['wood-stock-by-length'] });
+      queryClient.invalidateQueries({ queryKey: ['mod-estoque-produto-comprimento'] });
       queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
+      queryClient.invalidateQueries({ queryKey: ['v-stock-by-dof', companyId] });
       
       const distributed = variables.stockDistribution?.length || 0;
       if (distributed > 0) {
