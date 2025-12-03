@@ -38,6 +38,7 @@ export const useCreateNegocioFromConversation = () => {
         description: negocioData.description || conversation.last_message || '',
         value: negocioData.value || null,
         company_id: negocioData.company_id || conversation.client_id || null,
+        hub_company_id: conversation.hub_company_id, // Adicionar hub_company_id
         funnel_id: negocioData.funnel_id || null,
         stage: negocioData.stage || null,
         priority: negocioData.priority || 'medium',

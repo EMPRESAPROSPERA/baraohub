@@ -251,12 +251,12 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         
         // Comercial
         isModuleManager('comercial') ? supabase
-          .from("leads")
+          .from("mod_marketing_leads")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId) : Promise.resolve({ count: null }),
         
         isModuleManager('comercial') ? supabase
-          .from("leads")
+          .from("mod_marketing_leads")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId)
           .eq("status", "won") : Promise.resolve({ count: null }),

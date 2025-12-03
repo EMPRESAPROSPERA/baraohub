@@ -50,8 +50,10 @@ export const useCommercialLeads = (companyId?: string | null) => {
         .select('*')
         .order('created_at', { ascending: false });
 
-      // Filtrar por company_id se disponível
-      if (effectiveCompanyId) {
+      // Filtrar por hub_company_id (preferencial) ou company_id
+      if (companyScope?.hubCompanyId) {
+        query = query.eq('hub_company_id', companyScope.hubCompanyId);
+      } else if (effectiveCompanyId) {
         query = query.eq('company_id', effectiveCompanyId);
       }
 

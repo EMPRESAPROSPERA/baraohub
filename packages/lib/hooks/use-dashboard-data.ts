@@ -293,12 +293,12 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       
       if (isModuleManager('comercial')) {
         const { count: totalLeads } = await supabase
-          .from("leads")
+          .from("mod_marketing_leads")
           .select("*", { count: "exact", head: true })
           .eq("company_id", companyId);
 
         const { count: convertedLeads } = await supabase
-          .from("leads")
+          .from("mod_marketing_leads")
           .select("*", { count: "exact", head: true })
           .eq("company_id", companyId)
           .eq("status", "won");
