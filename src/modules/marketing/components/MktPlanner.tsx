@@ -15,7 +15,7 @@ import { useMarketing } from "../context/MarketingContext";
 const MktPlanner = () => {
   const { toast } = useToast();
   const { data: companyData } = useCompanyScope();
-  const { setMiningSearchTerm, navigateToMining } = useMarketing();
+  const { setMiningSearchTerm, navigateToMining, setPlannerProductInfo } = useMarketing();
   const companyId = companyData?.companyId;
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -206,13 +206,17 @@ const MktPlanner = () => {
     // Gerar termo de busca baseado no produto e objetivo
     const searchTerm = `${formData.product} ${formData.objective}`.trim();
     setMiningSearchTerm(searchTerm);
+    
+    // Salvar informações do produto para usar no Copy depois
+    setPlannerProductInfo(formData.product);
+    
     navigateToMining();
     
     toast({
       title: "Navegando para Garimpo",
       description: "Termo de busca pré-preenchido com base no seu planejamento",
     });
-  }, [strategy, formData, setMiningSearchTerm, navigateToMining, toast]);
+  }, [strategy, formData, setMiningSearchTerm, setPlannerProductInfo, navigateToMining, toast]);
 
   if (isLoading) {
     return (

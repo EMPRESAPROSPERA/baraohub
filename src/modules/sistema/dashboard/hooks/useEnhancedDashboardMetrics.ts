@@ -112,8 +112,8 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Buscar campanhas de marketing (query simplificada)
       let campaignsQuery = supabase
-        .from('marketing_campaigns')
-        .select('id, investment, actual_cost, actual_leads, company_id')
+        .from('mod_marketing_campanhas')
+        .select('id, budget, spent, conversions, company_id')
         .eq('user_id', user.id);
       
       if (companyId) {

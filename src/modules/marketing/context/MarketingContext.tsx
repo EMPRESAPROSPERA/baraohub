@@ -21,6 +21,8 @@ interface MarketingContextType {
   navigateToCalendar: () => void;
   calendarTabTrigger: (() => void) | null;
   setCalendarTabTrigger: (trigger: (() => void) | null) => void;
+  plannerProductInfo: string;
+  setPlannerProductInfo: (info: string) => void;
 }
 
 const MarketingContext = createContext<MarketingContextType | undefined>(undefined);
@@ -34,6 +36,7 @@ export const MarketingProvider = ({ children }: { children: ReactNode }) => {
   const [copyTabTrigger, setCopyTabTrigger] = useState<(() => void) | null>(null);
   const [selectedCreative, setSelectedCreative] = useState<{ imageUrl?: string; caption: string; hashtags: string } | null>(null);
   const [calendarTabTrigger, setCalendarTabTrigger] = useState<(() => void) | null>(null);
+  const [plannerProductInfo, setPlannerProductInfo] = useState<string>('');
 
   const navigateToCreatives = () => {
     if (creativesTabTrigger) {
@@ -82,6 +85,8 @@ export const MarketingProvider = ({ children }: { children: ReactNode }) => {
         navigateToCalendar,
         calendarTabTrigger,
         setCalendarTabTrigger,
+        plannerProductInfo,
+        setPlannerProductInfo,
       }}
     >
       {children}

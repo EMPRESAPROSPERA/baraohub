@@ -244,7 +244,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         // ↓ Queries em paralelo abaixo ↓
         // Marketing
         isModuleManager('marketing') ? supabase
-          .from("marketing_campaigns")
+          .from("mod_marketing_campanhas")
           .select("budget, spent, impressions, clicks, conversions")
           .eq("hub_company_id", companyId)
           .eq("status", "active") : Promise.resolve({ data: null }),
@@ -353,13 +353,13 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         
         // Gestão Interna
         isModuleManager('gestaoInterna') ? supabase
-          .from("reunioes")
+          .from("mod_gestao_reunioes")
           .select("*", { count: "exact", head: true })
           .eq("hub_company_id", companyId) : Promise.resolve({ count: null }),
         
         isModuleManager('gestaoInterna') ? supabase
-          .from("atas_reuniao")
-          .select("id, proximos_passos")
+          .from("mod_gestao_planos_acao")
+          .select("id, status")
           .eq("hub_company_id", companyId) : Promise.resolve({ data: null })
       ]);
 
@@ -505,11 +505,12 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       };
 
       // Gestão Interna KPIs
-      const totalAcoes = acoes.data?.reduce((sum, ata) => sum + (ata.proximos_passos?.length || 0), 0) || 0;
+      const totalAcoes = acoes.data?.length || 0;
+      const acoesCompleted = acoes.data?.filter(acao => acao.status === 'concluida').length || 0;
       const gestaoInternaKPIs = {
         reunioes: reunioes.count || 0,
         acoes: totalAcoes,
-        concluidas: 0 // Por enquanto mantemos em 0 até termos a tabela de ações
+        concluidas: acoesCompleted
       };
 
       // Relatórios KPIs - Only accessible by managers and admins

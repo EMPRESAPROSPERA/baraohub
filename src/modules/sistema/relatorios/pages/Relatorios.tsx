@@ -63,7 +63,7 @@ const Relatorios = () => {
 
       // Marketing campaigns
       const { data: campaigns } = await supabase
-        .from('marketing_campaigns')
+        .from('mod_marketing_campanhas')
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);

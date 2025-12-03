@@ -11,21 +11,45 @@ import { useMarketing } from "@/modules/marketing/context/MarketingContext";
 
 const AICopywriter = () => {
   const { toast } = useToast();
-  const { setSelectedCopy, navigateToCreatives, copyTitle, setCopyTitle } = useMarketing();
+  const { 
+    setSelectedCopy, 
+    navigateToCreatives, 
+    copyTitle, 
+    setCopyTitle,
+    plannerProductInfo,
+    setPlannerProductInfo 
+  } = useMarketing();
   const [isGenerating, setIsGenerating] = useState(false);
   const [copyType, setCopyType] = useState("");
   const [objective, setObjective] = useState("");
   const [productInfo, setProductInfo] = useState("");
   const [generatedCopies, setGeneratedCopies] = useState<any[]>([]);
 
-  // Preencher campo de título quando vindo do Garimpo
+  // Preencher campo combinando informações do Planejamento + Hook do Garimpo
   useEffect(() => {
-    if (copyTitle) {
-      setProductInfo(copyTitle);
-      // Limpar o título do contexto após usar
-      setCopyTitle('');
+    let combinedInfo = '';
+    
+    // Adicionar informações do produto (do Planejamento)
+    if (plannerProductInfo) {
+      combinedInfo += plannerProductInfo;
     }
-  }, [copyTitle, setCopyTitle]);
+    
+    // Adicionar Hook (do Garimpo) se existir
+    if (copyTitle) {
+      if (combinedInfo) {
+        combinedInfo += '\n\n--- Hook sugerido pelo Garimpo ---\n';
+      }
+      combinedInfo += copyTitle;
+    }
+    
+    // Atualizar o campo se houver dados
+    if (combinedInfo) {
+      setProductInfo(combinedInfo);
+      // Limpar do contexto após usar
+      setCopyTitle('');
+      setPlannerProductInfo('');
+    }
+  }, [copyTitle, plannerProductInfo, setCopyTitle, setPlannerProductInfo]);
 
   const handleGenerate = useCallback(async () => {
     if (!copyType || !objective || !productInfo) {

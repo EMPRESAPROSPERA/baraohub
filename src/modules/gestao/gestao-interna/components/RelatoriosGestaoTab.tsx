@@ -68,17 +68,38 @@ export const RelatoriosGestaoTab = () => {
       const taxaDocumentacao = reunioesConcluidas > 0 ? (reunioesComAta / reunioesConcluidas) * 100 : 0;
 
       // Análise por setor
-      const setores = ['marketing', 'comercial', 'financeiro', 'producao', 'rh', 'logistica'];
+      const setores = ['marketing', 'comercial', 'financeiro', 'producao', 'rh', 'logistica', 'geral', 'lideranca'];
+      
+      // Contar reuniões por setor (incluindo vazios como "não definido")
       const reunioesPorSetor = setores.map(setor => ({
         setor,
         count: reunioes.filter(r => r.setor === setor).length
       }));
+      
+      // Adicionar reuniões sem setor definido
+      const reunioesSemSetor = reunioes.filter(r => !r.setor || r.setor === '').length;
+      if (reunioesSemSetor > 0) {
+        reunioesPorSetor.push({
+          setor: 'sem_definicao',
+          count: reunioesSemSetor
+        });
+      }
 
       const planosPorSetor = setores.map(setor => ({
         setor,
         total: planos.filter(p => p.setor === setor).length,
         concluidos: planos.filter(p => p.setor === setor && p.status === 'concluida').length
       }));
+      
+      // Adicionar planos sem setor definido
+      const planosSemSetor = planos.filter(p => !p.setor || p.setor === '');
+      if (planosSemSetor.length > 0) {
+        planosPorSetor.push({
+          setor: 'sem_definicao',
+          total: planosSemSetor.length,
+          concluidos: planosSemSetor.filter(p => p.status === 'concluida').length
+        });
+      }
 
       return {
         totalReunioes,
@@ -185,7 +206,10 @@ export const RelatoriosGestaoTab = () => {
       'financeiro': 'Financeiro',
       'producao': 'Produção',
       'rh': 'RH',
-      'logistica': 'Logística'
+      'logistica': 'Logística',
+      'geral': 'Geral',
+      'lideranca': 'Liderança',
+      'sem_definicao': 'Sem Definição'
     };
     return labels[setor] || setor;
   };

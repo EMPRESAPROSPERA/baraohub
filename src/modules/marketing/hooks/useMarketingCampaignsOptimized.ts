@@ -52,7 +52,7 @@ export const useMarketingCampaigns = (filters?: CampaignFilters) => {
     queryKey: ['marketing-campaigns', filters],
     queryFn: async () => {
       let query = supabase
-        .from('marketing_campaigns')
+        .from('mod_marketing_campanhas')
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -120,18 +120,46 @@ export const useCreateMarketingCampaign = () => {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (campaign: Omit<MarketingCampaign, 'id' | 'user_id' | 'created_at' | 'updated_at' | 'actual_leads' | 'actual_cost' | 'conversion_rate' | 'sync_status' | 'last_sync_at'>) => {
+    mutationFn: async (campaign: Omit<MarketingCampaign, 'id' | 'user_id' | 'created_at' | 'updated_at' | 'actual_leads' | 'actual_cost' | 'conversion_rate' | 'sync_status' | 'last_sync_at'> & { company_id?: string }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
+      // Buscar company_id do usuário se não foi fornecido
+      let companyId = campaign.company_id;
+      if (!companyId) {
+        const { data: userCompany } = await supabase
+          .from('core_user_companies')
+          .select('company_id')
+          .eq('user_id', user.id)
+          .single();
+        
+        if (userCompany) {
+          companyId = userCompany.company_id;
+        }
+      }
+
+      if (!companyId) {
+        throw new Error('Empresa não identificada');
+      }
+
+      // Mapear campos do formulário para a estrutura real da tabela
       const { data, error } = await supabase
-        .from('marketing_campaigns')
+        .from('mod_marketing_campanhas')
         .insert([{ 
-          ...campaign, 
+          company_id: companyId,
+          hub_company_id: companyId, // ✅ Adicionar hub_company_id (padrão multi-tenant)
+          name: campaign.name,
+          platform: campaign.channel, // channel → platform
+          budget: campaign.investment, // investment → budget
+          start_date: campaign.start_date,
+          end_date: campaign.end_date,
           user_id: user.id,
-          actual_leads: 0,
-          conversion_rate: 0,
-          sync_status: 'pending'
+          status: 'draft',
+          // Campos com valores padrão
+          spent: 0,
+          impressions: 0,
+          clicks: 0,
+          conversions: campaign.lead_goal || 0, // lead_goal → conversions (meta)
         }])
         .select()
         .single();
@@ -175,7 +203,7 @@ export const useSyncCampaignData = () => {
 
       // Update sync status to 'syncing'
       await supabase
-        .from('marketing_campaigns')
+        .from('mod_marketing_campanhas')
         .update({ sync_status: 'syncing' })
         .eq('id', campaignId);
 

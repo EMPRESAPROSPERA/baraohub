@@ -30,7 +30,7 @@ export const CampaignMetrics: React.FC<CampaignMetricsProps> = ({ campaignId, on
       if (!campaignId) return null;
       
       const { data, error } = await supabase
-        .from('marketing_campaigns')
+        .from('mod_marketing_campanhas')
         .select('*')
         .eq('id', campaignId)
         .single();

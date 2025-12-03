@@ -23,7 +23,7 @@ export const useUpdateCampaign = () => {
   return useMutation({
     mutationFn: async (campaignUpdate: Partial<MarketingCampaign> & { id: string }) => {
       const { data, error } = await supabase
-        .from('marketing_campaigns')
+        .from('mod_marketing_campanhas')
         .update(campaignUpdate)
         .eq('id', campaignUpdate.id)
         .select()
@@ -56,7 +56,7 @@ export const useDeleteCampaign = () => {
   return useMutation({
     mutationFn: async (campaignId: string) => {
       const { error } = await supabase
-        .from('marketing_campaigns')
+        .from('mod_marketing_campanhas')
         .delete()
         .eq('id', campaignId);
 
