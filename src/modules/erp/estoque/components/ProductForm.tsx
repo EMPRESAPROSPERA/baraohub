@@ -634,7 +634,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       currentStock: parseFloat(formData.currentStock) || 0,
       qr_code: formData.qr_code,
       madeiraId: formData.madeiraId,
-      madeiraId: formData.madeiraId,
       woodEssence: formData.woodEssence,
       woodCaliber: formData.woodCaliber,
       wood_length: formData.wood_length,
