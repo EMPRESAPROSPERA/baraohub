@@ -674,4 +674,3 @@ const Fornecedores = () => {
 };
 
 export default Fornecedores;
-export default Fornecedores;
