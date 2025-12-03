@@ -1,0 +1,51 @@
+/* ConvertToRegisteredClientDialog Styles */
+
+.dialogContent {
+  max-width: 42rem;
+}
+
+.sectionTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.infoBox {
+  background-color: rgb(239 246 255);
+  border: 1px solid rgb(191 219 254);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-top: 1rem;
+}
+
+.infoBox.dark {
+  background-color: rgb(30 58 138 / 0.2);
+  border-color: rgb(30 64 175);
+}
+
+.infoTitle {
+  font-weight: 600;
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+.infoList {
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+  padding-left: 1.25rem;
+  list-style-type: disc;
+}
+
+.infoList li {
+  margin-top: 0.25rem;
+}
+

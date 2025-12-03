@@ -2,7 +2,7 @@
  * CRM Kanban - Visualização de leads em formato Kanban
  */
 
-import React, { useMemo, useCallback, useEffect } from 'react';
+import React, { useMemo, useCallback, useEffect, useState } from 'react';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useCommercialLeads } from '../../hooks/useCommercialLeads';
 import { useUpdateLeadStage } from '../../hooks/useUpdateLeadStage';
@@ -11,6 +11,7 @@ import { KanbanColumn, KanbanItem, KanbanConfig } from '@/core/modules/kanban/ty
 import { Skeleton } from '@/core/ui/library/skeleton';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { AlertCircle } from 'lucide-react';
+import { EditLeadModal } from '../modals/EditLeadModal';
 
 // Stages padrão do CRM
 const DEFAULT_STAGES: KanbanColumn[] = [
@@ -25,6 +26,10 @@ const DEFAULT_STAGES: KanbanColumn[] = [
 export const CRMKanban = () => {
   const { data: companyScope } = useCompanyScope();
   const companyId = companyScope?.companyId;
+  
+  // Estado do modal de edição
+  const [editingLead, setEditingLead] = useState<KanbanItem | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   
   // Debug: verificar companyId
   useEffect(() => {
@@ -65,6 +70,19 @@ export const CRMKanban = () => {
     });
   }, [leads]);
 
+  // Handler para abrir modal de edição
+  const handleEditLead = useCallback((item: KanbanItem) => {
+    console.log('Editar lead:', item);
+    setEditingLead(item);
+    setIsEditModalOpen(true);
+  }, []);
+
+  // Handler para fechar modal de edição
+  const handleCloseEditModal = useCallback(() => {
+    setIsEditModalOpen(false);
+    setTimeout(() => setEditingLead(null), 300); // Aguardar animação
+  }, []);
+
   // Configuração do kanban
   const kanbanConfig: KanbanConfig = useMemo(() => ({
     height: 'calc(100vh - 200px)',
@@ -77,10 +95,7 @@ export const CRMKanban = () => {
       console.log('Lead clicado:', item);
       // TODO: Abrir modal de detalhes do lead
     },
-    onItemEdit: (item: KanbanItem) => {
-      console.log('Editar lead:', item);
-      // TODO: Abrir modal de edição
-    },
+    onItemEdit: handleEditLead,
     onItemDelete: (itemId: string) => {
       console.log('Deletar lead:', itemId);
       // TODO: Implementar deleção
@@ -89,7 +104,7 @@ export const CRMKanban = () => {
       console.log('Criar lead em:', columnId, columnName);
       // TODO: Abrir modal de criação
     }
-  }), []);
+  }), [handleEditLead]);
 
   // Handler para quando um item é movido (drag and drop)
   const handleItemMove = useCallback(async (
@@ -177,16 +192,25 @@ export const CRMKanban = () => {
   }
 
   return (
-    <div className="h-full w-full p-4">
-      <KanbanBoard
-        columns={DEFAULT_STAGES}
-        items={kanbanItems}
-        config={kanbanConfig}
-        loading={isLoading}
-        error={error ? (error instanceof Error ? error.message : 'Erro desconhecido') : undefined}
-        actions={customActions}
+    <>
+      <div className="h-full w-full p-4">
+        <KanbanBoard
+          columns={DEFAULT_STAGES}
+          items={kanbanItems}
+          config={kanbanConfig}
+          loading={isLoading}
+          error={error ? (error instanceof Error ? error.message : 'Erro desconhecido') : undefined}
+          actions={customActions}
+        />
+      </div>
+
+      {/* Modal de Edição */}
+      <EditLeadModal
+        lead={editingLead}
+        open={isEditModalOpen}
+        onOpenChange={handleCloseEditModal}
       />
-    </div>
+    </>
   );
 };
 

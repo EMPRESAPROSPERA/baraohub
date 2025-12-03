@@ -15,8 +15,6 @@
  */
 
 import React from 'react';
-import { AtendimentoLiveSidebar } from '@/modules/crm/comercial/atendimento/components/layout/AtendimentoLiveSidebar';
-import { LeadDetailsPanel } from '@/modules/crm/comercial/atendimento/components/business/LeadDetailsPanel';
 import { TransferConversationModal } from '@/modules/crm/comercial/atendimento/components/modals/TransferConversationModal';
 import type { ChatConversation } from '@/modules/crm/comercial/atendimento/types';
 
@@ -34,7 +32,9 @@ import { useUserRole } from '@/core/modules/users/hooks/useUserRole';
 // Subcomponentes PRIVADOS
 import { EmptyLeadPanel } from './components/EmptyLeadPanel';
 import { ChatColumnEmpty } from './components/ChatColumnEmpty';
-import { ChatColumnContent } from './components/ChatColumnContent';
+import { ChatArea } from './components/ChatArea';
+import { SidebarArea } from './components/SidebarArea';
+import { LeadArea } from './components/LeadArea';
 
 // Hooks PRIVADOS
 import { useMediaModal } from './hooks/useMediaModal';
@@ -65,6 +65,9 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
   isLoading,
   onRefreshQueue,
 }) => {
+  // ===== ESTADO DO SIDEMENU =====
+  const [isLeadPanelOpen, setIsLeadPanelOpen] = React.useState(false);
+
   // ===== HOOKS DE AUTH/ROLE =====
   const { user } = useAuth();
   const { isAdmin } = useUserRole();
@@ -130,9 +133,9 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
   // ===== RENDER =====
   return (
     <div className={styles.container}>
-      {/* ===== COLUNA 1: Sidebar (Inbox com filtros) ===== */}
+      {/* ===== ÁREA 1: Sidebar (Inbox com filtros) ===== */}
       <div className={styles.sidebar}>
-        <AtendimentoLiveSidebar
+        <SidebarArea
           instance={activeInstance?.instance_name || ''}
           allConversations={allConversations}
           queueConversations={queueConversations}
@@ -151,21 +154,12 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
         />
       </div>
 
-      {/* ===== COLUNA 2: Detalhes do Lead ===== */}
-      <div className={styles.leadPanel}>
-        {leadConversation ? (
-          <LeadDetailsPanel conversation={leadConversation} />
-        ) : (
-          <EmptyLeadPanel />
-        )}
-      </div>
-
-      {/* ===== COLUNA 3: Chat Live (mensageria) ===== */}
-      <div className={styles.chatColumn}>
+      {/* ===== ÁREA 2: Chat (mensageria completa) ===== */}
+      <div className={`${styles.chatColumn} ${isLeadPanelOpen ? styles.chatColumnWithPanel : styles.chatColumnExpanded}`}>
         {liveSelection ? (
           // Permitir chat mesmo sem leadConversation (conversa pode existir apenas no WhatsApp API)
           leadConversation ? (
-            <ChatColumnContent
+            <ChatArea
               liveSelection={liveSelection}
               conversationState={conversationState}
               conversationLoading={conversationLoading}
@@ -187,10 +181,12 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
               onLeadAssigned={handleLeadAssigned}
               onReleaseLead={handleReleaseLead}
               onOpenTransferModal={() => leadConversation && handleOpenTransferModal(leadConversation)}
+              isLeadPanelOpen={isLeadPanelOpen}
+              onToggleLeadPanel={() => setIsLeadPanelOpen(!isLeadPanelOpen)}
             />
           ) : (
             // Chat sem leadConversation (modo simplificado - apenas mensagens)
-            <ChatColumnContent
+            <ChatArea
               liveSelection={liveSelection}
               conversationState={conversationState}
               conversationLoading={conversationLoading}
@@ -212,28 +208,39 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
               onLeadAssigned={handleLeadAssigned}
               onReleaseLead={handleReleaseLead}
               onOpenTransferModal={() => {}}
+              isLeadPanelOpen={isLeadPanelOpen}
+              onToggleLeadPanel={() => setIsLeadPanelOpen(!isLeadPanelOpen)}
             />
           )
         ) : (
           <ChatColumnEmpty />
         )}
-
-        {/* ===== MODAL: MÍDIA ===== */}
-        <MediaModal
-          modalState={mediaModal}
-          onClose={handleCloseMedia}
-          instance={activeInstance?.instance_name}
-        />
-
-        {/* ===== MODAL: TRANSFERÊNCIA ===== */}
-        <TransferConversationModal
-          isOpen={transferModal.isOpen}
-          onClose={handleCloseTransferModal}
-          conversationId={transferModal.conversationId}
-          currentAssignedUserId={transferModal.currentAssignedUserId}
-          clientName={transferModal.clientName}
-        />
       </div>
+
+      {/* ===== ÁREA 3: Detalhes do Lead (SIDEMENU DIREITO) ===== */}
+      <div className={`${styles.leadPanel} ${isLeadPanelOpen ? styles.leadPanelOpen : styles.leadPanelClosed}`}>
+        {leadConversation ? (
+          <LeadArea conversation={leadConversation} />
+        ) : (
+          <EmptyLeadPanel />
+        )}
+      </div>
+
+      {/* ===== MODAL: MÍDIA ===== */}
+      <MediaModal
+        modalState={mediaModal}
+        onClose={handleCloseMedia}
+        instance={activeInstance?.instance_name}
+      />
+
+      {/* ===== MODAL: TRANSFERÊNCIA ===== */}
+      <TransferConversationModal
+        isOpen={transferModal.isOpen}
+        onClose={handleCloseTransferModal}
+        conversationId={transferModal.conversationId}
+        currentAssignedUserId={transferModal.currentAssignedUserId}
+        clientName={transferModal.clientName}
+      />
     </div>
   );
 };

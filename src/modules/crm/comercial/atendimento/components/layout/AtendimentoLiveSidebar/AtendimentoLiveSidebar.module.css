@@ -104,8 +104,11 @@
   overflow-y: auto;
   overflow-x: hidden;
   min-height: 0; /* Fix para flexbox scroll */
+  scroll-behavior: smooth;
+  will-change: scroll-position;
 }
 
+/* Scrollbar customizada - Estilo minimalista (igual ao MessageList) */
 .listContainer::-webkit-scrollbar {
   width: 6px;
 }
@@ -115,18 +118,50 @@
 }
 
 .listContainer::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground));
-  border-radius: 3px;
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
 }
 
 .listContainer::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.8);
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Firefox support */
+.listContainer {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.3) hsl(var(--muted));
 }
 
 /* Estilo para a lista de conversas interna */
 .conversationsList {
   height: 100%;
   overflow-y: auto;
+}
+
+/* Scrollbar customizada para conversationsList também */
+.conversationsList::-webkit-scrollbar {
+  width: 6px;
+}
+
+.conversationsList::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+}
+
+.conversationsList::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.conversationsList::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Firefox support para conversationsList */
+.conversationsList {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.3) hsl(var(--muted));
 }
 
 .emptyState {

@@ -39,7 +39,7 @@ export default function AtendimentoLive() {
   }
 
   return (
-    <div className="h-[calc(100vh-6rem)] bg-background mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border">
+    <div className="h-[calc(100vh-7rem)] bg-background mx-4 mb-4 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border">
       {/* Header */}
       <div className="flex-shrink-0 px-6 py-4 border-b border-border bg-card">
         <div className="flex items-center justify-between">

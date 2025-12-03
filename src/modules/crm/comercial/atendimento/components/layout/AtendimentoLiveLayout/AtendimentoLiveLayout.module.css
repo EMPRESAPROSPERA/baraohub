@@ -20,26 +20,63 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  order: 1; /* Garante que fica primeiro */
 }
 
-/* ===== LEAD PANEL (Coluna 2) ===== */
+/* ===== LEAD PANEL (Coluna 3 - SIDEMENU DIREITO) ===== */
 .leadPanel {
   width: 500px;
-  border-right: 1px solid hsl(var(--border));
+  border-left: 1px solid hsl(var(--border));
   flex-shrink: 0;
   background: hsl(var(--background));
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+              margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.3s ease;
+  position: relative;
+  z-index: 10;
+  order: 3; /* Garante que fica por último */
 }
 
-/* ===== CHAT COLUMN (Coluna 3) ===== */
+/* Estado fechado do painel */
+.leadPanelClosed {
+  width: 0 !important;
+  margin-left: 0;
+  border-left: none;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Estado aberto do painel */
+.leadPanelOpen {
+  width: 500px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ===== CHAT COLUMN (Coluna 2) ===== */
 .chatColumn {
   flex: 1;
   background: hsl(var(--background));
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  transition: flex 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  order: 2; /* Garante que fica no meio */
+}
+
+/* Estado expandido (quando painel está fechado) */
+.chatColumnExpanded {
+  flex: 1;
+}
+
+/* Estado com painel (quando painel está aberto) */
+.chatColumnWithPanel {
+  flex: 1;
 }
 
 /* ===== EMPTY STATES ===== */
@@ -144,6 +181,10 @@
   }
   
   .leadPanel {
+    width: 400px;
+  }
+  
+  .leadPanelOpen {
     width: 400px;
   }
 }

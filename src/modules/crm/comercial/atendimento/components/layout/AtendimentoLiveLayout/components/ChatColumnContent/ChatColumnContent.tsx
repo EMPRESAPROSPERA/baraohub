@@ -29,6 +29,8 @@ export interface ChatColumnContentProps {
   onOpenTransferModal: () => void;
   hasMoreMessages?: boolean; // 🆕 NOVO
   loadingMore?: boolean; // 🆕 NOVO
+  isLeadPanelOpen?: boolean; // 🆕 SIDEMENU
+  onToggleLeadPanel?: () => void; // 🆕 SIDEMENU
 }
 
 export const ChatColumnContent: React.FC<ChatColumnContentProps> = ({
@@ -53,6 +55,8 @@ export const ChatColumnContent: React.FC<ChatColumnContentProps> = ({
   onOpenTransferModal,
   hasMoreMessages, // 🆕 NOVO
   loadingMore, // 🆕 NOVO
+  isLeadPanelOpen, // 🆕 SIDEMENU
+  onToggleLeadPanel, // 🆕 SIDEMENU
 }) => {
   // Estado para controlar exibição de IDs de debug
   const [showDebugIds, setShowDebugIds] = useState(false);
@@ -71,6 +75,9 @@ export const ChatColumnContent: React.FC<ChatColumnContentProps> = ({
         onClearCache={onClearCache}
         showDebugIds={showDebugIds}
         onToggleDebugIds={() => setShowDebugIds(!showDebugIds)}
+        isLeadPanelOpen={isLeadPanelOpen}
+        onToggleLeadPanel={onToggleLeadPanel}
+        hasLeadPanel={!!leadConversation}
       />
 
       <div className="flex-1 overflow-hidden">

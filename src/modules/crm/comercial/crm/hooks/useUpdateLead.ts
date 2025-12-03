@@ -1,0 +1,65 @@
+/**
+ * Hook para atualizar um lead/deal comercial
+ */
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+
+export interface UpdateLeadInput {
+  leadId: string;
+  title?: string;
+  description?: string | null;
+  value?: number | null;
+  priority?: 'low' | 'medium' | 'high' | null;
+  stage?: string;
+  assigned_to?: string;
+  client_data?: any;
+  estimated_close_date?: string | null;
+  tags?: string[] | null;
+  type?: string | null;
+}
+
+export const useUpdateLead = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: UpdateLeadInput) => {
+      const { leadId, ...updates } = input;
+
+      console.log('[useUpdateLead] 🔄 Atualizando lead:', {
+        leadId,
+        updates
+      });
+
+      const { data, error } = await supabase
+        .from('mod_comercial_crm_deals')
+        .update({
+          ...updates,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', leadId)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('[useUpdateLead] ❌ Erro ao atualizar lead:', error);
+        throw error;
+      }
+
+      console.log('[useUpdateLead] ✅ Lead atualizado:', data);
+      return data;
+    },
+    onSuccess: (data) => {
+      // Invalidar queries relacionadas
+      queryClient.invalidateQueries({ queryKey: ['commercial-leads'] });
+      
+      toast.success('Lead atualizado com sucesso!');
+    },
+    onError: (error: any) => {
+      console.error('[useUpdateLead] ❌ Erro:', error);
+      toast.error(error?.message || 'Erro ao atualizar lead');
+    }
+  });
+};
+

@@ -1,0 +1,2 @@
+export { ConvertToRegisteredClientDialog } from './ConvertToRegisteredClientDialog';
+

@@ -16,7 +16,9 @@ import {
   ArrowLeft,
   RefreshCw,
   Trash2,
-  Code
+  Code,
+  PanelRightOpen,
+  PanelRightClose
 } from "lucide-react";
 import { ConversationSelection } from "../../types";
 import { 
@@ -40,6 +42,9 @@ interface ChatHeaderProps {
   className?: string;
   showDebugIds?: boolean;
   onToggleDebugIds?: () => void;
+  isLeadPanelOpen?: boolean; // 🆕 SIDEMENU
+  onToggleLeadPanel?: () => void; // 🆕 SIDEMENU
+  hasLeadPanel?: boolean; // 🆕 SIDEMENU
 }
 
 export function ChatHeader({
@@ -54,7 +59,10 @@ export function ChatHeader({
   loading = false,
   className = "",
   showDebugIds = false,
-  onToggleDebugIds
+  onToggleDebugIds,
+  isLeadPanelOpen = false, // 🆕 SIDEMENU
+  onToggleLeadPanel, // 🆕 SIDEMENU
+  hasLeadPanel = false // 🆕 SIDEMENU
 }: ChatHeaderProps) {
   // Usar JID para display quando disponível, senão usar LID
   const displayJid = selection.jid || selection.lid || '';
@@ -180,6 +188,23 @@ export function ChatHeader({
 
         {/* Lado direito: Ações */}
         <div className="flex items-center gap-1 flex-shrink-0">
+          {/* Botão de toggle do painel lateral */}
+          {hasLeadPanel && onToggleLeadPanel && (
+            <Button
+              onClick={onToggleLeadPanel}
+              size="sm"
+              variant={isLeadPanelOpen ? "default" : "ghost"}
+              title={isLeadPanelOpen ? "Fechar detalhes do lead" : "Abrir detalhes do lead"}
+              className={isLeadPanelOpen ? "bg-mp-lavender hover:bg-mp-lavender/90 text-white" : ""}
+            >
+              {isLeadPanelOpen ? (
+                <PanelRightClose className="w-4 h-4" />
+              ) : (
+                <PanelRightOpen className="w-4 h-4" />
+              )}
+            </Button>
+          )}
+
           {/* Botão atualizar */}
           {onRefresh && (
             <Button

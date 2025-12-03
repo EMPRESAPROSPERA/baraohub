@@ -48,7 +48,7 @@ export function LayoutHeader({
     : 'Barão Hub';
 
   return (
-    <header className="h-14 md:h-[72px] flex items-center border-b border-border/40 bg-gradient-to-r from-primary/5 via-primary/3 to-primary/5 backdrop-blur-sm mx-3 md:mx-6 mt-2 md:mt-3 mb-2 px-3 md:px-8 rounded-xl md:rounded-2xl shadow-lg z-30">
+    <header className="h-14 md:h-[72px] flex items-center border-b border-border/40 bg-gradient-to-r from-primary/5 via-primary/3 to-primary/5 backdrop-blur-sm mx-4 mt-2 md:mt-3 mb-2 px-3 md:px-8 rounded-xl md:rounded-2xl shadow-lg z-30">
       <div className="flex h-full w-full items-center justify-between gap-2 md:gap-6 min-w-0">
         
         {/* LEFT: Brand */}
