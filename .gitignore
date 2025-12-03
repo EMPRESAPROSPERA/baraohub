@@ -29,3 +29,13 @@ dist-ssr
 *.sln
 *.sw?
 *--all*
+
+# Arquivos temporários de auditoria e relatórios (root)
+/AUDITORIA*.md
+/RELATORIO*.md
+/RESULTADO*.md
+/MELHORIAS*.md
+/RESUMO*.md
+/IMPLEMENTACAO*.md
+/CORRECAO*.md
+/*_20*.md

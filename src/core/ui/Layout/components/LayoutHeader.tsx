@@ -9,10 +9,11 @@ import { Link } from 'react-router-dom';
 import { Button } from "@/core/ui/library/button";
 import { Search, Bell, Settings, LogOut } from 'lucide-react';
 import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
-import { SidebarTrigger, useSidebar } from "@/core/ui/library/sidebar";
+import { SidebarTrigger } from "@/core/ui/library/sidebar";
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 import { CompanySelector } from './CompanySelector';
 import { NotificationBadge } from './NotificationBadge';
+import { useSidebarPreference } from '@/core/hooks/useSidebarPreference';
 import grupoBaraoLogo from '@/assets/grupo-barao-logo.png';
 
 interface LayoutHeaderProps {
@@ -38,8 +39,9 @@ export function LayoutHeader({
   onNotificationsClick,
   onLogout
 }: LayoutHeaderProps) {
-  const { open: isSidebarOpen, state } = useSidebar();
+  // Hooks devem ser chamados no top level (Rules of Hooks)
   const isSuperAdmin = useIsSuperAdmin();
+  const { isSidebarVisible } = useSidebarPreference();
   
   // Se usuário tem apenas 1 empresa, mostrar nome dela. Caso contrário, mostrar "Barão Hub"
   const currentCompany = companies.find(c => c.id === currentCompanyId);
@@ -53,7 +55,7 @@ export function LayoutHeader({
         
         {/* LEFT: Brand */}
         <div className="flex items-center gap-2 md:gap-4 flex-shrink-0 min-w-0">
-          {isSuperAdmin && (
+          {isSuperAdmin && isSidebarVisible && (
             <SidebarTrigger 
               className="p-1.5 md:p-2.5 rounded-lg transition-all text-foreground hover:text-white hover:bg-gradient-to-r hover:from-primary hover:to-primary-gradient hover:shadow-md hover:scale-105 flex-shrink-0"
               aria-label="Alternar menu lateral"
@@ -71,12 +73,12 @@ export function LayoutHeader({
 
         {/* CENTER: Company Selector - Responsivo ao espaço disponível */}
         {isAdmin && companies.length > 0 && (
-          <div className="flex-1 flex justify-center min-w-0 hidden sm:flex">
+          <div className="flex-1 min-w-0 hidden sm:flex sm:justify-center">
             <CompanySelector
               companies={companies}
               currentCompanyId={currentCompanyId}
               onCompanyChange={onCompanyChange}
-              isSidebarVisible={isSuperAdmin && isSidebarOpen}
+              isSidebarVisible={isSidebarVisible}
             />
           </div>
         )}

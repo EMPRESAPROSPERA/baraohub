@@ -32,8 +32,9 @@ export function CompanySelector({
   // Se sidebar fechada: mostrar nomes em MD+ (768px+) - aproveita espaço disponível
   // Se sidebar aberta: mostrar nomes apenas em XL+ (1280px+) - telas grandes
   const textClass = isSidebarVisible ? 'hidden xl:inline-block' : 'hidden md:inline-block';
-  const marginClass = isSidebarVisible ? 'xl:ml-2' : 'md:ml-2';
-  const gapClass = isSidebarVisible ? 'gap-0 xl:gap-2.5' : 'gap-0 md:gap-2.5';
+  // Gap do flex container cuida do espaçamento entre ícone e texto
+  // Mobile: gap-1 (0.25rem = 4px) | MD+: gap-2.5 (0.625rem = 10px)
+  const gapClass = 'gap-1 md:gap-2.5';
   const paddingClass = isSidebarVisible ? 'px-3 xl:px-6' : 'px-4 md:px-6';
   const fontSizeClass = isSidebarVisible ? 'text-xs xl:text-sm' : 'text-xs md:text-sm';
 
@@ -70,7 +71,7 @@ export function CompanySelector({
                   }`}
                 >
                   {isMoveis ? <Store className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" /> : isMadeiras ? <Factory className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" /> : <Store className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" />}
-                  <span className={`${textClass} ${marginClass} whitespace-nowrap`}>{company.name}</span>
+                  <span className={`${textClass} whitespace-nowrap`}>{company.name}</span>
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-card dark:bg-card border-border dark:border-border/60">
