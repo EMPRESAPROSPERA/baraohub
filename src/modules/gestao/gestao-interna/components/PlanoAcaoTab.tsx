@@ -26,7 +26,7 @@ interface PlanoAcao {
   status: 'pendente' | 'em-andamento' | 'concluida' | 'cancelada';
   setor: string;
   created_at: string;
-  reunioes?: {
+  mod_gestao_reunioes?: {
     titulo: string;
   };
 }
@@ -58,7 +58,7 @@ export const PlanoAcaoTab = () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('reunioes')
+        .from('mod_gestao_reunioes')
         .select('*')
         .eq('hub_company_id', companyScopeData.companyId)
         .order('data_hora', { ascending: false });
@@ -77,10 +77,10 @@ export const PlanoAcaoTab = () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('planos_acao')
+        .from('mod_gestao_planos_acao')
         .select(`
           *,
-          reunioes (
+          mod_gestao_reunioes (
             titulo
           )
         `)
@@ -112,9 +112,10 @@ export const PlanoAcaoTab = () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('planos_acao')
+        .from('mod_gestao_planos_acao')
         .insert({
           company_id: companyScopeData.companyId,
+          hub_company_id: companyScopeData.companyId,
           reuniao_id: plano.reuniao_id || null,
           titulo: plano.titulo,
           what_o_que: plano.what_o_que,
@@ -166,7 +167,7 @@ export const PlanoAcaoTab = () => {
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase
-        .from('planos_acao')
+        .from('mod_gestao_planos_acao')
         .update({ status })
         .eq('id', id);
 
@@ -184,7 +185,7 @@ export const PlanoAcaoTab = () => {
   const updatePlano = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: typeof formData }) => {
       const { error } = await supabase
-        .from('planos_acao')
+        .from('mod_gestao_planos_acao')
         .update({
           titulo: data.titulo,
           reuniao_id: data.reuniao_id || null,
@@ -244,7 +245,7 @@ export const PlanoAcaoTab = () => {
     setSelectedPlano(plano);
     setFormData({
       titulo: plano.titulo,
-      reuniao_id: plano.reunioes ? (plano as any).reuniao_id : '',
+      reuniao_id: plano.mod_gestao_reunioes ? (plano as any).reuniao_id : '',
       what_o_que: plano.what_o_que,
       why_por_que: plano.why_por_que,
       where_onde: plano.where_onde,
@@ -480,9 +481,9 @@ export const PlanoAcaoTab = () => {
                               {getStatusLabel(plano.status)}
                             </Badge>
                             <Badge variant="outline">{plano.setor}</Badge>
-                            {plano.reunioes && (
+                            {plano.mod_gestao_reunioes && (
                               <Badge variant="secondary">
-                                Reunião: {plano.reunioes.titulo}
+                                Reunião: {plano.mod_gestao_reunioes.titulo}
                               </Badge>
                             )}
                           </div>

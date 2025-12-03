@@ -27,6 +27,7 @@ interface Reuniao {
   pauta: string;
   status: 'agendada' | 'em-andamento' | 'concluida' | 'cancelada';
   company_id: string;
+  hub_company_id: string;
   created_at: string;
 }
 
@@ -158,9 +159,9 @@ export const ReunioesTab = () => {
       
       if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
-      // ✅ CORRIGIDO: Usar hub_company_id (novo modelo multi-tenant)
+      // ✅ CORRIGIDO: Usar hub_company_id (migrado para padrão multi-tenant)
       const { data, error } = await supabase
-        .from('reunioes')
+        .from('mod_gestao_reunioes')
         .select('*')
         .eq('hub_company_id', companyScopeData?.companyId)
         .order('data_hora', { ascending: false });
@@ -186,15 +187,15 @@ export const ReunioesTab = () => {
   });
 
   const createReuniao = useMutation({
-    mutationFn: async (reuniao: Omit<Reuniao, 'id' | 'created_at' | 'company_id'>) => {
+    mutationFn: async (reuniao: Omit<Reuniao, 'id' | 'created_at' | 'company_id' | 'hub_company_id'>) => {
       if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       // Converter datetime-local para ISO string com timezone
       const dataHoraISO = new Date(reuniao.data_hora).toISOString();
 
-      // ✅ CORRIGIDO: Incluir company_id e hub_company_id para satisfazer constraints
+      // ✅ CORRIGIDO: Usar hub_company_id (migrado para padrão multi-tenant)
       const { data, error } = await supabase
-        .from('reunioes')
+        .from('mod_gestao_reunioes')
         .insert({
           titulo: reuniao.titulo,
           tipo: reuniao.tipo,
@@ -235,7 +236,7 @@ export const ReunioesTab = () => {
   const deleteReuniao = useMutation({
     mutationFn: async (reuniaoId: string) => {
       const { error } = await supabase
-        .from('reunioes')
+        .from('mod_gestao_reunioes')
         .delete()
         .eq('id', reuniaoId);
       
@@ -265,7 +266,7 @@ export const ReunioesTab = () => {
       const dataHoraISO = reuniao.data_hora ? new Date(reuniao.data_hora).toISOString() : undefined;
 
       const { data, error } = await supabase
-        .from('reunioes')
+        .from('mod_gestao_reunioes')
         .update({
           titulo: reuniao.titulo,
           tipo: reuniao.tipo,

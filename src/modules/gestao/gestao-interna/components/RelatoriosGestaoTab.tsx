@@ -28,15 +28,15 @@ export const RelatoriosGestaoTab = () => {
 
       const [reunioesData, atasData, planosData] = await Promise.all([
         supabase
-          .from('reunioes')
+          .from('mod_gestao_reunioes')
           .select('*')
           .eq('hub_company_id', companyId),
         supabase
-          .from('atas_reuniao')
+          .from('mod_gestao_atas_reuniao')
           .select('*')
           .eq('hub_company_id', companyId),
         supabase
-          .from('planos_acao')
+          .from('mod_gestao_planos_acao')
           .select('*')
           .eq('hub_company_id', companyId)
       ]);

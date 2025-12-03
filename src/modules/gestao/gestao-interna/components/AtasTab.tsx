@@ -22,7 +22,7 @@ interface AtaReuniao {
   proximos_passos: string[];
   created_by: string;
   created_at: string;
-  reunioes: {
+  mod_gestao_reunioes: {
     titulo: string;
     data_hora: string;
     tipo: string;
@@ -50,7 +50,7 @@ export const AtasTab = () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('reunioes')
+        .from('mod_gestao_reunioes')
         .select('*')
         .eq('hub_company_id', companyScopeData.companyId)
         .order('data_hora', { ascending: false });
@@ -70,10 +70,10 @@ export const AtasTab = () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('atas_reuniao')
+        .from('mod_gestao_atas_reuniao')
         .select(`
           *,
-          reunioes (
+          mod_gestao_reunioes (
             titulo,
             data_hora,
             tipo
@@ -109,10 +109,11 @@ export const AtasTab = () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('atas_reuniao')
+        .from('mod_gestao_atas_reuniao')
         .insert({
           reuniao_id: ata.reuniao_id,
           company_id: companyScopeData.companyId,
+          hub_company_id: companyScopeData.companyId,
           conteudo: ata.conteudo,
           decisoes: ata.decisoes.split('\n').filter(d => d.trim()),
           proximos_passos: ata.proximos_passos.split('\n').filter(p => p.trim()),
@@ -151,7 +152,7 @@ export const AtasTab = () => {
   const updateAta = useMutation({
     mutationFn: async ({ id, ata }: { id: string; ata: typeof formData }) => {
       const { data, error } = await supabase
-        .from('atas_reuniao')
+        .from('mod_gestao_atas_reuniao')
         .update({
           reuniao_id: ata.reuniao_id,
           conteudo: ata.conteudo,
@@ -192,7 +193,7 @@ export const AtasTab = () => {
   const deleteAta = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('atas_reuniao')
+        .from('mod_gestao_atas_reuniao')
         .delete()
         .eq('id', id);
 
@@ -367,14 +368,14 @@ export const AtasTab = () => {
                      <div className="space-y-4">
                        <div className="flex items-start justify-between">
                          <div>
-                           <h4 className="font-semibold text-lg">{ata.reunioes.titulo}</h4>
+                           <h4 className="font-semibold text-lg">{ata.mod_gestao_reunioes.titulo}</h4>
                            <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                              <Calendar className="h-4 w-4" />
-                             {new Date(ata.reunioes.data_hora).toLocaleString('pt-BR')}
+                             {new Date(ata.mod_gestao_reunioes.data_hora).toLocaleString('pt-BR')}
                             <Badge variant="outline">
-                              {ata.reunioes.tipo === 'missao' ? 'Missão' : 
-                               ata.reunioes.tipo === 'one-on-one' ? 'One-on-One' : 
-                               ata.reunioes.tipo === 'daily' ? 'Daily' : 'Setor'}
+                              {ata.mod_gestao_reunioes.tipo === 'missao' ? 'Missão' : 
+                               ata.mod_gestao_reunioes.tipo === 'one-on-one' ? 'One-on-One' : 
+                               ata.mod_gestao_reunioes.tipo === 'daily' ? 'Daily' : 'Setor'}
                             </Badge>
                            </div>
                          </div>
