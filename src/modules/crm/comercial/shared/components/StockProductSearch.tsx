@@ -6,8 +6,8 @@ import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
 import { Search, Package, AlertCircle, Plus } from "lucide-react";
 import { useCurrentCompany } from "@/core/hooks/useCurrentCompany";
-import { useCompanyProducts } from "@/modules/erp/estoque/hooks/useCompanyProducts";
-import { formatCurrency } from "@/modules/sistema/home/utils/formatters";
+import { useCompanyProducts } from "@/modules/erp-lumber/estoque-erp/hooks/useCompanyProducts";
+import { formatCurrency } from "@/modules/home/utils/formatters";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 
 interface StockProductSearchProps {

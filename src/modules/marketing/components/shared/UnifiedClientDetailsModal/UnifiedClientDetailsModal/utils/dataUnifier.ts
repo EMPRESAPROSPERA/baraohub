@@ -1,4 +1,4 @@
-import type { Negocio } from '@/modules/crm/comercial/crm/hooks/useNegocios';
+import type { Negocio } from '@/modules/crm/hooks/useNegocios';
 import type { PropostaClienteData } from '../types/PropostaClienteData';
 
 /**

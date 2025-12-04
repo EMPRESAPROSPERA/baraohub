@@ -25,8 +25,8 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import FunnelManager from '@/modules/crm/comercial/crm/components/FunnelManager';
-import EvolutionApiIntegration from '@/modules/sistema/configuracoes/components/EvolutionApiIntegration';
+import FunnelManager from '@/modules/crm/components/FunnelManager';
+import EvolutionApiIntegration from '@/modules/configuracoes/components/EvolutionApiIntegration';
 // import N8nIntegration from '@/components/configuracoes/N8nIntegration'; // Movido para WhatsApp Evolution API -> Configurações -> N8N
 
 interface WebhookConfig {

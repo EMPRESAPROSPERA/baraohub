@@ -1,0 +1,161 @@
+/**
+ * Hook para integração do sistema DOF com Orçamentos
+ * Gerencia seleção de lote DOF ao adicionar produtos e baixa de estoque na conversão
+ */
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { useCreateQuoteConversionMovement } from './useStockMovements';
+
+export interface QuoteItemWithDof {
+  id: string;
+  quote_id: string;
+  product_id?: string;
+  product_name: string;
+  quantity: number;
+  unit: string;
+  dof_lote_id?: string;
+  require_dof?: boolean;
+}
+
+/**
+ * Valida se todos os itens que exigem DOF têm lote selecionado
+ */
+export async function validateQuoteDofRequirements(
+  quoteItems: QuoteItemWithDof[]
+): Promise<{ valid: boolean; missingDofItems: string[] }> {
+  const missingDofItems: string[] = [];
+
+  for (const item of quoteItems) {
+    if (!item.product_id) continue;
+
+    // Verificar se produto exige DOF
+    const { data: product } = await supabase
+      .from('mod_estoque_produto')
+      .select('require_dof, name')
+      .eq('id', item.product_id)
+      .single();
+
+    if (product?.require_dof && !item.dof_lote_id) {
+      missingDofItems.push(product.name);
+    }
+  }
+
+  return {
+    valid: missingDofItems.length === 0,
+    missingDofItems,
+  };
+}
+
+/**
+ * Hook para processar conversão de orçamento com baixa de estoque DOF
+ */
+export function useProcessQuoteConversionWithDof() {
+  const queryClient = useQueryClient();
+  const createMovement = useCreateQuoteConversionMovement();
+
+  return useMutation({
+    mutationFn: async (params: {
+      quoteId: string;
+      orderId?: string;
+      companyId: string;
+    }) => {
+      const { quoteId, orderId, companyId } = params;
+
+      // 1. Buscar itens do orçamento
+      const { data: quoteItems, error: itemsError } = await supabase
+        .from('mod_comercial_orcamentos_itens')
+        .select('*, product:mod_estoque_produto(id, require_dof, name, unit_of_measure)')
+        .eq('quote_id', quoteId);
+
+      if (itemsError) throw itemsError;
+
+      // 2. Para cada item com DOF, validar saldo e criar movimento
+      const movements = [];
+
+      for (const item of quoteItems || []) {
+        if (!item.dof_lote_id) continue;
+
+        const product = (item as any).product;
+        if (!product) continue;
+
+        // Verificar saldo do lote
+        const { data: lote, error: loteError } = await supabase
+          .from('mod_erp_stock_dof_lotes')
+          .select('current_quantity, dof_number, color_tag')
+          .eq('id', item.dof_lote_id)
+          .eq('hub_company_id', companyId)
+          .single();
+
+        if (loteError) {
+          throw new Error(`Erro ao verificar lote DOF: ${loteError.message}`);
+        }
+
+        if (!lote) {
+          throw new Error(`Lote DOF não encontrado`);
+        }
+
+        if (lote.current_quantity < item.quantity) {
+          throw new Error(
+            `Saldo insuficiente no lote ${lote.dof_number} (${lote.color_tag}). ` +
+            `Disponível: ${lote.current_quantity}, Necessário: ${item.quantity}`
+          );
+        }
+
+        // Criar movimento de saída
+        movements.push({
+          dof_lote_id: item.dof_lote_id,
+          product_id: product.id,
+          quantity: item.quantity,
+          unit: product.unit_of_measure || 'un',
+          quote_id: quoteId,
+          quote_item_id: item.id,
+          order_id: orderId,
+        });
+      }
+
+      // 3. Executar movimentos
+      for (const movement of movements) {
+        await createMovement.mutateAsync(movement);
+      }
+
+      return {
+        success: true,
+        movementsCreated: movements.length,
+      };
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
+      queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
+      
+      if (result.movementsCreated > 0) {
+        toast.success(
+          `Baixa de estoque concluída! ${result.movementsCreated} movimento(s) registrado(s).`
+        );
+      }
+    },
+    onError: (error: any) => {
+      console.error('Erro ao processar baixa DOF:', error);
+      toast.error(error.message || 'Erro ao processar baixa de estoque DOF');
+    },
+  });
+}
+
+/**
+ * Verifica se um produto requer DOF
+ */
+export async function checkProductRequiresDof(productId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('mod_estoque_produto')
+    .select('require_dof')
+    .eq('id', productId)
+    .single();
+
+  if (error) {
+    console.error('Erro ao verificar require_dof:', error);
+    return false;
+  }
+
+  return data?.require_dof || false;
+}

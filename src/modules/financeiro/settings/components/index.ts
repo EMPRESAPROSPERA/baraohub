@@ -1,0 +1,2 @@
+export { FinanceiroIntegrationsSettings } from './FinanceiroIntegrationsSettings';
+

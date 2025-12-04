@@ -1,7 +1,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { ApiResponse } from "@/core/types";
-import type { ProcessedLead } from "@/modules/crm/comercial/disparo/types";
+import type { ProcessedLead } from "@/modules/disparo/types";
 
 export class DispatchService {
   static async dispatchCampaign(params: {

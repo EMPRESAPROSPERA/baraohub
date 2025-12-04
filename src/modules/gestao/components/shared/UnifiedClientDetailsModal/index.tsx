@@ -7,10 +7,10 @@ import { UnifiedCardView } from './components/UnifiedCardView';
 import { ActionButtons } from './components/ActionButtons';
 import { EditModeIndicator } from './components/EditModeIndicator';
 import { unifyData, denormalizeData, type UnifiedClientData } from './utils/dataUnifier';
-import { useUpdateNegocio } from '@/modules/crm/comercial/crm/hooks/useNegocioMutations';
+import { useUpdateNegocio } from '@/modules/crm/hooks/useNegocioMutations';
 import { useUpdatePropostaCliente } from './hooks/useUpdatePropostaCliente';
 import { toast } from 'sonner';
-import type { Negocio } from '@/modules/crm/comercial/crm/hooks/useNegocios';
+import type { Negocio } from '@/modules/crm/hooks/useNegocios';
 import type { PropostaClienteData } from '../types/PropostaClienteData';
 
 export interface UnifiedClientDetailsModalProps {

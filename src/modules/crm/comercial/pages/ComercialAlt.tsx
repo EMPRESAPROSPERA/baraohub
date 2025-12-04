@@ -12,12 +12,12 @@ import {
   Settings,
   UserPlus
 } from 'lucide-react';
-import { CRMKanban } from '@/modules/crm/comercial/crm/components/kanban/CRMKanban';
-import CommercialIndicators from '@/modules/crm/comercial/indicadores/components/CommercialIndicators';
-import QuotationModule from '@/modules/crm/comercial/vendas/components/QuotationModule';
-import { WoodQuotationModule } from '@/modules/crm/comercial/vendas/components/WoodQuotationModule';
-import BulkSendInterface from '@/modules/crm/comercial/disparo/components/BulkSendInterface';
-import CustomerManager from '@/modules/crm/comercial/crm/components/CustomerManager';
+import { CRMKanban } from '@/modules/crm/components/kanban/CRMKanban';
+import CommercialIndicators from '@/modules/indicadores/components/CommercialIndicators';
+import QuotationModule from '@/modules/vendas/components/QuotationModule';
+import { WoodQuotationModule } from '@/modules/vendas/components/WoodQuotationModule';
+import BulkSendInterface from '@/modules/disparo/components/BulkSendInterface';
+import CustomerManager from '@/modules/crm/components/CustomerManager';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';

@@ -15,16 +15,16 @@ import {
   UserCog,
   Contact
 } from 'lucide-react';
-import { CRMKanban } from '@/modules/crm/comercial/crm/components/kanban/CRMKanban';
-import CommercialIndicators from '@/modules/crm/comercial/indicadores/components/CommercialIndicators';
-import QuotationModule from '@/modules/crm/comercial/vendas/components/QuotationModule';
-import { WoodQuotationModule } from '@/modules/crm/comercial/vendas/components/WoodQuotationModule';
-import BulkSendInterface from '@/modules/crm/comercial/disparo/components/BulkSendInterface';
-import CustomerManager from '@/modules/crm/comercial/crm/components/CustomerManager';
-import WhatsAppContactsList from '@/modules/crm/comercial/atendimento/components/WhatsAppContactsList';
-import LeadsList from '@/modules/crm/comercial/atendimento/components/LeadsList';
-import { AtendimentoLiveLayout } from '@/modules/crm/comercial/atendimento/components/layout/AtendimentoLiveLayout';
-import { useConversations } from '@/modules/crm/comercial/atendimento/hooks/useConversations';
+import { CRMKanban } from '@/modules/crm/components/kanban/CRMKanban';
+import CommercialIndicators from '@/modules/indicadores/components/CommercialIndicators';
+import QuotationModule from '@/modules/vendas/components/QuotationModule';
+import { WoodQuotationModule } from '@/modules/vendas/components/WoodQuotationModule';
+import BulkSendInterface from '@/modules/disparo/components/BulkSendInterface';
+import CustomerManager from '@/modules/crm/components/CustomerManager';
+import WhatsAppContactsList from '@/modules/atendimento/components/WhatsAppContactsList';
+import LeadsList from '@/modules/atendimento/components/LeadsList';
+import { AtendimentoLiveLayout } from '@/modules/atendimento/components/layout/AtendimentoLiveLayout';
+import { useConversations } from '@/modules/atendimento/hooks/useConversations';
 import { StandardPage } from '@/core/ui/library/StandardPage';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useQueryClient } from '@tanstack/react-query';

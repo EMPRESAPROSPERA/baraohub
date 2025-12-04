@@ -5,8 +5,8 @@ import { Button } from "@/core/ui/library/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { SecurityAudit } from '../components/security/SecurityAudit';
 import { BIOverview } from '../components/management/BIOverview';
-import { PartnerManagement } from '@/modules/parcerias/parceiros/components/partners/PartnerManagement';
-import { CreatePartnerModal } from '@/modules/parcerias/parceiros/components/partners/CreatePartnerModal';
+import { PartnerManagement } from '@/modules/parceiros/components/partners/PartnerManagement';
+import { CreatePartnerModal } from '@/modules/parceiros/components/partners/CreatePartnerModal';
 import { Shield, BarChart3, Settings, Users, AlertTriangle, Handshake, Plus } from 'lucide-react';
 import { useAlerts } from '../hooks/useManagement';
 

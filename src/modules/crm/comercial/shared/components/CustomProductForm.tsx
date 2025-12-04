@@ -6,7 +6,7 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Checkbox } from "@/core/ui/library/checkbox";
 import { Wrench, Package } from "lucide-react";
-import { formatCurrency } from "@/modules/sistema/home/utils/formatters";
+import { formatCurrency } from "@/modules/home/utils/formatters";
 
 interface CustomProductFormProps {
   open: boolean;

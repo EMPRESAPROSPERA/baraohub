@@ -1,0 +1,49 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+
+export interface MadeiraNacional {
+  id: string;
+  nome_popular: string;
+  nome_cientifico: string;
+  tipo_origem: 'nativa' | 'exotica';
+  mostrar_no_dof: boolean;
+  hub_company_id: string;
+  created_at: string;
+  updated_at: string;
+  // Campos legados mantidos para compatibilidade
+  is_nacional?: boolean;
+}
+
+/**
+ * Hook para buscar madeiras nativas da tabela mod_estoque_produto_madeira
+ * Retorna apenas madeiras com tipo_origem = 'nativa'
+ */
+export function useMadeirasNacionais() {
+  const { data: companyScope } = useCompanyScope();
+  const companyId = companyScope?.companyId;
+
+  return useQuery<MadeiraNacional[]>({
+    queryKey: ['madeiras-nacionais', companyId],
+    queryFn: async () => {
+      if (!companyId) return [];
+
+      const { data, error } = await supabase
+        .from('mod_estoque_produto_madeira')
+        .select('*')
+        .eq('hub_company_id', companyId)
+        .eq('tipo_origem', 'nativa')
+        .order('nome_popular');
+
+      if (error) {
+        console.error('Erro ao buscar madeiras nativas:', error);
+        throw error;
+      }
+
+      return data || [];
+    },
+    enabled: !!companyId,
+    staleTime: 5 * 60 * 1000, // 5 minutos
+  });
+}
+

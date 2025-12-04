@@ -7,20 +7,20 @@
 import { registerModule, initializeModuleSystem } from '@/core/systems/module-loader';
 
 // Importar configurações dos módulos
-import homeConfig from '@/modules/sistema/home/config';
-import comercialConfig from '@/modules/crm/comercial/config';
-// import atendimentoConfig from '@/modules/crm/comercial/atendimento/config'; // Módulo isolado
-import posVendaConfig from '@/modules/crm/pos-venda/config';
-import financeiroConfig from '@/modules/erp/financeiro/config';
+import homeConfig from '@/modules/home/config';
+import comercialConfig from '@/modules/crm/comercial/config'; // Supermódulo mantido temporariamente
+// import atendimentoConfig from '@/modules/atendimento/config'; // Módulo isolado
+import posVendaConfig from '@/modules/pos-venda/config';
+import financeiroConfig from '@/modules/financeiro/config';
 import marketingConfig from '@/modules/marketing/config';
-import integracoesConfig from '@/modules/sistema/integracoes/config';
+import integracoesConfig from '@/modules/integracoes/config';
 // whatsappLiveConfig removido - agora é submódulo de atendimento
 import sistemaConfig from '@/modules/sistema/config';
-import parceirosConfig from '@/modules/parcerias/parceiros/config';
-import indicacoesConfig from '@/modules/parcerias/indicacoes/config';
+import parceirosConfig from '@/modules/parceiros/config';
+import indicacoesConfig from '@/modules/indicacoes/config';
 import planejamentoConfig from '@/modules/gestao/planejamento/config';
 import gestaoConfig from '@/modules/gestao/config';
-import configuracoesConfig from '@/modules/sistema/configuracoes/config';
+import configuracoesConfig from '@/modules/configuracoes/config';
 
 /**
  * Inicializa e registra todos os módulos do sistema

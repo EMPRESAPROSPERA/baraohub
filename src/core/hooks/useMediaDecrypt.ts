@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-// import { MediaDecryptionService } from '@/modules/crm/comercial/atendimento/whatsapp-live/services'; // Módulo isolado
+// import { MediaDecryptionService } from '@/modules/atendimento/whatsapp-live/services'; // Módulo isolado
 
 interface DecryptParams {
   attachmentUrl: string;

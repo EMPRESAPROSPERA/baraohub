@@ -5,8 +5,8 @@
  */
 
 import { SettingsPageConfig } from '@/core/systems/module-loader';
-import { disparoSettingsConfig } from '../disparo/config/settings.config';
-import { crmSettingsConfig } from '../crm/config/settings.config';
+import { disparoSettingsConfig } from '@/modules/disparo/config/settings.config';
+import { crmSettingsConfig } from '@/modules/crm/config/settings.config';
 
 // Agregar settings de todos os submódulos
 export const comercialSettingsConfig: SettingsPageConfig[] = [

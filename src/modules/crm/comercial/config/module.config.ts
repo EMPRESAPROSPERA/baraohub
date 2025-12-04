@@ -6,10 +6,10 @@ import { lazy } from 'react';
 import { ModuleConfig } from '@/core/systems/module-loader';
 import { comercialMenuConfig } from './menu.config';
 import { comercialSettingsConfig } from './settings.config';
-import { crmDatabaseConfig } from '../crm/database/config';
-// import { atendimentoDatabaseConfig } from '../atendimento/database/config'; // Módulo isolado
-import { vendasDatabaseConfig } from '../vendas/database/config';
-import { disparoDatabaseConfig } from '../disparo/database/config';
+import { crmDatabaseConfig } from '@/modules/crm/database/config';
+// import { atendimentoDatabaseConfig } from '@/modules/atendimento/database/config'; // Módulo isolado
+import { vendasDatabaseConfig } from '@/modules/vendas/database/config';
+import { disparoDatabaseConfig } from '@/modules/disparo/database/config';
 
 /**
  * Lazy load das páginas do módulo
@@ -26,12 +26,12 @@ import { disparoDatabaseConfig } from '../disparo/database/config';
  * 
  * Veja: docs/DEV_MODE_KNOWN_ISSUES.md
  */
-const CRMPage = lazy(() => import('@/modules/crm/comercial/crm/pages/CRMPage'));
-const CRMSettings = lazy(() => import('@/modules/crm/comercial/crm/pages/CRMSettings'));
-const VendasPage = lazy(() => import('@/modules/crm/comercial/vendas/pages/Vendas'));
-const DisparoPage = lazy(() => import('@/modules/crm/comercial/disparo/pages/Disparo'));
-// const AtendimentoLive = lazy(() => import('@/modules/crm/comercial/atendimento/pages/AtendimentoLive')); // Módulo isolado
-const IndicadoresPage = lazy(() => import('@/modules/crm/comercial/indicadores/pages/Indicadores'));
+const CRMPage = lazy(() => import('@/modules/crm/pages/CRMPage'));
+const CRMSettings = lazy(() => import('@/modules/crm/pages/CRMSettings'));
+const VendasPage = lazy(() => import('@/modules/vendas/pages/Vendas'));
+const DisparoPage = lazy(() => import('@/modules/disparo/pages/Disparo'));
+// const AtendimentoLive = lazy(() => import('@/modules/atendimento/pages/AtendimentoLive')); // Módulo isolado
+const IndicadoresPage = lazy(() => import('@/modules/indicadores/pages/Indicadores'));
 const MateriaisApoioPage = lazy(() => import('../pages/SupportMaterialsPage'));
 
 export const comercialModuleConfig: ModuleConfig = {

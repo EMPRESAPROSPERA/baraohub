@@ -1,0 +1,2800 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Switch } from "@/core/ui/library/switch";
+import { Badge } from "@/core/ui/library/badge";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Checkbox } from "@/core/ui/library/checkbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { MessageCircle, Settings, Phone, CheckCircle, AlertCircle, Activity, Trash2, Copy, Building2, Users, Webhook, MessageSquare, Loader2, RefreshCw, AlertTriangle, Info, Calendar, Clock, Tag, FileText, Search, Filter, X } from 'lucide-react';
+import { useWhatsAppIntegration } from '@/integrations/evolution';
+import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/core/ui/library/dialog";
+import { supabase } from '@/integrations/supabase/client';
+// import { executeSetupStep } from '@/modules/atendimento/services/n8nSetupService'; // Módulo isolado
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+// import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/atendimento/services/contactsService'; // Módulo isolado
+// import { saveMessagesInBatches, normalizeMessagesFromN8n } from '@/modules/atendimento/services/messageImportService'; // Módulo isolado
+import { Separator } from "@/core/ui/library/separator";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
+import { getLovableConfig } from '@/modules/sistema/configs/lovable-loader';
+import { getAllSupabaseCredentials } from '@/core/systems/database/helpers/getSupabaseCredentials';
+
+// Helper functions for contacts
+async function getContactsByInstance(instanceId: string, options?: { activeOnly?: boolean; limit?: number }) {
+  const query = supabase
+    .from('mod_comercial_atendimento_whatsapp_contacts')
+    .select('*', { count: 'exact' })
+    .eq('instance_id', instanceId);
+  
+  if (options?.activeOnly) {
+    query.eq('is_active', true);
+  }
+  
+  if (options?.limit) {
+    query.limit(options.limit);
+  }
+  
+  const result = await query.order('ev_updated_at', { ascending: false });
+  return result;
+}
+
+async function deleteContact(contactId: string) {
+  return await supabase
+    .from('mod_comercial_atendimento_whatsapp_contacts')
+    .delete()
+    .eq('id', contactId);
+}
+
+async function deleteAllContactsFromInstance(instanceId: string) {
+  return await supabase
+    .from('mod_comercial_atendimento_whatsapp_contacts')
+    .delete()
+    .eq('instance_id', instanceId);
+}
+
+async function getContactHistory(contactId: string, limit: number = 10) {
+  return await supabase
+    .from('mod_comercial_atendimento_whatsapp_contacts_history')
+    .select('*')
+    .eq('contact_id', contactId)
+    .order('changed_at', { ascending: false })
+    .limit(limit);
+}
+
+// Todos os eventos disponíveis da Evolution API
+const AVAILABLE_EVENTS = [
+  'APPLICATION_STARTUP',
+  'CALL',
+  'CHATS_DELETE',
+  'CHATS_SET',
+  'CHATS_UPDATE',
+  'CHATS_UPSERT',
+  'CONNECTION_UPDATE',
+  'CONTACTS_SET',
+  'CONTACTS_UPDATE',
+  'CONTACTS_UPSERT',
+  'GROUP_PARTICIPANTS_UPDATE',
+  'GROUP_UPDATE',
+  'GROUPS_UPSERT',
+  'LABELS_ASSOCIATION',
+  'LABELS_EDIT',
+  'LOGOUT_INSTANCE',
+  'MESSAGES_DELETE',
+  'MESSAGES_SET',
+  'MESSAGES_UPDATE',
+  'MESSAGES_UPSERT',
+  'PRESENCE_UPDATE',
+  'QRCODE_UPDATED',
+  'REMOVE_INSTANCE',
+  'SEND_MESSAGE',
+  'TYPEBOT_CHANGE_STATUS',
+  'TYPEBOT_START',
+];
+
+// Eventos recomendados
+const RECOMMENDED_EVENTS = ['MESSAGES_UPSERT'];
+
+// Gerar URL do webhook automaticamente baseada na configuração do Supabase
+const getWebhookUrl = () => {
+  const supabaseUrl = "https://apuamoerskotzllteudx.supabase.co";
+  return `${supabaseUrl}/functions/v1/whatsapp-webhook`;
+};
+
+export const WhatsAppIntegrationConfig = () => {
+  const { integrations, isLoading, saveIntegration, testConnection, deleteIntegration } = useWhatsAppIntegration();
+
+  const [selectedId, setSelectedId] = useState('');
+  const [isConnecting, setIsConnecting] = useState<string | null>(null); // Track which integration is being connected
+  const [connectionLogs, setConnectionLogs] = useState<Record<string, { error: string; timestamp: Date }>>({});
+  const [isNewIntegrationModalOpen, setIsNewIntegrationModalOpen] = useState(false);
+  
+  // Escutar evento para nova instância vindo do header
+  useEffect(() => {
+    const handleNewInstanceEvent = (event: CustomEvent) => {
+      if (event.detail?.action === 'new') {
+        setIsNewIntegrationModalOpen(true);
+      }
+    };
+
+    window.addEventListener('whatsapp-new-instance', handleNewInstanceEvent as EventListener);
+    return () => {
+      window.removeEventListener('whatsapp-new-instance', handleNewInstanceEvent as EventListener);
+    };
+  }, []);
+
+  const [config, setConfig] = useState({
+    instance_name: '',
+    api_key: '',
+    api_url: 'https://api.chatprospero.com.br',
+    webhook_url: getWebhookUrl(),
+    auto_reply: false,
+    auto_reply_message: 'Olá! Recebemos sua mensagem e retornaremos em breve.',
+    business_hours_enabled: false,
+    business_hours_start: '09:00',
+    business_hours_end: '18:00',
+    is_connected: false,
+    // Sistema Novo de Multi-Tenancy
+    scope_set_id: null as string | null,
+    is_global: true,
+    effective_scope: 'global' as 'global' | 'per_company' | 'per_unit' | 'hybrid',
+  });
+  
+  const [groups, setGroups] = useState<any[]>([]); // Scope Sets disponíveis
+  const [connectionStatus, setConnectionStatus] = useState<'idle' | 'testing' | 'connected' | 'error'>('idle');
+  
+  // Estados para Settings e Webhooks
+  const [evolutionSettings, setEvolutionSettings] = useState({
+    reject_call: true,
+    msg_call: 'Desculpe, não atendemos chamadas por aqui.',
+    groups_ignore: true,
+    always_online: true,
+    read_messages: false,
+    read_status: false,
+    sync_full_history: true,
+  });
+  
+  const [webhookConfig, setWebhookConfig] = useState({
+    url: '',
+    byEvents: false,
+    base64: true,
+    events: [] as string[],
+  });
+  
+  // Estados para Contatos e Mensagens
+  const [contactsData, setContactsData] = useState<any>(null);
+  const [messagesData, setMessagesData] = useState<any>(null);
+  const [setupId, setSetupId] = useState<string | null>(null);
+  const [n8nWebhookUrl, setN8nWebhookUrl] = useState<string | null>(null);
+  const [setupStepCreateData, setSetupStepCreateData] = useState<any>(null);
+  const [isImportingContacts, setIsImportingContacts] = useState(false);
+  const [isImportingMessages, setIsImportingMessages] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteAllDialogOpen, setDeleteAllDialogOpen] = useState(false);
+  const [contactToDelete, setContactToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [contactDetailsOpen, setContactDetailsOpen] = useState(false);
+  const [selectedContact, setSelectedContact] = useState<any | null>(null);
+  const [contactHistory, setContactHistory] = useState<any[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  
+  // Estados para busca e filtros de contatos
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterType, setFilterType] = useState<'all' | 'individual' | 'group'>('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  
+  const [isLoadingSettings, setIsLoadingSettings] = useState(false);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  
+  const { data: companyData } = useCompanyScope();
+  const userId = companyData?.userId;
+  const companyId = companyData?.companyId;
+
+  // Carregar Scope Sets disponíveis
+  useEffect(() => {
+    const loadGroups = async () => {
+      const { data, error } = await supabase
+        .from('core_hub_scope_sets')
+        .select('id, name, code, description')
+        .order('name');
+      
+      if (!error && data) {
+        setGroups(data);
+      }
+    };
+    loadGroups();
+  }, []);
+
+  // Auto-selecionar primeira instância quando carregar
+  useEffect(() => {
+    if (!selectedId && integrations && integrations.length > 0) {
+      const firstInstance = integrations[0];
+      console.log('[WhatsAppIntegrationConfig] 🎯 Auto-selecionando primeira instância:', firstInstance.instance_name);
+      setSelectedId(firstInstance.id);
+    }
+  }, [integrations, selectedId]);
+
+  // Sincronizar configuração com dados da integração selecionada
+  useEffect(() => {
+    const integration = integrations?.find(i => i.id === selectedId);
+    if (integration) {
+      setConfig({
+        instance_name: integration.instance_name || '',
+        api_key: (integration as any).instance_key || '', // Instance Key (hash) retornada pela Evolution API
+        api_url: integration.api_url || 'https://api.chatprospero.com.br',
+        webhook_url: getWebhookUrl(), // Sempre usar a URL automática do Supabase
+        auto_reply: integration.auto_reply || false,
+        auto_reply_message: integration.auto_reply_message || 'Olá! Recebemos sua mensagem e retornaremos em breve.',
+        business_hours_enabled: integration.business_hours_enabled || false,
+        business_hours_start: integration.business_hours_start || '09:00',
+        business_hours_end: integration.business_hours_end || '18:00',
+        // Sistema Novo de Multi-Tenancy
+        scope_set_id: (integration as any).scope_set_id || null,
+        is_global: (integration as any).is_global !== undefined ? (integration as any).is_global : true,
+        effective_scope: (integration as any).effective_scope || 'global',
+        is_connected: integration.is_connected || false,
+      });
+    }
+  }, [selectedId, integrations]);
+
+  // Carregar Settings e Webhooks do banco
+  useEffect(() => {
+    const loadSettingsAndWebhooks = async () => {
+      if (!selectedId || selectedId === 'new') {
+        return;
+      }
+
+      setIsLoadingSettings(true);
+      try {
+        // Buscar setup da instância para carregar instance_key (hash)
+        const { data: setupData, error } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+          .select('id, n8n_webhook_url, step_create_data, step_settings_data, step_webhooks_data, step_contacts_data, step_messages_data, step_contacts_total, step_contacts_imported, step_messages_total, step_messages_imported, step_contacts_status, step_messages_status, step_connect_status')
+          .eq('instance_id', selectedId)
+          .maybeSingle();
+
+        if (error && error.code !== 'PGRST116') {
+          console.error('Erro ao carregar settings:', error);
+          return;
+        }
+
+        // Salvar setup_id e webhook_url para uso nas importações
+        if (setupData) {
+          setSetupId(setupData.id);
+          setN8nWebhookUrl(setupData.n8n_webhook_url);
+          setSetupStepCreateData(setupData.step_create_data);
+        }
+
+        // Carregar Settings
+        if (setupData?.step_settings_data?.settings_applied) {
+          const savedSettings = setupData.step_settings_data.settings_applied;
+          setEvolutionSettings({
+            reject_call: savedSettings.rejectCall ?? true,
+            msg_call: savedSettings.msgCall || 'Desculpe, não atendemos chamadas por aqui.',
+            groups_ignore: savedSettings.groupsIgnore ?? true,
+            always_online: savedSettings.alwaysOnline ?? true,
+            read_messages: savedSettings.readMessages ?? false,
+            read_status: savedSettings.readStatus ?? false,
+            sync_full_history: savedSettings.syncFullHistory ?? true,
+          });
+        } else if (setupData?.step_create_data?.ev_settings) {
+          // Usar settings iniciais da Evolution API (com prefixo ev_)
+          const savedSettings = setupData.step_create_data.ev_settings;
+          setEvolutionSettings({
+            reject_call: savedSettings.rejectCall ?? true,
+            msg_call: savedSettings.msgCall || 'Desculpe, não atendemos chamadas por aqui.',
+            groups_ignore: savedSettings.groupsIgnore ?? true,
+            always_online: savedSettings.alwaysOnline ?? true,
+            read_messages: savedSettings.readMessages ?? false,
+            read_status: savedSettings.readStatus ?? false,
+            sync_full_history: savedSettings.syncFullHistory ?? true,
+          });
+        }
+
+        // Carregar Webhooks
+        if (setupData?.step_webhooks_data?.webhook_config) {
+          const savedWebhook = setupData.step_webhooks_data.webhook_config;
+          setWebhookConfig({
+            url: savedWebhook.url || '',
+            byEvents: savedWebhook.byEvents ?? false,
+            base64: savedWebhook.base64 ?? true,
+            events: savedWebhook.events || ['MESSAGES_UPSERT'],
+          });
+        } else if (setupData?.step_create_data?.ev_webhook) {
+          // Usar webhook inicial da Evolution API (com prefixo ev_)
+          const savedWebhook = setupData.step_create_data.ev_webhook;
+          setWebhookConfig({
+            url: savedWebhook.webhookUrl || '',
+            byEvents: savedWebhook.webhookByEvents ?? false,
+            base64: savedWebhook.webhookBase64 ?? true,
+            events: savedWebhook.events || ['MESSAGES_UPSERT'],
+          });
+        }
+
+        // Carregar Instance Key (hash) do setup se disponível
+        if (setupData?.step_create_data?.ev_hash) {
+          setConfig(prev => ({
+            ...prev,
+            api_key: setupData.step_create_data.ev_hash, // Instance Key (hash) com prefixo ev_
+          }));
+        }
+
+        // Carregar dados de Contatos da tabela dedicada
+        if (selectedId) {
+          const contactsResult = await getContactsByInstance(selectedId, {
+            activeOnly: true,
+            limit: 1000,
+          });
+          
+          if (contactsResult.data) {
+            setContactsData({
+              contacts: contactsResult.data,
+              total: setupData.step_contacts_total || contactsResult.count || contactsResult.data.length,
+              imported: setupData.step_contacts_imported || contactsResult.count || contactsResult.data.length,
+              status: setupData.step_contacts_status || 'pending',
+            });
+          } else if (setupData?.step_contacts_total || setupData?.step_contacts_status) {
+            // Fallback: apenas metadados do setup
+            setContactsData({
+              contacts: [],
+              total: setupData.step_contacts_total || 0,
+              imported: setupData.step_contacts_imported || 0,
+              status: setupData.step_contacts_status || 'pending',
+            });
+          }
+        }
+
+        // Carregar dados de Mensagens
+        if (setupData?.step_messages_data) {
+          // Verificar se o status 'processing' é válido
+          // Se está como 'processing' mas não há progresso (total e imported são 0),
+          // provavelmente é um status órfão de uma importação interrompida
+          let messagesStatus = setupData.step_messages_status || 'pending';
+          const messagesTotal = setupData.step_messages_total || 0;
+          const messagesImported = setupData.step_messages_imported || 0;
+          
+          // Se está como 'processing' mas não há progresso e não há mensagens,
+          // resetar para 'pending' (status órfão de importação interrompida)
+          // Também verifica se step_messages_data está vazio ou não tem dados válidos
+          const hasNoData = messagesTotal === 0 && messagesImported === 0;
+          const hasEmptyData = !setupData.step_messages_data || 
+                              (typeof setupData.step_messages_data === 'object' && 
+                               Object.keys(setupData.step_messages_data).length === 0);
+          
+          if (messagesStatus === 'processing' && hasNoData && setupData.id) {
+            console.warn('[WhatsAppConfig] Status "processing" órfão detectado, resetando para "pending"', {
+              messagesTotal,
+              messagesImported,
+              hasEmptyData,
+            });
+            messagesStatus = 'pending';
+            
+            // Atualizar no banco para evitar que apareça novamente
+            try {
+              await supabase
+                .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                .update({
+                  step_messages_status: 'pending',
+                })
+                .eq('id', setupData.id);
+            } catch (updateError) {
+              console.error('[WhatsAppConfig] Erro ao atualizar status órfão:', updateError);
+            }
+          }
+          
+          setMessagesData({
+            total: messagesTotal,
+            imported: messagesImported,
+            status: messagesStatus,
+          });
+        } else {
+          setMessagesData(null);
+        }
+
+        // Resetar dados se não houver setup
+        if (!setupData) {
+          setContactsData(null);
+          setMessagesData(null);
+          setSetupId(null);
+          setN8nWebhookUrl(null);
+          setSetupStepCreateData(null);
+        }
+      } catch (error) {
+        console.error('Erro ao carregar settings/webhooks:', error);
+      } finally {
+        setIsLoadingSettings(false);
+      }
+    };
+
+    loadSettingsAndWebhooks();
+  }, [selectedId]);
+
+  // Função para atualizar configuração
+  const updateConfig = (field: string, value: any) => {
+    setConfig(prev => ({ ...prev, [field]: value }));
+  };
+
+  // Função para copiar URL do webhook
+  const copyWebhookUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(config.webhook_url);
+      toast.success('URL do webhook copiada para a área de transferência!');
+    } catch (error) {
+      toast.error('Erro ao copiar URL do webhook');
+    }
+  };
+
+  // Função para salvar configuração
+  const handleSave = async () => {
+    if (!config.api_key || !config.instance_name) {
+      toast.error('Preencha Instance Key e Instance Name primeiro');
+      return;
+    }
+
+    try {
+      // Limpar URL da API (remover trailing slash se houver)
+      const cleanApiUrl = config.api_url.replace(/\/$/, '');
+      
+      // Mapear api_key do config para instance_key no banco
+      const configToSave = {
+        ...config,
+        instance_key: config.api_key, // O campo api_key no estado interno mapeia para instance_key no banco
+        api_url: cleanApiUrl,
+        webhook_url: config.webhook_url || getWebhookUrl(), // Usar URL padrão se não fornecida
+      };
+      
+      // Remover api_key para evitar confusão (já mapeado para instance_key)
+      delete (configToSave as any).api_key;
+      
+      const savedIntegration = await saveIntegration.mutateAsync(configToSave);
+      
+      // Se foi uma nova integração, atualizar a seleção para o ID real
+      if (selectedId === 'new' && savedIntegration?.id) {
+        setSelectedId(savedIntegration.id);
+        console.log('✅ Nova integração criada com ID:', savedIntegration.id);
+      }
+      
+      setConfig({ ...config, api_url: cleanApiUrl });
+      toast.success(selectedId === 'new' ? 'Nova integração criada com sucesso!' : 'Configurações salvas com sucesso!');
+    } catch (error) {
+      console.error('Erro ao salvar:', error);
+      toast.error('Erro ao salvar configurações');
+    }
+  };
+
+  // Função para salvar Settings
+  const handleSaveSettings = async () => {
+    if (!selectedId || selectedId === 'new') {
+      toast.error('Selecione uma instância primeiro');
+      return;
+    }
+
+    setIsSavingSettings(true);
+    try {
+      // Buscar setup da instância
+      const { data: setupData, error: fetchError } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .select('id, n8n_webhook_url, step_create_data')
+        .eq('instance_id', selectedId)
+        .maybeSingle();
+
+      if (fetchError && fetchError.code !== 'PGRST116') {
+        throw new Error('Erro ao buscar configuração da instância');
+      }
+
+      if (!setupData) {
+        toast.error('Setup da instância não encontrado');
+        return;
+      }
+
+      // Converter para formato Evolution API
+      const settingsToSave = {
+        rejectCall: evolutionSettings.reject_call,
+        msgCall: evolutionSettings.msg_call,
+        groupsIgnore: evolutionSettings.groups_ignore,
+        alwaysOnline: evolutionSettings.always_online,
+        readMessages: evolutionSettings.read_messages,
+        readStatus: evolutionSettings.read_status,
+        syncFullHistory: evolutionSettings.sync_full_history,
+      };
+
+      // Salvar no banco (step_settings_data)
+      const { error: updateError } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .update({
+          step_settings_data: {
+            settings_applied: settingsToSave,
+            applied_at: new Date().toISOString(),
+          },
+          step_settings_status: 'completed',
+        })
+        .eq('id', setupData.id);
+
+      if (updateError) throw updateError;
+
+      toast.success('Configurações salvas com sucesso!');
+      
+      // TODO: Chamar N8N para aplicar na Evolution API se necessário
+    } catch (error: any) {
+      console.error('Erro ao salvar settings:', error);
+      toast.error(error.message || 'Erro ao salvar configurações');
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
+
+  // Função para salvar Webhooks
+  const handleSaveWebhooks = async () => {
+    if (!selectedId || selectedId === 'new') {
+      toast.error('Selecione uma instância primeiro');
+      return;
+    }
+
+    if (webhookConfig.events.length === 0) {
+      toast.error('Selecione pelo menos um evento');
+      return;
+    }
+
+    setIsSavingSettings(true);
+    try {
+      // Buscar setup da instância
+      const { data: setupData, error: fetchError } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .select('id, n8n_webhook_url, step_create_data')
+        .eq('instance_id', selectedId)
+        .maybeSingle();
+
+      if (fetchError && fetchError.code !== 'PGRST116') {
+        throw new Error('Erro ao buscar configuração da instância');
+      }
+
+      if (!setupData) {
+        toast.error('Setup da instância não encontrado');
+        return;
+      }
+
+      // Salvar no banco (step_webhooks_data)
+      const { error: updateError } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .update({
+          step_webhooks_data: {
+            webhook_config: webhookConfig,
+            applied_at: new Date().toISOString(),
+          },
+          step_webhooks_status: 'completed',
+        })
+        .eq('id', setupData.id);
+
+      if (updateError) throw updateError;
+
+      toast.success('Webhooks salvos com sucesso!');
+      
+      // TODO: Chamar N8N para aplicar na Evolution API se necessário
+    } catch (error: any) {
+      console.error('Erro ao salvar webhooks:', error);
+      toast.error(error.message || 'Erro ao salvar webhooks');
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
+
+  // Função para importar contatos
+  const handleImportContacts = async () => {
+    if (!setupId || !n8nWebhookUrl || !selectedId || !userId || !companyId) {
+      toast.error('Configuração incompleta. Verifique se a instância está configurada.');
+      return;
+    }
+
+    // Verificar se a instância está conectada
+    const { data: setupCheck } = await supabase
+      .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+      .select('step_connect_status')
+      .eq('id', setupId)
+      .maybeSingle();
+
+    if (setupCheck?.step_connect_status !== 'completed') {
+      toast.error('A instância precisa estar conectada antes de importar contatos.');
+      return;
+    }
+
+    setIsImportingContacts(true);
+    try {
+      const result = await executeSetupStep(
+        setupId,
+        'find_contacts',
+        n8nWebhookUrl,
+        {
+          instance_id: selectedId,
+          instance_name: setupStepCreateData?.instance_name || config.instance_name,
+          company_id: companyId,
+          data: {
+            instance_name: setupStepCreateData?.instance_name || config.instance_name,
+            company_id: companyId,
+            action_type: 'find_contacts',
+            import_all: true,
+          },
+        },
+        userId
+      );
+
+      if (result.success && result.data) {
+        const totalContacts = result.data.total || 0;
+        const imported = result.data.imported || 0;
+        const updatedCount = result.data.updated || 0;
+        const addedCount = result.data.added || 0;
+        const deletedCount = result.data.deleted || 0;
+        const reactivatedCount = result.data.reactivated || 0;
+        
+        // Recarregar contatos da tabela dedicada
+        if (selectedId) {
+          const contactsResult = await getContactsByInstance(selectedId, {
+            activeOnly: true,
+            limit: 1000,
+          });
+          
+          if (contactsResult.data) {
+            const isReimport = contactsData && contactsData.contacts && contactsData.contacts.length > 0;
+            
+            setContactsData({
+              contacts: contactsResult.data,
+              total: totalContacts,
+              imported: imported,
+              status: 'completed',
+            });
+
+            // Mensagem diferente para primeira importação vs reimportação
+            let message = '';
+            if (isReimport) {
+              const parts = [];
+              if (updatedCount > 0) parts.push(`${updatedCount} atualizados`);
+              if (addedCount > 0) parts.push(`${addedCount} novos adicionados`);
+              if (reactivatedCount > 0) parts.push(`${reactivatedCount} reativados`);
+              if (deletedCount > 0) parts.push(`${deletedCount} marcados como inativos`);
+              message = `Contatos atualizados! ${parts.join(', ')}. Total: ${imported} contatos ativos.`;
+            } else {
+              message = `${totalContacts} contatos foram encontrados e ${imported} foram importados.`;
+            }
+            
+            toast.success(message);
+          }
+        }
+        
+        // Recarregar dados da tabela dedicada
+        setTimeout(async () => {
+          if (selectedId) {
+            const contactsResult = await getContactsByInstance(selectedId, {
+              activeOnly: true,
+              limit: 1000,
+            });
+            
+            const { data: setupData } = await supabase
+              .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+              .select('step_contacts_total, step_contacts_imported, step_contacts_status')
+              .eq('id', setupId)
+              .maybeSingle();
+            
+            if (contactsResult.data) {
+              setContactsData({
+                contacts: contactsResult.data,
+                total: setupData?.step_contacts_total || contactsResult.count || contactsResult.data.length,
+                imported: setupData?.step_contacts_imported || contactsResult.count || contactsResult.data.length,
+                status: setupData?.step_contacts_status || 'pending',
+              });
+            }
+          }
+        }, 1000);
+      } else {
+        toast.error(result.error || 'Erro ao importar contatos');
+      }
+    } catch (error: any) {
+      console.error('Erro ao importar contatos:', error);
+      toast.error(error.message || 'Erro ao importar contatos');
+    } finally {
+      setIsImportingContacts(false);
+    }
+  };
+
+  const handleDeleteContact = async (contactId: string) => {
+    if (!userId) return;
+
+    setIsDeleting(true);
+    try {
+      const result = await deleteContact(contactId, userId);
+      
+      if (result.success) {
+        toast.success('Contato excluído com sucesso.');
+        setDeleteDialogOpen(false);
+        setContactToDelete(null);
+        
+        // Recarregar contatos
+        if (selectedId) {
+          const contactsResult = await getContactsByInstance(selectedId, {
+            activeOnly: true,
+            limit: 1000,
+          });
+          
+          if (contactsResult.data) {
+            const { data: setupData } = await supabase
+              .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+              .select('step_contacts_total, step_contacts_imported, step_contacts_status')
+              .eq('instance_id', selectedId)
+              .maybeSingle();
+            
+            setContactsData({
+              contacts: contactsResult.data,
+              total: setupData?.step_contacts_total || contactsResult.count || contactsResult.data.length,
+              imported: setupData?.step_contacts_imported || contactsResult.count || contactsResult.data.length,
+              status: setupData?.step_contacts_status || 'pending',
+            });
+          }
+        }
+      } else {
+        toast.error(result.error || 'Erro ao excluir contato');
+      }
+    } catch (error: any) {
+      console.error('Erro ao excluir contato:', error);
+      toast.error(error.message || 'Erro ao excluir contato');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    if (!selectedId || !userId) return;
+
+    setIsDeleting(true);
+    try {
+      const result = await deleteAllContactsFromInstance(selectedId, userId);
+      
+      if (result.success) {
+        toast.success(`${result.deletedCount || 0} contatos foram excluídos com sucesso.`);
+        setDeleteAllDialogOpen(false);
+        
+        // Limpar lista
+        setContactsData({
+          contacts: [],
+          total: contactsData?.total || 0,
+          imported: 0,
+          status: contactsData?.status || 'pending',
+        });
+      } else {
+        toast.error(result.error || 'Erro ao excluir contatos');
+      }
+    } catch (error: any) {
+      console.error('Erro ao excluir todos os contatos:', error);
+      toast.error(error.message || 'Erro ao excluir contatos');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Função para importar mensagens
+  const handleImportMessages = async () => {
+    console.log('🚀 [WhatsAppConfig] IMPORTAR MENSAGENS clicado!', {
+      setupId,
+      n8nWebhookUrl,
+      selectedId,
+      userId,
+      companyId,
+    });
+    
+    if (!setupId || !n8nWebhookUrl || !selectedId || !userId || !companyId) {
+      toast.error('Configuração incompleta. Verifique se a instância está configurada.');
+      return;
+    }
+
+    setIsImportingMessages(true);
+    
+    try {
+      console.log('[WhatsAppConfig] Resetando status...');
+      
+      // Resetar status para permitir reimportação
+      await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .update({
+          step_messages_status: 'processing',
+          step_messages_imported: 0,
+          step_messages_total: 0,
+          step_messages_error: null,
+        })
+        .eq('id', setupId);
+
+      toast.info('Buscando mensagens paginadas...');
+
+      // Obter TODAS as configurações do Supabase disponíveis usando helper
+      const supabaseConfig = await getAllSupabaseCredentials();
+
+      console.log('[WhatsAppConfig] 📦 Configurações Supabase preparadas:', {
+        url: supabaseConfig.url,
+        project_ref: supabaseConfig.project_ref,
+        project_id: supabaseConfig.project_id,
+        rest_url: supabaseConfig.rest_url,
+        meta_url: supabaseConfig.meta_url,
+        has_key: !!supabaseConfig.key,
+        has_service_role: !!supabaseConfig.service_role_key,
+        has_access_token: !!supabaseConfig.access_token,
+        has_database_password: !!supabaseConfig.database_password,
+      });
+
+      // PAGINAÇÃO: Buscar todas as páginas
+      let allMessages: any[] = [];
+      let currentPage = 1;
+      let totalPages = 1;
+      let hasNextPage = true;
+
+      console.log('[WhatsAppConfig] 🔄 Iniciando loop de paginação...');
+
+      while (hasNextPage) {
+        console.log('[WhatsAppConfig] 📄 Buscando página', currentPage);
+        
+        const result = await executeSetupStep(
+          setupId,
+          'import_messages',
+          n8nWebhookUrl,
+          {
+            instance_id: selectedId,
+            instance_name: setupStepCreateData?.instance_name || config.instance_name,
+            company_id: companyId,
+            data: {
+              instance_name: setupStepCreateData?.instance_name || config.instance_name,
+              company_id: companyId,
+              import_media: true,
+              page: currentPage,
+              // Adicionar TODAS as configurações do Supabase para o n8n salvar diretamente
+              supabase: supabaseConfig as any, // Cast para any para incluir todos os campos
+            },
+          },
+          userId
+        );
+
+        if (!result.success) {
+          throw new Error(result.error || `Falha ao buscar página ${currentPage}`);
+        }
+
+        // DEBUG: Ver resposta do N8N
+        console.log('[WhatsAppConfig] Resposta N8N página', currentPage, ':', {
+          success: result.success,
+          has_data: !!result.data,
+          data_is_array: Array.isArray(result.data),
+          data_keys: result.data ? Object.keys(result.data) : [],
+          messages_count: Array.isArray(result.data?.messages) ? result.data.messages.length : 0,
+          first_item: result.data?.[0],
+        });
+
+        // Extrair mensagens - N8N pode retornar data como array direto OU data.messages
+        let pageMessages: any[] = [];
+        
+        if (Array.isArray(result.data)) {
+          // N8N retornou array direto: { success: true, data: [...] }
+          console.log('[WhatsAppConfig] ✓ Formato: data é array direto com', result.data.length, 'mensagens');
+          pageMessages = result.data;
+        } else if (Array.isArray(result.data?.messages)) {
+          // N8N retornou objeto: { success: true, data: { messages: [...], pagination: {...} } }
+          console.log('[WhatsAppConfig] ✓ Formato: data.messages com', result.data.messages.length, 'mensagens');
+          pageMessages = result.data.messages;
+        } else {
+          console.log('[WhatsAppConfig] ⚠️ Formato desconhecido:', result.data);
+          pageMessages = [];
+        }
+
+        // Verificar paginação nos campos ev__page_* das mensagens (EVOLUTION)
+        const firstMessage = pageMessages[0];
+        if (firstMessage) {
+          // Ler com prefixo ev_ (2 underscores: ev__page_)
+          const pageCurrent = firstMessage.ev__page_current || currentPage;
+          const pageTotal = firstMessage.ev__page_total || 1;
+          const pageInfo = firstMessage.ev__page_info || '';
+          
+          console.log('[WhatsAppConfig] 📋 Info de paginação nas mensagens:', {
+            ev__page_current: pageCurrent,
+            ev__page_total: pageTotal,
+            ev__page_info: pageInfo,
+          });
+          
+          // Atualizar total de páginas
+          if (pageTotal > totalPages) {
+            totalPages = pageTotal;
+            console.log('[WhatsAppConfig] ✓ Total de páginas atualizado:', totalPages);
+          }
+          
+          // Determinar se tem próxima página
+          hasNextPage = pageCurrent < pageTotal;
+          console.log('[WhatsAppConfig] ✓ has_next_page calculado:', hasNextPage, `(${pageCurrent} < ${pageTotal})`);
+        } else if (pageMessages.length > 0) {
+          // Sem info de paginação - continuar
+          hasNextPage = true;
+          console.log('[WhatsAppConfig] ⚠️ SEM info ev__page_* - continuando');
+        } else {
+          hasNextPage = false;
+          console.log('[WhatsAppConfig] ⚠️ Página vazia - fim');
+        }
+
+        // Acumular mensagens
+        if (pageMessages.length > 0) {
+          allMessages = allMessages.concat(pageMessages);
+          console.log('[WhatsAppConfig] ✓ Acumuladas:', allMessages.length, 'mensagens');
+          
+          const pageCurrent = firstMessage?.ev__page_current || currentPage;
+          toast.info(`Página ${pageCurrent} de ${totalPages} - ${allMessages.length} mensagens carregadas`);
+        } else {
+          console.log('[WhatsAppConfig] 🛑 Página vazia - fim do loop');
+          break;
+        }
+
+        console.log('[WhatsAppConfig] ➡️ Continuando para página', currentPage + 1);
+        currentPage++;
+      }
+
+      if (allMessages.length === 0) {
+        setMessagesData({
+          total: 0,
+          imported: 0,
+          status: 'completed',
+        });
+        toast.info('Nenhuma mensagem encontrada.');
+        return;
+      }
+
+      // Atualizar status para salvar mensagens
+      setMessagesData({
+        total: allMessages.length,
+        imported: 0,
+        status: 'processing',
+      });
+
+      toast.success(`${allMessages.length} mensagens encontradas em ${totalPages} página(s)! Salvando no banco...`);
+
+      // Normalizar todas as mensagens
+      const normalizedMessages = normalizeMessagesFromN8n(allMessages);
+
+      // Salvar em lotes com callback de progresso
+      const saveResult = await saveMessagesInBatches(
+        normalizedMessages,
+        selectedId,
+        setupId,
+        (progressData) => {
+          setMessagesData({
+            total: progressData.total,
+            imported: progressData.current,
+            status: progressData.status,
+          });
+        }
+      );
+
+      if (saveResult.success) {
+        toast.success(`Importação concluída! ${normalizedMessages.length} mensagens importadas.`);
+        
+        setMessagesData({
+          total: normalizedMessages.length,
+          imported: normalizedMessages.length,
+          status: 'completed',
+        });
+      } else {
+        throw new Error(saveResult.error || 'Erro ao salvar mensagens');
+      }
+    } catch (error: any) {
+      console.error('Erro ao importar mensagens:', error);
+      toast.error(error.message || 'Erro ao importar mensagens');
+    } finally {
+      setIsImportingMessages(false);
+    }
+  };
+
+  const handleTestConnection = async () => {
+    if (!config.api_key || !config.instance_name) {
+      toast.error('Preencha Instance Key e Instance Name primeiro');
+      return;
+    }
+
+    setConnectionStatus('testing');
+    try {
+      const result = await testConnection.mutateAsync(selectedId);
+
+      if (result?.connected) {
+        setConnectionStatus('connected');
+        toast.success('Conexão testada com sucesso!');
+        setConnectionLogs(prev => ({ ...prev, [selectedId]: { error: '', timestamp: new Date() } }));
+      } else {
+        setConnectionStatus('error');
+        toast.error(`Erro na conexão: ${result?.message || 'Erro desconhecido'}`);
+        setConnectionLogs(prev => ({ 
+          ...prev, 
+          [selectedId]: { 
+            error: result?.message || 'Erro desconhecido', 
+            timestamp: new Date() 
+          } 
+        }));
+      }
+    } catch (error) {
+      setConnectionStatus('error');
+      toast.error('Erro ao testar conexão');
+      setConnectionLogs(prev => ({ 
+        ...prev, 
+        [selectedId]: { 
+          error: 'Erro ao executar teste', 
+          timestamp: new Date() 
+        } 
+      }));
+    }
+  };
+
+  const handleConnect = async (integrationId: string) => {
+    setIsConnecting(integrationId);
+    try {
+      const result = await testConnection.mutateAsync(integrationId);
+
+      if (result?.connected) {
+        toast.success('Conexão estabelecida com sucesso!');
+        setConnectionLogs(prev => ({ ...prev, [integrationId]: { error: '', timestamp: new Date() } }));
+        // Atualizar a lista de integrações
+        window.location.reload(); // Solução temporária - ideal seria invalidar a query
+      } else {
+        toast.error(`Erro na conexão: ${result?.message || 'Erro desconhecido'}`);
+        setConnectionLogs(prev => ({ 
+          ...prev, 
+          [integrationId]: { 
+            error: result?.message || 'Erro desconhecido', 
+            timestamp: new Date() 
+          } 
+        }));
+      }
+    } catch (error) {
+      toast.error('Erro ao conectar');
+      setConnectionLogs(prev => ({ 
+        ...prev, 
+        [integrationId]: { 
+          error: 'Erro ao executar conexão', 
+          timestamp: new Date() 
+        } 
+      }));
+    } finally {
+      setIsConnecting(null);
+    }
+  };
+
+  const handleDisconnect = async (integrationId: string) => {
+    try {
+      // Aqui você implementaria a lógica para desconectar
+      // Por enquanto, apenas mostra uma mensagem
+      toast.info('Funcionalidade de desconexão será implementada em breve');
+    } catch (error) {
+      toast.error('Erro ao desconectar');
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center p-8">
+        <div className="flex items-center gap-2">
+          <Activity className="h-4 w-4 animate-spin" />
+          <span>Carregando configurações...</span>
+        </div>
+      </div>
+    );
+  }
+
+  const isConnected = config.is_connected || connectionStatus === 'connected';
+
+  return (
+    <div className="space-y-6">
+      {/* Lista de Instâncias */}
+      <Card className="border-border/50 dark:border-border/30 bg-card dark:bg-card/50 shadow-sm">
+        <CardContent className="p-6">
+          {integrations && integrations.length > 0 ? (
+            <div className="space-y-4">
+              {integrations.map((integration) => (
+                <div key={integration.id}>
+                  <div className="border border-border/60 dark:border-border/40 rounded-lg p-4 space-y-3 bg-background/50 dark:bg-background/30 hover:bg-accent/30 dark:hover:bg-accent/20 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="font-semibold text-foreground dark:text-foreground">{integration.instance_name}</h3>
+                        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">{integration.api_url}</p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1">
+                        <Badge 
+                          variant={integration.is_connected ? "default" : connectionLogs[integration.id] ? "destructive" : "secondary"}
+                          className={
+                            integration.is_connected 
+                              ? "bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white" 
+                              : connectionLogs[integration.id] 
+                                ? "bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white" 
+                                : "bg-yellow-600 hover:bg-yellow-700 dark:bg-yellow-700 dark:hover:bg-yellow-600 text-white"
+                          }
+                        >
+                          {integration.is_connected ? (
+                            <>
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              Conectado
+                            </>
+                          ) : connectionLogs[integration.id] ? (
+                            <>
+                              <AlertCircle className="h-3 w-3 mr-1" />
+                              Erro de Conexão
+                            </>
+                          ) : (
+                            <>
+                              <AlertCircle className="h-3 w-3 mr-1" />
+                              Desconectado
+                            </>
+                          )}
+                        </Badge>
+                        
+                        {connectionLogs[integration.id] && (
+                          <p className="text-xs text-red-600 dark:text-red-400 max-w-48 text-right">
+                            {connectionLogs[integration.id].error}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-2 flex-wrap">
+                      <Button
+                        size="sm"
+                        onClick={() => setSelectedId(selectedId === integration.id ? '' : integration.id)}
+                        variant={selectedId === integration.id ? "default" : "outline"}
+                      >
+                        <Settings className="h-4 w-4 mr-1" />
+                        {selectedId === integration.id ? 'Fechar' : 'Configurar'}
+                      </Button>
+                      
+                      {integration.is_connected ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => handleDisconnect(integration.id)}
+                        >
+                          <AlertCircle className="h-4 w-4 mr-1" />
+                          Desconectar
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          disabled={isConnecting === integration.id || testConnection.isPending}
+                        >
+                          {isConnecting === integration.id ? (
+                            <>
+                              <Activity className="h-4 w-4 mr-1 animate-spin" />
+                              Testando...
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle className="h-4 w-4 mr-1" />
+                              Conectar
+                            </>
+                          )}
+                        </Button>
+                      )}
+                      
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleTestConnection()}
+                        disabled={testConnection.isPending}
+                      >
+                        {testConnection.isPending ? (
+                          <>
+                            <Activity className="h-4 w-4 mr-1 animate-spin" />
+                            Testando...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle className="h-4 w-4 mr-1" />
+                            Testar Conexão
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground dark:text-muted-foreground/80">Nenhuma integração configurada ainda.</p>
+              <Button 
+                onClick={() => setIsNewIntegrationModalOpen(true)} 
+                className="mt-4"
+              >
+                Adicionar Nova Integração
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Seção: Configuração da Instância */}
+      {selectedId && selectedId !== 'new' && (
+        <Card className="border-border/50 dark:border-border/30 bg-card dark:bg-card/50 shadow-sm">
+          <CardHeader className="bg-gradient-to-r from-accent/30 to-accent/10 dark:from-accent/20 dark:to-accent/10 border-b border-border/40">
+              <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
+                <Settings className="h-5 w-5 text-primary dark:text-primary" />
+                Configuração da Instância
+              </CardTitle>
+            </CardHeader>
+
+          <CardContent className="p-6">
+            <Tabs defaultValue="basic" className="w-full">
+              <TabsList className="grid w-full grid-cols-7 mb-6 h-auto">
+                <TabsTrigger value="basic" className="flex items-center gap-2 text-xs">
+                  <Settings className="h-4 w-4" />
+                  Básica
+                </TabsTrigger>
+                <TabsTrigger value="access" className="flex items-center gap-2 text-xs">
+                  <Building2 className="h-4 w-4" />
+                  Acesso
+                </TabsTrigger>
+                <TabsTrigger value="automation" className="flex items-center gap-2 text-xs">
+                  <Activity className="h-4 w-4" />
+                  Automação
+                </TabsTrigger>
+                <TabsTrigger value="settings" className="flex items-center gap-2 text-xs">
+                  <Settings className="h-4 w-4" />
+                  Settings
+                </TabsTrigger>
+                <TabsTrigger value="webhooks" className="flex items-center gap-2 text-xs">
+                  <Webhook className="h-4 w-4" />
+                  Webhooks
+                </TabsTrigger>
+                <TabsTrigger value="contacts" className="flex items-center gap-2 text-xs">
+                  <Users className="h-4 w-4" />
+                  Contatos
+                </TabsTrigger>
+                <TabsTrigger value="messages" className="flex items-center gap-2 text-xs">
+                  <MessageSquare className="h-4 w-4" />
+                  Mensagens
+                </TabsTrigger>
+              </TabsList>
+
+              {/* Tab: Configuração Básica */}
+              <TabsContent value="basic" className="space-y-6">
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold mb-4 text-foreground dark:text-foreground">
+                      Informações de Conexão
+                    </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                        <Label htmlFor="api_key" className="text-foreground dark:text-foreground font-medium">
+                          Instance Key *
+                        </Label>
+                  <Input
+                    id="api_key"
+                    type="password"
+                          placeholder="Instance Key (hash) da Evolution API"
+                    value={config.api_key}
+                    onChange={(e) => updateConfig('api_key', e.target.value)}
+                          className="border-border/60 dark:border-border/50"
+                  />
+                        <p className="text-xs text-muted-foreground">
+                          A Instance Key é retornada automaticamente pela Evolution API ao criar a instância. A API Key global está em Configurações.
+                        </p>
+                </div>
+                
+                <div className="space-y-2">
+                        <Label htmlFor="instance_name" className="text-foreground dark:text-foreground font-medium">
+                          Nome da Instância *
+                        </Label>
+                  <Input
+                    id="instance_name"
+                    placeholder="Nome da sua instância WhatsApp"
+                    value={config.instance_name}
+                    onChange={(e) => updateConfig('instance_name', e.target.value)}
+                          className="border-border/60 dark:border-border/50"
+                  />
+                      </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                    <Label htmlFor="api_url" className="text-foreground dark:text-foreground font-medium">
+                      URL da Evolution API
+                    </Label>
+                <Input
+                  id="api_url"
+                  placeholder="https://api.chatprospero.com.br"
+                  value={config.api_url}
+                  onChange={(e) => updateConfig('api_url', e.target.value)}
+                      className="border-border/60 dark:border-border/50"
+                />
+              </div>
+
+              <div className="space-y-2">
+                    <Label htmlFor="webhook_url" className="text-foreground dark:text-foreground font-medium">
+                      Webhook URL (Automático)
+                    </Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="webhook_url"
+                    value={config.webhook_url}
+                    readOnly
+                        className="bg-muted/50 dark:bg-muted/30 cursor-default"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={copyWebhookUrl}
+                    className="flex items-center gap-1"
+                  >
+                    <Copy className="h-4 w-4" />
+                    Copiar
+                  </Button>
+                </div>
+                    <p className="text-xs text-muted-foreground">
+                  💡 Esta URL é gerada automaticamente baseada na configuração do Supabase
+                </p>
+                  </div>
+              </div>
+
+                {/* Status da Conexão */}
+                {connectionStatus !== 'idle' && (
+                  <Alert className={
+                    connectionStatus === 'connected' 
+                      ? 'bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800/50' 
+                      : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/50'
+                  }>
+                    {connectionStatus === 'connected' ? (
+                      <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-500" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-500" />
+                    )}
+                    <AlertDescription className={
+                      connectionStatus === 'connected' 
+                        ? 'text-green-800 dark:text-green-300' 
+                        : 'text-red-800 dark:text-red-300'
+                    }>
+                      {connectionStatus === 'connected' 
+                        ? 'Conexão estabelecida com sucesso!' 
+                        : 'Erro na conexão. Verifique as configurações.'}
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {connectionLogs[selectedId] && connectionLogs[selectedId].error && (
+                  <Alert className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800/50">
+                    <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <AlertDescription className="text-blue-800 dark:text-blue-300">
+                      <strong>Último erro:</strong> {connectionLogs[selectedId].error}
+                      <br />
+                      <span className="text-xs">
+                        Ocorreu em: {connectionLogs[selectedId].timestamp.toLocaleString()}
+                      </span>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <div className="flex gap-3 pt-4 border-t">
+                  <Button 
+                    onClick={handleSave}
+                    disabled={saveIntegration.isPending || !config.api_key || !config.instance_name}
+                  >
+                    {saveIntegration.isPending ? 'Salvando...' : 'Salvar Configurações'}
+                  </Button>
+
+                  <Button 
+                    onClick={handleTestConnection}
+                    variant="outline"
+                    disabled={testConnection.isPending || !config.api_key || !config.instance_name}
+                  >
+                    {testConnection.isPending ? (
+                      <>
+                        <Activity className="h-4 w-4 mr-2 animate-spin" />
+                        Testando...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        Testar Conexão
+                      </>
+                    )}
+                  </Button>
+
+                  <Button 
+                    onClick={() => {
+                      if (confirm('Tem certeza que deseja excluir esta integração?')) {
+                        deleteIntegration.mutate(selectedId);
+                        setSelectedId('');
+                      }
+                    }}
+                    variant="destructive"
+                    disabled={deleteIntegration.isPending}
+                  >
+                    {deleteIntegration.isPending ? (
+                      <>
+                        <Activity className="h-4 w-4 mr-2 animate-spin" />
+                        Excluindo...
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Excluir
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </TabsContent>
+
+              {/* Tab: Controle de Acesso */}
+              <TabsContent value="access" className="space-y-6">
+              <div className="space-y-4">
+                  <h3 className="text-sm font-semibold text-foreground dark:text-foreground">
+                    Controle de Acesso
+                  </h3>
+
+                  {/* Sistema Unificado de Multi-Tenancy */}
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm flex items-center gap-2">
+                        <Building2 className="h-4 w-4" />
+                        Escopo de Acesso (Multi-Tenancy)
+                      </CardTitle>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Define quais empresas/unidades podem usar esta instância WhatsApp
+                      </p>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* Toggle Global */}
+                      <div className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors">
+                        <div className="space-y-0.5 flex-1">
+                          <label className="text-sm font-medium cursor-pointer">
+                            Instância Global
+                          </label>
+                          <p className="text-xs text-muted-foreground">
+                            {config.is_global 
+                              ? "Disponível para todas as empresas do sistema" 
+                              : "Restrita ao Scope Set selecionado"}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={config.is_global}
+                            onChange={(e) => {
+                              updateConfig('is_global', e.target.checked);
+                              if (e.target.checked) {
+                                updateConfig('scope_set_id', null);
+                                updateConfig('effective_scope', 'global');
+                              }
+                            }}
+                            className="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Scope Set Selection (quando não é global) */}
+                      {!config.is_global && (
+                        <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-medium">Scope Set</Label>
+                            <Badge variant="outline" className="text-xs">
+                              {config.effective_scope || 'Não definido'}
+                            </Badge>
+                          </div>
+                          
+                          <Select
+                            value={config.scope_set_id || ''}
+                            onValueChange={(value) => {
+                              updateConfig('scope_set_id', value);
+                              if (value) {
+                                updateConfig('effective_scope', 'hybrid');
+                              }
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione um Scope Set" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {groups.map(group => (
+                                <SelectItem key={group.id} value={group.id}>
+                                  <div className="flex items-center gap-2">
+                                    <span>{group.name}</span>
+                                    {group.code && (
+                                      <Badge variant="outline" className="text-xs">
+                                        {group.code}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          
+                          {groups.length === 0 && (
+                            <Alert>
+                              <Info className="h-4 w-4" />
+                              <AlertDescription className="text-xs">
+                                Nenhum Scope Set encontrado. Crie Scope Sets em Configurações → Multi-Tenancy.
+                              </AlertDescription>
+                            </Alert>
+                          )}
+
+                          <p className="text-xs text-muted-foreground">
+                            Um Scope Set define um conjunto específico de empresas, unidades ou grupos que terão acesso a esta instância.
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Info Box */}
+                      <Alert className={config.is_global ? "border-green-200 bg-green-50 dark:bg-green-950/20" : "border-blue-200 bg-blue-50 dark:bg-blue-950/20"}>
+                        <Info className={`h-4 w-4 ${config.is_global ? "text-green-600" : "text-blue-600"}`} />
+                        <AlertDescription className="text-xs">
+                          {config.is_global ? (
+                            <>
+                              <strong className="text-green-700 dark:text-green-400">Modo Global:</strong> Todos os usuários de todas as empresas podem visualizar e usar esta instância WhatsApp.
+                            </>
+                          ) : (
+                            <>
+                              <strong className="text-blue-700 dark:text-blue-400">Modo Restrito:</strong> Apenas usuários das empresas/unidades do Scope Set <strong>"{groups.find(g => g.id === config.scope_set_id)?.name || 'não selecionado'}"</strong> terão acesso.
+                            </>
+                          )}
+                        </AlertDescription>
+                      </Alert>
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
+
+              {/* Tab: Automações */}
+              <TabsContent value="automation" className="space-y-6">
+                <div className="space-y-4">
+                  <h3 className="text-sm font-semibold text-foreground dark:text-foreground">
+                    Automações
+                  </h3>
+
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-sm flex items-center gap-2">
+                          <MessageCircle className="h-4 w-4" />
+                          Resposta Automática
+                        </CardTitle>
+                  <Switch
+                    id="auto_reply"
+                    checked={config.auto_reply}
+                    onCheckedChange={(checked) => updateConfig('auto_reply', checked)}
+                  />
+                </div>
+                    </CardHeader>
+                {config.auto_reply && (
+                      <CardContent className="space-y-2">
+                        <Label htmlFor="auto_reply_message">Mensagem de Resposta Automática</Label>
+                    <Input
+                      id="auto_reply_message"
+                      placeholder="Mensagem automática para novas conversas"
+                      value={config.auto_reply_message}
+                      onChange={(e) => updateConfig('auto_reply_message', e.target.value)}
+                        />
+                      </CardContent>
+                    )}
+                  </Card>
+
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-sm flex items-center gap-2">
+                          <Activity className="h-4 w-4" />
+                          Horário Comercial
+                        </CardTitle>
+                  <Switch
+                    id="business_hours"
+                    checked={config.business_hours_enabled}
+                    onCheckedChange={(checked) => updateConfig('business_hours_enabled', checked)}
+                  />
+                </div>
+                    </CardHeader>
+                {config.business_hours_enabled && (
+                      <CardContent>
+                        <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                            <Label htmlFor="business_hours_start">Horário de Início</Label>
+                      <Input
+                        id="business_hours_start"
+                        type="time"
+                        value={config.business_hours_start}
+                        onChange={(e) => updateConfig('business_hours_start', e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                            <Label htmlFor="business_hours_end">Horário de Fim</Label>
+                      <Input
+                        id="business_hours_end"
+                        type="time"
+                        value={config.business_hours_end}
+                        onChange={(e) => updateConfig('business_hours_end', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                      </CardContent>
+                )}
+                  </Card>
+              </div>
+              </TabsContent>
+
+              {/* Tab: Settings (Evolution) */}
+              <TabsContent value="settings" className="space-y-4">
+                      <Card>
+                        <CardContent className="pt-6 space-y-4">
+                          {isLoadingSettings ? (
+                            <div className="text-center py-4">Carregando configurações...</div>
+                          ) : (
+                            <>
+                              <div className="space-y-4">
+                                <div className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id="reject_call"
+                                    checked={evolutionSettings.reject_call}
+                                    onCheckedChange={(checked) =>
+                                      setEvolutionSettings(prev => ({ ...prev, reject_call: checked as boolean }))
+                                    }
+                                  />
+                                  <Label htmlFor="reject_call">Rejeitar chamadas</Label>
+                                </div>
+
+                                <div className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id="groups_ignore"
+                                    checked={evolutionSettings.groups_ignore}
+                                    onCheckedChange={(checked) =>
+                                      setEvolutionSettings(prev => ({ ...prev, groups_ignore: checked as boolean }))
+                                    }
+                                  />
+                                  <Label htmlFor="groups_ignore">Ignorar grupos</Label>
+                                </div>
+
+                                <div className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id="always_online"
+                                    checked={evolutionSettings.always_online}
+                                    onCheckedChange={(checked) =>
+                                      setEvolutionSettings(prev => ({ ...prev, always_online: checked as boolean }))
+                                    }
+                                  />
+                                  <Label htmlFor="always_online">Sempre online</Label>
+                                </div>
+
+                                <div className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id="read_messages"
+                                    checked={evolutionSettings.read_messages}
+                                    onCheckedChange={(checked) =>
+                                      setEvolutionSettings(prev => ({ ...prev, read_messages: checked as boolean }))
+                                    }
+                                  />
+                                  <Label htmlFor="read_messages">Ler mensagens automaticamente</Label>
+                                </div>
+
+                                <div className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id="read_status"
+                                    checked={evolutionSettings.read_status}
+                                    onCheckedChange={(checked) =>
+                                      setEvolutionSettings(prev => ({ ...prev, read_status: checked as boolean }))
+                                    }
+                                  />
+                                  <Label htmlFor="read_status">Ler status automaticamente</Label>
+                                </div>
+
+                                <div className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id="sync_full_history"
+                                    checked={evolutionSettings.sync_full_history}
+                                    onCheckedChange={(checked) =>
+                                      setEvolutionSettings(prev => ({ ...prev, sync_full_history: checked as boolean }))
+                                    }
+                                  />
+                                  <Label htmlFor="sync_full_history">Sincronizar histórico completo</Label>
+                                </div>
+
+                                <div className="space-y-2">
+                                  <Label htmlFor="msg_call">Mensagem de Chamada</Label>
+                                  <Input
+                                    id="msg_call"
+                                    value={evolutionSettings.msg_call}
+                                    onChange={(e) => setEvolutionSettings(prev => ({ ...prev, msg_call: e.target.value }))}
+                                    placeholder="Mensagem quando uma chamada for rejeitada"
+                                  />
+                                </div>
+                              </div>
+
+                <Button 
+                                onClick={handleSaveSettings}
+                                disabled={isSavingSettings}
+                                className="w-full mt-4"
+                >
+                                {isSavingSettings ? 'Salvando...' : 'Salvar Configurações'}
+                </Button>
+                            </>
+                          )}
+                        </CardContent>
+                      </Card>
+                    </TabsContent>
+
+              {/* Tab: Webhooks */}
+              <TabsContent value="webhooks" className="space-y-4">
+                      <Card>
+                        <CardContent className="pt-6 space-y-4">
+                          {isLoadingSettings ? (
+                            <div className="text-center py-4">Carregando webhooks...</div>
+                          ) : (
+                            <>
+                              <div className="space-y-4">
+                                <div>
+                                  <Label htmlFor="webhook_url">URL do Webhook (Opcional)</Label>
+                                  <Input
+                                    id="webhook_url"
+                                    value={webhookConfig.url}
+                                    onChange={(e) => setWebhookConfig(prev => ({ ...prev, url: e.target.value }))}
+                                    placeholder="Deixe vazio se não usar webhook"
+                                  />
+                                  <p className="text-xs text-muted-foreground mt-1">
+                                    URL onde o Evolution enviará os eventos
+                                  </p>
+                                </div>
+
+                                <div className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id="base64"
+                                    checked={webhookConfig.base64}
+                                    onCheckedChange={(checked) => 
+                                      setWebhookConfig(prev => ({ ...prev, base64: checked as boolean }))
+                                    }
+                                  />
+                                  <Label htmlFor="base64">Converter mídias para Base64</Label>
+                                </div>
+
+                                <div className="space-y-3">
+                                  <div className="flex items-center justify-between">
+                                    <Label className="text-sm font-medium">
+                                      Eventos * ({webhookConfig.events.length} selecionados)
+                                    </Label>
+                                    <div className="flex gap-2">
+                <Button 
+                                        type="button"
+                  variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                          setWebhookConfig(prev => ({
+                                            ...prev,
+                                            events: RECOMMENDED_EVENTS,
+                                          }));
+                                        }}
+                >
+                                        Recomendados
+                </Button>
+                <Button 
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                  onClick={() => {
+                                          setWebhookConfig(prev => ({
+                                            ...prev,
+                                            events: AVAILABLE_EVENTS,
+                                          }));
+                                        }}
+                                      >
+                                        Todos
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                          setWebhookConfig(prev => ({
+                                            ...prev,
+                                            events: [],
+                                          }));
+                                        }}
+                                      >
+                                        Limpar
+                </Button>
+              </div>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-2 p-3 border rounded-md">
+                                    {AVAILABLE_EVENTS.map(event => {
+                                      const isSelected = webhookConfig.events.includes(event);
+                                      const isRecommended = RECOMMENDED_EVENTS.includes(event);
+                                      
+                                      return (
+                                        <div
+                                          key={event}
+                                          className={`flex items-center space-x-2 p-2 rounded ${
+                                            isRecommended ? 'bg-blue-50 dark:bg-blue-950/20' : ''
+                                          }`}
+                                        >
+                                          <Checkbox
+                                            id={`event_${event}`}
+                                            checked={isSelected}
+                                            onCheckedChange={(checked) => {
+                                              if (checked) {
+                                                setWebhookConfig(prev => ({
+                                                  ...prev,
+                                                  events: [...prev.events, event],
+                                                }));
+                                              } else {
+                                                setWebhookConfig(prev => ({
+                                                  ...prev,
+                                                  events: prev.events.filter(e => e !== event),
+                                                }));
+                                              }
+                                            }}
+                                          />
+                                          <Label
+                                            htmlFor={`event_${event}`}
+                                            className="text-xs cursor-pointer flex-1"
+                                          >
+                                            {event}
+                                            {isRecommended && (
+                                              <span className="ml-1 text-blue-600 dark:text-blue-400">★</span>
+                                            )}
+                                          </Label>
+                  </div>
+                                      );
+                                    })}
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">
+                                    ★ = MESSAGES_UPSERT (recomendado)
+                  </p>
+                </div>
+                              </div>
+
+                              <Button
+                                onClick={handleSaveWebhooks}
+                                disabled={isSavingSettings || webhookConfig.events.length === 0}
+                                className="w-full mt-4"
+                              >
+                                {isSavingSettings ? 'Salvando...' : 'Salvar Webhooks'}
+                              </Button>
+                            </>
+              )}
+            </CardContent>
+                      </Card>
+              </TabsContent>
+
+              {/* Tab: Contatos */}
+              <TabsContent value="contacts" className="space-y-4">
+                <Card>
+                  <CardContent className="pt-6 space-y-4">
+                    {isLoadingSettings ? (
+                      <div className="text-center py-4">Carregando contatos...</div>
+                    ) : contactsData ? (
+                      <>
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-semibold">Estatísticas de Contatos</h3>
+                            <Badge variant={contactsData.status === 'completed' ? 'default' : contactsData.status === 'processing' ? 'secondary' : 'outline'}>
+                              {contactsData.status === 'completed' ? 'Concluído' : contactsData.status === 'processing' ? 'Processando' : 'Pendente'}
+                            </Badge>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-4">
+                            <Card>
+                              <CardContent className="pt-4">
+                                <div className="text-2xl font-bold">{contactsData.total || 0}</div>
+                                <div className="text-sm text-muted-foreground">Total Encontrado</div>
+                              </CardContent>
+                            </Card>
+                            <Card>
+                              <CardContent className="pt-4">
+                                <div className="text-2xl font-bold">{contactsData.imported || 0}</div>
+                                <div className="text-sm text-muted-foreground">Importado</div>
+                              </CardContent>
+                            </Card>
+                          </div>
+
+                          {contactsData.contacts && contactsData.contacts.length > 0 && (
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <Label className="text-sm font-medium">
+                                  Contatos Encontrados ({contactsData.contacts.length})
+                                  <span className="ml-2 text-xs text-muted-foreground font-normal">
+                                    ({contactsData.contacts.filter((c: any) => !c.ev_is_group).length} individuais, {contactsData.contacts.filter((c: any) => c.ev_is_group).length} grupos)
+                                  </span>
+                                </Label>
+                                <div className="flex items-center gap-2">
+                                  {contactsData.contacts.length > 0 && (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setDeleteAllDialogOpen(true)}
+                                      className="text-destructive hover:text-destructive"
+                                    >
+                                      <Trash2 className="h-3 w-3 mr-1" />
+                                      Excluir Todos
+                                    </Button>
+                                  )}
+                                  <Button
+                                    onClick={handleImportContacts}
+                                    disabled={isImportingContacts || !setupId || !n8nWebhookUrl || contactsData?.status === 'processing'}
+                                    size="sm"
+                                    variant="outline"
+                                  >
+                                    {isImportingContacts || contactsData?.status === 'processing' ? (
+                                      <>
+                                        <Loader2 className="h-3 w-3 mr-2 animate-spin" />
+                                        Atualizando...
+                                      </>
+                                    ) : (
+                                      <>
+                                        <RefreshCw className="h-3 w-3 mr-2" />
+                                        Importar Novamente
+                                      </>
+                                    )}
+                                  </Button>
+                                </div>
+                              </div>
+                              
+                              {/* Filtros, busca e ordenação de contatos */}
+                              {(() => {
+                                // Aplicar filtros e busca
+                                const filteredContacts = contactsData.contacts.filter((contact: any) => {
+                                  // Filtro de busca
+                                  const matchesSearch = searchTerm === '' || 
+                                    (contact.ev_push_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                                    (contact.ev_remote_jid || '').toLowerCase().includes(searchTerm.toLowerCase());
+                                  
+                                  // Filtro de tipo
+                                  const matchesType = 
+                                    filterType === 'all' || 
+                                    (filterType === 'individual' && !contact.ev_is_group) ||
+                                    (filterType === 'group' && contact.ev_is_group);
+                                  
+                                  // Filtro de status
+                                  const matchesStatus = 
+                                    filterStatus === 'all' || 
+                                    (filterStatus === 'active' && contact.is_active) ||
+                                    (filterStatus === 'inactive' && !contact.is_active);
+                                  
+                                  return matchesSearch && matchesType && matchesStatus;
+                                });
+                                
+                                // Separar e ordenar contatos filtrados
+                                const individualContacts = filteredContacts
+                                  .filter((c: any) => !c.ev_is_group)
+                                  .sort((a: any, b: any) => {
+                                    const nameA = (a.ev_push_name || 'Sem nome').toLowerCase();
+                                    const nameB = (b.ev_push_name || 'Sem nome').toLowerCase();
+                                    return nameA.localeCompare(nameB, 'pt-BR');
+                                  });
+                                
+                                const groupContacts = filteredContacts
+                                  .filter((c: any) => c.ev_is_group)
+                                  .sort((a: any, b: any) => {
+                                    const nameA = (a.ev_push_name || 'Sem nome').toLowerCase();
+                                    const nameB = (b.ev_push_name || 'Sem nome').toLowerCase();
+                                    return nameA.localeCompare(nameB, 'pt-BR');
+                                  });
+
+                                const renderContact = (contact: any, index: number) => (
+                                  <div
+                                    key={index}
+                                    className="flex items-center space-x-3 p-2 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+                                    onClick={async () => {
+                                      setSelectedContact(contact);
+                                      setContactDetailsOpen(true);
+                                      setIsLoadingHistory(true);
+                                      try {
+                                        const historyResult = await getContactHistory(contact.id, 10);
+                                        if (historyResult.data) {
+                                          setContactHistory(historyResult.data);
+                                        }
+                                      } catch (error) {
+                                        console.error('Erro ao carregar histórico:', error);
+                                      } finally {
+                                        setIsLoadingHistory(false);
+                                      }
+                                    }}
+                                  >
+                                    {contact.ev_profile_pic_url ? (
+                                      <img
+                                        src={contact.ev_profile_pic_url}
+                                        alt={contact.ev_push_name || 'Sem nome'}
+                                        className="h-8 w-8 rounded-full object-cover"
+                                        onError={(e) => {
+                                          (e.target as HTMLImageElement).style.display = 'none';
+                                        }}
+                                      />
+                                    ) : (
+                                      <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
+                                        <Users className="h-4 w-4 text-muted-foreground" />
+                                      </div>
+                                    )}
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm font-medium truncate">
+                                        {contact.ev_push_name || 'Sem nome'}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground truncate">
+                                        {contact.ev_remote_jid?.replace('@s.whatsapp.net', '') || 'N/A'}
+                                      </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      {contact.ev_is_group && (
+                                        <Badge variant="outline" className="text-xs">
+                                          Grupo
+                                        </Badge>
+                                      )}
+                                      {!contact.is_active && (
+                                        <Badge variant="outline" className="text-xs text-gray-600">
+                                          Inativo
+                                        </Badge>
+                                      )}
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={(e) => {
+                                          e.stopPropagation(); // Prevenir que o click abra o modal de detalhes
+                                          setContactToDelete(contact.id);
+                                          setDeleteDialogOpen(true);
+                                        }}
+                                        className="text-destructive hover:text-destructive hover:bg-destructive/10 h-7 w-7 p-0"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                </div>
+                                );
+
+                                return (
+                                  <>
+                                    {/* Barra de Busca e Filtros */}
+                                    <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                                      <div className="relative flex-1">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                          placeholder="Buscar por nome ou número..."
+                                          value={searchTerm}
+                                          onChange={(e) => setSearchTerm(e.target.value)}
+                                          className="pl-9 pr-9"
+                                        />
+                                        {searchTerm && (
+                                          <button
+                                            onClick={() => setSearchTerm('')}
+                                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                          >
+                                            <X className="h-4 w-4" />
+                                          </button>
+                                        )}
+                                      </div>
+                                      
+                                      <Select value={filterType} onValueChange={(value: any) => setFilterType(value)}>
+                                        <SelectTrigger className="w-[180px]">
+                                          <Filter className="h-4 w-4 mr-2" />
+                                          <SelectValue placeholder="Tipo" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="all">Todos os tipos</SelectItem>
+                                          <SelectItem value="individual">💬 Individuais</SelectItem>
+                                          <SelectItem value="group">👥 Grupos</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                      
+                                      <Select value={filterStatus} onValueChange={(value: any) => setFilterStatus(value)}>
+                                        <SelectTrigger className="w-[150px]">
+                                          <SelectValue placeholder="Status" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="all">Todos</SelectItem>
+                                          <SelectItem value="active">✓ Ativos</SelectItem>
+                                          <SelectItem value="inactive">✗ Inativos</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+
+                                    {/* Contador de resultados */}
+                                    {filteredContacts.length > 0 && (
+                                      <div className="flex items-center gap-4 text-xs text-muted-foreground px-1 mb-4">
+                                        <span className="flex items-center gap-1">
+                                          <Users className="h-3 w-3" />
+                                          {individualContacts.length} individuais
+                                        </span>
+                                        <span className="flex items-center gap-1">
+                                          <Users className="h-3 w-3" />
+                                          {groupContacts.length} grupos
+                                        </span>
+                                        {filteredContacts.length < contactsData.contacts.length && (
+                                          <span className="text-xs">
+                                            ({filteredContacts.length} de {contactsData.contacts.length} total)
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    {/* Mensagem de sem resultados */}
+                                    {filteredContacts.length === 0 && (
+                                      <Alert>
+                                        <AlertCircle className="h-4 w-4" />
+                                        <AlertDescription>
+                                          {searchTerm || filterType !== 'all' || filterStatus !== 'all' 
+                                            ? 'Nenhum contato encontrado com os filtros aplicados.'
+                                            : 'Nenhum contato encontrado.'}
+                                        </AlertDescription>
+                                      </Alert>
+                                    )}
+
+                                    {/* Contatos Individuais */}
+                                    {individualContacts.length > 0 && (
+                                      <div className="space-y-2 border rounded-md p-3">
+                                        <div className="flex items-center gap-2">
+                                          <div className="h-px flex-1 bg-border" />
+                                          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-2">
+                                            💬 Contatos Individuais ({individualContacts.length})
+                                          </h4>
+                                          <div className="h-px flex-1 bg-border" />
+                                        </div>
+                                        <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
+                                          {individualContacts.map((contact, index) => renderContact(contact, index))}
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    {/* Grupos */}
+                                    {groupContacts.length > 0 && (
+                                      <div className="space-y-2 border rounded-md p-3 mt-4">
+                                        <div className="flex items-center gap-2">
+                                          <div className="h-px flex-1 bg-border" />
+                                          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-2">
+                                            👥 Grupos ({groupContacts.length})
+                                          </h4>
+                                          <div className="h-px flex-1 bg-border" />
+                                        </div>
+                                        <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
+                                          {groupContacts.map((contact, index) => renderContact(contact, index))}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </>
+                                );
+                              })()}
+                            </div>
+                          )}
+
+                          {(!contactsData.contacts || contactsData.contacts.length === 0) && (
+                            <div className="space-y-3">
+                              <Alert>
+                                <AlertCircle className="h-4 w-4" />
+                                <AlertDescription>
+                                  Nenhum contato importado ainda. Clique no botão abaixo para importar agora.
+                                </AlertDescription>
+                              </Alert>
+                              <Button
+                                onClick={handleImportContacts}
+                                disabled={isImportingContacts || !setupId || !n8nWebhookUrl || contactsData?.status === 'processing'}
+                                className="w-full"
+                                size="lg"
+                              >
+                                {isImportingContacts || contactsData?.status === 'processing' ? (
+                                  <>
+                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                    Importando Contatos...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Users className="h-4 w-4 mr-2" />
+                                    Importar Contatos
+                                  </>
+                                )}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-3">
+                        <Alert>
+                          <AlertCircle className="h-4 w-4" />
+                          <AlertDescription>
+                            Nenhum dado de contatos disponível. Clique no botão abaixo para importar agora.
+                          </AlertDescription>
+                        </Alert>
+                        <Button
+                          onClick={handleImportContacts}
+                          disabled={isImportingContacts || !setupId || !n8nWebhookUrl}
+                          className="w-full"
+                          size="lg"
+                        >
+                          {isImportingContacts ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Importando Contatos...
+                            </>
+                          ) : (
+                            <>
+                              <Users className="h-4 w-4 mr-2" />
+                              Importar Contatos
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Tab: Mensagens */}
+              <TabsContent value="messages" className="space-y-4">
+                <Card>
+                  <CardContent className="pt-6 space-y-4">
+                    {isLoadingSettings ? (
+                      <div className="text-center py-4">Carregando mensagens...</div>
+                    ) : messagesData ? (
+                      <>
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-semibold">Estatísticas de Mensagens</h3>
+                            <Badge variant={messagesData.status === 'completed' ? 'default' : messagesData.status === 'processing' ? 'secondary' : 'outline'}>
+                              {messagesData.status === 'completed' ? 'Concluído' : messagesData.status === 'processing' ? 'Processando' : 'Pendente'}
+                            </Badge>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-4">
+                            <Card>
+                              <CardContent className="pt-4">
+                                <div className="text-2xl font-bold">{messagesData.total || 0}</div>
+                                <div className="text-sm text-muted-foreground">Total de Mensagens</div>
+                              </CardContent>
+                            </Card>
+                            <Card>
+                              <CardContent className="pt-4">
+                                <div className="text-2xl font-bold">{messagesData.imported || 0}</div>
+                                <div className="text-sm text-muted-foreground">Importadas</div>
+                              </CardContent>
+                            </Card>
+                          </div>
+
+                          {messagesData.total > 0 && (
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <Label className="text-sm font-medium">Progresso da Importação</Label>
+                                <span className="text-sm text-muted-foreground">
+                                  {messagesData.imported > 0 && messagesData.total > 0
+                                    ? Math.round((messagesData.imported / messagesData.total) * 100)
+                                    : 0}%
+                                </span>
+                              </div>
+                              <div className="w-full bg-muted rounded-full h-2">
+                                <div
+                                  className="bg-primary h-2 rounded-full transition-all"
+                                  style={{
+                                    width: `${messagesData.imported > 0 && messagesData.total > 0
+                                      ? Math.round((messagesData.imported / messagesData.total) * 100)
+                                      : 0}%`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {messagesData.status === 'processing' && (
+                            <Alert>
+                              <Activity className="h-4 w-4 animate-spin" />
+                              <AlertDescription>
+                                A importação de mensagens está em andamento. Este processo pode levar várias horas dependendo do histórico.
+                              </AlertDescription>
+                            </Alert>
+                          )}
+
+                          {messagesData.status === 'completed' && messagesData.total > 0 && (
+                            <div className="flex gap-2">
+                              <Button
+                                onClick={handleImportMessages}
+                                disabled={isImportingMessages || !setupId || !n8nWebhookUrl}
+                                variant="outline"
+                                className="flex-1"
+                                size="lg"
+                              >
+                                {isImportingMessages ? (
+                                  <>
+                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                    Reimportando...
+                                  </>
+                                ) : (
+                                  <>
+                                    🔄 Reimportar Mensagens
+                                  </>
+                                )}
+                              </Button>
+                            </div>
+                          )}
+
+                          {messagesData.total === 0 && messagesData.status !== 'processing' && (
+                            <div className="space-y-3">
+                              <Alert>
+                                <AlertCircle className="h-4 w-4" />
+                                <AlertDescription>
+                                  Nenhuma mensagem importada ainda. Clique no botão abaixo para importar agora.
+                                </AlertDescription>
+                              </Alert>
+                              <Button
+                                onClick={handleImportMessages}
+                                disabled={isImportingMessages || !setupId || !n8nWebhookUrl || !contactsData || contactsData.status !== 'completed'}
+                                className="w-full"
+                                size="lg"
+                              >
+                                {isImportingMessages || messagesData.status === 'processing' ? (
+                                  <>
+                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                    Importando Mensagens...
+                                  </>
+                                ) : (
+                                  <>
+                                    <MessageSquare className="h-4 w-4 mr-2" />
+                                    Importar Mensagens
+                                  </>
+                                )}
+                              </Button>
+                              {(!contactsData || contactsData.status !== 'completed') && (
+                                <p className="text-xs text-muted-foreground text-center">
+                                  ⚠️ Importe os contatos primeiro antes de importar mensagens.
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-3">
+                        <Alert>
+                          <AlertCircle className="h-4 w-4" />
+                          <AlertDescription>
+                            Nenhum dado de mensagens disponível. Clique no botão abaixo para importar agora.
+                          </AlertDescription>
+                        </Alert>
+                        <Button
+                          onClick={handleImportMessages}
+                          disabled={isImportingMessages || !setupId || !n8nWebhookUrl || !contactsData || contactsData.status !== 'completed'}
+                          className="w-full"
+                          size="lg"
+                        >
+                          {isImportingMessages ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Importando Mensagens...
+                            </>
+                          ) : (
+                            <>
+                              <MessageSquare className="h-4 w-4 mr-2" />
+                              Importar Mensagens
+                            </>
+                          )}
+                        </Button>
+                        {(!contactsData || contactsData.status !== 'completed') && (
+                          <p className="text-xs text-muted-foreground text-center">
+                            ⚠️ Importe os contatos primeiro antes de importar mensagens.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Modal para Nova Integração */}
+      <Dialog open={isNewIntegrationModalOpen} onOpenChange={setIsNewIntegrationModalOpen}>
+        <DialogContent className="max-w-2xl bg-card dark:bg-card border-border/50 dark:border-border/30">
+          <DialogHeader>
+            <DialogTitle className="text-foreground dark:text-foreground">➕ Nova Integração Evolution API</DialogTitle>
+            <DialogDescription className="text-muted-foreground dark:text-muted-foreground/80">
+              Preencha os dados para criar uma nova integração Evolution API
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="modal-api-key" className="text-foreground dark:text-foreground font-medium">API Key *</Label>
+                <Input
+                  id="modal-api-key"
+                  type="password"
+                  placeholder="Sua API Key da Evolution API"
+                  value={config.api_key}
+                  onChange={(e) => updateConfig('api_key', e.target.value)}
+                  className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="modal-instance-name" className="text-foreground dark:text-foreground font-medium">Nome da Instância *</Label>
+                <Input
+                  id="modal-instance-name"
+                  placeholder="Nome da sua instância WhatsApp"
+                  value={config.instance_name}
+                  onChange={(e) => updateConfig('instance_name', e.target.value)}
+                  className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="modal-api-url" className="text-foreground dark:text-foreground font-medium">URL da Evolution API</Label>
+              <Input
+                id="modal-api-url"
+                placeholder="https://api.chatprospero.com.br"
+                value={config.api_url}
+                onChange={(e) => updateConfig('api_url', e.target.value)}
+                className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="modal-webhook-url" className="text-foreground dark:text-foreground font-medium">Webhook URL (Automático)</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="modal-webhook-url"
+                  value={config.webhook_url}
+                  readOnly
+                  className="bg-muted/50 dark:bg-muted/30 cursor-default border-border/40 dark:border-border/30 text-muted-foreground dark:text-muted-foreground/80"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={copyWebhookUrl}
+                >
+                  <Copy className="h-4 w-4" />
+                  Copiar
+                </Button>
+              </div>
+              <p className="text-xs text-blue-600 dark:text-blue-400">
+                💡 Esta URL é gerada automaticamente baseada na configuração do Supabase
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setIsNewIntegrationModalOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button 
+              onClick={() => {
+                handleSave();
+                setIsNewIntegrationModalOpen(false);
+              }}
+              disabled={saveIntegration.isPending || !config.api_key || !config.instance_name}
+            >
+              {saveIntegration.isPending ? 'Criando...' : 'Criar Nova Integração'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de confirmação para deletar contato */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir Contato</DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja excluir este contato? Ele será marcado como inativo, mas poderá ser reativado se aparecer novamente em uma nova importação.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDeleteDialogOpen(false);
+                setContactToDelete(null);
+              }}
+              disabled={isDeleting}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => contactToDelete && handleDeleteContact(contactToDelete)}
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Excluindo...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Excluir
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de confirmação para deletar todos */}
+      <Dialog open={deleteAllDialogOpen} onOpenChange={setDeleteAllDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+              Excluir Todos os Contatos
+            </DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja excluir todos os {contactsData?.contacts?.length || 0} contatos desta instância? Eles serão marcados como inativos, mas poderão ser reativados se aparecerem novamente em uma nova importação.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteAllDialogOpen(false)}
+              disabled={isDeleting}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteAll}
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Excluindo...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Excluir Todos
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de detalhes do contato */}
+      <Dialog open={contactDetailsOpen} onOpenChange={setContactDetailsOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Info className="h-5 w-5" />
+              Detalhes do Contato
+            </DialogTitle>
+          </DialogHeader>
+          
+          {selectedContact && (
+            <ScrollArea className="flex-1 pr-4">
+              <div className="space-y-6">
+                {/* Informações Básicas */}
+                <div className="space-y-4">
+                  <div className="flex items-start gap-4">
+                    {selectedContact.ev_profile_pic_url ? (
+                      <img
+                        src={selectedContact.ev_profile_pic_url}
+                        alt={selectedContact.ev_push_name || 'Sem nome'}
+                        className="h-20 w-20 rounded-full object-cover border-2 border-border"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center border-2 border-border">
+                        <Users className="h-10 w-10 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="flex-1 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-xl font-semibold">
+                          {selectedContact.ev_push_name || 'Sem nome'}
+                        </h3>
+                        {selectedContact.ev_is_group && (
+                          <Badge variant="secondary">
+                            <Users className="h-3 w-3 mr-1" />
+                            Grupo
+                          </Badge>
+                        )}
+                        {!selectedContact.is_active && (
+                          <Badge variant="outline">
+                            Inativo
+                          </Badge>
+                        )}
+                        {selectedContact.ev_is_saved && (
+                          <Badge variant="default">
+                            Salvo nos Contatos
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Phone className="h-3 w-3" />
+                          <span>{selectedContact.ev_remote_jid?.replace('@s.whatsapp.net', '') || 'N/A'}</span>
+                        </div>
+                        {selectedContact.ev_type && (
+                          <div className="flex items-center gap-1">
+                            <Tag className="h-3 w-3" />
+                            <span>{selectedContact.ev_type}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Informações da Evolution API */}
+                <div className="space-y-3">
+                  <h4 className="text-sm font-semibold flex items-center gap-2">
+                    <Info className="h-4 w-4" />
+                    Informações da Evolution API
+                  </h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">ID (Evolution):</span>
+                      <p className="font-mono text-xs mt-1 break-all">{selectedContact.ev_id}</p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Remote JID:</span>
+                      <p className="font-mono text-xs mt-1 break-all">{selectedContact.ev_remote_jid || 'N/A'}</p>
+                    </div>
+                    {selectedContact.ev_instance_id && (
+                      <div>
+                        <span className="text-muted-foreground">Instance ID:</span>
+                        <p className="font-mono text-xs mt-1 break-all">{selectedContact.ev_instance_id}</p>
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-muted-foreground">Tipo:</span>
+                      <p className="mt-1">{selectedContact.ev_type || 'N/A'}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Informações do Sistema */}
+                <div className="space-y-3">
+                  <h4 className="text-sm font-semibold flex items-center gap-2">
+                    <FileText className="h-4 w-4" />
+                    Informações do Sistema
+                  </h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">Fonte de Importação:</span>
+                      <p className="mt-1">
+                        {selectedContact.import_source === 'evolution_api' && 'Evolution API'}
+                        {selectedContact.import_source === 'manual' && 'Manual'}
+                        {selectedContact.import_source === 'crm_sync' && 'Sincronização CRM'}
+                        {selectedContact.import_source === 'migration' && 'Migração'}
+                        {!selectedContact.import_source && 'N/A'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Status:</span>
+                      <p className="mt-1">
+                        <Badge variant={selectedContact.is_active ? "default" : "outline"}>
+                          {selectedContact.is_active ? 'Ativo' : 'Inativo'}
+                        </Badge>
+                      </p>
+                    </div>
+                    {selectedContact.created_at && (
+                      <div>
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          Criado em:
+                        </span>
+                        <p className="mt-1 text-xs">
+                          {new Date(selectedContact.created_at).toLocaleString('pt-BR')}
+                        </p>
+                      </div>
+                    )}
+                    {selectedContact.last_seen_at && (
+                      <div>
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          Última vez visto:
+                        </span>
+                        <p className="mt-1 text-xs">
+                          {new Date(selectedContact.last_seen_at).toLocaleString('pt-BR')}
+                        </p>
+                      </div>
+                    )}
+                    {selectedContact.deleted_at && (
+                      <div>
+                        <span className="text-muted-foreground">Marcado como inativo em:</span>
+                        <p className="mt-1 text-xs text-destructive">
+                          {new Date(selectedContact.deleted_at).toLocaleString('pt-BR')}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {selectedContact.tags && selectedContact.tags.length > 0 && (
+                    <div>
+                      <span className="text-muted-foreground text-sm">Tags:</span>
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {selectedContact.tags.map((tag: string, idx: number) => (
+                          <Badge key={idx} variant="outline">{tag}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {selectedContact.notes && (
+                    <div>
+                      <span className="text-muted-foreground text-sm">Notas:</span>
+                      <p className="mt-1 text-sm bg-muted/50 p-2 rounded">{selectedContact.notes}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Histórico de Mudanças */}
+                {contactHistory.length > 0 && (
+                  <>
+                    <Separator />
+                    <div className="space-y-3">
+                      <h4 className="text-sm font-semibold flex items-center gap-2">
+                        <Clock className="h-4 w-4" />
+                        Histórico de Mudanças
+                      </h4>
+                      <div className="space-y-2">
+                        {contactHistory.map((entry: any, idx: number) => (
+                          <div key={idx} className="border rounded p-3 space-y-1">
+                            <div className="flex items-center justify-between">
+                              <Badge variant={
+                                entry.change_type === 'created' ? 'default' :
+                                entry.change_type === 'updated' ? 'secondary' :
+                                entry.change_type === 'deleted' ? 'destructive' :
+                                'outline'
+                              }>
+                                {entry.change_type === 'created' && 'Criado'}
+                                {entry.change_type === 'updated' && 'Atualizado'}
+                                {entry.change_type === 'deleted' && 'Inativado'}
+                                {entry.change_type === 'reactivated' && 'Reativado'}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">
+                                {new Date(entry.changed_at).toLocaleString('pt-BR')}
+                              </span>
+                            </div>
+                            {entry.changed_fields && entry.changed_fields.length > 0 && (
+                              <p className="text-xs text-muted-foreground">
+                                Campos alterados: {entry.changed_fields.join(', ')}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {isLoadingHistory && (
+                  <div className="text-center py-4">
+                    <Loader2 className="h-4 w-4 animate-spin mx-auto" />
+                    <p className="text-xs text-muted-foreground mt-2">Carregando histórico...</p>
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+          )}
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setContactDetailsOpen(false)}>
+              Fechar
+            </Button>
+            {selectedContact && !selectedContact.is_active && (
+              <Button
+                variant="destructive"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setContactDetailsOpen(false);
+                  setContactToDelete(selectedContact.id);
+                  setDeleteDialogOpen(true);
+                }}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Excluir Permanentemente
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};

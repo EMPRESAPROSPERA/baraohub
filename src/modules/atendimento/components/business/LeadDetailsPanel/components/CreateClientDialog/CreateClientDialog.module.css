@@ -1,0 +1,93 @@
+/**
+ * CSS Module para CreateClientDialog
+ * Dialog de criação de cliente PF/PJ
+ */
+
+/* ===== DIALOG ===== */
+.dialog {
+  max-width: 31.25rem;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+@media (min-width: 640px) {
+  .dialog {
+    max-width: 31.25rem;
+  }
+}
+
+/* ===== HEADER ===== */
+.headerTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: rgb(17, 24, 39);
+}
+
+/* ===== FORM ===== */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* ===== FIELDS ===== */
+.field {
+  width: 100%;
+}
+
+.input {
+  width: 100%;
+}
+
+/* ===== COMPANY SECTION (PJ) ===== */
+.companySection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.companySectionTitle {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(17, 24, 39);
+}
+
+/* ===== ACTIONS ===== */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+.submitButton {
+  background-color: rgb(37, 99, 235);
+  color: rgb(var(--foreground));
+}
+
+.submitButton:hover:not(:disabled) {
+  background-color: rgb(29, 78, 216);
+}
+
+.submitButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .dialog {
+    max-width: 95vw;
+  }
+  
+  .actions {
+    flex-direction: column-reverse;
+    width: 100%;
+  }
+  
+  .actions button {
+    width: 100%;
+  }
+}
+
