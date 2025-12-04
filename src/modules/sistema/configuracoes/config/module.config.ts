@@ -29,7 +29,6 @@ const MediaDebugPage = lazy(() => import('@/core/modules/debug-control/pages/Med
 const UserManagementPage = lazy(() => import('@/core/modules/users/pages/UserManagementPage'));
 const CompanyManagementPage = lazy(() => import('@/core/modules/company-management/pages/CompanyManagementPage'));
 const ThemeCustomizer = lazy(() => import('../pages/ThemeCustomizer'));
-const CompanyThemeSettings = lazy(() => import('../pages/CompanyThemeSettings'));
 
 export const configuracoesModuleConfig: ModuleConfig = {
   id: 'configuracoes',
@@ -97,11 +96,6 @@ export const configuracoesModuleConfig: ModuleConfig = {
     {
       path: '/configuracoes/design-system',
       component: ThemeCustomizer,
-      requiresAuth: true
-    },
-    {
-      path: '/configuracoes/tema-empresa',
-      component: CompanyThemeSettings,
       requiresAuth: true
     }
     // REMOVIDO: /configuracoes/permissoes (duplicado - está em /usuarios aba "Usuários")

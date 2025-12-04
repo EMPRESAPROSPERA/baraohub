@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Building2, Factory, Globe2, Network, Plus, Edit, Trash2 } from 'lucide-react';
+import { Building2, Factory, Globe2, Network, Plus, Edit, Trash2, Paintbrush } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
@@ -14,6 +14,7 @@ import { EditCompanyModal } from '../components/EditCompanyModal';
 import { EditUnitModal } from '../components/EditUnitModal';
 import { DeleteConfirmDialog } from '../components/DeleteConfirmDialog';
 import { ManageCompanyTypesModal } from '../components/ManageCompanyTypesModal';
+import { CompanyThemeModal } from '../components/CompanyThemeModal';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 import { toast } from 'sonner';
@@ -113,6 +114,8 @@ const CompanyManagementPage: React.FC = () => {
   const [isAddCompanyOpen, setIsAddCompanyOpen] = useState(false);
   const [isEditCompanyOpen, setIsEditCompanyOpen] = useState(false);
   const [selectedCompany, setSelectedCompany] = useState<any>(null);
+  const [isCompanyThemeOpen, setIsCompanyThemeOpen] = useState(false);
+  const [selectedCompanyForTheme, setSelectedCompanyForTheme] = useState<{ id: string; name: string } | null>(null);
   
   // Estados dos modais - UNIDADE
   const [isAddUnitOpen, setIsAddUnitOpen] = useState(false);
@@ -458,6 +461,18 @@ const CompanyManagementPage: React.FC = () => {
                             variant="ghost" 
                             size="sm" 
                             onClick={() => {
+                              setSelectedCompanyForTheme({ id: company.id, name: company.trade_name || company.legal_name });
+                              setIsCompanyThemeOpen(true);
+                            }}
+                            className="h-9 w-9 p-0 hover:bg-purple-100 dark:hover:bg-purple-950/50"
+                            title="Configurar Tema"
+                          >
+                            <Paintbrush className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={() => {
                               setSelectedCompany(company);
                               setIsEditCompanyOpen(true);
                             }}
@@ -653,6 +668,19 @@ const CompanyManagementPage: React.FC = () => {
         }
         itemName={deleteDialog.name}
       />
+
+      {/* Modal de Tema da Empresa */}
+      {selectedCompanyForTheme && (
+        <CompanyThemeModal
+          isOpen={isCompanyThemeOpen}
+          onClose={() => {
+            setIsCompanyThemeOpen(false);
+            setSelectedCompanyForTheme(null);
+          }}
+          companyId={selectedCompanyForTheme.id}
+          companyName={selectedCompanyForTheme.name}
+        />
+      )}
 
       {/* Modal de Gerenciar Tipos de Empresa */}
       <ManageCompanyTypesModal 

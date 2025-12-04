@@ -45,3 +45,9 @@ dist-ssr
 /IMPLEMENTACAO*.md
 /CORRECAO*.md
 /*_20*.md
+
+# Pasta de estudos e experimentações (apenas local)
+/_lab/
+/_playground/
+/_estudos/
+/_sandbox/
