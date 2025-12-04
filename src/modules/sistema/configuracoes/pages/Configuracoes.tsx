@@ -42,6 +42,7 @@ import GoogleAdsIntegration from "@/modules/sistema/configuracoes/components/int
 import SecurityAuditDashboard from "@/core/modules/users/components/SecurityAuditDashboard";
 import CompanyUserManager from "@/core/modules/users/components/CompanyUserManager";
 import { SystemSelectorModal } from "@/modules/sistema/configuracoes/components/SystemSelectorModal";
+import { BusinessTypeSelector } from "@/core/feature-flags/components/BusinessTypeSelector";
 
 interface CompanySettings {
   name: string;
@@ -738,7 +739,7 @@ const Configuracoes = () => {
       <div className="mb-8">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center space-x-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/home')}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
@@ -970,6 +971,11 @@ const Configuracoes = () => {
         </TabsContent>
 
         <TabsContent value="sistema" className="space-y-6">
+          {isAdmin && (
+            <div className="mb-6">
+              <BusinessTypeSelector />
+            </div>
+          )}
           {/* Card de Seleção de Sistema - Exclusivo para Admin */}
           {isAdmin && (
             <Card>

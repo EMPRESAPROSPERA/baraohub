@@ -93,7 +93,7 @@ const Logistica = () => {
       <div className="mb-8">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center space-x-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/home')}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>

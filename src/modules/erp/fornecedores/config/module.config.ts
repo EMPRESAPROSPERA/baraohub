@@ -29,6 +29,10 @@ export const fornecedoresModuleConfig: ModuleConfig = {
       useLayout: true
     }
   ],
+
+  
+  featureFlag: 'lumber.fornecedores',
+
   
   menu: fornecedoresMenuConfig,
   settings: fornecedoresSettingsConfig,

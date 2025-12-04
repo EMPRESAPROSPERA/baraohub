@@ -29,6 +29,9 @@ export const marketingModuleConfig: ModuleConfig = {
       requiresAuth: true
     }
   ],
+
+  featureFlag: 'core.marketing',
+
   menu: marketingMenuConfig,
   settings: marketingSettingsConfig,
   order: 5,

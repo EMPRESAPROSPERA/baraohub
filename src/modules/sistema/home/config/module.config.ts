@@ -16,9 +16,9 @@ import { dashboardSettingsConfig } from './settings.config';
  */
 const IndexPage = lazy(() => import('../pages/Index'));
 
-export const dashboardModuleConfig: ModuleConfig = {
-  id: 'dashboard',
-  name: 'Dashboard',
+export const homeModuleConfig: ModuleConfig = {
+  id: 'home',
+  name: 'Home',
   version: '1.0.0',
   description: 'Módulo de Dashboard principal - 100% auto contido',
   
@@ -26,7 +26,7 @@ export const dashboardModuleConfig: ModuleConfig = {
   // HIERARQUIA: Sistema → Área → Módulo
   // ═══════════════════════════════════════════════════════════
   system: 'sistema',
-  area: 'dashboard',
+  area: 'home',
   
   routes: [
     {
@@ -36,11 +36,14 @@ export const dashboardModuleConfig: ModuleConfig = {
       requiresAuth: true
     }
   ],
+
+  featureFlag: 'core.home',
+
   menu: dashboardMenuConfig,
   settings: dashboardSettingsConfig,
   order: 1,
   enabled: true
 };
 
-export default dashboardModuleConfig;
+export default homeModuleConfig;
 

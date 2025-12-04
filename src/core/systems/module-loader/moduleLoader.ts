@@ -12,6 +12,7 @@ import {
   MenuItemConfig,
   SettingsPageConfig 
 } from './types';
+import { featureFlagService } from '@/core/feature-flags/FeatureFlagService';
 
 /**
  * Registro central de módulos
@@ -123,6 +124,21 @@ export function loadModules(options: ModuleLoaderOptions = {}): LoadedModules {
   if (!includeDisabled) {
     modules = modules.filter(m => m.enabled !== false);
   }
+
+  // Filtrar por feature flags
+  modules = modules.filter(m => {
+    // Se o módulo não tem feature flag, sempre incluir
+    if (!m.featureFlag) return true;
+    
+    // Verificar se a feature flag está habilitada
+    const isEnabled = featureFlagService.isFeatureEnabled(m.featureFlag);
+    
+    if (!isEnabled) {
+      console.log(`[ModuleLoader] 🚫 Módulo ${m.name} filtrado por feature flag: ${m.featureFlag}`);
+    }
+    
+    return isEnabled;
+  });
 
   // Filtrar por permissões se necessário
   if (filterByPermissions && permissions) {

@@ -29,6 +29,10 @@ export const estoqueModuleConfig: ModuleConfig = {
       useLayout: true
     }
   ],
+
+  
+  featureFlag: 'lumber.estoque',
+
   
   menu: estoqueMenuConfig,
   settings: estoqueSettingsConfig,

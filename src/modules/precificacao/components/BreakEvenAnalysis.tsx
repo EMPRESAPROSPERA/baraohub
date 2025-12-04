@@ -1,6 +1,6 @@
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useFinancialExpenses } from "@/modules/erp/financeiro/hooks/useFinancialExpenses";
-import { useSalesMetrics } from "@/modules/sistema/dashboard/hooks/useSalesMetrics";
+import { useSalesMetrics } from "@/modules/sistema/home/hooks/useSalesMetrics";
 import { Card } from "@/core/ui/library/card";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Info, TrendingUp, DollarSign, Target, Loader2, AlertTriangle } from 'lucide-react';

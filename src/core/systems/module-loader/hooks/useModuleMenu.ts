@@ -2,7 +2,7 @@
  * Hook para carregar itens de menu dos módulos
  */
 
-import { useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
 import { getMenuItems } from '../moduleLoader';
 import { MenuItemConfig } from '../types';
@@ -18,6 +18,7 @@ export interface UseModuleMenuResult {
  */
 export function useModuleMenu(): UseModuleMenuResult {
   const { data: permissions, isLoading } = useUserPermissions();
+  const [menuItems, setMenuItems] = useState<MenuItemConfig[]>([]);
 
   console.log('[useModuleMenu] 🎯 Hook chamado:', {
     hasPermissions: !!permissions,
@@ -29,13 +30,14 @@ export function useModuleMenu(): UseModuleMenuResult {
     } : null
   });
 
-  const menuItems = useMemo(() => {
-    console.log('[useModuleMenu] 📊 useMemo executando:', { isLoading, hasPermissions: !!permissions });
+  useEffect(() => {
+    console.log('[useModuleMenu] 📊 useEffect executando:', { isLoading, hasPermissions: !!permissions });
     
     // Se ainda está carregando, retorna vazio
     if (isLoading) {
       console.log('[useModuleMenu] ⏳ Ainda carregando permissões...');
-      return [];
+      setMenuItems([]);
+      return;
     }
 
     // Se não tem permissões mas não está carregando, usar permissões padrão (SuperAdmin)
@@ -62,7 +64,40 @@ export function useModuleMenu(): UseModuleMenuResult {
     const items = getMenuItems(effectivePermissions);
     console.log('[useModuleMenu] 📋 Itens de menu gerados:', items.length, items);
     
-    return items;
+    setMenuItems(items);
+  }, [permissions, isLoading]);
+
+  // Listen for business type changes
+  useEffect(() => {
+    const handleBusinessTypeChange = () => {
+      console.log('[useModuleMenu] 🔄 Business type changed, reloading menu items...');
+      
+      if (isLoading) return;
+
+      const effectivePermissions = permissions || {
+        user_id: '',
+        access_level: 0,
+        accessLevelName: 'SuperAdmin',
+        role: 'superadmin',
+        is_custom: false,
+        custom_permissions: null,
+        isAdmin: true,
+        isSuperAdmin: true,
+        canManageUsers: true,
+        canManageRoles: true,
+        canManageModules: true
+      };
+
+      const items = getMenuItems(effectivePermissions);
+      console.log('[useModuleMenu] 📋 Menu items updated:', items.length);
+      setMenuItems(items);
+    };
+
+    window.addEventListener('businessTypeChanged', handleBusinessTypeChange);
+
+    return () => {
+      window.removeEventListener('businessTypeChanged', handleBusinessTypeChange);
+    };
   }, [permissions, isLoading]);
 
   console.log('[useModuleMenu] 📤 Retornando:', { menuItemsCount: menuItems.length, isLoading });
@@ -72,6 +107,3 @@ export function useModuleMenu(): UseModuleMenuResult {
     isLoading
   };
 }
-
-
-

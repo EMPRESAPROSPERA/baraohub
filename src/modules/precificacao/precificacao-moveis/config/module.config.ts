@@ -29,6 +29,10 @@ export const precificacaoMoveisModuleConfig: ModuleConfig = {
       useLayout: true
     }
   ],
+
+  
+  featureFlag: 'lumber.precificacao',
+
   
   menu: precificacaoMoveisMenuConfig,
   settings: precificacaoMoveisSettingsConfig,

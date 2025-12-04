@@ -29,6 +29,10 @@ export const producaoModuleConfig: ModuleConfig = {
       useLayout: true
     }
   ],
+
+  
+  featureFlag: 'lumber.producao',
+
   
   menu: producaoMenuConfig,
   settings: producaoSettingsConfig,

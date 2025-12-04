@@ -281,7 +281,7 @@ const Fornecedores = () => {
       <div className="min-h-screen bg-background p-6 flex items-center justify-center">
         <div className="text-center">
           <p className="text-destructive">Erro: Empresa não encontrada para o usuário atual.</p>
-          <Button onClick={() => navigate('/dashboard')} className="mt-4">
+          <Button onClick={() => navigate('/home')} className="mt-4">
             Voltar ao Dashboard
           </Button>
         </div>
@@ -295,7 +295,7 @@ const Fornecedores = () => {
       <div className="mb-8">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center space-x-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/home')}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>

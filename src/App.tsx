@@ -4,7 +4,7 @@ import { Toaster as Sonner } from "@/core/ui/library/sonner";
 import { TooltipProvider } from "@/core/ui/library/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { ProtectedRoute } from "@/core/systems/routing";
 import { QueryCacheProvider } from "@/core/contexts/QueryCacheContext";
@@ -20,7 +20,7 @@ import { SidebarPreferenceProvider } from "@/core/hooks/useSidebarPreference";
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
   HOME: '/',
-  DASHBOARD: '/dashboard', 
+  HOME_PAGE: '/home', 
   MARKETING: '/marketing',
   COMERCIAL: '/comercial',
   FINANCEIRO: '/financeiro',
@@ -39,7 +39,7 @@ const ROUTES = {
 const Index = lazy(() => import("@/core/pages/Index.tsx"));
 const Auth = lazy(() => import("@/core/pages/Auth.tsx"));
 const ResetPassword = lazy(() => import("@/core/pages/ResetPassword.tsx"));
-const Dashboard = lazy(() => import("@/modules/sistema/dashboard/pages/Dashboard.tsx"));
+const Home = lazy(() => import("@/modules/sistema/home/pages/Home.tsx"));
 const Marketing = lazy(() => import("@/modules/marketing/pages/Marketing.tsx"));
 const Comercial = lazy(() => import("@/modules/crm/comercial/pages/Comercial.tsx"));
 // const ConfiguracoesComercial = lazy(() => import("@/modules/crm/comercial/crm/pages/Settings.tsx")); // Módulo CRM isolado temporariamente
@@ -162,13 +162,15 @@ const App = () => {
                     <Route path="/reset-password" element={<ResetPassword />} />
                     
                     {/* Rotas protegidas (com ModularLayout do Core) */}
-                    <Route path={ROUTES.DASHBOARD} element={
+                    <Route path={ROUTES.HOME_PAGE} element={
                       <ProtectedRoute>
                         <ModularLayout>
-                          <Dashboard />
+                          <Home />
                         </ModularLayout>
                       </ProtectedRoute>
                     } />
+                    {/* Redirecionamento para compatibilidade com rotas antigas de dashboard */}
+                    <Route path="/dashboard" element={<Navigate to="/home" replace />} />
                     <Route path={ROUTES.MARKETING} element={
                       <ProtectedRoute>
                         <ModularLayout>

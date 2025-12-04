@@ -39,7 +39,7 @@ import {
   Sofa
 } from "lucide-react";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
-import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserProfile } from "@/modules/sistema/dashboard/hooks/useDashboardData";
+import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserProfile } from "@/modules/sistema/home/hooks/useDashboardData";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 const Dashboard = () => {

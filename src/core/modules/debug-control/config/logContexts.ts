@@ -181,7 +181,7 @@ export const LOG_CONTROL_METADATA: Record<string, {
   
   cacheOperationsEnabled: {
     keywords: ['cache', 'armazenamento', 'performance', 'storage'],
-    relatedPages: ['/dashboard', '/crm', '/financeiro'],
+    relatedPages: ['/home', '/crm', '/financeiro'],
     relatedFeatures: ['cache', 'performance', 'storage'],
     priority: 'medium',
     tags: ['cache', 'performance']

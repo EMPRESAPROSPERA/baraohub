@@ -15,7 +15,7 @@ initPWA();
 
 // OTIMIZAÇÃO FASE 3: Prefetch de rotas críticas
 requestIdleCallback(() => {
-  const criticalRoutes = ['/dashboard', '/comercial', '/estoque', '/financeiro'];
+  const criticalRoutes = ['/home', '/comercial', '/estoque', '/financeiro'];
   criticalRoutes.forEach(route => {
     const link = document.createElement('link');
     link.rel = 'prefetch';

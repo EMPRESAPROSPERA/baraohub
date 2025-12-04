@@ -209,6 +209,13 @@ export interface ModuleConfig {
   
   // Configuração de banco de dados (se o módulo usa database)
   database?: DatabaseConfig;
+
+  /**
+   * Feature Flag que controla a visibilidade deste módulo
+   * Se definido, o módulo só será carregado se a flag estiver habilitada
+   * Ex: 'core.crm', 'lumber.estoque'
+   */
+  featureFlag?: string;
 }
 
 /**

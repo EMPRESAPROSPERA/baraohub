@@ -29,6 +29,10 @@ export const logisticaModuleConfig: ModuleConfig = {
       useLayout: true
     }
   ],
+
+  
+  featureFlag: 'lumber.logistica',
+
   
   menu: logisticaMenuConfig,
   settings: logisticaSettingsConfig,

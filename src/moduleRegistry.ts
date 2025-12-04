@@ -7,7 +7,7 @@
 import { registerModule, initializeModuleSystem } from '@/core/systems/module-loader';
 
 // Importar configurações dos módulos
-import dashboardConfig from '@/modules/sistema/dashboard/config';
+import homeConfig from '@/modules/sistema/home/config';
 import comercialConfig from '@/modules/crm/comercial/config';
 // import atendimentoConfig from '@/modules/crm/comercial/atendimento/config'; // Módulo isolado
 import posVendaConfig from '@/modules/crm/pos-venda/config';
@@ -33,7 +33,7 @@ export function initializeModules(): void {
   
   // Registrar módulos na ordem definida
   console.log('[ModuleRegistry] Registrando módulo: Dashboard');
-  registerModule(dashboardConfig);
+  registerModule(homeConfig);
   
   console.log('[ModuleRegistry] Registrando módulo: Comercial');
   registerModule(comercialConfig);

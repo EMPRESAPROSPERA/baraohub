@@ -19,7 +19,7 @@ export const PageLayout = ({
   const navigate = useNavigate();
 
   const handleBackClick = () => {
-    navigate('/dashboard');
+    navigate('/home');
   };
 
   return (

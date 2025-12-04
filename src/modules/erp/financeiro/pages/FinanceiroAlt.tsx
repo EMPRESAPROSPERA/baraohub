@@ -662,7 +662,7 @@ const Financeiro = () => {
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/home')}>
             <ArrowLeft className="h-4 w-4 mr-2" />
             Voltar
           </Button>

@@ -18,6 +18,10 @@ export const whatsappLiveModuleConfig: ModuleConfig = {
   // ═══════════════════════════════════════════════════════════
   system: 'crm',
   area: 'comercial',
+
+  
+  featureFlag: 'core.crm',
+
   
   menu: [], // Menus definidos em outros lugares por enquanto
   

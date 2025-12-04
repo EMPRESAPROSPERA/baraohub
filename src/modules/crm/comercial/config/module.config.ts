@@ -117,6 +117,9 @@ export const comercialModuleConfig: ModuleConfig = {
       requiresAuth: true
     }
   ],
+
+  featureFlag: 'core.crm',
+
   menu: comercialMenuConfig,
   settings: comercialSettingsConfig,
   order: 2,

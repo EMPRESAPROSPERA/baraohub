@@ -73,8 +73,8 @@ export interface ModuleKPIs {
 }
 
 // OTIMIZAÇÃO: Usar RPC consolidado ao invés de múltiplas queries sequenciais
-export const useDashboardMetrics = (companyId: string | null, userRole?: string) => {
-  console.log('[useDashboardMetrics] 🎯 Hook chamado:', {
+export const useHomeMetrics = (companyId: string | null, userRole?: string) => {
+  console.log('[useHomeMetrics] 🎯 Hook chamado:', {
     companyId: companyId || 'NULO',
     userRole: userRole || 'NULO',
     enabled: !!(companyId && userRole)
@@ -142,7 +142,7 @@ export const useDashboardMetrics = (companyId: string | null, userRole?: string)
   });
 };
 
-export const useDashboardNotifications = (userId: string | null) => {
+export const useHomeNotifications = (userId: string | null) => {
   return useQuery({
     queryKey: ["dashboard-notifications", userId],
     queryFn: async (): Promise<DashboardNotification[]> => {

@@ -189,41 +189,40 @@ export const SYSTEMS: Record<SystemType, SystemConfig> = {
       }
     }
   },
-  
   sistema: {
     id: 'sistema',
     name: 'Sistema',
     description: 'Sistema Core e Infraestrutura',
     areas: {
-      dashboard: {
-        id: 'dashboard',
-        name: 'Dashboard',
-        description: 'Dashboard principal',
-        modules: [] // Módulo simples
+      home: {
+        id: 'home',
+        name: 'Home',
+        description: 'Página inicial',
+        modules: []
       },
       configuracoes: {
         id: 'configuracoes',
         name: 'Configurações',
         description: 'Configurações do sistema',
-        modules: [] // Módulo simples
+        modules: []
       },
       sistema: {
         id: 'sistema',
         name: 'Sistema',
         description: 'Configurações de infraestrutura',
-        modules: [] // Módulo simples
+        modules: []
       },
       integracoes: {
         id: 'integracoes',
         name: 'Integrações',
         description: 'Integrações externas',
-        modules: [] // Módulo simples
+        modules: []
       },
       relatorios: {
         id: 'relatorios',
         name: 'Relatórios',
         description: 'Relatórios e análises',
-        modules: [] // Módulo simples
+        modules: []
       }
     }
   }

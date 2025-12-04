@@ -34,7 +34,7 @@ const NotFound = () => {
       );
     } else {
       routes.push(
-        { label: 'Dashboard', path: '/dashboard' },
+        { label: 'Dashboard', path: '/home' },
         { label: 'Configurações', path: '/configuracoes/integracoes' }
       );
     }
@@ -92,7 +92,7 @@ const NotFound = () => {
               Voltar
             </Button>
             <Button
-              onClick={() => navigate('/dashboard')}
+              onClick={() => navigate('/home')}
               className="flex items-center gap-2"
             >
               <Home className="h-4 w-4" />
