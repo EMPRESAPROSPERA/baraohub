@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Eye, EyeOff, Shield, Sparkles, UserPlus } from "lucide-react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/core/lib/supabase";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 import { syncUserCompany, notifyCompanyChange } from "@/core/utils/companySync";
 

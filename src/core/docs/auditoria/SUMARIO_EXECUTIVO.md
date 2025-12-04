@@ -154,11 +154,11 @@ import comercialConfig from '@/modules/comercial/config';
 **Problema**:
 ```typescript
 // ❌ WikiViewer.tsx
-import { Card } from '@/components/ui/card';
+import { Card } from '@/core/ui/library/card';
 
 // ❌ InstallationPage.tsx
-import { Card } from '@/components/ui/card';
-import { Alert } from '@/components/ui/alert';
+import { Card } from '@/core/ui/library/card';
+import { Alert } from '@/core/ui/library/alert';
 ```
 
 **Solução**: Trocar para `@/core/ui/library/`

@@ -4,7 +4,7 @@
  * UPDATED: 2025-10-26 - Removido filtro is_active (coluna não existe)
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { AccessLevel, PermissionKey, ROLE_TO_LEVEL } from '../types/accessLevels';
 
 /**

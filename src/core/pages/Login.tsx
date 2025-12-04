@@ -7,7 +7,7 @@ import { Checkbox } from "@/core/ui/library/checkbox";
 import { Eye, EyeOff, Shield, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/core/lib/supabase";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 
 const Login = () => {

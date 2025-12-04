@@ -2,7 +2,7 @@
  * Validações e verificações de segurança para credenciais Supabase
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { SupabaseCredentialsService } from '../services/supabaseCredentialsService';
 
 /**

@@ -13,10 +13,16 @@ dist-ssr
 *.local
 
 # Variáveis de ambiente (segurança)
+.env
 .env.local
 .env.production
-.env*.local
-.env
+.env.development
+.env.test
+.env.staging
+*.env.local
+
+# Permitir template de exemplo (não contém dados sensíveis)
+!.env.example
 
 # Editor directories and files
 .vscode/*

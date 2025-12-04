@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/core/lib/supabase";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMultipleFilters } from "@/core/hooks/useOptimizedFilter";
 import { 

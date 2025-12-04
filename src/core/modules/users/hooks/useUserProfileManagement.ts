@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { toast } from 'sonner';
 import { debug } from '@/core/modules/debug-control';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';

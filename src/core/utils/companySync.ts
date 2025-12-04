@@ -5,7 +5,7 @@
  * e sessões de navegador, eliminando problemas de cache e localStorage
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/core/lib/supabase";
 
 const STORAGE_KEYS = {
   COMPANY_ID: 'currentCompanyId',

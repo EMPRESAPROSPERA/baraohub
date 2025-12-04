@@ -7,7 +7,7 @@
  * - Roles custom: verifica permissões específicas
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 
 export interface UserRole {
   id: string;

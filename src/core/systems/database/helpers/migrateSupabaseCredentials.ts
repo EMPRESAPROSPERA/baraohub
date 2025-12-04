@@ -7,7 +7,7 @@
  * Mantém compatibilidade: não remove dados de core_settings, apenas copia para nova tabela.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { SupabaseCredentialsService } from '@/core/systems/database/services/supabaseCredentialsService';
 import { getAllSupabaseCredentials } from '../helpers/getSupabaseCredentials';
 

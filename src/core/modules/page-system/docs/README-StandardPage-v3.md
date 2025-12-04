@@ -583,7 +583,7 @@ const NewPage = () => (
 **Use sempre este template**:
 
 ```tsx
-import StandardPage from '@/components/ui/StandardPage';
+import StandardPage from '@/core/ui/library/StandardPage';
 
 const NovaPage = () => {
   const { data, isLoading, error } = useData();

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { Loader2 } from 'lucide-react';
 
 interface ProtectedRouteProps {

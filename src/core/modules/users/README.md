@@ -29,7 +29,7 @@ src/core/users/
 ### Gerenciar Permissões de Usuário
 
 ```typescript
-import { useUserPermissions } from '@/core/users';
+import { useUserPermissions } from '@/core/modules/users';
 
 function MyComponent() {
   const { data: permissions, isLoading } = useUserPermissions(userId);
@@ -46,7 +46,7 @@ function MyComponent() {
 ### Verificar Role de Usuário
 
 ```typescript
-import { useUserRole } from '@/core/users';
+import { useUserRole } from '@/core/modules/users';
 
 function AdminPanel() {
   const { isAdmin, isSuperAdmin } = useUserRole();
@@ -60,7 +60,7 @@ function AdminPanel() {
 ### Gestão Segura de Usuários
 
 ```typescript
-import { useSecureRoleUpdate, useSecureUserApproval } from '@/core/users';
+import { useSecureRoleUpdate, useSecureUserApproval } from '@/core/modules/users';
 
 function UserManagement() {
   const updateRole = useSecureRoleUpdate();
@@ -116,7 +116,7 @@ interface UserPermissions {
 Painel completo de gerenciamento de permissões de usuários:
 
 ```typescript
-import { UserPermissionsPanel } from '@/core/users';
+import { UserPermissionsPanel } from '@/core/modules/users';
 
 <UserPermissionsPanel />
 ```
@@ -134,7 +134,7 @@ import { UserPermissionsPanel } from '@/core/users';
 Modal para aprovar ou rejeitar usuários pendentes:
 
 ```typescript
-import { UserApprovalModal } from '@/core/users';
+import { UserApprovalModal } from '@/core/modules/users';
 
 <UserApprovalModal
   user={selectedUser}
@@ -149,7 +149,7 @@ import { UserApprovalModal } from '@/core/users';
 Painel listando usuários aguardando aprovação:
 
 ```typescript
-import { PendingUsersPanel } from '@/core/users';
+import { PendingUsersPanel } from '@/core/modules/users';
 
 <PendingUsersPanel />
 ```

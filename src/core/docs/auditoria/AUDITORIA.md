@@ -20,7 +20,7 @@
 - ❌ **NÃO está 100% auto-contido** - Possui dependências externas
 - ❌ **Imports para `@/integrations/supabase/client`** em 20+ arquivos
 - ❌ **Imports para `@/modules/`** específicos do projeto atual
-- ❌ **Imports para `@/components/ui/`** em alguns arquivos
+- ❌ **Imports para `@/core/ui/library/`** em alguns arquivos
 
 ---
 
@@ -76,20 +76,20 @@ systems/module-loader/moduleRegistry.ts
 
 ---
 
-### 3. Imports de Components UI Externos (`@/components/ui/`)
+### 3. Imports de Components UI Externos (`@/core/ui/library/`)
 
 **Arquivos afetados**:
 ```
 documentation/components/WikiViewer.tsx
-  → import { Card } from '@/components/ui/card';
+  → import { Card } from '@/core/ui/library/card';
   
 systems/database-config/pages/InstallationPage.tsx
-  → import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-  → import { Alert, AlertDescription } from '@/components/ui/alert';
-  → import { Badge } from '@/components/ui/badge';
+  → import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+  → import { Alert, AlertDescription } from '@/core/ui/library/alert';
+  → import { Badge } from '@/core/ui/library/badge';
 ```
 
-**Problema**: Importa de `@/components/ui/` quando deveria usar `@/core/ui/library/`
+**Problema**: Importa de `@/core/ui/library/` quando deveria usar `@/core/ui/library/`
 
 **Impacto**: ⚠️ MÉDIO - Fácil de corrigir
 
@@ -358,7 +358,7 @@ export const supabase = createClient(supabaseUrl, supabaseKey);
 ### Fase 2: Correções Importantes (Prioridade MÉDIA)
 
 #### 2.1. Corrigir Imports de UI
-- WikiViewer.tsx: `@/components/ui/card` → `@/core/ui/library/card`
+- WikiViewer.tsx: `@/core/ui/library/card` → `@/core/ui/library/card`
 - InstallationPage.tsx: Similar
 
 #### 2.2. Corrigir useUserPermissions.ts

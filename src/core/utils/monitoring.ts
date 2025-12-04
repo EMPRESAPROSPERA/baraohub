@@ -8,7 +8,7 @@
  * - Métricas de uso
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { debug } from '@/core/modules/debug-control';
 
 export interface SystemHealth {

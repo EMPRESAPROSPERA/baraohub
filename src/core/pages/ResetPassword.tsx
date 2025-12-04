@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Eye, EyeOff, Shield, CheckCircle } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/core/lib/supabase";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 
 const ResetPassword = () => {

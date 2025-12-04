@@ -15,7 +15,7 @@ import { EditUnitModal } from '../components/EditUnitModal';
 import { DeleteConfirmDialog } from '../components/DeleteConfirmDialog';
 import { ManageCompanyTypesModal } from '../components/ManageCompanyTypesModal';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { toast } from 'sonner';
 
 function ScopeSetList({ groupId }: { groupId?: string }) {

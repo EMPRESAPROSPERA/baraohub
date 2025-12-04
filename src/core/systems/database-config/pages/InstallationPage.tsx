@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Badge } from "@/core/ui/library/badge";
 import { Info, Rocket, Database } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 
 /**
  * Configuração padrão do Supabase

@@ -4,7 +4,7 @@
  */
 
 import { useInfiniteQuery, UseInfiniteQueryOptions } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 
 export interface PaginationParams {
   page: number;

@@ -5,7 +5,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
 
 export interface SupabaseCredentialsAuditLog {

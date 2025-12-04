@@ -3,7 +3,7 @@
  * Sincroniza módulos descobertos com o banco de dados
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { getModules } from '../moduleLoader';
 
 /**

@@ -62,14 +62,14 @@ export function LayoutHeader({
             />
           )}
           <Link to="/dashboard" className="flex items-center gap-2 md:gap-3 hover:opacity-80 transition-opacity cursor-pointer group">
-            <img 
-              src={grupoBaraoLogo} 
-              alt="Grupo Barão" 
+          <img 
+            src={grupoBaraoLogo} 
+            alt="Grupo Barão" 
               className="w-7 h-7 md:w-10 md:h-10 logo-glow rounded-lg flex-shrink-0 group-hover:scale-105 transition-transform" 
-            />
-            <h1 className="text-base md:text-2xl font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent truncate max-w-[140px] sm:max-w-[200px] lg:max-w-none">
-              {displayTitle}
-            </h1>
+          />
+          <h1 className="text-base md:text-2xl font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent truncate max-w-[140px] sm:max-w-[200px] lg:max-w-none">
+            {displayTitle}
+          </h1>
           </Link>
         </div>
 

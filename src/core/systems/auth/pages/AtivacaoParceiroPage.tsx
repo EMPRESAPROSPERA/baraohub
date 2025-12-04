@@ -5,7 +5,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { toast } from 'sonner';
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 

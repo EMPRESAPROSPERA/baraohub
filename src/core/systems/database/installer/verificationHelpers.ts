@@ -10,7 +10,7 @@
  * - Grants
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // VERIFICAÇÃO DE RLS (Row Level Security)

@@ -8,7 +8,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { SettingConfig, UseSettingsResult } from '../types';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { toast } from 'sonner';
 
 /**

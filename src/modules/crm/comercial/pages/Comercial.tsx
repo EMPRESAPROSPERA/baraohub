@@ -23,10 +23,60 @@ import BulkSendInterface from '@/modules/crm/comercial/disparo/components/BulkSe
 import CustomerManager from '@/modules/crm/comercial/crm/components/CustomerManager';
 import WhatsAppContactsList from '@/modules/crm/comercial/atendimento/components/WhatsAppContactsList';
 import LeadsList from '@/modules/crm/comercial/atendimento/components/LeadsList';
+import { AtendimentoLiveLayout } from '@/modules/crm/comercial/atendimento/components/layout/AtendimentoLiveLayout';
+import { useConversations } from '@/modules/crm/comercial/atendimento/hooks/useConversations';
+import { StandardPage } from '@/core/ui/library/StandardPage';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 // CompanyProvider removido - usar useCompanyScope() diretamente
+
+// Componente separado para Atendimento (usa hooks próprios e StandardPage)
+const AtendimentoModule: React.FC = () => {
+  const { data: allConversations = [], isLoading, refetch } = useConversations();
+  
+  const queueConversations = React.useMemo(() => 
+    allConversations.filter(c => {
+      const status = c.conv_status || c.status;
+      return (status === 'pending' || status === 'aberta' || status === 'aguardando' || status === 'open') && !(c.conv_assigned_to || c.assigned_to);
+    }), [allConversations]
+  );
+  
+  const activeConversations = React.useMemo(() =>
+    allConversations.filter(c => {
+      const status = c.conv_status || c.status;
+      return (status === 'assigned' || status === 'atribuida' || status === 'ativa') && (c.conv_assigned_to || c.assigned_to);
+    }), [allConversations]
+  );
+
+  return (
+    <StandardPage
+      variant="live"
+      showHeader={false}
+      loading={isLoading}
+      loadingProps={{
+        variant: 'default'
+      }}
+      container={{
+        className: 'p-0 m-0 h-full'
+      }}
+      content={{
+        className: 'p-0 h-full',
+        padding: false
+      }}
+    >
+      <div className="h-full flex flex-col">
+        <AtendimentoLiveLayout
+          allConversations={allConversations}
+          queueConversations={queueConversations}
+          activeConversations={activeConversations}
+          isLoading={isLoading}
+          onRefreshQueue={refetch}
+        />
+      </div>
+    </StandardPage>
+  );
+};
 
 const Comercial: React.FC = () => {
   const [activeTab, setActiveTab] = useState('indicators');
@@ -172,24 +222,7 @@ const Comercial: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="atendimento" className="h-full m-0">
-            <div className="p-6 h-full overflow-auto">
-              <div className="mb-6">
-                <h2 className="text-2xl font-bold mb-2">Atendimento WhatsApp</h2>
-                <p className="text-muted-foreground">
-                  Central de atendimento via WhatsApp com conversas em tempo real
-                </p>
-              </div>
-              <div className="bg-muted/30 border-2 border-dashed rounded-lg p-12 text-center">
-                <Phone className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="text-lg font-semibold mb-2">Módulo de Atendimento</h3>
-                <p className="text-muted-foreground mb-4">
-                  Esta funcionalidade será integrada em breve
-                </p>
-                <Button variant="outline" onClick={() => navigate('/whatsapp-live')}>
-                  Ir para WhatsApp Live
-                </Button>
-              </div>
-            </div>
+            <AtendimentoModule />
           </TabsContent>
 
           <TabsContent value="leads" className="h-full m-0">

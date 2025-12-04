@@ -168,7 +168,7 @@ function Sidebar() {
 #### Verificar Permissões
 
 ```typescript
-import { useUserPermissions } from '@/core/users/hooks';
+import { useUserPermissions } from '@/core/modules/users/hooks';
 
 function AdminPanel() {
   const { data: permissions } = useUserPermissions();
@@ -372,7 +372,7 @@ import { useAuth, usePermissions, useModules, Button, Card, Input } from '@/core
 ```typescript
 // ✅ BOM: Usar tipos do core
 import type { ModuleConfig } from '@/core/systems/module-loader/types';
-import type { UserPermissionsData } from '@/core/users/hooks';
+import type { UserPermissionsData } from '@/core/modules/users/hooks';
 
 const config: ModuleConfig = { /* ... */ };
 ```
@@ -499,7 +499,7 @@ export default function ListaUsuarios() {
 
 ```typescript
 import { PermissionGuard } from '@/core/systems/permissions';
-import { useUserPermissions } from '@/core/users/hooks';
+import { useUserPermissions } from '@/core/modules/users/hooks';
 import { Tabs } from '@/core/ui/library/tabs';
 
 export default function AdminPanel() {
@@ -554,13 +554,3 @@ Agora que você sabe usar o Core:
 
 **Última Atualização**: 06/11/2025  
 **Versão do Core**: 1.0.0
-
-
-
-
-
-
-
-
-
-

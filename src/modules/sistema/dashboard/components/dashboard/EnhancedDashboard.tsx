@@ -1,6 +1,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { useEnhancedDashboardMetrics } from '@/hooks/useEnhancedDashboardMetrics';
+import { useEnhancedDashboardMetrics } from '../../hooks/useEnhancedDashboardMetrics';
 import { formatCurrency, formatPercentage } from '../../utils/formatters';
 import { 
   TrendingUp, 
@@ -91,11 +91,11 @@ export const EnhancedDashboard = () => {
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-red-600">Erro ao carregar métricas</CardTitle>
+            <CardTitle className="text-red-600">Erro ao carregar mï¿½tricas</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground dark:text-muted-foreground/80">
-              Não foi possível carregar as métricas do dashboard.
+              Nï¿½o foi possï¿½vel carregar as mï¿½tricas do dashboard.
             </p>
           </CardContent>
         </Card>
@@ -105,21 +105,21 @@ export const EnhancedDashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Métricas Financeiras */}
+      {/* Mï¿½tricas Financeiras */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Métricas Financeiras</h3>
+        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Mï¿½tricas Financeiras</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard
-            title="Receita do Mês"
+            title="Receita do Mï¿½s"
             value={formatCurrency(metrics.receitaMesAtual)}
             change={metrics.crescimentoReceita}
             changeType={metrics.crescimentoReceita >= 0 ? 'positive' : 'negative'}
             icon={<DollarSign className="h-6 w-6 text-green-600" />}
-            description="Receitas do mês atual"
+            description="Receitas do mï¿½s atual"
           />
 
           <MetricCard
-            title="Saldo do Mês"
+            title="Saldo do Mï¿½s"
             value={formatCurrency(metrics.saldoMesAtual)}
             changeType={metrics.saldoMesAtual >= 0 ? 'positive' : 'negative'}
             icon={<TrendingUp className={`h-6 w-6 ${metrics.saldoMesAtual >= 0 ? 'text-green-600' : 'text-red-600'}`} />}
@@ -130,31 +130,31 @@ export const EnhancedDashboard = () => {
             title="Receita Anual"
             value={formatCurrency(metrics.receita12Meses)}
             icon={<Target className="h-6 w-6 text-blue-600" />}
-            description="Últimos 12 meses"
+            description="ï¿½ltimos 12 meses"
           />
 
           <MetricCard
-            title="Ticket Médio"
+            title="Ticket Mï¿½dio"
             value={formatCurrency(metrics.ticketMedio)}
             icon={<Zap className="h-6 w-6 text-purple-600" />}
-            description="Valor médio por venda"
+            description="Valor mï¿½dio por venda"
           />
         </div>
       </div>
 
-      {/* Métricas Comerciais */}
+      {/* Mï¿½tricas Comerciais */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Métricas Comerciais</h3>
+        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Mï¿½tricas Comerciais</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard
-            title="Total de Negócios"
+            title="Total de Negï¿½cios"
             value={metrics.totalDeals.toString()}
             icon={<Users className="h-6 w-6 text-indigo-600" />}
-            description="Negócios em andamento"
+            description="Negï¿½cios em andamento"
           />
 
           <MetricCard
-            title="Negócios Fechados"
+            title="Negï¿½cios Fechados"
             value={metrics.dealsWon.toString()}
             changeType="positive"
             icon={<TrendingUp className="h-6 w-6 text-green-600" />}
@@ -162,7 +162,7 @@ export const EnhancedDashboard = () => {
           />
 
           <MetricCard
-            title="Taxa de Conversão"
+            title="Taxa de Conversï¿½o"
             value={formatPercentage(metrics.conversionRate)}
             changeType={metrics.conversionRate >= 15 ? 'positive' : 'neutral'}
             icon={<Target className="h-6 w-6 text-orange-600" />}
@@ -173,14 +173,14 @@ export const EnhancedDashboard = () => {
             title="Pipeline"
             value={formatCurrency(metrics.valorPipeline)}
             icon={<DollarSign className="h-6 w-6 text-blue-600" />}
-            description="Valor em negociação"
+            description="Valor em negociaï¿½ï¿½o"
           />
         </div>
       </div>
 
-      {/* Métricas de CRM */}
+      {/* Mï¿½tricas de CRM */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Métricas de CRM</h3>
+        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Mï¿½tricas de CRM</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard
             title="Funis Ativos"
@@ -198,15 +198,15 @@ export const EnhancedDashboard = () => {
         </div>
       </div>
 
-      {/* Métricas de Marketing */}
+      {/* Mï¿½tricas de Marketing */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Métricas de Marketing</h3>
+        <h3 className="text-lg font-semibold mb-4 text-foreground dark:text-foreground">Mï¿½tricas de Marketing</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard
             title="Campanhas Ativas"
             value={metrics.totalCampaigns.toString()}
             icon={<Zap className="h-6 w-6 text-yellow-600" />}
-            description="Campanhas em execução"
+            description="Campanhas em execuï¿½ï¿½o"
           />
 
           <MetricCard
@@ -221,11 +221,11 @@ export const EnhancedDashboard = () => {
             value={formatCurrency(metrics.custoLeadMedio)}
             changeType={metrics.custoLeadMedio <= 50 ? 'positive' : 'neutral'}
             icon={<DollarSign className="h-6 w-6 text-red-600" />}
-            description="CPL médio das campanhas"
+            description="CPL mï¿½dio das campanhas"
           />
 
           <MetricCard
-            title="ROI Médio"
+            title="ROI Mï¿½dio"
             value={formatPercentage(metrics.roiMedio)}
             changeType={metrics.roiMedio >= 0 ? 'positive' : 'negative'}
             icon={<TrendingUp className={`h-6 w-6 ${metrics.roiMedio >= 0 ? 'text-green-600' : 'text-red-600'}`} />}
@@ -268,11 +268,11 @@ export const EnhancedDashboard = () => {
               <h4 className="font-semibold text-foreground dark:text-foreground">Performance Comercial</h4>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground dark:text-muted-foreground/80">Negócios Ativos:</span>
+                  <span className="text-muted-foreground dark:text-muted-foreground/80">Negï¿½cios Ativos:</span>
                   <span className="font-medium">{metrics.totalDeals}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground dark:text-muted-foreground/80">Taxa de Conversão:</span>
+                  <span className="text-muted-foreground dark:text-muted-foreground/80">Taxa de Conversï¿½o:</span>
                   <span className="font-medium">{formatPercentage(metrics.conversionRate)}</span>
                 </div>
                 <div className="flex justify-between border-t pt-2">

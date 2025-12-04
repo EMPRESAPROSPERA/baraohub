@@ -12,7 +12,7 @@ import {
   ConnectionStatus,
   UseDatabaseConfigResult 
 } from '../types';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { toast } from 'sonner';
 
 /**

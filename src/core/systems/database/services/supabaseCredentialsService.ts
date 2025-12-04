@@ -5,7 +5,7 @@
  * Suporta criptografia opcional e descriptografia para webhooks.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { encryptCredentials, decryptCredentials } from '../utils/supabaseEncryption';
 import type {
   SupabaseCredentials,

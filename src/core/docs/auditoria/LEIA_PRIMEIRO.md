@@ -88,7 +88,7 @@ Foram analisados **200+ arquivos** em 14 categorias:
 
 ### 🟡 IMPORTANTE: Alguns Imports Externos
 
-**Problema**: 2 arquivos importam de `@/components/ui/`
+**Problema**: 2 arquivos importam de `@/core/ui/library/`
 
 **Impacto**: Pequeno, facilmente corrigível
 

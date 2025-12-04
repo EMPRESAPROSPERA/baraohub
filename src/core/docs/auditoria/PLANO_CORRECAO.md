@@ -231,7 +231,7 @@ export function initializeModules(): void {
 
 ```typescript
 // ANTES
-import { Card } from '@/components/ui/card';
+import { Card } from '@/core/ui/library/card';
 
 // DEPOIS
 import { Card } from '@/core/ui/library/card';
@@ -242,9 +242,9 @@ import { Card } from '@/core/ui/library/card';
 
 ```typescript
 // ANTES
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Badge } from '@/core/ui/library/badge';
 
 // DEPOIS
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';

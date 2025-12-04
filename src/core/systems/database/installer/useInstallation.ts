@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { 
   MIGRATION_001_CORE_SCHEMA,
   MIGRATION_002_AUTH_SETUP,

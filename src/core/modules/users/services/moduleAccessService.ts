@@ -3,7 +3,7 @@
  * Centraliza a lógica de verificação de acesso aos módulos
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/core/lib/supabase';
 import { UserPermissions } from '../types';
 import type { ModuleAccessRule } from '../hooks/useModuleAccessManagement';
 
