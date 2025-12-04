@@ -3003,6 +3003,642 @@ $$;
 COMMENT ON FUNCTION core_update_supabase_credential_field IS 'Atualiza um campo individual de credenciais Supabase e registra histórico detalhado com old_value e new_value. Acesso restrito apenas a superadmin.';
 `;
 
+// Migration 016: Scope Check Functions (necessário para WhatsApp migrations)
+export const MIGRATION_016_SCOPE_CHECK_FUNCTIONS = `
+-- ==========================================
+-- MIGRATION 016: Funções de Validação de Escopo
+-- Descrição: Functions helpers para verificar acesso a scopes em RLS policies
+-- Data: 2025-12-04
+-- Dependências: 007 (Hub Multi-Tenancy)
+-- ==========================================
+
+-- ==========================================
+-- 1. FUNCTION: Verificar Acesso ao Scope
+-- Usada pelas RLS policies para validar se usuário tem acesso
+-- ==========================================
+
+CREATE OR REPLACE FUNCTION check_user_has_scope_access(
+  p_scope_set_id UUID,
+  p_is_global BOOLEAN
+) RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = "$user", public
+AS $$
+DECLARE
+  v_user_company_id UUID;
+  v_has_access BOOLEAN;
+BEGIN
+  -- Se recurso é global, todos têm acesso
+  IF p_is_global = true OR p_scope_set_id IS NULL THEN
+    RETURN true;
+  END IF;
+  
+  -- SuperAdmin sempre tem acesso
+  IF EXISTS (
+    SELECT 1 FROM core_profiles 
+    WHERE user_id = auth.uid() 
+    AND role = 'superadmin'
+  ) THEN
+    RETURN true;
+  END IF;
+  
+  -- Pegar company_id do usuário logado
+  SELECT company_id INTO v_user_company_id
+  FROM core_profiles
+  WHERE user_id = auth.uid();
+  
+  IF v_user_company_id IS NULL THEN
+    RETURN false;
+  END IF;
+  
+  -- Verificar se a empresa do usuário está no scope_set
+  SELECT EXISTS (
+    SELECT 1 
+    FROM core_hub_scope_set_members ssm
+    WHERE ssm.scope_set_id = p_scope_set_id
+      AND (
+        ssm.company_id = v_user_company_id
+        OR ssm.org_group_id IN (
+          SELECT org_group_id 
+          FROM core_hub_companies 
+          WHERE id = v_user_company_id
+        )
+        OR ssm.business_unit_id IN (
+          SELECT id 
+          FROM core_hub_business_units 
+          WHERE company_id = v_user_company_id
+        )
+      )
+  ) INTO v_has_access;
+  
+  RETURN v_has_access;
+END;
+$$;
+
+COMMENT ON FUNCTION check_user_has_scope_access IS 
+  'Verifica se o usuário atual tem acesso a um recurso baseado no scope_set. ' ||
+  'Retorna true se: recurso é global, usuário é superadmin, ou empresa do usuário está no scope_set.';
+
+-- ==========================================
+-- 2. FUNCTION: Obter Scope Efetivo de um Recurso
+-- Retorna informações detalhadas sobre o escopo
+-- ==========================================
+
+CREATE OR REPLACE FUNCTION get_resource_scope_info(
+  p_scope_set_id UUID,
+  p_is_global BOOLEAN,
+  p_effective_scope VARCHAR
+) RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = "$user", public
+AS $$
+DECLARE
+  v_result JSONB;
+  v_companies JSONB;
+  v_groups JSONB;
+  v_units JSONB;
+BEGIN
+  -- Se global, retornar info básica
+  IF p_is_global = true OR p_scope_set_id IS NULL THEN
+    RETURN jsonb_build_object(
+      'type', 'global',
+      'scope_set_id', NULL,
+      'description', 'Visível para todas as empresas',
+      'companies', '[]'::JSONB,
+      'groups', '[]'::JSONB,
+      'units', '[]'::JSONB
+    );
+  END IF;
+  
+  -- Buscar empresas do scope
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'id', c.id,
+    'name', c.legal_name,
+    'trade_name', c.trade_name
+  )), '[]'::JSONB)
+  INTO v_companies
+  FROM core_hub_scope_set_members ssm
+  JOIN core_hub_companies c ON c.id = ssm.company_id
+  WHERE ssm.scope_set_id = p_scope_set_id
+    AND ssm.company_id IS NOT NULL;
+  
+  -- Buscar grupos do scope
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'id', g.id,
+    'name', g.name,
+    'code', g.code
+  )), '[]'::JSONB)
+  INTO v_groups
+  FROM core_hub_scope_set_members ssm
+  JOIN core_hub_org_groups g ON g.id = ssm.org_group_id
+  WHERE ssm.scope_set_id = p_scope_set_id
+    AND ssm.org_group_id IS NOT NULL;
+  
+  -- Buscar unidades do scope
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'id', u.id,
+    'name', u.name,
+    'code', u.code
+  )), '[]'::JSONB)
+  INTO v_units
+  FROM core_hub_scope_set_members ssm
+  JOIN core_hub_business_units u ON u.id = ssm.business_unit_id
+  WHERE ssm.scope_set_id = p_scope_set_id
+    AND ssm.business_unit_id IS NOT NULL;
+  
+  -- Montar resultado
+  RETURN jsonb_build_object(
+    'type', p_effective_scope,
+    'scope_set_id', p_scope_set_id,
+    'description', format('Escopo: %s', p_effective_scope),
+    'companies', v_companies,
+    'groups', v_groups,
+    'units', v_units
+  );
+END;
+$$;
+
+COMMENT ON FUNCTION get_resource_scope_info IS 
+  'Retorna informações detalhadas sobre o escopo de um recurso (empresas, grupos, unidades incluídas)';
+
+-- ==========================================
+-- 3. FUNCTION: Validar Criação com Escopo
+-- Garante que usuário pode criar recurso no escopo especificado
+-- ==========================================
+
+CREATE OR REPLACE FUNCTION validate_scope_creation(
+  p_scope_set_id UUID,
+  p_is_global BOOLEAN
+) RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = "$user", public
+AS $$
+DECLARE
+  v_user_role TEXT;
+BEGIN
+  -- Pegar role do usuário
+  SELECT role INTO v_user_role
+  FROM core_profiles
+  WHERE user_id = auth.uid();
+  
+  -- SuperAdmin pode criar em qualquer escopo
+  IF v_user_role = 'superadmin' THEN
+    RETURN true;
+  END IF;
+  
+  -- Recursos globais só podem ser criados por superadmin
+  IF p_is_global = true THEN
+    RETURN v_user_role = 'superadmin';
+  END IF;
+  
+  -- Para scopes específicos, verificar se usuário tem acesso
+  IF p_scope_set_id IS NOT NULL THEN
+    RETURN check_user_has_scope_access(p_scope_set_id, false);
+  END IF;
+  
+  -- Default: permitir (será controlado por outras policies)
+  RETURN true;
+END;
+$$;
+
+COMMENT ON FUNCTION validate_scope_creation IS 
+  'Valida se usuário pode criar recurso no escopo especificado. ' ||
+  'SuperAdmin pode criar em qualquer escopo. Recursos globais só por superadmin.';
+
+-- Log de conclusão
+DO $$
+BEGIN
+  RAISE NOTICE '✅ Migration 016: Funções de validação de escopo criadas com sucesso';
+  RAISE NOTICE '   - check_user_has_scope_access()';
+  RAISE NOTICE '   - get_resource_scope_info()';
+  RAISE NOTICE '   - validate_scope_creation()';
+END $$;
+`;
+
+// Migration 017: Unificar Sistema de Escopo WhatsApp
+export const MIGRATION_017_UNIFY_WHATSAPP_SCOPE = `
+-- ==========================================
+-- MIGRATION 017: Unificar Sistema de Escopo WhatsApp
+-- Descrição: Remove campos antigos e migra para sistema novo de multi-tenancy
+-- Data: 2025-12-04
+-- Dependências: 016 (Scope Check Functions)
+-- ==========================================
+
+-- ==========================================
+-- PASSO 1: Converter dados antigos para novo sistema
+-- ==========================================
+
+-- Função para migrar dados de instance_scope para scope_set_id
+CREATE OR REPLACE FUNCTION migrate_whatsapp_instance_scopes()
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_instance RECORD;
+  v_scope_set_id UUID;
+  v_org_group_id UUID;
+  v_has_old_fields BOOLEAN;
+BEGIN
+  -- Verificar se campos antigos ainda existem
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'mod_comercial_atendimento_whatsapp_instances' 
+    AND column_name = 'instance_scope'
+  ) INTO v_has_old_fields;
+  
+  -- Se campos antigos não existem mais, migration já foi aplicada
+  IF NOT v_has_old_fields THEN
+    RAISE NOTICE 'Campos antigos já foram removidos. Migration já aplicada anteriormente.';
+    RETURN;
+  END IF;
+  
+  -- Pegar o primeiro org_group disponível (ou criar se não existir)
+  SELECT id INTO v_org_group_id 
+  FROM core_hub_org_groups 
+  LIMIT 1;
+  
+  -- Se não existir nenhum grupo, criar um padrão
+  IF v_org_group_id IS NULL THEN
+    INSERT INTO core_hub_org_groups (name, code, status)
+    VALUES ('Grupo Principal', 'MAIN', 'active')
+    RETURNING id INTO v_org_group_id;
+    
+    RAISE NOTICE 'Criado org_group padrão: %', v_org_group_id;
+  END IF;
+
+  -- Processar cada instância que tem instance_scope definido
+  FOR v_instance IN 
+    SELECT id, instance_name, instance_scope, company_id, user_access_type, allowed_roles, allowed_users
+    FROM mod_comercial_atendimento_whatsapp_instances
+    WHERE instance_scope IS NOT NULL
+  LOOP
+    RAISE NOTICE 'Processando instância: % (scope: %)', v_instance.instance_name, v_instance.instance_scope;
+    
+    -- CASO 1: instance_scope = 'global'
+    IF v_instance.instance_scope = 'global' THEN
+      UPDATE mod_comercial_atendimento_whatsapp_instances
+      SET 
+        scope_set_id = NULL,
+        is_global = true,
+        effective_scope = 'global'
+      WHERE id = v_instance.id;
+      
+      RAISE NOTICE '  → Configurado como GLOBAL';
+    
+    -- CASO 2: instance_scope = 'company' (empresa específica)
+    ELSIF v_instance.instance_scope = 'company' AND v_instance.company_id IS NOT NULL THEN
+      -- Criar ou encontrar scope_set para esta empresa
+      SELECT id INTO v_scope_set_id
+      FROM core_hub_scope_sets
+      WHERE code = 'whatsapp_' || v_instance.instance_name
+      LIMIT 1;
+      
+      -- Se não existir, criar
+      IF v_scope_set_id IS NULL THEN
+        INSERT INTO core_hub_scope_sets (
+          org_group_id,
+          code,
+          name,
+          description
+        ) VALUES (
+          v_org_group_id,
+          'whatsapp_' || v_instance.instance_name,
+          'Scope - WhatsApp ' || v_instance.instance_name,
+          'Escopo automático criado na migração para empresa específica'
+        ) RETURNING id INTO v_scope_set_id;
+        
+        -- Adicionar a empresa ao scope_set
+        INSERT INTO core_hub_scope_set_members (
+          scope_set_id,
+          org_group_id,
+          company_id
+        ) VALUES (
+          v_scope_set_id,
+          v_org_group_id,
+          v_instance.company_id
+        );
+        
+        RAISE NOTICE '  → Criado scope_set: % para company: %', v_scope_set_id, v_instance.company_id;
+      END IF;
+      
+      -- Atualizar instância
+      UPDATE mod_comercial_atendimento_whatsapp_instances
+      SET 
+        scope_set_id = v_scope_set_id,
+        is_global = false,
+        effective_scope = 'per_company'
+      WHERE id = v_instance.id;
+      
+      RAISE NOTICE '  → Configurado como PER_COMPANY';
+    
+    -- CASO 3: instance_scope = 'group'
+    ELSIF v_instance.instance_scope = 'group' THEN
+      -- Se já tinha scope_set_id definido, manter
+      -- Se não tinha, marcar como global temporariamente
+      UPDATE mod_comercial_atendimento_whatsapp_instances
+      SET 
+        is_global = CASE 
+          WHEN scope_set_id IS NULL THEN true 
+          ELSE false 
+        END,
+        effective_scope = CASE 
+          WHEN scope_set_id IS NULL THEN 'global'
+          ELSE 'hybrid'
+        END
+      WHERE id = v_instance.id;
+      
+      RAISE NOTICE '  → Configurado como GROUP/HYBRID';
+    
+    -- CASO DEFAULT: marcar como global
+    ELSE
+      UPDATE mod_comercial_atendimento_whatsapp_instances
+      SET 
+        scope_set_id = NULL,
+        is_global = true,
+        effective_scope = 'global'
+      WHERE id = v_instance.id;
+      
+      RAISE NOTICE '  → Configurado como GLOBAL (default)';
+    END IF;
+  END LOOP;
+  
+  RAISE NOTICE 'Migração de escopos concluída!';
+END;
+$$;
+
+COMMENT ON FUNCTION migrate_whatsapp_instance_scopes IS 
+  'Migra dados de instance_scope/company_id para scope_set_id/is_global';
+
+-- Executar a migração
+SELECT migrate_whatsapp_instance_scopes();
+
+-- ==========================================
+-- PASSO 2: Garantir que todas as instâncias têm valores no sistema novo
+-- ==========================================
+
+-- Preencher valores padrão para instâncias que não foram migradas
+UPDATE mod_comercial_atendimento_whatsapp_instances
+SET 
+  is_global = COALESCE(is_global, true),
+  effective_scope = COALESCE(effective_scope, 'global')
+WHERE is_global IS NULL OR effective_scope IS NULL;
+
+-- ==========================================
+-- PASSO 3: Remover campos do sistema antigo
+-- ==========================================
+
+-- Remover campos obsoletos
+ALTER TABLE mod_comercial_atendimento_whatsapp_instances
+  DROP COLUMN IF EXISTS instance_scope,
+  DROP COLUMN IF EXISTS user_access_type,
+  DROP COLUMN IF EXISTS allowed_roles,
+  DROP COLUMN IF EXISTS allowed_users;
+
+-- Remover também o company_id direto (agora usa scope_set_id)
+-- ATENÇÃO: Só remover se não for usado em outros lugares
+ALTER TABLE mod_comercial_atendimento_whatsapp_instances
+  DROP COLUMN IF EXISTS company_id;
+
+-- ==========================================
+-- PASSO 4: Garantir constraints e defaults
+-- ==========================================
+
+-- Garantir que is_global e effective_scope não podem ser NULL
+ALTER TABLE mod_comercial_atendimento_whatsapp_instances
+  ALTER COLUMN is_global SET NOT NULL,
+  ALTER COLUMN is_global SET DEFAULT true,
+  ALTER COLUMN effective_scope SET NOT NULL,
+  ALTER COLUMN effective_scope SET DEFAULT 'global';
+
+-- ==========================================
+-- PASSO 5: Atualizar comentários
+-- ==========================================
+
+COMMENT ON COLUMN mod_comercial_atendimento_whatsapp_instances.scope_set_id IS 
+  'ID do Scope Set que define quais empresas/grupos podem usar esta instância. NULL = global.';
+
+COMMENT ON COLUMN mod_comercial_atendimento_whatsapp_instances.is_global IS 
+  'Se true, a instância está disponível para todas as empresas do sistema.';
+
+COMMENT ON COLUMN mod_comercial_atendimento_whatsapp_instances.effective_scope IS 
+  'Escopo efetivo da instância: global (todas), per_company (uma empresa), per_unit (uma unidade), hybrid (grupo customizado).';
+
+-- ==========================================
+-- PASSO 6: Criar índices otimizados
+-- ==========================================
+
+-- Índice para consultas por escopo global
+CREATE INDEX IF NOT EXISTS idx_whatsapp_instances_is_global 
+  ON mod_comercial_atendimento_whatsapp_instances(is_global) 
+  WHERE is_global = true;
+
+-- Índice para consultas por effective_scope
+CREATE INDEX IF NOT EXISTS idx_whatsapp_instances_effective_scope 
+  ON mod_comercial_atendimento_whatsapp_instances(effective_scope);
+
+-- ==========================================
+-- PASSO 7: Atualizar RLS Policies
+-- ==========================================
+
+-- Remover policies antigas que usavam company_id
+DROP POLICY IF EXISTS "whatsapp_instances_select_policy" ON mod_comercial_atendimento_whatsapp_instances;
+DROP POLICY IF EXISTS "whatsapp_instances_insert_policy" ON mod_comercial_atendimento_whatsapp_instances;
+DROP POLICY IF EXISTS "whatsapp_instances_update_policy" ON mod_comercial_atendimento_whatsapp_instances;
+DROP POLICY IF EXISTS "whatsapp_instances_delete_policy" ON mod_comercial_atendimento_whatsapp_instances;
+
+-- Criar novas policies usando o sistema de scopes
+CREATE POLICY "whatsapp_instances_select_policy" 
+  ON mod_comercial_atendimento_whatsapp_instances
+  FOR SELECT
+  USING (
+    -- Instâncias globais são visíveis para todos
+    is_global = true
+    OR
+    -- Instâncias com scope_set: verificar se usuário tem acesso
+    check_user_has_scope_access(scope_set_id, is_global)
+  );
+
+CREATE POLICY "whatsapp_instances_insert_policy" 
+  ON mod_comercial_atendimento_whatsapp_instances
+  FOR INSERT
+  WITH CHECK (
+    -- Apenas admins podem criar instâncias
+    EXISTS (
+      SELECT 1 FROM core_profiles
+      WHERE user_id = auth.uid()
+      AND role IN ('admin', 'superadmin')
+    )
+  );
+
+CREATE POLICY "whatsapp_instances_update_policy" 
+  ON mod_comercial_atendimento_whatsapp_instances
+  FOR UPDATE
+  USING (
+    -- Admins podem atualizar qualquer instância
+    EXISTS (
+      SELECT 1 FROM core_profiles
+      WHERE user_id = auth.uid()
+      AND role IN ('admin', 'superadmin')
+    )
+  );
+
+CREATE POLICY "whatsapp_instances_delete_policy" 
+  ON mod_comercial_atendimento_whatsapp_instances
+  FOR DELETE
+  USING (
+    -- Apenas superadmins podem deletar
+    EXISTS (
+      SELECT 1 FROM core_profiles
+      WHERE user_id = auth.uid()
+      AND role = 'superadmin'
+    )
+  );
+
+-- ==========================================
+-- FINALIZAÇÃO
+-- ==========================================
+
+-- Limpar função temporária
+DROP FUNCTION IF EXISTS migrate_whatsapp_instance_scopes();
+
+-- Log final
+DO $$
+BEGIN
+  RAISE NOTICE '✅ Migration 017 concluída: Sistema de escopo WhatsApp unificado!';
+  RAISE NOTICE '   - Campos antigos removidos: instance_scope, user_access_type, allowed_roles, allowed_users, company_id';
+  RAISE NOTICE '   - Sistema novo ativo: scope_set_id, is_global, effective_scope';
+  RAISE NOTICE '   - RLS Policies atualizadas para usar check_user_has_scope_access()';
+END $$;
+`;
+
+// Migration 018: Remove Company from WhatsApp Contacts
+export const MIGRATION_018_REMOVE_COMPANY_FROM_CONTACTS = `
+-- ==========================================
+-- MIGRATION 018: Remover Company ID dos Contatos WhatsApp
+-- Descrição: Contatos herdam escopo da instância, não precisam de hub_company_id
+-- Data: 2025-12-04
+-- Dependências: 017 (Unify WhatsApp Scope)
+-- ==========================================
+
+-- Verificar e vincular contatos órfãos
+DO $$
+DECLARE
+  v_orphan_count INTEGER;
+BEGIN
+  SELECT COUNT(*) INTO v_orphan_count
+  FROM mod_comercial_atendimento_whatsapp_contacts
+  WHERE instance_id IS NULL;
+  
+  IF v_orphan_count > 0 THEN
+    RAISE WARNING 'Encontrados % contatos sem instance_id. Vinculando à primeira instância ativa.', v_orphan_count;
+    
+    UPDATE mod_comercial_atendimento_whatsapp_contacts
+    SET instance_id = (
+      SELECT id FROM mod_comercial_atendimento_whatsapp_instances 
+      WHERE is_active = true 
+      ORDER BY created_at 
+      LIMIT 1
+    )
+    WHERE instance_id IS NULL;
+  END IF;
+END $$;
+
+-- Garantir que instance_id é obrigatório
+ALTER TABLE mod_comercial_atendimento_whatsapp_contacts
+  ALTER COLUMN instance_id SET NOT NULL;
+
+-- Remover TODAS as policies antigas ANTES de dropar colunas
+DROP POLICY IF EXISTS "Users can access whatsapp contacts from their company" ON mod_comercial_atendimento_whatsapp_contacts;
+DROP POLICY IF EXISTS "whatsapp_contacts_select_policy" ON mod_comercial_atendimento_whatsapp_contacts;
+DROP POLICY IF EXISTS "whatsapp_contacts_insert_policy" ON mod_comercial_atendimento_whatsapp_contacts;
+DROP POLICY IF EXISTS "whatsapp_contacts_update_policy" ON mod_comercial_atendimento_whatsapp_contacts;
+DROP POLICY IF EXISTS "whatsapp_contacts_delete_policy" ON mod_comercial_atendimento_whatsapp_contacts;
+
+-- Remover campos redundantes
+ALTER TABLE mod_comercial_atendimento_whatsapp_contacts
+  DROP COLUMN IF EXISTS company_id,
+  DROP COLUMN IF EXISTS hub_company_id;
+
+-- Remover do histórico também
+ALTER TABLE mod_comercial_atendimento_whatsapp_contacts_history
+  DROP COLUMN IF EXISTS hub_company_id;
+
+-- Criar índices otimizados
+CREATE INDEX IF NOT EXISTS idx_whatsapp_contacts_instance_active 
+  ON mod_comercial_atendimento_whatsapp_contacts(instance_id, is_active) 
+  WHERE is_active = true;
+
+CREATE INDEX IF NOT EXISTS idx_whatsapp_contacts_remote_jid 
+  ON mod_comercial_atendimento_whatsapp_contacts(ev_remote_jid);
+
+CREATE INDEX IF NOT EXISTS idx_whatsapp_contacts_push_name 
+  ON mod_comercial_atendimento_whatsapp_contacts(ev_push_name) 
+  WHERE ev_push_name IS NOT NULL;
+
+-- Criar VIEW helper
+CREATE OR REPLACE VIEW vw_whatsapp_contacts_with_scope AS
+SELECT 
+  c.*,
+  i.is_global,
+  i.scope_set_id,
+  i.effective_scope,
+  i.instance_name,
+  i.is_active AS instance_is_active
+FROM mod_comercial_atendimento_whatsapp_contacts c
+INNER JOIN mod_comercial_atendimento_whatsapp_instances i ON i.id = c.instance_id;
+
+-- Criar novas RLS Policies
+CREATE POLICY "whatsapp_contacts_select_policy" 
+  ON mod_comercial_atendimento_whatsapp_contacts
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 
+      FROM mod_comercial_atendimento_whatsapp_instances i
+      WHERE i.id = mod_comercial_atendimento_whatsapp_contacts.instance_id
+        AND (i.is_global = true OR check_user_has_scope_access(i.scope_set_id, i.is_global))
+    )
+  );
+
+CREATE POLICY "whatsapp_contacts_insert_policy" 
+  ON mod_comercial_atendimento_whatsapp_contacts
+  FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 
+      FROM mod_comercial_atendimento_whatsapp_instances i
+      WHERE i.id = mod_comercial_atendimento_whatsapp_contacts.instance_id
+        AND (i.is_global = true OR check_user_has_scope_access(i.scope_set_id, i.is_global))
+    )
+  );
+
+CREATE POLICY "whatsapp_contacts_update_policy" 
+  ON mod_comercial_atendimento_whatsapp_contacts
+  FOR UPDATE
+  USING (
+    EXISTS (
+      SELECT 1 
+      FROM mod_comercial_atendimento_whatsapp_instances i
+      WHERE i.id = mod_comercial_atendimento_whatsapp_contacts.instance_id
+        AND (i.is_global = true OR check_user_has_scope_access(i.scope_set_id, i.is_global))
+    )
+  );
+
+CREATE POLICY "whatsapp_contacts_delete_policy" 
+  ON mod_comercial_atendimento_whatsapp_contacts
+  FOR DELETE
+  USING (
+    EXISTS (
+      SELECT 1 FROM core_profiles
+      WHERE user_id = auth.uid()
+      AND role IN ('admin', 'superadmin')
+    )
+  );
+`;
+
 // Array de todas as migrations para uso no sistema
 export const MIGRATIONS = [
   {
@@ -3112,5 +3748,29 @@ export const MIGRATIONS = [
     category: 'security',
     dependencies: ['012'],
     sql: MIGRATION_015_DETAILED_AUDIT
+  },
+  {
+    id: '016',
+    name: 'Scope Check Functions',
+    description: 'Funções helper para validação de escopo: check_user_has_scope_access(), get_resource_scope_info(), validate_scope_creation(). Necessárias para RLS policies do sistema WhatsApp.',
+    category: 'functions',
+    dependencies: ['007'],
+    sql: MIGRATION_016_SCOPE_CHECK_FUNCTIONS
+  },
+  {
+    id: '017',
+    name: 'Unify WhatsApp Scope System',
+    description: 'Unifica sistema de escopo WhatsApp: remove campos antigos (instance_scope, user_access_type, allowed_roles, allowed_users, company_id) e usa apenas sistema novo (scope_set_id, is_global, effective_scope)',
+    category: 'schema',
+    dependencies: ['016'],
+    sql: MIGRATION_017_UNIFY_WHATSAPP_SCOPE
+  },
+  {
+    id: '018',
+    name: 'Remove Company from WhatsApp Contacts',
+    description: 'Remove hub_company_id e company_id dos contatos WhatsApp. Contatos herdam escopo da instância via instance_id. Cria view vw_whatsapp_contacts_with_scope e atualiza RLS policies.',
+    category: 'schema',
+    dependencies: ['017'],
+    sql: MIGRATION_018_REMOVE_COMPANY_FROM_CONTACTS
   }
 ];

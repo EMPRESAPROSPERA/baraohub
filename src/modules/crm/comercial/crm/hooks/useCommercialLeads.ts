@@ -33,31 +33,18 @@ export const useCommercialLeads = (companyId?: string | null) => {
   const effectiveCompanyId = companyId || companyScope?.companyId;
 
   return useQuery({
-    queryKey: ['commercial-leads', effectiveCompanyId, companyScope?.hubCompanyId],
+    queryKey: ['commercial-leads', effectiveCompanyId],
     queryFn: async () => {
-      if (!effectiveCompanyId && !companyScope?.hubCompanyId) {
-        console.log('[useCommercialLeads] ⚠️ companyId e hubCompanyId não disponíveis');
-        return [];
-      }
-
       console.log('[useCommercialLeads] 🔍 Buscando leads comerciais:', {
-        companyId: effectiveCompanyId,
-        hubCompanyId: companyScope?.hubCompanyId
+        companyId: effectiveCompanyId
       });
 
-      let query = supabase
+      // A RLS policy agora busca automaticamente via core_user_companies
+      // Não precisa mais filtrar manualmente por hub_company_id
+      const { data, error } = await supabase
         .from('mod_comercial_crm_deals')
         .select('*')
         .order('created_at', { ascending: false });
-
-      // Filtrar por hub_company_id (preferencial) ou company_id
-      if (companyScope?.hubCompanyId) {
-        query = query.eq('hub_company_id', companyScope.hubCompanyId);
-      } else if (effectiveCompanyId) {
-        query = query.eq('company_id', effectiveCompanyId);
-      }
-
-      const { data, error } = await query;
 
       if (error) {
         console.error('[useCommercialLeads] ❌ Erro ao buscar leads:', error);
@@ -67,7 +54,7 @@ export const useCommercialLeads = (companyId?: string | null) => {
       console.log('[useCommercialLeads] ✅ Leads encontrados:', data?.length || 0);
       return (data || []) as CommercialLead[];
     },
-    enabled: isCompanyScopeReady && (!!effectiveCompanyId || !!companyScope?.hubCompanyId),
+    enabled: isCompanyScopeReady && !!effectiveCompanyId,
     staleTime: 30000, // 30 segundos
     refetchOnWindowFocus: false,
   });

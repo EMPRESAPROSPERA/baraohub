@@ -56,39 +56,31 @@ export const useCustomers = () => {
   const { data: companyScope, isCompanyScopeReady } = useCompanyScope();
 
   return useQuery({
-    queryKey: ['customers', companyScope?.companyId, companyScope?.hubCompanyId],
+    queryKey: ['customers', companyScope?.companyId],
     queryFn: async () => {
-      if (!companyScope?.companyId && !companyScope?.hubCompanyId) {
-        console.log('[useCustomers] ⚠️ companyId e hubCompanyId não disponíveis');
+      if (!companyScope?.companyId) {
+        console.log('[useCustomers] ⚠️ companyId não disponível');
         return [];
       }
 
-      console.log('[useCustomers] 🔍 Buscando clientes:', {
-        companyId: companyScope?.companyId,
-        hubCompanyId: companyScope?.hubCompanyId
-      });
+      console.log('[useCustomers] 🔍 Buscando clientes para empresa:', companyScope.companyId);
 
-      let query = supabase
+      // ✅ CORREÇÃO: Filtro explícito por hub_company_id
+      // Como a política RLS usa current_setting que pode não estar definido,
+      // fazemos o filtro explícito para garantir que funcione
+      const { data, error } = await supabase
         .from(TABLES.CLIENTES)
         .select('*')
-        .order('created_at', { ascending: false });
-
-      // Filtrar por company_id (a política RLS já filtra por hub_company_id)
-      // A tabela mod_comercial_clientes tem ambos os campos para compatibilidade
-      if (companyScope?.companyId) {
-        // Tentar filtrar por company_id primeiro (legacy)
-        query = query.eq('company_id', companyScope.companyId);
-      }
-
-      // Filtrar apenas clientes ativos (se o campo existir)
-      query = query.eq('is_active', true);
-
-      const { data, error } = await query;
+        .eq('hub_company_id', companyScope.companyId) // ✅ Filtro explícito por empresa
+        .eq('is_active', true)
+        .order('created_at', { ascending: false});
 
       if (error) {
         console.error('[useCustomers] ❌ Erro ao buscar clientes:', error);
         throw error;
       }
+
+      console.log('[useCustomers] 📊 Total retornado pela query:', data?.length || 0);
 
       // Filtrar "clientes falsos" - descrições financeiras incorretamente criadas como clientes
       const realCustomers = (data || []).filter(customer => {
@@ -102,7 +94,7 @@ export const useCustomers = () => {
       console.log('[useCustomers] ✅ Clientes reais encontrados:', realCustomers.length, 'de', data?.length || 0);
       return realCustomers;
     },
-    enabled: isCompanyScopeReady && (!!companyScope?.companyId || !!companyScope?.hubCompanyId),
+    enabled: isCompanyScopeReady && !!companyScope?.companyId,
     staleTime: 30000, // 30 segundos
     refetchOnWindowFocus: false,
   });

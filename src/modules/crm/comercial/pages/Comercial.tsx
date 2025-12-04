@@ -10,7 +10,10 @@ import {
   Target, 
   Send,
   Settings,
-  UserPlus
+  UserPlus,
+  Phone,
+  UserCog,
+  Contact
 } from 'lucide-react';
 import { CRMKanban } from '@/modules/crm/comercial/crm/components/kanban/CRMKanban';
 import CommercialIndicators from '@/modules/crm/comercial/indicadores/components/CommercialIndicators';
@@ -18,6 +21,8 @@ import QuotationModule from '@/modules/crm/comercial/vendas/components/Quotation
 import { WoodQuotationModule } from '@/modules/crm/comercial/vendas/components/WoodQuotationModule';
 import BulkSendInterface from '@/modules/crm/comercial/disparo/components/BulkSendInterface';
 import CustomerManager from '@/modules/crm/comercial/crm/components/CustomerManager';
+import WhatsAppContactsList from '@/modules/crm/comercial/atendimento/components/WhatsAppContactsList';
+import LeadsList from '@/modules/crm/comercial/atendimento/components/LeadsList';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -121,18 +126,30 @@ const Comercial: React.FC = () => {
               </Button>
             </div>
 
-            <TabsList className="grid w-fit grid-cols-5">
+            <TabsList className="grid w-fit grid-cols-8">
               <TabsTrigger value="indicators" className="flex items-center gap-2">
                 <BarChart3 className="h-4 w-4" />
                 Indicadores
               </TabsTrigger>
-              <TabsTrigger value="customers" className="flex items-center gap-2">
-                <UserPlus className="h-4 w-4" />
-                Clientes
+              <TabsTrigger value="atendimento" className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4" />
+                Atendimento
+              </TabsTrigger>
+              <TabsTrigger value="contacts" className="flex items-center gap-2">
+                <Contact className="h-4 w-4" />
+                Contatos
+              </TabsTrigger>
+              <TabsTrigger value="leads" className="flex items-center gap-2">
+                <UserCog className="h-4 w-4" />
+                Leads
               </TabsTrigger>
               <TabsTrigger value="crm" className="flex items-center gap-2">
                 <Users className="h-4 w-4" />
                 Vendas (CRM)
+              </TabsTrigger>
+              <TabsTrigger value="customers" className="flex items-center gap-2">
+                <UserPlus className="h-4 w-4" />
+                Clientes
               </TabsTrigger>
               <TabsTrigger value="quotations" className="flex items-center gap-2">
                 <Target className="h-4 w-4" />
@@ -152,6 +169,35 @@ const Comercial: React.FC = () => {
 
           <TabsContent value="customers" className="h-full m-0">
             <CustomerManager />
+          </TabsContent>
+
+          <TabsContent value="atendimento" className="h-full m-0">
+            <div className="p-6 h-full overflow-auto">
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold mb-2">Atendimento WhatsApp</h2>
+                <p className="text-muted-foreground">
+                  Central de atendimento via WhatsApp com conversas em tempo real
+                </p>
+              </div>
+              <div className="bg-muted/30 border-2 border-dashed rounded-lg p-12 text-center">
+                <Phone className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">Módulo de Atendimento</h3>
+                <p className="text-muted-foreground mb-4">
+                  Esta funcionalidade será integrada em breve
+                </p>
+                <Button variant="outline" onClick={() => navigate('/whatsapp-live')}>
+                  Ir para WhatsApp Live
+                </Button>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="leads" className="h-full m-0">
+            <LeadsList />
+          </TabsContent>
+
+          <TabsContent value="contacts" className="h-full m-0">
+            <WhatsAppContactsList />
           </TabsContent>
 
           <TabsContent value="crm" className="h-full m-0">

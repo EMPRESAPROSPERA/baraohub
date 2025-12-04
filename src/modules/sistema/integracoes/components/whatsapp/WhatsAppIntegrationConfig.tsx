@@ -23,6 +23,48 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { getLovableConfig } from '@/modules/sistema/configs/lovable-loader';
 import { getAllSupabaseCredentials } from '@/core/systems/database/helpers/getSupabaseCredentials';
 
+// Helper functions for contacts
+async function getContactsByInstance(instanceId: string, options?: { activeOnly?: boolean; limit?: number }) {
+  const query = supabase
+    .from('mod_comercial_atendimento_whatsapp_contacts')
+    .select('*', { count: 'exact' })
+    .eq('instance_id', instanceId);
+  
+  if (options?.activeOnly) {
+    query.eq('is_active', true);
+  }
+  
+  if (options?.limit) {
+    query.limit(options.limit);
+  }
+  
+  const result = await query.order('ev_updated_at', { ascending: false });
+  return result;
+}
+
+async function deleteContact(contactId: string) {
+  return await supabase
+    .from('mod_comercial_atendimento_whatsapp_contacts')
+    .delete()
+    .eq('id', contactId);
+}
+
+async function deleteAllContactsFromInstance(instanceId: string) {
+  return await supabase
+    .from('mod_comercial_atendimento_whatsapp_contacts')
+    .delete()
+    .eq('instance_id', instanceId);
+}
+
+async function getContactHistory(contactId: string, limit: number = 10) {
+  return await supabase
+    .from('mod_comercial_atendimento_whatsapp_contacts_history')
+    .select('*')
+    .eq('contact_id', contactId)
+    .order('changed_at', { ascending: false })
+    .limit(limit);
+}
+
 // Todos os eventos disponíveis da Evolution API
 const AVAILABLE_EVENTS = [
   'APPLICATION_STARTUP',
@@ -95,18 +137,13 @@ export const WhatsAppIntegrationConfig = () => {
     business_hours_start: '09:00',
     business_hours_end: '18:00',
     is_connected: false,
-    // Controles de acesso
-    instance_scope: 'global' as 'global' | 'company' | 'group',
-    company_id: null as string | null,
+    // Sistema Novo de Multi-Tenancy
     scope_set_id: null as string | null,
-    user_access_type: 'all' as 'all' | 'role' | 'specific',
-    allowed_roles: ['admin', 'superadmin'] as string[],
-    allowed_users: [] as string[],
+    is_global: true,
+    effective_scope: 'global' as 'global' | 'per_company' | 'per_unit' | 'hybrid',
   });
   
-  const [companies, setCompanies] = useState<any[]>([]);
-  const [groups, setGroups] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
+  const [groups, setGroups] = useState<any[]>([]); // Scope Sets disponíveis
   const [connectionStatus, setConnectionStatus] = useState<'idle' | 'testing' | 'connected' | 'error'>('idle');
   
   // Estados para Settings e Webhooks
@@ -156,33 +193,12 @@ export const WhatsAppIntegrationConfig = () => {
   const userId = companyData?.userId;
   const companyId = companyData?.companyId;
 
-  // Carregar empresas
-  useEffect(() => {
-    const loadCompanies = async () => {
-      const { data, error } = await supabase
-        .from('core_hub_companies')
-        .select('id, trade_name, legal_name, code')
-        .eq('status', 'active')
-        .order('trade_name');
-      
-      if (!error && data) {
-        setCompanies(data.map(c => ({
-          id: c.id,
-          name: c.trade_name || c.legal_name || 'Sem nome',
-          code: c.code,
-        })));
-      }
-    };
-    loadCompanies();
-  }, []);
-
-  // Carregar grupos (scope sets)
+  // Carregar Scope Sets disponíveis
   useEffect(() => {
     const loadGroups = async () => {
       const { data, error } = await supabase
         .from('core_hub_scope_sets')
         .select('id, name, code, description')
-        .eq('is_active', true)
         .order('name');
       
       if (!error && data) {
@@ -192,27 +208,14 @@ export const WhatsAppIntegrationConfig = () => {
     loadGroups();
   }, []);
 
-  // Carregar usuários (apenas admins para simplificar)
+  // Auto-selecionar primeira instância quando carregar
   useEffect(() => {
-    const loadUsers = async () => {
-      const { data, error } = await supabase
-        .from('core_profiles')
-        .select('user_id, first_name, last_name, email, role')
-        .in('role', ['admin', 'superadmin', 'manager'])
-        .eq('is_active', true)
-        .order('first_name');
-      
-      if (!error && data) {
-        setUsers(data.map(u => ({
-          id: u.user_id,
-          name: `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email,
-          email: u.email,
-          role: u.role,
-        })));
-      }
-    };
-    loadUsers();
-  }, []);
+    if (!selectedId && integrations && integrations.length > 0) {
+      const firstInstance = integrations[0];
+      console.log('[WhatsAppIntegrationConfig] 🎯 Auto-selecionando primeira instância:', firstInstance.instance_name);
+      setSelectedId(firstInstance.id);
+    }
+  }, [integrations, selectedId]);
 
   // Sincronizar configuração com dados da integração selecionada
   useEffect(() => {
@@ -228,12 +231,10 @@ export const WhatsAppIntegrationConfig = () => {
         business_hours_enabled: integration.business_hours_enabled || false,
         business_hours_start: integration.business_hours_start || '09:00',
         business_hours_end: integration.business_hours_end || '18:00',
-        instance_scope: (integration as any).instance_scope || 'global',
-        company_id: (integration as any).company_id || null,
+        // Sistema Novo de Multi-Tenancy
         scope_set_id: (integration as any).scope_set_id || null,
-        user_access_type: (integration as any).user_access_type || 'all',
-        allowed_roles: (integration as any).allowed_roles || ['admin', 'superadmin'],
-        allowed_users: (integration as any).allowed_users || [],
+        is_global: (integration as any).is_global !== undefined ? (integration as any).is_global : true,
+        effective_scope: (integration as any).effective_scope || 'global',
         is_connected: integration.is_connected || false,
       });
     }
@@ -1423,148 +1424,116 @@ export const WhatsAppIntegrationConfig = () => {
                     Controle de Acesso
                   </h3>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <Card>
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-sm flex items-center gap-2">
-                          <Building2 className="h-4 w-4" />
-                          Escopo da Instância
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        <Select
-                          value={config.instance_scope}
-                          onValueChange={(value) => updateConfig('instance_scope', value)}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o escopo" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="global">Global (Todas as empresas)</SelectItem>
-                            <SelectItem value="company">Empresa Específica</SelectItem>
-                            <SelectItem value="group">Grupo de Empresas</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-muted-foreground">
-                          Define quais empresas podem usar esta instância
-                        </p>
-
-                        {config.instance_scope === 'company' && (
-                          <div className="space-y-2 mt-4 pt-4 border-t">
-                            <Label>Selecionar Empresa *</Label>
-                            <Select
-                              value={config.company_id || ''}
-                              onValueChange={(value) => updateConfig('company_id', value)}
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione a empresa" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {companies.map(company => (
-                                  <SelectItem key={company.id} value={company.id}>
-                                    {company.name} {company.code && `(${company.code})`}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        )}
-
-                        {config.instance_scope === 'group' && (
-                          <div className="space-y-2 mt-4 pt-4 border-t">
-                            <Label>Selecionar Grupo *</Label>
-                            <Select
-                              value={config.scope_set_id || ''}
-                              onValueChange={(value) => updateConfig('scope_set_id', value)}
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione o grupo" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {groups.map(group => (
-                                  <SelectItem key={group.id} value={group.id}>
-                                    {group.name} {group.code && `(${group.code})`}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            {groups.length === 0 && (
-                              <p className="text-xs text-amber-600 mt-1">
-                                Nenhum grupo encontrado. Crie grupos em Configurações.
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-
-                    <Card>
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-sm flex items-center gap-2">
-                          <Users className="h-4 w-4" />
-                          Acesso de Usuários
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        <Select
-                          value={config.user_access_type}
-                          onValueChange={(value) => updateConfig('user_access_type', value)}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o acesso" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">Todos os Usuários</SelectItem>
-                            <SelectItem value="role">Apenas Admins</SelectItem>
-                            <SelectItem value="specific">Usuários Específicos</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-muted-foreground">
-                          {config.user_access_type === 'all' && 'Qualquer usuário poderá usar'}
-                          {config.user_access_type === 'role' && 'Apenas Admin e Superadmin'}
-                          {config.user_access_type === 'specific' && 'Apenas usuários selecionados'}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </div>
-
-                  {config.user_access_type === 'specific' && (
-                    <Card>
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-sm">
-                          Selecionar Usuários ({config.allowed_users.length} selecionados)
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="border rounded-md p-3 max-h-64 overflow-y-auto space-y-2">
-                          {users.map(user => (
-                            <div key={user.id} className="flex items-center space-x-2 py-1">
-                              <Checkbox
-                                id={`user_${user.id}`}
-                                checked={config.allowed_users.includes(user.id)}
-                                onCheckedChange={(checked) => {
-                                  const newUsers = checked
-                                    ? [...config.allowed_users, user.id]
-                                    : config.allowed_users.filter(id => id !== user.id);
-                                  updateConfig('allowed_users', newUsers);
-                                }}
-                              />
-                              <Label htmlFor={`user_${user.id}`} className="text-sm cursor-pointer flex-1">
-                                {user.name}
-                                <span className="text-xs text-muted-foreground ml-2">({user.email})</span>
-                                <Badge variant="outline" className="ml-2 text-xs">{user.role}</Badge>
-                              </Label>
-                            </div>
-                          ))}
-                          {users.length === 0 && (
-                            <p className="text-xs text-muted-foreground text-center py-2">
-                              Nenhum usuário disponível
-                            </p>
-                          )}
+                  {/* Sistema Unificado de Multi-Tenancy */}
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm flex items-center gap-2">
+                        <Building2 className="h-4 w-4" />
+                        Escopo de Acesso (Multi-Tenancy)
+                      </CardTitle>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Define quais empresas/unidades podem usar esta instância WhatsApp
+                      </p>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* Toggle Global */}
+                      <div className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors">
+                        <div className="space-y-0.5 flex-1">
+                          <label className="text-sm font-medium cursor-pointer">
+                            Instância Global
+                          </label>
+                          <p className="text-xs text-muted-foreground">
+                            {config.is_global 
+                              ? "Disponível para todas as empresas do sistema" 
+                              : "Restrita ao Scope Set selecionado"}
+                          </p>
                         </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={config.is_global}
+                            onChange={(e) => {
+                              updateConfig('is_global', e.target.checked);
+                              if (e.target.checked) {
+                                updateConfig('scope_set_id', null);
+                                updateConfig('effective_scope', 'global');
+                              }
+                            }}
+                            className="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Scope Set Selection (quando não é global) */}
+                      {!config.is_global && (
+                        <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-medium">Scope Set</Label>
+                            <Badge variant="outline" className="text-xs">
+                              {config.effective_scope || 'Não definido'}
+                            </Badge>
+                          </div>
+                          
+                          <Select
+                            value={config.scope_set_id || ''}
+                            onValueChange={(value) => {
+                              updateConfig('scope_set_id', value);
+                              if (value) {
+                                updateConfig('effective_scope', 'hybrid');
+                              }
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione um Scope Set" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {groups.map(group => (
+                                <SelectItem key={group.id} value={group.id}>
+                                  <div className="flex items-center gap-2">
+                                    <span>{group.name}</span>
+                                    {group.code && (
+                                      <Badge variant="outline" className="text-xs">
+                                        {group.code}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          
+                          {groups.length === 0 && (
+                            <Alert>
+                              <Info className="h-4 w-4" />
+                              <AlertDescription className="text-xs">
+                                Nenhum Scope Set encontrado. Crie Scope Sets em Configurações → Multi-Tenancy.
+                              </AlertDescription>
+                            </Alert>
+                          )}
+
+                          <p className="text-xs text-muted-foreground">
+                            Um Scope Set define um conjunto específico de empresas, unidades ou grupos que terão acesso a esta instância.
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Info Box */}
+                      <Alert className={config.is_global ? "border-green-200 bg-green-50 dark:bg-green-950/20" : "border-blue-200 bg-blue-50 dark:bg-blue-950/20"}>
+                        <Info className={`h-4 w-4 ${config.is_global ? "text-green-600" : "text-blue-600"}`} />
+                        <AlertDescription className="text-xs">
+                          {config.is_global ? (
+                            <>
+                              <strong className="text-green-700 dark:text-green-400">Modo Global:</strong> Todos os usuários de todas as empresas podem visualizar e usar esta instância WhatsApp.
+                            </>
+                          ) : (
+                            <>
+                              <strong className="text-blue-700 dark:text-blue-400">Modo Restrito:</strong> Apenas usuários das empresas/unidades do Scope Set <strong>"{groups.find(g => g.id === config.scope_set_id)?.name || 'não selecionado'}"</strong> terão acesso.
+                            </>
+                          )}
+                        </AlertDescription>
+                      </Alert>
+                    </CardContent>
+                  </Card>
                 </div>
               </TabsContent>
 

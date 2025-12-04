@@ -32,11 +32,11 @@ export default function InstallationPage() {
 
   const modules = useModules();
 
-  // Estado para controlar seleÁ„o nas 3 colunas
+  // Estado para controlar sele√ß√£o nas 3 colunas
   const [selectedSuperModule, setSelectedSuperModule] = useState<string>('core');
   const [selectedSubmodule, setSelectedSubmodule] = useState<string | null>(null);
 
-  // Processar super mÛdulos e submÛdulos
+  // Processar super m√≥dulos e subm√≥dulos
   const { superModules, submodulesMap } = useMemo(() => {
     const superMods: Array<{
       id: string;
@@ -53,14 +53,14 @@ export default function InstallationPage() {
       coreSubmodule?: typeof CORE_SUBMODULES[0];
     }>>();
 
-    // Core Database com seus submÛdulos
+    // Core Database com seus subm√≥dulos
     superMods.push({
       id: 'core',
       name: 'Core Database',
       hasSubmodules: true
     });
     
-    // Mapear submÛdulos do Core
+    // Mapear subm√≥dulos do Core
     subsMap.set('core', CORE_SUBMODULES.map(sub => ({
       id: `core-${sub.id}`,
       name: sub.name,
@@ -68,12 +68,12 @@ export default function InstallationPage() {
       coreSubmodule: sub
     })));
 
-    // Processar mÛdulos
+    // Processar m√≥dulos
     modules.forEach(m => {
       if (m.database && m.database.hasMigrations) {
-        // Verificar se tem submÛdulos
+        // Verificar se tem subm√≥dulos
         if (m.database.submodules && m.database.submodules.length > 0) {
-          // … um super mÛdulo
+          // √â um super m√≥dulo
           superMods.push({
             id: m.id,
             name: m.name,
@@ -81,7 +81,7 @@ export default function InstallationPage() {
             database: m.database
           });
 
-          // Adicionar submÛdulos ao map
+          // Adicionar subm√≥dulos ao map
           const subs = m.database.submodules.map(sub => ({
             id: `${m.id}-${sub.id}`,
             name: sub.name,
@@ -90,7 +90,7 @@ export default function InstallationPage() {
           }));
           subsMap.set(m.id, subs);
         } else {
-          // MÛdulo simples
+          // M√≥dulo simples
           superMods.push({
             id: m.id,
             name: m.name,
@@ -105,7 +105,7 @@ export default function InstallationPage() {
     return { superModules: superMods, submodulesMap: subsMap };
   }, [modules]);
 
-  // Definir submÛdulo inicial quando super mÛdulo muda
+  // Definir subm√≥dulo inicial quando super m√≥dulo muda
   useEffect(() => {
     const subs = submodulesMap.get(selectedSuperModule) || [];
     if (subs.length > 0) {
@@ -129,10 +129,10 @@ export default function InstallationPage() {
             </div>
             <div>
               <h1 className="text-lg font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent">
-                InstalaÁ„o de MÛdulos
+                Instala√ß√£o de M√≥dulos
               </h1>
               <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                Gerencie a instalaÁ„o do Core Database e mÛdulos do sistema
+                Gerencie a instala√ß√£o do Core Database e m√≥dulos do sistema
               </p>
             </div>
           </div>
@@ -141,7 +141,7 @@ export default function InstallationPage() {
             <div className="text-right">
               <div className="text-xs text-muted-foreground dark:text-muted-foreground/70">Core Database</div>
               <Badge variant={isCoreInstalled ? "default" : "outline"} className={isCoreInstalled ? "bg-gradient-to-r from-green-600 to-green-500 dark:from-green-700 dark:to-green-600 hover:from-green-700 hover:to-green-600 dark:hover:from-green-600 dark:hover:to-green-500 text-white border-0" : "bg-gradient-to-r from-orange-600 to-orange-500 dark:from-orange-700 dark:to-orange-600 hover:from-orange-700 hover:to-orange-600 dark:hover:from-orange-600 dark:hover:to-orange-500 text-white border-0"}>
-                {isCoreInstalled ? "? Instalado" : "? N„o Instalado"}
+                {isCoreInstalled ? "‚úì Instalado" : "‚úó N√£o Instalado"}
               </Badge>
             </div>
           </div>
@@ -150,7 +150,7 @@ export default function InstallationPage() {
 
       {/* Layout de 3 Colunas */}
       <div className="flex-1 flex overflow-hidden">
-        {/* COLUNA 1: Super MÛdulos - 200px */}
+        {/* COLUNA 1: Super M√≥dulos - 200px */}
         <div className="w-[200px] border-r border-border/60 dark:border-border/40 flex-shrink-0 bg-card/50 dark:bg-card/30">
           <ScrollArea className="h-full">
             <div className="p-3 space-y-1">
@@ -190,19 +190,19 @@ export default function InstallationPage() {
           </ScrollArea>
         </div>
 
-        {/* COLUNA 2: SubmÛdulos - 240px */}
+        {/* COLUNA 2: Subm√≥dulos - 240px */}
         <div className="w-[240px] border-r border-border/60 dark:border-border/40 flex-shrink-0 bg-card/50 dark:bg-card/30">
           <ScrollArea className="h-full">
             <div className="p-2 space-y-0.5">
               {currentSubmodules.length > 0 ? (
-                // SubmÛdulos
+                // Subm√≥dulos
                 currentSubmodules.map((sub) => {
                   const isActive = selectedSubmodule === sub.id;
                   const migrationsCount = sub.coreSubmodule 
                     ? sub.coreSubmodule.migrations.length 
                     : sub.database?.migrations?.length || 0;
                   
-                  // Õcone din‚mico
+                  // √çcone din√¢mico
                   const IconComponent = sub.coreSubmodule?.icon === 'Shield' ? Shield :
                                        sub.coreSubmodule?.icon === 'Building2' ? Building2 :
                                        sub.coreSubmodule?.icon === 'Database' ? Database : Package;
@@ -232,27 +232,27 @@ export default function InstallationPage() {
                 })
               ) : (
                 <div className="p-3 text-center text-xs text-muted-foreground dark:text-muted-foreground/70">
-                  Nenhum submÛdulo
+                  Nenhum subm√≥dulo
                 </div>
               )}
             </div>
           </ScrollArea>
         </div>
 
-        {/* COLUNA 3: Conte˙do - flex-1 */}
+        {/* COLUNA 3: Conte√∫do - flex-1 */}
         <div className="flex-1 overflow-auto bg-background/50 dark:bg-background/30">
           <div className="p-6 overflow-x-hidden max-w-full">
             {selectedSubmodule ? (
-              // Painel do SubmÛdulo Selecionado
+              // Painel do Subm√≥dulo Selecionado
               (() => {
                 const submodule = currentSubmodules.find(s => s.id === selectedSubmodule);
-                if (!submodule) return <div className="text-foreground dark:text-foreground">SubmÛdulo n„o encontrado</div>;
+                if (!submodule) return <div className="text-foreground dark:text-foreground">Subm√≥dulo n√£o encontrado</div>;
 
-                // Se for submÛdulo do Core, usar configuraÁ„o especÌfica
+                // Se for subm√≥dulo do Core, usar configura√ß√£o espec√≠fica
                 if (submodule.coreSubmodule) {
                   const coreConfig = submodule.coreSubmodule;
                   
-                  // Criar databaseConfig compatÌvel com tipos corretos
+                  // Criar databaseConfig compat√≠vel com tipos corretos
                   const databaseConfig: DatabaseConfig = {
                     hasMigrations: true,
                     migrations: coreConfig.migrations.map(m => ({
@@ -270,7 +270,7 @@ export default function InstallationPage() {
 
                   return (
                     <ModuleInstallationPanel
-                      key={coreConfig.id} // ? FOR«A NOVA INST¬NCIA ao trocar mÛdulo
+                      key={coreConfig.id} // ‚úì FOR√áA NOVA INST√ÇNCIA ao trocar m√≥dulo
                       moduleId={coreConfig.id}
                       moduleName={coreConfig.name}
                       databaseConfig={databaseConfig}
@@ -281,10 +281,10 @@ export default function InstallationPage() {
                   );
                 }
 
-                // SubmÛdulo de outro mÛdulo
+                // Subm√≥dulo de outro m√≥dulo
                 return (
                   <ModuleInstallationPanel
-                    key={submodule.id} // ? FOR«A NOVA INST¬NCIA ao trocar mÛdulo
+                    key={submodule.id} // ‚úì FOR√áA NOVA INST√ÇNCIA ao trocar m√≥dulo
                     moduleId={submodule.id}
                     moduleName={submodule.name}
                     databaseConfig={submodule.database}
@@ -293,13 +293,13 @@ export default function InstallationPage() {
                 );
               })()
             ) : (() => {
-              // Super mÛdulo simples (sem submÛdulos) como Vendas
+              // Super m√≥dulo simples (sem subm√≥dulos) como Vendas
               const superModule = superModules.find(s => s.id === selectedSuperModule);
               
               if (superModule?.database && !superModule.hasSubmodules) {
                 return (
                   <ModuleInstallationPanel
-                    key={superModule.id} // ? FOR«A NOVA INST¬NCIA ao trocar mÛdulo
+                    key={superModule.id} // ‚úì FOR√áA NOVA INST√ÇNCIA ao trocar m√≥dulo
                     moduleId={superModule.id}
                     moduleName={superModule.name}
                     databaseConfig={superModule.database}
@@ -307,13 +307,13 @@ export default function InstallationPage() {
                 );
               }
               
-              // Mensagem quando n„o h· submÛdulo selecionado
+              // Mensagem quando n√£o h√° subm√≥dulo selecionado
               return (
                 <Card className="p-12 text-center border-dashed border-border/60 dark:border-border/40 bg-card dark:bg-card/50">
                   <Package className="h-12 w-12 mx-auto text-muted-foreground dark:text-muted-foreground/60 mb-4 opacity-50" />
-                  <h3 className="text-lg font-semibold mb-2 text-foreground dark:text-foreground">Selecione um submÛdulo</h3>
+                  <h3 className="text-lg font-semibold mb-2 text-foreground dark:text-foreground">Selecione um subm√≥dulo</h3>
                   <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                    Escolha um submÛdulo na coluna ‡ esquerda para ver os detalhes de instalaÁ„o
+                    Escolha um subm√≥dulo na coluna √† esquerda para ver os detalhes de instala√ß√£o
                   </p>
                 </Card>
               );
