@@ -367,3 +367,100 @@ export async function verifyGrants(expectedGrants: Array<{ table: string; privil
   }
 }
 
+// ══════════════════════════════════════════════════════════════════════════════
+// VERIFICAÇÃO DE TABELAS DO DESIGN SYSTEM
+// ══════════════════════════════════════════════════════════════════════════════
+
+export interface DesignSystemVerificationResult {
+  table: string;
+  exists: boolean;
+  hasRLS: boolean;
+  rowCount: number;
+  error?: string;
+}
+
+/**
+ * Verifica se todas as tabelas do Design System foram criadas corretamente
+ */
+export async function verifyDesignSystemTables(): Promise<DesignSystemVerificationResult[]> {
+  const tables = [
+    'core_hub_design_themes',
+    'core_hub_design_tokens',
+    'core_hub_design_presets',
+    'core_hub_design_components',
+    'core_hub_user_theme_preferences',
+    'core_hub_design_system_settings',
+  ];
+
+  const results: DesignSystemVerificationResult[] = [];
+
+  for (const table of tables) {
+    try {
+      // Verificar se tabela existe e contar registros
+      const { data, error } = await supabase
+        .from(table)
+        .select('id', { count: 'exact', head: false })
+        .limit(1);
+
+      if (error) {
+        results.push({
+          table,
+          exists: false,
+          hasRLS: false,
+          rowCount: 0,
+          error: error.message,
+        });
+        continue;
+      }
+
+      // Verificar RLS
+      const { tablesWithRLS } = await verifyRLS([table]);
+      const hasRLS = tablesWithRLS.includes(table);
+
+      // Contar total de registros
+      const { count } = await supabase
+        .from(table)
+        .select('*', { count: 'exact', head: true });
+
+      results.push({
+        table,
+        exists: true,
+        hasRLS,
+        rowCount: count || 0,
+      });
+    } catch (err) {
+      results.push({
+        table,
+        exists: false,
+        hasRLS: false,
+        rowCount: 0,
+        error: err instanceof Error ? err.message : 'Erro desconhecido',
+      });
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Verifica se o Design System está completamente instalado
+ */
+export async function verifyDesignSystemComplete(): Promise<{
+  isComplete: boolean;
+  tablesOk: number;
+  tablesTotal: number;
+  details: DesignSystemVerificationResult[];
+}> {
+  const details = await verifyDesignSystemTables();
+  const tablesTotal = details.length;
+  const tablesOk = details.filter(r => r.exists && r.hasRLS).length;
+  const isComplete = tablesOk === tablesTotal;
+
+  return {
+    isComplete,
+    tablesOk,
+    tablesTotal,
+    details,
+  };
+}
+

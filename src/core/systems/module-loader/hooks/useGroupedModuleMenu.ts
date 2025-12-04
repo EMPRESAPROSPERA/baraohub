@@ -287,16 +287,18 @@ export function useGroupedModuleMenu(): GroupedMenuItems[] {
       }
     }
 
-    // Ordenar sistemas por ordem lógica
-    // Sistema deve aparecer por último (depois de configurações)
-    const systemOrder: SystemType[] = ['crm', 'erp', 'hr', 'marketing', 'gestao', 'precificacao', 'parcerias', 'sistema'];
+    // Ordenar sistemas pela ordem de registro dos módulos
+    // Mantém a ordem definida em moduleRegistry.ts
     result.sort((a, b) => {
-      const aIndex = systemOrder.indexOf(a.system);
-      const bIndex = systemOrder.indexOf(b.system);
-      if (aIndex === -1 && bIndex === -1) return 0;
-      if (aIndex === -1) return 1;
-      if (bIndex === -1) return -1;
-      return aIndex - bIndex;
+      // Pegar o menor order de cada sistema (baseado nos módulos registrados)
+      const aMinOrder = Math.min(...modules
+        .filter(m => m.system === a.system)
+        .map(m => m.order ?? 999));
+      const bMinOrder = Math.min(...modules
+        .filter(m => m.system === b.system)
+        .map(m => m.order ?? 999));
+      
+      return aMinOrder - bMinOrder;
     });
 
     console.log('[useGroupedModuleMenu] ✅ Resultado final:', {

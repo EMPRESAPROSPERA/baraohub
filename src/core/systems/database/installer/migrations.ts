@@ -3639,6 +3639,225 @@ CREATE POLICY "whatsapp_contacts_delete_policy"
   );
 `;
 
+// Migration 019: Design System Multi-Tenant
+export const MIGRATION_019_DESIGN_SYSTEM = `
+-- =====================================================
+-- SISTEMA DE DESIGN CUSTOMIZÁVEL MULTI-TENANT
+-- Criado: 04/12/2025
+-- Migration ID: 019
+-- 
+-- Permite criar e gerenciar temas customizados por:
+-- - Sistema global
+-- - Empresa (multi-tenant com core_hub_companies)
+-- - Scope Sets (grupos de empresas)
+-- - Módulo específico
+-- - Usuário individual
+-- =====================================================
+
+-- Tabela: core_hub_design_themes
+CREATE TABLE IF NOT EXISTS core_hub_design_themes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(100) NOT NULL,
+  slug VARCHAR(100) NOT NULL UNIQUE,
+  description TEXT,
+  type VARCHAR(50) NOT NULL DEFAULT 'custom',
+  hub_company_id UUID REFERENCES core_hub_companies(id) ON DELETE CASCADE,
+  scope_set_id UUID REFERENCES core_hub_scope_sets(id) ON DELETE SET NULL,
+  is_global BOOLEAN DEFAULT false,
+  effective_scope VARCHAR(50) DEFAULT 'per_company',
+  module_id VARCHAR(100),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  parent_theme_id UUID REFERENCES core_hub_design_themes(id) ON DELETE SET NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_default BOOLEAN DEFAULT false,
+  priority INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  CONSTRAINT unique_default_per_scope UNIQUE NULLS NOT DISTINCT (hub_company_id, is_default) WHERE is_default = true,
+  CONSTRAINT valid_type CHECK (type IN ('system', 'custom', 'company', 'module', 'user')),
+  CONSTRAINT valid_effective_scope CHECK (effective_scope IN ('global', 'per_company', 'per_unit', 'hybrid'))
+);
+
+CREATE INDEX idx_core_hub_design_themes_hub_company ON core_hub_design_themes(hub_company_id) WHERE hub_company_id IS NOT NULL;
+CREATE INDEX idx_core_hub_design_themes_scope_set ON core_hub_design_themes(scope_set_id) WHERE scope_set_id IS NOT NULL;
+CREATE INDEX idx_core_hub_design_themes_module ON core_hub_design_themes(module_id) WHERE module_id IS NOT NULL;
+CREATE INDEX idx_core_hub_design_themes_user ON core_hub_design_themes(user_id) WHERE user_id IS NOT NULL;
+CREATE INDEX idx_core_hub_design_themes_active ON core_hub_design_themes(is_active) WHERE is_active = true;
+CREATE INDEX idx_core_hub_design_themes_global ON core_hub_design_themes(is_global) WHERE is_global = true;
+CREATE INDEX idx_core_hub_design_themes_type ON core_hub_design_themes(type);
+
+-- Tabela: core_hub_design_tokens
+CREATE TABLE IF NOT EXISTS core_hub_design_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  theme_id UUID NOT NULL REFERENCES core_hub_design_themes(id) ON DELETE CASCADE,
+  category VARCHAR(50) NOT NULL,
+  subcategory VARCHAR(50),
+  token_name VARCHAR(100) NOT NULL,
+  token_value TEXT NOT NULL,
+  css_variable VARCHAR(100),
+  description TEXT,
+  usage_context TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT unique_token_per_theme UNIQUE (theme_id, category, subcategory, token_name)
+);
+
+CREATE INDEX idx_core_hub_design_tokens_theme ON core_hub_design_tokens(theme_id);
+CREATE INDEX idx_core_hub_design_tokens_category ON core_hub_design_tokens(category);
+CREATE INDEX idx_core_hub_design_tokens_lookup ON core_hub_design_tokens(theme_id, category, token_name);
+
+-- Tabela: core_hub_design_presets
+CREATE TABLE IF NOT EXISTS core_hub_design_presets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(100) NOT NULL UNIQUE,
+  slug VARCHAR(100) NOT NULL UNIQUE,
+  description TEXT,
+  preset_type VARCHAR(50) NOT NULL,
+  config JSONB NOT NULL DEFAULT '{}',
+  thumbnail_url TEXT,
+  is_system BOOLEAN DEFAULT false,
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT valid_preset_type CHECK (preset_type IN ('mode', 'density', 'accessibility', 'custom'))
+);
+
+CREATE INDEX idx_core_hub_design_presets_type ON core_hub_design_presets(preset_type);
+CREATE INDEX idx_core_hub_design_presets_active ON core_hub_design_presets(is_active) WHERE is_active = true;
+
+-- Tabela: core_hub_design_components
+CREATE TABLE IF NOT EXISTS core_hub_design_components (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  theme_id UUID NOT NULL REFERENCES core_hub_design_themes(id) ON DELETE CASCADE,
+  component_type VARCHAR(100) NOT NULL,
+  variant VARCHAR(50),
+  base_classes TEXT,
+  hover_classes TEXT,
+  active_classes TEXT,
+  disabled_classes TEXT,
+  custom_css TEXT,
+  description TEXT,
+  preview_url TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT unique_component_per_theme UNIQUE (theme_id, component_type, variant)
+);
+
+CREATE INDEX idx_core_hub_design_components_theme ON core_hub_design_components(theme_id);
+CREATE INDEX idx_core_hub_design_components_type ON core_hub_design_components(component_type);
+
+-- Tabela: core_hub_user_theme_preferences
+CREATE TABLE IF NOT EXISTS core_hub_user_theme_preferences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  global_theme_id UUID REFERENCES core_hub_design_themes(id) ON DELETE SET NULL,
+  company_theme_id UUID REFERENCES core_hub_design_themes(id) ON DELETE SET NULL,
+  preset_mode VARCHAR(50) DEFAULT 'light',
+  preset_density VARCHAR(50) DEFAULT 'default',
+  custom_overrides JSONB DEFAULT '{}',
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT unique_user_preferences UNIQUE (user_id)
+);
+
+CREATE INDEX idx_core_hub_user_theme_prefs_user ON core_hub_user_theme_preferences(user_id);
+
+-- Tabela: core_hub_design_system_settings
+CREATE TABLE IF NOT EXISTS core_hub_design_system_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  setting_key VARCHAR(100) NOT NULL UNIQUE,
+  setting_value JSONB NOT NULL DEFAULT '{}',
+  description TEXT,
+  category VARCHAR(50),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_by UUID REFERENCES auth.users(id) ON DELETE SET NULL
+);
+
+CREATE INDEX idx_core_hub_design_settings_category ON core_hub_design_system_settings(category);
+
+-- Função para atualizar updated_at
+CREATE OR REPLACE FUNCTION update_core_hub_design_timestamp()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Triggers
+CREATE TRIGGER update_core_hub_design_themes_timestamp BEFORE UPDATE ON core_hub_design_themes FOR EACH ROW EXECUTE FUNCTION update_core_hub_design_timestamp();
+CREATE TRIGGER update_core_hub_design_tokens_timestamp BEFORE UPDATE ON core_hub_design_tokens FOR EACH ROW EXECUTE FUNCTION update_core_hub_design_timestamp();
+CREATE TRIGGER update_core_hub_design_presets_timestamp BEFORE UPDATE ON core_hub_design_presets FOR EACH ROW EXECUTE FUNCTION update_core_hub_design_timestamp();
+CREATE TRIGGER update_core_hub_design_components_timestamp BEFORE UPDATE ON core_hub_design_components FOR EACH ROW EXECUTE FUNCTION update_core_hub_design_timestamp();
+CREATE TRIGGER update_core_hub_user_theme_prefs_timestamp BEFORE UPDATE ON core_hub_user_theme_preferences FOR EACH ROW EXECUTE FUNCTION update_core_hub_design_timestamp();
+CREATE TRIGGER update_core_hub_design_settings_timestamp BEFORE UPDATE ON core_hub_design_system_settings FOR EACH ROW EXECUTE FUNCTION update_core_hub_design_timestamp();
+
+-- RLS
+ALTER TABLE core_hub_design_themes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE core_hub_design_tokens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE core_hub_design_presets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE core_hub_design_components ENABLE ROW LEVEL SECURITY;
+ALTER TABLE core_hub_user_theme_preferences ENABLE ROW LEVEL SECURITY;
+ALTER TABLE core_hub_design_system_settings ENABLE ROW LEVEL SECURITY;
+
+-- Políticas para temas
+CREATE POLICY "Temas globais visíveis para todos" ON core_hub_design_themes FOR SELECT USING (is_active = true AND is_global = true);
+CREATE POLICY "Temas da empresa visíveis para membros" ON core_hub_design_themes FOR SELECT USING (hub_company_id IN (SELECT company_id FROM core_profiles WHERE user_id = auth.uid()));
+CREATE POLICY "Temas por scope set visíveis" ON core_hub_design_themes FOR SELECT USING (scope_set_id IN (SELECT scope_set_id FROM core_hub_scope_set_members WHERE company_id IN (SELECT company_id FROM core_profiles WHERE user_id = auth.uid())));
+CREATE POLICY "Temas do usuário visíveis" ON core_hub_design_themes FOR SELECT USING (user_id = auth.uid());
+CREATE POLICY "Admins gerenciam temas" ON core_hub_design_themes FOR ALL USING (EXISTS (SELECT 1 FROM core_profiles WHERE user_id = auth.uid() AND role IN ('superadmin', 'admin')));
+
+-- Políticas para tokens
+CREATE POLICY "Tokens visíveis se tema visível" ON core_hub_design_tokens FOR SELECT USING (theme_id IN (SELECT id FROM core_hub_design_themes WHERE is_active = true));
+CREATE POLICY "Admins gerenciam tokens" ON core_hub_design_tokens FOR ALL USING (EXISTS (SELECT 1 FROM core_profiles WHERE user_id = auth.uid() AND role IN ('superadmin', 'admin')));
+
+-- Políticas para preferências
+CREATE POLICY "Usuários veem suas preferências" ON core_hub_user_theme_preferences FOR SELECT USING (user_id = auth.uid());
+CREATE POLICY "Usuários editam suas preferências" ON core_hub_user_theme_preferences FOR ALL USING (user_id = auth.uid());
+
+-- Políticas para presets
+CREATE POLICY "Presets públicos" ON core_hub_design_presets FOR SELECT USING (is_active = true);
+CREATE POLICY "Admins gerenciam presets" ON core_hub_design_presets FOR ALL USING (EXISTS (SELECT 1 FROM core_profiles WHERE user_id = auth.uid() AND role IN ('superadmin', 'admin')));
+
+-- Políticas para componentes
+CREATE POLICY "Componentes visíveis se tema visível" ON core_hub_design_components FOR SELECT USING (theme_id IN (SELECT id FROM core_hub_design_themes WHERE is_active = true));
+CREATE POLICY "Admins gerenciam componentes" ON core_hub_design_components FOR ALL USING (EXISTS (SELECT 1 FROM core_profiles WHERE user_id = auth.uid() AND role IN ('superadmin', 'admin')));
+
+-- Políticas para settings
+CREATE POLICY "Settings públicas" ON core_hub_design_system_settings FOR SELECT USING (true);
+CREATE POLICY "Admins editam settings" ON core_hub_design_system_settings FOR ALL USING (EXISTS (SELECT 1 FROM core_profiles WHERE user_id = auth.uid() AND role IN ('superadmin', 'admin')));
+`;
+
+// Seed: Design System Data
+export const SEED_DESIGN_SYSTEM_DATA = `
+-- Temas padrão
+INSERT INTO core_hub_design_themes (id, name, slug, description, type, is_global, effective_scope, is_active, is_default, priority) VALUES
+  ('00000000-0000-0000-0000-000000000001', 'Sistema Padrão', 'system-default', 'Tema padrão do sistema com design moderno e profissional', 'system', true, 'global', true, true, 100),
+  ('00000000-0000-0000-0000-000000000002', 'Atendimento Live', 'atendimento-live', 'Tema específico para o módulo de Atendimento Live com cores semânticas', 'module', true, 'global', true, false, 80);
+
+-- Tokens de cores
+INSERT INTO core_hub_design_tokens (theme_id, category, subcategory, token_name, token_value, css_variable, description) VALUES
+  ('00000000-0000-0000-0000-000000000001', 'color', 'brand', 'primary', 'hsl(217 91% 60%)', '--color-primary', 'Cor primária do sistema'),
+  ('00000000-0000-0000-0000-000000000001', 'color', 'semantic', 'success', 'hsl(142 76% 36%)', '--color-success', 'Sucesso'),
+  ('00000000-0000-0000-0000-000000000001', 'color', 'semantic', 'warning', 'hsl(45 93% 47%)', '--color-warning', 'Aviso'),
+  ('00000000-0000-0000-0000-000000000001', 'color', 'semantic', 'danger', 'hsl(0 84% 60%)', '--color-danger', 'Erro/Perigo'),
+  ('00000000-0000-0000-0000-000000000002', 'color', 'assignment', 'assigned', 'hsl(142 76% 36%)', '--color-assigned', 'Conversa atribuída'),
+  ('00000000-0000-0000-0000-000000000002', 'color', 'assignment', 'free', 'hsl(0 84% 60%)', '--color-free', 'Conversa livre');
+
+-- Presets
+INSERT INTO core_hub_design_presets (name, slug, description, preset_type, config, is_system, is_active) VALUES
+  ('Modo Claro', 'light-mode', 'Tema claro para uso diurno', 'mode', '{"isDark": false}'::jsonb, true, true),
+  ('Modo Escuro', 'dark-mode', 'Tema escuro para uso noturno', 'mode', '{"isDark": true}'::jsonb, true, true),
+  ('Modo Compacto', 'compact-density', 'Interface compacta', 'density', '{"spacing": "compact"}'::jsonb, true, true);
+
+-- Configurações globais
+INSERT INTO core_hub_design_system_settings (setting_key, setting_value, description, category) VALUES
+  ('enable_custom_themes', '{"enabled": true}'::jsonb, 'Permitir temas customizados', 'global'),
+  ('enable_dark_mode', '{"enabled": true}'::jsonb, 'Habilitar modo escuro', 'global');
+`;
+
 // Array de todas as migrations para uso no sistema
 export const MIGRATIONS = [
   {
@@ -3772,5 +3991,21 @@ export const MIGRATIONS = [
     category: 'schema',
     dependencies: ['017'],
     sql: MIGRATION_018_REMOVE_COMPANY_FROM_CONTACTS
+  },
+  {
+    id: '019',
+    name: 'Design System Multi-Tenant',
+    description: 'Sistema completo de temas e design tokens customizáveis com suporte multi-tenant (core_hub_design_*). 6 tabelas: themes, tokens, presets, components, user_preferences, settings.',
+    category: 'schema',
+    dependencies: ['007'], // Depende do hub multi-tenant
+    sql: MIGRATION_019_DESIGN_SYSTEM
+  },
+  {
+    id: '020',
+    name: 'Design System - Dados Iniciais',
+    description: 'Popula sistema de design com temas padrão (Sistema e Atendimento Live), tokens de cores/espaçamento/tipografia, presets (claro/escuro, compact/default) e configurações globais.',
+    category: 'seed',
+    dependencies: ['019'], // Depende das tabelas de design
+    sql: SEED_DESIGN_SYSTEM_DATA
   }
 ];

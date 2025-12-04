@@ -31,9 +31,23 @@ export {
   default as CompactStyles
 } from './compact-styles';
 
+// Semantic Colors (NOVO - Cores semânticas unificadas)
+export { 
+  SEMANTIC_COLORS,
+  SEMANTIC_COLOR_CLASSES,
+  SEMANTIC_CSS_VARIABLES,
+  getSemanticColor,
+  getSemanticClasses,
+  generateSemanticCSSVariables
+} from './semantic-colors';
+
+// Types
+export * from './types';
+
 // Re-export all for convenience
 export * from './typography-system';
 export * from './spacing-system';
 export * from './modern-gradients';
 export * from './compact-styles';
+export * from './semantic-colors';
 
