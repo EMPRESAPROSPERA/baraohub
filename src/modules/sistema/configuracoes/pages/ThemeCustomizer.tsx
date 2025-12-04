@@ -12,16 +12,16 @@ import React, { useState } from 'react';
 import { useTheme, useAvailableThemes, useSemanticColor } from '@/core/ui/design-tokens/hooks';
 import { ThemeService } from '@/core/ui/design-tokens/services/ThemeService';
 import type { DesignTheme, CreateThemeData } from '@/core/ui/design-tokens/types';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/core/ui/shadcn/card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/core/ui/shadcn/tabs';
-import { Button } from '@/core/ui/shadcn/button';
-import { Badge } from '@/core/ui/shadcn/badge';
-import { Input } from '@/core/ui/shadcn/input';
-import { Label } from '@/core/ui/shadcn/label';
-import { Textarea } from '@/core/ui/shadcn/textarea';
-import { Switch } from '@/core/ui/shadcn/switch';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/core/ui/shadcn/select';
-import { useToast } from '@/core/hooks/useToast';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/core/ui/library/card';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/core/ui/library/tabs';
+import { Button } from '@/core/ui/library/button';
+import { Badge } from '@/core/ui/library/badge';
+import { Input } from '@/core/ui/library/input';
+import { Label } from '@/core/ui/library/label';
+import { Textarea } from '@/core/ui/library/textarea';
+import { Switch } from '@/core/ui/library/switch';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/core/ui/library/select';
+import { useToast } from '@/core/ui/hooks/useToast';
 import { Paintbrush, Plus, Save, Eye, Moon, Sun, Sparkles } from 'lucide-react';
 
 /**

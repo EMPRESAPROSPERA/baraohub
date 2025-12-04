@@ -116,6 +116,158 @@ Sistema completo de design customizável que unifica:
 
 ---
 
+## 🏢 Multi-Tenancy (Suporte a Múltiplas Empresas)
+
+O sistema foi projetado com **multi-tenancy** desde o início, permitindo que cada empresa tenha seus próprios temas customizados enquanto também acessa temas globais do sistema.
+
+### Hierarquia Multi-Tenant
+
+```
+┌────────────────────────────────────────────────────────────┐
+│  TEMAS GLOBAIS (is_global = true)                          │
+│  ├─ Sistema Padrão (type = 'system')                       │
+│  │  └─ Visível para TODAS as empresas                      │
+│  └─ Módulos Globais (type = 'module', is_global = true)    │
+│     └─ Atendimento Live, CRM, etc.                         │
+└────────────────────────────────────────────────────────────┘
+         ↓ acessados por
+┌────────────────────────────────────────────────────────────┐
+│  EMPRESA A (Barão das Madeiras)                            │
+│  ├─ Tema Empresa A (hub_company_id = A)                    │
+│  │  └─ Visível APENAS para Empresa A                       │
+│  └─ Temas de Usuários da Empresa A                         │
+└────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────┐
+│  EMPRESA B (Barão dos Móveis)                              │
+│  ├─ Tema Empresa B (hub_company_id = B)                    │
+│  │  └─ Visível APENAS para Empresa B                       │
+│  └─ Temas de Usuários da Empresa B                         │
+└────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────┐
+│  SCOPE SET (Grupo Barão)                                   │
+│  ├─ Tema Grupo (scope_set_id = X)                          │
+│  │  └─ Compartilhado entre Empresa A + B do grupo          │
+│  └─ effective_scope = 'hybrid'                             │
+└────────────────────────────────────────────────────────────┘
+```
+
+### Campos Multi-Tenant
+
+| Campo | Descrição | Exemplo |
+|-------|-----------|---------|
+| `hub_company_id` | FK para `core_hub_companies`. Tema pertence a esta empresa. | `'uuid-empresa-barao-madeiras'` |
+| `scope_set_id` | FK para `core_hub_scope_sets`. Tema compartilhado entre grupo de empresas. | `'uuid-grupo-barao'` |
+| `is_global` | Se `true`, tema visível para **todas** as empresas. | `true` para temas do sistema |
+| `effective_scope` | Escopo de aplicação: `'global'`, `'per_company'`, `'per_unit'`, `'hybrid'` | `'per_company'` para temas isolados |
+
+### Exemplos de Temas Multi-Tenant
+
+#### Tema Global (Sistema)
+```sql
+-- Visível para TODAS as empresas
+INSERT INTO core_hub_design_themes (
+  name, slug, type, 
+  is_global, effective_scope
+) VALUES (
+  'Sistema Padrão', 
+  'system-default', 
+  'system',
+  true,           -- GLOBAL
+  'global'
+);
+```
+
+#### Tema de Empresa Específica
+```sql
+-- Visível APENAS para Barão das Madeiras
+INSERT INTO core_hub_design_themes (
+  name, slug, type, 
+  hub_company_id, is_global, effective_scope
+) VALUES (
+  'Tema Barão das Madeiras',
+  'barao-madeiras',
+  'company',
+  'uuid-empresa-barao',  -- ID da empresa
+  false,                 -- NÃO GLOBAL
+  'per_company'
+);
+```
+
+#### Tema de Grupo (Scope Set)
+```sql
+-- Compartilhado entre empresas do Grupo Barão
+INSERT INTO core_hub_design_themes (
+  name, slug, type,
+  scope_set_id, is_global, effective_scope
+) VALUES (
+  'Tema Grupo Barão',
+  'grupo-barao',
+  'company',
+  'uuid-scope-set-grupo',  -- ID do scope set
+  false,
+  'hybrid'                 -- Híbrido: grupo + empresa
+);
+```
+
+### Integração Automática
+
+Os hooks React integram automaticamente com o sistema de multi-tenancy via `useCompanyScope()`:
+
+```tsx
+import { useAvailableThemes, useTheme } from '@/core/ui/design-tokens/hooks';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+
+function CompanyThemeManager() {
+  const { data: companyScopeData } = useCompanyScope();
+  const { theme } = useTheme();
+  const { themes, companyThemes, globalThemes } = useAvailableThemes();
+
+  // Automático: useAvailableThemes filtra temas por empresa atual
+  // - Retorna temas globais (is_global = true)
+  // - + temas da empresa (hub_company_id = current)
+  // - + temas do scope set da empresa
+
+  console.log('Empresa:', companyScopeData.companyName);
+  console.log('Tema ativo:', theme?.name);
+  console.log('Temas disponíveis:', themes.length);
+  console.log('Temas da empresa:', companyThemes.length);
+  console.log('Temas globais:', globalThemes.length);
+}
+```
+
+### Segurança (RLS Policies)
+
+O sistema usa **Row Level Security (RLS)** do PostgreSQL para garantir isolamento:
+
+- ✅ Temas globais → visíveis para todos
+- ✅ Temas de empresa → visíveis apenas para membros da empresa
+- ✅ Temas de scope set → visíveis para membros das empresas do grupo
+- ✅ Temas de usuário → visíveis apenas para o próprio usuário
+- 🔒 Políticas aplicadas automaticamente pelo Supabase
+
+### Trocar de Empresa
+
+Quando o usuário troca de empresa, o tema é recarregado automaticamente:
+
+```tsx
+// O hook useTheme reage a mudanças de empresa via useEffect
+// Nenhuma ação manual necessária!
+
+function UserSwitch() {
+  const { switchCompany } = useCompanyScope();
+  const { theme, reloadTheme } = useTheme();
+
+  const handleSwitch = async (newCompanyId) => {
+    await switchCompany(newCompanyId);
+    // useTheme detecta mudança e recarrega automaticamente
+  };
+}
+```
+
+---
+
 ## 🚀 Quick Start
 
 ### 1. Aplicar Migrations

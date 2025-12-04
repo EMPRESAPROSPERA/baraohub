@@ -6,7 +6,7 @@
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
 import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
-import { Settings, Download } from 'lucide-react';
+import { Settings, Download, Paintbrush, Palette } from 'lucide-react';
 
 export const configuracoesMenuConfig: MenuItemConfig[] = [
   {
@@ -60,6 +60,26 @@ export const configuracoesMenuConfig: MenuItemConfig[] = [
         id: 'config-empresas',
         label: 'Empresas',
         path: '/configuracoes/empresas',
+        group: 'core',
+        show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
+      },
+      
+      // 4.5 Design System (Gestão Geral de Temas)
+      {
+        id: 'config-design-system',
+        label: 'Design System',
+        path: '/configuracoes/design-system',
+        icon: Paintbrush,
+        group: 'core',
+        show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
+      },
+      
+      // 4.6 Tema da Empresa (Personalização por Empresa)
+      {
+        id: 'config-tema-empresa',
+        label: 'Tema da Empresa',
+        path: '/configuracoes/tema-empresa',
+        icon: Palette,
         group: 'core',
         show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
       },

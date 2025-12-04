@@ -293,6 +293,181 @@ function ConversationItem() {
 
 ---
 
+## 🏢 Suporte Multi-Tenant
+
+O sistema foi projetado desde o início para suportar **múltiplas empresas**, permitindo que cada empresa tenha seus próprios temas enquanto também acessa temas globais do sistema.
+
+### Hierarquia de Temas
+
+```
+Temas Globais (is_global = true)
+├── Sistema (type = 'system')
+│   └── Visível para TODAS as empresas
+│
+├── Módulos (type = 'module', is_global = true)
+│   └── Compartilhados entre todas as empresas
+│
+Temas por Empresa (hub_company_id)
+├── Company (type = 'company', hub_company_id = X)
+│   └── Visível APENAS para empresa X
+│
+├── Scope Sets (scope_set_id = Y)
+│   └── Compartilhado entre empresas do mesmo grupo
+│
+Temas por Usuário (user_id)
+└── User (type = 'user', user_id = Z)
+    └── Visível APENAS para usuário Z
+```
+
+### Campos Multi-Tenant
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `hub_company_id` | `UUID` | FK para `core_hub_companies`. Empresa dona do tema. |
+| `scope_set_id` | `UUID` | FK para `core_hub_scope_sets`. Grupo de empresas que compartilham o tema. |
+| `is_global` | `boolean` | Se `true`, o tema é visível para **todas as empresas**. |
+| `effective_scope` | `enum` | `'global'`, `'per_company'`, `'per_unit'`, ou `'hybrid'`. Define o escopo de aplicação. |
+
+### Exemplos Multi-Tenant
+
+#### 1. Criar Tema Global (Todas as Empresas)
+
+```typescript
+const globalTheme = await ThemeService.createTheme({
+  name: 'Tema Corporativo Universal',
+  slug: 'corporate-universal',
+  type: 'system',
+  is_global: true,           // ✅ VISÍVEL PARA TODAS AS EMPRESAS
+  effective_scope: 'global',
+  hub_company_id: null,      // Não pertence a nenhuma empresa específica
+  is_active: true,
+  priority: 100,
+});
+```
+
+#### 2. Criar Tema para Uma Empresa Específica
+
+```typescript
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+
+function CreateCompanyTheme() {
+  const { data: companyScopeData } = useCompanyScope();
+  const hubCompanyId = companyScopeData.companyId;
+
+  const companyTheme = await ThemeService.createTheme({
+    name: 'Tema Barão das Madeiras',
+    slug: 'barao-madeiras',
+    type: 'company',
+    hub_company_id: hubCompanyId,  // ✅ APENAS PARA ESTA EMPRESA
+    is_global: false,              // Não global
+    effective_scope: 'per_company',
+    is_active: true,
+    priority: 50,
+  });
+}
+```
+
+#### 3. Criar Tema para Grupo de Empresas (Scope Set)
+
+```typescript
+const groupTheme = await ThemeService.createTheme({
+  name: 'Tema Grupo Barão',
+  slug: 'grupo-barao',
+  type: 'company',
+  scope_set_id: 'uuid-do-scope-set',  // ✅ COMPARTILHADO NO GRUPO
+  is_global: false,
+  effective_scope: 'hybrid',           // Híbrido: grupo + empresa
+  is_active: true,
+  priority: 60,
+});
+```
+
+#### 4. Listar Temas Disponíveis para Empresa Atual
+
+```typescript
+import { useAvailableThemes } from '@/core/ui/design-tokens/hooks';
+
+function ThemeList() {
+  const {
+    themes,          // TODOS os temas (globais + empresa)
+    systemThemes,    // Apenas temas do sistema (globais)
+    companyThemes,   // Apenas temas da empresa atual
+    globalThemes,    // Todos os temas globais
+    isLoading,
+  } = useAvailableThemes();
+
+  // Hooks usam useCompanyScope() internamente para filtrar automaticamente
+}
+```
+
+### RLS (Row Level Security)
+
+O sistema usa **RLS Policies** do PostgreSQL para garantir segurança multi-tenant:
+
+```sql
+-- Temas globais visíveis para todos
+CREATE POLICY "Temas globais são visíveis para todos"
+  ON core_hub_design_themes FOR SELECT
+  USING (is_active = true AND is_global = true);
+
+-- Temas da empresa visíveis apenas para membros
+CREATE POLICY "Temas da empresa visíveis para membros"
+  ON core_hub_design_themes FOR SELECT
+  USING (
+    hub_company_id IN (
+      SELECT company_id FROM core_profiles 
+      WHERE user_id = auth.uid()
+    )
+  );
+
+-- Temas por scope set visíveis para membros do grupo
+CREATE POLICY "Temas por scope set visíveis para membros"
+  ON core_hub_design_themes FOR SELECT
+  USING (
+    scope_set_id IN (
+      SELECT scope_set_id FROM core_hub_scope_set_members
+      WHERE company_id IN (
+        SELECT company_id FROM core_profiles WHERE user_id = auth.uid()
+      )
+    )
+  );
+```
+
+### Hooks Integrados com Multi-Tenancy
+
+Os hooks já integram automaticamente com o sistema multi-tenant via `useCompanyScope()`:
+
+```tsx
+import { useTheme, useAvailableThemes } from '@/core/ui/design-tokens/hooks';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+
+function MyThemeComponent() {
+  const { data: companyScopeData } = useCompanyScope();
+  const { theme } = useTheme(); // Carrega tema da empresa automaticamente
+  const { companyThemes } = useAvailableThemes(); // Filtra por empresa
+
+  console.log('Empresa atual:', companyScopeData.companyId);
+  console.log('Tema ativo:', theme?.name);
+  console.log('Temas da empresa:', companyThemes.length);
+}
+```
+
+### Trocar de Empresa
+
+Quando o usuário troca de empresa, o tema é recarregado automaticamente:
+
+```tsx
+// useTheme já reage a mudanças de empresa via useEffect
+useEffect(() => {
+  if (hubCompanyId && currentThemeId) {
+    console.log('[useTheme] Empresa mudou, recarregando tema...');
+    reloadTheme();
+  }
+}, [hubCompanyId]);
+```
+
+---
+
 ## Customização
 
 ### Criar Tema para Módulo
@@ -304,6 +479,8 @@ const atendimentoTheme = await ThemeService.createTheme({
   type: 'module',
   module_id: 'atendimento',
   parent_theme_id: 'tema-sistema-padrao-uuid',
+  is_global: true, // Disponível para todos os módulos de atendimento
+  effective_scope: 'global',
 });
 
 // Adicionar cores específicas
@@ -320,7 +497,7 @@ await ThemeService.createToken({
 ### Criar Preset Customizado
 
 ```sql
-INSERT INTO design_presets (name, slug, description, preset_type, config, is_system)
+INSERT INTO core_hub_design_presets (name, slug, description, preset_type, config, is_system)
 VALUES (
   'Modo Cinza',
   'gray-mode',
