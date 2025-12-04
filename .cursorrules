@@ -70,6 +70,22 @@ Crie README.md ao criar módulo novo.
 Atualize docs/WORKFLOW_E_ESTRUTURA.md se mudar estrutura.
 
 # ═══════════════════════════════════════════════════════════════
+# ORGANIZAÇÃO DE ARQUIVOS
+# ═══════════════════════════════════════════════════════════════
+
+NUNCA crie arquivos .md na raiz do projeto (exceto README.md).
+
+Sempre criar em local apropriado:
+- Auditoria/Relatório → docs/auditorias/
+- Design System → docs/sistema-de-design/
+- Correção → docs/correcoes/
+- Migração → docs/migracao/
+- Guia → docs/guides/
+- Implementação → docs/implementations/
+
+Use path completo ao criar: docs/[categoria]/[arquivo].md
+
+# ═══════════════════════════════════════════════════════════════
 # REFERÊNCIAS
 # ═══════════════════════════════════════════════════════════════
 
