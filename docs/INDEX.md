@@ -22,6 +22,19 @@ docs/
 
 ---
 
+## 🤖 PARA AI E DESENVOLVEDORES
+
+**Documentos essenciais** para entender o projeto e começar a trabalhar:
+
+| Documento | Propósito | Leia Quando |
+|-----------|-----------|-------------|
+| **[_COMECE_AQUI.md](./_COMECE_AQUI.md)** | Ponto de entrada | ⭐ Primeira vez |
+| **[AI_CONTEXT.md](./AI_CONTEXT.md)** | Contexto para AI | 🤖 Sempre |
+| **[GUIA_RAPIDO_AI.md](./GUIA_RAPIDO_AI.md)** | Guia rápido AI | 🤖 Início |
+| **[WORKFLOW_E_ESTRUTURA.md](./WORKFLOW_E_ESTRUTURA.md)** | Estrutura e workflow | ⭐⭐⭐ Sempre |
+
+---
+
 ## 📋 DOCUMENTOS POR CATEGORIA
 
 ### 🔍 Auditorias (auditorias/)

@@ -1,0 +1,96 @@
+# ═══════════════════════════════════════════════════════════════
+# LINKS PARA ADICIONAR NA SEÇÃO "DOCS" DO CURSOR
+# ═══════════════════════════════════════════════════════════════
+# 
+# COPIE E COLE estes links um por um em:
+# Settings → Indexing & Docs → Docs → + Add Doc
+#
+# Atualizado: 04/12/2025
+# ═══════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════
+# 🔴 ALTA PRIORIDADE (Adicione AGORA - 5 minutos)
+# ═══════════════════════════════════════════════════════════════
+
+# 1. Supabase ⭐⭐⭐ (MAIS IMPORTANTE!)
+https://supabase.com/docs
+
+# 2. React ⭐⭐⭐
+https://react.dev
+
+# 3. TypeScript ⭐⭐⭐
+https://www.typescriptlang.org/docs
+
+# 4. Tailwind CSS ⭐⭐⭐
+https://tailwindcss.com/docs
+
+# 5. React Router ⭐⭐
+https://reactrouter.com/en/main
+
+
+# ═══════════════════════════════════════════════════════════════
+# 🟡 MÉDIA PRIORIDADE (Adicione depois - 3 minutos)
+# ═══════════════════════════════════════════════════════════════
+
+# 6. Vite ⭐⭐
+https://vitejs.dev/guide
+
+# 7. TanStack Query ⭐⭐
+https://tanstack.com/query/latest/docs/react/overview
+
+# 8. shadcn/ui ⭐
+https://ui.shadcn.com
+
+# 9. Lucide Icons ⭐
+https://lucide.dev/guide
+
+
+# ═══════════════════════════════════════════════════════════════
+# 🟢 BAIXA PRIORIDADE (Opcional)
+# ═══════════════════════════════════════════════════════════════
+
+# 10. Zod (Validação)
+https://zod.dev
+
+# 11. Vitest (Testes)
+https://vitest.dev
+
+# 12. Playwright (E2E)
+https://playwright.dev
+
+# 13. PostgreSQL (Banco)
+https://www.postgresql.org/docs/current
+
+
+# ═══════════════════════════════════════════════════════════════
+# INSTRUÇÕES
+# ═══════════════════════════════════════════════════════════════
+
+1. Pressione Ctrl+, para abrir Settings
+2. Clique em "Indexing & Docs" no menu lateral
+3. Role até a seção "Docs"
+4. Clique "+ Add Doc"
+5. Cole UMA URL da lista acima
+6. Pressione Enter
+7. Aguarde "Indexing..." (1-2 min por doc)
+8. Repita para próxima URL
+
+DICA: Adicione todas de uma vez e deixe indexando!
+
+# ═══════════════════════════════════════════════════════════════
+# COMO USAR DEPOIS DE ADICIONAR
+# ═══════════════════════════════════════════════════════════════
+
+No chat do Cursor:
+
+# Método 1: Mencionar doc específica
+@supabase Como criar RLS policy?
+
+# Método 2: Perguntar genérico (usa todas as docs)
+Como usar React hooks com Supabase?
+
+# Método 3: Combinar múltiplas docs
+@supabase @react Como integrar auth do Supabase com React?
+
+# ═══════════════════════════════════════════════════════════════
+

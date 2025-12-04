@@ -25,8 +25,14 @@ docs/
 
 ## 🎯 GUIA RÁPIDO
 
+### 🆕 Primeira vez aqui?
+👉 **[_COMECE_AQUI.md](./_COMECE_AQUI.md)** ⭐
+
+### 🤖 Sou uma AI trabalhando neste projeto?
+👉 **[GUIA_RAPIDO_AI.md](./GUIA_RAPIDO_AI.md)** → **[AI_CONTEXT.md](./AI_CONTEXT.md)**
+
 ### Preciso entender o projeto?
-👉 **README.md** (raiz do projeto)
+👉 **[README.md](../README.md)** (raiz do projeto)
 
 ### Quero ver a última auditoria?
 👉 **auditorias/AUDITORIA_E_REORGANIZACAO_COMPLETA.md**
@@ -38,7 +44,11 @@ docs/
 👉 **migracao/MIGRACAO_PAGES_BACKUP.md**
 
 ### Onde está a documentação do Core?
-👉 **../src/core/docs/**
+👉 **[../src/core/docs/](../src/core/docs/)**
+
+**Diferença importante**:
+- `docs/` (aqui) → Documentação do **projeto Baron Hub completo**
+- `src/core/docs/` → Documentação do **core portável** (pode ser copiado)
 
 ---
 

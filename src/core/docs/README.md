@@ -1,10 +1,26 @@
 # 📚 Documentação do Baron Hub Core
 
-> Centro de documentação completo do Core
+> Centro de documentação completo do Core (Portável)
 
 **Versão**: 1.0.0  
 **Última Atualização**: 06/11/2025  
 **Status**: 87% Auto-Contido
+
+---
+
+## 📖 Sobre Esta Documentação
+
+**Esta pasta** (`src/core/docs/`) contém documentação **portável do Core**:
+- ✅ Guias de instalação e uso do core em outros projetos
+- ✅ Arquitetura e decisões técnicas do core
+- ✅ API e referências do core
+- ✅ Como contribuir para o core
+
+**Documentação do projeto Baron Hub completo** está em: [`/docs/`](../../../docs/)
+- Auditorias do projeto
+- Histórico de mudanças
+- Integrações específicas (WhatsApp, N8N)
+- Design system do projeto
 
 ---
 

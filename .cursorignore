@@ -1,51 +1,138 @@
-# Arquivos e pastas que o Cursor deve ignorar
-# Isso ajuda a reduzir o tamanho dos dados processados e evitar erros de serialização
+# ═══════════════════════════════════════════════════════════════
+# .cursorignore - Arquivos que o Cursor AI deve ignorar
+# ═══════════════════════════════════════════════════════════════
+# 
+# Propósito: Otimizar indexação focando apenas em código relevante
+# Benefícios: Menor uso de tokens, respostas mais rápidas, melhor contexto
+#
+# Atualizado: 04/12/2025
+# ═══════════════════════════════════════════════════════════════
 
-# Dependências
+# ═══════════════════════════════════════════════════════════════
+# DEPENDÊNCIAS (Não precisa indexar)
+# ═══════════════════════════════════════════════════════════════
 node_modules/
+.pnpm-store/
 bun.lockb
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
 
-# Build outputs
+# ═══════════════════════════════════════════════════════════════
+# BUILD OUTPUTS (Código gerado automaticamente)
+# ═══════════════════════════════════════════════════════════════
 dist/
 dist-ssr/
 build/
 .next/
 out/
 .cache/
+.vite/
+.turbo/
 
-# Logs e temporários
+# ═══════════════════════════════════════════════════════════════
+# ARQUIVOS TEMPORÁRIOS E LOGS
+# ═══════════════════════════════════════════════════════════════
 *.log
 logs/
 *.tmp
 *.temp
 .DS_Store
 Thumbs.db
-
-# Arquivos grandes de documentação (se necessário)
-# docs/archive/
-
-# Arquivos de backup
-*.backup
-*.bak
-*.old
-
-# Arquivos de teste grandes
-*.test.js.snap
-coverage/
-
-# Arquivos de configuração do editor
-.vscode/
-.idea/
-
-# Arquivos de sistema
-.DS_Store
 *.swp
 *.swo
 *~
 
-# Arquivos grandes específicos (se houver)
-# dist/assets/
+# ═══════════════════════════════════════════════════════════════
+# DOCUMENTAÇÃO HISTÓRICA/ARQUIVO (Menos relevante)
+# ═══════════════════════════════════════════════════════════════
+docs/archive/
+docs/debug/*.txt
+docs/debug/*.log
+_excluded_atendimento/
+
+# ═══════════════════════════════════════════════════════════════
+# ARQUIVOS DE BACKUP (Não são código ativo)
+# ═══════════════════════════════════════════════════════════════
+*.backup
+*.bak
+*.old
+*.orig
+*~
+*.lovable-original.*
+*Alt.tsx
+*Alt.ts
+*Refactored.tsx
+*Legacy.tsx
+
+# ═══════════════════════════════════════════════════════════════
+# TESTES E COVERAGE (Indexar apenas se trabalhando em testes)
+# ═══════════════════════════════════════════════════════════════
+coverage/
+.nyc_output/
+*.test.js.snap
+__snapshots__/
+
+# ═══════════════════════════════════════════════════════════════
+# CONFIGURAÇÕES DE EDITOR (Não são código do projeto)
+# ═══════════════════════════════════════════════════════════════
+.vscode/
+.idea/
+*.sublime-*
+
+# ═══════════════════════════════════════════════════════════════
+# MIGRATIONS SQL ANTIGAS (Indexar apenas migrations recentes)
+# ═══════════════════════════════════════════════════════════════
+# supabase/migrations/*_2024*.sql
+# supabase/migrations/*_2023*.sql
+
+# ═══════════════════════════════════════════════════════════════
+# LABORATÓRIO (_lab/) - Estudos locais
+# ═══════════════════════════════════════════════════════════════
+# NOTA: _lab/ está no .gitignore (não vai pro Git)
+# MAS queremos que a AI possa acessar para análise
+# Portanto, NÃO ignoramos aqui - AI tem acesso!
+# _lab/sistemas-referencia/  ← AI PODE acessar
+# _lab/temp/                 ← Pode ignorar (descartável)
+
+# Se quiser ignorar apenas temp do lab:
+_lab/temp/
+
+# ═══════════════════════════════════════════════════════════════
+# ARQUIVOS GRANDES E BINÁRIOS
+# ═══════════════════════════════════════════════════════════════
+*.pdf
+*.zip
+*.tar.gz
+*.rar
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Imagens grandes (manter apenas icons e logos pequenos)
+# *.png
+# *.jpg
+# *.jpeg
+# *.gif
+# *.webp
+# *.svg
+
+# ═══════════════════════════════════════════════════════════════
+# DOCUMENTOS TEMPORÁRIOS DA RAIZ (Padrão já definido em .gitignore)
+# ═══════════════════════════════════════════════════════════════
+/AUDITORIA*.md
+/RELATORIO*.md
+/RESULTADO*.md
+/RESUMO*.md
+/*_20*.md
+
+# ═══════════════════════════════════════════════════════════════
+# NOTAS
+# ═══════════════════════════════════════════════════════════════
+# - Não ignore docs/ principal (contém contexto importante para AI)
+# - Não ignore src/core/docs/ (documentação do core portável)
+# - Não ignore _lab/ completamente (AI precisa acessar para análise)
+# - Arquivos .md são importantes (documentação)
+# ═══════════════════════════════════════════════════════════════
 

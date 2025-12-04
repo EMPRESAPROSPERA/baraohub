@@ -1,0 +1,79 @@
+# Baron Hub - Cursor Rules
+# Atualizado: 04/12/2025
+#
+# Estas regras são aplicadas automaticamente pela AI do Cursor
+# em todas as interações neste projeto.
+
+# ═══════════════════════════════════════════════════════════════
+# ESTRUTURA DO PROJETO
+# ═══════════════════════════════════════════════════════════════
+
+Estrutura de 3 camadas:
+- src/core/ (portável, sem dependências externas)
+- src/modules/ (negócio: sistema/area/modulo)
+- src/integrations/ (APIs externas)
+
+Core NUNCA depende de modules.
+Consulte docs/WORKFLOW_E_ESTRUTURA.md antes de criar código.
+
+# ═══════════════════════════════════════════════════════════════
+# IMPORTS E NOMENCLATURA
+# ═══════════════════════════════════════════════════════════════
+
+SEMPRE use:
+- Alias @/ para imports (nunca ../../../)
+- PascalCase: componentes React (UserCard.tsx)
+- camelCase: hooks (useAuth.ts, prefixo 'use')
+- kebab-case: pastas (user-management/)
+- snake_case: tabelas SQL com prefixo (core_, core_hub_, [modulo]_)
+
+# ═══════════════════════════════════════════════════════════════
+# DESIGN SYSTEM
+# ═══════════════════════════════════════════════════════════════
+
+SEMPRE use design tokens e CSS Variables:
+- className="bg-[--color-primary]"
+- Hooks: useTheme(), useSemanticColor()
+
+NUNCA hardcode cores:
+- ❌ className="bg-blue-500"
+- ❌ style={{ color: '#10b981' }}
+
+# ═══════════════════════════════════════════════════════════════
+# MULTI-TENANCY
+# ═══════════════════════════════════════════════════════════════
+
+Em tabelas SQL, SEMPRE incluir:
+- hub_company_id UUID REFERENCES core_hub_companies(id)
+- scope_set_id UUID REFERENCES core_hub_scope_sets(id)
+- is_global BOOLEAN DEFAULT false
+- effective_scope VARCHAR(50) DEFAULT 'per_company'
+
+SEMPRE aplicar RLS policies para isolamento de dados.
+Use useCompanyScope() para filtrar por empresa em queries.
+
+# ═══════════════════════════════════════════════════════════════
+# DOCUMENTAÇÃO
+# ═══════════════════════════════════════════════════════════════
+
+SEMPRE adicione JSDoc em componentes e funções:
+/**
+ * ComponentName - Descrição
+ * 
+ * @example
+ * ```tsx
+ * <ComponentName prop={value} />
+ * ```
+ */
+
+Crie README.md ao criar módulo novo.
+Atualize docs/WORKFLOW_E_ESTRUTURA.md se mudar estrutura.
+
+# ═══════════════════════════════════════════════════════════════
+# REFERÊNCIAS
+# ═══════════════════════════════════════════════════════════════
+
+Documentação principal: docs/WORKFLOW_E_ESTRUTURA.md
+Contexto AI: docs/AI_CONTEXT.md
+Guia rápido: docs/GUIA_RAPIDO_AI.md
+
