@@ -142,12 +142,17 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
 
   const createMutation = useMutation({
     mutationFn: async (data: { name: string; description: string }) => {
+      if (!companyId) {
+        throw new Error('Company ID não encontrado');
+      }
+
       const { error } = await supabase
         .from('mod_estoque_produto_categoria')
         .insert([{
           name: data.name,
           description: data.description,
-          hub_company_id: companyId
+          hub_company_id: companyId,
+          company_id: companyId // Campo obrigatório para compatibilidade
         }]);
 
       if (error) throw error;
