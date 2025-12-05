@@ -23,6 +23,46 @@ export function useCreateDofLote(companyId: string) {
     mutationFn: async (input: CreateDofLoteWithDistribution) => {
       const { stockDistribution, ...data } = input;
 
+      // Validar dados obrigatórios
+      console.log('[useCreateDofLote] 📋 Validando dados recebidos:', {
+        dof_number: data.dof_number,
+        color_tag: data.color_tag,
+        species_id: data.species_id,
+        product_processing_type: data.product_processing_type,
+        initial_quantity: data.initial_quantity,
+        unit_price: data.unit_price,
+        total_price: data.total_price,
+        entry_date: data.entry_date,
+        dof_file_url: data.dof_file_url,
+        nota_fiscal_url: data.nota_fiscal_url,
+        romaneio_url: data.romaneio_url,
+      });
+
+      if (!data.dof_number?.trim()) {
+        throw new Error('Número do DOF é obrigatório');
+      }
+      if (!data.color_tag) {
+        throw new Error('Cor de identificação é obrigatória');
+      }
+      if (!data.species_id) {
+        throw new Error('Espécie é obrigatória');
+      }
+      if (!data.product_processing_type) {
+        throw new Error('Tipo de processamento é obrigatório');
+      }
+      if (!data.entry_date) {
+        throw new Error('Data de entrada é obrigatória');
+      }
+      if (!data.dof_file_url?.trim()) {
+        throw new Error('Arquivo DOF é obrigatório');
+      }
+      if (!data.nota_fiscal_url?.trim()) {
+        throw new Error('Nota Fiscal é obrigatória');
+      }
+      if (!data.romaneio_url?.trim()) {
+        throw new Error('Romaneio é obrigatório');
+      }
+
       // Verificar se DOF já existe
       const { data: existing } = await supabase
         .from('mod_erp_stock_dof_lotes')
@@ -144,7 +184,8 @@ export function useCreateDofLote(companyId: string) {
         color_tag: data.color_tag,
         species_id: finalSpeciesId,
         scientific_name: finalScientificName || data.scientific_name || null,
-        product_type: data.product_processing_type,
+        // Nota: product_type não existe na tabela, usar associated_product_type se necessário
+        // product_type: data.product_processing_type, // REMOVIDO - campo não existe na tabela
         supplier_id: data.supplier_id && data.supplier_id.trim() !== '' ? data.supplier_id : null,
         unit: data.unit,
         initial_quantity: data.initial_quantity,
@@ -232,35 +273,89 @@ export function useCreateDofLote(companyId: string) {
       // 2. Processar distribuição em estoque se fornecida
       if (stockDistribution && stockDistribution.length > 0) {
         const { data: user } = await supabase.auth.getUser();
-        const { data: profile } = await supabase
-          .from('core_profiles')
-          .select('id')
-          .eq('user_id', user?.user?.id)
-          .single();
+        
+        // Buscar perfil de forma mais segura
+        let profile = null;
+        if (user?.user?.id) {
+          const { data: profileData, error: profileError } = await supabase
+            .from('core_profiles')
+            .select('id')
+            .eq('user_id', user.user.id)
+            .maybeSingle();
+          
+          if (profileError && profileError.code !== 'PGRST116') { // PGRST116 = no rows returned
+            console.warn('[useCreateDofLote] ⚠️ Erro ao buscar perfil (não crítico):', profileError);
+          } else {
+            profile = profileData;
+          }
+        }
 
         for (const piece of stockDistribution) {
           // Calcular volume por peça
-          const pieceVolume = piece.length * (piece.width / 100) * (piece.thickness / 100) * piece.quantity;
+          const lengthM = piece.length || 0;
+          const widthM = (piece.width || 0) / 100;
+          const thicknessM = (piece.thickness || 0) / 100;
+          const quantity = piece.quantity || 0;
+          
+          const pieceVolume = lengthM * widthM * thicknessM * quantity;
+          
+          console.log('[useCreateDofLote] 📦 Calculando volume para peça:', {
+            product_name: piece.product_name,
+            length: lengthM,
+            width: piece.width,
+            thickness: piece.thickness,
+            quantity,
+            pieceVolume,
+            calculation: `${lengthM} * ${widthM} * ${thicknessM} * ${quantity} = ${pieceVolume}`
+          });
+          
+          // Validar volume antes de inserir
+          if (pieceVolume <= 0) {
+            throw new Error(
+              `Volume inválido para ${piece.product_name}: ${pieceVolume.toFixed(4)}m³. ` +
+              `Verifique se comprimento (${lengthM}m), largura (${piece.width}cm), ` +
+              `espessura (${piece.thickness}cm) e quantidade (${quantity}) estão corretos.`
+            );
+          }
           
           // 2.1. Criar registro em mod_erp_stock_dof_cargas (NOVO - Rastreabilidade)
+          const cargaData = {
+            dof_lote_id: newLote.id,
+            product_id: piece.product_id,
+            quantity: quantity,
+            volume_m3: pieceVolume,
+            unit_price: data.unit_price || null,
+            total_price: (data.unit_price || 0) * quantity || null,
+            remaining_quantity: quantity, // Inicialmente, toda quantidade está disponível
+            entry_date: data.entry_date,
+            hub_company_id: companyId,
+            created_by: user?.user?.id || null,
+          };
+          
+          console.log('[useCreateDofLote] 📤 Inserindo carga DOF:', cargaData);
+          
           const { error: cargaError } = await supabase
             .from('mod_erp_stock_dof_cargas')
-            .insert({
-              dof_lote_id: newLote.id,
-              product_id: piece.product_id,
-              quantity: piece.quantity,
-              volume_m3: pieceVolume,
-              unit_price: data.unit_price,
-              total_price: (data.unit_price || 0) * piece.quantity,
-              remaining_quantity: piece.quantity, // Inicialmente, toda quantidade está disponível
-              entry_date: data.entry_date,
-              hub_company_id: companyId,
-              created_by: user?.user?.id,
-            });
+            .insert(cargaData);
 
           if (cargaError) {
-            console.error('Erro ao criar carga DOF:', cargaError);
-            throw new Error(`Erro ao registrar carga DOF para ${piece.product_name}`);
+            console.error('[useCreateDofLote] ❌ Erro ao criar carga DOF:', {
+              error: cargaError,
+              code: cargaError.code,
+              message: cargaError.message,
+              details: cargaError.details,
+              hint: cargaError.hint,
+              cargaData
+            });
+            
+            let errorMessage = `Erro ao registrar carga DOF para ${piece.product_name}`;
+            if (cargaError.code === '23514') {
+              errorMessage = `Volume inválido para ${piece.product_name}. Verifique se as dimensões estão corretas (comprimento, largura, espessura e quantidade devem ser maiores que zero).`;
+            } else if (cargaError.message) {
+              errorMessage = `${errorMessage}: ${cargaError.message}`;
+            }
+            
+            throw new Error(errorMessage);
           }
 
           // 2.2. Agrupar por comprimento para mod_estoque_produto_comprimento
