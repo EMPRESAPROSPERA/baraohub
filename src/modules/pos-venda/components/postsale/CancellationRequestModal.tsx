@@ -7,7 +7,7 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useCreateCancellationRequest } from '@/modules/pos-venda/hooks/usePostSale';
-import LoadingButton from '../shared/LoadingButton';
+import LoadingButton from '@/modules/pos-venda/components/shared/LoadingButton';
 
 interface CancellationRequestModalProps {
   open: boolean;

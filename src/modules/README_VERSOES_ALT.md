@@ -1,6 +1,6 @@
 # 🔄 VERSÕES ALTERNATIVAS DE PÁGINAS
 
-**Status**: ✅ Migração concluída em 04/12/2025
+**Status**: ✅ Migração concluída + Fase 5 (Reorganização) em 05/12/2025
 
 ---
 
@@ -23,12 +23,12 @@ Estas são as versões **atualmente ativas** no App.tsx:
 
 ```
 src/modules/
-├── erp/financeiro/pages/Financeiro.tsx           ← ✅ EM USO
-├── erp/fornecedores/pages/Fornecedores.tsx       ← ✅ EM USO
-├── erp/producao/pages/Producao.tsx               ← ✅ EM USO
-├── erp/logistica/pages/Logistica.tsx             ← ✅ EM USO
-├── hr/rh/pages/RH.tsx                            ← ✅ EM USO
-├── marketing/pages/Marketing.tsx                 ← ✅ EM USO
+├── financeiro/pages/Financeiro.tsx               ← ✅ EM USO (movido na Fase 5)
+├── erp-lumber/fornecedores/pages/Fornecedores.tsx ← ✅ EM USO (movido na Fase 5)
+├── erp-lumber/producao/pages/Producao.tsx         ← ✅ EM USO (movido na Fase 5)
+├── erp-lumber/logistica/pages/Logistica.tsx       ← ✅ EM USO (movido na Fase 5)
+├── erp-lumber/rh/pages/RH.tsx                     ← ✅ EM USO (movido na Fase 5)
+├── marketing/pages/Marketing.tsx                  ← ✅ EM USO
 └── ...
 ```
 
@@ -37,12 +37,12 @@ Versões antigas de `src/pages/` preservadas:
 
 ```
 src/modules/
-├── erp/financeiro/pages/FinanceiroAlt.tsx        ← 📦 ALTERNATIVA
-├── erp/fornecedores/pages/FornecedoresAlt.tsx    ← 📦 ALTERNATIVA
-├── erp/producao/pages/ProducaoAlt.tsx            ← 📦 ALTERNATIVA
-├── erp/logistica/pages/LogisticaAlt.tsx          ← 📦 ALTERNATIVA
-├── hr/rh/pages/RHAlt.tsx                         ← 📦 ALTERNATIVA
-├── marketing/pages/MarketingAlt.tsx              ← 📦 ALTERNATIVA
+├── financeiro/pages/FinanceiroAlt.tsx             ← 📦 ALTERNATIVA (movido na Fase 5)
+├── erp-lumber/fornecedores/pages/FornecedoresAlt.tsx ← 📦 ALTERNATIVA (movido na Fase 5)
+├── erp-lumber/producao/pages/ProducaoAlt.tsx       ← 📦 ALTERNATIVA (movido na Fase 5)
+├── erp-lumber/logistica/pages/LogisticaAlt.tsx     ← 📦 ALTERNATIVA (movido na Fase 5)
+├── erp-lumber/rh/pages/RHAlt.tsx                   ← 📦 ALTERNATIVA (movido na Fase 5)
+├── marketing/pages/MarketingAlt.tsx                ← 📦 ALTERNATIVA
 └── ...
 ```
 
@@ -55,11 +55,11 @@ src/modules/
 ```typescript
 // src/App.tsx
 
-// ANTES (versão atual)
-const Financeiro = lazy(() => import("@/modules/erp/financeiro/pages/Financeiro.tsx"));
+// ANTES (versão atual após Fase 5)
+const Financeiro = lazy(() => import("@/modules/financeiro/pages/Financeiro.tsx"));
 
 // DEPOIS (testar alternativa)
-const Financeiro = lazy(() => import("@/modules/erp/financeiro/pages/FinanceiroAlt.tsx"));
+const Financeiro = lazy(() => import("@/modules/financeiro/pages/FinanceiroAlt.tsx"));
 ```
 
 ### Opção 2: Criar rota separada
@@ -127,8 +127,8 @@ Pode deletar os arquivos `*Alt.tsx` quando:
 ### Como deletar:
 
 ```bash
-# Deletar uma específica
-Remove-Item "src/modules/erp/financeiro/pages/FinanceiroAlt.tsx"
+# Deletar uma específica (após Fase 5)
+Remove-Item "src/modules/financeiro/pages/FinanceiroAlt.tsx"
 
 # Ou deletar todas de uma vez
 Get-ChildItem -Path "src/modules" -Recurse -Filter "*Alt.tsx" | Remove-Item
@@ -157,5 +157,22 @@ git checkout HEAD -- src/pages/
 ---
 
 **Criado em**: 04/12/2025  
+**Atualizado em**: 05/12/2025 (Pós Fase 5 - Reorganização)  
 **Status**: ✅ Pronto para uso
+
+---
+
+## 📝 NOTA: FASE 5 - REORGANIZAÇÃO
+
+Em 05/12/2025, o projeto passou pela **Fase 5 de Reorganização**:
+
+- ✅ Estrutura flat implementada (módulos na raiz)
+- ✅ Módulos lumber agrupados em `erp-lumber/`
+- ✅ Paths atualizados neste documento
+
+**Mudanças principais:**
+- `erp/financeiro` → `financeiro` (flat)
+- `erp/fornecedores` → `erp-lumber/fornecedores` (lumber)
+- `hr/rh` → `erp-lumber/rh` (lumber)
+- E outros conforme documentação da Fase 5
 

@@ -7,7 +7,7 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useUpdateCancellationRequest } from '../../hooks/useUpdateCancellationRequest';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
-import LoadingButton from '../shared/LoadingButton';
+import LoadingButton from '@/modules/pos-venda/components/shared/LoadingButton';
 import type { CancellationRequest } from '@/modules/pos-venda/hooks/usePostSale';
 
 interface ProcessCancellationModalProps {
