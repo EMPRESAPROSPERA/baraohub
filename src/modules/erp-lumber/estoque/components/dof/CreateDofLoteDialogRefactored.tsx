@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+﻿import { useState, useEffect, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -43,6 +43,7 @@ import { useSuppliers } from '../../hooks/useSuppliers';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { PRODUCT_PROCESSING_TYPE_LABELS } from '../../types/product-processing.types';
 import { useMadeirasParaDof } from '@/modules/erp-lumber/estoque-erp/hooks/useMadeirasParaDof';
+import { useMadeirasWithProductCount } from '@/modules/erp-lumber/estoque-erp/hooks/useMadeirasWithProductCount';
 import { DofFileUploadInline } from './DofFileUploadInline';
 import { StockDistributionSection, type StockPieceDistribution } from './StockDistributionSection';
 import { toast } from 'sonner';
@@ -99,15 +100,20 @@ export function CreateDofLoteDialogRefactored({
   const { data: suppliers = [] } = useSuppliers(companyId);
   // Buscar madeiras da tabela mod_estoque_produto_madeira com mostrar_no_dof = true
   const { data: madeirasParaDof = [] } = useMadeirasParaDof();
+  const { data: productCountMap = new Map() } = useMadeirasWithProductCount();
   
   // Converter madeiras para o formato esperado pelo select
-  const speciesList = useMemo(() => {
-    return madeirasParaDof.map(madeira => ({
-      id: madeira.id,
-      popular_name: madeira.nome_popular,
-      scientific_name: madeira.nome_cientifico
-    })).sort((a, b) => a.popular_name.localeCompare(b.popular_name));
-  }, [madeirasParaDof]);
+    const speciesList = useMemo(() => {
+    return madeirasParaDof.map(madeira => {
+      const productCount = productCountMap.get(madeira.id) || 0;
+      return {
+        id: madeira.id,
+        popular_name: madeira.nome_popular,
+        scientific_name: madeira.nome_cientifico,
+        productCount: productCount
+      };
+    }).sort((a, b) => a.popular_name.localeCompare(b.popular_name));
+  }, [madeirasParaDof, productCountMap]);
   
   const createMutation = useCreateDofLote(companyId || '');
 
@@ -117,8 +123,8 @@ export function CreateDofLoteDialogRefactored({
   
   useEffect(() => {
     const total = quantity * unitPrice;
-    if (!isNaN(total) && total > 0) {
-      form.setValue('total_price', total);
+    if (!isNaN(total)) {
+      form.setValue('total_price', total, { shouldValidate: true });
     }
   }, [quantity, unitPrice, form]);
 
@@ -128,16 +134,69 @@ export function CreateDofLoteDialogRefactored({
     console.log('Distribuição de estoque:', stockDistribution);
     
     try {
-      await createMutation.mutateAsync({
+      // Formatar data para string no formato esperado pelo backend
+      const formattedData = {
         ...data,
+        entry_date: data.entry_date ? format(data.entry_date, 'yyyy-MM-dd') : '',
+        // Limpar supplier_id se estiver vazio
+        supplier_id: data.supplier_id && data.supplier_id.trim() !== '' ? data.supplier_id : undefined,
+        // Garantir que scientific_name seja string
+        scientific_name: data.scientific_name || '',
+      };
+      
+      console.log('Dados formatados para envio:', formattedData);
+      
+      await createMutation.mutateAsync({
+        ...formattedData,
         stockDistribution: stockDistribution.length > 0 ? stockDistribution : undefined
       });
-      toast.success('DOF cadastrado com sucesso!');
+      // Não precisa do toast aqui, o hook já mostra
       setOpen(false);
       setStockDistribution([]);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro ao criar DOF:', error);
-      toast.error('Erro ao cadastrar DOF');
+      
+      // Extrair mensagem de erro mais detalhada
+      let errorMessage = 'Erro ao cadastrar DOF';
+      
+      if (error?.message) {
+        errorMessage = error.message;
+      } else if (error?.error?.message) {
+        errorMessage = error.error.message;
+      } else if (typeof error === 'string') {
+        errorMessage = error;
+      } else if (error?.code) {
+        errorMessage = `Erro ${error.code}: ${error.message || 'Erro desconhecido'}`;
+      } else if (error?.details) {
+        errorMessage = `Erro: ${error.details}`;
+      } else if (error?.hint) {
+        errorMessage = `Erro: ${error.hint}`;
+      }
+      
+      // Log detalhado do erro
+      console.error('=== DETALHES COMPLETOS DO ERRO ===');
+      console.error('Erro completo:', error);
+      console.error('Tipo do erro:', typeof error);
+      console.error('É instância de Error?', error instanceof Error);
+      console.error('Keys do objeto erro:', Object.keys(error || {}));
+      console.error('Mensagem:', errorMessage);
+      console.error('Code:', error?.code);
+      console.error('Details:', error?.details);
+      console.error('Hint:', error?.hint);
+      console.error('Message:', error?.message);
+      console.error('Error object:', error?.error);
+      console.error('Response:', error?.response);
+      console.error('Data:', error?.data);
+      console.error('Stack:', error?.stack);
+      
+      // Tentar stringify para ver tudo
+      try {
+        console.error('Erro como JSON:', JSON.stringify(error, null, 2));
+      } catch (e) {
+        console.error('Não foi possível serializar o erro:', e);
+      }
+      
+      toast.error(errorMessage);
     }
   };
 
@@ -150,6 +209,70 @@ export function CreateDofLoteDialogRefactored({
       toast.error('Por favor, preencha todos os campos obrigatórios');
     }
   };
+
+  // Verificar se todos os campos obrigatórios estão preenchidos
+  const watchedValues = form.watch();
+  const isFormValid = useMemo(() => {
+    const hasDofNumber = !!watchedValues.dof_number?.trim();
+    const hasColorTag = !!watchedValues.color_tag;
+    const hasSpeciesId = !!watchedValues.species_id;
+    const hasProcessingType = !!watchedValues.product_processing_type;
+    const hasQuantity = (watchedValues.initial_quantity || 0) > 0;
+    const hasUnitPrice = (watchedValues.unit_price || 0) > 0;
+    const hasTotalPrice = (watchedValues.total_price || 0) > 0;
+    const hasEntryDate = !!watchedValues.entry_date;
+    const hasDofFile = !!watchedValues.dof_file_url?.trim();
+    const hasNotaFiscal = !!watchedValues.nota_fiscal_url?.trim();
+    const hasRomaneio = !!watchedValues.romaneio_url?.trim();
+
+    const isValid = hasDofNumber && hasColorTag && hasSpeciesId && hasProcessingType &&
+           hasQuantity && hasUnitPrice && hasTotalPrice && hasEntryDate &&
+           hasDofFile && hasNotaFiscal && hasRomaneio;
+
+    // Debug: logar campos faltando
+    if (!isValid) {
+      const missingFields = [];
+      if (!hasDofNumber) missingFields.push('DOF Number');
+      if (!hasColorTag) missingFields.push('Color Tag');
+      if (!hasSpeciesId) missingFields.push('Species ID');
+      if (!hasProcessingType) missingFields.push('Processing Type');
+      if (!hasQuantity) missingFields.push('Quantity');
+      if (!hasUnitPrice) missingFields.push('Unit Price');
+      if (!hasTotalPrice) missingFields.push('Total Price');
+      if (!hasEntryDate) missingFields.push('Entry Date');
+      if (!hasDofFile) missingFields.push('DOF File');
+      if (!hasNotaFiscal) missingFields.push('Nota Fiscal');
+      if (!hasRomaneio) missingFields.push('Romaneio');
+      console.log('[CreateDofLoteDialog] Campos faltando:', missingFields);
+      console.log('[CreateDofLoteDialog] Valores atuais:', {
+        dof_number: watchedValues.dof_number,
+        color_tag: watchedValues.color_tag,
+        species_id: watchedValues.species_id,
+        product_processing_type: watchedValues.product_processing_type,
+        initial_quantity: watchedValues.initial_quantity,
+        unit_price: watchedValues.unit_price,
+        total_price: watchedValues.total_price,
+        entry_date: watchedValues.entry_date,
+        dof_file_url: watchedValues.dof_file_url,
+        nota_fiscal_url: watchedValues.nota_fiscal_url,
+        romaneio_url: watchedValues.romaneio_url,
+      });
+    }
+
+    return isValid;
+  }, [
+    watchedValues.dof_number,
+    watchedValues.color_tag,
+    watchedValues.species_id,
+    watchedValues.product_processing_type,
+    watchedValues.initial_quantity,
+    watchedValues.unit_price,
+    watchedValues.total_price,
+    watchedValues.entry_date,
+    watchedValues.dof_file_url,
+    watchedValues.nota_fiscal_url,
+    watchedValues.romaneio_url
+  ]);
 
   const selectedSpecies = speciesList.find(s => s.id === selectedSpeciesId);
 
@@ -258,10 +381,16 @@ export function CreateDofLoteDialogRefactored({
                         </FormControl>
                         <SelectContent>
                           {speciesList.map((species) => (
-                            <SelectItem key={species.id} value={species.id}>
-                              {species.popular_name}
-                              {species.scientific_name && ` (${species.scientific_name})`}
-                            </SelectItem>
+                              <SelectItem key={species.id} value={species.id}>
+                                <span className="flex items-center gap-2">
+                                  <span>{species.popular_name}{species.scientific_name && ` (${species.scientific_name})`}</span>
+                                  {species.productCount === 0 ? (
+                                    <span className="text-xs text-muted-foreground italic">(sem produtos)</span>
+                                  ) : (
+                                    <span className="text-xs text-muted-foreground">({species.productCount} {species.productCount === 1 ? 'produto' : 'produtos'})</span>
+                                  )}
+                                </span>
+                              </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -487,8 +616,7 @@ export function CreateDofLoteDialogRefactored({
             <StockDistributionSection
               companyId={companyId || ''}
               maxVolume={form.watch('initial_quantity') || 0}
-              speciesId={form.watch('species_id')}
-              processingType={form.watch('product_processing_type')}
+              madeiraId={form.watch('species_id')}
               onDistributionChange={setStockDistribution}
             />
 
@@ -514,22 +642,42 @@ export function CreateDofLoteDialogRefactored({
             </div>
 
             {/* BOTÕES */}
-            <div className="flex justify-end gap-3">
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => setOpen(false)}
-                disabled={createMutation.isPending}
-              >
-                Cancelar
-              </Button>
-              <Button 
-                type="submit" 
-                disabled={createMutation.isPending}
-                className="bg-[hsl(var(--barao-madeiras))] hover:bg-[hsl(var(--barao-madeiras))]/90"
-              >
-                {createMutation.isPending ? 'Salvando...' : 'Cadastrar DOF'}
-              </Button>
+            <div className="space-y-2">
+              {!isFormValid && (
+                <div className="text-xs text-muted-foreground p-2 bg-muted rounded">
+                  <p className="font-medium mb-1">Campos obrigatórios faltando:</p>
+                  <ul className="list-disc list-inside space-y-0.5">
+                    {!watchedValues.dof_number?.trim() && <li>Número do DOF</li>}
+                    {!watchedValues.color_tag && <li>Cor de Identificação</li>}
+                    {!watchedValues.species_id && <li>Espécie (Nome Popular)</li>}
+                    {!watchedValues.product_processing_type && <li>Tipo de Processamento</li>}
+                    {!(watchedValues.initial_quantity || 0) > 0 && <li>Quantidade (m³)</li>}
+                    {!(watchedValues.unit_price || 0) > 0 && <li>Preço Unitário</li>}
+                    {!(watchedValues.total_price || 0) > 0 && <li>Preço Total</li>}
+                    {!watchedValues.entry_date && <li>Data de Entrada</li>}
+                    {!watchedValues.dof_file_url?.trim() && <li>Arquivo DOF</li>}
+                    {!watchedValues.nota_fiscal_url?.trim() && <li>Nota Fiscal</li>}
+                    {!watchedValues.romaneio_url?.trim() && <li>Romaneio</li>}
+                  </ul>
+                </div>
+              )}
+              <div className="flex justify-end gap-3">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setOpen(false)}
+                  disabled={createMutation.isPending}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                    type="submit"
+                    disabled={createMutation.isPending || !isFormValid}
+                    className="bg-[hsl(var(--barao-madeiras))] hover:bg-[hsl(var(--barao-madeiras))]/90"
+                >
+                  {createMutation.isPending ? 'Salvando...' : 'Cadastrar DOF'}
+                </Button>
+              </div>
             </div>
           </form>
         </Form>
@@ -537,3 +685,4 @@ export function CreateDofLoteDialogRefactored({
     </Dialog>
   );
 }
+

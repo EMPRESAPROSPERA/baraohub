@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { useSidebar } from "@/core/ui/library/sidebar";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, Minus, Eye, Edit2, Filter, Download, Upload, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, Minus, Eye, Edit2, Filter, Download, Upload, ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import ProductForm from "@/modules/erp-lumber/estoque-erp/components/ProductForm";
 import { StockImportExport } from "@/modules/erp-lumber/estoque-erp/components/StockImportExport";
 import { StockEntryPage } from "@/modules/erp-lumber/estoque-erp/components/StockEntryPage";
@@ -25,6 +25,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { Input } from "@/core/ui/library/input";
+import { Label } from "@/core/ui/library/label";
+import { Switch } from "@/core/ui/library/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/core/ui/library/alert-dialog";
 import { toast } from "sonner";
@@ -62,6 +64,9 @@ const Estoque = () => {
   const [caliber, setCaliber] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [unitFilter, setUnitFilter] = useState(''); // Filtro por unidade
+  const [onlyDofMadeiras, setOnlyDofMadeiras] = useState(false); // Filtro para mostrar apenas madeiras que precisam de DOF
+  const [sortColumn, setSortColumn] = useState<string | null>(null); // Coluna atual de ordenação
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc'); // Direção da ordenação
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(50); // 10, 20, 50, 100 ou -1 (todos)
   const [dofDialogOpen, setDofDialogOpen] = useState(false);
@@ -76,7 +81,7 @@ const Estoque = () => {
 
   // OTIMIZAÇÃO: Usar valores debounced para evitar queries enquanto usuário digita
   const { data: productsResult = { items: [], count: 0 }, isLoading } = useQuery({
-    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, debouncedCaliber, categoryFilter, unitFilter],
+    queryKey: ['products', effectiveCompanyId, page, pageSize, debouncedSearch, essence, debouncedCaliber, categoryFilter, unitFilter, onlyDofMadeiras],
     queryFn: async () => {
       if (!effectiveCompanyId) return { items: [], count: 0 };
 
@@ -85,7 +90,7 @@ const Estoque = () => {
         .from('mod_estoque_produto')
         .select(`
           *,
-          madeira:madeira_id(id, nome_popular, nome_cientifico, tipo_origem, trabalhamos_com)
+          madeira:madeira_id(id, nome_popular, nome_cientifico, tipo_origem, trabalhamos_com, mostrar_no_dof)
         `, { count: 'exact' })
         .eq('hub_company_id', effectiveCompanyId);
 
@@ -133,10 +138,46 @@ const Estoque = () => {
         }
       }
       
-      const items = (data || []).map(p => {
-        // Processar join de madeira (Supabase retorna como objeto aninhado)
+      let items = (data || []).map(p => {
+        // Processar join de madeira (Supabase retorna como objeto aninhado ou null)
         const madeiraJoin = p.madeira;
-        const madeiraData = Array.isArray(madeiraJoin) ? madeiraJoin[0] : madeiraJoin;
+        let madeiraData = null;
+        
+        // DEBUG: Log completo para entender o formato dos dados
+        if (p.madeira_id) {
+          console.log('[Estoque] DEBUG - Processando produto com madeira_id:', {
+            produtoId: p.id,
+            produtoNome: p.name,
+            madeiraId: p.madeira_id,
+            madeiraJoinType: typeof madeiraJoin,
+            madeiraJoinIsArray: Array.isArray(madeiraJoin),
+            madeiraJoin: madeiraJoin,
+            produtoCompleto: p
+          });
+        }
+        
+        if (madeiraJoin) {
+          // Supabase pode retornar como objeto único ou array
+          if (Array.isArray(madeiraJoin)) {
+            madeiraData = madeiraJoin.length > 0 ? madeiraJoin[0] : null;
+            console.log('[Estoque] DEBUG - Madeira retornada como array:', madeiraData);
+          } else if (typeof madeiraJoin === 'object' && madeiraJoin !== null) {
+            madeiraData = madeiraJoin;
+            console.log('[Estoque] DEBUG - Madeira retornada como objeto:', madeiraData);
+          }
+        }
+        
+        // Log para debug se não houver madeira mas tiver madeira_id
+        if (p.madeira_id && !madeiraData) {
+          console.warn('[Estoque] ⚠️ Produto com madeira_id mas sem dados de madeira:', {
+            produtoId: p.id,
+            produtoNome: p.name,
+            madeiraId: p.madeira_id,
+            madeiraJoinType: typeof madeiraJoin,
+            madeiraJoin: madeiraJoin,
+            todasChaves: Object.keys(p)
+          });
+        }
         
         // Buscar categoria do mapa manual
         const categoriaData = p.category_id ? categoryMap.get(p.category_id) || null : null;
@@ -158,7 +199,7 @@ const Estoque = () => {
           imageUrl: p.image_url,
           // Usar APENAS dados da tabela madeira (sem fallback para wood_essence legado)
           woodEssence: madeiraData?.nome_popular || null, // Apenas da tabela madeira
-          madeira: madeiraData, // Objeto completo da madeira
+          madeira: madeiraData, // Objeto completo da madeira (pode ser null)
           madeira_id: p.madeira_id, // ID da FK
           woodCaliber: p.wood_caliber || '',
           wood_length: p.wood_length || 0,
@@ -166,8 +207,17 @@ const Estoque = () => {
           unit_of_measure: p.unit_of_measure || 'un'
         };
       });
+      
+      // Filtrar apenas produtos de madeiras que precisam de DOF (se filtro ativo)
+      let filteredItems = items;
+      if (onlyDofMadeiras) {
+        filteredItems = items.filter(item => {
+          const madeira = item.madeira;
+          return madeira && madeira.mostrar_no_dof === true;
+        });
+      }
 
-      return { items, count: count || 0 };
+      return { items: filteredItems, count: onlyDofMadeiras ? filteredItems.length : (count || 0) };
     },
     enabled: !!effectiveCompanyId,
     staleTime: 2 * 60 * 1000, // 2 minutos - produtos mudam moderadamente
@@ -236,13 +286,92 @@ const Estoque = () => {
   }, [madeirasParaDof]);
 
   
-  // Produtos já estão processados com joins de madeira e categoria
+  // Função para ordenar produtos
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      // Se já está ordenando por essa coluna, inverte a direção
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      // Se é uma nova coluna, ordena em ordem ascendente
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
+
+  // Produtos já estão processados com joins de madeira e categoria e ordenados
   const products = useMemo(() => {
     if (!productsResult || !productsResult.items) return [];
     
-    // Categorias e madeiras já foram processadas no primeiro map via join
-    return productsResult.items as any[];
-  }, [productsResult]);
+    let sortedProducts = [...productsResult.items] as any[];
+    
+    // Aplicar ordenação se houver coluna selecionada
+    if (sortColumn) {
+      sortedProducts.sort((a, b) => {
+        let aValue: any;
+        let bValue: any;
+        
+        switch (sortColumn) {
+          case 'sku':
+            aValue = a.sku || '';
+            bValue = b.sku || '';
+            break;
+          case 'name':
+            aValue = a.name || '';
+            bValue = b.name || '';
+            break;
+          case 'category':
+            aValue = a.categoryName || '';
+            bValue = b.categoryName || '';
+            break;
+          case 'essence':
+            aValue = a.woodEssence || '';
+            bValue = b.woodEssence || '';
+            break;
+          case 'caliber':
+            aValue = a.woodCaliber || '';
+            bValue = b.woodCaliber || '';
+            break;
+          case 'stock':
+            aValue = a.currentStock || 0;
+            bValue = b.currentStock || 0;
+            break;
+          case 'minStock':
+            aValue = a.minStock || 0;
+            bValue = b.minStock || 0;
+            break;
+          case 'cost':
+            aValue = a.costPrice || 0;
+            bValue = b.costPrice || 0;
+            break;
+          case 'price':
+            aValue = a.sellPrice || 0;
+            bValue = b.sellPrice || 0;
+            break;
+          case 'status':
+            aValue = a.isActive ? 1 : 0;
+            bValue = b.isActive ? 1 : 0;
+            break;
+          default:
+            return 0;
+        }
+        
+        // Comparação para strings
+        if (typeof aValue === 'string' && typeof bValue === 'string') {
+          const comparison = aValue.localeCompare(bValue, 'pt-BR', { sensitivity: 'base' });
+          return sortDirection === 'asc' ? comparison : -comparison;
+        }
+        
+        // Comparação para números
+        if (typeof aValue === 'number' && typeof bValue === 'number') {
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+        }
+        
+        return 0;
+      });
+    }
+    
+    return sortedProducts;
+  }, [productsResult, sortColumn, sortDirection]);
   const totalProducts = productsResult.count as number;
   const totalPages = pageSize > 0 ? Math.max(1, Math.ceil(totalProducts / pageSize)) : 1;
 
@@ -638,14 +767,15 @@ const Estoque = () => {
                     title="Filtros"
                   >
                     <Filter className="h-3.5 w-3.5" />
-                    {(search || essence || caliber || categoryFilter || unitFilter) && (
+                    {(search || essence || caliber || categoryFilter || unitFilter || onlyDofMadeiras) && (
                       <Badge variant="secondary" className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px] font-semibold">
                         {[
                           search ? 1 : 0,
                           essence ? 1 : 0,
                           caliber ? 1 : 0,
                           categoryFilter ? 1 : 0,
-                          unitFilter ? 1 : 0
+                          unitFilter ? 1 : 0,
+                          onlyDofMadeiras ? 1 : 0
                         ].reduce((a, b) => a + b, 0)}
                       </Badge>
                     )}
@@ -721,7 +851,7 @@ const Estoque = () => {
               {/* Filtros - Collapsible */}
               <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
                 <CollapsibleContent className="pt-3 border-t space-y-3">
-                  <div className={`grid grid-cols-1 gap-3 ${isMadereira ? 'md:grid-cols-5' : 'md:grid-cols-3'}`}>
+                  <div className={`grid grid-cols-1 gap-3 ${isMadereira ? 'md:grid-cols-6' : 'md:grid-cols-3'}`}>
                 <div className={isMadereira ? 'md:col-span-2' : ''}>
                   <Input
                     placeholder="Buscar por nome ou SKU..."
@@ -782,10 +912,26 @@ const Estoque = () => {
                         setPage(1);
                       }}
                     />
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        id="only-dof-madeiras"
+                        checked={onlyDofMadeiras}
+                        onCheckedChange={(checked) => {
+                          setOnlyDofMadeiras(checked);
+                          setPage(1);
+                        }}
+                      />
+                      <Label 
+                        htmlFor="only-dof-madeiras" 
+                        className="text-sm font-normal cursor-pointer whitespace-nowrap"
+                      >
+                        Apenas DOF
+                      </Label>
+                    </div>
                   </>
                 )}
                   </div>
-                  {(search || essence || caliber || categoryFilter || unitFilter) && (
+                  {(search || essence || caliber || categoryFilter || unitFilter || onlyDofMadeiras) && (
                     <div className="mt-3">
                       <Button
                         variant="outline"
@@ -796,6 +942,9 @@ const Estoque = () => {
                           setCaliber('');
                           setCategoryFilter('');
                           setUnitFilter('');
+                          setOnlyDofMadeiras(false);
+                          setSortColumn(null);
+                          setSortDirection('asc');
                           setPage(1);
                         }}
                       >
@@ -836,68 +985,164 @@ const Estoque = () => {
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-gradient-to-r from-slate-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 border-b-2 border-gray-200 dark:border-gray-700 hover:bg-gradient-to-r hover:from-slate-50 hover:to-gray-50 dark:hover:from-gray-800 dark:hover:to-gray-900">
-                        <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[100px] rounded-tl-lg">
+                        <TableHead 
+                          className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[100px] rounded-tl-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                          onClick={() => handleSort('sku')}
+                        >
                           <div className="flex items-center gap-1">
                             <PackageCheck className="h-3.5 w-3.5" />
                             <span className="text-xs">SKU</span>
+                            {sortColumn === 'sku' ? (
+                              sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                            ) : (
+                              <ArrowUpDown className="h-3 w-3 opacity-40" />
+                            )}
                           </div>
                         </TableHead>
-                        <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[180px]">
+                        <TableHead 
+                          className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[180px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                          onClick={() => handleSort('name')}
+                        >
                           <div className="flex items-center gap-1">
                             <Package className="h-3.5 w-3.5" />
                             <span className="text-xs">Produto</span>
+                            {sortColumn === 'name' ? (
+                              sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                            ) : (
+                              <ArrowUpDown className="h-3 w-3 opacity-40" />
+                            )}
                           </div>
                         </TableHead>
                         {!isMadereira && (
-                          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[120px]">
-                            <span className="text-xs">Categoria</span>
+                          <TableHead 
+                            className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[120px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                            onClick={() => handleSort('category')}
+                          >
+                            <div className="flex items-center gap-1">
+                              <span className="text-xs">Categoria</span>
+                              {sortColumn === 'category' ? (
+                                sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                              ) : (
+                                <ArrowUpDown className="h-3 w-3 opacity-40" />
+                              )}
+                            </div>
                           </TableHead>
                         )}
                         {isMadereira && (
                           <>
-                            <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[120px]">
-                              <span className="text-xs">Categoria</span>
+                            <TableHead 
+                              className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[120px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                              onClick={() => handleSort('category')}
+                            >
+                              <div className="flex items-center gap-1">
+                                <span className="text-xs">Categoria</span>
+                                {sortColumn === 'category' ? (
+                                  sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                                ) : (
+                                  <ArrowUpDown className="h-3 w-3 opacity-40" />
+                                )}
+                              </div>
                             </TableHead>
-                            <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[120px]">
+                            <TableHead 
+                              className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[120px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                              onClick={() => handleSort('essence')}
+                            >
                               <div className="flex items-center gap-1">
                                 <TreePine className="h-3.5 w-3.5" />
                                 <span className="text-xs">Essência</span>
+                                {sortColumn === 'essence' ? (
+                                  sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                                ) : (
+                                  <ArrowUpDown className="h-3 w-3 opacity-40" />
+                                )}
                               </div>
                             </TableHead>
-                            <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[90px]">
-                              <span className="text-xs">Bitola</span>
+                            <TableHead 
+                              className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[90px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                              onClick={() => handleSort('caliber')}
+                            >
+                              <div className="flex items-center gap-1">
+                                <span className="text-xs">Bitola</span>
+                                {sortColumn === 'caliber' ? (
+                                  sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                                ) : (
+                                  <ArrowUpDown className="h-3 w-3 opacity-40" />
+                                )}
+                              </div>
                             </TableHead>
                             <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[80px]">
                               <span className="text-xs">Unid.</span>
                             </TableHead>
                           </>
                         )}
-                        <TableHead className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[90px]">
+                        <TableHead 
+                          className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[90px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                          onClick={() => handleSort('stock')}
+                        >
                           <div className="flex items-center justify-end gap-1">
                             <span className="text-xs">Estoque</span>
                             <TrendingDown className="h-3.5 w-3.5" />
+                            {sortColumn === 'stock' ? (
+                              sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                            ) : (
+                              <ArrowUpDown className="h-3 w-3 opacity-40" />
+                            )}
                           </div>
                         </TableHead>
-                        <TableHead className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[85px]">
+                        <TableHead 
+                          className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[85px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                          onClick={() => handleSort('minStock')}
+                        >
                           <div className="flex items-center justify-end gap-1">
                             <span className="text-xs">Mín.</span>
                             <AlertTriangle className="h-3.5 w-3.5" />
+                            {sortColumn === 'minStock' ? (
+                              sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                            ) : (
+                              <ArrowUpDown className="h-3 w-3 opacity-40" />
+                            )}
                           </div>
                         </TableHead>
-                        <TableHead className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[95px]">
+                        <TableHead 
+                          className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[95px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                          onClick={() => handleSort('cost')}
+                        >
                           <div className="flex items-center justify-end gap-1">
                             <span className="text-xs">Custo</span>
                             <DollarSign className="h-3.5 w-3.5" />
+                            {sortColumn === 'cost' ? (
+                              sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                            ) : (
+                              <ArrowUpDown className="h-3 w-3 opacity-40" />
+                            )}
                           </div>
                         </TableHead>
-                        <TableHead className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[95px]">
+                        <TableHead 
+                          className="text-right font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[95px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                          onClick={() => handleSort('price')}
+                        >
                           <div className="flex items-center justify-end gap-1">
                             <span className="text-xs">Venda</span>
                             <DollarSign className="h-3.5 w-3.5" />
+                            {sortColumn === 'price' ? (
+                              sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                            ) : (
+                              <ArrowUpDown className="h-3 w-3 opacity-40" />
+                            )}
                           </div>
                         </TableHead>
-                        <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[110px]">
-                          <span className="text-xs">Status</span>
+                        <TableHead 
+                          className="text-center font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[110px] cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                          onClick={() => handleSort('status')}
+                        >
+                          <div className="flex items-center justify-center gap-1">
+                            <span className="text-xs">Status</span>
+                            {sortColumn === 'status' ? (
+                              sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                            ) : (
+                              <ArrowUpDown className="h-3 w-3 opacity-40" />
+                            )}
+                          </div>
                         </TableHead>
                         <TableHead className="text-center font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[70px] rounded-tr-lg">
                           <span className="text-xs">Ações</span>

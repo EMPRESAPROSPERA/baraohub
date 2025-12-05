@@ -151,8 +151,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
         .insert([{
           name: data.name,
           description: data.description,
-          hub_company_id: companyId,
-          company_id: companyId // Campo obrigatório para compatibilidade
+          hub_company_id: companyId
         }]);
 
       if (error) throw error;

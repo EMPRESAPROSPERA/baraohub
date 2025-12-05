@@ -4,6 +4,7 @@ import { UNITS_OF_MEASURE, UNIT_LABELS, type UnitOfMeasure } from "../constants/
 import { useMadeirasAll } from "../hooks/useMadeirasAll";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { COLOR_TAGS } from "@/modules/erp-lumber/estoque/types/dof.types";
+import { PRODUCT_PROCESSING_TYPES, type ProductProcessingType } from "@/modules/erp-lumber/estoque/types/product-processing.types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -81,7 +82,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     accessories: "",
     // Campos de DOF
     dof_number: dofNumber || "",
-    dof_color_tag: dofColorTag || ""
+    dof_color_tag: dofColorTag || "",
+    // Tipo de processamento
+    processing_type: "" as ProductProcessingType | ""
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -215,7 +218,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         dimensions: editingProduct.dimensions || "",
         finish: editingProduct.finish || "",
         doors: editingProduct.doors?.toString() || "",
-        accessories: editingProduct.accessories || ""
+        accessories: editingProduct.accessories || "",
+        processing_type: editingProduct.processing_type || ""
       });
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
@@ -336,6 +340,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           finish: productData.finish || null,
           doors: productData.doors ? parseInt(productData.doors) : null,
           accessories: productData.accessories || null,
+          processing_type: productData.processing_type || null,
           qr_code: productData.qr_code,
           qr_code_generated_at: editingProduct.qr_code ? undefined : new Date().toISOString(),
           dof_number: productData.dof_number || null,
@@ -378,7 +383,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         dimensions: "",
         finish: "",
         doors: "",
-        accessories: ""
+        accessories: "",
+        processing_type: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -479,6 +485,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           finish: productData.finish || null,
           doors: productData.doors ? parseInt(productData.doors) : null,
           accessories: productData.accessories || null,
+          processing_type: productData.processing_type || null,
         }])
         .select()
         .single();
@@ -534,7 +541,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         dimensions: "",
         finish: "",
         doors: "",
-        accessories: ""
+        accessories: "",
+        processing_type: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -642,7 +650,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       dimensions: formData.dimensions,
       finish: formData.finish,
       doors: formData.doors,
-      accessories: formData.accessories
+      accessories: formData.accessories,
+      processing_type: formData.processing_type
     };
 
     if (editingProduct) {
@@ -1164,6 +1173,31 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     Digite livremente ou selecione uma bitola já cadastrada
                   </p>
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="processing_type">Tipo de Processamento *</Label>
+                <Select 
+                  value={formData.processing_type} 
+                  onValueChange={(value) => handleInputChange("processing_type", value)}
+                  required
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o tipo">
+                      {formData.processing_type && PRODUCT_PROCESSING_TYPES.find(t => t.value === formData.processing_type)?.label}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PRODUCT_PROCESSING_TYPES.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Classificação do produto para filtros e relatórios DOF
+                </p>
               </div>
             </>
           )}

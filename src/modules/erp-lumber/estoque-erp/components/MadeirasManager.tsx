@@ -107,24 +107,32 @@ export const MadeirasManager = () => {
           queryClient.setQueryData<Madeira[]>(
             ['madeiras-all', companyId, debouncedSearch, filterOrigem],
             (oldData) => {
-              if (!oldData) return oldData;
+              const currentData = oldData || [];
 
               if (payload.eventType === 'INSERT') {
                 const newMadeira = payload.new as Madeira;
                 // Aplicar filtros
                 if (filterOrigem !== 'all' && newMadeira.tipo_origem !== filterOrigem) {
-                  return oldData;
+                  return currentData;
                 }
                 if (debouncedSearch) {
                   const term = debouncedSearch.toLowerCase();
                   const matches = newMadeira.nome_popular.toLowerCase().includes(term) ||
                     newMadeira.nome_cientifico.toLowerCase().includes(term);
-                  if (!matches) return oldData;
+                  if (!matches) return currentData;
                 }
-                // Adicionar nova madeira e ordenar
-                return [...oldData, newMadeira].sort((a, b) => 
-                  a.nome_popular.localeCompare(b.nome_popular)
-                );
+                // Verificar se já existe para evitar duplicatas
+                if (currentData.some(m => m.id === newMadeira.id)) {
+                  return currentData;
+                }
+                // Adicionar nova madeira e ordenar corretamente
+                return [...currentData, newMadeira].sort((a, b) => {
+                  // Primeiro por trabalhamos_com (true primeiro), depois por nome
+                  if (a.trabalhamos_com !== b.trabalhamos_com) {
+                    return a.trabalhamos_com ? -1 : 1;
+                  }
+                  return a.nome_popular.localeCompare(b.nome_popular);
+                });
               }
 
               if (payload.eventType === 'UPDATE') {
@@ -140,7 +148,7 @@ export const MadeirasManager = () => {
                     updatedMadeira.nome_cientifico.toLowerCase().includes(term);
                 }
                 
-                const filtered = oldData.filter(m => m.id !== updatedMadeira.id);
+                const filtered = currentData.filter(m => m.id !== updatedMadeira.id);
                 if (shouldInclude) {
                   return [...filtered, updatedMadeira].sort((a, b) => {
                     // Primeiro por trabalhamos_com (true primeiro), depois por nome
@@ -155,10 +163,10 @@ export const MadeirasManager = () => {
 
               if (payload.eventType === 'DELETE') {
                 const deletedId = payload.old.id;
-                return oldData.filter(m => m.id !== deletedId);
+                return currentData.filter(m => m.id !== deletedId);
               }
 
-              return oldData;
+              return currentData;
             }
           );
 
@@ -166,11 +174,15 @@ export const MadeirasManager = () => {
           queryClient.setQueryData<Madeira[]>(
             ['madeiras-all', companyId, '', 'all'],
             (oldData) => {
-              if (!oldData) return oldData;
+              const currentData = oldData || [];
 
               if (payload.eventType === 'INSERT') {
                 const newMadeira = payload.new as Madeira;
-                return [...oldData, newMadeira].sort((a, b) => {
+                // Verificar se já existe para evitar duplicatas
+                if (currentData.some(m => m.id === newMadeira.id)) {
+                  return currentData;
+                }
+                return [...currentData, newMadeira].sort((a, b) => {
                   // Primeiro por trabalhamos_com (true primeiro), depois por nome
                   if (a.trabalhamos_com !== b.trabalhamos_com) {
                     return a.trabalhamos_com ? -1 : 1;
@@ -181,7 +193,7 @@ export const MadeirasManager = () => {
 
               if (payload.eventType === 'UPDATE') {
                 const updatedMadeira = payload.new as Madeira;
-                return oldData.map(m => m.id === updatedMadeira.id ? updatedMadeira : m)
+                return currentData.map(m => m.id === updatedMadeira.id ? updatedMadeira : m)
                   .sort((a, b) => {
                     // Primeiro por trabalhamos_com (true primeiro), depois por nome
                     if (a.trabalhamos_com !== b.trabalhamos_com) {
@@ -193,10 +205,10 @@ export const MadeirasManager = () => {
 
               if (payload.eventType === 'DELETE') {
                 const deletedId = payload.old.id;
-                return oldData.filter(m => m.id !== deletedId);
+                return currentData.filter(m => m.id !== deletedId);
               }
 
-              return oldData;
+              return currentData;
             }
           );
         }
@@ -306,8 +318,10 @@ export const MadeirasManager = () => {
       }
     },
     onSuccess: async (data, variables) => {
-      // O Realtime vai atualizar a query principal automaticamente
-      // Não fazer nenhuma atualização manual aqui para evitar re-render
+      // Invalidar queries para garantir atualização imediata
+      // O Realtime também vai atualizar, mas isso garante resposta imediata
+      await queryClient.invalidateQueries({ queryKey: ['madeiras-all', companyId] });
+      await queryClient.refetchQueries({ queryKey: ['madeiras-all', companyId] });
       
       // Preservar posição do scroll
       const scrollY = window.scrollY;
@@ -434,16 +448,23 @@ export const MadeirasManager = () => {
 
       if (error) throw error;
     },
-    onSuccess: () => {
-      // O Realtime vai atualizar automaticamente, apenas remover das queries relacionadas
+    onSuccess: async (data, variables) => {
+      const deletedId = variables; // variables é o id passado para a mutation
+      
+      // O Realtime vai atualizar automaticamente, mas invalidamos também para garantir resposta imediata
+      await queryClient.invalidateQueries({ queryKey: ['madeiras-all', companyId] });
+      await queryClient.refetchQueries({ queryKey: ['madeiras-all', companyId] });
+      
+      // Remover das queries relacionadas também
       queryClient.setQueryData<Madeira[]>(
         ['madeiras-nacionais', companyId],
-        (oldData) => oldData?.filter(m => m.id !== id) || []
+        (oldData) => oldData?.filter(m => m.id !== deletedId) || []
       );
       queryClient.setQueryData<Madeira[]>(
         ['madeiras-para-dof', companyId],
-        (oldData) => oldData?.filter(m => m.id !== id) || []
+        (oldData) => oldData?.filter(m => m.id !== deletedId) || []
       );
+      
       toast.success('Madeira excluída com sucesso!');
     },
     onError: (error: any) => {

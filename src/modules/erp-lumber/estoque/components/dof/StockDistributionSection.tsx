@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/core/ui/library/label';
 import { Card } from '@/core/ui/library/card';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Badge } from '@/core/ui/library/badge';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -21,90 +22,75 @@ export interface StockPieceDistribution {
 interface StockDistributionSectionProps {
   companyId: string;
   maxVolume: number;
-  speciesId?: string; // ID da espécie selecionada no formulário
-  processingType?: string; // Tipo de processamento selecionado
+  madeiraId?: string; // ID da madeira (mod_estoque_produto_madeira) - MAIS DIRETO E EFICIENTE!
   onDistributionChange: (distribution: StockPieceDistribution[]) => void;
 }
 
 export function StockDistributionSection({ 
   companyId, 
   maxVolume,
-  speciesId,
-  processingType,
+  madeiraId,
   onDistributionChange 
 }: StockDistributionSectionProps) {
   const [pieces, setPieces] = useState<StockPieceDistribution[]>([]);
 
-  // Buscar produtos do estoque filtrados por espécie e tipo de processamento
-  const { data: products = [] } = useQuery({
-    queryKey: ['products-for-distribution', companyId, speciesId, processingType],
+  // Buscar produtos do estoque filtrados diretamente por madeira_id
+  const { data: products = [], isLoading: isLoadingProducts, error: productsError } = useQuery({
+    queryKey: ['products-for-distribution', companyId, madeiraId],
     queryFn: async () => {
-      if (!speciesId) {
-        // Se não houver espécie selecionada, não retornar produtos
+      if (!madeiraId) {
+        console.log('[StockDistributionSection] ⚠️ Sem madeiraId, não buscando produtos');
         return [];
       }
 
-      // Primeiro, buscar o nome popular da espécie selecionada no DOF
-      const { data: speciesData, error: speciesError } = await supabase
-        .from('mod_estoque_especies_catalogo')
-        .select('popular_name')
-        .eq('id', speciesId)
-        .single();
+      console.log('[StockDistributionSection] 🔍 Buscando produtos para madeira:', {
+        madeiraId,
+        companyId
+      });
 
-      if (speciesError || !speciesData) {
-        console.error('Erro ao buscar espécie:', speciesError);
-        return [];
-      }
-
-      const speciesPopularName = speciesData.popular_name;
-
-      // Buscar produtos que:
-      // 1. São da mesma espécie (nome popular)
-      // 2. Opcionalmente do tipo de processamento selecionado (se houver)
-      // 3. São madeiras nativas
-      let query = supabase
+      // Buscar produtos diretamente por madeira_id - SIMPLES E DIRETO!
+      const { data, error } = await supabase
         .from('mod_estoque_produto')
         .select(`
           id, 
           name, 
           sku,
-          processing_type,
-          madeira:madeira_id(
-            id,
-            nome_popular,
-            tipo_origem
-          )
+          wood_length,
+          wood_caliber,
+          madeira:madeira_id(nome_popular, nome_cientifico)
         `)
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
-        .not('madeira_id', 'is', null); // Apenas produtos com madeira vinculada
+        .eq('madeira_id', madeiraId) // Filtro direto por ID!
+        .order('name');
 
-      // Aplicar filtro de processing_type apenas se estiver selecionado E houver produtos com esse campo preenchido
-      if (processingType) {
-        query = query.eq('processing_type', processingType);
+      if (error) {
+        console.error('[StockDistributionSection] ❌ Erro ao buscar produtos:', error);
+        throw error;
       }
-
-      query = query.order('name');
-
-      const { data, error } = await query;
-
-      if (error) throw error;
       
-      // Filtrar apenas madeiras nativas da espécie selecionada (por nome popular)
-      const filtered = (data || []).filter(p => {
-        const madeiraData = Array.isArray(p.madeira) ? p.madeira[0] : p.madeira;
-        // Verificar se é nativa E se o nome popular coincide com a espécie do DOF
-        return madeiraData?.tipo_origem === 'nativa' && 
-               madeiraData?.nome_popular?.toLowerCase() === speciesPopularName.toLowerCase();
+      console.log('[StockDistributionSection] ✅ Produtos encontrados:', {
+        madeiraId,
+        quantidade: data?.length || 0,
+        produtos: data?.map(p => ({ 
+          id: p.id, 
+          name: p.name, 
+          sku: p.sku,
+          wood_length: p.wood_length,
+          wood_caliber: p.wood_caliber,
+          madeira: p.madeira
+        }))
       });
       
-      return filtered.map(p => ({
+      return (data || []).map(p => ({
         id: p.id,
         name: p.name,
-        sku: p.sku
+        sku: p.sku,
+        wood_length: p.wood_length ?? null,
+        wood_caliber: p.wood_caliber ?? null
       }));
     },
-    enabled: !!companyId && !!speciesId,
+    enabled: !!companyId && !!madeiraId,
   });
 
   // Calcular volume total das peças
@@ -141,34 +127,102 @@ export function StockDistributionSection({
     onDistributionChange(updated);
   };
 
+  // Função para extrair largura e espessura do wood_caliber (formato: "10x5" = 10cm x 5cm)
+  const parseCaliber = (caliber: string | null | undefined): { width: number; thickness: number } => {
+    if (!caliber) return { width: 0, thickness: 0 };
+    
+    // Formato esperado: "10x5" ou "10 x 5" ou "10X5"
+    const match = caliber.match(/(\d+(?:[.,]\d+)?)\s*[xX]\s*(\d+(?:[.,]\d+)?)/);
+    if (match) {
+      const width = parseFloat(match[1].replace(',', '.'));
+      const thickness = parseFloat(match[2].replace(',', '.'));
+      return { width: isNaN(width) ? 0 : width, thickness: isNaN(thickness) ? 0 : thickness };
+    }
+    
+    return { width: 0, thickness: 0 };
+  };
+
   const updatePiece = (index: number, field: keyof StockPieceDistribution, value: any) => {
     const updated = [...pieces];
     updated[index] = { ...updated[index], [field]: value };
     
-    // Se mudou o produto, atualizar o nome
+    // Se mudou o produto, atualizar o nome e preencher dimensões automaticamente
     if (field === 'product_id') {
       const product = products.find(p => p.id === value);
+      console.log('[StockDistributionSection] 🔍 Produto selecionado:', {
+        productId: value,
+        product,
+        wood_length: product?.wood_length,
+        wood_caliber: product?.wood_caliber
+      });
+      
       updated[index].product_name = product?.name || '';
+      
+      // Preencher comprimento se disponível (mesmo que seja 0, para limpar campo anterior)
+      if (product?.wood_length !== null && product?.wood_length !== undefined) {
+        updated[index].length = product.wood_length;
+        console.log('[StockDistributionSection] ✅ Comprimento preenchido:', product.wood_length);
+      }
+      
+      // Preencher largura e espessura do wood_caliber
+      if (product?.wood_caliber) {
+        const { width, thickness } = parseCaliber(product.wood_caliber);
+        console.log('[StockDistributionSection] 🔍 Parsing caliber:', {
+          caliber: product.wood_caliber,
+          width,
+          thickness
+        });
+        
+        // Atualizar mesmo se for 0, para limpar valores anteriores
+        updated[index].width = width;
+        updated[index].thickness = thickness;
+        
+        if (width > 0 || thickness > 0) {
+          console.log('[StockDistributionSection] ✅ Dimensões preenchidas:', { width, thickness });
+        }
+      }
+      
+      console.log('[StockDistributionSection] 📝 Peça atualizada:', updated[index]);
     }
     
     setPieces(updated);
     onDistributionChange(updated);
   };
 
-  // Verificar se espécie foi selecionada (tipo de processamento é opcional)
-  const hasRequiredFilters = !!speciesId;
+  // Verificar se madeira foi selecionada
+  const hasRequiredFilters = !!madeiraId;
+
+  // Debug: Log quando produtos mudarem
+  useEffect(() => {
+    console.log('[StockDistributionSection] 📦 Produtos atualizados:', {
+      quantidade: products.length,
+      produtos: products.map(p => ({
+        id: p.id,
+        name: p.name,
+        wood_length: p.wood_length,
+        wood_caliber: p.wood_caliber
+      }))
+    });
+  }, [products]);
 
   return (
     <div className="space-y-4 p-4 border rounded-lg">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-semibold text-sm">Distribuição em Estoque (Opcional)</h3>
-          <p className="text-xs text-muted-foreground mt-1">
-            {hasRequiredFilters 
-              ? `Vincule esta carga aos produtos em estoque e especifique as dimensões das peças${processingType ? '' : ' (filtrando por espécie selecionada)'}`
-              : '⚠️ Selecione primeiro a espécie acima para adicionar produtos ao estoque'
-            }
-          </p>
+          <div className="flex items-center gap-2">
+            <h3 className="font-semibold text-sm">Distribuição em Estoque</h3>
+            {hasRequiredFilters && !isLoadingProducts && (
+              <Badge variant="secondary" className="text-xs font-medium">
+                {products.length} {products.length === 1 ? 'produto encontrado' : 'produtos encontrados'}
+              </Badge>
+            )}
+          </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {hasRequiredFilters
+                  ? 'Vincule esta carga aos produtos em estoque e especifique as dimensões das peças'
+                  : '⚠️ Selecione primeiro a espécie/madeira acima para adicionar produtos ao estoque'
+                }
+              </p>
         </div>
         <Button
           type="button"
@@ -181,6 +235,34 @@ export function StockDistributionSection({
           Adicionar Produto
         </Button>
       </div>
+
+      {/* Mensagem de erro ou aviso quando não há produtos */}
+      {hasRequiredFilters && !isLoadingProducts && products.length === 0 && (
+        <Alert variant="warning">
+          <AlertDescription>
+            <p className="text-sm">
+              ⚠️ <strong>Nenhum produto encontrado</strong> para a espécie selecionada.
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Verifique se há produtos cadastrados com esta essência e que sejam <strong>madeiras nativas</strong>.
+              Os produtos devem ter a <strong>essência (madeira)</strong> vinculada e o nome popular deve corresponder exatamente à espécie selecionada no DOF.
+            </p>
+            {productsError && (
+              <p className="text-xs text-destructive mt-1">
+                Erro: {productsError.message}
+              </p>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {isLoadingProducts && hasRequiredFilters && (
+        <Alert>
+          <AlertDescription>
+            <p className="text-sm">Carregando produtos...</p>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {pieces.length > 0 && (
         <>
@@ -210,11 +292,17 @@ export function StockDistributionSection({
                         <SelectValue placeholder="Selecione o produto" />
                       </SelectTrigger>
                       <SelectContent>
-                        {products.map((product) => (
-                          <SelectItem key={product.id} value={product.id}>
-                            {product.name} ({product.sku})
+                        {products.length > 0 ? (
+                          products.map((product) => (
+                            <SelectItem key={product.id} value={product.id}>
+                              {product.name} ({product.sku})
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="no-products" disabled>
+                            Nenhum produto encontrado para esta espécie
                           </SelectItem>
-                        ))}
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
@@ -237,8 +325,9 @@ export function StockDistributionSection({
                       type="number"
                       step="0.01"
                       min="0"
-                      value={piece.length || ''}
+                      value={piece.length && piece.length > 0 ? piece.length : ''}
                       onChange={(e) => updatePiece(index, 'length', parseFloat(e.target.value) || 0)}
+                      placeholder="Ex: 2.5"
                     />
                   </div>
 
@@ -248,8 +337,9 @@ export function StockDistributionSection({
                       type="number"
                       step="0.1"
                       min="0"
-                      value={piece.width || ''}
+                      value={piece.width && piece.width > 0 ? piece.width : ''}
                       onChange={(e) => updatePiece(index, 'width', parseFloat(e.target.value) || 0)}
+                      placeholder="Ex: 10"
                     />
                   </div>
 
@@ -259,8 +349,9 @@ export function StockDistributionSection({
                       type="number"
                       step="0.1"
                       min="0"
-                      value={piece.thickness || ''}
+                      value={piece.thickness && piece.thickness > 0 ? piece.thickness : ''}
                       onChange={(e) => updatePiece(index, 'thickness', parseFloat(e.target.value) || 0)}
+                      placeholder="Ex: 5"
                     />
                   </div>
                 </div>

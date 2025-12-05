@@ -62,7 +62,7 @@ _excluded_atendimento/
 *.lovable-original.*
 *Alt.tsx
 *Alt.ts
-*Refactored.tsx
+# *Refactored.tsx  # Comentado para permitir acesso ao CreateDofLoteDialogRefactored.tsx
 *Legacy.tsx
 
 # ═══════════════════════════════════════════════════════════════

@@ -138,29 +138,61 @@ export function useCreateDofLote(companyId: string) {
       }
 
       // 1. Criar DOF
+      const insertData = {
+        hub_company_id: companyId,
+        dof_number: data.dof_number,
+        color_tag: data.color_tag,
+        species_id: finalSpeciesId,
+        scientific_name: finalScientificName || data.scientific_name || null,
+        product_type: data.product_processing_type,
+        supplier_id: data.supplier_id && data.supplier_id.trim() !== '' ? data.supplier_id : null,
+        unit: data.unit,
+        initial_quantity: data.initial_quantity,
+        current_quantity: data.initial_quantity - volumeDistributed, // Deduzir volume distribuído
+        unit_price: data.unit_price,
+        total_price: data.total_price,
+        entry_date: data.entry_date,
+        notes: data.notes && data.notes.trim() !== '' ? data.notes : null,
+        status: volumeDistributed >= data.initial_quantity ? 'encerrado' : 'ativo',
+      };
+
+      console.log('[useCreateDofLote] 📤 Dados para inserção:', insertData);
+
       const { data: newLote, error } = await supabase
         .from('mod_erp_stock_dof_lotes')
-        .insert({
-          hub_company_id: companyId,
-          dof_number: data.dof_number,
-          color_tag: data.color_tag,
-          species_id: finalSpeciesId,
-          scientific_name: finalScientificName || data.scientific_name,
-          product_type: data.product_processing_type,
-          supplier_id: data.supplier_id || null,
-          unit: data.unit,
-          initial_quantity: data.initial_quantity,
-          current_quantity: data.initial_quantity - volumeDistributed, // Deduzir volume distribuído
-          unit_price: data.unit_price,
-          total_price: data.total_price,
-          entry_date: data.entry_date,
-          notes: data.notes || null,
-          status: volumeDistributed >= data.initial_quantity ? 'encerrado' : 'ativo',
-        })
+        .insert(insertData)
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('[useCreateDofLote] ❌ Erro ao inserir DOF:', {
+          error,
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          insertData
+        });
+        
+        // Criar mensagem de erro mais descritiva
+        let errorMessage = error.message || 'Erro ao criar DOF';
+        if (error.code === '23505') {
+          errorMessage = 'Já existe uma carga com este número de DOF';
+        } else if (error.code === '23503') {
+          errorMessage = 'Erro de referência: verifique se a espécie, fornecedor ou outros dados relacionados estão corretos';
+        } else if (error.details) {
+          errorMessage = `${errorMessage}: ${error.details}`;
+        } else if (error.hint) {
+          errorMessage = `${errorMessage}. ${error.hint}`;
+        }
+        
+        const enhancedError = new Error(errorMessage);
+        (enhancedError as any).code = error.code;
+        (enhancedError as any).details = error.details;
+        (enhancedError as any).hint = error.hint;
+        (enhancedError as any).originalError = error;
+        throw enhancedError;
+      }
 
       // Upload de arquivos se fornecidos
       const fileUploads = [];
