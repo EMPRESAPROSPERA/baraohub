@@ -6,7 +6,7 @@ import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
 import { Search, Package, AlertCircle, Plus } from "lucide-react";
 import { useCurrentCompany } from "@/core/hooks/useCurrentCompany";
-import { useCompanyProducts } from "@/modules/operacional/estoque/nicho/madereira-erp/hooks/useCompanyProducts";
+import { useCompanyProducts } from "@/modules/operacional/estoque-erp/nicho/madereira/hooks/useCompanyProducts";
 import { formatCurrency } from "@/modules/plataforma/home/_base/utils/formatters";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 

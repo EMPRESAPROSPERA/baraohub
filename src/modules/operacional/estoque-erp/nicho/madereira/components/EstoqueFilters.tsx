@@ -2,7 +2,7 @@ import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Button } from "@/core/ui/library/button";
 import { List, LayoutGrid, ScanLine, Plus } from "lucide-react";
-import { WOOD_ESSENCES } from "@/modules/operacional/estoque/nicho/madereira-erp/constants/wood";
+import { WOOD_ESSENCES } from "@/modules/operacional/estoque-erp/nicho/madereira/constants/wood";
 
 interface EstoqueFiltersProps {
   search: string;

@@ -29,7 +29,7 @@ import {
   ThumbsDown,
   Wrench
 } from 'lucide-react';
-import ProductForm from '@/modules/operacional/estoque/nicho/madereira-erp/components/ProductForm';
+import ProductForm from '@/modules/operacional/estoque-erp/nicho/madereira/components/ProductForm';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';

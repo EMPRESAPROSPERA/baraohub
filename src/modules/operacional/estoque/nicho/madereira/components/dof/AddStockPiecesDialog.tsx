@@ -27,7 +27,7 @@ import {
 } from '@/core/ui/library/table';
 import { Card, CardContent } from '@/core/ui/library/card';
 import { Plus, Trash2, Package } from 'lucide-react';
-import { useCompanyProducts } from '@/modules/operacional/estoque/nicho/madereira-erp/hooks/useCompanyProducts';
+import { useCompanyProducts } from '@/modules/operacional/estoque-erp/nicho/madereira/hooks/useCompanyProducts';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useAddStockPieces } from '../../hooks/useAddStockPieces';
 import type { DofLote, StockPiece } from '../../types/dof.types';

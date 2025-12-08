@@ -4,7 +4,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import * as XLSX from 'xlsx';
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
-import { WOOD_ESSENCES } from "@/modules/operacional/estoque/nicho/madereira-erp/constants/wood";
+import { WOOD_ESSENCES } from "@/modules/operacional/estoque-erp/nicho/madereira/constants/wood";
 import {
   DropdownMenu,
   DropdownMenuContent,
