@@ -6,7 +6,7 @@
 import { BaseApiService } from './BaseApiService';
 import { supabase } from '@/integrations/supabase/client';
 import type { ApiResponse, BaseFilters } from "@/core/types/shared";
-import type { Negocio } from '@/modules/crm/hooks/useNegocios';
+import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/hooks/useNegocios';
 
 export interface NegocioFilters extends BaseFilters {
   funnel_id?: string;

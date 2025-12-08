@@ -1,0 +1,44 @@
+/**
+ * SidebarArea - Wrapper para toda área da sidebar
+ * Encapsula: Sidebar + Lista de Conversas + Filtros
+ */
+
+import React from 'react';
+import { AtendimentoLiveSidebar } from '@/modules/plataforma/atendimento/_base/components/layout/AtendimentoLiveSidebar';
+import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
+
+export interface SidebarAreaProps {
+  instance: string;
+  allConversations: ChatConversation[];
+  queueConversations: ChatConversation[];
+  activeConversations: ChatConversation[];
+  selected: any;
+  onSelectConversation: (conversation: any) => void;
+}
+
+/**
+ * Componente que encapsula toda a área da sidebar
+ * Melhora a hierarquia e organização do DOM
+ */
+export const SidebarArea: React.FC<SidebarAreaProps> = ({
+  instance,
+  allConversations,
+  queueConversations,
+  activeConversations,
+  selected,
+  onSelectConversation
+}) => {
+  return (
+    <div className="sidebar-area flex flex-col h-full w-full overflow-hidden bg-background border-r border-border">
+      <AtendimentoLiveSidebar
+        instance={instance}
+        allConversations={allConversations}
+        queueConversations={queueConversations}
+        activeConversations={activeConversations}
+        selected={selected}
+        onSelectConversation={onSelectConversation}
+      />
+    </div>
+  );
+};
+

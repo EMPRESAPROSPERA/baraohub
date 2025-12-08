@@ -16,9 +16,9 @@ import { useEvolutionAPI } from '../hooks/useEvolutionAPI';
 import { useWhatsAppIntegration, type WhatsAppIntegration } from '../hooks/useWhatsAppIntegration';
 import { useWhatsAppRealtime } from '../hooks/useWhatsAppRealtime';
 import { useConversations } from '../hooks/useConversations'; // Stub local
-// import { useConversations } from "@/modules/atendimento/hooks/useConversations"; // Módulo isolado
+// import { useConversations } from "@/modules/plataforma/atendimento/_base/hooks/useConversations"; // Módulo isolado
 import { validateMessage } from '../lib/utils';
-// import { WhatsAppSyncButton } from '@/modules/atendimento/components/integration/WhatsAppSyncButton'; // Módulo isolado
+// import { WhatsAppSyncButton } from '@/modules/plataforma/atendimento/_base/components/integration/WhatsAppSyncButton'; // Módulo isolado
 import { useActiveInstance } from '../contexts/ActiveInstanceContext';
 
 /* ===========================

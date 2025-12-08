@@ -39,29 +39,29 @@ const ROUTES = {
 const Index = lazy(() => import("@/core/pages/Index.tsx"));
 const Auth = lazy(() => import("@/core/pages/Auth.tsx"));
 const ResetPassword = lazy(() => import("@/core/pages/ResetPassword.tsx"));
-const Home = lazy(() => import("@/modules/home/pages/Home.tsx"));
-const Marketing = lazy(() => import("@/modules/marketing/pages/Marketing.tsx"));
-const Comercial = lazy(() => import("@/modules/crm/comercial/pages/Comercial.tsx"));
-// const ConfiguracoesComercial = lazy(() => import("@/modules/crm/pages/Settings.tsx")); // Módulo CRM isolado temporariamente
-const Financeiro = lazy(() => import("@/modules/financeiro/pages/Financeiro.tsx"));
-const Estoque = lazy(() => import("@/modules/erp-lumber/estoque-erp/pages/Estoque.tsx"));
-const Producao = lazy(() => import("@/modules/erp-lumber/producao/pages/Producao.tsx"));
-const Fornecedores = lazy(() => import("@/modules/erp-lumber/fornecedores/pages/Fornecedores.tsx"));
-const RH = lazy(() => import("@/modules/erp-lumber/rh/pages/RH.tsx"));
-const Logistica = lazy(() => import("@/modules/erp-lumber/logistica/pages/Logistica.tsx"));
-const Relatorios = lazy(() => import("@/modules/sistema/relatorios/pages/Relatorios.tsx"));
-const GestaoInterna = lazy(() => import("@/modules/gestao/gestao-interna/pages/GestaoInterna.tsx"));
-const Configuracoes = lazy(() => import("@/modules/configuracoes/pages/Configuracoes.tsx"));
-const Precificacao = lazy(() => import("@/modules/erp-lumber/precificacao/precificacao-madeiras/pages/Precificacao.tsx"));
-const PrecificacaoMoveis = lazy(() => import("@/modules/erp-lumber/precificacao/precificacao-moveis/pages/PrecificacaoMoveis.tsx"));
+const Home = lazy(() => import("@/modules/plataforma/home/_base/pages/Home.tsx"));
+const Marketing = lazy(() => import("@/modules/comercial/marketing").then(m => ({ default: m.MarketingModule })));
+const Comercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/comercial/pages/Comercial.tsx"));
+// const ConfiguracoesComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/pages/Settings.tsx")); // Módulo CRM isolado temporariamente
+const Financeiro = lazy(() => import("@/modules/financeiro/financeiro/pages/Financeiro.tsx"));
+const Estoque = lazy(() => import("@/modules/operacional/estoque-erp/nicho/madereira/pages/Estoque.tsx"));
+const Producao = lazy(() => import("@/modules/operacional/producao/nicho/madereira/pages/Producao.tsx"));
+const Fornecedores = lazy(() => import("@/modules/operacional/fornecedores/nicho/madereira/pages/Fornecedores.tsx"));
+const RH = lazy(() => import("@/modules/gestao/rh/nicho/madereira/pages/RH.tsx"));
+const Logistica = lazy(() => import("@/modules/operacional/logistica/nicho/madereira/pages/Logistica.tsx"));
+const Relatorios = lazy(() => import("@/modules/plataforma/sistema/_base/relatorios/pages/Relatorios.tsx"));
+const GestaoInterna = lazy(() => import("@/modules/gestao/gestao").then(m => ({ default: m.GestaoInternaModule })));
+const Configuracoes = lazy(() => import("@/modules/plataforma/configuracoes/_base/pages/Configuracoes.tsx"));
+const Precificacao = lazy(() => import("@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/pages/Precificacao.tsx"));
+const PrecificacaoMoveis = lazy(() => import("@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/pages/PrecificacaoMoveis.tsx"));
 const NotFound = lazy(() => import("@/core/systems/routing/pages/NotFound.tsx"));
 
 // 🎯 Módulos do Core - Comercial
-const CRMPage = lazy(() => import("@/modules/crm/pages/CRMPage"));
-const AtendimentoLive = lazy(() => import("@/modules/atendimento/pages/AtendimentoLive"));
-const VendasPage = lazy(() => import("@/modules/vendas/pages/Vendas"));
-const DisparoPage = lazy(() => import("@/modules/disparo/pages/Disparo"));
-const IndicadoresPage = lazy(() => import("@/modules/indicadores/pages/Indicadores"));
+const CRMPage = lazy(() => import("@/modules/comercial/crm").then(m => ({ default: m.CRMModule })));
+const AtendimentoLive = lazy(() => import("@/modules/plataforma/atendimento/_base/pages/AtendimentoLive"));
+const VendasPage = lazy(() => import("@/modules/comercial/vendas/nicho/madereira/pages/Vendas"));
+const DisparoPage = lazy(() => import("@/modules/comercial/disparo/_base/pages/Disparo"));
+const IndicadoresPage = lazy(() => import("@/modules/gestao/indicadores").then(m => ({ default: m.IndicadoresModule })));
 
 // 🎯 Módulos Core - Documentação
 const WikiHomePage = lazy(() => import("@/core/modules/documentation/pages/WikiHomePage"));

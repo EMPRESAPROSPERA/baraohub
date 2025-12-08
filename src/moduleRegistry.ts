@@ -7,20 +7,20 @@
 import { registerModule, initializeModuleSystem } from '@/core/systems/module-loader';
 
 // Importar configurações dos módulos
-import homeConfig from '@/modules/home/config';
-import comercialConfig from '@/modules/crm/comercial/config'; // Supermódulo mantido temporariamente
-// import atendimentoConfig from '@/modules/atendimento/config'; // Módulo isolado
-import posVendaConfig from '@/modules/pos-venda/config';
-import financeiroConfig from '@/modules/financeiro/config';
-import marketingConfig from '@/modules/marketing/config';
-import integracoesConfig from '@/modules/integracoes/config';
+import homeConfig from '@/modules/plataforma/home/_base/config';
+import comercialConfig from '@/modules/comercial/crm/nicho/madereira/comercial/config'; // Supermódulo mantido temporariamente
+// import atendimentoConfig from '@/modules/plataforma/atendimento/_base/config'; // Módulo isolado
+import posVendaConfig from '@/modules/comercial/pos-venda/nicho/madereira/config';
+import financeiroConfig from '@/modules/financeiro/financeiro/config';
+import marketingConfig from '@/modules/comercial/marketing/nicho/madereira/config';
+import integracoesConfig from '@/modules/plataforma/integracoes/nicho/madereira/config';
 // whatsappLiveConfig removido - agora é submódulo de atendimento
-import sistemaConfig from '@/modules/sistema/config';
-import parceirosConfig from '@/modules/parceiros/config';
-import indicacoesConfig from '@/modules/indicacoes/config';
-import planejamentoConfig from '@/modules/gestao/planejamento/config';
-import gestaoConfig from '@/modules/gestao/config';
-import configuracoesConfig from '@/modules/configuracoes/config';
+import sistemaConfig from '@/modules/plataforma/sistema/_base/config';
+import parceirosConfig from '@/modules/gestao/parceiros/nicho/madereira/config';
+import indicacoesConfig from '@/modules/comercial/indicacoes/_base/config';
+import planejamentoConfig from '@/modules/gestao/gestao/gestao/nicho/madereira/planejamento/config';
+import gestaoConfig from '@/modules/gestao/gestao/gestao/nicho/madereira/config';
+import configuracoesConfig from '@/modules/plataforma/configuracoes/_base/config';
 
 /**
  * Inicializa e registra todos os módulos do sistema

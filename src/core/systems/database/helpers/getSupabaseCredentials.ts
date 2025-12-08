@@ -7,7 +7,7 @@
  * Útil para webhooks e integrações que precisam de todas as credenciais.
  */
 
-import { getLovableConfig } from '@/modules/sistema/configs/lovable-loader';
+import { getLovableConfig } from '@/modules/plataforma/sistema/_base/configs/lovable-loader';
 import { supabase } from '@/core/lib/supabase';
 import { SupabaseCredentialsService } from '@/core/systems/database/services/supabaseCredentialsService';
 import type { SupabaseCredentialsForWebhook } from '@/core/systems/database/types/supabaseCredentials';

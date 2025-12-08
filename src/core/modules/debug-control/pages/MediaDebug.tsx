@@ -1,5 +1,5 @@
 import React from 'react';
-// import DebugMedia from '@/modules/atendimento/whatsapp-live/debug/DebugMedia'; // Módulo isolado
+// import DebugMedia from '@/modules/plataforma/atendimento/_base/whatsapp-live/debug/DebugMedia'; // Módulo isolado
 
 export default function MediaDebugPage() {
   return (

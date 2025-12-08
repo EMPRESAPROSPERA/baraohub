@@ -1,0 +1,1 @@
+export { IntegracoesModule } from './IntegracoesModule';

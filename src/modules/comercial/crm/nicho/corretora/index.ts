@@ -1,0 +1,1 @@
+export { CRMModule } from './CRMModule';

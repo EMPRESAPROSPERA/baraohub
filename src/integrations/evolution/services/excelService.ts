@@ -1,7 +1,7 @@
 
 import * as XLSX from 'xlsx';
 import { ApiResponse } from "@/core/types";
-import type { ProcessedLead } from "@/modules/disparo/types";
+import type { ProcessedLead } from "@/modules/comercial/disparo/_base/types";
 
 export class ExcelService {
   static async processExcelFile(file: File): Promise<ApiResponse<ProcessedLead[]>> {

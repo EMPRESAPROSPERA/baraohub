@@ -1,0 +1,2 @@
+export { MarketingIntegrationsSettings } from './MarketingIntegrationsSettings';
+

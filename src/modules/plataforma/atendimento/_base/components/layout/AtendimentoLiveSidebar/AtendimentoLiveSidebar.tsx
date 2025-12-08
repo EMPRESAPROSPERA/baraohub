@@ -1,0 +1,190 @@
+/**
+ * AtendimentoLiveSidebar - Componente Refatorado ✨
+ * 
+ * REFATORAÇÃO COMPLETA:
+ * ❌ ANTES: 1.080 linhas monolíticas
+ * ✅ DEPOIS: ~150 linhas (orquestrador) + subcomponentes modulares
+ * 
+ * Arquitetura:
+ * ✅ Component Folder Pattern
+ * ✅ Hooks privados (lógica de negócio)
+ * ✅ Subcomponentes reutilizáveis
+ * ✅ Utils organizados
+ * ✅ CSS Module integrado
+ * ✅ Totalmente testável
+ */
+
+import React, { useCallback } from 'react';
+import { Badge } from "@/core/ui/library/badge";
+import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
+import type { ConversationSelection } from '../../../whatsapp-live/types';
+import { useUserRole } from '@/core/modules/users/hooks/useUserRole';
+
+// Subcomponentes PRIVADOS
+import { FilterButtons } from './components/FilterButtons';
+import { InstanceSelect } from './components/InstanceSelect';
+import { SellerSelect } from './components/SellerSelect';
+import { SearchBar } from './components/SearchBar';
+import { ConversationsList } from './components/ConversationsList';
+
+// Hooks PRIVADOS
+import { useSidebarState } from './hooks/useSidebarState';
+import { useConversationData } from './hooks/useConversationData';
+import { useConversationFilters } from './hooks/useConversationFilters';
+
+// CSS Module
+import styles from './AtendimentoLiveSidebar.module.css';
+
+export interface AtendimentoLiveSidebarProps {
+  instance: string;
+  allConversations: ChatConversation[];
+  queueConversations: ChatConversation[];
+  activeConversations: ChatConversation[];
+  selected: ConversationSelection | null;
+  onSelectConversation: (selection: ConversationSelection) => void;
+  onRefreshQueue?: () => void;
+}
+
+/**
+ * Sidebar de conversas para Atendimento Live
+ * Combina filtros, busca e lista de conversas do WhatsApp
+ */
+export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
+  instance,
+  allConversations,
+  queueConversations,
+  activeConversations,
+  selected,
+  onSelectConversation,
+  onRefreshQueue,
+}) => {
+  // ===== HOOKS =====
+  const { isAdmin } = useUserRole();
+  
+  // Estado local
+  const {
+    filter,
+    setFilter,
+    search,
+    setSearch,
+    selectedUserId,
+    setSelectedUserId,
+    selectedInstance,
+    setSelectedInstance,
+    adminAccordionOpen,
+    setAdminAccordionOpen,
+    vendedoresAccordionOpen,
+    setVendedoresAccordionOpen,
+  } = useSidebarState();
+
+  // Dados e queries
+  const {
+    chats,
+    loading,
+    todasCount,
+    conversationsByIdentifier,
+    instances,
+    sellers,
+  } = useConversationData({
+    instance,
+    selectedInstance,
+    allConversations,
+    isAdmin,
+  });
+
+  // Filtros e conversas filtradas
+  const { counts, filtered } = useConversationFilters({
+    filter,
+    search,
+    selectedUserId,
+    selectedInstance,
+    chats,
+    queueConversations,
+    activeConversations,
+    allConversations,
+    conversationsByIdentifier,
+    sellers,
+    isAdmin,
+    todasCount,
+  });
+
+  // ===== HANDLERS =====
+  const memoizedSelectConversation = useCallback((selection: ConversationSelection) => {
+    onSelectConversation(selection);
+  }, [onSelectConversation]);
+
+  // ===== RENDER =====
+  if (!instance) {
+    return (
+      <div className={styles.emptyState}>
+        Selecione/ative uma instância do WhatsApp para visualizar as conversas.
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.container}>
+      {/* ===== HEADER COM FILTROS ===== */}
+      <div className={styles.header}>
+        {/* Título e contador */}
+        <div className={styles.titleSection}>
+          <h3 className={styles.title}>Conversas</h3>
+          <Badge variant="default" className={styles.countBadge}>
+            {filtered.length}
+          </Badge>
+        </div>
+        
+        {/* ===== FILTROS DE CATEGORIA (Subcomponente) ===== */}
+        <FilterButtons
+          activeFilter={filter}
+          counts={counts}
+          onChange={setFilter}
+        />
+        
+        {/* ===== SELECT DE INSTÂNCIA (Subcomponente) ===== */}
+        <InstanceSelect
+          value={selectedInstance}
+          onChange={setSelectedInstance}
+          instances={instances}
+          currentInstance={instance}
+        />
+        
+        {/* ===== SELECT DE VENDEDOR (Subcomponente - Admin only) ===== */}
+        {isAdmin && (
+          <SellerSelect
+            value={selectedUserId}
+            onChange={setSelectedUserId}
+            sellers={sellers}
+            allConversations={allConversations}
+            selectedInstance={selectedInstance}
+            adminAccordionOpen={adminAccordionOpen}
+            vendedoresAccordionOpen={vendedoresAccordionOpen}
+            onAdminAccordionToggle={() => setAdminAccordionOpen(!adminAccordionOpen)}
+            onVendedoresAccordionToggle={() => setVendedoresAccordionOpen(!vendedoresAccordionOpen)}
+          />
+        )}
+        
+        {/* ===== BARRA DE BUSCA (Subcomponente) ===== */}
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+        />
+      </div>
+
+      {/* ===== LISTA DE CONVERSAS (Subcomponente) ===== */}
+      <div className={styles.listContainer}>
+        <ConversationsList
+          conversations={filtered}
+          selected={selected}
+          onSelectConversation={memoizedSelectConversation}
+          instance={instance}
+          loading={loading}
+          conversationsByIdentifier={conversationsByIdentifier}
+          className={styles.conversationsList}
+        />
+      </div>
+    </div>
+  );
+};
+
+
