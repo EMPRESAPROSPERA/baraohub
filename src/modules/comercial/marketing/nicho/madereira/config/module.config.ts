@@ -18,7 +18,7 @@ export const marketingModuleConfig: ModuleConfig = {
   // ═══════════════════════════════════════════════════════════
   // HIERARQUIA: Sistema → Área → Módulo
   // ═══════════════════════════════════════════════════════════
-  system: 'comercial',
+  system: 'marketing',
   area: 'marketing',
   
   routes: [

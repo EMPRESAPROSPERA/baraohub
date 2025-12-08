@@ -14,8 +14,8 @@ export const crmCorretoraModuleConfig: ModuleConfig = {
   version: '1.0.0',
   description: 'Gestão de funis e negócios para corretoras',
   
-  system: 'comercial',
-  area: 'crm',
+  system: 'crm',
+  area: 'comercial',
   niche: 'corretora',
   
   routes: [

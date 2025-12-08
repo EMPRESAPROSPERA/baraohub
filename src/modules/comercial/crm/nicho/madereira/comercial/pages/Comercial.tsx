@@ -175,38 +175,38 @@ const Comercial: React.FC = () => {
               </Button>
             </div>
 
-            <TabsList className="grid w-fit grid-cols-8">
-              <TabsTrigger value="indicators" className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4" />
-                Indicadores
+            <TabsList className="inline-flex h-auto w-full overflow-x-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+              <TabsTrigger value="indicators" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+                <BarChart3 className="h-4 w-4 flex-shrink-0" />
+                <span>Indicadores</span>
               </TabsTrigger>
-              <TabsTrigger value="atendimento" className="flex items-center gap-2">
-                <MessageSquare className="h-4 w-4" />
-                Atendimento
+              <TabsTrigger value="atendimento" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+                <MessageSquare className="h-4 w-4 flex-shrink-0" />
+                <span>Atendimento</span>
               </TabsTrigger>
-              <TabsTrigger value="contacts" className="flex items-center gap-2">
-                <Contact className="h-4 w-4" />
-                Contatos
+              <TabsTrigger value="contacts" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+                <Contact className="h-4 w-4 flex-shrink-0" />
+                <span>Contatos</span>
               </TabsTrigger>
-              <TabsTrigger value="leads" className="flex items-center gap-2">
-                <UserCog className="h-4 w-4" />
-                Leads
+              <TabsTrigger value="leads" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+                <UserCog className="h-4 w-4 flex-shrink-0" />
+                <span>Leads</span>
               </TabsTrigger>
-              <TabsTrigger value="crm" className="flex items-center gap-2">
-                <Users className="h-4 w-4" />
-                Vendas (CRM)
+              <TabsTrigger value="crm" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+                <Users className="h-4 w-4 flex-shrink-0" />
+                <span>Vendas (CRM)</span>
               </TabsTrigger>
-              <TabsTrigger value="customers" className="flex items-center gap-2">
-                <UserPlus className="h-4 w-4" />
-                Clientes
+              <TabsTrigger value="customers" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+                <UserPlus className="h-4 w-4 flex-shrink-0" />
+                <span>Clientes</span>
               </TabsTrigger>
-              <TabsTrigger value="quotations" className="flex items-center gap-2">
-                <Target className="h-4 w-4" />
-                Orçamentos
+              <TabsTrigger value="quotations" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+                <Target className="h-4 w-4 flex-shrink-0" />
+                <span>Orçamentos</span>
               </TabsTrigger>
-              <TabsTrigger value="bulk-send" className="flex items-center gap-2">
-                <Send className="h-4 w-4" />
-                Disparo em Massa
+              <TabsTrigger value="bulk-send" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+                <Send className="h-4 w-4 flex-shrink-0" />
+                <span>Disparo em Massa</span>
               </TabsTrigger>
             </TabsList>
           </div>

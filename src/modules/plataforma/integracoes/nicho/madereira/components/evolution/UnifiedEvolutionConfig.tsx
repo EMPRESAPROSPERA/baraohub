@@ -31,6 +31,40 @@ import { supabase } from '@/integrations/supabase/client';
 // import { findChats, findMessages, findContacts, extractContacts } from '@/modules/plataforma/atendimento/_base/whatsapp-live/services/bootstrap'; // Módulo isolado
 // import { EvolutionN8nSetup, N8nWebhookConfig } from '@/modules/plataforma/atendimento/_base/components/evolution-setup'; // Módulo isolado
 import { LastMessageService } from '../../services/LastMessageService';
+
+// Componentes stub para N8N (módulo isolado)
+const N8nWebhookConfig: React.FC = () => {
+  return (
+    <div className="p-4 text-center text-muted-foreground">
+      <AlertTriangle className="h-8 w-8 mx-auto mb-2 text-yellow-500" />
+      <p className="text-sm">Configuração de Webhook N8N não disponível no momento.</p>
+      <p className="text-xs mt-1">Este módulo foi isolado e será implementado em versão futura.</p>
+    </div>
+  );
+};
+
+const EvolutionN8nSetup: React.FC = () => {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Zap className="h-5 w-5" />
+          Setup Evolution via N8N
+        </CardTitle>
+        <CardDescription>
+          Configuração de automação via N8N
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="p-4 text-center text-muted-foreground">
+          <AlertTriangle className="h-8 w-8 mx-auto mb-2 text-yellow-500" />
+          <p className="text-sm">Setup Evolution via N8N não disponível no momento.</p>
+          <p className="text-xs mt-1">Este módulo foi isolado e será implementado em versão futura.</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
 import { 
   evolutionAPIService, 
   type WebhookConfig as APIWebhookConfig, 
