@@ -283,3 +283,5 @@ export const CreativeEditor = ({ isOpen, onClose, creative, onSave }: CreativeEd
     </Dialog>
   );
 };
+
+export default CreativeEditor;

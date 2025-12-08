@@ -3,7 +3,7 @@ import { Toaster } from "@/core/ui/library/toaster";
 import { Toaster as Sonner } from "@/core/ui/library/sonner";
 import { TooltipProvider } from "@/core/ui/library/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ThemeProvider } from "next-themes";
+import { ThemeProvider } from "@/core/ui/context/ThemeProvider";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { ProtectedRoute } from "@/core/systems/routing";
@@ -137,10 +137,8 @@ const App = () => {
           <ActiveInstanceProvider>
           <SidebarPreferenceProvider>
           <ThemeProvider
-            attribute="class"
             defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
+            storageKey="vite-ui-theme"
           >
             <TooltipProvider>
               <Toaster />

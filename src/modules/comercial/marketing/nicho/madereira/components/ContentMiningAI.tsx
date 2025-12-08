@@ -117,7 +117,7 @@ const ContentMiningAI = () => {
       const { data, error } = await supabase
         .from('reference_library')
         .insert({
-          company_id: companyId,
+          hub_company_id: companyId,
           user_id: user.id,
           type: showAddDialog,
           name: newRefName,

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
 import { useAuth } from "@/core/systems/auth/hooks/useAuth";
+import { ThemeSelector } from "@/core/ui/components/ThemeSelector";
 const Login = () => {
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -63,6 +64,11 @@ const Login = () => {
     }
   };
   return <div className="min-h-screen flex items-center justify-center premium-bg relative overflow-hidden p-3 sm:p-4 md:p-6">
+      {/* Theme Selector - Top Right */}
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeSelector />
+      </div>
+
       {/* Elementos decorativos de fundo premium - Responsivos */}
       <div className="absolute inset-0 overflow-hidden">
         {/* Mobile: elementos menores e mais sutis */}

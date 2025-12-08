@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
+import { ThemeSelector } from "@/core/ui/components/ThemeSelector";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -74,6 +75,11 @@ const Login = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
+      {/* Theme Selector - Top Right */}
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeSelector />
+      </div>
+
       {/* Background with glassmorphism */}
       <div className="absolute inset-0 bg-gradient-to-br from-background via-background to-muted">
         <div 

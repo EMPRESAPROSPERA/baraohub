@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Button } from "@/core/ui/library/button";
 import { ArrowRight, Building2, Factory } from "lucide-react";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
+import { ThemeSelector } from "@/core/ui/components/ThemeSelector";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -32,6 +33,11 @@ const Index = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background relative overflow-hidden">
+      {/* Theme Selector - Top Right */}
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeSelector />
+      </div>
+
       {/* Background with glassmorphism */}
       <div className="absolute inset-0 bg-gradient-to-br from-background via-background to-muted">
         <div 
