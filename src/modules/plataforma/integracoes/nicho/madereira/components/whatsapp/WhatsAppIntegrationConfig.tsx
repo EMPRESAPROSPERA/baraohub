@@ -3315,59 +3315,128 @@ export const WhatsAppIntegrationConfig = () => {
 
       {/* Modal para Continuar Setup Incompleto */}
       <Dialog open={isSetupDialogOpen} onOpenChange={(open) => handleModalOpenChange('setup', open)} modal={true}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-card dark:bg-card border-border/50 dark:border-border/30">
-          <DialogHeader>
-            <DialogTitle className="text-foreground dark:text-foreground">
-              ⚠️ Continuar Configuração da Instância
-            </DialogTitle>
-            <DialogDescription className="text-muted-foreground dark:text-muted-foreground/80">
-              Esta instância possui uma configuração não concluída. Continue de onde parou.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="mt-4">
-            <EvolutionN8nSetup 
-              forceNew={false}
-              onSetupCreated={(setupId) => {
-                console.log('Setup continuado:', setupId);
-                setIsSetupDialogOpen(false);
-                setSetupDialogInstanceId(null);
-                // Recarregar setups incompletos
-                if (companyId) {
-                  supabase
-                    .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-                    .select('id, instance_id, overall_status')
-                    .eq('hub_company_id', companyId) // ✅ Usar hub_company_id
-                    .neq('overall_status', 'completed')
-                    .not('overall_status', 'is', null)
-                    .then(({ data: setups }) => {
-                      const incompleteMap: Record<string, { setupId: string; overallStatus: string }> = {};
-                      setups?.forEach((setup: any) => {
-                        if (setup.instance_id) {
-                          incompleteMap[setup.instance_id] = {
-                            setupId: setup.id,
-                            overallStatus: setup.overall_status || 'not_started'
-                          };
-                        }
-                      });
-                      setIncompleteSetups(incompleteMap);
-                    });
-                }
-              }}
-            />
+        <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden bg-gradient-to-br from-card via-card to-muted/20 dark:from-card dark:via-card dark:to-muted/10 border-2 border-primary/20 dark:border-primary/10 shadow-2xl p-0">
+          {/* Header com gradiente e informações */}
+          <div className="relative bg-gradient-to-r from-primary/10 via-accent/5 to-transparent dark:from-primary/20 dark:via-accent/10 border-b border-border/40 px-6 py-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-4 flex-1">
+                <div className="flex-shrink-0 mt-1">
+                  <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 dark:from-primary/30 dark:to-accent/30 flex items-center justify-center border border-primary/20 dark:border-primary/30">
+                    <AlertTriangle className="h-6 w-6 text-primary dark:text-primary" />
+                  </div>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <DialogTitle className="text-xl font-bold text-foreground dark:text-foreground mb-2 flex items-center gap-2">
+                    Continuar Configuração
+                    <Badge variant="secondary" className="text-xs font-medium px-2 py-0.5">
+                      Em Progresso
+                    </Badge>
+                  </DialogTitle>
+                  <DialogDescription className="text-sm text-muted-foreground dark:text-muted-foreground/90 leading-relaxed">
+                    Esta instância possui uma configuração não concluída. Continue de onde parou para finalizar o setup completo.
+                  </DialogDescription>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 rounded-lg hover:bg-destructive/10 hover:text-destructive transition-colors"
+                onClick={() => {
+                  setIsSetupDialogOpen(false);
+                  setSetupDialogInstanceId(null);
+                }}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
 
-          <DialogFooter>
+          {/* Conteúdo com scroll */}
+          <div className="overflow-y-auto max-h-[calc(95vh-180px)] px-6 py-5">
+            <div className="space-y-5">
+              {/* Card informativo com design melhorado */}
+              <Alert className="bg-gradient-to-r from-primary/5 via-accent/5 to-transparent dark:from-primary/10 dark:via-accent/10 border-l-4 border-l-primary/50 dark:border-l-primary/40 rounded-lg shadow-sm">
+                <Info className="h-5 w-5 text-primary dark:text-primary flex-shrink-0" />
+                <AlertDescription className="text-sm leading-relaxed">
+                  <div className="space-y-1.5">
+                    <p className="font-semibold text-foreground dark:text-foreground">
+                      📋 Guia Rápido
+                    </p>
+                    <ul className="list-disc list-inside space-y-1 text-muted-foreground dark:text-muted-foreground/90 ml-2">
+                      <li>Complete as etapas <strong className="text-foreground">obrigatórias</strong> (Criar e Conectar) para habilitar as demais funcionalidades</li>
+                      <li>As etapas <strong className="text-foreground">opcionais</strong> (Settings e Webhooks) podem ser configuradas posteriormente</li>
+                      <li>Use o botão <strong className="text-foreground">"Concluir Configuração Básica"</strong> quando Criar e Conectar estiverem completos</li>
+                    </ul>
+                  </div>
+                </AlertDescription>
+              </Alert>
+
+              {/* Componente de Setup com container melhorado */}
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-accent/5 dark:from-primary/10 dark:to-accent/10 rounded-xl blur-xl -z-10" />
+                <div className="bg-background/80 dark:bg-background/60 backdrop-blur-sm rounded-xl border border-border/60 dark:border-border/40 shadow-lg p-4">
+                  <EvolutionN8nSetup 
+                    forceNew={false}
+                    onSetupCreated={(setupId) => {
+                      console.log('Setup continuado:', setupId);
+                      setIsSetupDialogOpen(false);
+                      setSetupDialogInstanceId(null);
+                      // Recarregar setups incompletos
+                      if (companyId) {
+                        supabase
+                          .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                          .select('id, instance_id, overall_status')
+                          .eq('hub_company_id', companyId) // ✅ Usar hub_company_id
+                          .neq('overall_status', 'completed')
+                          .not('overall_status', 'is', null)
+                          .then(({ data: setups }) => {
+                            const incompleteMap: Record<string, { setupId: string; overallStatus: string }> = {};
+                            setups?.forEach((setup: any) => {
+                              if (setup.instance_id) {
+                                incompleteMap[setup.instance_id] = {
+                                  setupId: setup.id,
+                                  overallStatus: setup.overall_status || 'not_started'
+                                };
+                              }
+                            });
+                            setIncompleteSetups(incompleteMap);
+                          });
+                      }
+                    }}
+                    onSetupComplete={() => {
+                      // Quando setup for concluído, fechar modal e atualizar lista
+                      setIsSetupDialogOpen(false);
+                      setSetupDialogInstanceId(null);
+                      // Recarregar página para atualizar estado
+                      setTimeout(() => {
+                        window.location.reload();
+                      }, 1000);
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer fixo */}
+          <div className="border-t border-border/40 bg-muted/20 dark:bg-muted/10 px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Clock className="h-3.5 w-3.5" />
+              <span>Configure sua instância WhatsApp em etapas sequenciais</span>
+            </div>
             <Button 
               variant="outline" 
+              size="sm"
+              className="gap-2"
               onClick={() => {
                 setIsSetupDialogOpen(false);
                 setSetupDialogInstanceId(null);
               }}
             >
+              <X className="h-3.5 w-3.5" />
               Fechar
             </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
 
