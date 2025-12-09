@@ -88,10 +88,13 @@ const SidebarProvider = React.forwardRef<
     const [openMobile, setOpenMobile] = React.useState(false)
 
     // Lê o estado do cookie na inicialização, ou usa defaultOpen, ou true como padrão
+    // O cookie tem prioridade sobre defaultOpen para manter a preferência do usuário
     const initialOpen = React.useMemo(() => {
       const cookieState = getSidebarStateFromCookie()
+      // Se há cookie, usa o valor do cookie (prioridade)
+      // Caso contrário, usa defaultOpen se fornecido, ou true como padrão
       return cookieState !== null ? cookieState : (defaultOpen ?? true)
-    }, [defaultOpen])
+    }, []) // Executa apenas uma vez na inicialização
 
     // This is the internal state of the sidebar.
     // We use openProp and setOpenProp for control from outside the component.
@@ -111,6 +114,7 @@ const SidebarProvider = React.forwardRef<
       },
       [setOpenProp, open]
     )
+
 
     // Helper to toggle the sidebar.
     const toggleSidebar = React.useCallback(() => {
