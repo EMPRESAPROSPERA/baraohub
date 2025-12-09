@@ -112,6 +112,45 @@ export const WhatsAppIntegrationConfig = () => {
   const [isConnecting, setIsConnecting] = useState<string | null>(null); // Track which integration is being connected
   const [connectionLogs, setConnectionLogs] = useState<Record<string, { error: string; timestamp: Date }>>({});
   const [isNewIntegrationModalOpen, setIsNewIntegrationModalOpen] = useState(false);
+  const [isImportInstanceModalOpen, setIsImportInstanceModalOpen] = useState(false);
+  const [availableInstances, setAvailableInstances] = useState<any[]>([]);
+  const [isLoadingInstances, setIsLoadingInstances] = useState(false);
+  const [selectedInstanceToImport, setSelectedInstanceToImport] = useState<string | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importMode, setImportMode] = useState<'auto' | 'manual'>('auto');
+  const [manualInstanceData, setManualInstanceData] = useState({
+    instance_name: '',
+    instance_key: '',
+    instance_id: '',
+    status: 'disconnected' as 'connected' | 'disconnected',
+  });
+
+  // Função para fechar todos os modais
+  const closeAllModals = () => {
+    setIsNewIntegrationModalOpen(false);
+    setIsImportInstanceModalOpen(false);
+    setIsSetupDialogOpen(false);
+  };
+
+  // Handler para garantir que apenas um modal esteja aberto por vez
+  const handleModalOpenChange = (modalType: 'new' | 'import' | 'setup', open: boolean) => {
+    if (open) {
+      // Fechar todos os outros modais antes de abrir este
+      closeAllModals();
+    }
+    
+    switch (modalType) {
+      case 'new':
+        setIsNewIntegrationModalOpen(open);
+        break;
+      case 'import':
+        setIsImportInstanceModalOpen(open);
+        break;
+      case 'setup':
+        setIsSetupDialogOpen(open);
+        break;
+    }
+  };
   
   // Escutar evento para nova instância vindo do header
   useEffect(() => {
@@ -1161,13 +1200,23 @@ export const WhatsAppIntegrationConfig = () => {
               <Phone className="h-5 w-5 text-primary dark:text-primary" />
               Instâncias WhatsApp
             </CardTitle>
+            <div className="flex gap-2">
             <Button 
-              onClick={() => setIsNewIntegrationModalOpen(true)}
+              onClick={() => handleModalOpenChange('import', true)}
+              variant="outline"
+              className="gap-2"
+            >
+              <Copy className="h-4 w-4" />
+              Importar Existente
+            </Button>
+            <Button 
+              onClick={() => handleModalOpenChange('new', true)}
               className="gap-2"
             >
               <Plus className="h-4 w-4" />
               Nova Instância
             </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="p-6">
@@ -2588,7 +2637,7 @@ export const WhatsAppIntegrationConfig = () => {
       )}
 
       {/* Modal para Nova Integração - Wizard Completo */}
-      <Dialog open={isNewIntegrationModalOpen} onOpenChange={setIsNewIntegrationModalOpen}>
+      <Dialog open={isNewIntegrationModalOpen} onOpenChange={(open) => handleModalOpenChange('new', open)} modal={true}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-card dark:bg-card border-border/50 dark:border-border/30">
           <DialogHeader>
             <DialogTitle className="text-foreground dark:text-foreground">➕ Criar Nova Instância WhatsApp</DialogTitle>
@@ -2648,7 +2697,7 @@ export const WhatsAppIntegrationConfig = () => {
       </Dialog>
 
       {/* Modal para Continuar Setup Incompleto */}
-      <Dialog open={isSetupDialogOpen} onOpenChange={setIsSetupDialogOpen}>
+      <Dialog open={isSetupDialogOpen} onOpenChange={(open) => handleModalOpenChange('setup', open)} modal={true}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-card dark:bg-card border-border/50 dark:border-border/30">
           <DialogHeader>
             <DialogTitle className="text-foreground dark:text-foreground">
@@ -2750,6 +2799,393 @@ export const WhatsAppIntegrationConfig = () => {
                 <>
                   <Trash2 className="h-4 w-4 mr-2" />
                   Excluir
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal para Importar Instância Existente */}
+      <Dialog open={isImportInstanceModalOpen} onOpenChange={(open) => handleModalOpenChange('import', open)} modal={true}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Copy className="h-5 w-5" />
+              Cadastrar Instância Existente
+            </DialogTitle>
+            <DialogDescription>
+              Cadastre uma instância que já existe na Evolution API. Você pode buscar automaticamente ou cadastrar manualmente.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 mt-4">
+            {/* Tabs para escolher modo: Auto ou Manual */}
+            <Tabs value={importMode} onValueChange={(value) => setImportMode(value as 'auto' | 'manual')}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="auto">Buscar Automaticamente</TabsTrigger>
+                <TabsTrigger value="manual">Cadastrar Manualmente</TabsTrigger>
+              </TabsList>
+
+              {/* Modo Automático */}
+              <TabsContent value="auto" className="space-y-4">
+            <div className="flex gap-2">
+              <Button
+                onClick={async () => {
+                  setIsLoadingInstances(true);
+                  try {
+                    // Usar companyId já disponível no componente
+                    const currentCompanyId = companyId;
+                    
+                    // Buscar configuração da Evolution API
+                    let evolutionServerUrl = import.meta.env.VITE_EVOLUTION_API_URL || 'https://evo.chatprospero.com.br';
+                    let evolutionApiKey = import.meta.env.VITE_EVOLUTION_API_KEY || '';
+
+                    // Tentar buscar do banco
+                    const { data: evolutionConfig } = await supabase
+                      .from('integration_configs')
+                      .select('config_data')
+                      .eq('integration_type', 'evolution')
+                      .eq('hub_company_id', currentCompanyId)
+                      .eq('is_active', true)
+                      .maybeSingle();
+
+                    if (evolutionConfig?.config_data) {
+                      evolutionServerUrl = evolutionConfig.config_data.server_url || evolutionConfig.config_data.api_url || evolutionServerUrl;
+                      evolutionApiKey = evolutionConfig.config_data.api_key_global || evolutionConfig.config_data.api_key || evolutionApiKey;
+                    }
+
+                    if (!evolutionApiKey) {
+                      throw new Error('API Key da Evolution API não configurada. Configure nas integrações primeiro.');
+                    }
+
+                    // Buscar instâncias da Evolution API
+                    const response = await fetch(`${evolutionServerUrl}/instance/fetchInstances`, {
+                      method: 'GET',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': evolutionApiKey,
+                      },
+                    });
+
+                    if (!response.ok) {
+                      throw new Error(`Erro ao buscar instâncias: ${response.status} ${response.statusText}`);
+                    }
+
+                    const instances = await response.json();
+                    const instancesArray = Array.isArray(instances) ? instances : [instances];
+                    
+                    // Filtrar instâncias que já estão cadastradas
+                    const existingInstanceNames = integrations?.map(i => i.instance_name) || [];
+                    const availableInstancesFiltered = instancesArray.filter((inst: any) => {
+                      const instanceName = inst.instanceName || inst.name || inst.instance_name;
+                      return !existingInstanceNames.includes(instanceName);
+                    });
+
+                    setAvailableInstances(availableInstancesFiltered);
+                    
+                    if (availableInstancesFiltered.length === 0) {
+                      toast.info('Todas as instâncias da Evolution API já estão cadastradas no sistema.');
+                    } else {
+                      toast.success(`${availableInstancesFiltered.length} instância(s) disponível(is) para importar.`);
+                    }
+                  } catch (error: unknown) {
+                    const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+                    console.error('Erro ao buscar instâncias:', error);
+                    toast.error(`Erro ao buscar instâncias: ${errorMessage}`);
+                  } finally {
+                    setIsLoadingInstances(false);
+                  }
+                }}
+                disabled={isLoadingInstances}
+                className="w-full"
+              >
+                {isLoadingInstances ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Buscando Instâncias...
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Buscar Instâncias da Evolution API
+                  </>
+                )}
+              </Button>
+            </div>
+
+            {availableInstances.length > 0 && (
+              <div className="space-y-2">
+                <Label>Selecione a instância para importar:</Label>
+                <ScrollArea className="h-[300px] border rounded-lg p-4">
+                  <div className="space-y-2">
+                    {availableInstances.map((instance: any) => {
+                      const instanceName = instance.instanceName || instance.name || instance.instance_name;
+                      const instanceId = instance.instanceId || instance.id;
+                      const status = instance.status || 'unknown';
+                      
+                      return (
+                        <div
+                          key={instanceId || instanceName}
+                          onClick={() => setSelectedInstanceToImport(instanceName)}
+                          className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                            selectedInstanceToImport === instanceName
+                              ? 'border-primary bg-primary/10'
+                              : 'border-border hover:border-primary/50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <div className="font-semibold">{instanceName}</div>
+                              <div className="text-sm text-muted-foreground">
+                                ID: {instanceId || 'N/A'} | Status: {status}
+                              </div>
+                            </div>
+                            {selectedInstanceToImport === instanceName && (
+                              <CheckCircle className="h-5 w-5 text-primary" />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </ScrollArea>
+              </div>
+            )}
+
+            {availableInstances.length === 0 && !isLoadingInstances && (
+              <Alert>
+                <Info className="h-4 w-4" />
+                <AlertDescription>
+                  Nenhuma instância disponível. Clique em "Buscar Instâncias" para carregar as instâncias da Evolution API.
+                </AlertDescription>
+              </Alert>
+            )}
+              </TabsContent>
+
+              {/* Modo Manual */}
+              <TabsContent value="manual" className="space-y-4">
+                <Alert>
+                  <Info className="h-4 w-4" />
+                  <AlertDescription>
+                    Preencha os dados da instância que já existe na Evolution API. Você pode encontrar essas informações no painel da Evolution API.
+                  </AlertDescription>
+                </Alert>
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="manual_instance_name">
+                      Nome da Instância <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="manual_instance_name"
+                      placeholder="Ex: minha-instancia"
+                      value={manualInstanceData.instance_name}
+                      onChange={(e) => setManualInstanceData({ ...manualInstanceData, instance_name: e.target.value })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Nome exato da instância na Evolution API
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="manual_instance_key">
+                      Instance Key (Hash) <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="manual_instance_key"
+                      placeholder="Ex: 9C2DCFE9-4D0F-43FD-83B2-C72706793630"
+                      value={manualInstanceData.instance_key}
+                      onChange={(e) => setManualInstanceData({ ...manualInstanceData, instance_key: e.target.value })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Hash/Key da instância na Evolution API
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="manual_instance_id">
+                      Instance ID (UUID)
+                    </Label>
+                    <Input
+                      id="manual_instance_id"
+                      placeholder="Ex: 655ca8b7-c9d3-4ebd-ae5c-e45bffb4fa3e"
+                      value={manualInstanceData.instance_id}
+                      onChange={(e) => setManualInstanceData({ ...manualInstanceData, instance_id: e.target.value })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      ID único da instância (opcional, mas recomendado)
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="manual_status">Status da Conexão</Label>
+                    <Select
+                      value={manualInstanceData.status}
+                      onValueChange={(value) => setManualInstanceData({ ...manualInstanceData, status: value as 'connected' | 'disconnected' })}
+                    >
+                      <SelectTrigger id="manual_status">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="connected">Conectado</SelectItem>
+                        <SelectItem value="disconnected">Desconectado</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Status atual da conexão WhatsApp
+                    </p>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsImportInstanceModalOpen(false);
+                setAvailableInstances([]);
+                setSelectedInstanceToImport(null);
+                setManualInstanceData({
+                  instance_name: '',
+                  instance_key: '',
+                  instance_id: '',
+                  status: 'disconnected',
+                });
+                setImportMode('auto');
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={async () => {
+                setIsImporting(true);
+                try {
+                  // Usar companyId já disponível no componente
+                  const currentCompanyId = companyId;
+                  
+                  if (!currentCompanyId) {
+                    throw new Error('Empresa não identificada.');
+                  }
+
+                  let instanceName: string;
+                  let hash: string;
+                  let status: 'connected' | 'disconnected';
+
+                  if (importMode === 'manual') {
+                    // Validação dos campos obrigatórios
+                    if (!manualInstanceData.instance_name.trim()) {
+                      toast.error('Nome da instância é obrigatório.');
+                      setIsImporting(false);
+                      return;
+                    }
+                    if (!manualInstanceData.instance_key.trim()) {
+                      toast.error('Instance Key (Hash) é obrigatório.');
+                      setIsImporting(false);
+                      return;
+                    }
+
+                    instanceName = manualInstanceData.instance_name.trim();
+                    hash = manualInstanceData.instance_key.trim();
+                    status = manualInstanceData.status;
+                  } else {
+                    // Modo automático
+                    if (!selectedInstanceToImport) {
+                      toast.error('Selecione uma instância para importar.');
+                      setIsImporting(false);
+                      return;
+                    }
+
+                    const instanceToImport = availableInstances.find(
+                      (inst: any) => (inst.instanceName || inst.name || inst.instance_name) === selectedInstanceToImport
+                    );
+
+                    if (!instanceToImport) {
+                      throw new Error('Instância não encontrada.');
+                    }
+
+                    instanceName = instanceToImport.instanceName || instanceToImport.name || instanceToImport.instance_name;
+                    hash = instanceToImport.hash || instanceToImport.instance_key;
+                    const apiStatus = instanceToImport.status || 'close';
+                    status = apiStatus === 'open' || apiStatus === 'connected' ? 'connected' : 'disconnected';
+                  }
+
+                  // Verificar se já existe instância com esse nome
+                  const { data: existingInstance } = await supabase
+                    .from('mod_comercial_atendimento_whatsapp_instances')
+                    .select('id, instance_name')
+                    .eq('instance_name', instanceName)
+                    .maybeSingle();
+
+                  if (existingInstance) {
+                    throw new Error(`Já existe uma instância cadastrada com o nome "${instanceName}".`);
+                  }
+
+                  // Buscar userId do usuário autenticado
+                  const { data: { user } } = await supabase.auth.getUser();
+                  if (!user?.id) {
+                    throw new Error('Usuário não autenticado. Faça login novamente.');
+                  }
+
+                  // Criar registro da instância no banco
+                  const { data: newInstance, error: instanceError } = await supabase
+                    .from('mod_comercial_atendimento_whatsapp_instances')
+                    .insert({
+                      instance_name: instanceName,
+                      instance_key: hash,
+                      status: status,
+                      is_active: true,
+                      hub_company_id: currentCompanyId,
+                      is_global: false,
+                      effective_scope: 'per_company',
+                      created_by: user.id, // ✅ Campo obrigatório
+                    })
+                    .select('id')
+                    .single();
+
+                  if (instanceError) {
+                    throw new Error(`Erro ao criar instância: ${instanceError.message}`);
+                  }
+
+                  toast.success(`Instância "${instanceName}" cadastrada com sucesso!`);
+                  setIsImportInstanceModalOpen(false);
+                  setAvailableInstances([]);
+                  setSelectedInstanceToImport(null);
+                  setManualInstanceData({
+                    instance_name: '',
+                    instance_key: '',
+                    instance_id: '',
+                    status: 'disconnected',
+                  });
+                  setImportMode('auto');
+                  
+                  // Recarregar página para atualizar lista
+                  window.location.reload();
+                } catch (error: unknown) {
+                  const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+                  console.error('Erro ao cadastrar instância:', error);
+                  toast.error(`Erro ao cadastrar instância: ${errorMessage}`);
+                } finally {
+                  setIsImporting(false);
+                }
+              }}
+              disabled={
+                (importMode === 'auto' && !selectedInstanceToImport) ||
+                (importMode === 'manual' && (!manualInstanceData.instance_name.trim() || !manualInstanceData.instance_key.trim())) ||
+                isImporting
+              }
+            >
+              {isImporting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Importando...
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4 mr-2" />
+                  Importar Instância
                 </>
               )}
             </Button>
