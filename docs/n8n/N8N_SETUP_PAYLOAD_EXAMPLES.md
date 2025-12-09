@@ -342,7 +342,7 @@
     "ev_webhook_wa_business": null,
     "ev_access_token_wa_business": "",
     "ev_status": "close",
-    "action_type": "check_status"
+    "action_type": "instance_connect"
   }
 }
 ```

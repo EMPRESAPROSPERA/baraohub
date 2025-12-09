@@ -6,6 +6,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
+import { getAllSupabaseCredentials } from '@/core/systems/database/helpers/getSupabaseCredentials';
 
 export type SetupStep = 
   | 'create' 
@@ -45,6 +46,43 @@ export interface N8nWebhookResponse {
   data?: any;
   error?: string;
   message?: string;
+}
+
+// Payload formatado para N8N (formato esperado pelo webhook)
+// O N8N recebe o payload em $json.body, então enviamos { data: {...} }
+// que fica disponível como $json.body.data.*
+export interface N8nWebhookPayloadFormatted {
+  data: {
+    action_type: string;
+    ev_instance_name: string;
+    instance_id?: string;
+    hub_company_id?: string;
+    server_url?: string;
+    api_key_global?: string;
+    supabase: {
+      url: string;
+      api_url: string;
+      rest_url: string;
+      meta_url: string;
+      auth_url: string;
+      storage_url: string;
+      functions_url: string;
+      realtime_url: string;
+      key: string;
+      anon_key: string;
+      service_role_key?: string | null;
+      publishable_key?: string | null;
+      secret_key?: string | null;
+      login?: string | null;
+      password?: string | null;
+      database_password?: string | null;
+      project_ref: string;
+      project_id: string;
+      region?: string | null;
+      environment?: string;
+    };
+    [key: string]: any; // Para dados adicionais de cada etapa
+  };
 }
 
 /**
@@ -216,6 +254,165 @@ export async function updateOverallStatus(setupId: string) {
 }
 
 /**
+ * Formata payload interno para o formato esperado pelo N8N
+ */
+async function formatPayloadForN8n(
+  payload: N8nWebhookPayload
+): Promise<N8nWebhookPayloadFormatted> {
+  // Buscar credenciais do Supabase
+  const supabaseCreds = await getAllSupabaseCredentials();
+
+  // Buscar configuração da Evolution API (server_url e api_key_global)
+  let evolutionServerUrl = 'https://evo.chatprospero.com.br'; // Default
+  let evolutionApiKey = ''; // Default
+
+  try {
+    // Buscar configuração da Evolution API no banco
+    // Tentar primeiro com hub_company_id
+    let { data: evolutionConfig } = await supabase
+      .from('integration_configs')
+      .select('config_data')
+      .eq('integration_type', 'evolution')
+      .eq('hub_company_id', payload.hub_company_id)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    // Se não encontrar, tentar sem filtro de company (configuração global)
+    if (!evolutionConfig) {
+      const { data: globalConfig } = await supabase
+        .from('integration_configs')
+        .select('config_data')
+        .eq('integration_type', 'evolution')
+        .eq('is_active', true)
+        .maybeSingle();
+      evolutionConfig = globalConfig;
+    }
+
+    // Tentar também com 'evolution_api' como tipo
+    if (!evolutionConfig) {
+      const { data: altConfig } = await supabase
+        .from('integration_configs')
+        .select('config_data')
+        .eq('integration_type', 'evolution_api')
+        .eq('hub_company_id', payload.hub_company_id)
+        .eq('is_active', true)
+        .maybeSingle();
+      evolutionConfig = altConfig;
+    }
+
+    // Tentar também em core_settings (sistema antigo)
+    if (!evolutionConfig) {
+      const { data: settingsData } = await supabase
+        .from('core_settings')
+        .select('value')
+        .eq('key', 'evolution_api_config')
+        .maybeSingle();
+      
+      if (settingsData?.value) {
+        const config = settingsData.value as any;
+        if (config.enabled && config.api_url && config.api_key) {
+          evolutionServerUrl = config.api_url;
+          evolutionApiKey = config.api_key;
+          console.log('[n8nSetupService] ✅ Configuração Evolution API encontrada em core_settings');
+        }
+      }
+    }
+
+    if (evolutionConfig?.config_data) {
+      evolutionServerUrl = evolutionConfig.config_data.server_url 
+        || evolutionConfig.config_data.api_url 
+        || evolutionConfig.config_data.url 
+        || evolutionServerUrl;
+      evolutionApiKey = evolutionConfig.config_data.api_key_global
+        || evolutionConfig.config_data.api_key 
+        || evolutionConfig.config_data.apiKey 
+        || evolutionApiKey;
+      
+      console.log('[n8nSetupService] ✅ Configuração Evolution API encontrada:', {
+        server_url: evolutionServerUrl?.substring(0, 30) + '...',
+        has_api_key: !!evolutionApiKey,
+        api_key_length: evolutionApiKey?.length || 0
+      });
+    }
+
+    // Fallback para variáveis de ambiente se não encontrar no banco
+    if (!evolutionServerUrl || evolutionServerUrl === 'https://evo.chatprospero.com.br') {
+      evolutionServerUrl = import.meta.env.VITE_EVOLUTION_API_URL || evolutionServerUrl;
+    }
+    if (!evolutionApiKey) {
+      evolutionApiKey = import.meta.env.VITE_EVOLUTION_API_KEY || evolutionApiKey;
+    }
+
+    if (!evolutionApiKey) {
+      console.warn('[n8nSetupService] ⚠️ API Key da Evolution API não encontrada! Verifique a configuração.');
+    }
+  } catch (error) {
+    console.warn('[n8nSetupService] Erro ao buscar configuração Evolution API, usando defaults:', error);
+  }
+
+  // Mapear action para action_type (formato esperado pelo N8N)
+  const actionTypeMap: Record<SetupStep, string> = {
+    create: 'create_instance', // N8N espera 'create_instance'
+    connect: 'instance_connect', // N8N espera 'instance_connect'
+    settings: 'settings', // Manter genérico
+    webhooks: 'webhooks', // Manter genérico
+    import_contacts: 'find_contacts', // N8N usa 'find_contacts' para importar contatos
+    import_messages: 'import_messages', // N8N espera 'import_messages'
+    find_contacts: 'find_contacts', // N8N espera 'find_contacts'
+  };
+
+  // Formatar payload no formato esperado pelo N8N
+  // O N8N recebe o payload em $json.body, então enviamos { data: {...} }
+  // que fica disponível como $json.body.data.* no workflow
+  const formatted: N8nWebhookPayloadFormatted = {
+    data: {
+      action_type: actionTypeMap[payload.action] || payload.action,
+      ev_instance_name: payload.instance_name,
+      instance_id: payload.instance_id,
+      hub_company_id: payload.hub_company_id,
+      // Evolution API credentials (esperadas pelo N8N)
+      server_url: evolutionServerUrl,
+      api_key_global: evolutionApiKey,
+      supabase: {
+        url: supabaseCreds.url,
+        api_url: supabaseCreds.api_url,
+        rest_url: supabaseCreds.rest_url,
+        meta_url: supabaseCreds.meta_url,
+        auth_url: supabaseCreds.auth_url,
+        storage_url: supabaseCreds.storage_url,
+        functions_url: supabaseCreds.functions_url,
+        realtime_url: supabaseCreds.realtime_url,
+        key: supabaseCreds.key,
+        anon_key: supabaseCreds.anon_key,
+        service_role_key: supabaseCreds.service_role_key || null,
+        publishable_key: supabaseCreds.publishable_key || null,
+        secret_key: supabaseCreds.secret_key || null,
+        login: supabaseCreds.login || null,
+        password: supabaseCreds.password || null,
+        database_password: supabaseCreds.database_password || null,
+        project_ref: supabaseCreds.project_ref,
+        project_id: supabaseCreds.project_id || supabaseCreds.project_ref,
+        region: supabaseCreds.region || null,
+        environment: supabaseCreds.environment || 'production',
+      },
+      // Incluir dados adicionais da etapa
+      ...payload.data,
+    },
+  };
+
+  console.log('[n8nSetupService] 📦 Payload formatado:', {
+    action_type: formatted.data.action_type,
+    ev_instance_name: formatted.data.ev_instance_name,
+    server_url: formatted.data.server_url,
+    has_api_key_global: !!formatted.data.api_key_global,
+    api_key_global_length: formatted.data.api_key_global?.length || 0,
+    has_supabase: !!formatted.data.supabase,
+  });
+
+  return formatted;
+}
+
+/**
  * Envia requisição para o webhook N8N
  */
 async function sendToN8n(
@@ -223,6 +420,19 @@ async function sendToN8n(
   payload: N8nWebhookPayload,
   apiKey?: string
 ): Promise<N8nWebhookResponse> {
+  // Formatar payload para o formato esperado pelo N8N
+  const formattedPayload = await formatPayloadForN8n(payload);
+
+  console.log('[n8nSetupService] 📤 Enviando requisição ao webhook N8N:', {
+    webhookUrl: webhookUrl?.substring(0, 50) + '...',
+    action: payload.action,
+    action_type: formattedPayload.data.action_type,
+    instance_name: payload.instance_name,
+    hasApiKey: !!apiKey,
+    hasSupabaseCreds: !!formattedPayload.data.supabase,
+    timestamp: new Date().toISOString()
+  });
+
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
   };
@@ -231,18 +441,101 @@ async function sendToN8n(
     headers['Authorization'] = `Bearer ${apiKey}`;
   }
 
-  const response = await fetch(webhookUrl, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
-  });
+  try {
+    console.log('[n8nSetupService] 🔄 Fazendo fetch para:', webhookUrl);
+    console.log('[n8nSetupService] 📦 Payload formatado:', JSON.stringify(formattedPayload, null, 2).substring(0, 500) + '...');
+    
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(formattedPayload),
+    });
 
-  if (!response.ok) {
-    throw new Error(`Erro HTTP: ${response.status} ${response.statusText}`);
+    console.log('[n8nSetupService] 📥 Resposta recebida:', {
+      status: response.status,
+      statusText: response.statusText,
+      ok: response.ok,
+      headers: Object.fromEntries(response.headers.entries())
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => 'Erro ao ler resposta');
+      console.error('[n8nSetupService] ❌ Erro HTTP:', {
+        status: response.status,
+        statusText: response.statusText,
+        errorText: errorText.substring(0, 200)
+      });
+      throw new Error(`Erro HTTP: ${response.status} ${response.statusText}. ${errorText.substring(0, 100)}`);
+    }
+
+    const rawData = await response.json();
+    console.log('[n8nSetupService] ✅ Resposta JSON recebida (raw):', {
+      isArray: Array.isArray(rawData),
+      hasSuccess: !!(rawData as any).success,
+      hasData: !!(rawData as any).data,
+      type: typeof rawData,
+      keys: Array.isArray(rawData) ? `Array[${rawData.length}]` : Object.keys(rawData || {})
+    });
+
+    // O N8N pode retornar:
+    // 1. Array com dados: [{ instance: {...}, hash: "...", ... }]
+    // 2. Objeto com { success: true, data: {...} }
+    // 3. Objeto direto com os dados
+    
+    let formattedResponse: N8nWebhookResponse;
+    
+    if (Array.isArray(rawData) && rawData.length > 0) {
+      // Resposta é um array - tratar como sucesso e extrair dados
+      const firstItem = rawData[0];
+      formattedResponse = {
+        success: true,
+        data: firstItem,
+        message: 'Instância criada com sucesso'
+      };
+      console.log('[n8nSetupService] ✅ Resposta formatada (array):', {
+        success: formattedResponse.success,
+        hasInstance: !!formattedResponse.data?.instance,
+        hasHash: !!formattedResponse.data?.hash,
+        instanceName: formattedResponse.data?.instance?.instanceName
+      });
+    } else if (rawData && typeof rawData === 'object' && 'success' in rawData) {
+      // Já está no formato esperado
+      formattedResponse = rawData as N8nWebhookResponse;
+      console.log('[n8nSetupService] ✅ Resposta já formatada:', {
+        success: formattedResponse.success,
+        hasData: !!formattedResponse.data,
+        hasError: !!formattedResponse.error
+      });
+    } else if (rawData && typeof rawData === 'object') {
+      // Objeto direto com dados - tratar como sucesso
+      formattedResponse = {
+        success: true,
+        data: rawData,
+        message: 'Operação realizada com sucesso'
+      };
+      console.log('[n8nSetupService] ✅ Resposta formatada (objeto direto):', {
+        success: formattedResponse.success,
+        hasData: !!formattedResponse.data
+      });
+    } else {
+      // Formato desconhecido - tratar como erro
+      formattedResponse = {
+        success: false,
+        error: 'Formato de resposta desconhecido do N8N',
+        data: rawData
+      };
+      console.warn('[n8nSetupService] ⚠️ Formato de resposta desconhecido:', rawData);
+    }
+
+    return formattedResponse;
+  } catch (error: any) {
+    console.error('[n8nSetupService] ❌ Erro ao enviar requisição:', {
+      error: error.message,
+      stack: error.stack,
+      webhookUrl: webhookUrl?.substring(0, 50) + '...'
+    });
+    throw error;
   }
-
-  const data = await response.json();
-  return data;
 }
 
 /**
@@ -337,9 +630,31 @@ export async function executeSetupStep(
     );
 
     // Atualizar status baseado na resposta
+    // Se a resposta foi bem-sucedida, atualizar os dados da etapa
     if (response.success) {
-      // Salvar dados da resposta
-      await updateStepStatus(setupId, action, 'completed', response.data);
+      // Extrair dados relevantes da resposta para salvar na etapa
+      let stepData: StepData = {};
+      
+      if (response.data) {
+        // Se response.data tem instance, extrair informações
+        if (response.data.instance) {
+          stepData = {
+            ev_instance_id: response.data.instance.instanceId,
+            ev_instance_name: response.data.instance.instanceName,
+            ev_hash: response.data.hash,
+            ev_integration: response.data.instance.integration,
+            ev_status: response.data.instance.status,
+            qrcode: response.data.qrcode,
+            settings: response.data.settings,
+            webhook: response.data.webhook,
+          };
+        } else {
+          // Dados diretos
+          stepData = response.data;
+        }
+      }
+      // Salvar dados da resposta (usar stepData formatado se disponível, senão usar response.data)
+      await updateStepStatus(setupId, action, 'completed', Object.keys(stepData).length > 0 ? stepData : response.data);
     } else {
       await updateStepStatus(setupId, action, 'failed', undefined, response.error || 'Erro desconhecido');
     }

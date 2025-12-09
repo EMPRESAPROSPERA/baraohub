@@ -33,15 +33,122 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
   const [isChecking, setIsChecking] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<'disconnected' | 'qr' | 'connected'>('disconnected');
   const [phoneNumber, setPhoneNumber] = useState<string | null>(null);
+  const [imageError, setImageError] = useState(false);
+
+  /**
+   * Normaliza o formato do QR Code para garantir que tenha o prefixo data:image
+   */
+  const normalizeQrCode = (qrCodeValue: string | null | undefined): string | null => {
+    if (!qrCodeValue) return null;
+    
+    // Remover espaços em branco
+    const cleaned = qrCodeValue.trim();
+    
+    // Se já tem o prefixo data:image, validar e retornar
+    if (cleaned.startsWith('data:image/')) {
+      // Verificar se tem base64 após o prefixo
+      const base64Part = cleaned.includes(',') ? cleaned.split(',')[1] : '';
+      if (base64Part && base64Part.length > 50) {
+        return cleaned;
+      } else {
+        console.warn('[StepConnectInstance] ⚠️ QR code com prefixo data:image mas base64 parece inválido ou incompleto');
+        return null;
+      }
+    }
+    
+    // Se é base64 puro (sem prefixo), adicionar prefixo
+    // Base64 válido deve ter pelo menos alguns caracteres e seguir o padrão
+    const base64Pattern = /^[A-Za-z0-9+/=]+$/;
+    const cleanBase64 = cleaned.replace(/\s/g, '');
+    
+    if (cleanBase64.length > 100 && base64Pattern.test(cleanBase64)) {
+      console.log('[StepConnectInstance] 🔧 Normalizando QR code: adicionando prefixo data:image/png;base64,');
+      return `data:image/png;base64,${cleanBase64}`;
+    }
+    
+    // Se parece ser uma URL, retornar como está
+    if (cleaned.startsWith('http://') || cleaned.startsWith('https://')) {
+      return cleaned;
+    }
+    
+    // Se não se encaixa em nenhum padrão conhecido, retornar null
+    console.warn('[StepConnectInstance] ⚠️ QR code em formato desconhecido ou inválido:', {
+      length: cleaned.length,
+      preview: cleaned.substring(0, 50) + '...',
+      startsWithData: cleaned.startsWith('data:'),
+      isBase64Like: base64Pattern.test(cleanBase64)
+    });
+    return null;
+  };
 
   // Carregar QR Code e status salvos
   useEffect(() => {
+    console.log('[StepConnectInstance] 🔍 Carregando QR code dos dados:', {
+      has_step_connect_qr_code: !!setupData.step_connect_qr_code,
+      has_step_create_data: !!setupData.step_create_data,
+      has_qrcode_in_create: !!setupData.step_create_data?.qrcode,
+      qrcode_type: typeof setupData.step_create_data?.qrcode,
+      has_base64: !!setupData.step_create_data?.qrcode?.base64,
+    });
+
+    let normalizedQrCode: string | null = null;
+
+    // Prioridade 1: QR code da etapa de conexão (se já foi gerado especificamente)
     if (setupData.step_connect_qr_code) {
-      setQrCode(setupData.step_connect_qr_code);
+      console.log('[StepConnectInstance] ✅ Usando QR code da etapa de conexão');
+      normalizedQrCode = normalizeQrCode(setupData.step_connect_qr_code);
     }
+    // Prioridade 2: QR code da etapa de criação (gerado automaticamente quando a instância é criada)
+    else if (setupData.step_create_data?.qrcode?.base64) {
+      console.log('[StepConnectInstance] ✅ Usando QR code da etapa de criação (base64)');
+      normalizedQrCode = normalizeQrCode(setupData.step_create_data.qrcode.base64);
+      // Se há QR code, o status provavelmente é 'qr'
+      if (!setupData.step_connect_data?.status) {
+        setConnectionStatus('qr');
+      }
+    }
+    // Prioridade 3: QR code direto nos dados de criação
+    else if (setupData.step_create_data?.qrcode) {
+      // Pode ser string direto ou objeto com base64
+      const qrCodeValue = typeof setupData.step_create_data.qrcode === 'string' 
+        ? setupData.step_create_data.qrcode 
+        : setupData.step_create_data.qrcode.base64;
+      if (qrCodeValue) {
+        console.log('[StepConnectInstance] ✅ Usando QR code direto dos dados de criação');
+        normalizedQrCode = normalizeQrCode(qrCodeValue);
+        if (!setupData.step_connect_data?.status) {
+          setConnectionStatus('qr');
+        }
+      }
+    } else {
+      console.log('[StepConnectInstance] ⚠️ Nenhum QR code encontrado nos dados');
+    }
+
+    if (normalizedQrCode) {
+      console.log('[StepConnectInstance] 📸 QR code normalizado:', {
+        length: normalizedQrCode.length,
+        hasPrefix: normalizedQrCode.startsWith('data:image/'),
+        preview: normalizedQrCode.substring(0, 50) + '...'
+      });
+      setQrCode(normalizedQrCode);
+      setImageError(false); // Resetar erro ao carregar novo QR code
+    }
+
+    // Status da conexão
     if (setupData.step_connect_data?.status) {
       setConnectionStatus(setupData.step_connect_data.status);
     }
+    // Se não há status na etapa de conexão, verificar na etapa de criação
+    else if (setupData.step_create_data?.ev_status) {
+      const evStatus = setupData.step_create_data.ev_status;
+      if (evStatus === 'connected' || evStatus === 'open') {
+        setConnectionStatus('connected');
+      } else if (evStatus === 'connecting' || evStatus === 'qr') {
+        setConnectionStatus('qr');
+      }
+    }
+
+    // Número de telefone
     if (setupData.step_connect_data?.phone_number) {
       setPhoneNumber(setupData.step_connect_data.phone_number);
     }
@@ -98,12 +205,18 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
       );
 
       if (result.success && result.data?.qr_code) {
-        setQrCode(result.data.qr_code);
-        setConnectionStatus('qr');
-        toast({
-          title: 'QR Code gerado!',
-          description: 'Escaneie o QR Code com seu WhatsApp.',
-        });
+        const normalizedQr = normalizeQrCode(result.data.qr_code);
+        if (normalizedQr) {
+          setQrCode(normalizedQr);
+          setConnectionStatus('qr');
+          setImageError(false);
+          toast({
+            title: 'QR Code gerado!',
+            description: 'Escaneie o QR Code com seu WhatsApp.',
+          });
+        } else {
+          throw new Error('QR Code inválido recebido do servidor');
+        }
       } else {
         throw new Error(result.error || 'Erro ao gerar QR Code');
       }
@@ -118,6 +231,14 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
     }
   };
 
+  /**
+   * Verifica o status da conexão do WhatsApp
+   * 
+   * Comportamento:
+   * - Se conectado: atualiza status e completa a etapa
+   * - Se não conectado: verifica se há QR code retornado (novo ou o mesmo)
+   *   e atualiza a exibição do QR code se disponível
+   */
   const handleCheckStatus = async () => {
     if (!companyId || !setupData.instance_id) {
       return;
@@ -146,7 +267,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
 
       const instanceName = setupData.step_create_data?.instance_name || '';
 
-      // Verificar status
+      // Verificar status da conexão
       const result = await executeSetupStep(
         setupData.id,
         'connect',
@@ -156,7 +277,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
           instance_name: instanceName,
           hub_company_id: companyId, // ✅ Usar hub_company_id
           data: {
-            action_type: 'check_status',
+            action_type: 'instance_connect',
           },
         },
         userId,
@@ -164,20 +285,73 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
       );
 
       if (result.success) {
-        if (result.data?.status === 'open' || result.data?.status === 'connected') {
+        // Verificar se está conectado
+        const status = result.data?.status || result.data?.ev_status;
+        const isConnected = status === 'open' || status === 'connected';
+        
+        if (isConnected) {
+          // Conectado com sucesso
           setConnectionStatus('connected');
-          if (result.data?.phoneNumber) {
-            setPhoneNumber(result.data.phoneNumber);
+          if (result.data?.phoneNumber || result.data?.phone_number) {
+            setPhoneNumber(result.data.phoneNumber || result.data.phone_number);
           }
           toast({
             title: 'Conectado!',
             description: 'WhatsApp conectado com sucesso!',
           });
           onComplete();
-        } else if (result.data?.qr_code) {
-          setQrCode(result.data.qr_code);
-          setConnectionStatus('qr');
+        } else {
+          // Não conectado - verificar se há QR code para exibir
+          // Pode vir em diferentes formatos: qr_code, qrcode, qrCode
+          const qrCodeFromResponse = 
+            result.data?.qr_code || 
+            result.data?.qrcode || 
+            result.data?.qrCode ||
+            result.data?.qrcode?.base64;
+          
+          if (qrCodeFromResponse) {
+            const normalizedQr = normalizeQrCode(qrCodeFromResponse);
+            if (normalizedQr) {
+              // Atualizar QR code (pode ser novo ou o mesmo)
+              const isNewQr = normalizedQr !== qrCode;
+              setQrCode(normalizedQr);
+              setConnectionStatus('qr');
+              setImageError(false);
+              
+              if (isNewQr) {
+                toast({
+                  title: 'QR Code atualizado',
+                  description: 'Um novo QR Code foi gerado. Escaneie novamente.',
+                });
+              } else {
+                toast({
+                  title: 'Aguardando conexão',
+                  description: 'QR Code ainda válido. Escaneie com seu WhatsApp.',
+                });
+              }
+            } else {
+              console.warn('[StepConnectInstance] ⚠️ QR code retornado mas formato inválido');
+              toast({
+                title: 'Aviso',
+                description: 'QR Code recebido em formato inválido. Tente gerar um novo.',
+                variant: 'destructive',
+              });
+            }
+          } else {
+            // Sem QR code e não conectado - manter estado atual
+            toast({
+              title: 'Aguardando conexão',
+              description: 'Ainda não conectado. Continue aguardando ou escaneie o QR Code.',
+            });
+          }
         }
+      } else {
+        // Erro na resposta
+        toast({
+          title: 'Erro ao verificar status',
+          description: result.error || 'Erro desconhecido',
+          variant: 'destructive',
+        });
       }
     } catch (error: any) {
       toast({
@@ -243,12 +417,45 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
                 <Smartphone className="h-5 w-5" />
                 <h4 className="font-semibold">Escaneie o QR Code</h4>
               </div>
-              <div className="flex justify-center">
-                <img 
-                  src={qrCode} 
-                  alt="QR Code WhatsApp" 
-                  className="border-2 border-gray-300 rounded-lg p-2 bg-white max-w-xs"
-                />
+              <div className="flex justify-center items-center">
+                <div className="border-2 border-gray-300 rounded-lg p-4 bg-white shadow-sm">
+                  {imageError ? (
+                    <div className="w-full h-auto max-w-[280px] max-h-[280px] min-w-[200px] min-h-[200px] flex items-center justify-center bg-gray-100 rounded">
+                      <div className="text-center p-4">
+                        <AlertCircle className="h-8 w-8 text-red-500 mx-auto mb-2" />
+                        <p className="text-sm text-muted-foreground">Erro ao carregar QR Code</p>
+                        <Button
+                          onClick={handleGenerateQR}
+                          variant="outline"
+                          size="sm"
+                          className="mt-2"
+                        >
+                          <RefreshCw className="h-4 w-4 mr-2" />
+                          Gerar Novamente
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <img 
+                      src={qrCode} 
+                      alt="QR Code WhatsApp" 
+                      className="w-full h-auto max-w-[280px] max-h-[280px] object-contain"
+                      style={{ minWidth: '200px', minHeight: '200px' }}
+                      onError={(e) => {
+                        console.error('[StepConnectInstance] ❌ Erro ao carregar imagem QR Code:', {
+                          src: qrCode?.substring(0, 100) + '...',
+                          hasPrefix: qrCode?.startsWith('data:image/'),
+                          length: qrCode?.length
+                        });
+                        setImageError(true);
+                      }}
+                      onLoad={() => {
+                        console.log('[StepConnectInstance] ✅ Imagem QR Code carregada com sucesso');
+                        setImageError(false);
+                      }}
+                    />
+                  )}
+                </div>
               </div>
               <div className="text-sm text-muted-foreground space-y-1">
                 <p>1. Abra o WhatsApp no seu celular</p>

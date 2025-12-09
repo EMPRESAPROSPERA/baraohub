@@ -123,6 +123,14 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
       }
 
       // Executar etapa via N8N
+      console.log('[StepCreateInstance] 🚀 Iniciando criação via N8N:', {
+        setupId: setupData.id,
+        instanceId,
+        instanceName: instanceName.trim(),
+        webhookUrl: n8nConfig.config_data.webhookUrl?.substring(0, 50) + '...',
+        hasApiKey: !!n8nConfig.config_data.apiKey
+      });
+
       const result = await executeSetupStep(
         setupData.id,
         'create',
@@ -140,6 +148,13 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
         n8nConfig.config_data.apiKey
       );
 
+      console.log('[StepCreateInstance] 📥 Resultado do N8N:', {
+        success: result.success,
+        hasData: !!result.data,
+        error: result.error,
+        message: result.message
+      });
+
       if (result.success) {
         setStatus('success');
         toast({
@@ -148,14 +163,25 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
         });
         onComplete();
       } else {
-        throw new Error(result.error || 'Erro ao criar instância');
+        const errorMsg = result.error || result.message || 'Erro ao criar instância';
+        console.error('[StepCreateInstance] ❌ Erro na resposta do N8N:', errorMsg);
+        throw new Error(errorMsg);
       }
     } catch (error: any) {
+      console.error('[StepCreateInstance] ❌ Erro completo:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+        cause: error.cause
+      });
+      
       setStatus('error');
-      setErrorMessage(error.message || 'Erro desconhecido');
+      const errorMsg = error.message || 'Erro desconhecido ao criar instância';
+      setErrorMessage(errorMsg);
+      
       toast({
         title: 'Erro ao criar instância',
-        description: error.message || 'Erro desconhecido',
+        description: errorMsg,
         variant: 'destructive',
       });
     } finally {
