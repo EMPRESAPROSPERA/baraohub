@@ -62,11 +62,25 @@ export const useWhatsAppIntegration = () => {
       // First try whatsapp_instances
       const { data: instancesData, error: instancesError } = await supabase
         .from('mod_comercial_atendimento_whatsapp_instances')
-        .select('*');
+        .select('id, instance_name, instance_key, webhook_url, is_active, status, hub_company_id, is_global, scope_set_id, effective_scope, created_at, updated_at, created_by, phone_number, qr_code');
       
       if (!instancesError && instancesData) {
         debug.api('✅ Encontradas integrações em whatsapp_instances:', instancesData.length);
-        return instancesData as WhatsAppIntegration[];
+        // Mapear instance_key para api_key e adicionar api_url padrão
+        return instancesData.map(instance => ({
+          ...instance,
+          api_key: (instance as any).instance_key || '', // Mapear instance_key para api_key
+          api_url: 'https://api.chatprospero.com.br', // URL padrão da Evolution API (pode ser configurável depois)
+          is_connected: (instance as any).status === 'connected' || (instance as any).status === 'open',
+          connection_status: (instance as any).status || 'disconnected',
+          last_connection_check: (instance as any).updated_at || null,
+          auto_reply: false,
+          auto_reply_message: '',
+          business_hours_enabled: false,
+          business_hours_start: '09:00',
+          business_hours_end: '18:00',
+          user_id: (instance as any).created_by || '',
+        })) as WhatsAppIntegration[];
       }
       
       // Fallback to whatsapp_integrations
@@ -204,10 +218,29 @@ export const useWhatsAppIntegration = () => {
           api_key_length: activeIntegration.api_key?.length || 0
         });
         
-        const response = await fetch(`${activeIntegration.api_url}/instance/connectionState/${activeIntegration.instance_name}`, {
+        // Obter api_key (mapeado de instance_key) e api_url (com padrão)
+        const apiKey = activeIntegration.api_key || (activeIntegration as any).instance_key;
+        const apiUrl = activeIntegration.api_url || 'https://api.chatprospero.com.br';
+        
+        // Validar campos obrigatórios
+        if (!activeIntegration.instance_name) {
+          throw new Error('Nome da instância não configurado. Por favor, configure o nome da instância antes de testar a conexão.');
+        }
+        
+        if (!apiKey) {
+          throw new Error('API Key não configurada. Por favor, configure a API Key (Instance Key) antes de testar a conexão.');
+        }
+        
+        // Validar formato da URL
+        if (!apiUrl.startsWith('http://') && !apiUrl.startsWith('https://')) {
+          throw new Error(`URL da API inválida: "${apiUrl}". Deve ser uma URL absoluta (http:// ou https://)`);
+        }
+
+        const baseUrl = apiUrl.replace(/\/$/, '');
+        const response = await fetch(`${baseUrl}/instance/connectionState/${activeIntegration.instance_name}`, {
           method: 'GET',
           headers: {
-            'apikey': activeIntegration.api_key,
+            'apikey': apiKey,
           },
         });
 
@@ -218,7 +251,26 @@ export const useWhatsAppIntegration = () => {
         });
         
         if (!response.ok) {
-          throw new Error(`Erro na API: ${response.status}`);
+          const contentType = response.headers.get('content-type') || '';
+          let errorText = '';
+          try {
+            if (contentType.includes('application/json')) {
+              const errorJson = await response.json();
+              errorText = JSON.stringify(errorJson);
+            } else {
+              errorText = await response.text();
+            }
+          } catch {
+            errorText = 'Erro desconhecido';
+          }
+          throw new Error(`Erro na API: ${response.status} ${response.statusText}\n${errorText.substring(0, 200)}`);
+        }
+
+        // Verificar Content-Type antes de fazer parse
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          const textResponse = await response.text();
+          throw new Error(`Resposta não é JSON. Content-Type: ${contentType}\nResposta: ${textResponse.substring(0, 200)}`);
         }
 
         const result = await response.json();

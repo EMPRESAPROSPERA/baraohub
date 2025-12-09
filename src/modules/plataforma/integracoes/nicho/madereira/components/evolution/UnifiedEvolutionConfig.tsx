@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Switch } from "@/core/ui/library/switch";
 import { Input } from "@/core/ui/library/input";
@@ -28,21 +28,17 @@ import {
 } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 // import { findChats, findMessages, findContacts, extractContacts } from '@/modules/plataforma/atendimento/_base/whatsapp-live/services/bootstrap'; // Módulo isolado
-// import { EvolutionN8nSetup, N8nWebhookConfig } from '@/modules/plataforma/atendimento/_base/components/evolution-setup'; // Módulo isolado
 import { LastMessageService } from '../../services/LastMessageService';
+import N8nIntegration from '@/modules/plataforma/configuracoes/_base/components/N8nIntegration';
 
-// Componentes stub para N8N (módulo isolado)
+// Componente wrapper para N8N Webhook Config
 const N8nWebhookConfig: React.FC = () => {
-  return (
-    <div className="p-4 text-center text-muted-foreground">
-      <AlertTriangle className="h-8 w-8 mx-auto mb-2 text-yellow-500" />
-      <p className="text-sm">Configuração de Webhook N8N não disponível no momento.</p>
-      <p className="text-xs mt-1">Este módulo foi isolado e será implementado em versão futura.</p>
-    </div>
-  );
+  return <N8nIntegration />;
 };
 
+// Componente wrapper para Evolution N8N Setup
 const EvolutionN8nSetup: React.FC = () => {
   return (
     <Card>
@@ -56,11 +52,7 @@ const EvolutionN8nSetup: React.FC = () => {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="p-4 text-center text-muted-foreground">
-          <AlertTriangle className="h-8 w-8 mx-auto mb-2 text-yellow-500" />
-          <p className="text-sm">Setup Evolution via N8N não disponível no momento.</p>
-          <p className="text-xs mt-1">Este módulo foi isolado e será implementado em versão futura.</p>
-        </div>
+        <N8nIntegration />
       </CardContent>
     </Card>
   );
@@ -99,39 +91,39 @@ interface WhatsAppIntegration {
   name?: string;
   instance_name: string;
   api_key: string;
-  status?: string;
-  connection_status?: string;
+  Status?: string;
+  connection_Status?: string;
   is_connected?: boolean;
 }
 
-// Lista de eventos dispon�veis com descri��es
+// Lista de eventos disponíveis com descrições
 const availableEvents = [
-  { name: 'APPLICATION_STARTUP', description: 'Quando a aplica��o inicia' },
-  { name: 'CALL', description: 'Chamadas de voz/v�deo recebidas' },
-  { name: 'CHATS_DELETE', description: 'Quando conversas s�o deletadas' },
-  { name: 'CHATS_SET', description: 'Quando conversas s�o definidas' },
-  { name: 'CHATS_UPDATE', description: 'Quando conversas s�o atualizadas' },
-  { name: 'CHATS_UPSERT', description: 'Quando conversas s�o inseridas/atualizadas' },
-  { name: 'CONNECTION_UPDATE', description: 'Mudan�as no status da conex�o' },
-  { name: 'CONTACTS_SET', description: 'Quando contatos s�o definidos' },
-  { name: 'CONTACTS_UPDATE', description: 'Quando contatos s�o atualizados' },
-  { name: 'CONTACTS_UPSERT', description: 'Quando contatos s�o inseridos/atualizados' },
-  { name: 'GROUP_PARTICIPANTS_UPDATE', description: 'Mudan�as em participantes de grupos' },
-  { name: 'GROUP_UPDATE', description: 'Atualiza��es em grupos' },
-  { name: 'GROUPS_UPSERT', description: 'Quando grupos s�o inseridos/atualizados' },
-  { name: 'LABELS_ASSOCIATION', description: 'Associa��es de etiquetas' },
-  { name: 'LABELS_EDIT', description: 'Edi��o de etiquetas' },
-  { name: 'MESSAGES_DELETE', description: 'Quando mensagens s�o deletadas' },
-  { name: 'MESSAGES_SET', description: 'Quando mensagens s�o definidas' },
-  { name: 'MESSAGES_UPDATE', description: 'Quando mensagens s�o atualizadas' },
-  { name: 'MESSAGES_UPSERT', description: 'Quando mensagens s�o inseridas/atualizadas' },
-  { name: 'PRESENCE_UPDATE', description: 'Mudan�as de presen�a (online/offline)' },
-  { name: 'QRCODE_UPDATED', description: 'Quando o QR Code � atualizado' },
-  { name: 'REMOVE_INSTANCE', description: 'Quando uma inst�ncia � removida' },
-  { name: 'SEND_MESSAGE', description: 'Quando uma mensagem � enviada' },
-  { name: 'TYPEBOT_CHANGE_STATUS', description: 'Mudan�as no status do Typebot' },
+  { name: 'APPLICatéION_STARTUP', description: 'Quando a aplicação inicia' },
+  { name: 'CALL', description: 'Chamadas de voz/vídeo recebidas' },
+  { name: 'chatS_DELETE', description: 'Quando conversas são deletadas' },
+  { name: 'chatS_SET', description: 'Quando conversas são definidas' },
+  { name: 'chatS_UPDatéE', description: 'Quando conversas são atéualizadas' },
+  { name: 'chatS_UPSERT', description: 'Quando conversas são inseridas/atéualizadas' },
+  { name: 'CONNECTION_UPDatéE', description: 'Mudanças no Status da conexão' },
+  { name: 'CONTACTS_SET', description: 'Quando contatos são definidos' },
+  { name: 'CONTACTS_UPDatéE', description: 'Quando contatos são atualizados' },
+  { name: 'CONTACTS_UPSERT', description: 'Quando contatos são inseridos/atualizados' },
+  { name: 'GROUP_PARTICIPANTS_UPDatéE', description: 'Mudanças em participantes de grupos' },
+  { name: 'GROUP_UPDatéE', description: 'atéualizações em grupos' },
+  { name: 'GROUPS_UPSERT', description: 'Quando grupos são inseridos/atualizados' },
+  { name: 'LABELS_ASSOCIatéION', description: 'Associações de etiquetas' },
+  { name: 'LABELS_EDIT', description: 'Edição de etiquetas' },
+  { name: 'MESSAGES_DELETE', description: 'Quando mensagens são deletadas' },
+  { name: 'MESSAGES_SET', description: 'Quando mensagens são definidas' },
+  { name: 'MESSAGES_UPDatéE', description: 'Quando mensagens são atéualizadas' },
+  { name: 'MESSAGES_UPSERT', description: 'Quando mensagens são inseridas/atéualizadas' },
+  { name: 'PRESENCE_UPDatéE', description: 'Mudanças de presença (online/offline)' },
+  { name: 'QRCODE_UPDatéED', description: 'Quando o QR Code é atéualizado' },
+  { name: 'REMOVE_INSTANCE', description: 'Quando uma Instância é removida' },
+  { name: 'SEND_MESSAGE', description: 'Quando uma mensagem é enviada' },
+  { name: 'TYPEBOT_CHANGE_Status', description: 'Mudanças no Status do Typebot' },
   { name: 'TYPEBOT_START', description: 'Quando o Typebot inicia' },
-  { name: 'WEBSOCKET_INSTANCE', description: 'Eventos do WebSocket da inst�ncia' }
+  { name: 'WEBSOCKET_INSTANCE', description: 'Eventos do WebSocket da Instância' }
 ];
 
 export function UnifiedEvolutionConfig() {
@@ -152,7 +144,9 @@ export function UnifiedEvolutionConfig() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [hasConfigChanges, setHasConfigChanges] = useState(false);
 
-  // Estados para configura��es das inst�ncias
+  // Estados para Configurações das Instâncias
+  const { data: companyScopeData } = useCompanyScope();
+  const companyId = companyScopeData?.companyId;
   const [integrations, setIntegrations] = useState<WhatsAppIntegration[]>([]);
   const [selectedIntegration, setSelectedIntegration] = useState<string>('');
   const [settings, setSettings] = useState<LocalEvolutionSettings>({
@@ -176,28 +170,28 @@ export function UnifiedEvolutionConfig() {
     loadIntegrations();
   }, []);
 
-  // Carregar configura��es quando trocar de integra��o
+  // Carregar Configurações quando trocar de integração
   useEffect(() => {
     if (selectedIntegration) {
-      loadFromDatabase();
+      loadFromDatéabase();
     }
   }, [selectedIntegration]);
 
-  // Validar vari�veis de ambiente
+  // Validar variáveis de ambiente
   useEffect(() => {
     const evolutionApiUrl = import.meta.env.VITE_EVOLUTION_API_URL;
     const evolutionApiKey = import.meta.env.VITE_EVOLUTION_API_KEY;
 
     if (!evolutionApiUrl || !evolutionApiKey) {
       toast({
-        title: "Configura��o Incompleta",
+        title: "Configuração Incompleta",
         description: "Configure as credenciais da Evolution API na aba 'Credenciais'",
         variant: "destructive",
       });
     }
   }, [toast]);
 
-  // ===== FUN��ES PARA CREDENCIAIS =====
+  // ===== FUNçõeS PARA CREDENCIAIS =====
   const loadConfig = async () => {
     try {
       setLoading(true);
@@ -230,10 +224,10 @@ export function UnifiedEvolutionConfig() {
         });
       }
     } catch (error) {
-      console.error('Erro ao carregar configura��es:', error);
+      console.error('Erro ao carregar Configurações:', error);
       toast({
         title: "Erro",
-        description: "N�o foi poss�vel carregar as configura��es",
+        description: "Não foi possível carregar as Configurações",
         variant: "destructive",
       });
     } finally {
@@ -247,8 +241,8 @@ export function UnifiedEvolutionConfig() {
 
       if (!config.api_url.trim()) {
         toast({
-          title: "Erro de Valida��o",
-          description: "URL da API � obrigat�ria",
+          title: "Erro de Validação",
+          description: "URL da API é obrigatória",
           variant: "destructive",
         });
         return;
@@ -256,8 +250,8 @@ export function UnifiedEvolutionConfig() {
 
       if (!config.api_key.trim()) {
         toast({
-          title: "Erro de Valida��o", 
-          description: "Chave da API � obrigat�ria",
+          title: "Erro de Validação", 
+          description: "Chave da API é obrigatória",
           variant: "destructive",
         });
         return;
@@ -267,8 +261,8 @@ export function UnifiedEvolutionConfig() {
         new URL(config.api_url);
       } catch {
         toast({
-          title: "Erro de Valida��o",
-          description: "URL da API deve ter formato v�lido (ex: https://api.exemplo.com)",
+          title: "Erro de Validação",
+          description: "URL da API deve ter formatéo válido (ex: https://api.exemplo.com)",
           variant: "destructive",
         });
         return;
@@ -276,7 +270,7 @@ export function UnifiedEvolutionConfig() {
 
       const { data: userData } = await supabase.auth.getUser();
       if (!userData.user) {
-        throw new Error('Usu�rio n�o autenticado');
+        throw new Error('Usuário Não autenticado');
       }
 
       const { error } = await supabase
@@ -288,7 +282,7 @@ export function UnifiedEvolutionConfig() {
             api_key: config.api_key.trim(),
             enabled: config.enabled
           },
-          description: 'Configura��es da Evolution API',
+          description: 'Configurações da Evolution API',
           category: 'integrations',
           user_id: userData.user.id,
           updated_at: new Date().toISOString()
@@ -301,14 +295,14 @@ export function UnifiedEvolutionConfig() {
       setHasConfigChanges(false);
       toast({
         title: "Sucesso",
-        description: "Configura��es da Evolution API salvas com sucesso",
+        description: "Configurações da Evolution API salvas com sucesso",
       });
 
     } catch (error) {
-      console.error('Erro ao salvar configura��es:', error);
+      console.error('Erro ao salvar Configurações:', error);
       toast({
         title: "Erro",
-        description: "N�o foi poss�vel salvar as configura��es",
+        description: "Não foi possível salvar as Configurações",
         variant: "destructive",
       });
     } finally {
@@ -322,7 +316,7 @@ export function UnifiedEvolutionConfig() {
 
       if (!config.api_url.trim() || !config.api_key.trim()) {
         toast({
-          title: "Configura��o Incompleta",
+          title: "Configuração Incompleta",
           description: "Preencha URL e Chave da API antes de testar",
           variant: "destructive",
         });
@@ -339,8 +333,8 @@ export function UnifiedEvolutionConfig() {
 
       if (response.ok) {
         toast({
-          title: "Conex�o Bem-sucedida",
-          description: "A conex�o com a Evolution API est� funcionando corretamente",
+          title: "Conexão Bem-sucedida",
+          description: "A conexão com a Evolution API está funcionando corretamente",
         });
       } else {
         const errorText = await response.text();
@@ -348,9 +342,9 @@ export function UnifiedEvolutionConfig() {
       }
 
     } catch (error) {
-      console.error('Erro no teste de conex�o:', error);
+      console.error('Erro no teste de conexão:', error);
       toast({
-        title: "Falha na Conex�o",
+        title: "Falha na Conexão",
         description: `Erro: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
         variant: "destructive",
       });
@@ -359,27 +353,39 @@ export function UnifiedEvolutionConfig() {
     }
   };
 
-  // ===== FUN��ES PARA INST�NCIAS =====
+  // ===== FUNÇÕES PARA INSTÂNCIAS =====
   const loadIntegrations = async () => {
     try {
       setLoading(true);
-      console.log('?? Carregando integra��es WhatsApp...');
+      console.log('🔄 Carregando integrações WhatsApp...');
       
+      if (!companyId) {
+        throw new Error('Empresa não identificada. Por favor, selecione uma empresa.');
+      }
+      
+      // A query RLS já filtra automaticamente por hub_company_id ou is_global
+      // As policies RLS permitem ver instâncias globais ou da empresa atual
       const { data, error } = await (supabase as any)
         .from('mod_comercial_atendimento_whatsapp_instances')
-        .select('id, instance_name, api_key, is_active, api_url')
+        .select('id, instance_name, api_key, is_active, api_url, hub_company_id, is_global')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('? Erro na query Supabase:', error);
-        throw error;
+        console.error('❌ Erro na query Supabase:', error);
+        console.error('Detalhes do erro:', {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint
+        });
+        throw new Error(`Erro ao buscar integrações: ${error.message || 'Erro desconhecido'}`);
       }
 
       console.log('?? Dados recebidos do Supabase:', data);
-      console.log(`?? Total de integra��es encontradas: ${data?.length || 0}`);
+      console.log(`?? Total de integrações encontradas: ${data?.length || 0}`);
       
-      // Log detalhado dos campos dispon�veis
+      // Log detalhado dos campos disponíveis
       if (data && data.length > 0) {
         data.forEach((integration, index) => {
           console.log(`Integration ${index + 1}:`, {
@@ -392,27 +398,27 @@ export function UnifiedEvolutionConfig() {
         });
       }
 
-      // Mapear para o formato esperado pelo componente
+      // Mapear para o formatéo esperado pelo componente
       const mappedIntegrations = (data || []).map(integration => ({
         ...integration,
-        connection_status: 'unknown', // Status padr�o at� descobrirmos o campo correto
-        is_connected: false // Padr�o falso at� descobrirmos o campo correto
+        connection_Status: 'unknown', // Status padrão até descobrimos o campo correto
+        is_connected: false // Padrão falso até descobrimos o campo correto
       }));
 
       setIntegrations(mappedIntegrations);
       
       if (!data || data.length === 0) {
         toast({
-          title: "Nenhuma Integra��o Encontrada",
-          description: "N�o h� integra��es WhatsApp ativas cadastradas no sistema",
+          title: "Nenhuma Integração Encontrada",
+          description: "Não há integrações WhatsApp Ativas cadastradas no sistema",
           variant: "default",
         });
       }
     } catch (error) {
-      console.error('? Erro ao carregar integra��es:', error);
+      console.error('? Erro ao carregar integrações:', error);
       toast({
         title: "Erro",
-        description: `N�o foi poss�vel carregar as integra��es WhatsApp: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
+        description: `Não foi possível carregar as integrações WhatsApp: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
         variant: "destructive",
       });
     } finally {
@@ -428,13 +434,13 @@ export function UnifiedEvolutionConfig() {
 
     try {
       setLoading(true);
-      console.log('?? Iniciando sincroniza��o da API Evolution...');
+      console.log('?? Iniciando sincronização da API Evolution...');
 
-      const result = await evolutionAPIService.syncConfigurationFromAPI(integration.instance_name);
-      console.log('?? Resultado da sincroniza��o:', result);
+      const result = await evolutionAPIService.syncConfiguratéionFromAPI(integration.instance_name);
+      console.log('?? Resultado da sincronização:', result);
 
       if (result.evolution_settings) {
-        console.log('?? Aplicando configura��es:', result.evolution_settings);
+        console.log('?? Aplicando Configurações:', result.evolution_settings);
         setSettings(result.evolution_settings);
       }
 
@@ -448,16 +454,16 @@ export function UnifiedEvolutionConfig() {
         });
       }
 
-      await saveToDatabase();
+      await saveToDatéabase();
 
       toast({
         title: "Sucesso",
-        description: "Configura��es sincronizadas com sucesso da API",
+        description: "Configurações sincronizadas com sucesso da API",
       });
     } catch (error) {
-      console.error('? Erro na sincroniza��o:', error);
+      console.error('? Erro na sincronização:', error);
       toast({
-        title: "Erro na Sincroniza��o",
+        title: "Erro na Sincronização",
         description: `Erro ao sincronizar: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
         variant: "destructive",
       });
@@ -474,22 +480,22 @@ export function UnifiedEvolutionConfig() {
 
     try {
       setSaving(true);
-      console.log('?? [UnifiedEvolutionConfig] Iniciando envio de configura��es...');
-      console.log('?? [UnifiedEvolutionConfig] Inst�ncia:', integration.instance_name);
+      console.log('?? [UnifiedEvolutionConfig] Iniciando envio de Configurações...');
+      console.log('?? [UnifiedEvolutionConfig] Instância:', integration.instance_name);
       console.log('?? [UnifiedEvolutionConfig] Settings:', JSON.stringify(settings, null, 2));
       console.log('?? [UnifiedEvolutionConfig] Webhook original:', JSON.stringify(webhookConfig, null, 2));
 
       // Validar dados antes de enviar
       if (!integration.instance_name) {
-        throw new Error('Nome da inst�ncia n�o encontrado');
+        throw new Error('Nãome da Instância Não encontrado');
       }
 
       if (!settings || typeof settings !== 'object') {
-        throw new Error('Configura��es de settings inv�lidas');
+        throw new Error('Configurações de settings inválidas');
       }
 
       if (!webhookConfig || typeof webhookConfig !== 'object') {
-        throw new Error('Configura��es de webhook inv�lidas');
+        throw new Error('Configurações de webhook inválidas');
       }
 
       const webhookConfigToSend = {
@@ -502,8 +508,8 @@ export function UnifiedEvolutionConfig() {
 
       console.log('?? [UnifiedEvolutionConfig] Webhook processado:', JSON.stringify(webhookConfigToSend, null, 2));
 
-      console.log('?? [UnifiedEvolutionConfig] Chamando evolutionAPIService.applyFullConfiguration...');
-      const result = await evolutionAPIService.applyFullConfiguration(
+      console.log('?? [UnifiedEvolutionConfig] Chamando evolutionAPIService.applyFullConfiguratéion...');
+      const result = await evolutionAPIService.applyFullConfiguratéion(
         integration.instance_name,
         settings,
         webhookConfigToSend
@@ -512,14 +518,14 @@ export function UnifiedEvolutionConfig() {
       console.log('?? [UnifiedEvolutionConfig] Resultado recebido:', JSON.stringify(result, null, 2));
 
       if (result.success) {
-        console.log('? [UnifiedEvolutionConfig] Configura��es aplicadas com sucesso');
+        console.log('? [UnifiedEvolutionConfig] Configurações aplicadas com sucesso');
         
         // Salvar no banco de dados
-        await saveToDatabase();
+        await saveToDatéabase();
         
         toast({
           title: "Sucesso",
-          description: "Configura��es aplicadas com sucesso na API e salvas no banco",
+          description: "Configurações aplicadas com sucesso na API e salvas no banco",
         });
         
         // Log adicional se houve warnings
@@ -531,13 +537,13 @@ export function UnifiedEvolutionConfig() {
           });
         }
       } else {
-        const errorMsg = result.message || 'Erro desconhecido ao aplicar configura��es';
-        console.error('? [UnifiedEvolutionConfig] Falha ao aplicar configura��es:', result);
+        const errorMsg = result.message || 'Erro desconhecido ao aplicar Configurações';
+        console.error('? [UnifiedEvolutionConfig] Falha ao aplicar Configurações:', result);
         throw new Error(errorMsg);
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-      console.error('? [UnifiedEvolutionConfig] Erro cr�tico:', {
+      console.error('? [UnifiedEvolutionConfig] Erro crítico:', {
         error,
         errorMessage,
         instanceName: integration.instance_name,
@@ -547,7 +553,7 @@ export function UnifiedEvolutionConfig() {
       
       toast({
         title: "Erro",
-        description: `Erro ao aplicar configura��es: ${errorMessage}`,
+        description: `Erro ao aplicar Configurações: ${errorMessage}`,
         variant: "destructive",
       });
     } finally {
@@ -556,16 +562,16 @@ export function UnifiedEvolutionConfig() {
     }
   };
 
-  const saveToDatabase = async () => {
+  const saveToDatéabase = async () => {
     if (!selectedIntegration) return;
 
     try {
       const integration = integrations.find(i => i.id === selectedIntegration);
-      if (!integration) throw new Error('Integra��o n�o encontrada');
+      if (!integration) throw new Error('Integração Não encontrada');
 
       const { error } = await (supabase as any)
         .from('mod_comercial_atendimento_whatsapp_instances')
-        .update({
+        .updatée({
           evolution_settings: settings,
           webhook_config: webhookConfig
         } as any)
@@ -578,7 +584,7 @@ export function UnifiedEvolutionConfig() {
     }
   };
 
-  const loadFromDatabase = async () => {
+  const loadFromDatéabase = async () => {
     if (!selectedIntegration) return;
 
     try {
@@ -604,7 +610,7 @@ export function UnifiedEvolutionConfig() {
       console.error('Erro ao carregar do banco:', error);
       toast({
         title: "Erro",
-        description: "Erro ao carregar configura��es salvas",
+        description: "Erro ao carregar Configurações salvas",
         variant: "destructive",
       });
     } finally {
@@ -637,13 +643,13 @@ export function UnifiedEvolutionConfig() {
     }));
   };
 
-  // Fun��o para criar uma integra��o de teste
-  const createTestIntegration = async () => {
+  // Função para criar uma integração de teste
+  const creatéeTestIntegratéion = async () => {
     try {
       setSaving(true);
       
-      const testIntegration = {
-        instance_name: `test-instance-${Date.now()}`,
+      const testIntegratéion = {
+        instance_name: `test-instance-${Datée.now()}`,
         api_url: config.api_url || 'https://evolution-api.example.com',
         api_key: 'test-api-key',
         webhook_url: '',
@@ -652,30 +658,30 @@ export function UnifiedEvolutionConfig() {
 
       const { data, error } = await (supabase as any)
         .from('mod_comercial_atendimento_whatsapp_instances')
-        .insert([testIntegration])
+        .insert([testIntegratéion])
         .select()
         .single();
 
       if (error) throw error;
 
       toast({
-        title: "Integra��o de Teste Criada",
-        description: "Uma integra��o de teste foi criada com sucesso",
+        title: "Integração de Teste Criada",
+        description: "Uma integração de teste foi criada com sucesso",
       });
 
       // Recarregar a lista
       await loadIntegrations();
       
-      // Selecionar a nova integra��o
+      // Selecionar a nova integração
       if (data) {
         setSelectedIntegration(data.id);
       }
 
     } catch (error) {
-      console.error('Erro ao criar integra��o de teste:', error);
+      console.error('Erro ao criar integração de teste:', error);
       toast({
         title: "Erro",
-        description: `N�o foi poss�vel criar a integra��o de teste: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
+        description: `Não foi possível criar a integração de teste: ${error instanceof Error ? error.message : 'Erro desconhecido'}`,
         variant: "destructive",
       });
     } finally {
@@ -686,7 +692,7 @@ export function UnifiedEvolutionConfig() {
   const [instanceToSync, setInstanceToSync] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [ignoreGroups, setIgnoreGroups] = useState(false);
-  const [fetchAllConversations, setFetchAllConversations] = useState(false);
+  const [fetchAllConversatéions, setFetchAllConversatéions] = useState(false);
   const [maxPages, setMaxPages] = useState(10);
   const [maxMessagesPerPage, setMaxMessagesPerPage] = useState(50);
   const [fetchAllPages, setFetchAllPages] = useState(false);
@@ -697,7 +703,7 @@ export function UnifiedEvolutionConfig() {
     stage: string;
     currentContact?: string;
   } | null>(null);
-  const [contactStats, setContactStats] = useState<{
+  const [contactStates, setContactStates] = useState<{
     total: number;
     individuals: number;
     groups: number;
@@ -716,7 +722,7 @@ export function UnifiedEvolutionConfig() {
     processed: number; 
     total: number; 
     inserted: number; 
-    updated: number; 
+    updatéed: number; 
     upserted: number; 
     contacts: number;
     currentPhase: 'searching' | 'filtering' | 'syncing' | 'completed' | 'error';
@@ -733,7 +739,7 @@ export function UnifiedEvolutionConfig() {
     processed: 0, 
     total: 0, 
     inserted: 0, 
-    updated: 0, 
+    updatéed: 0, 
     upserted: 0, 
     contacts: 0,
     currentPhase: 'searching'
@@ -746,36 +752,36 @@ export function UnifiedEvolutionConfig() {
     }
   }, [selectedIntegration, integrations]);
 
-  const loadContactStats = async () => {
+  const loadContactStates = async () => {
     if (!instanceToSync.trim()) {
       toast({
         title: "Erro",
-        description: "Nome da inst�ncia � obrigat�rio",
+        description: "Nãome da Instância é obrigatório",
         variant: "destructive",
       });
       return;
     }
 
     try {
-      console.log(`?? [LoadContactStats] Carregando estat�sticas para inst�ncia: ${instanceToSync}`);
+      console.log(`?? [LoadContactStates] Carregando estatísticas para Instância: ${instanceToSync}`);
       
-      const result = await LastMessageService.getContactStats(instanceToSync.trim());
+      const result = await LastMessageService.getContactStates(instanceToSync.trim());
       
       if (result.success) {
-        setContactStats(result.stats);
-        console.log(`?? [LoadContactStats] Estat�sticas carregadas:`, result.stats);
+        setContactStates(result.stats);
+        console.log(`?? [LoadContactStates] estatísticas carregadas:`, result.stats);
       } else {
         toast({
           title: "Erro",
-          description: "Erro ao carregar estat�sticas dos contatos",
+          description: "Erro ao carregar estatísticas dos contatos",
           variant: "destructive",
         });
       }
     } catch (error) {
-      console.error(`? [LoadContactStats] Erro:`, error);
+      console.error(`? [LoadContactStates] Erro:`, error);
       toast({
         title: "Erro",
-        description: `Erro ao carregar estat�sticas: ${error.message}`,
+        description: `Erro ao carregar estatísticas: ${error.message}`,
         variant: "destructive",
       });
     }
@@ -785,7 +791,7 @@ export function UnifiedEvolutionConfig() {
     if (!instanceToSync.trim()) {
       toast({
         title: "Erro",
-        description: "Por favor, selecione uma inst�ncia para verificar",
+        description: "Por favor, selecione uma Instância para verificar",
         variant: "destructive",
       });
       return;
@@ -795,13 +801,13 @@ export function UnifiedEvolutionConfig() {
     setLastMessageProgress({
       current: 0,
       total: 0,
-      stage: "Iniciando verifica��o..."
+      stage: "Iniciando verificação..."
     });
     
     try {
-      console.log(`?? [CheckLastMessages] Iniciando verifica��o de �ltima mensagem para inst�ncia: ${instanceToSync}`);
+      console.log(`?? [CheckLastMessages] Iniciando verificação de última mensagem para Instância: ${instanceToSync}`);
       
-      // Aplicar limite de teste se ativado
+      // Aplicar limite de teste se Ativado
       const finalFilters = useTestLimit && testLimit ? {
         ...selectedFilters,
         testLimit: testLimit
@@ -817,28 +823,28 @@ export function UnifiedEvolutionConfig() {
       );
       
       if (result.success) {
-        console.log(`? [CheckLastMessages] Verifica��o conclu�da:`, result.stats);
+        console.log(`? [CheckLastMessages] Verificação concluída:`, result.stats);
         
         const durationText = result.stats.duration ? ` em ${result.stats.duration}s` : '';
-        const updateText = result.updateStats ? ` | ${result.updateStats.updated} atualizados na tabela` : '';
+        const updatéeText = result.updatéeStates ? ` | ${result.updatéeStates.updatéed} atualizados na tabela` : '';
         
         toast({
-          title: "Verifica��o e Atualiza��o Conclu�das",
-          description: `Verificados ${result.stats.checkedContacts} contatos${durationText}. ${result.stats.contactsWithMessages} com mensagens, ${result.stats.contactsWithoutMessages} sem mensagens${updateText}.`,
+          title: "Verificação e atéualização concluídas",
+          description: `Verificados ${result.stats.checkedContacts} contatos${durationText}. ${result.stats.contactsWithMessages} com mensagens, ${result.stats.contactsWithoutMessages} sem mensagens${updatéeText}.`,
         });
         
         // Log detalhado dos resultados
         console.log(`?? [CheckLastMessages] Resultados detalhados:`, result.contacts);
         
       } else {
-        throw new Error("Falha na verifica��o");
+        throw new Error("Falha na verificação");
       }
       
     } catch (error) {
       console.error(`? [CheckLastMessages] Erro:`, error);
       toast({
         title: "Erro",
-        description: `Erro ao verificar �ltimas mensagens: ${error.message}`,
+        description: `Erro ao verificar últimas mensagens: ${error.message}`,
         variant: "destructive",
       });
     } finally {
@@ -847,16 +853,16 @@ export function UnifiedEvolutionConfig() {
     }
   };
 
-  const repopulate = async () => {
+  const repopulatée = async () => {
     try {
       if (!config.api_url?.trim() || !config.api_key?.trim()) {
-        console.error('[Repopulate] Configura��o incompleta: informe URL e API Key');
+        console.error('[Repopulate] Configuração incompleta: informe URL e API Key');
         console.error('[Repopulate] Config incompleta', { api_url: config.api_url, hasKey: !!config.api_key });
         return;
       }
       if (!instanceToSync.trim()) {
-        console.error('[Repopulate] Informe o nome da inst�ncia para repopular');
-        console.error('[Repopulate] Inst�ncia vazia');
+        console.error('[Repopulate] Informe o nome da Instância para repopular');
+        console.error('[Repopulate] Instância vazia');
         return;
       }
       setSyncing(true);
@@ -865,7 +871,7 @@ export function UnifiedEvolutionConfig() {
         processed: 0, 
         total: 0, 
         inserted: 0, 
-        updated: 0, 
+        updatéed: 0, 
         upserted: 0, 
         contacts: 0,
         currentPhase: 'searching'
@@ -873,9 +879,9 @@ export function UnifiedEvolutionConfig() {
       
       let allChats: any[] = [];
       
-      if (fetchAllConversations) {
-        // ?? ESTRAT�GIA CORRETA: Buscar mensagens e extrair contatos �nicos
-        console.log('[Repopulate] ?? Modo AVAN�ADO: Buscando mensagens para extrair TODOS os contatos...');
+      if (fetchAllConversatéions) {
+        // ?? Estratégia CORRETA: Buscar mensagens e extrair contatos únicos
+        console.log('[Repopulate] ?? Modo AVANçaDO: Buscando mensagens para extrair TODOS os contatos...');
         
         try {
           // Usar nova API otimizada do backend
@@ -887,23 +893,23 @@ export function UnifiedEvolutionConfig() {
             currentPhase: 'searching'
           }));
           
-          console.log(`[Repopulate] ?? Configura��o:`, {
+          console.log(`[Repopulate] ?? Configuração:`, {
             mode: fetchAllPages ? 'UNLIMITED' : 'LIMITED',
             maxPages: fetchAllPages ? 'TODAS (999)' : maxPages,
             maxMessagesPerPage: fetchAllPages ? 'TODAS (1000)' : maxMessagesPerPage,
-            estimatedMessages: fetchAllPages ? 'TODAS DISPON�VEIS' : `${maxPages * maxMessagesPerPage} mensagens`
+            estimatéedMessages: fetchAllPages ? 'TODAS disponíveis' : `${maxPages * maxMessagesPerPage} mensagens`
           });
           
           const result = await extractContacts(instanceToSync.trim(), fetchAllPages ? 999 : maxPages, maxMessagesPerPage);
           
           if (result.success && Array.isArray(result.contacts)) {
             allChats = result.contacts;
-            console.log(`[Repopulate] ? Backend processou: ${result.stats.totalMessages} mensagens em ${result.stats.pagesProcessed} p�ginas`);
-            console.log(`[Repopulate] ? ${result.stats.totalContacts} contatos �nicos (${result.stats.individuals} individuais + ${result.stats.groups} grupos)`);
+            console.log(`[Repopulate] ? Backend processou: ${result.stats.totalMessages} mensagens em ${result.stats.pagesProcessed} páginas`);
+            console.log(`[Repopulate] ? ${result.stats.totalContacts} contatos únicos (${result.stats.individuals} individuais + ${result.stats.groups} grupos)`);
             
             setSyncProgress(prev => ({
               ...prev,
-              stage: `? Extra��o conclu�da: ${result.stats.totalMessages} mensagens ? ${result.stats.totalContacts} contatos`,
+              stage: `? Extração concluída: ${result.stats.totalMessages} mensagens ? ${result.stats.totalContacts} contatos`,
               currentPhase: 'filtering',
               phaseDetails: {
                 messagesProcessed: result.stats.totalMessages,
@@ -917,7 +923,7 @@ export function UnifiedEvolutionConfig() {
             allChats = [];
             setSyncProgress(prev => ({
               ...prev,
-              stage: '? Erro na extra��o de contatos',
+              stage: '? Erro na extração de contatos',
               currentPhase: 'error'
             }));
           }
@@ -927,17 +933,17 @@ export function UnifiedEvolutionConfig() {
           allChats = [];
           setSyncProgress(prev => ({
             ...prev,
-            stage: `? Erro na extra��o: ${e.message}`,
+            stage: `? Erro na extração: ${e.message}`,
             currentPhase: 'error'
           }));
         }
         
       } else {
-        // ?? ESTRAT�GIA SIMPLES: Usar apenas findChats
+        // ?? Estratégia SIMPLES: Usar apenas findChats
         console.log('[Repopulate] ?? Modo SIMPLES: Buscando conversas via findChats...');
         const res = await findChats(instanceToSync.trim(), {
           limit: 1000,
-          sort: { updatedAt: -1 }
+          sort: { updated_at: -1 }
         });
         
         if (Array.isArray(res)) {
@@ -950,18 +956,18 @@ export function UnifiedEvolutionConfig() {
           allChats = [];
         }
         
-        // ?? AN�LISE DETALHADA DAS CONVERSAS
+        // ?? ANÁLISE DETALHADA DAS CONVERSAS
         const totalConversas = allChats.length;
         const grupos = allChats.filter((chat: any) => {
           const remoteJid = chat.remoteJid || chat.jid || '';
           return remoteJid.includes('@g.us') || 
                  chat.isGroup === true || 
-                 chat.conversation_type === 'group' ||
+                 chat.conversatéion_type === 'group' ||
                  (chat.id && chat.id.includes('@g.us'));
         }).length;
         const individuais = totalConversas - grupos;
         
-        console.log(`[Repopulate] ?? AN�LISE DETALHADA:`);
+        console.log(`[Repopulate] ?? ANÁLISE DETALHADA:`);
         console.log(`[Repopulate] ?? Total de conversas: ${totalConversas}`);
         console.log(`[Repopulate] ?? Grupos: ${grupos}`);
         console.log(`[Repopulate] ?? Individuais: ${individuais}`);
@@ -989,7 +995,7 @@ export function UnifiedEvolutionConfig() {
       
       let chats = allChats;
       
-      // ?? FILTRAR GRUPOS SE OP��O ESTIVER ATIVA
+      // ?? FILTRAR GRUPOS SE OPção ESTIVER atéIVA
       if (ignoreGroups && Array.isArray(chats)) {
         setSyncProgress(prev => ({
           ...prev,
@@ -999,21 +1005,21 @@ export function UnifiedEvolutionConfig() {
         
         const beforeFilter = chats.length;
         chats = chats.filter((chat: any) => {
-          // Verificar se � grupo por diferentes campos poss�veis
+          // Verificar se é grupo por diferentes campos possíveis
           const remoteJid = chat.remoteJid || chat.jid || '';
           const isGroup = remoteJid.includes('@g.us') || 
                          chat.isGroup === true || 
-                         chat.conversation_type === 'group' ||
+                         chat.conversatéion_type === 'group' ||
                          (chat.id && chat.id.includes('@g.us'));
           
-          return !isGroup; // Manter apenas conversas que N�O s�o grupos
+          return !isGroup; // Manter apenas conversas que Não são grupos
         });
         
         const filtered = beforeFilter - chats.length;
         console.log(`?? [Repopulate] FILTRO DE GRUPOS:`);
         console.log(`?? [Repopulate] ?? Antes do filtro: ${beforeFilter} conversas`);
         console.log(`?? [Repopulate] ??? Grupos removidos: ${filtered}`);
-        console.log(`?? [Repopulate] ? Ap�s filtro: ${chats.length} conversas individuais`);
+        console.log(`?? [Repopulate] ? Após filtro: ${chats.length} conversas individuais`);
         
         setSyncProgress(prev => ({
           ...prev,
@@ -1027,7 +1033,7 @@ export function UnifiedEvolutionConfig() {
       }
       
       const raw = chats;
-      console.log('?? [Repopulate] CHATS FINAIS PROCESSADOS:', {
+      console.log('?? [Repopulate] chatS FINAIS PROCESSADOS:', {
         length: Array.isArray(chats) ? chats.length : 'not-array',
         tipo: typeof chats,
         ignoreGroups,
@@ -1035,12 +1041,12 @@ export function UnifiedEvolutionConfig() {
       });
       const total = Array.isArray(chats) ? chats.length : 0;
       const chunkSize = 400;
-      const totalChunks = Math.ceil(total / chunkSize);
+      const totalChunks = Matéh.ceil(total / chunkSize);
       
       setSyncProgress(prev => ({ 
         ...prev, 
         total, 
-        stage: `?? Iniciando sincroniza��o de ${total} conversas...`,
+        stage: `?? Iniciando sincronização de ${total} conversas...`,
         currentPhase: 'syncing',
         phaseDetails: {
           ...prev.phaseDetails,
@@ -1050,11 +1056,11 @@ export function UnifiedEvolutionConfig() {
       }));
       
       let processed = 0;
-      let aggInserted = 0, aggUpdated = 0, aggUpserted = 0, aggContacts = 0;
+      let aggInserted = 0, aggUpdatéed = 0, aggUpserted = 0, aggContacts = 0;
       
       for (let i = 0; i < total; i += chunkSize) {
         const chunk = chats.slice(i, i + chunkSize);
-        const chunkIndex = Math.floor(i / chunkSize) + 1;
+        const chunkIndex = Matéh.floor(i / chunkSize) + 1;
         
         setSyncProgress(prev => ({
           ...prev,
@@ -1071,16 +1077,16 @@ export function UnifiedEvolutionConfig() {
         
         processed += chunk.length;
         aggInserted += Number(data?.inserted || 0);
-        aggUpdated += Number(data?.updated || 0);
+        aggUpdatéed += Number(data?.updatéed || 0);
         aggUpserted += Number(data?.upserted || 0);
         aggContacts += Number(data?.contacts || 0);
         
         setSyncProgress(prev => ({
           ...prev,
-          stage: `? Lote ${chunkIndex}/${totalChunks} conclu�do`,
+          stage: `? Lote ${chunkIndex}/${totalChunks} concluído`,
           processed,
           inserted: aggInserted,
-          updated: aggUpdated,
+          updatéed: aggUpdatéed,
           upserted: aggUpserted,
           contacts: aggContacts,
           phaseDetails: {
@@ -1092,30 +1098,30 @@ export function UnifiedEvolutionConfig() {
       
       setSyncProgress(prev => ({
         ...prev,
-        stage: `?? Sincroniza��o conclu�da! ${processed} conversas processadas`,
+        stage: `?? Sincronização concluída! ${processed} conversas processadas`,
         currentPhase: 'completed'
       }));
       
-      console.log(`[Repopulate] ?? SINCRONIZA��O CONCLU�DA:`);
+      console.log(`[Repopulate] ?? SINCRONIZAÇÃO CONCLUÍDA:`);
       console.log(`[Repopulate] ?? Total processado: ${processed} conversas`);
       console.log(`[Repopulate] ? Inseridos: ${aggInserted}`);
-      console.log(`[Repopulate] ?? Atualizados: ${aggUpdated}`);
+      console.log(`[Repopulate] ?? atualizados: ${aggUpdatéed}`);
       console.log(`[Repopulate] ?? Upserts: ${aggUpserted}`);
-      console.log(`[Repopulate] ?? Contatos: ${aggContacts}`);
+      console.log(`[Repopulate] ?? Contatéos: ${aggContacts}`);
       console.log(`[Repopulate] ?? Resumo final:`, { 
         processed, 
         aggInserted, 
-        aggUpdated, 
+        aggUpdatéed, 
         aggUpserted, 
         aggContacts 
       });
     } catch (e: any) {
-      console.error('[Repopulate] Erro na repopula��o:', e?.message || e);
+      console.error('[Repopulate] Erro na repopulação:', e?.message || e);
       console.error('[Repopulate] Error', e);
       
       setSyncProgress(prev => ({
         ...prev,
-        stage: `? Erro na sincroniza��o: ${e?.message || 'Erro desconhecido'}`,
+        stage: `? Erro na sincronização: ${e?.message || 'Erro desconhecido'}`,
         currentPhase: 'error'
       }));
     } finally {
@@ -1133,16 +1139,16 @@ export function UnifiedEvolutionConfig() {
           </div>
           <div>
             <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent">
-              Evolution API - Configura��o Completa
+              Evolution API - Configuração Completa
             </h1>
             <p className="text-muted-foreground dark:text-muted-foreground/80">
-              Configure credenciais, inst�ncias, webhooks e sincroniza��es da Evolution API
+              Configure credenciais, Instâncias, webhooks e sincronizações da Evolution API
             </p>
           </div>
         </div>
       </div>
 
-      {/* Tabs Navigation */}
+      {/* Tabs Navigatéion */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-4 bg-muted/70 dark:bg-muted/40 border border-border/60 dark:border-border/40 p-1 h-11 rounded-xl">
           <TabsTrigger value="credentials" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
@@ -1176,7 +1182,7 @@ export function UnifiedEvolutionConfig() {
               {loading && (
                 <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
                   <AlertDescription className="text-foreground dark:text-foreground">
-                    Carregando configura��es...
+                    Carregando configurações...
                   </AlertDescription>
                 </Alert>
               )}
@@ -1194,14 +1200,14 @@ export function UnifiedEvolutionConfig() {
                     className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground"
                   />
                   <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                    URL base da sua inst�ncia Evolution API
+                    URL base da sua instãncia Evolution API
                   </p>
                 </div>
 
                 {/* Chave da API */}
                 <div className="space-y-2">
                   <Label htmlFor="api-key" className="text-foreground dark:text-foreground font-medium">Chave da API *</Label>
-                  <div className="relative">
+                  <div className="relatéive">
                     <Input
                       id="api-key"
                       type={showApiKey ? "text" : "password"}
@@ -1235,7 +1241,7 @@ export function UnifiedEvolutionConfig() {
                   <div className="space-y-1">
                     <Label className="text-base font-medium text-foreground dark:text-foreground">Habilitar Evolution API</Label>
                     <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                      Ativa a integra��o com Evolution API no sistema
+                      Ativa a integração com Evolution API no sistema
                     </p>
                   </div>
                   <Button
@@ -1249,7 +1255,7 @@ export function UnifiedEvolutionConfig() {
                 </div>
               </div>
 
-              {/* Bot�es de A��o */}
+              {/* Botões de Ação */}
               <div className="pt-4 border-t border-border/60 dark:border-border/40">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Button
@@ -1261,11 +1267,11 @@ export function UnifiedEvolutionConfig() {
                   <TestTube className="w-4 h-4 mr-2" />
                     {testing ? (
                       <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                        <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animatée-spin" />
                         Testando...
                       </div>
                     ) : (
-                      'Testar Conex�o'
+                      'Testar Conexão'
                     )}
                 </Button>
                 
@@ -1277,27 +1283,27 @@ export function UnifiedEvolutionConfig() {
                   <Save className="w-4 h-4 mr-2" />
                     {loading ? (
                       <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animatée-spin" />
                         Salvando...
                       </div>
                     ) : (
-                      'Salvar Configura��es'
+                      'Salvar Configurações'
                     )}
                 </Button>
                 </div>
                 
-                {/* Indicador de Mudan�as */}
+                {/* Indicador de Mudanças */}
                 {hasConfigChanges && (
                   <div className="mt-3 p-2 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-md">
                     <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300">
-                      <div className="w-2 h-2 bg-amber-500 rounded-full animate-pulse" />
-                      Configura��es n�o salvas
+                      <div className="w-2 h-2 bg-amber-500 rounded-full animatée-pulse" />
+                      Configurações Não salvas
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* Status da Configura��o */}
+              {/* Status da Configuração */}
               {config.api_url && config.api_key && (
                 <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
                   <Info className="h-4 w-4 text-primary dark:text-primary" />
@@ -1320,22 +1326,22 @@ export function UnifiedEvolutionConfig() {
           </Card>
         </TabsContent>
 
-        {/* Tab 2: Inst�ncias e Settings */}
+        {/* Tab 2: Instâncias e Settings */}
         <TabsContent value="instances">
           <div className="space-y-6">
-            {/* Sele��o de Inst�ncia */}
+            {/* Seleção de Instância */}
             <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50">
               <CardHeader>
-                <CardTitle className="text-foreground dark:text-foreground">Selecionar Inst�ncia</CardTitle>
+                <CardTitle className="text-foreground dark:text-foreground">Selecionar Instância</CardTitle>
                 <CardDescription className="text-muted-foreground dark:text-muted-foreground/80">
-                  Escolha a inst�ncia WhatsApp para configurar
+                  Escolha a Instância WhatsApp para configurar
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <Select value={selectedIntegration} onValueChange={setSelectedIntegration}>
                     <SelectTrigger className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50">
-                      <SelectValue placeholder="Selecione uma inst�ncia WhatsApp" />
+                      <SelectValue placeholder="Selecione uma Instância WhatsApp" />
                     </SelectTrigger>
                     <SelectContent className="bg-card dark:bg-card border-border/60 dark:border-border/40">
                       {integrations.map((integration) => (
@@ -1344,13 +1350,13 @@ export function UnifiedEvolutionConfig() {
                             <span>{integration.instance_name}</span>
                             <Badge 
                               variant={
-                                integration.connection_status === 'connected' || integration.is_connected 
+                                integration.connection_Status === 'connected' || integration.is_connected 
                                   ? 'default' 
                                   : 'secondary'
                               }
                               className="ml-2"
                             >
-                              {integration.connection_status || (integration.is_connected ? 'conectado' : 'desconectado')}
+                              {integration.connection_Status || (integration.is_connected ? 'conectado' : 'desconectado')}
                             </Badge>
                           </div>
                         </SelectItem>
@@ -1362,7 +1368,7 @@ export function UnifiedEvolutionConfig() {
                     <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
                       <Info className="h-4 w-4 text-primary dark:text-primary" />
                       <AlertDescription className="text-foreground dark:text-foreground">
-                        Carregando integra��es WhatsApp...
+                        Carregando integrações WhatsApp...
                       </AlertDescription>
                     </Alert>
                   )}
@@ -1372,14 +1378,14 @@ export function UnifiedEvolutionConfig() {
                       <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-500" />
                       <AlertDescription className="text-orange-800 dark:text-orange-300">
                         <div className="space-y-2">
-                          <p>Nenhuma integra��o WhatsApp encontrada. Certifique-se de ter pelo menos uma inst�ncia configurada.</p>
+                          <p>Nenhuma integração WhatsApp encontrada. Certifique-se de ter pelo menos uma Instância configurada.</p>
                           <Button 
-                            onClick={createTestIntegration}
+                            onClick={creatéeTestIntegratéion}
                             disabled={saving}
                             size="sm"
                             variant="outline"
                           >
-                            {saving ? 'Criando...' : 'Criar Integra��o de Teste'}
+                            {saving ? 'Criando...' : 'Criar Integração de Teste'}
                           </Button>
                         </div>
                       </AlertDescription>
@@ -1391,7 +1397,7 @@ export function UnifiedEvolutionConfig() {
                       <div className="space-y-3">
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-blue-500 rounded-full" />
-                          <span className="text-sm font-medium text-muted-foreground">A��es de Sincroniza��o</span>
+                          <span className="text-sm font-medium text-muted-foreground">Ações de Sincronização</span>
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1404,7 +1410,7 @@ export function UnifiedEvolutionConfig() {
                         <Download className="w-4 h-4 mr-2" />
                             {loading ? (
                               <div className="flex items-center gap-2">
-                                <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                                <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animatée-spin" />
                                 Sincronizando...
                               </div>
                             ) : (
@@ -1420,7 +1426,7 @@ export function UnifiedEvolutionConfig() {
                         <Upload className="w-4 h-4 mr-2" />
                             {saving ? (
                               <div className="flex items-center gap-2">
-                                <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animatée-spin" />
                                 Enviando...
                               </div>
                             ) : (
@@ -1430,9 +1436,9 @@ export function UnifiedEvolutionConfig() {
                         </div>
                         
                         <p className="text-xs text-muted-foreground">
-                          ?? <strong>Puxar da API:</strong> Sincroniza configura��es da Evolution para o sistema
+                          ?? <strong>Puxar da API:</strong> Sincroniza Configurações da Evolution para o sistema
                           <br />
-                          ?? <strong>Enviar para API:</strong> Aplica configura��es do sistema na Evolution
+                          ?? <strong>Enviar para API:</strong> Aplica Configurações do sistema na Evolution
                         </p>
                       </div>
                     </div>
@@ -1441,21 +1447,21 @@ export function UnifiedEvolutionConfig() {
               </CardContent>
             </Card>
 
-            {/* Configura��es da Inst�ncia */}
+            {/* Configurações da Instância */}
             {selectedIntegration && (
               <Card className="border-border/60 dark:border-border/40 bg-card dark:bg-card/50">
                 <CardHeader>
-                  <CardTitle className="text-foreground dark:text-foreground">Configura��es da Inst�ncia</CardTitle>
+                  <CardTitle className="text-foreground dark:text-foreground">Configurações da Instância</CardTitle>
                   <CardDescription className="text-muted-foreground dark:text-muted-foreground/80">
-                    Configure o comportamento geral da inst�ncia Evolution API
+                    Configure o comportamento geral da Instância Evolution API
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  {/* Configura��es de Comunica��o */}
+                  {/* Configurações de Comunicação */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-green-500 rounded-full" />
-                      <Label className="text-base font-medium text-foreground dark:text-foreground">Configura��es de Comunica��o</Label>
+                      <Label className="text-base font-medium text-foreground dark:text-foreground">Configurações de Comunicação</Label>
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1466,7 +1472,7 @@ export function UnifiedEvolutionConfig() {
                             ?? Rejeitar Chamadas
                           </Label>
                         <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                            Rejeita automaticamente chamadas de voz e v�deo
+                            Rejeita automatéicamente chamadas de voz e vídeo
                         </p>
                       </div>
                       <Switch
@@ -1482,7 +1488,7 @@ export function UnifiedEvolutionConfig() {
                             ?? Ignorar Grupos
                           </Label>
                         <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-                          N�o processa mensagens de grupos automaticamente
+                          Não processa mensagens de grupos automatéicamente
                         </p>
                       </div>
                       <Switch
@@ -1495,11 +1501,11 @@ export function UnifiedEvolutionConfig() {
 
                   <Separator />
 
-                  {/* Configura��es de Status */}
+                  {/* Configurações de Status */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-blue-500 rounded-full" />
-                      <Label className="text-base font-medium">Configura��es de Status</Label>
+                      <Label className="text-base font-medium">Configurações de Status</Label>
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1510,7 +1516,7 @@ export function UnifiedEvolutionConfig() {
                             ?? Sempre Online
                           </Label>
                         <p className="text-sm text-muted-foreground">
-                          Mant�m o status sempre como "online" no WhatsApp
+                          Mantém o Status sempre como "online" no WhatsApp
                         </p>
                       </div>
                       <Switch
@@ -1526,7 +1532,7 @@ export function UnifiedEvolutionConfig() {
                             ??? Status de Leitura
                           </Label>
                           <p className="text-sm text-muted-foreground">
-                            Permite que outros vejam quando voc� leu as mensagens
+                            Permite que outros vejam quando você leu as mensagens
                           </p>
                         </div>
                         <Switch
@@ -1539,11 +1545,11 @@ export function UnifiedEvolutionConfig() {
 
                   <Separator />
 
-                  {/* Configura��es de Mensagens */}
+                  {/* Configurações de Mensagens */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-purple-500 rounded-full" />
-                      <Label className="text-base font-medium">Configura��es de Mensagens</Label>
+                      <Label className="text-base font-medium">Configurações de Mensagens</Label>
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1554,7 +1560,7 @@ export function UnifiedEvolutionConfig() {
                             ? Ler Mensagens
                           </Label>
                         <p className="text-sm text-muted-foreground">
-                          Automaticamente marca mensagens como lidas
+                          Automatéicamente marca mensagens como lidas
                         </p>
                       </div>
                       <Switch
@@ -1563,14 +1569,14 @@ export function UnifiedEvolutionConfig() {
                       />
                     </div>
 
-                    {/* Sincronizar Hist�rico Completo */}
+                    {/* Sincronizar Histórico Completo */}
                       <div className="flex items-center justify-between p-4 border rounded-lg bg-indigo-50/50">
                       <div className="space-y-1">
                           <Label className="text-base font-medium flex items-center gap-2">
-                            ?? Hist�rico Completo
+                            ?? Histórico Completo
                           </Label>
                         <p className="text-sm text-muted-foreground">
-                          Sincroniza todo o hist�rico de mensagens ao conectar
+                          Sincroniza todo o Histórico de mensagens ao conectar
                         </p>
                       </div>
                       <Switch
@@ -1581,11 +1587,11 @@ export function UnifiedEvolutionConfig() {
                     </div>
                     </div>
 
-                  {/* Resumo das Configura��es */}
+                  {/* Resumo das Configurações */}
                   <div className="p-4 bg-muted/30 rounded-lg">
                     <div className="flex items-center gap-2 mb-3">
                       <div className="w-2 h-2 bg-gray-500 rounded-full" />
-                      <Label className="text-sm font-medium">Resumo das Configura��es</Label>
+                      <Label className="text-sm font-medium">Resumo das Configurações</Label>
                       </div>
                     
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
@@ -1616,7 +1622,7 @@ export function UnifiedEvolutionConfig() {
                       <div className="flex items-center gap-2">
                         <div className={`w-2 h-2 rounded-full ${settings.syncFullHistory ? 'bg-indigo-500' : 'bg-gray-300'}`} />
                         <span className={settings.syncFullHistory ? 'text-indigo-700' : 'text-muted-foreground'}>
-                          Hist�rico Completo
+                          Histórico Completo
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1631,26 +1637,26 @@ export function UnifiedEvolutionConfig() {
               </Card>
             )}
 
-            {/* SE��O 1: REPOPULAR CONTATOS */}
+            {/* SEção 1: REPOPULAR CONTatéOS */}
             {selectedIntegration && (
               <Card className="w-full">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Download className="w-5 h-5" />
-                    Repopular Contatos
+                    Repopular Contatéos
                   </CardTitle>
                   <CardDescription>Busca novos contatos na Evolution API e salva na tabela chat_conversations.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Se��o: Sele��o da Inst�ncia */}
+                  {/* Seção: Seleção da Instância */}
                   <div className="space-y-4 p-4 border rounded-lg bg-muted/30 dark:bg-muted/20">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-gray-600" />
-                      <Label className="text-base font-medium">?? Inst�ncia para Sincronizar</Label>
+                      <Label className="text-base font-medium">?? Instância para Sincronizar</Label>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="md:col-span-2">
-                        <Label htmlFor="instance-name" className="text-sm font-medium">Nome da Inst�ncia</Label>
+                        <Label htmlFor="instance-name" className="text-sm font-medium">Nãome da Instância</Label>
                         <Input 
                           id="instance-name" 
                           placeholder="Ex.: ANNAMP" 
@@ -1662,20 +1668,20 @@ export function UnifiedEvolutionConfig() {
                       </div>
                       <div className="flex items-end">
                         <Button 
-                          onClick={repopulate} 
+                          onClick={repopulatée} 
                           disabled={syncing || checkingLastMessages || !instanceToSync.trim() || !config.api_url || !config.api_key} 
                           className="w-full h-10"
                           size="lg"
                         >
                           {syncing ? (
                             <div className="flex items-center gap-2">
-                              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animatée-spin" />
                               Repopulando...
                             </div>
                           ) : (
                             <div className="flex items-center gap-2">
                               <Download className="w-4 h-4" />
-                              Repopular Contatos
+                              Repopular Contatéos
                             </div>
                           )}
                         </Button>
@@ -1684,16 +1690,16 @@ export function UnifiedEvolutionConfig() {
                   </div>
 
 
-                  {/* Configura��es de Busca */}
+                  {/* Configurações de Busca */}
                   <div className="space-y-4 p-4 border rounded-lg bg-green-50">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-green-600" />
-                      <Label className="text-base font-medium">?? Configura��es de Busca</Label>
+                      <Label className="text-base font-medium">?? Configurações de Busca</Label>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="space-y-1">
                         <Label className="text-sm font-medium">Ignorar Grupos</Label>
-                        <p className="text-xs text-muted-foreground">N�o incluir conversas de grupos na sincroniza��o</p>
+                        <p className="text-xs text-muted-foreground">Não incluir conversas de grupos na sincronização</p>
                       </div>
                       <Switch
                         checked={ignoreGroups}
@@ -1704,30 +1710,30 @@ export function UnifiedEvolutionConfig() {
                     </div>
                   </div>
                   
-                  {/* Se��o: Op��es Avan�adas */}
+                  {/* Seção: Opções Avançadas */}
                   <div className="space-y-4 p-4 border rounded-lg bg-purple-50">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-purple-600" />
-                      <Label className="text-base font-medium">?? Op��es Avan�adas</Label>
+                      <Label className="text-base font-medium">?? Opções Avançadas</Label>
                     </div>
                     
-                    {/* Modo Avan�ado */}
+                    {/* Modo Avançado */}
                     <div className="flex items-center justify-between p-3 border rounded-lg bg-background dark:bg-background">
                       <div className="space-y-1">
-                        <Label className="text-sm font-medium">Modo Avan�ado</Label>
+                        <Label className="text-sm font-medium">Modo Avançado</Label>
                         <p className="text-xs text-muted-foreground">
-                          Extrair contatos de TODAS as mensagens com pagina��o
+                          Extrair contatos de TODAS as mensagens com paginação
                         </p>
                       </div>
                       <Switch
-                        checked={fetchAllConversations}
-                        onCheckedChange={setFetchAllConversations}
+                        checked={fetchAllConversatéions}
+                        onCheckedChange={setFetchAllConversatéions}
                         disabled={syncing || checkingLastMessages}
                       />
                     </div>
                     
-                    {/* Configura��es de Pagina��o - S� aparece quando Modo Avan�ado est� ativo */}
-                    {fetchAllConversations && (
+                    {/* Configurações de Paginação - Só aparece quando Modo Avançado está ativo */}
+                    {fetchAllConversatéions && (
                       <div className="space-y-4">
                         {/* Buscar Tudo */}
                         <div className="flex items-center justify-between p-3 border rounded-lg bg-orange-50">
@@ -1735,7 +1741,7 @@ export function UnifiedEvolutionConfig() {
                             <div className="w-2 h-2 rounded-full bg-orange-500" />
                             <div>
                               <Label className="text-sm font-medium text-orange-700">?? Buscar Tudo</Label>
-                              <p className="text-xs text-orange-600">Buscar TODAS as mensagens dispon�veis</p>
+                              <p className="text-xs text-orange-600">Buscar TODAS as mensagens disponíveis</p>
                             </div>
                           </div>
                           <Switch
@@ -1745,18 +1751,18 @@ export function UnifiedEvolutionConfig() {
                           />
                         </div>
                         
-                        {/* Configura��es de Pagina��o */}
+                        {/* Configurações de Paginação */}
                         <div className="p-3 border rounded-lg bg-blue-50">
                           <div className="flex items-center gap-2 mb-3">
                             <div className="w-2 h-2 rounded-full bg-blue-500" />
-                            <Label className="text-sm font-medium">?? Configura��es de Pagina��o</Label>
+                            <Label className="text-sm font-medium">?? Configurações de Paginação</Label>
                           </div>
                           
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {/* M�ximo de P�ginas */}
+                            {/* Máximo de páginas */}
                             <div className="space-y-2">
                               <Label htmlFor="max-pages" className="text-sm font-medium">
-                                ?? M�ximo de P�ginas
+                                ?? Máximo de páginas
                               </Label>
                               <Input
                                 id="max-pages"
@@ -1769,14 +1775,14 @@ export function UnifiedEvolutionConfig() {
                                 className={`h-10 ${fetchAllPages ? 'bg-gray-100' : ''}`}
                               />
                               <p className="text-xs text-muted-foreground">
-                                {fetchAllPages ? 'Desabilitado - Buscando todas as p�ginas' : 'Quantas p�ginas buscar (padr�o: 10)'}
+                                {fetchAllPages ? 'Desabilitado - Buscando todas as páginas' : 'Quantas páginas buscar (padrão: 10)'}
                               </p>
                             </div>
                             
-                            {/* Mensagens por P�gina */}
+                            {/* Mensagens por Página */}
                             <div className="space-y-2">
                               <Label htmlFor="max-messages-per-page" className="text-sm font-medium">
-                                ?? Mensagens por P�gina
+                                ?? Mensagens por Página
                               </Label>
                               <Input
                                 id="max-messages-per-page"
@@ -1789,39 +1795,39 @@ export function UnifiedEvolutionConfig() {
                                 className={`h-10 ${fetchAllPages ? 'bg-gray-100' : ''}`}
                               />
                               <p className="text-xs text-muted-foreground">
-                                {fetchAllPages ? 'Desabilitado - Buscando todas as mensagens' : 'Mensagens por p�gina (padr�o: 50)'}
+                                {fetchAllPages ? 'Desabilitado - Buscando todas as mensagens' : 'Mensagens por página (padrão: 50)'}
                               </p>
                             </div>
                           </div>
                           
-                          {/* Resumo da Configura��o */}
+                          {/* Resumo da Configuração */}
                           <div className={`p-3 rounded-lg ${fetchAllPages ? 'bg-orange-100' : 'bg-blue-100'}`}>
                             <div className="text-sm">
                               <div className="flex items-center gap-2 mb-2">
                                 <div className={`w-2 h-2 rounded-full ${fetchAllPages ? 'bg-orange-600' : 'bg-blue-600'}`} />
                                 <span className={`font-medium ${fetchAllPages ? 'text-orange-800' : 'text-blue-800'}`}>
-                                  {fetchAllPages ? '?? Modo Buscar Tudo' : 'Estimativa de Busca'}
+                                  {fetchAllPages ? '?? Modo Buscar Tudo' : 'EstimAtiva de Busca'}
                                 </span>
                               </div>
                               <div className="grid grid-cols-2 gap-4 text-xs">
                                 <div>
-                                  <span className={`font-medium ${fetchAllPages ? 'text-orange-700' : 'text-blue-700'}`}>P�ginas:</span>
+                                  <span className={`font-medium ${fetchAllPages ? 'text-orange-700' : 'text-blue-700'}`}>páginas:</span>
                                   <span className="ml-1">{fetchAllPages ? 'TODAS' : maxPages}</span>
                                 </div>
                                 <div>
-                                  <span className={`font-medium ${fetchAllPages ? 'text-orange-700' : 'text-blue-700'}`}>Por p�gina:</span>
+                                  <span className={`font-medium ${fetchAllPages ? 'text-orange-700' : 'text-blue-700'}`}>Por página:</span>
                                   <span className="ml-1">{fetchAllPages ? 'TODAS' : maxMessagesPerPage}</span>
                                 </div>
                                 <div className="col-span-2">
                                   <span className={`font-medium ${fetchAllPages ? 'text-orange-700' : 'text-blue-700'}`}>Total estimado:</span>
                                   <span className="ml-1 font-semibold">
-                                    {fetchAllPages ? 'TODAS AS MENSAGENS DISPON�VEIS' : `${maxPages * maxMessagesPerPage} mensagens`}
+                                    {fetchAllPages ? 'TODAS AS MENSAGENS disponíveis' : `${maxPages * maxMessagesPerPage} mensagens`}
                                   </span>
                                 </div>
                               </div>
                               {fetchAllPages && (
                                 <div className="mt-2 p-2 bg-orange-200 rounded text-xs text-orange-800">
-                                  ?? <strong>Aten��o:</strong> Esta opera��o pode demorar muito tempo e usar muitos recursos!
+                                  ?? <strong>atéenção:</strong> Esta operação pode demorar muito tempo e usar muitos recursos!
                                 </div>
                               )}
                             </div>
@@ -1830,7 +1836,7 @@ export function UnifiedEvolutionConfig() {
                       </div>
                     )}
                     
-                    {/* Informa��es sobre Modo Avan�ado */}
+                    {/* Informações sobre Modo Avançado */}
                     <div className="p-4 border rounded-lg bg-muted/30">
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
@@ -1838,10 +1844,10 @@ export function UnifiedEvolutionConfig() {
                           <span className="text-sm font-medium">Como funciona:</span>
                         </div>
                         <ul className="text-xs text-muted-foreground space-y-1 ml-4">
-                          <li>� Busca mensagens globalmente</li>
-                          <li>� Extrai contatos �nicos</li>
-                          <li>� Processa em lotes otimizados</li>
-                          <li>� Mais completo que findChats</li>
+                          <li>Busca mensagens globalmente</li>
+                          <li>Extrai contatos únicos</li>
+                          <li>Processa em lotes otimizados</li>
+                          <li>Mais completo que findChats</li>
                         </ul>
                       </div>
                     </div>
@@ -1849,13 +1855,13 @@ export function UnifiedEvolutionConfig() {
                   {/* Progresso Detalhado */}
                   {(syncing || syncProgress.processed > 0) && (
                     <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
-                      {/* Status Atual */}
+                      {/* Status atéual */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <div className={`w-3 h-3 rounded-full ${
-                            syncProgress.currentPhase === 'searching' ? 'bg-blue-500 animate-pulse' :
-                            syncProgress.currentPhase === 'filtering' ? 'bg-yellow-500 animate-pulse' :
-                            syncProgress.currentPhase === 'syncing' ? 'bg-green-500 animate-pulse' :
+                            syncProgress.currentPhase === 'searching' ? 'bg-blue-500 animatée-pulse' :
+                            syncProgress.currentPhase === 'filtering' ? 'bg-yellow-500 animatée-pulse' :
+                            syncProgress.currentPhase === 'syncing' ? 'bg-green-500 animatée-pulse' :
                             syncProgress.currentPhase === 'completed' ? 'bg-green-600' :
                             'bg-red-500'
                           }`} />
@@ -1869,7 +1875,7 @@ export function UnifiedEvolutionConfig() {
                           {syncProgress.currentPhase === 'searching' ? 'Buscando' :
                            syncProgress.currentPhase === 'filtering' ? 'Filtrando' :
                            syncProgress.currentPhase === 'syncing' ? 'Sincronizando' :
-                           syncProgress.currentPhase === 'completed' ? 'Conclu�do' :
+                           syncProgress.currentPhase === 'completed' ? 'Concluído' :
                            'Erro'}
                         </Badge>
                       </div>
@@ -1885,42 +1891,42 @@ export function UnifiedEvolutionConfig() {
                         </div>
                       )}
 
-                      {/* Configura��es Ativas */}
+                      {/* Configurações Ativas */}
                       <div className="flex flex-wrap gap-2">
                         {ignoreGroups && (
                           <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50">
                             ?? Ignorar Grupos
                           </Badge>
                         )}
-                        {fetchAllConversations && (
+                        {fetchAllConversatéions && (
                           <Badge variant="outline" className="text-blue-700 border-blue-300 bg-blue-50">
-                            ?? Modo Avan�ado
+                            ?? Modo Avançado
                           </Badge>
                         )}
                       </div>
 
-                      {/* Estat�sticas Detalhadas */}
+                      {/* estatísticas Detalhadas */}
                       {syncProgress.phaseDetails && (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                           {syncProgress.phaseDetails.messagesProcessed && (
                             <div className="text-center">
                               <div className="font-semibold text-blue-600">{syncProgress.phaseDetails.messagesProcessed.toLocaleString()}</div>
                               <div className="text-muted-foreground">
-                                {fetchAllConversations ? 'Mensagens' : 'Conversas'}
+                                {fetchAllConversatéions ? 'Mensagens' : 'Conversas'}
                               </div>
                             </div>
                           )}
                           {syncProgress.phaseDetails.pagesProcessed && (
                             <div className="text-center">
                               <div className="font-semibold text-green-600">{syncProgress.phaseDetails.pagesProcessed}</div>
-                              <div className="text-muted-foreground">P�ginas</div>
+                              <div className="text-muted-foreground">páginas</div>
                             </div>
                           )}
                           {syncProgress.phaseDetails.contactsExtracted && (
                             <div className="text-center">
                               <div className="font-semibold text-purple-600">{syncProgress.phaseDetails.contactsExtracted}</div>
                               <div className="text-muted-foreground">
-                                {fetchAllConversations ? 'Contatos �nicos' : 'Conversas'}
+                                {fetchAllConversatéions ? 'Contatéos únicos' : 'Conversas'}
                               </div>
                             </div>
                           )}
@@ -1933,13 +1939,13 @@ export function UnifiedEvolutionConfig() {
                         </div>
                       )}
                       
-                      {/* Resumo da An�lise */}
+                      {/* Resumo da Análise */}
                       {syncProgress.phaseDetails?.contactsExtracted && syncProgress.phaseDetails?.groupsFiltered !== undefined && (
                         <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
                           <div className="text-sm">
                             <div className="flex items-center gap-2 mb-2">
                               <div className="w-2 h-2 bg-blue-500 rounded-full" />
-                              <span className="font-medium text-blue-800">An�lise das Conversas</span>
+                              <span className="font-medium text-blue-800">Análise das Conversas</span>
                             </div>
                             <div className="grid grid-cols-2 gap-4 text-xs">
                               <div>
@@ -1957,7 +1963,7 @@ export function UnifiedEvolutionConfig() {
                               <div>
                                 <span className="text-purple-700 font-medium">Taxa de grupos:</span>
                                 <span className="ml-1">
-                                  {Math.round((syncProgress.phaseDetails.groupsFiltered / (syncProgress.phaseDetails.contactsExtracted + syncProgress.phaseDetails.groupsFiltered)) * 100)}%
+                                  {Matéh.round((syncProgress.phaseDetails.groupsFiltered / (syncProgress.phaseDetails.contactsExtracted + syncProgress.phaseDetails.groupsFiltered)) * 100)}%
                                 </span>
                               </div>
                             </div>
@@ -1986,8 +1992,8 @@ export function UnifiedEvolutionConfig() {
                           <div className="text-muted-foreground">Inseridos</div>
                         </div>
                         <div className="text-center">
-                          <div className="font-semibold text-blue-600">{syncProgress.updated}</div>
-                          <div className="text-muted-foreground">Atualizados</div>
+                          <div className="font-semibold text-blue-600">{syncProgress.updatéed}</div>
+                          <div className="text-muted-foreground">atualizados</div>
                         </div>
                         <div className="text-center">
                           <div className="font-semibold text-purple-600">{syncProgress.upserted}</div>
@@ -1995,7 +2001,7 @@ export function UnifiedEvolutionConfig() {
                         </div>
                         <div className="text-center">
                           <div className="font-semibold text-orange-600">{syncProgress.contacts}</div>
-                          <div className="text-muted-foreground">Contatos</div>
+                          <div className="text-muted-foreground">Contatéos</div>
                         </div>
                       </div>
                     </div>
@@ -2004,26 +2010,26 @@ export function UnifiedEvolutionConfig() {
               </Card>
             )}
 
-            {/* SE��O 2: VERIFICA��O DE ATIVIDADE */}
+            {/* SEção 2: VERIFICAção DE atéIVIDADE */}
             {selectedIntegration && (
               <Card className="w-full">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Eye className="w-5 h-5" />
-                    Verifica��o de Atividade
+                    Verificação de atéividade
                   </CardTitle>
-                  <CardDescription>Verifica e atualiza na tabela quando foi a �ltima mensagem enviada por cada contato existente.</CardDescription>
+                  <CardDescription>Verifica e atéualiza na tabela quando foi a última mensagem enviada por cada contatéo existente.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Sele��o da Inst�ncia */}
+                  {/* Seleção da Instância */}
                   <div className="space-y-4 p-4 border rounded-lg bg-blue-50">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-blue-600" />
-                      <Label className="text-base font-medium">?? Inst�ncia para Verificar</Label>
+                      <Label className="text-base font-medium">?? Instância para Verificar</Label>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="md:col-span-2">
-                        <Label htmlFor="instance-check" className="text-sm font-medium">Nome da Inst�ncia</Label>
+                        <Label htmlFor="instance-check" className="text-sm font-medium">Nãome da Instância</Label>
                         <Input 
                           id="instance-check" 
                           placeholder="Ex.: ANNAMP" 
@@ -2035,7 +2041,7 @@ export function UnifiedEvolutionConfig() {
                       </div>
                       <div className="flex items-end gap-2">
                         <Button 
-                          onClick={loadContactStats} 
+                          onClick={loadContactStates} 
                           disabled={syncing || checkingLastMessages || !instanceToSync.trim()} 
                           className="h-10"
                           size="lg"
@@ -2043,38 +2049,38 @@ export function UnifiedEvolutionConfig() {
                         >
                           <div className="flex items-center gap-2">
                             <Settings className="w-4 h-4" />
-                            Estat�sticas
+                            estatísticas
                           </div>
                         </Button>
                         <Button 
                           onClick={checkLastMessages} 
-                          disabled={syncing || checkingLastMessages || !instanceToSync.trim() || !contactStats} 
+                          disabled={syncing || checkingLastMessages || !instanceToSync.trim() || !contactStates} 
                           className="flex-1 h-10"
                           size="lg"
                         >
                           {checkingLastMessages ? (
                             <div className="flex items-center gap-2">
-                              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animatée-spin" />
                               Verificando...
                             </div>
                           ) : (
                             <div className="flex flex-col items-center gap-1">
                               <div className="flex items-center gap-2">
                                 <Eye className="w-4 h-4" />
-                                Verificar �ltimas Mensagens
+                                Verificar últimas Mensagens
                               </div>
-                              {contactStats && (
+                              {contactStates && (
                                 <div className="text-xs opacity-75">
                                   {
                                     useTestLimit && testLimit ? 
-                                      Math.min(testLimit, 
-                                        (selectedFilters.includeIndividuals ? contactStats.individuals : 0) +
-                                        (selectedFilters.includeGroups ? contactStats.groups : 0) +
-                                        (selectedFilters.includeUndefined ? contactStats.undefined : 0)
+                                      Matéh.min(testLimit, 
+                                        (selectedFilters.includeIndividuals ? contactStates.individuals : 0) +
+                                        (selectedFilters.includeGroups ? contactStates.groups : 0) +
+                                        (selectedFilters.includeUndefined ? contactStates.undefined : 0)
                                       ) :
-                                      (selectedFilters.includeIndividuals ? contactStats.individuals : 0) +
-                                      (selectedFilters.includeGroups ? contactStats.groups : 0) +
-                                      (selectedFilters.includeUndefined ? contactStats.undefined : 0)
+                                      (selectedFilters.includeIndividuals ? contactStates.individuals : 0) +
+                                      (selectedFilters.includeGroups ? contactStates.groups : 0) +
+                                      (selectedFilters.includeUndefined ? contactStates.undefined : 0)
                                   } contatos selecionados
                                   {useTestLimit && testLimit && (
                                     <span className="text-orange-600"> (teste: {testLimit})</span>
@@ -2091,7 +2097,7 @@ export function UnifiedEvolutionConfig() {
                     {lastMessageProgress && (
                       <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
                         <div className="flex items-center gap-2 mb-2">
-                          <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
+                          <div className="w-2 h-2 rounded-full bg-blue-600 animatée-pulse" />
                           <span className="font-medium text-blue-800">?? {lastMessageProgress.stage}</span>
                         </div>
                         
@@ -2099,14 +2105,14 @@ export function UnifiedEvolutionConfig() {
                           <>
                             <div className="flex justify-between text-sm text-blue-700 mb-2">
                               <span>Progresso: {lastMessageProgress.current}/{lastMessageProgress.total}</span>
-                              <span>{Math.round((lastMessageProgress.current / lastMessageProgress.total) * 100)}%</span>
+                              <span>{Matéh.round((lastMessageProgress.current / lastMessageProgress.total) * 100)}%</span>
                             </div>
                             <Progress 
                               value={(lastMessageProgress.current / lastMessageProgress.total) * 100} 
                               className="h-2 mb-2"
                             />
                             {lastMessageProgress.currentContact && (
-                              <div className="text-xs text-blue-600 truncate">
+                              <div className="text-xs text-blue-600 truncatée">
                                 Verificando: {lastMessageProgress.currentContact}
                               </div>
                             )}
@@ -2117,44 +2123,44 @@ export function UnifiedEvolutionConfig() {
 
                     <div className="space-y-4">
                       <p className="text-sm text-muted-foreground">
-                        Esta funcionalidade verifica todos os contatos existentes na tabela, busca a �ltima mensagem enviada por cada um e atualiza essas informa��es na tabela.
+                        Esta funcionalidade verifica todos os contatos existentes na tabela, busca a última mensagem enviada por cada um e atéualiza essas informações na tabela.
                       </p>
 
-                      {/* Estat�sticas dos Contatos */}
-                      {contactStats && (
+                      {/* estatísticas dos Contatéos */}
+                      {contactStates && (
                         <div className="bg-green-50 p-4 rounded-lg border border-green-200">
                           <div className="flex items-center gap-2 mb-3">
                             <div className="w-2 h-2 rounded-full bg-green-600" />
-                            <span className="font-medium text-green-800">?? Estat�sticas dos Contatos</span>
+                            <span className="font-medium text-green-800">?? estatísticas dos Contatéos</span>
                           </div>
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div className="text-center">
-                              <div className="text-2xl font-bold text-green-600">{contactStats.total}</div>
+                              <div className="text-2xl font-bold text-green-600">{contactStates.total}</div>
                               <div className="text-xs text-green-700">Total</div>
                             </div>
                             <div className="text-center">
-                              <div className="text-2xl font-bold text-blue-600">{contactStats.individuals}</div>
+                              <div className="text-2xl font-bold text-blue-600">{contactStates.individuals}</div>
                               <div className="text-xs text-blue-700">Individuais</div>
                             </div>
                             <div className="text-center">
-                              <div className="text-2xl font-bold text-orange-600">{contactStats.groups}</div>
+                              <div className="text-2xl font-bold text-orange-600">{contactStates.groups}</div>
                               <div className="text-xs text-orange-700">Grupos</div>
                             </div>
                             <div className="text-center">
-                              <div className="text-2xl font-bold text-muted-foreground dark:text-muted-foreground/80">{contactStats.undefined}</div>
+                              <div className="text-2xl font-bold text-muted-foreground dark:text-muted-foreground/80">{contactStates.undefined}</div>
                               <div className="text-xs text-foreground dark:text-foreground">Indefinidos</div>
                             </div>
                           </div>
                         </div>
                       )}
 
-                      {/* Op��es de Filtro */}
-                      {contactStats && (
+                      {/* Opções de Filtro */}
+                      {contactStates && (
                         <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
                           <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
                               <div className="w-2 h-2 rounded-full bg-yellow-600" />
-                              <span className="font-medium text-yellow-800">?? Op��es de Filtro</span>
+                              <span className="font-medium text-yellow-800">?? Opções de Filtro</span>
                             </div>
                             <Button
                               variant="ghost"
@@ -2180,7 +2186,7 @@ export function UnifiedEvolutionConfig() {
                                     className="rounded border-gray-300"
                                   />
                                   <span className="text-sm">
-                                    <span className="font-medium text-blue-600">{contactStats.individuals}</span> Individuais
+                                    <span className="font-medium text-blue-600">{contactStates.individuals}</span> Individuais
                                   </span>
                                 </label>
                                 
@@ -2195,7 +2201,7 @@ export function UnifiedEvolutionConfig() {
                                     className="rounded border-gray-300"
                                   />
                                   <span className="text-sm">
-                                    <span className="font-medium text-orange-600">{contactStats.groups}</span> Grupos
+                                    <span className="font-medium text-orange-600">{contactStates.groups}</span> Grupos
                                   </span>
                                 </label>
                                 
@@ -2210,7 +2216,7 @@ export function UnifiedEvolutionConfig() {
                                     className="rounded border-gray-300"
                                   />
                                   <span className="text-sm">
-                                    <span className="font-medium text-muted-foreground dark:text-muted-foreground/80">{contactStats.undefined}</span> Indefinidos
+                                    <span className="font-medium text-muted-foreground dark:text-muted-foreground/80">{contactStates.undefined}</span> Indefinidos
                                   </span>
                                 </label>
                               </div>
@@ -2220,15 +2226,15 @@ export function UnifiedEvolutionConfig() {
                                   <div>
                                     <strong>Total selecionado:</strong> {
                                       useTestLimit && testLimit ? 
-                                        Math.min(testLimit, 
-                                          (selectedFilters.includeIndividuals ? contactStats.individuals : 0) +
-                                          (selectedFilters.includeGroups ? contactStats.groups : 0) +
-                                          (selectedFilters.includeUndefined ? contactStats.undefined : 0)
+                                        Matéh.min(testLimit, 
+                                          (selectedFilters.includeIndividuals ? contactStates.individuals : 0) +
+                                          (selectedFilters.includeGroups ? contactStates.groups : 0) +
+                                          (selectedFilters.includeUndefined ? contactStates.undefined : 0)
                                         ) :
-                                        (selectedFilters.includeIndividuals ? contactStats.individuals : 0) +
-                                        (selectedFilters.includeGroups ? contactStats.groups : 0) +
-                                        (selectedFilters.includeUndefined ? contactStats.undefined : 0)
-                                    } contatos ser�o verificados
+                                        (selectedFilters.includeIndividuals ? contactStates.individuals : 0) +
+                                        (selectedFilters.includeGroups ? contactStates.groups : 0) +
+                                        (selectedFilters.includeUndefined ? contactStates.undefined : 0)
+                                    } contatos serão verificados
                                     {useTestLimit && testLimit && (
                                       <span className="text-orange-600 font-medium"> (limitado a {testLimit})</span>
                                     )}
@@ -2237,19 +2243,19 @@ export function UnifiedEvolutionConfig() {
                                     Detalhamento:
                                     {selectedFilters.includeIndividuals && (
                                       <span className="ml-1">
-                                        {contactStats.individuals} individuais
+                                        {contactStates.individuals} individuais
                                         {selectedFilters.includeGroups || selectedFilters.includeUndefined ? ',' : ''}
                                       </span>
                                     )}
                                     {selectedFilters.includeGroups && (
                                       <span className="ml-1">
-                                        {contactStats.groups} grupos
+                                        {contactStates.groups} grupos
                                         {selectedFilters.includeUndefined ? ',' : ''}
                                       </span>
                                     )}
                                     {selectedFilters.includeUndefined && (
                                       <span className="ml-1">
-                                        {contactStats.undefined} indefinidos
+                                        {contactStates.undefined} indefinidos
                                       </span>
                                     )}
                                   </div>
@@ -2260,12 +2266,12 @@ export function UnifiedEvolutionConfig() {
                         </div>
                       )}
 
-                      {/* Configura��o de Teste */}
-                      {contactStats && (
+                      {/* Configuração de Teste */}
+                      {contactStates && (
                         <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
                           <div className="flex items-center gap-2 mb-3">
                             <div className="w-2 h-2 rounded-full bg-purple-600" />
-                            <span className="font-medium text-purple-800">?? Configura��o de Teste</span>
+                            <span className="font-medium text-purple-800">?? Configuração de Teste</span>
                           </div>
                           
                           <div className="space-y-3">
@@ -2291,7 +2297,7 @@ export function UnifiedEvolutionConfig() {
                                     id="test-limit"
                                     type="number"
                                     min="1"
-                                    max={contactStats.total}
+                                    max={contactStates.total}
                                     value={testLimit || ''}
                                     onChange={(e) => setTestLimit(e.target.value ? parseInt(e.target.value) : null)}
                                     placeholder="Ex: 10"
@@ -2299,11 +2305,11 @@ export function UnifiedEvolutionConfig() {
                                     disabled={!useTestLimit}
                                   />
                                   <span className="text-xs text-purple-600">
-                                    de {contactStats.total} total
+                                    de {contactStates.total} total
                                   </span>
                                 </div>
                                 <div className="text-xs text-purple-600 bg-purple-100 p-2 rounded">
-                                  ?? <strong>Dica:</strong> Comece com 10-50 contatos para testar se tudo est� funcionando corretamente antes de processar todos os contatos.
+                                  ?? <strong>Dica:</strong> Comece com 10-50 contatos para testar se tudo está funcionando corretamente antes de processar todos os contatos.
                                 </div>
                               </div>
                             )}
@@ -2314,14 +2320,14 @@ export function UnifiedEvolutionConfig() {
                       <div className="bg-blue-100 p-3 rounded-lg">
                         <div className="flex items-center gap-2 text-sm">
                           <div className="w-2 h-2 rounded-full bg-blue-600" />
-                          <span className="font-medium text-blue-800">?? Otimiza��es de Performance:</span>
+                          <span className="font-medium text-blue-800">?? Otimizações de Performance:</span>
                         </div>
                         <ul className="text-xs text-blue-700 mt-2 space-y-1">
-                          <li>� Processamento em lotes de 5 contatos paralelos</li>
-                          <li>� Filtros personaliz�veis por tipo de contato</li>
-                          <li>� Delays otimizados entre requisi��es</li>
-                          <li>� Medi��o de tempo de execu��o</li>
-                          <li>� Atualiza��o autom�tica da tabela com resultados</li>
+                          <li>Processamento em lotes de 5 contatos paralelos</li>
+                          <li>Filtros personalizáveis por tipo de contato</li>
+                          <li>Delays otimizados entre requisições</li>
+                          <li>Medição de tempo de execução</li>
+                          <li>atéualização automática da tabela com resultados</li>
                         </ul>
                       </div>
                     </div>
@@ -2338,15 +2344,15 @@ export function UnifiedEvolutionConfig() {
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                Selecione uma inst�ncia na aba "Inst�ncias" para configurar webhooks.
+                Selecione uma Instância na aba "Instâncias" para configurar webhooks.
               </AlertDescription>
             </Alert>
           ) : (
             <Card>
               <CardHeader>
-                <CardTitle>Configura��o de Webhooks</CardTitle>
+                <CardTitle>Configuração de Webhooks</CardTitle>
                 <CardDescription>
-                  Configure a URL e eventos para receber notifica��es em tempo real
+                  Configure a URL e eventos para receber notificações em tempo real
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -2360,7 +2366,7 @@ export function UnifiedEvolutionConfig() {
                     onChange={(e) => setWebhookConfig(prev => ({ ...prev, url: e.target.value }))}
                   />
                   <p className="text-sm text-muted-foreground">
-                    URL onde os eventos ser�o enviados via POST
+                    URL onde os eventos serão enviados via POST
                   </p>
                 </div>
 
@@ -2404,7 +2410,7 @@ export function UnifiedEvolutionConfig() {
                               variant={webhookConfig.events.includes(event.name) ? "default" : "secondary"}
                               className="text-xs"
                             >
-                              {webhookConfig.events.includes(event.name) ? "Ativo" : "Inativo"}
+                              {webhookConfig.events.includes(event.name) ? "atéivo" : "Inatéivo"}
                             </Badge>
                           </div>
                           <p className="text-xs text-muted-foreground">{event.description}</p>
@@ -2435,7 +2441,7 @@ export function UnifiedEvolutionConfig() {
                       ))}
                     </div>
                     <p className="text-xs text-green-700 mt-2">
-                      ? {webhookConfig.events.length} evento(s) configurado(s) para receber notifica��es
+                      ? {webhookConfig.events.length} evento(s) configurado(s) para receber notificações
                     </p>
                   </div>
                 )}
@@ -2450,7 +2456,7 @@ export function UnifiedEvolutionConfig() {
                       </Label>
                     </div>
                     <p className="text-xs text-amber-700">
-                      ?? Webhook habilitado mas nenhum evento foi selecionado. Selecione pelo menos um evento para receber notifica��es.
+                      ?? Webhook habilitado mas nenhum evento foi selecionado. Selecione pelo menos um evento para receber notificações.
                     </p>
                   </div>
                 )}
@@ -2459,7 +2465,7 @@ export function UnifiedEvolutionConfig() {
           )}
         </TabsContent>
 
-        {/* Tab 4: Setup Automatizado */}
+        {/* Tab 4: Setup Automatéizado */}
         <TabsContent value="n8n">
           <div className="space-y-6">
             {/* Configuração do Webhook N8N */}
@@ -2499,4 +2505,6 @@ export function UnifiedEvolutionConfig() {
     </div>
   );
 }
+
+
 

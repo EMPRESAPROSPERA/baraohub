@@ -283,6 +283,19 @@ export class HealthManager {
           };
         }
 
+        // Verificar Content-Type antes de fazer parse
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          const textResponse = await response.text();
+          console.warn(`⚠️ Health check retornou não-JSON:`, textResponse.substring(0, 200));
+          return {
+            component: 'api',
+            status: 'error',
+            message: `API retornou HTML em vez de JSON. Status: ${response.status}`,
+            action: 'check_api_credentials'
+          };
+        }
+
         const data = await response.json();
         const isConnected = data?.instance?.state === 'open';
 

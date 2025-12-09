@@ -984,13 +984,35 @@ export const WhatsAppIntegrationConfig = () => {
   };
 
   const handleTestConnection = async () => {
+    // Validar campos obrigatórios antes de testar
     if (!config.api_key || !config.instance_name) {
       toast.error('Preencha Instance Key e Instance Name primeiro');
+      return;
+    }
+    
+    if (!config.api_url) {
+      toast.error('Preencha a URL da API primeiro');
+      return;
+    }
+    
+    // Validar formato da URL
+    if (!config.api_url.startsWith('http://') && !config.api_url.startsWith('https://')) {
+      toast.error('URL da API inválida. Deve começar com http:// ou https://');
       return;
     }
 
     setConnectionStatus('testing');
     try {
+      // Garantir que a integração tem os dados atualizados antes de testar
+      const integration = integrations?.find(i => i.id === selectedId);
+      if (integration) {
+        // Atualizar a integração com os dados do formulário antes de testar
+        await saveIntegration.mutateAsync({
+          id: selectedId,
+          ...config
+        });
+      }
+      
       const result = await testConnection.mutateAsync(selectedId);
 
       if (result?.connected) {

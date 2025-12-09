@@ -30,8 +30,14 @@ export class EvolutionAPI {
    */
   async testConnection(): Promise<EvolutionAPIResponse> {
     try {
+      // Validar URL antes de fazer requisição
+      if (!this.config.apiUrl || (!this.config.apiUrl.startsWith('http://') && !this.config.apiUrl.startsWith('https://'))) {
+        throw new Error(`URL da API inválida: "${this.config.apiUrl}". Deve ser uma URL absoluta (http:// ou https://)`);
+      }
+
+      const baseUrl = this.config.apiUrl.replace(/\/$/, '');
       const response = await fetch(
-        `${this.config.apiUrl}/instance/connectionState/${this.config.instanceName}`,
+        `${baseUrl}/instance/connectionState/${this.config.instanceName}`,
         {
           method: 'GET',
           headers: this.getHeaders(),
@@ -39,7 +45,26 @@ export class EvolutionAPI {
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        const contentType = response.headers.get('content-type') || '';
+        let errorDetails = '';
+        try {
+          if (contentType.includes('application/json')) {
+            const errorJson = await response.json();
+            errorDetails = JSON.stringify(errorJson);
+          } else {
+            errorDetails = await response.text();
+          }
+        } catch {
+          errorDetails = 'Erro desconhecido';
+        }
+        throw new Error(`HTTP ${response.status}: ${response.statusText}\n${errorDetails.substring(0, 200)}`);
+      }
+
+      // Verificar Content-Type antes de fazer parse
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        const textResponse = await response.text();
+        throw new Error(`Resposta não é JSON. Content-Type: ${contentType}\nResposta: ${textResponse.substring(0, 200)}`);
       }
 
       const data = await response.json();
@@ -159,7 +184,26 @@ export class EvolutionAPI {
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        const contentType = response.headers.get('content-type') || '';
+        let errorDetails = '';
+        try {
+          if (contentType.includes('application/json')) {
+            const errorJson = await response.json();
+            errorDetails = JSON.stringify(errorJson);
+          } else {
+            errorDetails = await response.text();
+          }
+        } catch {
+          errorDetails = 'Erro desconhecido';
+        }
+        throw new Error(`HTTP ${response.status}: ${response.statusText}\n${errorDetails.substring(0, 200)}`);
+      }
+
+      // Verificar Content-Type antes de fazer parse
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        const textResponse = await response.text();
+        throw new Error(`Resposta não é JSON. Content-Type: ${contentType}\nResposta: ${textResponse.substring(0, 200)}`);
       }
 
       const data = await response.json();
@@ -180,8 +224,14 @@ export class EvolutionAPI {
    */
   async getQRCode(): Promise<EvolutionAPIResponse> {
     try {
+      // Validar URL antes de fazer requisição
+      if (!this.config.apiUrl || (!this.config.apiUrl.startsWith('http://') && !this.config.apiUrl.startsWith('https://'))) {
+        throw new Error(`URL da API inválida: "${this.config.apiUrl}". Deve ser uma URL absoluta (http:// ou https://)`);
+      }
+
+      const baseUrl = this.config.apiUrl.replace(/\/$/, '');
       const response = await fetch(
-        `${this.config.apiUrl}/instance/connectionState/${this.config.instanceName}`,
+        `${baseUrl}/instance/connectionState/${this.config.instanceName}`,
         {
           method: 'GET',
           headers: this.getHeaders(),
@@ -189,7 +239,26 @@ export class EvolutionAPI {
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        const contentType = response.headers.get('content-type') || '';
+        let errorDetails = '';
+        try {
+          if (contentType.includes('application/json')) {
+            const errorJson = await response.json();
+            errorDetails = JSON.stringify(errorJson);
+          } else {
+            errorDetails = await response.text();
+          }
+        } catch {
+          errorDetails = 'Erro desconhecido';
+        }
+        throw new Error(`HTTP ${response.status}: ${response.statusText}\n${errorDetails.substring(0, 200)}`);
+      }
+
+      // Verificar Content-Type antes de fazer parse
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        const textResponse = await response.text();
+        throw new Error(`Resposta não é JSON. Content-Type: ${contentType}\nResposta: ${textResponse.substring(0, 200)}`);
       }
 
       const data = await response.json();
