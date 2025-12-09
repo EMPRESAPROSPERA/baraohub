@@ -4,16 +4,16 @@
  * Gera QR Code e gerencia a conexão do WhatsApp
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { Card, CardContent } from '@/core/ui/library/card';
-import { Loader2, CheckCircle, AlertCircle, QrCode, RefreshCw, Smartphone } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2, QrCode, RefreshCw, Smartphone } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
 import { executeSetupStep } from '../../services/n8nSetupService';
-import type { SetupData } from '../EvolutionN8nSetup';
+import type { SetupData } from './EvolutionN8nSetup';
 
 interface StepConnectInstanceProps {
   setupData: SetupData;
@@ -81,47 +81,37 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
     return null;
   };
 
-  // Carregar QR Code e status salvos
-  useEffect(() => {
-    console.log('[StepConnectInstance] 🔍 Carregando QR code dos dados:', {
-      has_step_connect_qr_code: !!setupData.step_connect_qr_code,
-      has_step_create_data: !!setupData.step_create_data,
-      has_qrcode_in_create: !!setupData.step_create_data?.qrcode,
-      qrcode_type: typeof setupData.step_create_data?.qrcode,
-      has_base64: !!setupData.step_create_data?.qrcode?.base64,
-    });
-
+  // Função para carregar QR Code dos dados
+  const loadQrCodeFromData = useCallback((data: typeof setupData) => {
     let normalizedQrCode: string | null = null;
 
     // Prioridade 1: QR code da etapa de conexão (se já foi gerado especificamente)
-    if (setupData.step_connect_qr_code) {
+    if (data.step_connect_qr_code) {
       console.log('[StepConnectInstance] ✅ Usando QR code da etapa de conexão');
-      normalizedQrCode = normalizeQrCode(setupData.step_connect_qr_code);
+      normalizedQrCode = normalizeQrCode(data.step_connect_qr_code);
     }
     // Prioridade 2: QR code da etapa de criação (gerado automaticamente quando a instância é criada)
-    else if (setupData.step_create_data?.qrcode?.base64) {
+    else if (data.step_create_data?.qrcode?.base64) {
       console.log('[StepConnectInstance] ✅ Usando QR code da etapa de criação (base64)');
-      normalizedQrCode = normalizeQrCode(setupData.step_create_data.qrcode.base64);
+      normalizedQrCode = normalizeQrCode(data.step_create_data.qrcode.base64);
       // Se há QR code, o status provavelmente é 'qr'
-      if (!setupData.step_connect_data?.status) {
+      if (!data.step_connect_data?.status) {
         setConnectionStatus('qr');
       }
     }
     // Prioridade 3: QR code direto nos dados de criação
-    else if (setupData.step_create_data?.qrcode) {
+    else if (data.step_create_data?.qrcode) {
       // Pode ser string direto ou objeto com base64
-      const qrCodeValue = typeof setupData.step_create_data.qrcode === 'string' 
-        ? setupData.step_create_data.qrcode 
-        : setupData.step_create_data.qrcode.base64;
+      const qrCodeValue = typeof data.step_create_data.qrcode === 'string' 
+        ? data.step_create_data.qrcode 
+        : data.step_create_data.qrcode.base64;
       if (qrCodeValue) {
         console.log('[StepConnectInstance] ✅ Usando QR code direto dos dados de criação');
         normalizedQrCode = normalizeQrCode(qrCodeValue);
-        if (!setupData.step_connect_data?.status) {
+        if (!data.step_connect_data?.status) {
           setConnectionStatus('qr');
         }
       }
-    } else {
-      console.log('[StepConnectInstance] ⚠️ Nenhum QR code encontrado nos dados');
     }
 
     if (normalizedQrCode) {
@@ -135,12 +125,12 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
     }
 
     // Status da conexão
-    if (setupData.step_connect_data?.status) {
-      setConnectionStatus(setupData.step_connect_data.status);
+    if (data.step_connect_data?.status) {
+      setConnectionStatus(data.step_connect_data.status);
     }
     // Se não há status na etapa de conexão, verificar na etapa de criação
-    else if (setupData.step_create_data?.ev_status) {
-      const evStatus = setupData.step_create_data.ev_status;
+    else if (data.step_create_data?.ev_status) {
+      const evStatus = data.step_create_data.ev_status;
       if (evStatus === 'connected' || evStatus === 'open') {
         setConnectionStatus('connected');
       } else if (evStatus === 'connecting' || evStatus === 'qr') {
@@ -149,10 +139,105 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
     }
 
     // Número de telefone
-    if (setupData.step_connect_data?.phone_number) {
-      setPhoneNumber(setupData.step_connect_data.phone_number);
+    if (data.step_connect_data?.phone_number) {
+      setPhoneNumber(data.step_connect_data.phone_number);
     }
-  }, [setupData]);
+  }, []);
+
+  // Carregar QR Code e status salvos inicialmente
+  useEffect(() => {
+    console.log('[StepConnectInstance] 🔍 Carregando QR code dos dados:', {
+      has_step_connect_qr_code: !!setupData.step_connect_qr_code,
+      has_step_create_data: !!setupData.step_create_data,
+      has_qrcode_in_create: !!setupData.step_create_data?.qrcode,
+      qrcode_type: typeof setupData.step_create_data?.qrcode,
+      has_base64: !!setupData.step_create_data?.qrcode?.base64,
+    });
+
+    loadQrCodeFromData(setupData);
+  }, [setupData, loadQrCodeFromData]);
+
+  // Subscrição realtime para atualizar QR Code automaticamente quando mudar no banco
+  useEffect(() => {
+    if (!setupData.id) return;
+
+    console.log('[StepConnectInstance] 📡 Iniciando subscrição realtime para setup:', setupData.id);
+
+    const channel = supabase
+      .channel(`n8n-setup-${setupData.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'mod_comercial_atendimento_whatsapp_n8n_setup',
+          filter: `id=eq.${setupData.id}`,
+        },
+        (payload) => {
+          interface SetupRow {
+            id: string;
+            step_connect_qr_code?: string | null;
+            step_connect_data?: {
+              status?: string;
+              phone_number?: string;
+              qr_code?: string;
+            } | null;
+          }
+
+          const newData = payload.new as SetupRow;
+          
+          console.log('[StepConnectInstance] 🔄 Atualização recebida via realtime:', {
+            new: payload.new,
+            old: payload.old,
+            has_qr_code: !!newData?.step_connect_qr_code,
+            has_connect_data: !!newData?.step_connect_data,
+          });
+
+          // Atualizar QR Code se mudou
+          if (newData.step_connect_qr_code) {
+            const normalizedQr = normalizeQrCode(newData.step_connect_qr_code);
+            if (normalizedQr && normalizedQr !== qrCode) {
+              console.log('[StepConnectInstance] ✅ Novo QR Code recebido via realtime');
+              setQrCode(normalizedQr);
+              setImageError(false);
+              setConnectionStatus('qr');
+            }
+          }
+          
+          // Atualizar status da conexão
+          if (newData.step_connect_data?.status) {
+            const status = newData.step_connect_data.status;
+            if (status === 'connected' || status === 'open') {
+              setConnectionStatus('connected');
+              if (newData.step_connect_data.phone_number) {
+                setPhoneNumber(newData.step_connect_data.phone_number);
+              }
+            } else if (status === 'qr' || status === 'connecting') {
+              setConnectionStatus('qr');
+            }
+          }
+
+          // Verificar QR Code em step_connect_data também
+          if (newData.step_connect_data?.qr_code) {
+            const normalizedQr = normalizeQrCode(newData.step_connect_data.qr_code);
+            if (normalizedQr && normalizedQr !== qrCode) {
+              console.log('[StepConnectInstance] ✅ Novo QR Code recebido via realtime (em step_connect_data)');
+              setQrCode(normalizedQr);
+              setImageError(false);
+              setConnectionStatus('qr');
+            }
+          }
+        }
+      )
+      .subscribe((status) => {
+        console.log('[StepConnectInstance] 📡 Status subscrição realtime:', status);
+      });
+
+    return () => {
+      console.log('[StepConnectInstance] 🔌 Desconectando subscrição realtime');
+      supabase.removeChannel(channel);
+    };
+  }, [setupData.id, qrCode]);
 
   const handleGenerateQR = async () => {
     if (!companyId || !setupData.instance_id) {
@@ -185,7 +270,27 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
         throw new Error('Webhook N8N não configurado');
       }
 
-      const instanceName = setupData.step_create_data?.instance_name || '';
+      // Buscar nome da instância (prioridade: step_create_data > tabela de instâncias)
+      // No N8N, acesse via: {{ $json.body.data.ev_instance_name }}
+      let instanceName = setupData.step_create_data?.instance_name || '';
+      
+      // Se não encontrou em step_create_data, buscar diretamente da tabela de instâncias
+      if (!instanceName && setupData.instance_id) {
+        const { data: instance } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_instances')
+          .select('instance_name')
+          .eq('id', setupData.instance_id)
+          .single();
+        
+        if (instance?.instance_name) {
+          instanceName = instance.instance_name;
+          console.warn('[StepConnectInstance] ⚠️ instance_name não encontrado em step_create_data, buscado da tabela:', instanceName);
+        }
+      }
+      
+      if (!instanceName) {
+        throw new Error('Nome da instância não encontrado. Complete a etapa de criação primeiro.');
+      }
 
       // Executar etapa via N8N
       const result = await executeSetupStep(
@@ -194,7 +299,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
         n8nConfig.config_data.webhookUrl,
         {
           instance_id: setupData.instance_id,
-          instance_name: instanceName,
+          instance_name: instanceName, // Convertido para ev_instance_name no serviço
           hub_company_id: companyId, // ✅ Usar hub_company_id
           data: {
             action_type: 'generate_qr',
@@ -220,10 +325,11 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
       } else {
         throw new Error(result.error || 'Erro ao gerar QR Code');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
       toast({
         title: 'Erro ao gerar QR Code',
-        description: error.message || 'Erro desconhecido',
+        description: errorMessage,
         variant: 'destructive',
       });
     } finally {
@@ -265,7 +371,27 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
         throw new Error('Webhook N8N não configurado');
       }
 
-      const instanceName = setupData.step_create_data?.instance_name || '';
+      // Buscar nome da instância (prioridade: step_create_data > tabela de instâncias)
+      // No N8N, acesse via: {{ $json.body.data.ev_instance_name }}
+      let instanceName = setupData.step_create_data?.instance_name || '';
+      
+      // Se não encontrou em step_create_data, buscar diretamente da tabela de instâncias
+      if (!instanceName && setupData.instance_id) {
+        const { data: instance } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_instances')
+          .select('instance_name')
+          .eq('id', setupData.instance_id)
+          .single();
+        
+        if (instance?.instance_name) {
+          instanceName = instance.instance_name;
+          console.warn('[StepConnectInstance] ⚠️ instance_name não encontrado em step_create_data, buscado da tabela:', instanceName);
+        }
+      }
+      
+      if (!instanceName) {
+        throw new Error('Nome da instância não encontrado. Complete a etapa de criação primeiro.');
+      }
 
       // Verificar status da conexão
       const result = await executeSetupStep(
@@ -274,7 +400,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
         n8nConfig.config_data.webhookUrl,
         {
           instance_id: setupData.instance_id,
-          instance_name: instanceName,
+          instance_name: instanceName, // Convertido para ev_instance_name no serviço
           hub_company_id: companyId, // ✅ Usar hub_company_id
           data: {
             action_type: 'instance_connect',
@@ -353,10 +479,11 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
           variant: 'destructive',
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
       toast({
         title: 'Erro ao verificar status',
-        description: error.message || 'Erro desconhecido',
+        description: errorMessage,
         variant: 'destructive',
       });
     } finally {
@@ -441,7 +568,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
                       alt="QR Code WhatsApp" 
                       className="w-full h-auto max-w-[280px] max-h-[280px] object-contain"
                       style={{ minWidth: '200px', minHeight: '200px' }}
-                      onError={(e) => {
+                      onError={() => {
                         console.error('[StepConnectInstance] ❌ Erro ao carregar imagem QR Code:', {
                           src: qrCode?.substring(0, 100) + '...',
                           hasPrefix: qrCode?.startsWith('data:image/'),

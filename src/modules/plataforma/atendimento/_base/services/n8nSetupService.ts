@@ -639,6 +639,8 @@ export async function executeSetupStep(
         // Se response.data tem instance, extrair informações
         if (response.data.instance) {
           stepData = {
+            // Incluir instance_name do nosso sistema (importante para próximas etapas)
+            instance_name: payload.instance_name,
             ev_instance_id: response.data.instance.instanceId,
             ev_instance_name: response.data.instance.instanceName,
             ev_hash: response.data.hash,
@@ -649,9 +651,17 @@ export async function executeSetupStep(
             webhook: response.data.webhook,
           };
         } else {
-          // Dados diretos
-          stepData = response.data;
+          // Dados diretos - garantir que instance_name esteja incluído
+          stepData = {
+            instance_name: payload.instance_name,
+            ...response.data,
+          };
         }
+      } else {
+        // Se não há dados na resposta, pelo menos salvar o instance_name
+        stepData = {
+          instance_name: payload.instance_name,
+        };
       }
       // Salvar dados da resposta (usar stepData formatado se disponível, senão usar response.data)
       await updateStepStatus(setupId, action, 'completed', Object.keys(stepData).length > 0 ? stepData : response.data);
