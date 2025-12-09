@@ -78,13 +78,19 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [nextPendingStep, setNextPendingStep] = useState<SetupStep | null>(null);
   const [availableSetups, setAvailableSetups] = useState<SetupData[]>([]); // Lista de setups não concluídos
+  const [webhookError, setWebhookError] = useState<string | null>(null); // Erro de webhook não configurado
 
   // Função para criar novo setup
   const createNewSetup = async () => {
-    if (!companyId) return;
+    if (!companyId) {
+      setWebhookError('Empresa não identificada');
+      return;
+    }
 
     try {
-      const { data: n8nConfig } = await supabase
+      setWebhookError(null);
+      
+      const { data: n8nConfig, error: configError } = await supabase
         .from('integration_configs')
         .select('config_data')
         .eq('company_id', companyId)
@@ -92,8 +98,10 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
         .eq('is_active', true)
         .single();
 
-      if (!n8nConfig?.config_data?.webhookUrl) {
-        throw new Error('Webhook N8N não configurado. Configure primeiro em Configurações > Integrações > N8N');
+      if (configError || !n8nConfig?.config_data?.webhookUrl) {
+        const errorMsg = 'Webhook N8N não configurado. Configure primeiro em Configurações > Integrações > N8N';
+        setWebhookError(errorMsg);
+        throw new Error(errorMsg);
       }
 
       const userId = (await supabase.auth.getUser()).data.user?.id;
@@ -197,11 +205,19 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
             setActiveTab(nextStep);
           }
         } else {
-          // Não há setups não concluídos - criar novo
-          await createNewSetup();
+          // Não há setups não concluídos - tentar criar novo
+          try {
+            await createNewSetup();
+          } catch (error: any) {
+            // Erro já foi tratado em createNewSetup (setWebhookError)
+            console.error('Erro ao criar novo setup:', error);
+          }
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error('Erro ao carregar setup:', error);
+        if (error.message?.includes('Webhook N8N não configurado')) {
+          setWebhookError(error.message);
+        }
       } finally {
         setIsLoading(false);
       }

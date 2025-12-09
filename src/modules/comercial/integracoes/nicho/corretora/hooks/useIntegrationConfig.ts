@@ -42,14 +42,15 @@ export const useIntegrationConfig = (conversationId: string) => {
           throw new Error('Conversa não encontrada');
         }
 
-        // Buscar a integração ativa do usuário
+        // Buscar a integração ativa da empresa (a tabela não tem user_id, usa created_by ou busca por empresa)
         const { data: integration, error: integrationError } = await supabase
-          .from('whatsapp_instances')
-          .select('instance_name, api_url, api_key')
-          .eq('user_id', conversation.user_id)
+          .from('mod_comercial_atendimento_whatsapp_instances')
+          .select('instance_name, instance_key')
           .eq('hub_company_id', companyId)
           .eq('is_active', true)
-          .single();
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
 
         if (integrationError) {
           // Fallback para configurações padrão
@@ -60,10 +61,11 @@ export const useIntegrationConfig = (conversationId: string) => {
             apiKey: process.env.NEXT_PUBLIC_EVOLUTION_API_KEY || ''
           });
         } else {
+          // Mapear instance_key para apiKey e usar URL padrão da Evolution API
           setConfig({
             instanceName: integration.instance_name,
-            serverUrl: (integration as any).server_url || integration.api_url,
-            apiKey: integration.api_key
+            serverUrl: process.env.NEXT_PUBLIC_EVOLUTION_API_URL || 'https://api.chatprospero.com.br',
+            apiKey: integration.instance_key || ''
           });
         }
 

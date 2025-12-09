@@ -33,7 +33,7 @@ export const useEvolutionMessages = () => {
       
       const { data: integrations, error: integrationError } = await supabase
         .from('mod_comercial_atendimento_whatsapp_integrations')
-        .select('api_url, api_key')
+        .select('api_url, instance_key')
         .eq('instance_name', params.instanceName)
         .eq('is_active', true)
         .single();

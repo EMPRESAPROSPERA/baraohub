@@ -241,7 +241,7 @@ export class HealthManager {
     try {
       const { data: integration, error } = await supabase
         .from('mod_comercial_atendimento_whatsapp_integrations')
-        .select('api_url, api_key, instance_name')
+        .select('api_url, instance_key, integration_name')
         .eq('is_active', true)
         .eq('is_connected', true)
         .single();

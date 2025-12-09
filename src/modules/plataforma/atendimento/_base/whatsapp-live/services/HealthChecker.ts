@@ -26,7 +26,7 @@ export class HealthChecker {
       // Buscar configuração da instância
       const { data: instanceData } = await supabase
         .from('mod_comercial_atendimento_whatsapp_instances')
-        .select('api_url, api_key')
+        .select('instance_key')
         .eq('instance_name', instanceName)
         .eq('is_active', true)
         .maybeSingle();
@@ -36,12 +36,15 @@ export class HealthChecker {
         return false;
       }
       
+      // URL padrão da Evolution API (pode ser configurável no futuro)
+      const apiUrl = 'https://api.chatprospero.com.br';
+      
       // Fazer health check na Evolution API
-      const healthUrl = `${instanceData.api_url}/health`;
+      const healthUrl = `${apiUrl}/health`;
       const response = await fetch(healthUrl, {
         method: 'GET',
         headers: {
-          'apikey': instanceData.api_key
+          'apikey': (instanceData as any).instance_key || ''
         },
         signal: AbortSignal.timeout(5000) // 5s timeout
       });

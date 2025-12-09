@@ -123,7 +123,7 @@ export function EvolutionConfigCenter() {
       setLoading(true);
       const { data, error } = await supabase
         .from('mod_comercial_atendimento_whatsapp_integrations')
-        .select('id, instance_name, api_key, connection_status')
+        .select('id, integration_name, instance_key, is_active')
         .eq('connection_status', 'connected');
 
       if (error) throw error;
@@ -449,10 +449,12 @@ export function EvolutionConfigCenter() {
             <Alert className="mb-6">
               <Info className="h-4 w-4" />
               <AlertDescription>
-                <strong>⚠️ Importante:</strong> Para funcionar corretamente, execute primeiro o script SQL: 
-                <code className="ml-1 px-2 py-1 bg-muted rounded">ADD_EVOLUTION_CONFIG_FIELDS.sql</code>
+                <strong>ℹ️ Informação:</strong> As instâncias WhatsApp são gerenciadas na tabela{' '}
+                <code className="ml-1 px-2 py-1 bg-muted rounded">mod_comercial_atendimento_whatsapp_instances</code>.
                 <br />
-                Este script adiciona os campos necessários na tabela <code>whatsapp_integrations</code>.
+                <span className="text-sm text-muted-foreground mt-1 block">
+                  A tabela já está configurada com todos os campos necessários no padrão do sistema.
+                </span>
               </AlertDescription>
             </Alert>
 
