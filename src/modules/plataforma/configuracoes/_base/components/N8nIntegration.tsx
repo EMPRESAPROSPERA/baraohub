@@ -8,20 +8,11 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { Badge } from "@/core/ui/library/badge";
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { 
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/core/ui/library/select";
 
 interface N8nConfig {
   url: string;
   apiKey: string;
   workflowId: string;
-  instanceName: string;
-  instanceTag: string;
   webhookUrl: string;
 }
 
@@ -35,12 +26,6 @@ interface N8nConfigData {
   updated_at?: string;
 }
 
-interface WhatsAppInstance {
-  id: string;
-  instance_name: string;
-  status: string;
-}
-
 const N8nIntegration: React.FC = () => {
   const { data: companyData } = useCompanyScope();
   const companyId = companyData?.companyId;
@@ -50,45 +35,12 @@ const N8nIntegration: React.FC = () => {
   const [isTesting, setIsTesting] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   const [config, setConfig] = useState<N8nConfigData | null>(null);
-  const [instances, setInstances] = useState<WhatsAppInstance[]>([]);
-  const [isLoadingInstances, setIsLoadingInstances] = useState(false);
   const [formData, setFormData] = useState<N8nConfig>({
     url: '',
     apiKey: '',
     workflowId: '',
-    instanceName: '',
-    instanceTag: '',
     webhookUrl: '',
   });
-
-  // Carregar instâncias WhatsApp
-  useEffect(() => {
-    const loadInstances = async () => {
-      setIsLoadingInstances(true);
-      try {
-        const { data, error } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
-          .select('id, instance_name, status')
-          .eq('is_active', true)
-          .order('instance_name');
-
-        if (error) {
-          console.error('Error loading instances:', error);
-          return;
-        }
-
-        if (data) {
-          setInstances(data);
-        }
-      } catch (error) {
-        console.error('Error loading instances:', error);
-      } finally {
-        setIsLoadingInstances(false);
-      }
-    };
-
-    loadInstances();
-  }, []);
 
   // Carregar configuração existente
   useEffect(() => {
@@ -120,8 +72,6 @@ const N8nIntegration: React.FC = () => {
             url: configData?.url || '',
             apiKey: configData?.apiKey || '',
             workflowId: configData?.workflowId || '',
-            instanceName: configData?.instanceName || '',
-            instanceTag: configData?.instanceTag || '',
             webhookUrl: configData?.webhookUrl || '',
           });
         }
@@ -141,13 +91,6 @@ const N8nIntegration: React.FC = () => {
     setFormData(prev => ({
       ...prev,
       [field]: e.target.value.trim(),
-    }));
-  };
-
-  const handleSelectChange = (field: keyof N8nConfig, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value,
     }));
   };
 
@@ -179,19 +122,19 @@ const N8nIntegration: React.FC = () => {
       return false;
     }
 
-    if (!formData.instanceName) {
+    if (!formData.webhookUrl) {
       toast({
-        title: 'Instância obrigatória',
-        description: 'Por favor, selecione uma instância do WhatsApp.',
+        title: 'Webhook URL obrigatória',
+        description: 'Por favor, insira a URL do webhook do N8N.',
         variant: 'destructive',
       });
       return false;
     }
 
-    if (!formData.instanceTag) {
+    if (!formData.webhookUrl.startsWith('http')) {
       toast({
-        title: 'Tag obrigatória',
-        description: 'Por favor, insira uma tag para a instância.',
+        title: 'Webhook URL inválida',
+        description: 'A URL do webhook deve começar com http:// ou https://',
         variant: 'destructive',
       });
       return false;
@@ -205,15 +148,8 @@ const N8nIntegration: React.FC = () => {
 
     setIsSaving(true);
     try {
-      // Gerar webhook URL dinâmico baseado na instância selecionada
-      const webhookUrl = formData.webhookUrl || 
-        (formData.instanceName 
-          ? `${window.location.origin}/api/webhooks/n8n/${formData.instanceName}`
-          : '');
-
       const configToSave = {
         ...formData,
-        webhookUrl,
       };
 
       const payload = {
@@ -250,6 +186,24 @@ const N8nIntegration: React.FC = () => {
         setConfig(data);
       }
 
+      // Verificar se foi realmente salvo
+      const { data: savedConfig, error: verifyError } = await supabase
+        .from('integration_configs')
+        .select('*')
+        .eq('id', data.id)
+        .single();
+      
+      console.log('[N8nIntegration] Configuração salva e verificada:', {
+        id: savedConfig?.id,
+        company_id: savedConfig?.company_id,
+        integration_type: savedConfig?.integration_type,
+        is_active: savedConfig?.is_active,
+        hasWebhookUrl: !!savedConfig?.config_data?.webhookUrl,
+        webhookUrl: savedConfig?.config_data?.webhookUrl,
+        configDataKeys: savedConfig?.config_data ? Object.keys(savedConfig.config_data) : [],
+        error: verifyError
+      });
+
       toast({
         title: 'Configuração salva!',
         description: 'As configurações do N8N foram salvas com sucesso.',
@@ -272,6 +226,13 @@ const N8nIntegration: React.FC = () => {
     setIsTesting(true);
     try {
       // Chamar a edge function para testar a conexão
+      console.log('[N8nIntegration] Testando conexão N8N:', {
+        url: formData.url,
+        hasApiKey: !!formData.apiKey,
+        apiKeyLength: formData.apiKey?.length || 0,
+        workflowId: formData.workflowId || 'não informado'
+      });
+      
       const { data, error } = await supabase.functions.invoke('n8n-test-connection', {
         body: {
           url: formData.url,
@@ -279,13 +240,30 @@ const N8nIntegration: React.FC = () => {
           workflowId: formData.workflowId || undefined,
         }
       });
+      
+      console.log('[N8nIntegration] Resposta da edge function:', { data, error });
 
       // Se houve erro na invocação da função
       if (error) {
         console.error('Edge function error:', error);
+        let errorMessage = 'Erro ao conectar com o serviço de teste.';
+        
+        // Melhorar mensagem de erro baseado no tipo de erro
+        if (error.message) {
+          if (error.message.includes('Function not found') || error.message.includes('404')) {
+            errorMessage = 'Edge function n8n-test-connection não encontrada. Verifique se a função está implantada no Supabase.';
+          } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+            errorMessage = 'Erro de autenticação. Verifique se você está logado corretamente.';
+          } else if (error.message.includes('Network') || error.message.includes('fetch')) {
+            errorMessage = 'Erro de rede. Verifique sua conexão com a internet.';
+          } else {
+            errorMessage = `Erro: ${error.message}`;
+          }
+        }
+        
         toast({
           title: 'Erro no teste',
-          description: 'Erro ao conectar com o serviço de teste. Tente novamente.',
+          description: errorMessage,
           variant: 'destructive',
         });
         return;
@@ -314,9 +292,23 @@ const N8nIntegration: React.FC = () => {
       }
     } catch (error: any) {
       console.error('Error testing n8n connection:', error);
+      let errorMessage = 'Erro interno ao testar conexão.';
+      
+      if (error?.message) {
+        if (error.message.includes('Function not found') || error.message.includes('404')) {
+          errorMessage = 'Edge function n8n-test-connection não encontrada. Verifique se a função está implantada no Supabase.';
+        } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+          errorMessage = 'Erro de autenticação. Verifique se você está logado corretamente.';
+        } else if (error.message.includes('Network') || error.message.includes('fetch')) {
+          errorMessage = 'Erro de rede. Verifique sua conexão com a internet.';
+        } else {
+          errorMessage = `Erro: ${error.message}`;
+        }
+      }
+      
       toast({
         title: 'Erro no teste',
-        description: 'Erro interno. Verifique o console para mais detalhes.',
+        description: errorMessage,
         variant: 'destructive',
       });
     } finally {
@@ -324,7 +316,7 @@ const N8nIntegration: React.FC = () => {
     }
   };
 
-  const isFormValid = formData.url && formData.apiKey && formData.instanceName && formData.instanceTag;
+  const isFormValid = formData.url && formData.apiKey && formData.webhookUrl;
   const hasExistingConfig = !!config?.config_data;
 
   if (isLoading) {
@@ -433,57 +425,19 @@ const N8nIntegration: React.FC = () => {
           </p>
         </div>
 
-        <div className="border-t pt-4">
-          <h3 className="text-sm font-medium mb-3">Configuração de Instância WhatsApp</h3>
-          
-          <div className="mb-4">
-            <Label htmlFor="instance_name">Nome da Instância WhatsApp *</Label>
-            <Select
-              value={formData.instanceName}
-              onValueChange={(value) => handleSelectChange('instanceName', value)}
-              disabled={isLoadingInstances}
-            >
-              <SelectTrigger id="instance_name">
-                <SelectValue placeholder={isLoadingInstances ? "Carregando..." : "Selecione uma instância"} />
-              </SelectTrigger>
-              <SelectContent>
-                {instances.map((instance) => (
-                  <SelectItem key={instance.id} value={instance.instance_name}>
-                    {instance.instance_name} ({instance.status})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground mt-1">
-              Instância do WhatsApp que será usada para atendimento live
-            </p>
-          </div>
-
-          <div className="mb-4">
-            <Label htmlFor="instance_tag">Tag da Instância *</Label>
-            <Input
-              id="instance_tag"
-              value={formData.instanceTag}
-              onChange={handleInputChange('instanceTag')}
-              placeholder="ex: atendimento-principal"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Tag única para identificar a instância no N8N
-            </p>
-          </div>
-
-          <div>
-            <Label htmlFor="webhook_url">URL do Webhook (Opcional)</Label>
-            <Input
-              id="webhook_url"
-              value={formData.webhookUrl}
-              onChange={handleInputChange('webhookUrl')}
-              placeholder="Será gerado automaticamente se não informado"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              URL do webhook do N8N que receberá os eventos
-            </p>
-          </div>
+        <div>
+          <Label htmlFor="webhook_url">URL do Webhook *</Label>
+          <Input
+            id="webhook_url"
+            type="url"
+            value={formData.webhookUrl}
+            onChange={handleInputChange('webhookUrl')}
+            placeholder="https://seu-n8n.com/webhook/evolution"
+            required
+          />
+          <p className="text-xs text-muted-foreground mt-1">
+            URL do webhook do N8N que receberá os eventos da Evolution API
+          </p>
         </div>
 
         <div className="flex space-x-2 pt-4">

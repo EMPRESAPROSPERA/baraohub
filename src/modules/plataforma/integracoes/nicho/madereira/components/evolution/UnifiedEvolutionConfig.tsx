@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Switch } from "@/core/ui/library/switch";
 import { Input } from "@/core/ui/library/input";
@@ -112,10 +113,21 @@ export function UnifiedEvolutionConfig() {
   const { toast } = useToast();
   
   // Estados globais
-  const [activeTab, setActiveTab] = useState('credentials');
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Usar 'subtab' em vez de 'tab' para evitar conflito com DynamicSettingsPage
+  const urlTab = searchParams.get('subtab') || 'credentials';
+  const [activeTab, setActiveTab] = useState(urlTab);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+
+  // Sincronizar estado com URL (quando URL muda externamente)
+  useEffect(() => {
+    const currentUrlTab = searchParams.get('subtab') || 'credentials';
+    if (currentUrlTab !== activeTab) {
+      setActiveTab(currentUrlTab);
+    }
+  }, [searchParams, activeTab]);
 
   // Estados para credenciais
   const [config, setConfig] = useState<EvolutionConfig>({
@@ -159,19 +171,9 @@ export function UnifiedEvolutionConfig() {
     }
   }, [selectedIntegration]);
 
-  // Validar variáveis de ambiente
-  useEffect(() => {
-    const evolutionApiUrl = import.meta.env.VITE_EVOLUTION_API_URL;
-    const evolutionApiKey = import.meta.env.VITE_EVOLUTION_API_KEY;
-
-    if (!evolutionApiUrl || !evolutionApiKey) {
-      toast({
-        title: "Configuração Incompleta",
-        description: "Configure as credenciais da Evolution API na aba 'Credenciais'",
-        variant: "destructive",
-      });
-    }
-  }, [toast]);
+  // Validação de variáveis de ambiente removida
+  // Agora as credenciais são gerenciadas via banco de dados (core_settings)
+  // e cada instância tem sua própria instance_key na tabela mod_comercial_atendimento_whatsapp_instances
 
   // ===== FUNçõeS PARA CREDENCIAIS =====
   const loadConfig = async () => {
@@ -1127,8 +1129,18 @@ export function UnifiedEvolutionConfig() {
         </div>
       </div>
 
-      {/* Tabs Navigatéion */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      {/* Tabs Navigation */}
+      <Tabs 
+        value={activeTab} 
+        onValueChange={(value) => {
+          setActiveTab(value);
+          // Atualizar URL usando 'subtab' para evitar conflito com DynamicSettingsPage
+          const newParams = new URLSearchParams(searchParams);
+          newParams.set('subtab', value);
+          setSearchParams(newParams, { replace: false });
+        }} 
+        className="space-y-6"
+      >
         <TabsList className="grid w-full grid-cols-4 bg-muted/70 dark:bg-muted/40 border border-border/60 dark:border-border/40 p-1 h-11 rounded-xl">
           <TabsTrigger value="credentials" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Key className="h-4 w-4" />

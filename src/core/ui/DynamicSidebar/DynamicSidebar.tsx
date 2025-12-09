@@ -254,7 +254,7 @@ export function DynamicSidebar({
   const location = useLocation();
   const navigate = useNavigate();
   const groupedMenus = useGroupedModuleMenu();
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, isMobile } = useSidebar();
   const [expandedSystem, setExpandedSystem] = useState<string | null>(null);
   const [expandedArea, setExpandedArea] = useState<string | null>(null);
 
@@ -275,10 +275,23 @@ export function DynamicSidebar({
   // Função para verificar se rota está ativa
   const isActive = (path: string) => location.pathname === path;
   
-  // Função para navegar e fechar sidebar em mobile
+  // Função para navegar e fechar sidebar apenas em mobile
   const handleNavigation = (path: string) => {
+    // Verificar se é a mesma rota (apenas query params diferentes)
+    const currentPath = location.pathname;
+    const newPath = path.split('?')[0]; // Remover query params para comparação
+    
+    // Se for a mesma rota, não fechar o menu (apenas atualizar URL)
+    if (currentPath === newPath) {
+      navigate(path);
+      return; // Não fechar o menu se for a mesma rota
+    }
+    
+    // Se for rota diferente, navegar e fechar em mobile
     navigate(path);
-    setOpenMobile(false);
+    if (isMobile) {
+      setOpenMobile(false);
+    }
   };
 
   // Loading state

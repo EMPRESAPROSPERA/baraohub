@@ -189,6 +189,9 @@ export const WhatsAppIntegrationConfig = () => {
   
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [incompleteSetups, setIncompleteSetups] = useState<Record<string, { setupId: string; overallStatus: string }>>({});
+  const [isSetupDialogOpen, setIsSetupDialogOpen] = useState(false);
+  const [setupDialogInstanceId, setSetupDialogInstanceId] = useState<string | null>(null);
   
   const { data: companyData } = useCompanyScope();
   const userId = companyData?.userId;
@@ -208,6 +211,43 @@ export const WhatsAppIntegrationConfig = () => {
     };
     loadGroups();
   }, []);
+
+  // Buscar setups incompletos para todas as instâncias
+  useEffect(() => {
+    const loadIncompleteSetups = async () => {
+      if (!companyId || !integrations || integrations.length === 0) return;
+
+      try {
+        const { data: setups, error } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+          .select('id, instance_id, overall_status')
+          .eq('company_id', companyId)
+          .neq('overall_status', 'completed')
+          .not('overall_status', 'is', null);
+
+        if (error) {
+          console.error('Erro ao buscar setups incompletos:', error);
+          return;
+        }
+
+        const incompleteMap: Record<string, { setupId: string; overallStatus: string }> = {};
+        setups?.forEach((setup: any) => {
+          if (setup.instance_id) {
+            incompleteMap[setup.instance_id] = {
+              setupId: setup.id,
+              overallStatus: setup.overall_status || 'not_started'
+            };
+          }
+        });
+
+        setIncompleteSetups(incompleteMap);
+      } catch (error) {
+        console.error('Erro ao carregar setups incompletos:', error);
+      }
+    };
+
+    loadIncompleteSetups();
+  }, [integrations, companyId]);
 
   // Auto-selecionar primeira instância quando carregar
   useEffect(() => {
@@ -1169,13 +1209,35 @@ export const WhatsAppIntegrationConfig = () => {
                     </div>
                     
                     <div className="flex gap-2 flex-wrap">
+                      {incompleteSetups[integration.id] && (
+                        <Badge 
+                          variant="outline" 
+                          className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-700"
+                        >
+                          <AlertTriangle className="h-3 w-3 mr-1" />
+                          Setup Incompleto
+                        </Badge>
+                      )}
                       <Button
                         size="sm"
-                        onClick={() => setSelectedId(selectedId === integration.id ? '' : integration.id)}
+                        onClick={() => {
+                          if (incompleteSetups[integration.id]) {
+                            // Se tem setup incompleto, abrir wizard para continuar
+                            setSetupDialogInstanceId(integration.id);
+                            setIsSetupDialogOpen(true);
+                          } else {
+                            // Caso contrário, abrir/fechar painel de configuração
+                            setSelectedId(selectedId === integration.id ? '' : integration.id);
+                          }
+                        }}
                         variant={selectedId === integration.id ? "default" : "outline"}
                       >
                         <Settings className="h-4 w-4 mr-1" />
-                        {selectedId === integration.id ? 'Fechar' : 'Configurar'}
+                        {incompleteSetups[integration.id] 
+                          ? 'Continuar Setup' 
+                          : selectedId === integration.id 
+                            ? 'Fechar' 
+                            : 'Configurar'}
                       </Button>
                       
                       {integration.is_connected ? (
@@ -1247,10 +1309,20 @@ export const WhatsAppIntegrationConfig = () => {
       {selectedId && selectedId !== 'new' && (
         <Card className="border-border/50 dark:border-border/30 bg-card dark:bg-card/50 shadow-sm">
           <CardHeader className="bg-gradient-to-r from-accent/30 to-accent/10 dark:from-accent/20 dark:to-accent/10 border-b border-border/40">
-              <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
-                <Settings className="h-5 w-5 text-primary dark:text-primary" />
-                Configuração da Instância
-              </CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
+                  <Settings className="h-5 w-5 text-primary dark:text-primary" />
+                  Configuração da Instância
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedId('')}
+                  className="h-8 w-8 p-0"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
             </CardHeader>
 
           <CardContent className="p-6">
@@ -2428,6 +2500,28 @@ export const WhatsAppIntegrationConfig = () => {
               onSetupCreated={(setupId) => {
                 // Atualizar lista de instâncias após criar novo setup
                 console.log('Novo setup criado:', setupId);
+                setIsNewIntegrationModalOpen(false);
+                // Recarregar setups incompletos
+                if (companyId) {
+                  supabase
+                    .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                    .select('id, instance_id, overall_status')
+                    .eq('company_id', companyId)
+                    .neq('overall_status', 'completed')
+                    .not('overall_status', 'is', null)
+                    .then(({ data: setups }) => {
+                      const incompleteMap: Record<string, { setupId: string; overallStatus: string }> = {};
+                      setups?.forEach((setup: any) => {
+                        if (setup.instance_id) {
+                          incompleteMap[setup.instance_id] = {
+                            setupId: setup.id,
+                            overallStatus: setup.overall_status || 'not_started'
+                          };
+                        }
+                      });
+                      setIncompleteSetups(incompleteMap);
+                    });
+                }
               }}
             />
           </div>
@@ -2436,6 +2530,64 @@ export const WhatsAppIntegrationConfig = () => {
             <Button 
               variant="outline" 
               onClick={() => setIsNewIntegrationModalOpen(false)}
+            >
+              Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal para Continuar Setup Incompleto */}
+      <Dialog open={isSetupDialogOpen} onOpenChange={setIsSetupDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-card dark:bg-card border-border/50 dark:border-border/30">
+          <DialogHeader>
+            <DialogTitle className="text-foreground dark:text-foreground">
+              ⚠️ Continuar Configuração da Instância
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground dark:text-muted-foreground/80">
+              Esta instância possui uma configuração não concluída. Continue de onde parou.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="mt-4">
+            <EvolutionN8nSetup 
+              forceNew={false}
+              onSetupCreated={(setupId) => {
+                console.log('Setup continuado:', setupId);
+                setIsSetupDialogOpen(false);
+                setSetupDialogInstanceId(null);
+                // Recarregar setups incompletos
+                if (companyId) {
+                  supabase
+                    .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                    .select('id, instance_id, overall_status')
+                    .eq('company_id', companyId)
+                    .neq('overall_status', 'completed')
+                    .not('overall_status', 'is', null)
+                    .then(({ data: setups }) => {
+                      const incompleteMap: Record<string, { setupId: string; overallStatus: string }> = {};
+                      setups?.forEach((setup: any) => {
+                        if (setup.instance_id) {
+                          incompleteMap[setup.instance_id] = {
+                            setupId: setup.id,
+                            overallStatus: setup.overall_status || 'not_started'
+                          };
+                        }
+                      });
+                      setIncompleteSetups(incompleteMap);
+                    });
+                }
+              }}
+            />
+          </div>
+
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setIsSetupDialogOpen(false);
+                setSetupDialogInstanceId(null);
+              }}
             >
               Fechar
             </Button>

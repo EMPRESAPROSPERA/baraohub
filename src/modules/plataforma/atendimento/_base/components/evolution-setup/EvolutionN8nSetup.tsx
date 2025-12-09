@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/core/ui/library/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Progress } from '@/core/ui/library/progress';
@@ -40,6 +41,7 @@ import { StepConfigureSettings } from './StepConfigureSettings';
 import { StepConfigureWebhooks } from './StepConfigureWebhooks';
 import { StepImportContacts } from './StepImportContacts';
 import { StepImportMessages } from './StepImportMessages';
+import { toast } from 'sonner';
 
 export interface SetupData {
   id: string;
@@ -72,6 +74,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
 }) => {
   const { data: companyScope } = useCompanyScope();
   const companyId = companyScope?.companyId;
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<string>('create');
   const [setupData, setSetupData] = useState<SetupData | null>(null);
   const [progress, setProgress] = useState(0);
@@ -79,6 +82,129 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
   const [nextPendingStep, setNextPendingStep] = useState<SetupStep | null>(null);
   const [availableSetups, setAvailableSetups] = useState<SetupData[]>([]); // Lista de setups não concluídos
   const [webhookError, setWebhookError] = useState<string | null>(null); // Erro de webhook não configurado
+  const [instanceName, setInstanceName] = useState<string | null>(null); // Nome da instância
+
+  // Função para verificar configuração N8N (extraída para reutilização)
+  const checkN8nConfig = async (): Promise<{ config: any; error: string | null }> => {
+    if (!companyId) {
+      return { config: null, error: 'Empresa não identificada' };
+    }
+
+    try {
+      // Primeira tentativa: buscar com is_active=true
+      const { data: n8nConfig, error: configError } = await supabase
+        .from('integration_configs')
+        .select('id, config_data, is_active, company_id, integration_type, created_at, updated_at')
+        .eq('company_id', companyId)
+        .eq('integration_type', 'n8n')
+        .eq('is_active', true)
+        .maybeSingle();
+
+      // Log detalhado
+      console.log('[EvolutionN8nSetup] 🔍 Verificando configuração N8N (tentativa 1 - is_active=true):', {
+        companyId,
+        found: !!n8nConfig,
+        configId: n8nConfig?.id,
+        hasConfigData: !!n8nConfig?.config_data,
+        configDataType: typeof n8nConfig?.config_data,
+        configDataKeys: n8nConfig?.config_data ? Object.keys(n8nConfig.config_data) : [],
+        configDataFull: JSON.stringify(n8nConfig?.config_data, null, 2), // Log completo do config_data
+        hasWebhookUrl: !!n8nConfig?.config_data?.webhookUrl,
+        webhookUrl: n8nConfig?.config_data?.webhookUrl,
+        isActive: n8nConfig?.is_active,
+        error: configError,
+        errorCode: configError?.code,
+        errorMessage: configError?.message,
+        errorDetails: configError
+      });
+
+      // Se encontrou e tem webhookUrl, retornar
+      if (n8nConfig && n8nConfig.config_data?.webhookUrl) {
+        console.log('[EvolutionN8nSetup] ✅ Configuração encontrada com is_active=true');
+        return { config: n8nConfig, error: null };
+      }
+
+      // Se houve erro diferente de "não encontrado", logar
+      if (configError && configError.code !== 'PGRST116') {
+        console.error('[EvolutionN8nSetup] ❌ Erro ao buscar configuração N8N:', configError);
+      }
+
+      // Segunda tentativa: buscar sem filtro is_active
+      console.log('[EvolutionN8nSetup] 🔍 Tentativa 2 - sem filtro is_active...');
+      const { data: allConfigs, error: allConfigsError } = await supabase
+        .from('integration_configs')
+        .select('id, config_data, is_active, company_id, integration_type, created_at, updated_at')
+        .eq('company_id', companyId)
+        .eq('integration_type', 'n8n')
+        .order('updated_at', { ascending: false });
+
+      console.log('[EvolutionN8nSetup] 📊 Todas as configurações N8N encontradas:', {
+        count: allConfigs?.length || 0,
+        configs: allConfigs?.map(c => ({
+          id: c.id,
+          company_id: c.company_id,
+          is_active: c.is_active,
+          hasConfigData: !!c.config_data,
+          configDataKeys: c.config_data ? Object.keys(c.config_data) : [],
+          hasWebhookUrl: !!c.config_data?.webhookUrl,
+          webhookUrl: c.config_data?.webhookUrl,
+          updated_at: c.updated_at
+        })),
+        error: allConfigsError
+      });
+
+      // Procurar a primeira configuração com webhookUrl
+      const configWithWebhook = allConfigs?.find(c => c.config_data?.webhookUrl);
+      
+      if (configWithWebhook) {
+        console.log('[EvolutionN8nSetup] ✅ Configuração encontrada sem filtro is_active:', {
+          id: configWithWebhook.id,
+          is_active: configWithWebhook.is_active,
+          webhookUrl: configWithWebhook.config_data?.webhookUrl
+        });
+        return { config: configWithWebhook, error: null };
+      }
+
+      // Terceira tentativa: buscar TODAS as configurações (sem filtro de company_id para debug)
+      console.log('[EvolutionN8nSetup] 🔍 Tentativa 3 - debug: todas as configurações N8N (sem filtro company_id)...');
+      const { data: allN8nConfigs, error: allN8nError } = await supabase
+        .from('integration_configs')
+        .select('id, config_data, is_active, company_id, integration_type, created_at, updated_at')
+        .eq('integration_type', 'n8n')
+        .order('updated_at', { ascending: false })
+        .limit(10);
+
+      console.log('[EvolutionN8nSetup] 🔍 DEBUG: Todas as configurações N8N no sistema (últimas 10):', {
+        count: allN8nConfigs?.length || 0,
+        configs: allN8nConfigs?.map(c => ({
+          id: c.id,
+          company_id: c.company_id,
+          currentCompanyId: companyId,
+          companyIdMatch: c.company_id === companyId,
+          is_active: c.is_active,
+          hasConfigData: !!c.config_data,
+          configDataKeys: c.config_data ? Object.keys(c.config_data) : [],
+          hasWebhookUrl: !!c.config_data?.webhookUrl,
+          webhookUrl: c.config_data?.webhookUrl,
+          updated_at: c.updated_at
+        })),
+        error: allN8nError
+      });
+
+      // Se não encontrou nenhuma configuração válida
+      return { 
+        config: null, 
+        error: 'Webhook N8N não configurado. Configure primeiro em Configurações > Integrações > N8N' 
+      };
+
+    } catch (error: any) {
+      console.error('[EvolutionN8nSetup] ❌ Erro ao verificar configuração N8N:', error);
+      return { 
+        config: null, 
+        error: `Erro ao verificar configuração N8N: ${error.message || 'Erro desconhecido'}` 
+      };
+    }
+  };
 
   // Função para criar novo setup
   const createNewSetup = async () => {
@@ -90,33 +216,45 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     try {
       setWebhookError(null);
       
-      const { data: n8nConfig, error: configError } = await supabase
-        .from('integration_configs')
-        .select('config_data')
-        .eq('company_id', companyId)
-        .eq('integration_type', 'n8n')
-        .eq('is_active', true)
-        .single();
+      // Verificar configuração N8N
+      const { config: n8nConfig, error: configCheckError } = await checkN8nConfig();
 
-      if (configError || !n8nConfig?.config_data?.webhookUrl) {
-        const errorMsg = 'Webhook N8N não configurado. Configure primeiro em Configurações > Integrações > N8N';
+      if (configCheckError || !n8nConfig) {
+        setWebhookError(configCheckError || 'Webhook N8N não configurado');
+        throw new Error(configCheckError || 'Webhook N8N não configurado');
+      }
+
+      if (!n8nConfig.config_data?.webhookUrl) {
+        const errorMsg = 'Webhook URL não encontrada na configuração N8N. Verifique se a configuração foi salva corretamente em Configurações > Integrações > N8N';
         setWebhookError(errorMsg);
         throw new Error(errorMsg);
       }
+
+      console.log('[EvolutionN8nSetup] ✅ Configuração N8N válida encontrada:', {
+        configId: n8nConfig.id,
+        webhookUrl: n8nConfig.config_data.webhookUrl,
+        isActive: n8nConfig.is_active
+      });
 
       const userId = (await supabase.auth.getUser()).data.user?.id;
       if (!userId) {
         throw new Error('Usuário não autenticado');
       }
 
+      // Gerar instance_key temporário (será substituído pelo hash real da Evolution API na etapa 1)
+      // Formato: TEMP-{timestamp}-{random}
+      const tempInstanceKey = `TEMP-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
+
       // Criar instância temporária para o setup (sem nome ainda, será definido na etapa 1)
       const { data: tempInstance, error: instanceError } = await supabase
         .from('mod_comercial_atendimento_whatsapp_instances')
         .insert({
           instance_name: `nova-instancia-${Date.now()}`,
+          instance_key: tempInstanceKey, // Chave temporária (será substituída na etapa 1)
           is_active: false, // Inativo até completar o setup
           hub_company_id: companyId,
           status: 'disconnected',
+          created_by: userId, // Adicionar created_by obrigatório
         })
         .select('id')
         .single();
@@ -233,6 +371,29 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       getNextPendingStep(setupData.id).then(setNextPendingStep);
     }
   }, [setupData]);
+
+  // Buscar nome da instância se houver instance_id
+  useEffect(() => {
+    const fetchInstanceName = async () => {
+      if (setupData?.instance_id) {
+        const { data: instance } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_instances')
+          .select('instance_name')
+          .eq('id', setupData.instance_id)
+          .single();
+        
+        if (instance) {
+          setInstanceName(instance.instance_name);
+        } else {
+          setInstanceName(null);
+        }
+      } else {
+        setInstanceName(null);
+      }
+    };
+    
+    fetchInstanceName();
+  }, [setupData?.instance_id]);
 
   const getStepStatus = (step: SetupStep): StepStatus => {
     if (!setupData) return 'pending';
@@ -415,14 +576,100 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       );
     }
 
-    // Se não há setups e não conseguiu criar, mostrar erro
+    // Se não há setups e não conseguiu criar, mostrar erro com instruções claras
     return (
       <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <AlertCircle className="h-5 w-5 text-yellow-600" />
+            Configuração Necessária
+          </CardTitle>
+          <CardDescription>
+            Configure o webhook N8N antes de criar uma nova instância
+          </CardDescription>
+        </CardHeader>
         <CardContent className="p-6">
-          <div className="text-center">
-            <p className="text-muted-foreground mb-4">
-              Configure o webhook N8N primeiro antes de iniciar o setup.
-            </p>
+          <Alert variant="destructive" className="mb-4">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              <p className="font-semibold mb-2">{webhookError || 'Webhook N8N não configurado'}</p>
+              <p className="text-sm mb-4">
+                Para criar uma nova instância WhatsApp, você precisa configurar o webhook N8N primeiro.
+              </p>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Passos para configurar:</p>
+                <ol className="text-sm list-decimal list-inside space-y-1 ml-2">
+                  <li>Acesse <strong>Configurações</strong> no menu lateral</li>
+                  <li>Vá em <strong>Integrações</strong></li>
+                  <li>Configure o <strong>N8N</strong> com:
+                    <ul className="list-disc list-inside ml-4 mt-1 space-y-1">
+                      <li>URL do N8N (ex: https://seu-n8n.com)</li>
+                      <li>API Key do N8N</li>
+                      <li>URL do Webhook (ex: https://seu-n8n.com/webhook/evolution)</li>
+                    </ul>
+                  </li>
+                  <li>Clique em <strong>Salvar Configuração</strong></li>
+                  <li>Volte aqui e tente criar a instância novamente</li>
+                </ol>
+              </div>
+            </AlertDescription>
+          </Alert>
+              <div className="flex flex-col gap-3">
+            <div className="flex gap-2 justify-center">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  try {
+                    // Navegar para a aba N8N dentro de Configurações do WhatsApp Evolution API
+                    // module=Integrações&tab=whatsapp-advanced&subtab=n8n
+                    navigate('/configuracoes/integracoes?module=Integrações&tab=whatsapp-advanced&subtab=n8n');
+                  } catch (error) {
+                    console.error('Erro ao navegar para configurações:', error);
+                    // Fallback: tentar abrir em nova aba
+                    window.open('/configuracoes/integracoes?module=Integrações&tab=whatsapp-advanced&subtab=n8n', '_blank');
+                  }
+                }}
+                className="gap-2"
+              >
+                <Settings className="h-4 w-4" />
+                Ir para Configurações N8N
+              </Button>
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  console.log('[EvolutionN8nSetup] 🔄 Verificando configuração manualmente...');
+                  const { config, error: checkError } = await checkN8nConfig();
+                  if (config && config.config_data?.webhookUrl) {
+                    toast.success('✅ Configuração N8N encontrada!', {
+                      description: `Webhook: ${config.config_data.webhookUrl.substring(0, 50)}...`
+                    });
+                    setWebhookError(null);
+                    // Tentar criar setup após verificação bem-sucedida
+                    try {
+                      setIsLoading(true);
+                      await createNewSetup();
+                    } catch (error: any) {
+                      console.error('Erro ao criar setup após verificação:', error);
+                      toast.error('Erro ao criar instância', {
+                        description: error.message || 'Verifique os logs do console'
+                      });
+                    } finally {
+                      setIsLoading(false);
+                    }
+                  } else {
+                    toast.error('❌ Configuração N8N não encontrada', {
+                      description: checkError || 'Verifique se a configuração foi salva corretamente'
+                    });
+                    setWebhookError(checkError || 'Webhook N8N não configurado');
+                  }
+                }}
+                className="gap-2"
+                disabled={isLoading}
+              >
+                <Loader2 className="h-4 w-4" />
+                Verificar Configuração
+              </Button>
+            </div>
             <Button
               onClick={async () => {
                 setIsLoading(true);
@@ -430,14 +677,27 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
                   await createNewSetup();
                 } catch (error: any) {
                   console.error('Erro ao criar nova instância:', error);
+                  toast.error('Erro ao criar instância', {
+                    description: error.message || 'Verifique os logs do console para mais detalhes'
+                  });
                 } finally {
                   setIsLoading(false);
                 }
               }}
               className="gap-2"
+              disabled={isLoading}
             >
-              <Plus className="h-4 w-4" />
-              Tentar Criar Nova Instância
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Verificando...
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Tentar Criar Nova Instância
+                </>
+              )}
             </Button>
           </div>
         </CardContent>
@@ -445,66 +705,21 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     );
   }
 
-  // Buscar nome da instância se houver instance_id
-  const [instanceName, setInstanceName] = useState<string | null>(null);
-  
-  useEffect(() => {
-    const fetchInstanceName = async () => {
-      if (setupData?.instance_id) {
-        const { data: instance } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
-          .select('instance_name')
-          .eq('id', setupData.instance_id)
-          .single();
-        
-        if (instance) {
-          setInstanceName(instance.instance_name);
-        }
-      }
-    };
-    
-    fetchInstanceName();
-  }, [setupData?.instance_id]);
-
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Settings className="h-5 w-5" />
-              Setup Evolution via N8N
-            </CardTitle>
-            <CardDescription>
-              Configure sua instância WhatsApp em 6 etapas sequenciais
-              {instanceName && (
-                <span className="ml-2 font-semibold text-foreground">
-                  - Instância: {instanceName}
-                </span>
-              )}
-            </CardDescription>
-          </div>
-          {!forceNew && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={async () => {
-                setIsLoading(true);
-                try {
-                  await createNewSetup();
-                } catch (error: any) {
-                  console.error('Erro ao criar nova instância:', error);
-                } finally {
-                  setIsLoading(false);
-                }
-              }}
-              className="gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              Nova Instância
-            </Button>
+        <CardTitle className="flex items-center gap-2">
+          <Settings className="h-5 w-5" />
+          Setup Evolution via N8N
+        </CardTitle>
+        <CardDescription>
+          Configure sua instância WhatsApp em 6 etapas sequenciais
+          {instanceName && (
+            <span className="ml-2 font-semibold text-foreground">
+              - Instância: {instanceName}
+            </span>
           )}
-        </div>
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {/* Barra de Progresso */}

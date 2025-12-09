@@ -4,7 +4,8 @@
  * Design limpo e profissional com foco no conteúdo
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useModuleSettings } from '@/core/systems/module-loader';
 import { Tabs, TabsContent } from "@/core/ui/library/tabs";
 import { Badge } from "@/core/ui/library/badge";
@@ -19,10 +20,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 export function DynamicSettingsPage() {
   const { settingsPages, isLoading } = useModuleSettings();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  
+  // Ler parâmetros da URL
+  const urlModule = searchParams.get('module');
+  const urlTab = searchParams.get('tab');
   
   // Estado para controlar módulo selecionado
-  const [selectedModule, setSelectedModule] = useState<string | null>(null);
-  const [selectedTab, setSelectedTab] = useState<string | null>(null);
+  const [selectedModule, setSelectedModule] = useState<string | null>(urlModule);
+  const [selectedTab, setSelectedTab] = useState<string | null>(urlTab);
   
   // Estado para seletor de instâncias (específico para whatsapp-setup)
   const [setupInstances, setSetupInstances] = useState<Array<{ id: string; name: string; progress: number }>>([]);
@@ -54,23 +61,48 @@ export function DynamicSettingsPage() {
     });
   }, [settingsByModule]);
 
+  // Função para atualizar URL
+  const updateURL = useCallback((module: string | null, tab: string | null) => {
+    const newParams = new URLSearchParams();
+    if (module) newParams.set('module', module);
+    if (tab) newParams.set('tab', tab);
+    const newURL = newParams.toString();
+    console.log('[DynamicSettingsPage] Atualizando URL:', { module, tab, newURL, currentURL: window.location.href });
+    // Usar replace: false para garantir que a URL seja atualizada e apareça no histórico
+    setSearchParams(newParams, { replace: false });
+  }, [setSearchParams]);
+
+  // Sincronizar estado com URL (quando URL muda - apenas na inicialização ou mudança externa)
+  useEffect(() => {
+    // Só atualizar estado se a URL mudou e o estado não corresponde
+    if (urlModule && urlModule !== selectedModule) {
+      console.log('[DynamicSettingsPage] URL mudou - atualizando módulo:', urlModule);
+      setSelectedModule(urlModule);
+    }
+    if (urlTab && urlTab !== selectedTab) {
+      console.log('[DynamicSettingsPage] URL mudou - atualizando tab:', urlTab);
+      setSelectedTab(urlTab);
+    }
+  }, [urlModule, urlTab, selectedModule, selectedTab]); // Incluído para comparação, mas não causa loop porque só atualiza se diferente
+
   // Definir m�dulo e aba inicial
+  // Definir módulo e aba inicial (se não houver na URL)
   React.useEffect(() => {
-    if (!selectedModule && sortedModules.length > 0) {
+    if (!selectedModule && sortedModules.length > 0 && !urlModule) {
       const firstModule = sortedModules[0];
       setSelectedModule(firstModule);
       const firstSettings = settingsByModule[firstModule];
       if (firstSettings?.length > 0) {
         // Se primeiro item tem children, selecionar o primeiro child
         const firstPage = firstSettings[0];
-        if (firstPage.children && firstPage.children.length > 0) {
-          setSelectedTab(firstPage.children[0].id);
-        } else {
-          setSelectedTab(firstPage.id);
-        }
+        const firstTab = firstPage.children && firstPage.children.length > 0
+          ? firstPage.children[0].id
+          : firstPage.id;
+        setSelectedTab(firstTab);
+        updateURL(firstModule, firstTab);
       }
     }
-  }, [sortedModules, settingsByModule, selectedModule]);
+  }, [sortedModules, settingsByModule, selectedModule, urlModule, updateURL]);
   
   // Escutar evento de atualização de instâncias do EvolutionN8nSetup
   React.useEffect(() => {
@@ -162,15 +194,18 @@ export function DynamicSettingsPage() {
                       }
                     `}
                     onClick={() => {
+                      const firstPage = moduleSettings.length > 0 ? moduleSettings[0] : null;
+                      const firstTab = firstPage && firstPage.children && firstPage.children.length > 0
+                        ? firstPage.children[0].id
+                        : firstPage?.id || null;
+                      
+                      // Atualizar estado e URL simultaneamente
                       setSelectedModule(moduleName);
-                      if (moduleSettings.length > 0) {
-                        const firstPage = moduleSettings[0];
-                        // Se tem children, selecionar primeiro child
-                        if (firstPage.children && firstPage.children.length > 0) {
-                          setSelectedTab(firstPage.children[0].id);
-                        } else {
-                          setSelectedTab(firstPage.id);
-                        }
+                      if (firstTab) {
+                        setSelectedTab(firstTab);
+                        updateURL(moduleName, firstTab);
+                      } else {
+                        updateURL(moduleName, null);
                       }
                     }}
                   >
@@ -227,7 +262,13 @@ export function DynamicSettingsPage() {
                                 : 'text-muted-foreground dark:text-muted-foreground/80 hover:bg-muted/50 dark:hover:bg-muted/30 hover:text-foreground dark:hover:text-foreground'
                               }
                             `}
-                            onClick={() => setSelectedTab(child.id)}
+                            onClick={() => {
+                              // Atualizar estado e URL simultaneamente
+                              setSelectedTab(child.id);
+                              if (selectedModule) {
+                                updateURL(selectedModule, child.id);
+                              }
+                            }}
                           >
                             {ChildIcon && (
                               <ChildIcon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground dark:text-muted-foreground/70'}`} />
@@ -263,7 +304,13 @@ export function DynamicSettingsPage() {
                         : 'text-muted-foreground dark:text-muted-foreground/80 hover:bg-muted/50 dark:hover:bg-muted/30 hover:text-foreground dark:hover:text-foreground'
                       }
                     `}
-                    onClick={() => setSelectedTab(page.id)}
+                    onClick={() => {
+                      // Atualizar estado e URL simultaneamente
+                      setSelectedTab(page.id);
+                      if (selectedModule) {
+                        updateURL(selectedModule, page.id);
+                      }
+                    }}
                   >
                     {Icon && (
                       <Icon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-primary dark:text-primary' : 'text-muted-foreground dark:text-muted-foreground/70'}`} />
