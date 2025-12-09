@@ -30,10 +30,14 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
   const [progress, setProgress] = useState({ total: 0, imported: 0 });
 
   const handleImport = async () => {
-    if (!companyId || !setupData.instance_id) {
+    // Verificar apenas se create e connect estão completos (settings e webhooks não são obrigatórias)
+    const isCreateComplete = setupData.step_create_status === 'completed';
+    const isConnectComplete = setupData.step_connect_status === 'completed';
+    
+    if (!companyId || !setupData.instance_id || !isCreateComplete || !isConnectComplete) {
       toast({
         title: 'Erro',
-        description: 'Complete as etapas anteriores primeiro.',
+        description: 'Complete as etapas obrigatórias (Criar e Conectar) primeiro.',
         variant: 'destructive',
       });
       return;
@@ -101,7 +105,10 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
   };
 
   const isCompleted = setupData.step_contacts_status === 'completed';
-  const canProceed = setupData.step_webhooks_status === 'completed';
+  // Pode prosseguir se create e connect estão completos (settings e webhooks não são obrigatórias)
+  const canProceed = 
+    setupData.step_create_status === 'completed' && 
+    setupData.step_connect_status === 'completed';
   const total = setupData.step_contacts_total || progress.total;
   const imported = setupData.step_contacts_imported || progress.imported;
   const progressPercent = total > 0 ? (imported / total) * 100 : 0;
@@ -118,7 +125,7 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
       {!canProceed && (
         <Alert>
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>Complete a etapa "Configurar Webhooks" primeiro.</AlertDescription>
+          <AlertDescription>Complete as etapas obrigatórias (Criar e Conectar) primeiro.</AlertDescription>
         </Alert>
       )}
 

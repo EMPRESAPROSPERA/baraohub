@@ -148,7 +148,8 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
   };
 
   const isCompleted = setupData.step_webhooks_status === 'completed';
-  const canProceed = setupData.step_settings_status === 'completed';
+  // Webhooks não depende de settings, apenas de connect (etapa obrigatória)
+  const canProceed = setupData.step_connect_status === 'completed';
 
   return (
     <div className="space-y-6">
@@ -162,7 +163,7 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
       {!canProceed && (
         <Alert>
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>Complete a etapa "Configurar Settings" primeiro.</AlertDescription>
+          <AlertDescription>Complete a etapa obrigatória "Conectar Instância" primeiro.</AlertDescription>
         </Alert>
       )}
 

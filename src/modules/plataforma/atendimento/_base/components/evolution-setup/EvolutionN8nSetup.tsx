@@ -23,7 +23,8 @@ import {
   Settings,
   Webhook,
   Users,
-  MessageSquare
+  MessageSquare,
+  Asterisk
 } from 'lucide-react';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
@@ -499,21 +500,60 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     return (setupData[statusMap[step]] as StepStatus) || 'pending';
   };
 
+  // Ícones específicos para cada etapa
+  const getStepSpecificIcon = (step: SetupStep) => {
+    const iconClass = "h-4 w-4 flex-shrink-0";
+    switch (step) {
+      case 'create':
+        return <Plus className={iconClass} />;
+      case 'connect':
+        return <QrCode className={iconClass} />;
+      case 'settings':
+        return <Settings className={iconClass} />;
+      case 'webhooks':
+        return <Webhook className={iconClass} />;
+      case 'import_contacts':
+        return <Users className={iconClass} />;
+      case 'import_messages':
+        return <MessageSquare className={iconClass} />;
+      default:
+        return <Settings className={iconClass} />;
+    }
+  };
+
   const getStepIcon = (step: SetupStep, status: StepStatus) => {
+    // Se completado, mostrar check verde
     if (status === 'completed') {
-      return <CheckCircle className="h-4 w-4 text-green-600" />;
+      return <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400 flex-shrink-0" />;
     }
+    // Se processando, mostrar spinner
     if (status === 'processing') {
-      return <Loader2 className="h-4 w-4 text-blue-600 animate-spin" />;
+      return <Loader2 className="h-4 w-4 text-blue-600 dark:text-blue-400 animate-spin flex-shrink-0" />;
     }
+    // Se falhou, mostrar alerta
     if (status === 'failed') {
-      return <AlertCircle className="h-4 w-4 text-red-600" />;
+      return <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 flex-shrink-0" />;
     }
-    return <Clock className="h-4 w-4 text-gray-400" />;
+    // Se pendente, mostrar ícone específico da etapa
+    return getStepSpecificIcon(step);
+  };
+
+  // Verificar se etapa é obrigatória
+  const isStepRequired = (step: SetupStep): boolean => {
+    // Criar e Conectar são obrigatórias
+    return step === 'create' || step === 'connect';
+  };
+
+  // Verificar se etapa é opcional
+  const isStepOptional = (step: SetupStep): boolean => {
+    // Settings e Webhooks são opcionais
+    return step === 'settings' || step === 'webhooks';
   };
 
   const getStepBadge = (step: SetupStep) => {
     const status = getStepStatus(step);
+    const isRequired = isStepRequired(step);
+    const isOptional = isStepOptional(step);
     const variants: Record<StepStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
       completed: 'default',
       processing: 'secondary',
@@ -522,13 +562,78 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     };
 
     return (
-      <Badge variant={variants[status]} className="ml-2">
-        {status === 'completed' && '✓'}
-        {status === 'processing' && '⏳'}
-        {status === 'failed' && '✗'}
-        {status === 'pending' && '○'}
-      </Badge>
+      <div className="flex items-center gap-1 ml-1">
+        <Badge variant={variants[status]} className="text-[10px] px-1.5 py-0.5">
+          {status === 'completed' && '✓'}
+          {status === 'processing' && '⏳'}
+          {status === 'failed' && '✗'}
+          {status === 'pending' && '○'}
+        </Badge>
+        {isRequired && status === 'pending' && (
+          <Asterisk className="h-3 w-3 text-red-500 dark:text-red-400 flex-shrink-0" title="Obrigatório" />
+        )}
+        {isOptional && (
+          <Badge variant="outline" className="text-[9px] px-1 py-0 text-muted-foreground border-muted-foreground/30" title="Opcional">
+            Opcional
+          </Badge>
+        )}
+      </div>
     );
+  };
+
+  // Verificar se configuração básica está completa (create + connect)
+  const isBasicSetupComplete = (): boolean => {
+    if (!setupData) return false;
+    return (
+      getStepStatus('create') === 'completed' &&
+      getStepStatus('connect') === 'completed'
+    );
+  };
+
+  // Função para concluir setup (marcar como concluído)
+  const handleCompleteSetup = async () => {
+    if (!setupData) return;
+
+    try {
+      // Atualizar overall_status para 'completed'
+      const { error } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .update({
+          overall_status: 'completed',
+          completed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', setupData.id);
+
+      if (error) {
+        console.error('[EvolutionN8nSetup] Erro ao concluir setup:', error);
+        toast.error('Erro ao concluir setup', {
+          description: error.message || 'Não foi possível marcar o setup como concluído.',
+        });
+        return;
+      }
+
+      // Atualizar estado local
+      const updated = await getSetupProcess(setupData.id);
+      setSetupData(updated as SetupData);
+      
+      const progressValue = await calculateSetupProgress(setupData.id);
+      setProgress(progressValue);
+
+      toast.success('Setup concluído!', {
+        description: 'A configuração básica foi concluída com sucesso.',
+      });
+
+      // Chamar callback se fornecido
+      if (onSetupComplete) {
+        onSetupComplete();
+      }
+    } catch (error: any) {
+      console.error('[EvolutionN8nSetup] Erro ao concluir setup:', error);
+      toast.error('Erro ao concluir setup', {
+        description: error.message || 'Erro desconhecido ao concluir setup.',
+      });
+    }
   };
 
   const handleStepComplete = async () => {
@@ -817,40 +922,83 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
             <span className="font-semibold">{progress}%</span>
           </div>
           <Progress value={progress} className="h-2" />
-          <p className="text-xs text-muted-foreground text-center">
-            {Math.round((progress / 100) * 6)} de 6 etapas concluídas
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              {Math.round((progress / 100) * 6)} de 6 etapas concluídas
+            </p>
+            {/* Botão Concluir - aparece quando create e connect estão completos */}
+            {isBasicSetupComplete() && setupData?.overall_status !== 'completed' && (
+              <Button
+                onClick={handleCompleteSetup}
+                className="gap-2 h-8 text-xs"
+                size="sm"
+              >
+                <CheckCircle className="h-3.5 w-3.5" />
+                Concluir Configuração Básica
+              </Button>
+            )}
+            {setupData?.overall_status === 'completed' && (
+              <Badge variant="default" className="gap-1.5">
+                <CheckCircle className="h-3 w-3" />
+                Concluído
+              </Badge>
+            )}
+          </div>
         </div>
 
         {/* Tabs com as 6 etapas */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-6 mb-6">
-            <TabsTrigger value="create" className="flex items-center gap-2 text-xs">
+          <TabsList className="grid w-full grid-cols-6 h-auto bg-muted/30 dark:bg-muted/10 p-2 gap-1 mb-6">
+            <TabsTrigger 
+              value="create" 
+              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              title="Criar Instância (Obrigatório)"
+            >
               {getStepIcon('create', getStepStatus('create'))}
               <span className="hidden sm:inline">Criar</span>
               {getStepBadge('create')}
             </TabsTrigger>
-            <TabsTrigger value="connect" className="flex items-center gap-2 text-xs">
+            <TabsTrigger 
+              value="connect" 
+              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              title="Conectar Instância (Obrigatório)"
+            >
               {getStepIcon('connect', getStepStatus('connect'))}
               <span className="hidden sm:inline">Conectar</span>
               {getStepBadge('connect')}
             </TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2 text-xs">
+            <TabsTrigger 
+              value="settings" 
+              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              title="Configurar Settings (Opcional)"
+            >
               {getStepIcon('settings', getStepStatus('settings'))}
               <span className="hidden sm:inline">Settings</span>
               {getStepBadge('settings')}
             </TabsTrigger>
-            <TabsTrigger value="webhooks" className="flex items-center gap-2 text-xs">
+            <TabsTrigger 
+              value="webhooks" 
+              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              title="Configurar Webhooks (Opcional)"
+            >
               {getStepIcon('webhooks', getStepStatus('webhooks'))}
               <span className="hidden sm:inline">Webhooks</span>
               {getStepBadge('webhooks')}
             </TabsTrigger>
-            <TabsTrigger value="import_contacts" className="flex items-center gap-2 text-xs">
+            <TabsTrigger 
+              value="import_contacts" 
+              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              title="Importar Contatos"
+            >
               {getStepIcon('import_contacts', getStepStatus('import_contacts'))}
               <span className="hidden sm:inline">Contatos</span>
               {getStepBadge('import_contacts')}
             </TabsTrigger>
-            <TabsTrigger value="import_messages" className="flex items-center gap-2 text-xs">
+            <TabsTrigger 
+              value="import_messages" 
+              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              title="Importar Mensagens"
+            >
               {getStepIcon('import_messages', getStepStatus('import_messages'))}
               <span className="hidden sm:inline">Mensagens</span>
               {getStepBadge('import_messages')}
