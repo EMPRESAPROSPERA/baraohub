@@ -293,6 +293,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
       }
 
       // Executar etapa via N8N
+      // Usar 'connect' que será mapeado para 'instance_connect' no serviço
       const result = await executeSetupStep(
         setupData.id,
         'connect',
@@ -301,9 +302,8 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
           instance_id: setupData.instance_id,
           instance_name: instanceName, // Convertido para ev_instance_name no serviço
           hub_company_id: companyId, // ✅ Usar hub_company_id
-          data: {
-            action_type: 'generate_qr',
-          },
+          // Não passar action_type aqui - será mapeado automaticamente para 'instance_connect'
+          // A configuração de payload salva será usada se existir
         },
         userId,
         n8nConfig.config_data.apiKey

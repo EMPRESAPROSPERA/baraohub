@@ -83,16 +83,50 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
     }
   }, [isSuperAdmin, toast]);
 
-  // Tipos de ações disponíveis
+  // Tipos de ações disponíveis (mapeados para os action_types usados no N8N)
   const actionTypes = [
-    { value: 'create', label: 'Criar Instância', description: 'Payload para criar nova instância' },
-    { value: 'connect', label: 'Conectar Instância', description: 'Payload para conectar via QR Code' },
-    { value: 'import_contacts', label: 'Importar Contatos', description: 'Payload para importar contatos' },
-    { value: 'import_messages', label: 'Importar Mensagens', description: 'Payload para importar mensagens' },
-    { value: 'instance_connect', label: 'Testar Conexão', description: 'Payload para testar conexão' },
-    { value: 'settings', label: 'Configurar Settings', description: 'Payload para configurar settings' },
-    { value: 'webhooks', label: 'Configurar Webhooks', description: 'Payload para configurar webhooks' },
+    { value: 'create_instance', label: 'Criar Instância', description: 'Payload para criar nova instância na Evolution API' },
+    { value: 'instance_connect', label: 'Conectar Instância (QR Code)', description: 'Payload para gerar QR Code e conectar instância via WhatsApp' },
+    { value: 'find_contacts', label: 'Importar Contatos', description: 'Payload para buscar e importar contatos do WhatsApp' },
+    { value: 'import_messages', label: 'Importar Mensagens', description: 'Payload para importar mensagens do WhatsApp' },
+    { value: 'settings', label: 'Configurar Settings', description: 'Payload para configurar settings da instância' },
+    { value: 'webhooks', label: 'Configurar Webhooks', description: 'Payload para configurar webhooks da instância' },
   ];
+
+  // Templates padrão para cada tipo de ação
+  const defaultTemplates: Record<string, any> = {
+    'instance_connect': {
+      action_type: 'instance_connect',
+      ev_instance_name: '{{instance_name}}',
+      instance_id: '{{instance_id}}',
+      hub_company_id: '{{hub_company_id}}',
+      server_url: '{{server_url}}',
+      api_key_global: '{{api_key_global}}',
+    },
+    'create_instance': {
+      action_type: 'create_instance',
+      ev_instance_name: '{{instance_name}}',
+      hub_company_id: '{{hub_company_id}}',
+      server_url: '{{server_url}}',
+      api_key_global: '{{api_key_global}}',
+    },
+    'find_contacts': {
+      action_type: 'find_contacts',
+      instance_id: '{{instance_id}}',
+      ev_instance_name: '{{instance_name}}',
+      hub_company_id: '{{hub_company_id}}',
+      server_url: '{{server_url}}',
+      api_key_global: '{{api_key_global}}',
+    },
+    'import_messages': {
+      action_type: 'import_messages',
+      instance_id: '{{instance_id}}',
+      ev_instance_name: '{{instance_name}}',
+      hub_company_id: '{{hub_company_id}}',
+      server_url: '{{server_url}}',
+      api_key_global: '{{api_key_global}}',
+    },
+  };
 
   // Carregar configurações salvas
   const { data: savedConfigs, isLoading: isLoadingConfigs } = useQuery({
@@ -255,9 +289,15 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
         setDescription(config.description || '');
         setIsActive(config.is_active);
       } else {
-        // Resetar para template padrão
-        setPayloadJson('{}');
-        setDescription('');
+        // Usar template padrão se disponível, senão objeto vazio
+        const defaultTemplate = defaultTemplates[selectedAction];
+        if (defaultTemplate) {
+          setPayloadJson(JSON.stringify(defaultTemplate, null, 2));
+          setDescription(`Template padrão para ${actionTypes.find(a => a.value === selectedAction)?.label || selectedAction}`);
+        } else {
+          setPayloadJson('{}');
+          setDescription('');
+        }
         setIsActive(true);
       }
     }
@@ -517,16 +557,36 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
                     {isActive ? 'Ativo' : 'Inativo'}
                   </Badge>
                 </div>
-                <Textarea
-                  id="payload-json"
-                  value={payloadJson}
-                  onChange={(e) => setPayloadJson(e.target.value)}
-                  className="font-mono text-sm min-h-[300px]"
-                  placeholder='{\n  "action": "create",\n  "instance_name": "{{instance_name}}",\n  "company_id": "{{hub_company_id}}"\n}'
-                />
-                <p className="text-xs text-muted-foreground">
-                  Use variáveis no formato {'{{table.column}}'} para campos do banco ou {'{{variable}}'} para variáveis especiais.
-                </p>
+                <div className="space-y-2">
+                  <Textarea
+                    id="payload-json"
+                    value={payloadJson}
+                    onChange={(e) => setPayloadJson(e.target.value)}
+                    className="font-mono text-sm min-h-[300px]"
+                    placeholder='{\n  "action_type": "instance_connect",\n  "ev_instance_name": "{{instance_name}}",\n  "instance_id": "{{instance_id}}",\n  "hub_company_id": "{{hub_company_id}}",\n  "server_url": "{{server_url}}",\n  "api_key_global": "{{api_key_global}}"\n}'
+                  />
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-muted-foreground">
+                      Use variáveis no formato {'{{table.column}}'} para campos do banco ou {'{{variable}}'} para variáveis especiais.
+                    </p>
+                    {selectedAction && defaultTemplates[selectedAction] && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setPayloadJson(JSON.stringify(defaultTemplates[selectedAction], null, 2));
+                          toast({
+                            title: 'Template padrão carregado',
+                            description: 'Template padrão foi preenchido. Você pode editá-lo conforme necessário.',
+                          });
+                        }}
+                        className="text-xs h-7"
+                      >
+                        Carregar Template Padrão
+                      </Button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="flex items-center gap-2">

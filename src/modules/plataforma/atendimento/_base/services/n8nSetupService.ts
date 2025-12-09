@@ -296,26 +296,39 @@ function replaceVariables(
  */
 async function getPayloadConfig(actionType: string): Promise<any | null> {
   try {
+    console.log('[n8nSetupService] 🔍 Buscando configuração de payload para:', actionType);
+    
     const { data: config, error } = await supabase
       .from('core_n8n_webhook_payload_configs')
-      .select('payload_template')
+      .select('payload_template, description, is_active')
       .eq('action_type', actionType)
       .eq('is_active', true)
       .maybeSingle();
 
     if (error) {
       // Se a tabela não existir ou houver erro, retornar null (usar formato padrão)
-      if (error.code === 'PGRST116' || error.code === '42P01') {
-        console.log('[n8nSetupService] Tabela de configurações não encontrada, usando formato padrão');
+      if (error.code === 'PGRST116' || error.code === '42P01' || error.code === 'PGRST301') {
+        console.log('[n8nSetupService] ⚠️ Tabela de configurações não encontrada ou acesso negado, usando formato padrão');
         return null;
       }
-      console.warn('[n8nSetupService] Erro ao buscar configuração de payload:', error);
+      console.warn('[n8nSetupService] ⚠️ Erro ao buscar configuração de payload:', error);
       return null;
     }
 
-    return config?.payload_template || null;
+    if (config?.payload_template) {
+      console.log('[n8nSetupService] ✅ Configuração encontrada:', {
+        action_type: actionType,
+        description: config.description,
+        has_template: !!config.payload_template,
+        template_keys: Object.keys(config.payload_template || {}),
+      });
+      return config.payload_template;
+    }
+
+    console.log('[n8nSetupService] ℹ️ Nenhuma configuração ativa encontrada para:', actionType);
+    return null;
   } catch (error) {
-    console.warn('[n8nSetupService] Erro ao buscar configuração de payload:', error);
+    console.warn('[n8nSetupService] ⚠️ Erro ao buscar configuração de payload:', error);
     return null;
   }
 }
@@ -459,9 +472,24 @@ async function formatPayloadForN8n(
     console.log('[n8nSetupService] ✅ Usando configuração salva para ação:', actionType);
     // Substituir variáveis no template salvo
     basePayload = replaceVariables(savedConfig, variables);
+    
+    // Garantir que action_type está correto (não permitir sobrescrever)
+    if (!basePayload.action_type || basePayload.action_type !== actionType) {
+      basePayload.action_type = actionType;
+    }
+    
+    // Mesclar dados adicionais do payload (mas não sobrescrever campos essenciais)
+    if (payload.data && Object.keys(payload.data).length > 0) {
+      const { action_type: _, ...dataWithoutActionType } = payload.data;
+      basePayload = {
+        ...basePayload,
+        ...dataWithoutActionType, // Mesclar dados adicionais, mas não action_type
+      };
+    }
   } else {
     // Usar formato padrão
     console.log('[n8nSetupService] 📝 Usando formato padrão (nenhuma configuração salva encontrada)');
+    const { action_type: _, ...dataWithoutActionType } = payload.data || {};
     basePayload = {
       action_type: actionType,
       ev_instance_name: payload.instance_name,
@@ -469,7 +497,7 @@ async function formatPayloadForN8n(
       hub_company_id: payload.hub_company_id,
       server_url: evolutionServerUrl,
       api_key_global: evolutionApiKey,
-      ...payload.data,
+      ...dataWithoutActionType, // Mesclar dados adicionais, mas não action_type
     };
   }
 
