@@ -8,13 +8,15 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/core/ui/library/avatar";
-import { Phone, Mail, Search, Loader2, User, Calendar, DollarSign, Tag, Filter, X, UserPlus } from 'lucide-react';
+import { Phone, Mail, Search, Loader2, User, Calendar, DollarSign, Tag, Filter, X, UserPlus, Plus, FileSpreadsheet } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { CreateLeadDialog } from './CreateLeadDialog';
+import { ImportLeadsDialog } from './ImportLeadsDialog';
 
 interface Lead {
   id: string;
@@ -42,6 +44,8 @@ export const LeadsList = () => {
   const { data: companyScope } = useCompanyScope();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
 
   // Buscar leads
   const { data: leads, isLoading, error } = useQuery({
@@ -128,11 +132,28 @@ export const LeadsList = () => {
     <div className="h-full overflow-auto p-6">
       {/* Header */}
       <div className="mb-6 space-y-4">
-        <div>
-          <h2 className="text-2xl font-bold">Leads Comerciais</h2>
-          <p className="text-muted-foreground">
-            {stats.total} {stats.total === 1 ? 'lead' : 'leads'} no total
-          </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold">Leads Comerciais</h2>
+            <p className="text-muted-foreground">
+              {stats.total} {stats.total === 1 ? 'lead' : 'leads'} no total
+            </p>
+          </div>
+          
+          {/* Botões de ação */}
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setIsImportDialogOpen(true)}
+            >
+              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              Importar Planilha
+            </Button>
+            <Button onClick={() => setIsCreateDialogOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Novo Lead
+            </Button>
+          </div>
         </div>
 
         {/* Estatísticas */}
@@ -320,6 +341,16 @@ export const LeadsList = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Dialogs */}
+      <CreateLeadDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+      />
+      <ImportLeadsDialog
+        open={isImportDialogOpen}
+        onOpenChange={setIsImportDialogOpen}
+      />
     </div>
   );
 };
