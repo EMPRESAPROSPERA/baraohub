@@ -15,7 +15,7 @@ import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/core/ui/library/dialog";
 import { supabase } from '@/integrations/supabase/client';
-// import { executeSetupStep } from '@/modules/plataforma/atendimento/_base/services/n8nSetupService'; // Módulo isolado
+import { executeSetupStep, createSetupProcess } from '@/modules/plataforma/atendimento/_base/services/n8nSetupService';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 // import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/plataforma/atendimento/_base/services/contactsService'; // Módulo isolado
 // import { saveMessagesInBatches, normalizeMessagesFromN8n } from '@/modules/plataforma/atendimento/_base/services/messageImportService'; // Módulo isolado
@@ -99,10 +99,22 @@ const AVAILABLE_EVENTS = [
 // Eventos recomendados
 const RECOMMENDED_EVENTS = ['MESSAGES_UPSERT'];
 
-// Gerar URL do webhook automaticamente baseada na configuração do Supabase
-const getWebhookUrl = () => {
-  const supabaseUrl = "https://apuamoerskotzllteudx.supabase.co";
-  return `${supabaseUrl}/functions/v1/whatsapp-webhook`;
+// Gerar URL do webhook automaticamente baseada na configuração do Supabase atual
+const getWebhookUrl = async (): Promise<string> => {
+  try {
+    const { getAllSupabaseCredentials } = await import('@/core/systems/database/helpers/getSupabaseCredentials');
+    const credentials = await getAllSupabaseCredentials();
+    const webhookUrl = `${credentials.functions_url}/whatsapp-webhook`;
+    console.log('[getWebhookUrl] ✅ URL do webhook gerada:', webhookUrl);
+    return webhookUrl;
+  } catch (error) {
+    console.error('[getWebhookUrl] Erro ao obter credenciais:', error);
+    // Fallback: usar URL do env
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://soaajmlthzewgdqlcwuj.supabase.co';
+    const webhookUrl = `${supabaseUrl}/functions/v1/whatsapp-webhook`;
+    console.warn('[getWebhookUrl] ⚠️ Usando fallback do env:', webhookUrl);
+    return webhookUrl;
+  }
 };
 
 export const WhatsAppIntegrationConfig = () => {
@@ -170,7 +182,7 @@ export const WhatsAppIntegrationConfig = () => {
     instance_name: '',
     api_key: '',
     api_url: 'https://api.chatprospero.com.br',
-    webhook_url: getWebhookUrl(),
+    webhook_url: '', // Será preenchido dinamicamente
     auto_reply: false,
     auto_reply_message: 'Olá! Recebemos sua mensagem e retornaremos em breve.',
     business_hours_enabled: false,
@@ -290,14 +302,7 @@ export const WhatsAppIntegrationConfig = () => {
     loadIncompleteSetups();
   }, [integrations, companyId]);
 
-  // Auto-selecionar primeira instância quando carregar
-  useEffect(() => {
-    if (!selectedId && integrations && integrations.length > 0) {
-      const firstInstance = integrations[0];
-      console.log('[WhatsAppIntegrationConfig] 🎯 Auto-selecionando primeira instância:', firstInstance.instance_name);
-      setSelectedId(firstInstance.id);
-    }
-  }, [integrations, selectedId]);
+  // Removido auto-seleção: a seção de configuração só aparece quando o usuário seleciona explicitamente uma instância
 
   // Sincronizar configuração com dados da integração selecionada
   useEffect(() => {
@@ -307,7 +312,7 @@ export const WhatsAppIntegrationConfig = () => {
         instance_name: integration.instance_name || '',
         api_key: (integration as any).instance_key || '', // Instance Key (hash) retornada pela Evolution API
         api_url: integration.api_url || 'https://api.chatprospero.com.br',
-        webhook_url: getWebhookUrl(), // Sempre usar a URL automática do Supabase
+        webhook_url: '', // Será preenchido dinamicamente quando necessário
         auto_reply: integration.auto_reply || false,
         auto_reply_message: integration.auto_reply_message || 'Olá! Recebemos sua mensagem e retornaremos em breve.',
         business_hours_enabled: integration.business_hours_enabled || false,
@@ -326,12 +331,34 @@ export const WhatsAppIntegrationConfig = () => {
   useEffect(() => {
     const loadSettingsAndWebhooks = async () => {
       if (!selectedId || selectedId === 'new') {
+        // Limpar dados quando não há instância selecionada
+        setContactsData(null);
+        setMessagesData(null);
+        setSetupId(null);
+        setN8nWebhookUrl(null);
+        setSetupStepCreateData(null);
+        setWebhookConfig({ url: '', byEvents: false, base64: true, events: ['MESSAGES_UPSERT'] });
+        setEvolutionSettings({
+          reject_call: true,
+          msg_call: 'Desculpe, não atendemos chamadas por aqui.',
+          groups_ignore: true,
+          always_online: true,
+          read_messages: false,
+          read_status: false,
+          sync_full_history: true,
+        });
+        setIsLoadingSettings(false);
         return;
       }
 
       setIsLoadingSettings(true);
+      
+      // Limpar dados anteriores antes de carregar novos
+      setContactsData(null);
+      setMessagesData(null);
+      
       try {
-        // Buscar setup da instância para carregar instance_key (hash)
+        // Buscar setup da instância selecionada para carregar instance_key (hash)
         const { data: setupData, error } = await supabase
           .from('mod_comercial_atendimento_whatsapp_n8n_setup')
           .select('id, n8n_webhook_url, step_create_data, step_settings_data, step_webhooks_data, step_contacts_data, step_messages_data, step_contacts_total, step_contacts_imported, step_messages_total, step_messages_imported, step_contacts_status, step_messages_status, step_connect_status')
@@ -404,29 +431,37 @@ export const WhatsAppIntegrationConfig = () => {
           }));
         }
 
-        // Carregar dados de Contatos da tabela dedicada
-        if (selectedId) {
+        // Carregar dados de Contatos da tabela dedicada - APENAS da instância selecionada
+        if (selectedId && setupData) {
           const contactsResult = await getContactsByInstance(selectedId, {
-            activeOnly: true,
+            activeOnly: false, // Carregar todos para estatísticas completas
             limit: 1000,
           });
           
-          if (contactsResult.data) {
+          if (contactsResult.data && contactsResult.data.length > 0) {
+            // Verificar se os contatos pertencem à instância selecionada
+            const validContacts = contactsResult.data.filter((c: any) => c.instance_id === selectedId);
+            
             setContactsData({
-              contacts: contactsResult.data,
-              total: setupData.step_contacts_total || contactsResult.count || contactsResult.data.length,
-              imported: setupData.step_contacts_imported || contactsResult.count || contactsResult.data.length,
+              contacts: validContacts,
+              total: setupData.step_contacts_total || contactsResult.count || validContacts.length,
+              imported: setupData.step_contacts_imported || validContacts.length,
               status: setupData.step_contacts_status || 'pending',
             });
           } else if (setupData?.step_contacts_total || setupData?.step_contacts_status) {
-            // Fallback: apenas metadados do setup
+            // Fallback: apenas metadados do setup (sem contatos ainda)
             setContactsData({
               contacts: [],
               total: setupData.step_contacts_total || 0,
               imported: setupData.step_contacts_imported || 0,
               status: setupData.step_contacts_status || 'pending',
             });
+          } else {
+            // Sem dados de contatos para esta instância
+            setContactsData(null);
           }
+        } else {
+          setContactsData(null);
         }
 
         // Carregar dados de Mensagens
@@ -525,7 +560,7 @@ export const WhatsAppIntegrationConfig = () => {
         ...config,
         instance_key: config.api_key, // O campo api_key no estado interno mapeia para instance_key no banco
         api_url: cleanApiUrl,
-        webhook_url: config.webhook_url || getWebhookUrl(), // Usar URL padrão se não fornecida
+        webhook_url: config.webhook_url || await getWebhookUrl(), // Usar URL padrão se não fornecida
       };
       
       // Remover api_key para evitar confusão (já mapeado para instance_key)
@@ -1068,15 +1103,217 @@ export const WhatsAppIntegrationConfig = () => {
   const handleTestConnection = async (integrationId?: string) => {
     const targetId = integrationId || selectedId;
     
+    console.log('[handleTestConnection] 🔍 AUDITORIA COMPLETA:', {
+      integrationId,
+      selectedId,
+      targetId,
+      integrationsCount: integrations?.length || 0,
+      integrationsIds: integrations?.map(i => ({ id: i.id, name: i.instance_name })) || [],
+      isLoading,
+      hasTargetId: !!targetId,
+    });
+
     if (!targetId) {
+      console.error('[handleTestConnection] ❌ targetId não encontrado!', {
+        integrationId,
+        selectedId,
+      });
       toast.error('Selecione uma instância primeiro');
       return;
     }
 
     // Buscar a integração pelo ID
     const integration = integrations?.find(i => i.id === targetId);
+    
+    console.log('[handleTestConnection] 🔎 Resultado da busca:', {
+      targetId,
+      found: !!integration,
+      integration: integration ? {
+        id: integration.id,
+        name: integration.instance_name,
+        hasApiKey: !!integration.api_key,
+        hasApiUrl: !!integration.api_url,
+      } : null,
+      allIntegrations: integrations?.map(i => ({
+        id: i.id,
+        name: i.instance_name,
+        matches: i.id === targetId,
+      })) || [],
+    });
+
     if (!integration) {
-      toast.error('Instância não encontrada');
+      console.error('[handleTestConnection] ❌ Instância não encontrada no array!', {
+        targetId,
+        availableIds: integrations?.map(i => i.id) || [],
+        integrationsCount: integrations?.length || 0,
+        isLoading,
+        selectedId,
+        integrationId,
+      });
+      
+      // FALLBACK: Tentar buscar diretamente do banco se não encontrou no array
+      console.log('[handleTestConnection] 🔄 FALLBACK: Tentando buscar instância diretamente do banco...');
+      try {
+        const { data: directIntegration, error: dbError } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_instances')
+          .select('*')
+          .eq('id', targetId)
+          .maybeSingle();
+        
+        if (directIntegration && !dbError) {
+          console.log('[handleTestConnection] ✅ Instância encontrada no banco (fallback)!', {
+            id: directIntegration.id,
+            name: directIntegration.instance_name,
+          });
+          
+          // Criar objeto de integração a partir dos dados do banco
+          const fallbackIntegration = {
+            id: directIntegration.id,
+            instance_name: directIntegration.instance_name,
+            api_key: directIntegration.instance_key || directIntegration.api_key || config.api_key,
+            api_url: directIntegration.api_url || config.api_url,
+            is_connected: directIntegration.is_connected || false,
+          };
+          
+          // Usar a integração do banco
+          const integrationToUse = fallbackIntegration;
+          
+          // Validar campos obrigatórios
+          if (!integrationToUse.api_key && !config.api_key) {
+            toast.error('Instance Key não configurada');
+            return;
+          }
+          
+          if (!integrationToUse.api_url && !config.api_url) {
+            toast.error('URL da API não configurada');
+            return;
+          }
+
+          // Verificar se há setup e webhook configurado
+          console.log('[handleTestConnection] 🔍 Verificando configuração (fallback):', {
+            setupId,
+            n8nWebhookUrl,
+            hasSetupId: !!setupId,
+            hasWebhookUrl: !!n8nWebhookUrl,
+            selectedId: targetId,
+            instanceName: integrationToUse.instance_name || config.instance_name,
+            companyId,
+            userId,
+          });
+
+          if (!setupId || !n8nWebhookUrl) {
+            console.error('[handleTestConnection] ❌ Setup e webhook são obrigatórios!', {
+              setupId,
+              n8nWebhookUrl,
+            });
+            toast.error('Erro: Setup não configurado. É necessário criar o setup primeiro. Tente novamente.');
+            setConnectionStatus('error');
+            setIsConnecting(null);
+            return;
+          }
+
+          // Continuar com webhook usando dados do banco
+          if (!userId || !companyId) {
+            console.error('[handleTestConnection] ❌ userId ou companyId não encontrado!');
+            toast.error('Erro: dados de usuário ou empresa não identificados');
+            setConnectionStatus('error');
+            setIsConnecting(null);
+            return;
+          }
+
+          setConnectionStatus('testing');
+          setIsConnecting(targetId);
+          try {
+            console.log('[handleTestConnection] 📤 Chamando executeSetupStep (fallback):', {
+              setupId,
+              action: 'connect',
+              webhookUrl: n8nWebhookUrl?.substring(0, 50) + '...',
+            });
+
+            const result = await executeSetupStep(
+              finalSetupId,
+              'connect',
+              finalN8nWebhookUrl,
+              {
+                instance_id: targetId,
+                instance_name: integrationToUse.instance_name || config.instance_name,
+                hub_company_id: companyId,
+                data: {
+                  instance_name: integrationToUse.instance_name || config.instance_name,
+                  company_id: companyId,
+                  action_type: 'instance_connect',
+                },
+              },
+              userId
+            );
+
+            console.log('[handleTestConnection] 📥 Resposta do executeSetupStep (fallback):', {
+              success: result.success,
+              error: result.error,
+              hasData: !!result.data,
+            });
+
+            if (result.success) {
+              const { data: updatedSetup } = await supabase
+                .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                .select('step_connect_data, step_connect_status')
+                .eq('id', finalSetupId)
+                .maybeSingle();
+
+              const connectionStatus = updatedSetup?.step_connect_data?.status || updatedSetup?.step_connect_status;
+              
+              if (connectionStatus === 'connected' || connectionStatus === 'open') {
+                setConnectionStatus('connected');
+                toast.success('Conexão testada com sucesso!');
+                setConnectionLogs(prev => ({ ...prev, [targetId]: { error: '', timestamp: new Date() } }));
+              } else {
+                setConnectionStatus('error');
+                toast.error(`Status da conexão: ${connectionStatus || 'desconectado'}`);
+                setConnectionLogs(prev => ({ 
+                  ...prev, 
+                  [targetId]: { 
+                    error: `Status: ${connectionStatus || 'desconectado'}`, 
+                    timestamp: new Date() 
+                  } 
+                }));
+              }
+            } else {
+              setConnectionStatus('error');
+              toast.error(result.error || 'Erro ao testar conexão via webhook');
+              setConnectionLogs(prev => ({ 
+                ...prev, 
+                [targetId]: { 
+                  error: result.error || 'Erro ao executar teste', 
+                  timestamp: new Date() 
+                } 
+              }));
+            }
+          } catch (error: any) {
+            console.error('[handleTestConnection] ❌ Erro ao executar setup step (fallback):', error);
+            setConnectionStatus('error');
+            toast.error(error?.message || 'Erro ao testar conexão');
+            setConnectionLogs(prev => ({ 
+              ...prev, 
+              [targetId]: { 
+                error: error?.message || 'Erro ao executar teste', 
+                timestamp: new Date() 
+              } 
+            }));
+          } finally {
+            setIsConnecting(null);
+          }
+          return;
+        } else {
+          console.error('[handleTestConnection] ❌ Instância não encontrada nem no banco!', {
+            targetId,
+            dbError,
+          });
+        }
+      } catch (dbError) {
+        console.error('[handleTestConnection] ❌ Erro ao buscar do banco:', dbError);
+      }
+      
+      toast.error(`Instância não encontrada. ID: ${targetId}. Total no array: ${integrations?.length || 0}. Carregando: ${isLoading ? 'Sim' : 'Não'}`);
       return;
     }
 
@@ -1090,30 +1327,185 @@ export const WhatsAppIntegrationConfig = () => {
       toast.error('URL da API não configurada');
       return;
     }
-    
-    // Validar formato da URL
-    if (!integration.api_url.startsWith('http://') && !integration.api_url.startsWith('https://')) {
-      toast.error('URL da API inválida. Deve começar com http:// ou https://');
+
+    // Verificar se há setup e webhook configurado
+    console.log('[handleTestConnection] 🔍 Verificando configuração:', {
+      setupId,
+      n8nWebhookUrl,
+      hasSetupId: !!setupId,
+      hasWebhookUrl: !!n8nWebhookUrl,
+      selectedId: targetId,
+      instanceName: integration.instance_name || config.instance_name,
+      companyId,
+      userId,
+    });
+
+    // Se não há setup, tentar criar ou buscar
+    let finalSetupId = setupId;
+    let finalN8nWebhookUrl = n8nWebhookUrl;
+
+    if (!finalSetupId || !finalN8nWebhookUrl) {
+      console.log('[handleTestConnection] 🔄 Setup não encontrado, tentando criar ou buscar...');
+      
+      // Buscar setup existente
+      const { data: existingSetup, error: setupError } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .select('id, n8n_webhook_url')
+        .eq('instance_id', targetId)
+        .maybeSingle();
+
+      if (existingSetup && !setupError) {
+        console.log('[handleTestConnection] ✅ Setup encontrado no banco:', {
+          setupId: existingSetup.id,
+          hasWebhookUrl: !!existingSetup.n8n_webhook_url,
+        });
+        finalSetupId = existingSetup.id;
+        finalN8nWebhookUrl = existingSetup.n8n_webhook_url;
+        setSetupId(finalSetupId);
+        setN8nWebhookUrl(finalN8nWebhookUrl);
+      } else if (!userId || !companyId) {
+        console.error('[handleTestConnection] ❌ Não é possível criar setup: userId ou companyId ausente');
+        toast.error('Erro: dados de usuário ou empresa não identificados. Não é possível criar setup.');
+        return;
+      } else {
+        // Criar novo setup
+        console.log('[handleTestConnection] 🆕 Criando novo setup...');
+        try {
+          const webhookUrl = await getWebhookUrl();
+          const newSetupId = await createSetupProcess(
+            targetId,
+            companyId,
+            webhookUrl,
+            userId
+          );
+          
+          console.log('[handleTestConnection] ✅ Setup criado:', {
+            setupId: newSetupId,
+            webhookUrl,
+          });
+          
+          finalSetupId = newSetupId;
+          finalN8nWebhookUrl = webhookUrl;
+          setSetupId(finalSetupId);
+          setN8nWebhookUrl(finalN8nWebhookUrl);
+        } catch (createError: any) {
+          console.error('[handleTestConnection] ❌ Erro ao criar setup:', createError);
+          toast.error(`Erro ao criar setup: ${createError?.message || 'Erro desconhecido'}`);
+          return;
+        }
+      }
+    }
+
+    // Se ainda não há setup após tentar criar, ERRO - não usar fallback
+    if (!finalSetupId || !finalN8nWebhookUrl) {
+      console.error('[handleTestConnection] ❌ Setup e webhook são obrigatórios!', {
+        finalSetupId,
+        finalN8nWebhookUrl,
+      });
+      toast.error('Erro: Setup não configurado. É necessário criar o setup primeiro. Tente novamente.');
+      setConnectionStatus('error');
+      setIsConnecting(null);
+      return;
+    }
+
+    // Usar webhook do N8N para testar conexão
+    console.log('[handleTestConnection] 🚀 Enviando requisição para webhook N8N:', {
+      setupId: finalSetupId,
+      webhookUrl: finalN8nWebhookUrl,
+      step: 'connect',
+      instanceId: targetId,
+      instanceName: integration.instance_name || config.instance_name,
+      actionType: 'instance_connect',
+      hub_company_id: companyId,
+      userId,
+    });
+
+    if (!userId) {
+      console.error('[handleTestConnection] ❌ userId não encontrado!');
+      toast.error('Erro: usuário não identificado');
+      setConnectionStatus('error');
+      setIsConnecting(null);
+      return;
+    }
+
+    if (!companyId) {
+      console.error('[handleTestConnection] ❌ companyId não encontrado!');
+      toast.error('Erro: empresa não identificada');
+      setConnectionStatus('error');
+      setIsConnecting(null);
       return;
     }
 
     setConnectionStatus('testing');
     setIsConnecting(targetId);
     try {
-      // Testar conexão usando o hook
-      const result = await testConnection.mutateAsync(targetId);
+      console.log('[handleTestConnection] 📤 Chamando executeSetupStep com:', {
+        setupId: finalSetupId,
+        action: 'connect',
+        webhookUrl: finalN8nWebhookUrl?.substring(0, 50) + '...',
+        payloadData: {
+          instance_id: targetId,
+          instance_name: integration.instance_name || config.instance_name,
+          hub_company_id: companyId,
+        },
+      });
 
-      if (result?.connected) {
-        setConnectionStatus('connected');
-        toast.success('Conexão testada com sucesso!');
-        setConnectionLogs(prev => ({ ...prev, [targetId]: { error: '', timestamp: new Date() } }));
+      const result = await executeSetupStep(
+        finalSetupId,
+        'connect',
+        finalN8nWebhookUrl,
+        {
+          instance_id: targetId,
+          instance_name: integration.instance_name || config.instance_name,
+          hub_company_id: companyId, // ✅ Usar hub_company_id conforme esperado pelo executeSetupStep
+          data: {
+            instance_name: integration.instance_name || config.instance_name,
+            company_id: companyId,
+            action_type: 'instance_connect', // Verificar status da conexão
+          },
+        },
+        userId
+      );
+
+      console.log('[handleTestConnection] 📥 Resposta do executeSetupStep:', {
+        success: result.success,
+        error: result.error,
+        hasData: !!result.data,
+        dataKeys: result.data ? Object.keys(result.data) : [],
+      });
+
+      if (result.success) {
+        // Buscar status atualizado do setup
+        const { data: updatedSetup } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+          .select('step_connect_data, step_connect_status')
+          .eq('id', finalSetupId)
+          .maybeSingle();
+
+        const connectionStatus = updatedSetup?.step_connect_data?.status || updatedSetup?.step_connect_status;
+        
+        if (connectionStatus === 'connected' || connectionStatus === 'open') {
+          setConnectionStatus('connected');
+          toast.success('Conexão testada com sucesso!');
+          setConnectionLogs(prev => ({ ...prev, [targetId]: { error: '', timestamp: new Date() } }));
+        } else {
+          setConnectionStatus('error');
+          toast.error(`Status da conexão: ${connectionStatus || 'desconectado'}`);
+          setConnectionLogs(prev => ({ 
+            ...prev, 
+            [targetId]: { 
+              error: `Status: ${connectionStatus || 'desconectado'}`, 
+              timestamp: new Date() 
+            } 
+          }));
+        }
       } else {
         setConnectionStatus('error');
-        toast.error(`Erro na conexão: ${result?.message || 'Erro desconhecido'}`);
+        toast.error(result.error || 'Erro ao testar conexão via webhook');
         setConnectionLogs(prev => ({ 
           ...prev, 
           [targetId]: { 
-            error: result?.message || 'Erro desconhecido', 
+            error: result.error || 'Erro ao executar teste', 
             timestamp: new Date() 
           } 
         }));
@@ -1192,134 +1584,199 @@ export const WhatsAppIntegrationConfig = () => {
 
   return (
     <div className="space-y-6">
+      {/* Header com Estatísticas */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Total de Instâncias</p>
+                <p className="text-2xl font-bold text-foreground">{integrations?.length || 0}</p>
+              </div>
+              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Phone className="h-6 w-6 text-primary" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Conectadas</p>
+                <p className="text-2xl font-bold text-green-600 dark:text-green-400">
+                  {integrations?.filter(i => i.is_connected).length || 0}
+                </p>
+              </div>
+              <div className="w-12 h-12 rounded-lg bg-green-500/10 flex items-center justify-center">
+                <CheckCircle className="h-6 w-6 text-green-600 dark:text-green-400" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Desconectadas</p>
+                <p className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">
+                  {integrations?.filter(i => !i.is_connected).length || 0}
+                </p>
+              </div>
+              <div className="w-12 h-12 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+                <AlertCircle className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       {/* Lista de Instâncias */}
-      <Card className="border-border/50 dark:border-border/30 bg-card dark:bg-card/50 shadow-sm">
-        <CardHeader className="bg-gradient-to-r from-accent/30 to-accent/10 dark:from-accent/20 dark:to-accent/10 border-b border-border/40">
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
-              <Phone className="h-5 w-5 text-primary dark:text-primary" />
-              Instâncias WhatsApp
-            </CardTitle>
-            <div className="flex gap-2">
-            <Button 
-              onClick={() => handleModalOpenChange('import', true)}
-              variant="outline"
-              className="gap-2"
-            >
-              <Copy className="h-4 w-4" />
-              Importar Existente
-            </Button>
-            <Button 
-              onClick={() => handleModalOpenChange('new', true)}
-              className="gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              Nova Instância
-            </Button>
+      <Card className="border-border/50 dark:border-border/30 bg-card dark:bg-card/50 shadow-sm overflow-hidden">
+        <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent dark:from-primary/10 border-b border-border/40 p-4">
+          <div className="flex items-center justify-between gap-3">
+            {/* Seção de Título */}
+            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+              <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
+                <Phone className="h-4.5 w-4.5 text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <CardTitle className="text-lg font-semibold text-foreground">
+                  Instâncias WhatsApp
+                </CardTitle>
+              </div>
+            </div>
+            
+            {/* Seção de Botões de Ação */}
+            <div className="flex gap-2 flex-shrink-0">
+              <Button 
+                onClick={() => handleModalOpenChange('import', true)}
+                variant="outline"
+                size="sm"
+                className="gap-1.5 h-8"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline text-xs">Importar</span>
+              </Button>
+              <Button 
+                onClick={() => handleModalOpenChange('new', true)}
+                size="sm"
+                className="gap-1.5 h-8"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="text-xs">Nova</span>
+              </Button>
             </div>
           </div>
         </CardHeader>
         <CardContent className="p-6">
           {integrations && integrations.length > 0 ? (
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {integrations.map((integration) => (
                 <div key={integration.id} className="group">
-                  <div className="border border-border/60 dark:border-border/40 rounded-xl p-6 bg-gradient-to-br from-card to-card/50 dark:from-card/80 dark:to-card/40 hover:border-primary/40 dark:hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300">
-                    {/* Header: Nome, Ícone e Status */}
-                    <div className="flex items-start justify-between mb-5">
-                      <div className="flex items-start gap-4 flex-1 min-w-0">
-                        {/* Ícone com Status Visual */}
-                        <div className={`flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                          integration.is_connected 
-                            ? 'bg-green-500/10 dark:bg-green-500/20 border-2 border-green-500/30' 
-                            : connectionLogs[integration.id]
-                              ? 'bg-red-500/10 dark:bg-red-500/20 border-2 border-red-500/30'
-                              : 'bg-yellow-500/10 dark:bg-yellow-500/20 border-2 border-yellow-500/30'
-                        }`}>
-                          <Phone className={`h-6 w-6 ${
+                  <Card className="border border-border/60 dark:border-border/40 rounded-xl overflow-hidden bg-gradient-to-br from-card to-card/50 dark:from-card/80 dark:to-card/40 hover:border-primary/40 dark:hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 h-full flex flex-col">
+                    <CardContent className="p-5 flex flex-col flex-1">
+                      {/* Header com Status Bar */}
+                      <div className={`h-1.5 rounded-t-lg mb-4 ${
+                        integration.is_connected 
+                          ? 'bg-green-500' 
+                          : connectionLogs[integration.id]
+                            ? 'bg-red-500'
+                            : 'bg-yellow-500'
+                      }`} />
+                      
+                      {/* Top Section: Nome e Status */}
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex items-start gap-3 flex-1 min-w-0">
+                          {/* Avatar/Ícone */}
+                          <div className={`flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center transition-colors shadow-sm ${
                             integration.is_connected 
-                              ? 'text-green-600 dark:text-green-400' 
+                              ? 'bg-green-500/10 dark:bg-green-500/20 border-2 border-green-500/30' 
                               : connectionLogs[integration.id]
-                                ? 'text-red-600 dark:text-red-400'
-                                : 'text-yellow-600 dark:text-yellow-400'
-                          }`} />
-                        </div>
-                        
-                        {/* Informações Principais */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1.5">
-                            <h3 className="font-semibold text-lg text-foreground dark:text-foreground truncate">
-                              {integration.instance_name}
-                            </h3>
-                            {integration.is_active === false && (
-                              <Badge variant="outline" className="text-xs bg-gray-100 dark:bg-gray-800">
-                                Inativo
-                              </Badge>
-                            )}
+                                ? 'bg-red-500/10 dark:bg-red-500/20 border-2 border-red-500/30'
+                                : 'bg-yellow-500/10 dark:bg-yellow-500/20 border-2 border-yellow-500/30'
+                          }`}>
+                            <Phone className={`h-7 w-7 ${
+                              integration.is_connected 
+                                ? 'text-green-600 dark:text-green-400' 
+                                : connectionLogs[integration.id]
+                                  ? 'text-red-600 dark:text-red-400'
+                                  : 'text-yellow-600 dark:text-yellow-400'
+                            }`} />
                           </div>
                           
-                          <div className="flex items-center gap-3 text-xs text-muted-foreground dark:text-muted-foreground/70 mb-3">
-                            <div className="flex items-center gap-1.5">
-                              <Webhook className="h-3.5 w-3.5" />
-                              <span className="truncate max-w-[200px]">{integration.api_url}</span>
-                            </div>
-                            {integration.created_at && (
-                              <div className="flex items-center gap-1.5">
-                                <Calendar className="h-3.5 w-3.5" />
-                                <span>{new Date(integration.created_at).toLocaleDateString('pt-BR')}</span>
-                              </div>
-                            )}
-                          </div>
-                          
-                          {/* Badges de Status e Setup */}
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <Badge 
-                              variant={integration.is_connected ? "default" : connectionLogs[integration.id] ? "destructive" : "secondary"}
-                              className={
-                                integration.is_connected 
-                                  ? "bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white border-0 shadow-sm" 
-                                  : connectionLogs[integration.id] 
-                                    ? "bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white border-0 shadow-sm" 
-                                    : "bg-yellow-600 hover:bg-yellow-700 dark:bg-yellow-700 dark:hover:bg-yellow-600 text-white border-0 shadow-sm"
-                              }
-                            >
-                              {integration.is_connected ? (
-                                <>
-                                  <CheckCircle className="h-3 w-3 mr-1.5" />
-                                  Conectado
-                                </>
-                              ) : connectionLogs[integration.id] ? (
-                                <>
-                                  <AlertCircle className="h-3 w-3 mr-1.5" />
-                                  Erro de Conexão
-                                </>
-                              ) : (
-                                <>
-                                  <AlertCircle className="h-3 w-3 mr-1.5" />
-                                  Desconectado
-                                </>
+                          {/* Nome e Badges */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-2">
+                              <h3 className="font-bold text-lg text-foreground truncate">
+                                {integration.instance_name}
+                              </h3>
+                              {integration.is_active === false && (
+                                <Badge variant="outline" className="text-xs px-2 py-0.5 bg-muted/50">
+                                  Inativo
+                                </Badge>
                               )}
-                            </Badge>
+                            </div>
                             
-                            {incompleteSetups[integration.id] && (
+                            {/* Status Badge Principal */}
+                            <div className="mb-3">
                               <Badge 
-                                variant="outline" 
-                                className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-700 shadow-sm"
+                                variant={integration.is_connected ? "default" : connectionLogs[integration.id] ? "destructive" : "secondary"}
+                                className={`text-xs font-semibold px-2.5 py-1 ${
+                                  integration.is_connected 
+                                    ? "bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white border-0" 
+                                    : connectionLogs[integration.id] 
+                                      ? "bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white border-0" 
+                                      : "bg-yellow-600 hover:bg-yellow-700 dark:bg-yellow-700 dark:hover:bg-yellow-600 text-white border-0"
+                                }`}
                               >
-                                <AlertTriangle className="h-3 w-3 mr-1.5" />
-                                Setup Incompleto
+                                {integration.is_connected ? (
+                                  <>
+                                    <CheckCircle className="h-3 w-3 mr-1.5" />
+                                    Conectado
+                                  </>
+                                ) : connectionLogs[integration.id] ? (
+                                  <>
+                                    <AlertCircle className="h-3 w-3 mr-1.5" />
+                                    Erro de Conexão
+                                  </>
+                                ) : (
+                                  <>
+                                    <AlertCircle className="h-3 w-3 mr-1.5" />
+                                    Desconectado
+                                  </>
+                                )}
                               </Badge>
-                            )}
-                            
-                            {(integration as any).status && (integration as any).status !== 'disconnected' && (
-                              <Badge variant="outline" className="text-xs">
-                                {(integration as any).status}
-                              </Badge>
-                            )}
+                              
+                              {incompleteSetups[integration.id] && (
+                                <Badge 
+                                  variant="outline" 
+                                  className="ml-2 text-xs px-2.5 py-1 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-700"
+                                >
+                                  <AlertTriangle className="h-3 w-3 mr-1.5" />
+                                  Setup Incompleto
+                                </Badge>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
+                      
+                      {/* Informações Secundárias */}
+                      <div className="space-y-2 mb-4 pb-4 border-b border-border/30">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Webhook className="h-4 w-4 flex-shrink-0" />
+                          <span className="truncate font-mono text-xs">{integration.api_url}</span>
+                        </div>
+                        {integration.created_at && (
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Calendar className="h-4 w-4 flex-shrink-0" />
+                            <span>Criado em {new Date(integration.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                          </div>
+                        )}
+                      </div>
                     
                     {/* Mensagem de Erro (se houver) */}
                     {connectionLogs[integration.id] && (
@@ -1333,263 +1790,327 @@ export const WhatsAppIntegrationConfig = () => {
                       </div>
                     )}
                     
-                    {/* Ações: Botões organizados em grupos com melhor espaçamento */}
-                    <div className="flex flex-col sm:flex-row gap-2.5 pt-5 border-t border-border/40 dark:border-border/20">
-                      {/* Grupo 1: Configuração */}
-                      <div className="flex gap-2 flex-wrap">
-                        <Button
-                          size="sm"
-                          onClick={() => {
-                            if (incompleteSetups[integration.id]) {
-                              setSetupDialogInstanceId(integration.id);
-                              setIsSetupDialogOpen(true);
-                            } else {
-                              setSelectedId(selectedId === integration.id ? '' : integration.id);
-                            }
-                          }}
-                          variant={selectedId === integration.id ? "default" : "outline"}
-                          className="flex-1 sm:flex-none min-w-[120px]"
-                        >
-                          <Settings className="h-4 w-4 mr-1.5" />
-                          {incompleteSetups[integration.id] 
-                            ? 'Continuar Setup' 
-                            : selectedId === integration.id 
-                              ? 'Fechar' 
-                              : 'Configurar'}
-                        </Button>
-                      </div>
-                      
-                      {/* Grupo 2: Conexão */}
-                      <div className="flex gap-2 flex-wrap flex-1">
-                        {integration.is_connected ? (
+                      {/* Ações: Botões em Grid Responsivo */}
+                      <div className="mt-auto pt-4 border-t border-border/30">
+                        <div className="grid grid-cols-2 gap-2">
+                          {/* Botão Principal de Ação */}
                           <Button
                             size="sm"
-                            variant="secondary"
-                            onClick={() => handleDisconnect(integration.id)}
-                            className="flex-1 sm:flex-none min-w-[120px]"
+                            onClick={() => {
+                              if (incompleteSetups[integration.id]) {
+                                setSetupDialogInstanceId(integration.id);
+                                setIsSetupDialogOpen(true);
+                              } else {
+                                setSelectedId(selectedId === integration.id ? '' : integration.id);
+                              }
+                            }}
+                            variant={selectedId === integration.id ? "default" : "outline"}
+                            className="w-full"
                           >
-                            <AlertCircle className="h-4 w-4 mr-1.5" />
-                            Desconectar
+                            <Settings className="h-4 w-4 mr-1.5" />
+                            {incompleteSetups[integration.id] 
+                              ? 'Continuar Setup' 
+                              : selectedId === integration.id 
+                                ? 'Fechar' 
+                                : 'Configurar'}
                           </Button>
-                        ) : (
+                          
+                          {/* Botão de Conexão/Teste */}
+                          {integration.is_connected ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => handleDisconnect(integration.id)}
+                              className="w-full"
+                            >
+                              <AlertCircle className="h-4 w-4 mr-1.5" />
+                              Desconectar
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              onClick={() => handleConnect(integration.id)}
+                              disabled={isConnecting === integration.id || testConnection.isPending}
+                              className="w-full"
+                            >
+                              {isConnecting === integration.id ? (
+                                <>
+                                  <Activity className="h-4 w-4 mr-1.5 animate-spin" />
+                                  Conectando...
+                                </>
+                              ) : (
+                                <>
+                                  <CheckCircle className="h-4 w-4 mr-1.5" />
+                                  Conectar
+                                </>
+                              )}
+                            </Button>
+                          )}
+                        </div>
+                        
+                        {/* Botões Secundários */}
+                        <div className="grid grid-cols-2 gap-2 mt-2">
                           <Button
                             size="sm"
-                            onClick={() => handleConnect(integration.id)}
-                            disabled={isConnecting === integration.id || testConnection.isPending}
-                            className="flex-1 sm:flex-none min-w-[120px]"
+                            variant="outline"
+                            onClick={() => handleTestConnection(integration.id)}
+                            disabled={testConnection.isPending || isConnecting === integration.id}
+                            className="w-full"
                           >
-                            {isConnecting === integration.id ? (
+                            {testConnection.isPending ? (
                               <>
                                 <Activity className="h-4 w-4 mr-1.5 animate-spin" />
-                                Conectando...
+                                Testando...
                               </>
                             ) : (
                               <>
-                                <CheckCircle className="h-4 w-4 mr-1.5" />
-                                Conectar
+                                <Activity className="h-4 w-4 mr-1.5" />
+                                Testar
                               </>
                             )}
                           </Button>
-                        )}
-                        
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleTestConnection(integration.id)}
-                          disabled={testConnection.isPending || isConnecting === integration.id}
-                          className="flex-1 sm:flex-none min-w-[100px]"
-                        >
-                          {testConnection.isPending ? (
-                            <>
-                              <Activity className="h-4 w-4 mr-1.5 animate-spin" />
-                              Testando...
-                            </>
-                          ) : (
-                            <>
-                              <Activity className="h-4 w-4 mr-1.5" />
-                              Testar
-                            </>
-                          )}
-                        </Button>
+                          
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => {
+                              setInstanceToDelete(integration.id);
+                              setDeleteInstanceDialogOpen(true);
+                            }}
+                            disabled={deleteIntegration.isPending}
+                            className="w-full"
+                          >
+                            {deleteIntegration.isPending && instanceToDelete === integration.id ? (
+                              <>
+                                <Activity className="h-4 w-4 mr-1.5 animate-spin" />
+                                Excluindo...
+                              </>
+                            ) : (
+                              <>
+                                <Trash2 className="h-4 w-4 mr-1.5" />
+                                Excluir
+                              </>
+                            )}
+                          </Button>
+                        </div>
                       </div>
-                      
-                      {/* Grupo 3: Excluir */}
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => {
-                            setInstanceToDelete(integration.id);
-                            setDeleteInstanceDialogOpen(true);
-                          }}
-                          disabled={deleteIntegration.isPending}
-                          className="flex-1 sm:flex-none min-w-[100px]"
-                        >
-                          {deleteIntegration.isPending && instanceToDelete === integration.id ? (
-                            <>
-                              <Activity className="h-4 w-4 mr-1.5 animate-spin" />
-                              Excluindo...
-                            </>
-                          ) : (
-                            <>
-                              <Trash2 className="h-4 w-4 mr-1.5" />
-                              Excluir
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
+                    </CardContent>
+                  </Card>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground dark:text-muted-foreground/80">Nenhuma integração configurada ainda.</p>
-              <Button 
-                onClick={() => setIsNewIntegrationModalOpen(true)} 
-                className="mt-4"
-              >
-                Adicionar Nova Integração
-              </Button>
+            <div className="text-center py-16">
+              <div className="w-20 h-20 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center mx-auto mb-6">
+                <Phone className="h-10 w-10 text-primary opacity-60" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-2">
+                Nenhuma instância configurada
+              </h3>
+              <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
+                Comece criando uma nova instância WhatsApp ou importe uma instância existente da Evolution API
+              </p>
+              <div className="flex gap-3 justify-center">
+                <Button 
+                  onClick={() => handleModalOpenChange('import', true)}
+                  variant="outline"
+                  className="gap-2"
+                >
+                  <Copy className="h-4 w-4" />
+                  Importar Existente
+                </Button>
+                <Button 
+                  onClick={() => handleModalOpenChange('new', true)}
+                  className="gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  Criar Nova Instância
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Seção: Configuração da Instância */}
-      {selectedId && selectedId !== 'new' && (
-        <Card className="border-border/50 dark:border-border/30 bg-card dark:bg-card/50 shadow-sm">
-          <CardHeader className="bg-gradient-to-r from-accent/30 to-accent/10 dark:from-accent/20 dark:to-accent/10 border-b border-border/40">
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
-                  <Settings className="h-5 w-5 text-primary dark:text-primary" />
-                  Configuração da Instância
-                </CardTitle>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedId('')}
-                  className="h-8 w-8 p-0"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
+      {/* Seção: Configuração da Instância - Só aparece quando uma instância é explicitamente selecionada */}
+      {selectedId && selectedId !== 'new' && integrations?.some(i => i.id === selectedId) && (
+        <Card className="border-border/50 dark:border-border/30 bg-card dark:bg-card/50 shadow-sm overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent dark:from-primary/10 border-b border-border/40 p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
+                  <Settings className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <CardTitle className="text-base font-semibold text-foreground">
+                    Configuração da Instância
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {config.instance_name || 'Instância sem nome'}
+                  </p>
+                </div>
               </div>
-            </CardHeader>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedId('')}
+                className="h-8 w-8 p-0 hover:bg-destructive/10 hover:text-destructive"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </CardHeader>
 
-          <CardContent className="p-6">
+          <CardContent className="p-0">
             <Tabs defaultValue="basic" className="w-full">
-              <TabsList className="grid w-full grid-cols-7 mb-6 h-auto">
-                <TabsTrigger value="basic" className="flex items-center gap-2 text-xs">
-                  <Settings className="h-4 w-4" />
-                  Básica
-                </TabsTrigger>
-                <TabsTrigger value="access" className="flex items-center gap-2 text-xs">
-                  <Building2 className="h-4 w-4" />
-                  Acesso
-                </TabsTrigger>
-                <TabsTrigger value="automation" className="flex items-center gap-2 text-xs">
-                  <Activity className="h-4 w-4" />
-                  Automação
-                </TabsTrigger>
-                <TabsTrigger value="settings" className="flex items-center gap-2 text-xs">
-                  <Settings className="h-4 w-4" />
-                  Settings
-                </TabsTrigger>
-                <TabsTrigger value="webhooks" className="flex items-center gap-2 text-xs">
-                  <Webhook className="h-4 w-4" />
-                  Webhooks
-                </TabsTrigger>
-                <TabsTrigger value="contacts" className="flex items-center gap-2 text-xs">
-                  <Users className="h-4 w-4" />
-                  Contatos
-                </TabsTrigger>
-                <TabsTrigger value="messages" className="flex items-center gap-2 text-xs">
-                  <MessageSquare className="h-4 w-4" />
-                  Mensagens
-                </TabsTrigger>
-              </TabsList>
+              <div className="border-b border-border/40 bg-muted/30 dark:bg-muted/10">
+                <TabsList className="grid w-full grid-cols-7 h-auto bg-transparent p-2 gap-1">
+                  <TabsTrigger 
+                    value="basic" 
+                    className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                    title="Configurações Básicas"
+                  >
+                    <Settings className="h-4 w-4 flex-shrink-0" />
+                    <span className="hidden sm:inline">Básica</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="access" 
+                    className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                    title="Controle de Acesso"
+                  >
+                    <Building2 className="h-4 w-4 flex-shrink-0" />
+                    <span className="hidden sm:inline">Acesso</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="automation" 
+                    className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                    title="Automação"
+                  >
+                    <Activity className="h-4 w-4 flex-shrink-0" />
+                    <span className="hidden sm:inline">Automação</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="settings" 
+                    className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                    title="Settings Evolution"
+                  >
+                    <Settings className="h-4 w-4 flex-shrink-0" />
+                    <span className="hidden sm:inline">Settings</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="webhooks" 
+                    className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                    title="Webhooks"
+                  >
+                    <Webhook className="h-4 w-4 flex-shrink-0" />
+                    <span className="hidden sm:inline">Webhooks</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="contacts" 
+                    className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                    title="Contatos"
+                  >
+                    <Users className="h-4 w-4 flex-shrink-0" />
+                    <span className="hidden sm:inline">Contatos</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="messages" 
+                    className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                    title="Mensagens"
+                  >
+                    <MessageSquare className="h-4 w-4 flex-shrink-0" />
+                    <span className="hidden sm:inline">Mensagens</span>
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
               {/* Tab: Configuração Básica */}
-              <TabsContent value="basic" className="space-y-6">
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="text-sm font-semibold mb-4 text-foreground dark:text-foreground">
+              <TabsContent value="basic" className="p-6 space-y-6 mt-0">
+                {/* Seção: Informações de Conexão */}
+                <div className="space-y-5">
+                  <div className="flex items-center gap-2 pb-2 border-b border-border/30">
+                    <div className="w-1 h-4 rounded-full bg-primary" />
+                    <h3 className="text-sm font-semibold text-foreground">
                       Informações de Conexão
                     </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                        <Label htmlFor="api_key" className="text-foreground dark:text-foreground font-medium">
-                          Instance Key *
-                        </Label>
-                  <Input
-                    id="api_key"
-                    type="password"
-                          placeholder="Instance Key (hash) da Evolution API"
-                    value={config.api_key}
-                    onChange={(e) => updateConfig('api_key', e.target.value)}
-                          className="border-border/60 dark:border-border/50"
-                  />
-                        <p className="text-xs text-muted-foreground">
-                          A Instance Key é retornada automaticamente pela Evolution API ao criar a instância. A API Key global está em Configurações.
-                        </p>
-                </div>
-                
-                <div className="space-y-2">
-                        <Label htmlFor="instance_name" className="text-foreground dark:text-foreground font-medium">
-                          Nome da Instância *
-                        </Label>
-                  <Input
-                    id="instance_name"
-                    placeholder="Nome da sua instância WhatsApp"
-                    value={config.instance_name}
-                    onChange={(e) => updateConfig('instance_name', e.target.value)}
-                          className="border-border/60 dark:border-border/50"
-                  />
-                      </div>
-                </div>
-              </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="api_key" className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                        Instance Key
+                        <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="api_key"
+                        type="password"
+                        placeholder="Instance Key (hash) da Evolution API"
+                        value={config.api_key}
+                        onChange={(e) => updateConfig('api_key', e.target.value)}
+                        className="h-9"
+                      />
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        Retornada automaticamente pela Evolution API ao criar a instância.
+                      </p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="instance_name" className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                        Nome da Instância
+                        <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="instance_name"
+                        placeholder="Nome da sua instância WhatsApp"
+                        value={config.instance_name}
+                        onChange={(e) => updateConfig('instance_name', e.target.value)}
+                        className="h-9"
+                      />
+                    </div>
+                  </div>
 
-              <div className="space-y-2">
-                    <Label htmlFor="api_url" className="text-foreground dark:text-foreground font-medium">
+                  <div className="space-y-2">
+                    <Label htmlFor="api_url" className="text-sm font-medium text-foreground">
                       URL da Evolution API
                     </Label>
-                <Input
-                  id="api_url"
-                  placeholder="https://api.chatprospero.com.br"
-                  value={config.api_url}
-                  onChange={(e) => updateConfig('api_url', e.target.value)}
-                      className="border-border/60 dark:border-border/50"
-                />
-              </div>
-
-              <div className="space-y-2">
-                    <Label htmlFor="webhook_url" className="text-foreground dark:text-foreground font-medium">
-                      Webhook URL (Automático)
-                    </Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="webhook_url"
-                    value={config.webhook_url}
-                    readOnly
-                        className="bg-muted/50 dark:bg-muted/30 cursor-default"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={copyWebhookUrl}
-                    className="flex items-center gap-1"
-                  >
-                    <Copy className="h-4 w-4" />
-                    Copiar
-                  </Button>
-                </div>
-                    <p className="text-xs text-muted-foreground">
-                  💡 Esta URL é gerada automaticamente baseada na configuração do Supabase
-                </p>
+                    <Input
+                      id="api_url"
+                      placeholder="https://api.chatprospero.com.br"
+                      value={config.api_url}
+                      onChange={(e) => updateConfig('api_url', e.target.value)}
+                      className="h-9"
+                    />
                   </div>
-              </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="webhook_url" className="text-sm font-medium text-foreground flex items-center gap-2">
+                      Webhook URL
+                      <Badge variant="outline" className="text-xs px-1.5 py-0 h-5">Automático</Badge>
+                    </Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="webhook_url"
+                        value={config.webhook_url}
+                        readOnly
+                        className="bg-muted/50 dark:bg-muted/30 cursor-default h-9 font-mono text-xs"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={copyWebhookUrl}
+                        className="h-9 px-3"
+                      >
+                        <Copy className="h-3.5 w-3.5 mr-1.5" />
+                        Copiar
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <Info className="h-3 w-3" />
+                      Gerada automaticamente baseada na configuração do Supabase
+                    </p>
+                  </div>
+                </div>
 
                 {/* Status da Conexão */}
                 {connectionStatus !== 'idle' && (
@@ -1628,27 +2149,49 @@ export const WhatsAppIntegrationConfig = () => {
                   </Alert>
                 )}
 
-                <div className="flex gap-3 pt-4 border-t">
+                {/* Botões de Ação */}
+                <div className="flex flex-wrap gap-2.5 pt-4 border-t border-border/30">
                   <Button 
                     onClick={handleSave}
                     disabled={saveIntegration.isPending || !config.api_key || !config.instance_name}
+                    className="gap-2"
                   >
-                    {saveIntegration.isPending ? 'Salvando...' : 'Salvar Configurações'}
+                    {saveIntegration.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Salvando...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="h-4 w-4" />
+                        Salvar Configurações
+                      </>
+                    )}
                   </Button>
 
                   <Button 
-                    onClick={handleTestConnection}
+                    onClick={() => {
+                      console.log('[Button Testar Conexão] 🖱️ Botão clicado:', {
+                        selectedId,
+                        hasSelectedId: !!selectedId,
+                        integrationsCount: integrations?.length || 0,
+                        configInstanceName: config.instance_name,
+                        configApiKey: config.api_key ? '***' : '',
+                      });
+                      handleTestConnection(selectedId); // Passar selectedId explicitamente
+                    }}
                     variant="outline"
-                    disabled={testConnection.isPending || !config.api_key || !config.instance_name}
+                    disabled={testConnection.isPending || !config.api_key || !config.instance_name || !selectedId || isLoading}
+                    className="gap-2"
                   >
                     {testConnection.isPending ? (
                       <>
-                        <Activity className="h-4 w-4 mr-2 animate-spin" />
+                        <Activity className="h-4 w-4 animate-spin" />
                         Testando...
                       </>
                     ) : (
                       <>
-                        <CheckCircle className="h-4 w-4 mr-2" />
+                        <Activity className="h-4 w-4" />
                         Testar Conexão
                       </>
                     )}
@@ -1875,14 +2418,24 @@ export const WhatsAppIntegrationConfig = () => {
               </div>
               </TabsContent>
 
-              {/* Tab: Settings (Evolution) */}
-              <TabsContent value="settings" className="space-y-4">
+              {/* Tab: Settings (Evolution) - Configurações da instância selecionada */}
+              <TabsContent value="settings" className="p-6 space-y-4 mt-0">
                       <Card>
                         <CardContent className="pt-6 space-y-4">
                           {isLoadingSettings ? (
-                            <div className="text-center py-4">Carregando configurações...</div>
+                            <div className="text-center py-4 flex items-center justify-center gap-2">
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <span>Carregando configurações da instância selecionada...</span>
+                            </div>
                           ) : (
                             <>
+                              <div className="flex items-center gap-2 pb-3 border-b border-border/30 mb-4">
+                                <div className="w-1 h-4 rounded-full bg-primary" />
+                                <h3 className="text-sm font-semibold">Configurações da Evolution API</h3>
+                                <Badge variant="outline" className="text-xs">
+                                  Instância: {config.instance_name || selectedId}
+                                </Badge>
+                              </div>
                               <div className="space-y-4">
                                 <div className="flex items-center space-x-2">
                                   <Checkbox
@@ -1974,8 +2527,15 @@ export const WhatsAppIntegrationConfig = () => {
                       </Card>
                     </TabsContent>
 
-              {/* Tab: Webhooks */}
-              <TabsContent value="webhooks" className="space-y-4">
+              {/* Tab: Webhooks - Configurações da instância selecionada */}
+              <TabsContent value="webhooks" className="p-6 space-y-4 mt-0">
+                <div className="flex items-center gap-2 pb-3 border-b border-border/30 mb-4">
+                  <div className="w-1 h-4 rounded-full bg-primary" />
+                  <h3 className="text-sm font-semibold">Configuração de Webhooks</h3>
+                  <Badge variant="outline" className="text-xs">
+                    Instância: {config.instance_name || selectedId}
+                  </Badge>
+                </div>
                       <Card>
                         <CardContent className="pt-6 space-y-4">
                           {isLoadingSettings ? (
@@ -2124,8 +2684,14 @@ export const WhatsAppIntegrationConfig = () => {
                     ) : contactsData ? (
                       <>
                         <div className="space-y-4">
-                          <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold">Estatísticas de Contatos</h3>
+                          <div className="flex items-center justify-between pb-2 border-b border-border/30">
+                            <div className="flex items-center gap-2">
+                              <div className="w-1 h-4 rounded-full bg-primary" />
+                              <h3 className="text-sm font-semibold">Estatísticas de Contatos</h3>
+                              <Badge variant="outline" className="text-xs">
+                                Instância: {config.instance_name || selectedId}
+                              </Badge>
+                            </div>
                             <Badge variant={contactsData.status === 'completed' ? 'default' : contactsData.status === 'processing' ? 'secondary' : 'outline'}>
                               {contactsData.status === 'completed' ? 'Concluído' : contactsData.status === 'processing' ? 'Processando' : 'Pendente'}
                             </Badge>
@@ -2417,12 +2983,28 @@ export const WhatsAppIntegrationConfig = () => {
                               <Alert>
                                 <AlertCircle className="h-4 w-4" />
                                 <AlertDescription>
-                                  Nenhum contato importado ainda. Clique no botão abaixo para importar agora.
+                                  {!setupId || !n8nWebhookUrl ? (
+                                    <div className="space-y-2">
+                                      <p>Nenhum contato importado ainda.</p>
+                                      {!setupId && (
+                                        <p className="text-xs text-muted-foreground">
+                                          ⚠️ Setup não encontrado. Complete a configuração básica primeiro.
+                                        </p>
+                                      )}
+                                      {!n8nWebhookUrl && (
+                                        <p className="text-xs text-muted-foreground">
+                                          ⚠️ Webhook URL não configurado. Configure o webhook na aba "Webhooks".
+                                        </p>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    'Nenhum contato importado ainda. Clique no botão abaixo para importar agora.'
+                                  )}
                                 </AlertDescription>
                               </Alert>
                               <Button
                                 onClick={handleImportContacts}
-                                disabled={isImportingContacts || !setupId || !n8nWebhookUrl || contactsData?.status === 'processing'}
+                                disabled={isImportingContacts || !setupId || !n8nWebhookUrl || !selectedId || contactsData?.status === 'processing'}
                                 className="w-full"
                                 size="lg"
                               >
@@ -2438,6 +3020,11 @@ export const WhatsAppIntegrationConfig = () => {
                                   </>
                                 )}
                               </Button>
+                              {(!setupId || !n8nWebhookUrl || !selectedId) && (
+                                <p className="text-xs text-muted-foreground text-center">
+                                  Complete a configuração básica e configure o webhook para habilitar a importação.
+                                </p>
+                              )}
                             </div>
                           )}
                         </div>
@@ -2447,12 +3034,28 @@ export const WhatsAppIntegrationConfig = () => {
                         <Alert>
                           <AlertCircle className="h-4 w-4" />
                           <AlertDescription>
-                            Nenhum dado de contatos disponível. Clique no botão abaixo para importar agora.
+                            {!setupId || !n8nWebhookUrl ? (
+                              <div className="space-y-2">
+                                <p>Nenhum dado de contatos disponível.</p>
+                                {!setupId && (
+                                  <p className="text-xs text-muted-foreground">
+                                    ⚠️ Setup não encontrado. Complete a configuração básica primeiro.
+                                  </p>
+                                )}
+                                {!n8nWebhookUrl && (
+                                  <p className="text-xs text-muted-foreground">
+                                    ⚠️ Webhook URL não configurado. Configure o webhook na aba "Webhooks".
+                                  </p>
+                                )}
+                              </div>
+                            ) : (
+                              'Nenhum dado de contatos disponível. Clique no botão abaixo para importar agora.'
+                            )}
                           </AlertDescription>
                         </Alert>
                         <Button
                           onClick={handleImportContacts}
-                          disabled={isImportingContacts || !setupId || !n8nWebhookUrl}
+                          disabled={isImportingContacts || !setupId || !n8nWebhookUrl || !selectedId}
                           className="w-full"
                           size="lg"
                         >
@@ -2468,23 +3071,37 @@ export const WhatsAppIntegrationConfig = () => {
                             </>
                           )}
                         </Button>
+                        {(!setupId || !n8nWebhookUrl || !selectedId) && (
+                          <p className="text-xs text-muted-foreground text-center">
+                            Complete a configuração básica e configure o webhook para habilitar a importação.
+                          </p>
+                        )}
                       </div>
                     )}
                   </CardContent>
                 </Card>
               </TabsContent>
 
-              {/* Tab: Mensagens */}
-              <TabsContent value="messages" className="space-y-4">
+              {/* Tab: Mensagens - Dados da instância selecionada */}
+              <TabsContent value="messages" className="p-6 space-y-4 mt-0">
                 <Card>
                   <CardContent className="pt-6 space-y-4">
                     {isLoadingSettings ? (
-                      <div className="text-center py-4">Carregando mensagens...</div>
+                      <div className="text-center py-4 flex items-center justify-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Carregando mensagens da instância selecionada...</span>
+                      </div>
                     ) : messagesData ? (
                       <>
                         <div className="space-y-4">
-                          <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold">Estatísticas de Mensagens</h3>
+                          <div className="flex items-center justify-between pb-2 border-b border-border/30">
+                            <div className="flex items-center gap-2">
+                              <div className="w-1 h-4 rounded-full bg-primary" />
+                              <h3 className="text-sm font-semibold">Estatísticas de Mensagens</h3>
+                              <Badge variant="outline" className="text-xs">
+                                Instância: {config.instance_name || selectedId}
+                              </Badge>
+                            </div>
                             <Badge variant={messagesData.status === 'completed' ? 'default' : messagesData.status === 'processing' ? 'secondary' : 'outline'}>
                               {messagesData.status === 'completed' ? 'Concluído' : messagesData.status === 'processing' ? 'Processando' : 'Pendente'}
                             </Badge>
@@ -3107,49 +3724,138 @@ export const WhatsAppIntegrationConfig = () => {
                     }
 
                     instanceName = instanceToImport.instanceName || instanceToImport.name || instanceToImport.instance_name;
-                    hash = instanceToImport.hash || instanceToImport.instance_key;
+                    // Tentar obter hash de vários campos possíveis
+                    hash = instanceToImport.hash || 
+                           instanceToImport.instance_key || 
+                           instanceToImport.key || 
+                           instanceToImport.instanceId || // Fallback: usar instanceId se hash não estiver disponível
+                           '';
+                    
+                    console.log('[ImportInstance] 🔍 Dados da instância da Evolution API:', {
+                      instanceName,
+                      hasHash: !!hash,
+                      hashLength: hash?.length || 0,
+                      availableFields: Object.keys(instanceToImport),
+                      instanceToImport: {
+                        ...instanceToImport,
+                        hash: instanceToImport.hash ? `${instanceToImport.hash.substring(0, 10)}...` : undefined,
+                        instance_key: instanceToImport.instance_key ? `${instanceToImport.instance_key.substring(0, 10)}...` : undefined,
+                      },
+                    });
+                    
+                    if (!hash || !hash.trim()) {
+                      throw new Error(`A instância "${instanceName}" não possui Instance Key (Hash) disponível na Evolution API. Use o modo "Cadastrar Manualmente" e informe o hash manualmente.`);
+                    }
+                    
                     const apiStatus = instanceToImport.status || 'close';
                     status = apiStatus === 'open' || apiStatus === 'connected' ? 'connected' : 'disconnected';
                   }
 
+                  console.log('[ImportInstance] 🔍 Validando dados antes de criar:', {
+                    instanceName,
+                    hash: hash ? `${hash.substring(0, 10)}...` : 'vazio',
+                    status,
+                    currentCompanyId,
+                  });
+
                   // Verificar se já existe instância com esse nome
-                  const { data: existingInstance } = await supabase
+                  const { data: existingInstance, error: checkError } = await supabase
                     .from('mod_comercial_atendimento_whatsapp_instances')
                     .select('id, instance_name')
                     .eq('instance_name', instanceName)
                     .maybeSingle();
 
+                  if (checkError) {
+                    console.error('[ImportInstance] ❌ Erro ao verificar instância existente:', checkError);
+                    throw new Error(`Erro ao verificar instância existente: ${checkError.message}`);
+                  }
+
                   if (existingInstance) {
+                    console.warn('[ImportInstance] ⚠️ Instância já existe:', existingInstance);
                     throw new Error(`Já existe uma instância cadastrada com o nome "${instanceName}".`);
                   }
 
                   // Buscar userId do usuário autenticado
-                  const { data: { user } } = await supabase.auth.getUser();
+                  const { data: { user }, error: userError } = await supabase.auth.getUser();
+                  if (userError) {
+                    console.error('[ImportInstance] ❌ Erro ao buscar usuário:', userError);
+                    throw new Error(`Erro ao buscar usuário: ${userError.message}`);
+                  }
                   if (!user?.id) {
                     throw new Error('Usuário não autenticado. Faça login novamente.');
                   }
 
+                  console.log('[ImportInstance] ✅ Dados validados. Criando instância no banco...', {
+                    instanceName,
+                    hasHash: !!hash,
+                    status,
+                    companyId: currentCompanyId,
+                    userId: user.id,
+                  });
+
+                  // Validar campos obrigatórios
+                  if (!instanceName || !instanceName.trim()) {
+                    throw new Error('Nome da instância é obrigatório.');
+                  }
+                  if (!hash || !hash.trim()) {
+                    throw new Error('Instance Key (Hash) é obrigatório.');
+                  }
+                  if (!currentCompanyId) {
+                    throw new Error('Empresa não identificada.');
+                  }
+
                   // Criar registro da instância no banco
+                  const insertData = {
+                    instance_name: instanceName.trim(),
+                    instance_key: hash.trim(),
+                    status: status,
+                    is_active: true,
+                    hub_company_id: currentCompanyId,
+                    is_global: false,
+                    effective_scope: 'per_company',
+                    created_by: user.id, // ✅ Campo obrigatório
+                  };
+
+                  console.log('[ImportInstance] 📤 Inserindo no banco:', {
+                    ...insertData,
+                    instance_key: `${insertData.instance_key.substring(0, 10)}...`,
+                  });
+
                   const { data: newInstance, error: instanceError } = await supabase
                     .from('mod_comercial_atendimento_whatsapp_instances')
-                    .insert({
-                      instance_name: instanceName,
-                      instance_key: hash,
-                      status: status,
-                      is_active: true,
-                      hub_company_id: currentCompanyId,
-                      is_global: false,
-                      effective_scope: 'per_company',
-                      created_by: user.id, // ✅ Campo obrigatório
-                    })
-                    .select('id')
+                    .insert(insertData)
+                    .select('id, instance_name, instance_key, status, hub_company_id')
                     .single();
 
                   if (instanceError) {
-                    throw new Error(`Erro ao criar instância: ${instanceError.message}`);
+                    console.error('[ImportInstance] ❌ Erro ao criar instância:', {
+                      error: instanceError,
+                      message: instanceError.message,
+                      code: instanceError.code,
+                      details: instanceError.details,
+                      hint: instanceError.hint,
+                      insertData: {
+                        ...insertData,
+                        instance_key: `${insertData.instance_key.substring(0, 10)}...`,
+                      },
+                    });
+                    throw new Error(`Erro ao criar instância: ${instanceError.message}${instanceError.hint ? ` (${instanceError.hint})` : ''}`);
                   }
 
+                  if (!newInstance) {
+                    console.error('[ImportInstance] ❌ Instância criada mas não retornada pelo banco');
+                    throw new Error('Instância criada mas não foi possível recuperar os dados.');
+                  }
+
+                  console.log('[ImportInstance] ✅ Instância criada com sucesso!', {
+                    id: newInstance.id,
+                    instance_name: newInstance.instance_name,
+                    status: newInstance.status,
+                  });
+
                   toast.success(`Instância "${instanceName}" cadastrada com sucesso!`);
+                  
+                  // Limpar estados
                   setIsImportInstanceModalOpen(false);
                   setAvailableInstances([]);
                   setSelectedInstanceToImport(null);
@@ -3161,8 +3867,10 @@ export const WhatsAppIntegrationConfig = () => {
                   });
                   setImportMode('auto');
                   
-                  // Recarregar página para atualizar lista
-                  window.location.reload();
+                  // Aguardar um pouco antes de recarregar para garantir que o toast seja exibido
+                  setTimeout(() => {
+                    window.location.reload();
+                  }, 500);
                 } catch (error: unknown) {
                   const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
                   console.error('Erro ao cadastrar instância:', error);

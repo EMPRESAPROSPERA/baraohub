@@ -9,7 +9,8 @@ import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Loader2, CheckCircle, AlertCircle, Plus } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
+import { Loader2, CheckCircle, AlertCircle, Plus, Database } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
@@ -33,6 +34,40 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
   const [isCreating, setIsCreating] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+  const [availableInstances, setAvailableInstances] = useState<Array<{ id: string; instance_name: string; status: string }>>([]);
+  const [isLoadingInstances, setIsLoadingInstances] = useState(false);
+  const [selectedInstanceId, setSelectedInstanceId] = useState<string>('');
+
+  // Carregar instâncias disponíveis do banco
+  useEffect(() => {
+    const loadAvailableInstances = async () => {
+      if (!companyId) return;
+      
+      setIsLoadingInstances(true);
+      try {
+        const { data: instances, error } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_instances')
+          .select('id, instance_name, status')
+          .eq('hub_company_id', companyId)
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          console.error('[StepCreateInstance] Erro ao carregar instâncias:', error);
+          return;
+        }
+
+        setAvailableInstances(instances || []);
+        console.log('[StepCreateInstance] ✅ Instâncias carregadas:', instances?.length || 0);
+      } catch (error) {
+        console.error('[StepCreateInstance] Erro ao carregar instâncias:', error);
+      } finally {
+        setIsLoadingInstances(false);
+      }
+    };
+
+    loadAvailableInstances();
+  }, [companyId]);
 
   // Carregar dados salvos se existirem
   useEffect(() => {
@@ -46,6 +81,16 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
       setErrorMessage(setupData.step_create_error || 'Erro desconhecido');
     }
   }, [setupData]);
+
+  // Quando selecionar uma instância, preencher o nome
+  useEffect(() => {
+    if (selectedInstanceId) {
+      const selectedInstance = availableInstances.find(inst => inst.id === selectedInstanceId);
+      if (selectedInstance) {
+        setInstanceName(selectedInstance.instance_name);
+      }
+    }
+  }, [selectedInstanceId, availableInstances]);
 
   const handleCreate = async () => {
     if (!instanceName.trim()) {
@@ -220,18 +265,59 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
       )}
 
       <div className="space-y-4">
+        {availableInstances.length > 0 && (
+          <div className="space-y-2">
+            <Label htmlFor="select_instance">Ou selecione uma instância já importada:</Label>
+            <Select
+              value={selectedInstanceId || undefined}
+              onValueChange={(value) => {
+                setSelectedInstanceId(value);
+              }}
+              disabled={isDisabled}
+            >
+              <SelectTrigger id="select_instance">
+                <SelectValue placeholder={isLoadingInstances ? "Carregando..." : "Selecione uma instância ou digite um novo nome..."} />
+              </SelectTrigger>
+              <SelectContent>
+                {availableInstances.map((instance) => (
+                  <SelectItem key={instance.id} value={instance.id}>
+                    <div className="flex items-center gap-2">
+                      <Database className="h-4 w-4 text-muted-foreground" />
+                      <span>{instance.instance_name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        ({instance.status === 'connected' ? 'Conectada' : 'Desconectada'})
+                      </span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Selecione uma instância já importada ou deixe em branco para criar uma nova.
+            </p>
+          </div>
+        )}
+
         <div className="space-y-2">
           <Label htmlFor="instance_name">Nome da Instância *</Label>
           <Input
             id="instance_name"
             value={instanceName}
-            onChange={(e) => setInstanceName(e.target.value)}
+            onChange={(e) => {
+              setInstanceName(e.target.value);
+              // Limpar seleção se o usuário editar manualmente
+              if (selectedInstanceId) {
+                setSelectedInstanceId('');
+              }
+            }}
             placeholder="Ex: producao-2024"
             disabled={isDisabled}
             required
           />
           <p className="text-xs text-muted-foreground">
-            O nome deve ser único e será usado para identificar a instância na Evolution API.
+            {selectedInstanceId 
+              ? 'Nome da instância selecionada. Você pode editar se necessário.'
+              : 'O nome deve ser único e será usado para identificar a instância na Evolution API.'}
           </p>
         </div>
 

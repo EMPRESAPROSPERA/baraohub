@@ -3,6 +3,7 @@
  */
 
 export { SupabaseSettings } from './SupabaseSettings';
+export { N8nWebhookPayloadConfig } from './N8nWebhookPayloadConfig';
 
 
 

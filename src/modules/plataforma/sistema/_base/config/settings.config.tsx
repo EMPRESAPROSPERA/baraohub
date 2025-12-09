@@ -5,12 +5,13 @@
  */
 
 import { SettingsPageConfig } from '@/core/systems/module-loader';
-import { Database, Cog, Key, Sparkles } from 'lucide-react';
+import { Database, Cog, Key, Sparkles, Webhook } from 'lucide-react';
 
 // Import direto dos componentes (teste sem lazy loading)
 import { SupabaseSettings } from '../settings/components/SupabaseSettings';
 import ApiKeysPage from '@/core/modules/users/pages/ApiKeysPage';
 import { OpenAISettings } from '../settings/components/OpenAISettings';
+import { N8nWebhookPayloadConfig } from '../settings/components/N8nWebhookPayloadConfig';
 
 const ApiKeysSettings = ApiKeysPage;
 
@@ -90,6 +91,30 @@ export const sistemaSettingsConfig: SettingsPageConfig[] = [
       name: 'sistema',
       portable: false,
       description: 'Inteligência artificial compartilhada por todos os módulos',
+      colors: SISTEMA_COLORS,
+      sourceIcon: Cog
+    }
+  },
+  {
+    id: 'sistema-n8n-payloads',
+    label: 'Payloads N8N',
+    icon: Webhook,
+    component: N8nWebhookPayloadConfig,
+    category: 'Sistema',
+    description: 'Configure dinamicamente os payloads enviados aos webhooks do N8N',
+    group: 'core', // ✅ Configuração do CORE
+    show: (permissions) => {
+      // Apenas Super Admin
+      return permissions?.isSuperAdmin === true;
+    },
+    order: 4, // Após IA e Automação
+    
+    // Metadados de origem
+    source: {
+      type: 'module',
+      name: 'sistema',
+      portable: false,
+      description: 'Configuração avançada de payloads para integração com N8N',
       colors: SISTEMA_COLORS,
       sourceIcon: Cog
     }

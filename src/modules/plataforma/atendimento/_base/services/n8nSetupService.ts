@@ -254,6 +254,73 @@ export async function updateOverallStatus(setupId: string) {
 }
 
 /**
+ * Substitui variáveis dinâmicas no template do payload
+ */
+function replaceVariables(
+  template: any,
+  variables: Record<string, any>
+): any {
+  if (typeof template === 'string') {
+    // Substituir variáveis no formato {{variable}} ou {{table.column}}
+    return template.replace(/\{\{([^}]+)\}\}/g, (match, variable) => {
+      const trimmed = variable.trim();
+      
+      // Tentar buscar no objeto de variáveis
+      if (variables[trimmed]) {
+        return variables[trimmed];
+      }
+      
+      // Tentar buscar campo do banco no formato table.column
+      const [table, column] = trimmed.split('.');
+      if (table && column && variables[`${table}_${column}`]) {
+        return variables[`${table}_${column}`];
+      }
+      
+      // Se não encontrar, retornar a variável original (será substituída depois)
+      return match;
+    });
+  } else if (Array.isArray(template)) {
+    return template.map(item => replaceVariables(item, variables));
+  } else if (template && typeof template === 'object') {
+    const result: any = {};
+    for (const [key, value] of Object.entries(template)) {
+      result[key] = replaceVariables(value, variables);
+    }
+    return result;
+  }
+  return template;
+}
+
+/**
+ * Busca configuração de payload salva para uma ação específica
+ */
+async function getPayloadConfig(actionType: string): Promise<any | null> {
+  try {
+    const { data: config, error } = await supabase
+      .from('core_n8n_webhook_payload_configs')
+      .select('payload_template')
+      .eq('action_type', actionType)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (error) {
+      // Se a tabela não existir ou houver erro, retornar null (usar formato padrão)
+      if (error.code === 'PGRST116' || error.code === '42P01') {
+        console.log('[n8nSetupService] Tabela de configurações não encontrada, usando formato padrão');
+        return null;
+      }
+      console.warn('[n8nSetupService] Erro ao buscar configuração de payload:', error);
+      return null;
+    }
+
+    return config?.payload_template || null;
+  } catch (error) {
+    console.warn('[n8nSetupService] Erro ao buscar configuração de payload:', error);
+    return null;
+  }
+}
+
+/**
  * Formata payload interno para o formato esperado pelo N8N
  */
 async function formatPayloadForN8n(
@@ -361,18 +428,56 @@ async function formatPayloadForN8n(
     find_contacts: 'find_contacts', // N8N espera 'find_contacts'
   };
 
-  // Formatar payload no formato esperado pelo N8N
-  // O N8N recebe o payload em $json.body, então enviamos { data: {...} }
-  // que fica disponível como $json.body.data.* no workflow
-  const formatted: N8nWebhookPayloadFormatted = {
-    data: {
-      action_type: actionTypeMap[payload.action] || payload.action,
+  const actionType = actionTypeMap[payload.action] || payload.action;
+
+  // Tentar buscar configuração salva para esta ação
+  const savedConfig = await getPayloadConfig(actionType);
+  
+  // Preparar variáveis para substituição
+  const variables: Record<string, any> = {
+    // Variáveis especiais
+    instance_id: payload.instance_id,
+    instance_name: payload.instance_name,
+    company_id: payload.hub_company_id,
+    hub_company_id: payload.hub_company_id,
+    user_id: payload.metadata?.user_id,
+    setup_id: payload.metadata?.setup_id,
+    timestamp: new Date().toISOString(),
+    // Evolution API
+    server_url: evolutionServerUrl,
+    api_key_global: evolutionApiKey,
+    // Supabase (para uso em variáveis)
+    supabase_url: supabaseCreds.url,
+    supabase_project_ref: supabaseCreds.project_ref,
+    // Dados adicionais do payload
+    ...payload.data,
+  };
+
+  // Se houver configuração salva, usar ela como base
+  let basePayload: any;
+  if (savedConfig) {
+    console.log('[n8nSetupService] ✅ Usando configuração salva para ação:', actionType);
+    // Substituir variáveis no template salvo
+    basePayload = replaceVariables(savedConfig, variables);
+  } else {
+    // Usar formato padrão
+    console.log('[n8nSetupService] 📝 Usando formato padrão (nenhuma configuração salva encontrada)');
+    basePayload = {
+      action_type: actionType,
       ev_instance_name: payload.instance_name,
       instance_id: payload.instance_id,
       hub_company_id: payload.hub_company_id,
-      // Evolution API credentials (esperadas pelo N8N)
       server_url: evolutionServerUrl,
       api_key_global: evolutionApiKey,
+      ...payload.data,
+    };
+  }
+
+  // Garantir que sempre temos supabase e campos essenciais
+  const formatted: N8nWebhookPayloadFormatted = {
+    data: {
+      ...basePayload,
+      // Sempre incluir supabase (mesmo se não estiver no template)
       supabase: {
         url: supabaseCreds.url,
         api_url: supabaseCreds.api_url,
@@ -395,8 +500,13 @@ async function formatPayloadForN8n(
         region: supabaseCreds.region || null,
         environment: supabaseCreds.environment || 'production',
       },
-      // Incluir dados adicionais da etapa
-      ...payload.data,
+      // Garantir campos essenciais (mesmo se não estiverem no template)
+      action_type: basePayload.action_type || actionType,
+      ev_instance_name: basePayload.ev_instance_name || payload.instance_name,
+      instance_id: basePayload.instance_id || payload.instance_id,
+      hub_company_id: basePayload.hub_company_id || payload.hub_company_id,
+      server_url: basePayload.server_url || evolutionServerUrl,
+      api_key_global: basePayload.api_key_global || evolutionApiKey,
     },
   };
 
@@ -468,7 +578,42 @@ async function sendToN8n(
       throw new Error(`Erro HTTP: ${response.status} ${response.statusText}. ${errorText.substring(0, 100)}`);
     }
 
-    const rawData = await response.json();
+    // Verificar se há conteúdo na resposta antes de tentar fazer parse JSON
+    const contentType = response.headers.get('content-type') || '';
+    const contentLength = response.headers.get('content-length');
+    
+    console.log('[n8nSetupService] 📋 Headers da resposta:', {
+      contentType,
+      contentLength,
+      hasContentType: !!contentType,
+      isJson: contentType.includes('application/json')
+    });
+
+    // Ler o texto primeiro para verificar se está vazio
+    const responseText = await response.text().catch(() => '');
+    
+    if (!responseText || responseText.trim() === '') {
+      console.warn('[n8nSetupService] ⚠️ Resposta vazia do N8N');
+      // Resposta vazia pode ser um sucesso (alguns webhooks retornam 200 sem corpo)
+      return {
+        success: true,
+        data: null,
+        message: 'Operação realizada com sucesso (resposta vazia)'
+      };
+    }
+
+    // Tentar fazer parse JSON
+    let rawData: any;
+    try {
+      rawData = JSON.parse(responseText);
+    } catch (parseError: any) {
+      console.error('[n8nSetupService] ❌ Erro ao fazer parse JSON:', {
+        error: parseError.message,
+        responseText: responseText.substring(0, 200),
+        contentType
+      });
+      throw new Error(`Resposta do N8N não é JSON válido: ${parseError.message}. Resposta: ${responseText.substring(0, 100)}`);
+    }
     console.log('[n8nSetupService] ✅ Resposta JSON recebida (raw):', {
       isArray: Array.isArray(rawData),
       hasSuccess: !!(rawData as any).success,
