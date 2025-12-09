@@ -297,85 +297,85 @@ export function DynamicSettingsPage() {
                     <div className="flex-shrink-0 px-6 py-4 bg-gradient-to-r from-muted/30 via-background to-muted/30 dark:from-muted/20 dark:via-background dark:to-muted/20 border-b border-border/60 dark:border-border/40">
                       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center gap-4">
                         <div className="flex items-start gap-3 flex-1 min-w-0">
-                          {currentPage.icon && (
+                      {currentPage.icon && (
                             <div className="flex-shrink-0 mt-0.5">
-                              {React.createElement(currentPage.icon, { 
+                          {React.createElement(currentPage.icon, { 
                                 className: "h-5 w-5 text-primary" 
-                              })}
-                            </div>
-                          )}
+                          })}
+                        </div>
+                      )}
                           <div className="flex-1 min-w-0">
                             <h2 className="text-base font-semibold text-foreground mb-1">
                               {currentPage.label}
                             </h2>
                             <p className="text-sm text-muted-foreground leading-relaxed">
-                              {currentPage.description}
-                            </p>
+                          {currentPage.description}
+                        </p>
                           </div>
-                        </div>
-                        
+                      </div>
+                      
                         <div className="flex items-center gap-3 flex-shrink-0">
-                          {/* Seletor de instâncias e botão para whatsapp-setup */}
-                          {currentPage.id === 'whatsapp-setup' && (
+                      {/* Seletor de instâncias e botão para whatsapp-setup */}
+                      {currentPage.id === 'whatsapp-setup' && (
                             <div className="flex items-center gap-2">
-                              {/* Seletor de Instâncias (quando houver múltiplas) */}
-                              {setupInstances.length > 1 && (
-                                <Select
-                                  value={selectedSetupInstance || ''}
-                                  onValueChange={(value) => {
-                                    setSelectedSetupInstance(value);
-                                    // Disparar evento para o EvolutionN8nSetup
-                                    window.dispatchEvent(new CustomEvent('evolution-setup-select-instance', {
-                                      detail: { instanceId: value }
-                                    }));
-                                  }}
-                                >
+                          {/* Seletor de Instâncias (quando houver múltiplas) */}
+                          {setupInstances.length > 1 && (
+                            <Select
+                              value={selectedSetupInstance || ''}
+                              onValueChange={(value) => {
+                                setSelectedSetupInstance(value);
+                                // Disparar evento para o EvolutionN8nSetup
+                                window.dispatchEvent(new CustomEvent('evolution-setup-select-instance', {
+                                  detail: { instanceId: value }
+                                }));
+                              }}
+                            >
                                   <SelectTrigger className="w-auto min-w-[160px] max-w-[280px] h-8 text-xs bg-background">
-                                    <SelectValue placeholder="Selecionar instância" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {setupInstances.map((instance) => (
-                                      <SelectItem key={instance.id} value={instance.id} className="group/item">
-                                        <div className="flex items-center gap-2 text-xs w-full">
-                                          <span className="flex-shrink-0">{instance.name}</span>
-                                          <div className="flex items-center gap-1.5 ml-auto">
-                                            <div className="relative w-12 h-1.5 bg-secondary group-data-[highlighted]/item:bg-white/90 dark:group-data-[highlighted]/item:bg-white/30 rounded-full overflow-hidden transition-all duration-200">
-                                              <div 
-                                                className="absolute inset-y-0 left-0 bg-primary/60 group-data-[highlighted]/item:bg-green-500 dark:group-data-[highlighted]/item:bg-green-400 transition-all duration-300"
-                                                style={{ width: `${instance.progress}%` }}
-                                              />
-                                            </div>
-                                            <span className="text-[10px] font-medium text-primary dark:text-primary group-data-[highlighted]/item:text-white min-w-[28px] transition-colors duration-200">
-                                              {instance.progress}%
-                                            </span>
-                                          </div>
+                                <SelectValue placeholder="Selecionar instância" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {setupInstances.map((instance) => (
+                                  <SelectItem key={instance.id} value={instance.id} className="group/item">
+                                    <div className="flex items-center gap-2 text-xs w-full">
+                                      <span className="flex-shrink-0">{instance.name}</span>
+                                      <div className="flex items-center gap-1.5 ml-auto">
+                                        <div className="relative w-12 h-1.5 bg-secondary group-data-[highlighted]/item:bg-white/90 dark:group-data-[highlighted]/item:bg-white/30 rounded-full overflow-hidden transition-all duration-200">
+                                          <div 
+                                            className="absolute inset-y-0 left-0 bg-primary/60 group-data-[highlighted]/item:bg-green-500 dark:group-data-[highlighted]/item:bg-green-400 transition-all duration-300"
+                                            style={{ width: `${instance.progress}%` }}
+                                          />
                                         </div>
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              )}
-                              
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8 px-3 text-xs text-primary dark:text-primary transition-all duration-200 hover:scale-105 active:scale-95 bg-gradient-to-r from-primary/5 to-primary/10 hover:from-primary hover:to-primary-gradient dark:from-primary/10 dark:to-primary/15 dark:hover:from-primary dark:hover:to-primary-gradient hover:text-white hover:shadow-lg border-primary/20 dark:border-primary/30 hover:border-primary dark:hover:border-primary"
-                                onClick={() => {
-                                  // Disparar evento customizado para o EvolutionN8nSetup
-                                  window.dispatchEvent(new CustomEvent('evolution-setup-new-instance'));
-                                }}
-                              >
-                                <Plus className="h-3.5 w-3.5 mr-1.5" />
-                                Novo Setup
-                              </Button>
-                            </div>
+                                        <span className="text-[10px] font-medium text-primary dark:text-primary group-data-[highlighted]/item:text-white min-w-[28px] transition-colors duration-200">
+                                          {instance.progress}%
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           )}
                           
-                          {currentPage.badge && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                                className="h-8 px-3 text-xs text-primary dark:text-primary transition-all duration-200 hover:scale-105 active:scale-95 bg-gradient-to-r from-primary/5 to-primary/10 hover:from-primary hover:to-primary-gradient dark:from-primary/10 dark:to-primary/15 dark:hover:from-primary dark:hover:to-primary-gradient hover:text-white hover:shadow-lg border-primary/20 dark:border-primary/30 hover:border-primary dark:hover:border-primary"
+                            onClick={() => {
+                              // Disparar evento customizado para o EvolutionN8nSetup
+                              window.dispatchEvent(new CustomEvent('evolution-setup-new-instance'));
+                            }}
+                          >
+                            <Plus className="h-3.5 w-3.5 mr-1.5" />
+                            Novo Setup
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {currentPage.badge && (
                             <Badge variant="secondary" className="flex-shrink-0 text-[10px] py-1 px-2 bg-primary/15 text-primary dark:text-primary font-medium border-primary/20">
-                              {currentPage.badge}
-                            </Badge>
-                          )}
+                          {currentPage.badge}
+                        </Badge>
+                      )}
                         </div>
                       </div>
                     </div>
@@ -384,8 +384,8 @@ export function DynamicSettingsPage() {
                   {/* Componente da integração - com melhor espaçamento */}
                   <div className="flex-1 overflow-auto">
                     <div className="p-6 max-w-7xl mx-auto space-y-6 min-h-full">
-                      <div className="animate-fade-in">
-                        {currentPage.component && React.createElement(currentPage.component)}
+                  <div className="animate-fade-in">
+                    {currentPage.component && React.createElement(currentPage.component)}
                       </div>
                     </div>
                   </div>

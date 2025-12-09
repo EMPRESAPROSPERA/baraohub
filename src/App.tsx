@@ -176,7 +176,64 @@ const App = () => {
                         </ModularLayout>
                       </ProtectedRoute>
                     } />
+                    {/* Rotas do módulo Comercial com URLs específicas para cada aba */}
                     <Route path={ROUTES.COMERCIAL} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={`${ROUTES.COMERCIAL}/indicadores`} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={`${ROUTES.COMERCIAL}/atendimento`} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={`${ROUTES.COMERCIAL}/contatos`} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={`${ROUTES.COMERCIAL}/leads`} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={`${ROUTES.COMERCIAL}/crm`} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={`${ROUTES.COMERCIAL}/clientes`} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={`${ROUTES.COMERCIAL}/orcamentos`} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={`${ROUTES.COMERCIAL}/disparo-em-massa`} element={
                       <ProtectedRoute>
                         <ModularLayout>
                           <Comercial />

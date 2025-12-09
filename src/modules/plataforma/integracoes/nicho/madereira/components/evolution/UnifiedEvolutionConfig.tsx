@@ -11,25 +11,24 @@ import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { 
-  Settings, 
-  TestTube, 
-  Save, 
+  AlertTriangle, 
   Download, 
-  Upload, 
   Eye, 
   EyeOff, 
-  AlertTriangle, 
   Info,
-  Server,
-  Webhook,
   Key,
-  BarChart3,
+  Save,
+  Server,
+  Settings,
+  TestTube,
+  Upload,
+  Webhook,
   Zap
 } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-// import { findChats, findMessages, findContacts, extractContacts } from '@/modules/plataforma/atendimento/_base/whatsapp-live/services/bootstrap'; // Módulo isolado
+import { findChats, extractContacts } from '@/modules/plataforma/atendimento/_base/whatsapp-live/services/bootstrap';
 import { LastMessageService } from '../../services/LastMessageService';
 import N8nIntegration from '@/modules/plataforma/configuracoes/_base/components/N8nIntegration';
 
@@ -58,9 +57,7 @@ const EvolutionN8nSetup: React.FC = () => {
   );
 };
 import { 
-  evolutionAPIService, 
-  type WebhookConfig as APIWebhookConfig, 
-  type EvolutionSettings as APIEvolutionSettings
+  evolutionAPIService
 } from '@/integrations/evolution/services/evolutionAPI';
 
 // Interfaces
@@ -173,7 +170,7 @@ export function UnifiedEvolutionConfig() {
   // Carregar Configurações quando trocar de integração
   useEffect(() => {
     if (selectedIntegration) {
-      loadFromDatéabase();
+      loadFromDatabase();
     }
   }, [selectedIntegration]);
 
@@ -262,7 +259,7 @@ export function UnifiedEvolutionConfig() {
       } catch {
         toast({
           title: "Erro de Validação",
-          description: "URL da API deve ter formatéo válido (ex: https://api.exemplo.com)",
+          description: "URL da API deve ter formato válido (ex: https://api.exemplo.com)",
           variant: "destructive",
         });
         return;
@@ -357,7 +354,7 @@ export function UnifiedEvolutionConfig() {
   const loadIntegrations = async () => {
     try {
       setLoading(true);
-      console.log('🔄 Carregando integrações WhatsApp...');
+      // Carregando integrações WhatsApp...
       
       if (!companyId) {
         throw new Error('Empresa não identificada. Por favor, selecione uma empresa.');
@@ -382,13 +379,13 @@ export function UnifiedEvolutionConfig() {
         throw new Error(`Erro ao buscar integrações: ${error.message || 'Erro desconhecido'}`);
       }
 
-      console.log('?? Dados recebidos do Supabase:', data);
-      console.log(`?? Total de integrações encontradas: ${data?.length || 0}`);
+      // Dados recebidos do Supabase
       
       // Log detalhado dos campos disponíveis
       if (data && data.length > 0) {
         data.forEach((integration, index) => {
-          console.log(`Integration ${index + 1}:`, {
+          // Integration details logged for debugging
+          console.warn(`Integration ${index + 1}:`, {
             id: integration.id,
             instance_name: integration.instance_name,
             is_active: integration.is_active,
@@ -398,7 +395,7 @@ export function UnifiedEvolutionConfig() {
         });
       }
 
-      // Mapear para o formatéo esperado pelo componente
+      // Mapear para o formato esperado pelo componente
       const mappedIntegrations = (data || []).map(integration => ({
         ...integration,
         connection_Status: 'unknown', // Status padrão até descobrimos o campo correto
@@ -436,7 +433,7 @@ export function UnifiedEvolutionConfig() {
       setLoading(true);
       console.log('?? Iniciando sincronização da API Evolution...');
 
-      const result = await evolutionAPIService.syncConfiguratéionFromAPI(integration.instance_name);
+      const result = await evolutionAPIService.syncConfigurationFromAPI(integration.instance_name);
       console.log('?? Resultado da sincronização:', result);
 
       if (result.evolution_settings) {
@@ -506,10 +503,7 @@ export function UnifiedEvolutionConfig() {
         events: Array.isArray(webhookConfig.events) ? webhookConfig.events : []
       };
 
-      console.log('?? [UnifiedEvolutionConfig] Webhook processado:', JSON.stringify(webhookConfigToSend, null, 2));
-
-      console.log('?? [UnifiedEvolutionConfig] Chamando evolutionAPIService.applyFullConfiguratéion...');
-      const result = await evolutionAPIService.applyFullConfiguratéion(
+      const result = await evolutionAPIService.applyFullConfiguration(
         integration.instance_name,
         settings,
         webhookConfigToSend
@@ -558,7 +552,6 @@ export function UnifiedEvolutionConfig() {
       });
     } finally {
       setSaving(false);
-      console.log('?? [UnifiedEvolutionConfig] Processo finalizado');
     }
   };
 
@@ -571,7 +564,7 @@ export function UnifiedEvolutionConfig() {
 
       const { error } = await (supabase as any)
         .from('mod_comercial_atendimento_whatsapp_instances')
-        .updatée({
+        .update({
           evolution_settings: settings,
           webhook_config: webhookConfig
         } as any)
@@ -584,7 +577,7 @@ export function UnifiedEvolutionConfig() {
     }
   };
 
-  const loadFromDatéabase = async () => {
+  const loadFromDatabase = async () => {
     if (!selectedIntegration) return;
 
     try {
@@ -648,8 +641,8 @@ export function UnifiedEvolutionConfig() {
     try {
       setSaving(true);
       
-      const testIntegratéion = {
-        instance_name: `test-instance-${Datée.now()}`,
+      const testIntegration = {
+        instance_name: `test-instance-${Date.now()}`,
         api_url: config.api_url || 'https://evolution-api.example.com',
         api_key: 'test-api-key',
         webhook_url: '',
@@ -658,7 +651,7 @@ export function UnifiedEvolutionConfig() {
 
       const { data, error } = await (supabase as any)
         .from('mod_comercial_atendimento_whatsapp_instances')
-        .insert([testIntegratéion])
+        .insert([testIntegration])
         .select()
         .single();
 
@@ -692,7 +685,7 @@ export function UnifiedEvolutionConfig() {
   const [instanceToSync, setInstanceToSync] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [ignoreGroups, setIgnoreGroups] = useState(false);
-  const [fetchAllConversatéions, setFetchAllConversatéions] = useState(false);
+  const [fetchAllConversations, setFetchAllConversatéions] = useState(false);
   const [maxPages, setMaxPages] = useState(10);
   const [maxMessagesPerPage, setMaxMessagesPerPage] = useState(50);
   const [fetchAllPages, setFetchAllPages] = useState(false);
@@ -722,7 +715,7 @@ export function UnifiedEvolutionConfig() {
     processed: number; 
     total: number; 
     inserted: number; 
-    updatéed: number; 
+    updated: number; 
     upserted: number; 
     contacts: number;
     currentPhase: 'searching' | 'filtering' | 'syncing' | 'completed' | 'error';
@@ -739,7 +732,7 @@ export function UnifiedEvolutionConfig() {
     processed: 0, 
     total: 0, 
     inserted: 0, 
-    updatéed: 0, 
+    updated: 0, 
     upserted: 0, 
     contacts: 0,
     currentPhase: 'searching'
@@ -765,7 +758,7 @@ export function UnifiedEvolutionConfig() {
     try {
       console.log(`?? [LoadContactStates] Carregando estatísticas para Instância: ${instanceToSync}`);
       
-      const result = await LastMessageService.getContactStates(instanceToSync.trim());
+      const result = await LastMessageService.getContactStats(instanceToSync.trim());
       
       if (result.success) {
         setContactStates(result.stats);
@@ -826,11 +819,11 @@ export function UnifiedEvolutionConfig() {
         console.log(`? [CheckLastMessages] Verificação concluída:`, result.stats);
         
         const durationText = result.stats.duration ? ` em ${result.stats.duration}s` : '';
-        const updatéeText = result.updatéeStates ? ` | ${result.updatéeStates.updatéed} atualizados na tabela` : '';
+        const updateText = result.updateStats ? ` | ${result.updateStats.updated} atualizados na tabela` : '';
         
         toast({
           title: "Verificação e atéualização concluídas",
-          description: `Verificados ${result.stats.checkedContacts} contatos${durationText}. ${result.stats.contactsWithMessages} com mensagens, ${result.stats.contactsWithoutMessages} sem mensagens${updatéeText}.`,
+          description: `Verificados ${result.stats.checkedContacts} contatos${durationText}. ${result.stats.contactsWithMessages} com mensagens, ${result.stats.contactsWithoutMessages} sem mensagens${updateText}.`,
         });
         
         // Log detalhado dos resultados
@@ -871,7 +864,7 @@ export function UnifiedEvolutionConfig() {
         processed: 0, 
         total: 0, 
         inserted: 0, 
-        updatéed: 0, 
+        updated: 0, 
         upserted: 0, 
         contacts: 0,
         currentPhase: 'searching'
@@ -879,7 +872,7 @@ export function UnifiedEvolutionConfig() {
       
       let allChats: any[] = [];
       
-      if (fetchAllConversatéions) {
+      if (fetchAllConversations) {
         // ?? Estratégia CORRETA: Buscar mensagens e extrair contatos únicos
         console.log('[Repopulate] ?? Modo AVANçaDO: Buscando mensagens para extrair TODOS os contatos...');
         
@@ -897,7 +890,7 @@ export function UnifiedEvolutionConfig() {
             mode: fetchAllPages ? 'UNLIMITED' : 'LIMITED',
             maxPages: fetchAllPages ? 'TODAS (999)' : maxPages,
             maxMessagesPerPage: fetchAllPages ? 'TODAS (1000)' : maxMessagesPerPage,
-            estimatéedMessages: fetchAllPages ? 'TODAS disponíveis' : `${maxPages * maxMessagesPerPage} mensagens`
+            estimatedMessages: fetchAllPages ? 'TODAS disponíveis' : `${maxPages * maxMessagesPerPage} mensagens`
           });
           
           const result = await extractContacts(instanceToSync.trim(), fetchAllPages ? 999 : maxPages, maxMessagesPerPage);
@@ -940,7 +933,7 @@ export function UnifiedEvolutionConfig() {
         
       } else {
         // ?? Estratégia SIMPLES: Usar apenas findChats
-        console.log('[Repopulate] ?? Modo SIMPLES: Buscando conversas via findChats...');
+        // Modo SIMPLES: Buscando conversas via findChats...
         const res = await findChats(instanceToSync.trim(), {
           limit: 1000,
           sort: { updated_at: -1 }
@@ -962,7 +955,7 @@ export function UnifiedEvolutionConfig() {
           const remoteJid = chat.remoteJid || chat.jid || '';
           return remoteJid.includes('@g.us') || 
                  chat.isGroup === true || 
-                 chat.conversatéion_type === 'group' ||
+                 chat.conversation_type === 'group' ||
                  (chat.id && chat.id.includes('@g.us'));
         }).length;
         const individuais = totalConversas - grupos;
@@ -1009,7 +1002,7 @@ export function UnifiedEvolutionConfig() {
           const remoteJid = chat.remoteJid || chat.jid || '';
           const isGroup = remoteJid.includes('@g.us') || 
                          chat.isGroup === true || 
-                         chat.conversatéion_type === 'group' ||
+                         chat.conversation_type === 'group' ||
                          (chat.id && chat.id.includes('@g.us'));
           
           return !isGroup; // Manter apenas conversas que Não são grupos
@@ -1041,7 +1034,7 @@ export function UnifiedEvolutionConfig() {
       });
       const total = Array.isArray(chats) ? chats.length : 0;
       const chunkSize = 400;
-      const totalChunks = Matéh.ceil(total / chunkSize);
+      const totalChunks = Math.ceil(total / chunkSize);
       
       setSyncProgress(prev => ({ 
         ...prev, 
@@ -1060,7 +1053,7 @@ export function UnifiedEvolutionConfig() {
       
       for (let i = 0; i < total; i += chunkSize) {
         const chunk = chats.slice(i, i + chunkSize);
-        const chunkIndex = Matéh.floor(i / chunkSize) + 1;
+        const chunkIndex = Math.floor(i / chunkSize) + 1;
         
         setSyncProgress(prev => ({
           ...prev,
@@ -1077,7 +1070,7 @@ export function UnifiedEvolutionConfig() {
         
         processed += chunk.length;
         aggInserted += Number(data?.inserted || 0);
-        aggUpdatéed += Number(data?.updatéed || 0);
+        aggUpdatéed += Number(data?.updated || 0);
         aggUpserted += Number(data?.upserted || 0);
         aggContacts += Number(data?.contacts || 0);
         
@@ -1086,7 +1079,7 @@ export function UnifiedEvolutionConfig() {
           stage: `? Lote ${chunkIndex}/${totalChunks} concluído`,
           processed,
           inserted: aggInserted,
-          updatéed: aggUpdatéed,
+          updated: aggUpdatéed,
           upserted: aggUpserted,
           contacts: aggContacts,
           phaseDetails: {
@@ -1726,14 +1719,14 @@ export function UnifiedEvolutionConfig() {
                         </p>
                       </div>
                       <Switch
-                        checked={fetchAllConversatéions}
+                        checked={fetchAllConversations}
                         onCheckedChange={setFetchAllConversatéions}
                         disabled={syncing || checkingLastMessages}
                       />
                     </div>
                     
                     {/* Configurações de Paginação - Só aparece quando Modo Avançado está ativo */}
-                    {fetchAllConversatéions && (
+                    {fetchAllConversations && (
                       <div className="space-y-4">
                         {/* Buscar Tudo */}
                         <div className="flex items-center justify-between p-3 border rounded-lg bg-orange-50">
@@ -1898,7 +1891,7 @@ export function UnifiedEvolutionConfig() {
                             ?? Ignorar Grupos
                           </Badge>
                         )}
-                        {fetchAllConversatéions && (
+                        {fetchAllConversations && (
                           <Badge variant="outline" className="text-blue-700 border-blue-300 bg-blue-50">
                             ?? Modo Avançado
                           </Badge>
@@ -1912,7 +1905,7 @@ export function UnifiedEvolutionConfig() {
                             <div className="text-center">
                               <div className="font-semibold text-blue-600">{syncProgress.phaseDetails.messagesProcessed.toLocaleString()}</div>
                               <div className="text-muted-foreground">
-                                {fetchAllConversatéions ? 'Mensagens' : 'Conversas'}
+                                {fetchAllConversations ? 'Mensagens' : 'Conversas'}
                               </div>
                             </div>
                           )}
@@ -1926,7 +1919,7 @@ export function UnifiedEvolutionConfig() {
                             <div className="text-center">
                               <div className="font-semibold text-purple-600">{syncProgress.phaseDetails.contactsExtracted}</div>
                               <div className="text-muted-foreground">
-                                {fetchAllConversatéions ? 'Contatéos únicos' : 'Conversas'}
+                                {fetchAllConversations ? 'Contatéos únicos' : 'Conversas'}
                               </div>
                             </div>
                           )}
@@ -1963,7 +1956,7 @@ export function UnifiedEvolutionConfig() {
                               <div>
                                 <span className="text-purple-700 font-medium">Taxa de grupos:</span>
                                 <span className="ml-1">
-                                  {Matéh.round((syncProgress.phaseDetails.groupsFiltered / (syncProgress.phaseDetails.contactsExtracted + syncProgress.phaseDetails.groupsFiltered)) * 100)}%
+                                  {Math.round((syncProgress.phaseDetails.groupsFiltered / (syncProgress.phaseDetails.contactsExtracted + syncProgress.phaseDetails.groupsFiltered)) * 100)}%
                                 </span>
                               </div>
                             </div>
@@ -1992,7 +1985,7 @@ export function UnifiedEvolutionConfig() {
                           <div className="text-muted-foreground">Inseridos</div>
                         </div>
                         <div className="text-center">
-                          <div className="font-semibold text-blue-600">{syncProgress.updatéed}</div>
+                          <div className="font-semibold text-blue-600">{syncProgress.updated}</div>
                           <div className="text-muted-foreground">atualizados</div>
                         </div>
                         <div className="text-center">
@@ -2073,7 +2066,7 @@ export function UnifiedEvolutionConfig() {
                                 <div className="text-xs opacity-75">
                                   {
                                     useTestLimit && testLimit ? 
-                                      Matéh.min(testLimit, 
+                                      Math.min(testLimit, 
                                         (selectedFilters.includeIndividuals ? contactStates.individuals : 0) +
                                         (selectedFilters.includeGroups ? contactStates.groups : 0) +
                                         (selectedFilters.includeUndefined ? contactStates.undefined : 0)
@@ -2105,7 +2098,7 @@ export function UnifiedEvolutionConfig() {
                           <>
                             <div className="flex justify-between text-sm text-blue-700 mb-2">
                               <span>Progresso: {lastMessageProgress.current}/{lastMessageProgress.total}</span>
-                              <span>{Matéh.round((lastMessageProgress.current / lastMessageProgress.total) * 100)}%</span>
+                              <span>{Math.round((lastMessageProgress.current / lastMessageProgress.total) * 100)}%</span>
                             </div>
                             <Progress 
                               value={(lastMessageProgress.current / lastMessageProgress.total) * 100} 
@@ -2226,7 +2219,7 @@ export function UnifiedEvolutionConfig() {
                                   <div>
                                     <strong>Total selecionado:</strong> {
                                       useTestLimit && testLimit ? 
-                                        Matéh.min(testLimit, 
+                                        Math.min(testLimit, 
                                           (selectedFilters.includeIndividuals ? contactStates.individuals : 0) +
                                           (selectedFilters.includeGroups ? contactStates.groups : 0) +
                                           (selectedFilters.includeUndefined ? contactStates.undefined : 0)

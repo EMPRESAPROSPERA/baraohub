@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { PageLayout } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PageLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Button } from "@/core/ui/library/button";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { 
   BarChart3, 
   MessageSquare, 
@@ -77,11 +77,56 @@ const AtendimentoModule: React.FC = () => {
   );
 };
 
+// Mapeamento de valores de tabs para rotas URL
+const TAB_TO_ROUTE: Record<string, string> = {
+  'indicators': 'indicadores',
+  'atendimento': 'atendimento',
+  'contacts': 'contatos',
+  'leads': 'leads',
+  'crm': 'crm',
+  'customers': 'clientes',
+  'quotations': 'orcamentos',
+  'bulk-send': 'disparo-em-massa',
+};
+
+// Mapeamento de rotas URL para valores de tabs
+const ROUTE_TO_TAB: Record<string, string> = {
+  'indicadores': 'indicators',
+  'atendimento': 'atendimento',
+  'contatos': 'contacts',
+  'leads': 'leads',
+  'crm': 'crm',
+  'clientes': 'customers',
+  'orcamentos': 'quotations',
+  'disparo-em-massa': 'bulk-send',
+};
+
 const Comercial: React.FC = () => {
-  const [activeTab, setActiveTab] = useState('indicators');
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { data: companyScopeData, isLoading: companyScopeLoading, companies, setCompanyId, isAdmin } = useCompanyScope();
+
+  // Determinar aba ativa baseada na URL
+  const activeTab = useMemo(() => {
+    // Se estiver em /comercial sem subrota, redirecionar para indicadores
+    if (location.pathname === '/comercial') {
+      return 'indicators';
+    }
+    
+    // Extrair a última parte da URL (ex: /comercial/leads -> 'leads')
+    const pathParts = location.pathname.split('/').filter(Boolean);
+    const currentTab = pathParts[pathParts.length - 1];
+    
+    // Mapear rota para valor de tab
+    return ROUTE_TO_TAB[currentTab] || 'indicators';
+  }, [location.pathname]);
+
+  // Função para mudar de aba (navega para a URL correspondente)
+  const handleTabChange = (value: string) => {
+    const route = TAB_TO_ROUTE[value] || value;
+    navigate(`/comercial/${route}`);
+  };
 
   // Invalidar cache quando trocar empresa
   useEffect(() => {
@@ -120,10 +165,17 @@ const Comercial: React.FC = () => {
     );
   }
 
+  // Redirecionar se estiver na rota base
+  useEffect(() => {
+    if (location.pathname === '/comercial' || location.pathname === '/comercial/') {
+      navigate('/comercial/indicadores', { replace: true });
+    }
+  }, [location.pathname, navigate]);
+
   return (
     <PageLayout title="Comercial">
       <div className="h-full">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="h-full flex flex-col">
           <div className="border-b border-border bg-card px-6 py-4">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
@@ -176,35 +228,67 @@ const Comercial: React.FC = () => {
             </div>
 
             <TabsList className="inline-flex h-auto w-full overflow-x-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
-              <TabsTrigger value="indicators" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+              <TabsTrigger 
+                value="indicators" 
+                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
+                onClick={() => navigate('/comercial/indicadores')}
+              >
                 <BarChart3 className="h-4 w-4 flex-shrink-0" />
                 <span>Indicadores</span>
               </TabsTrigger>
-              <TabsTrigger value="atendimento" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+              <TabsTrigger 
+                value="atendimento" 
+                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
+                onClick={() => navigate('/comercial/atendimento')}
+              >
                 <MessageSquare className="h-4 w-4 flex-shrink-0" />
                 <span>Atendimento</span>
               </TabsTrigger>
-              <TabsTrigger value="contacts" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+              <TabsTrigger 
+                value="contacts" 
+                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
+                onClick={() => navigate('/comercial/contatos')}
+              >
                 <Contact className="h-4 w-4 flex-shrink-0" />
                 <span>Contatos</span>
               </TabsTrigger>
-              <TabsTrigger value="leads" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+              <TabsTrigger 
+                value="leads" 
+                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
+                onClick={() => navigate('/comercial/leads')}
+              >
                 <UserCog className="h-4 w-4 flex-shrink-0" />
                 <span>Leads</span>
               </TabsTrigger>
-              <TabsTrigger value="crm" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+              <TabsTrigger 
+                value="crm" 
+                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
+                onClick={() => navigate('/comercial/crm')}
+              >
                 <Users className="h-4 w-4 flex-shrink-0" />
                 <span>Vendas (CRM)</span>
               </TabsTrigger>
-              <TabsTrigger value="customers" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+              <TabsTrigger 
+                value="customers" 
+                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
+                onClick={() => navigate('/comercial/clientes')}
+              >
                 <UserPlus className="h-4 w-4 flex-shrink-0" />
                 <span>Clientes</span>
               </TabsTrigger>
-              <TabsTrigger value="quotations" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+              <TabsTrigger 
+                value="quotations" 
+                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
+                onClick={() => navigate('/comercial/orcamentos')}
+              >
                 <Target className="h-4 w-4 flex-shrink-0" />
                 <span>Orçamentos</span>
               </TabsTrigger>
-              <TabsTrigger value="bulk-send" className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4">
+              <TabsTrigger 
+                value="bulk-send" 
+                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
+                onClick={() => navigate('/comercial/disparo-em-massa')}
+              >
                 <Send className="h-4 w-4 flex-shrink-0" />
                 <span>Disparo em Massa</span>
               </TabsTrigger>
@@ -212,37 +296,54 @@ const Comercial: React.FC = () => {
           </div>
 
         <div className="flex-1 overflow-hidden">
-          <TabsContent value="indicators" className="h-full m-0">
-            <CommercialIndicators />
-          </TabsContent>
+          {/* Renderizar conteúdo baseado na aba ativa */}
+          {activeTab === 'indicators' && (
+            <div className="h-full">
+              <CommercialIndicators />
+            </div>
+          )}
+          
+          {activeTab === 'customers' && (
+            <div className="h-full">
+              <CustomerManager />
+            </div>
+          )}
 
-          <TabsContent value="customers" className="h-full m-0">
-            <CustomerManager />
-          </TabsContent>
+          {activeTab === 'atendimento' && (
+            <div className="h-full">
+              <AtendimentoModule />
+            </div>
+          )}
 
-          <TabsContent value="atendimento" className="h-full m-0">
-            <AtendimentoModule />
-          </TabsContent>
+          {activeTab === 'leads' && (
+            <div className="h-full">
+              <LeadsList />
+            </div>
+          )}
 
-          <TabsContent value="leads" className="h-full m-0">
-            <LeadsList />
-          </TabsContent>
+          {activeTab === 'contacts' && (
+            <div className="h-full">
+              <WhatsAppContactsList />
+            </div>
+          )}
 
-          <TabsContent value="contacts" className="h-full m-0">
-            <WhatsAppContactsList />
-          </TabsContent>
+          {activeTab === 'crm' && (
+            <div className="h-full">
+              <CRMKanban />
+            </div>
+          )}
 
-          <TabsContent value="crm" className="h-full m-0">
-            <CRMKanban />
-          </TabsContent>
+          {activeTab === 'quotations' && (
+            <div className="h-full">
+              <SalesModule />
+            </div>
+          )}
 
-          <TabsContent value="quotations" className="h-full m-0">
-            <SalesModule />
-          </TabsContent>
-
-          <TabsContent value="bulk-send" className="h-full m-0">
-            <BulkSendInterface />
-          </TabsContent>
+          {activeTab === 'bulk-send' && (
+            <div className="h-full">
+              <BulkSendInterface />
+            </div>
+          )}
         </div>
       </Tabs>
       </div>

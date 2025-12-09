@@ -118,16 +118,16 @@ class EvolutionAPIService {
     
     // Detectar se a resposta é HTML (página do Vite/dev server)
     const isHtml = contentType.includes('text/html') || contentType.includes('text/plain');
-    
+
     if (!response.ok) {
       let errorDetails = '';
       try {
         if (isJson) {
-          const errorJson = await response.json();
-          errorDetails = JSON.stringify(errorJson, null, 2);
-          console.error(`❌ Evolution API Error Details:`, errorJson);
+        const errorJson = await response.json();
+        errorDetails = JSON.stringify(errorJson, null, 2);
+        console.error(`❌ Evolution API Error Details:`, errorJson);
         } else {
-          errorDetails = await response.text();
+        errorDetails = await response.text();
           // Se parece HTML do Vite, dar mensagem mais clara
           if (errorDetails.includes('<!doctype') || errorDetails.includes('@react-refresh')) {
             console.error(`❌ Evolution API retornou página HTML (Vite dev server)`);
