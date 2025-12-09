@@ -81,7 +81,7 @@ export const StepImportMessages: React.FC<StepImportMessagesProps> = ({
         {
           instance_id: setupData.instance_id,
           instance_name: instanceName,
-          company_id: companyId,
+          hub_company_id: companyId, // ✅ Usar hub_company_id
           data: {
             days: days,
             import_media: importMedia,

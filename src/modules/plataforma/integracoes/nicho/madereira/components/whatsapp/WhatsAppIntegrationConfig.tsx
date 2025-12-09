@@ -178,6 +178,8 @@ export const WhatsAppIntegrationConfig = () => {
   const [contactToDelete, setContactToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [contactDetailsOpen, setContactDetailsOpen] = useState(false);
+  const [deleteInstanceDialogOpen, setDeleteInstanceDialogOpen] = useState(false);
+  const [instanceToDelete, setInstanceToDelete] = useState<string | null>(null);
   const [selectedContact, setSelectedContact] = useState<any | null>(null);
   const [contactHistory, setContactHistory] = useState<any[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
@@ -221,7 +223,7 @@ export const WhatsAppIntegrationConfig = () => {
         const { data: setups, error } = await supabase
           .from('mod_comercial_atendimento_whatsapp_n8n_setup')
           .select('id, instance_id, overall_status')
-          .eq('company_id', companyId)
+          .eq('hub_company_id', companyId) // ✅ Usar hub_company_id
           .neq('overall_status', 'completed')
           .not('overall_status', 'is', null);
 
@@ -1024,63 +1026,71 @@ export const WhatsAppIntegrationConfig = () => {
     }
   };
 
-  const handleTestConnection = async () => {
+  const handleTestConnection = async (integrationId?: string) => {
+    const targetId = integrationId || selectedId;
+    
+    if (!targetId) {
+      toast.error('Selecione uma instância primeiro');
+      return;
+    }
+
+    // Buscar a integração pelo ID
+    const integration = integrations?.find(i => i.id === targetId);
+    if (!integration) {
+      toast.error('Instância não encontrada');
+      return;
+    }
+
     // Validar campos obrigatórios antes de testar
-    if (!config.api_key || !config.instance_name) {
-      toast.error('Preencha Instance Key e Instance Name primeiro');
+    if (!integration.api_key && !(integration as any).instance_key) {
+      toast.error('Instance Key não configurada');
       return;
     }
     
-    if (!config.api_url) {
-      toast.error('Preencha a URL da API primeiro');
+    if (!integration.api_url) {
+      toast.error('URL da API não configurada');
       return;
     }
     
     // Validar formato da URL
-    if (!config.api_url.startsWith('http://') && !config.api_url.startsWith('https://')) {
+    if (!integration.api_url.startsWith('http://') && !integration.api_url.startsWith('https://')) {
       toast.error('URL da API inválida. Deve começar com http:// ou https://');
       return;
     }
 
     setConnectionStatus('testing');
+    setIsConnecting(targetId);
     try {
-      // Garantir que a integração tem os dados atualizados antes de testar
-      const integration = integrations?.find(i => i.id === selectedId);
-      if (integration) {
-        // Atualizar a integração com os dados do formulário antes de testar
-        await saveIntegration.mutateAsync({
-          id: selectedId,
-          ...config
-        });
-      }
-      
-      const result = await testConnection.mutateAsync(selectedId);
+      // Testar conexão usando o hook
+      const result = await testConnection.mutateAsync(targetId);
 
       if (result?.connected) {
         setConnectionStatus('connected');
         toast.success('Conexão testada com sucesso!');
-        setConnectionLogs(prev => ({ ...prev, [selectedId]: { error: '', timestamp: new Date() } }));
+        setConnectionLogs(prev => ({ ...prev, [targetId]: { error: '', timestamp: new Date() } }));
       } else {
         setConnectionStatus('error');
         toast.error(`Erro na conexão: ${result?.message || 'Erro desconhecido'}`);
         setConnectionLogs(prev => ({ 
           ...prev, 
-          [selectedId]: { 
+          [targetId]: { 
             error: result?.message || 'Erro desconhecido', 
             timestamp: new Date() 
           } 
         }));
       }
-    } catch (error) {
+    } catch (error: any) {
       setConnectionStatus('error');
-      toast.error('Erro ao testar conexão');
+      toast.error(error?.message || 'Erro ao testar conexão');
       setConnectionLogs(prev => ({ 
         ...prev, 
-        [selectedId]: { 
-          error: 'Erro ao executar teste', 
+        [targetId]: { 
+          error: error?.message || 'Erro ao executar teste', 
           timestamp: new Date() 
         } 
       }));
+    } finally {
+      setIsConnecting(null);
     }
   };
 
@@ -1164,128 +1174,221 @@ export const WhatsAppIntegrationConfig = () => {
           {integrations && integrations.length > 0 ? (
             <div className="space-y-4">
               {integrations.map((integration) => (
-                <div key={integration.id}>
-                  <div className="border border-border/60 dark:border-border/40 rounded-lg p-4 space-y-3 bg-background/50 dark:bg-background/30 hover:bg-accent/30 dark:hover:bg-accent/20 transition-colors">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-semibold text-foreground dark:text-foreground">{integration.instance_name}</h3>
-                        <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">{integration.api_url}</p>
-                      </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <Badge 
-                          variant={integration.is_connected ? "default" : connectionLogs[integration.id] ? "destructive" : "secondary"}
-                          className={
+                <div key={integration.id} className="group">
+                  <div className="border border-border/60 dark:border-border/40 rounded-xl p-6 bg-gradient-to-br from-card to-card/50 dark:from-card/80 dark:to-card/40 hover:border-primary/40 dark:hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300">
+                    {/* Header: Nome, Ícone e Status */}
+                    <div className="flex items-start justify-between mb-5">
+                      <div className="flex items-start gap-4 flex-1 min-w-0">
+                        {/* Ícone com Status Visual */}
+                        <div className={`flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                          integration.is_connected 
+                            ? 'bg-green-500/10 dark:bg-green-500/20 border-2 border-green-500/30' 
+                            : connectionLogs[integration.id]
+                              ? 'bg-red-500/10 dark:bg-red-500/20 border-2 border-red-500/30'
+                              : 'bg-yellow-500/10 dark:bg-yellow-500/20 border-2 border-yellow-500/30'
+                        }`}>
+                          <Phone className={`h-6 w-6 ${
                             integration.is_connected 
-                              ? "bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white" 
-                              : connectionLogs[integration.id] 
-                                ? "bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white" 
-                                : "bg-yellow-600 hover:bg-yellow-700 dark:bg-yellow-700 dark:hover:bg-yellow-600 text-white"
-                          }
-                        >
-                          {integration.is_connected ? (
-                            <>
-                              <CheckCircle className="h-3 w-3 mr-1" />
-                              Conectado
-                            </>
-                          ) : connectionLogs[integration.id] ? (
-                            <>
-                              <AlertCircle className="h-3 w-3 mr-1" />
-                              Erro de Conexão
-                            </>
-                          ) : (
-                            <>
-                              <AlertCircle className="h-3 w-3 mr-1" />
-                              Desconectado
-                            </>
-                          )}
-                        </Badge>
+                              ? 'text-green-600 dark:text-green-400' 
+                              : connectionLogs[integration.id]
+                                ? 'text-red-600 dark:text-red-400'
+                                : 'text-yellow-600 dark:text-yellow-400'
+                          }`} />
+                        </div>
                         
-                        {connectionLogs[integration.id] && (
-                          <p className="text-xs text-red-600 dark:text-red-400 max-w-48 text-right">
-                            {connectionLogs[integration.id].error}
-                          </p>
-                        )}
+                        {/* Informações Principais */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1.5">
+                            <h3 className="font-semibold text-lg text-foreground dark:text-foreground truncate">
+                              {integration.instance_name}
+                            </h3>
+                            {integration.is_active === false && (
+                              <Badge variant="outline" className="text-xs bg-gray-100 dark:bg-gray-800">
+                                Inativo
+                              </Badge>
+                            )}
+                          </div>
+                          
+                          <div className="flex items-center gap-3 text-xs text-muted-foreground dark:text-muted-foreground/70 mb-3">
+                            <div className="flex items-center gap-1.5">
+                              <Webhook className="h-3.5 w-3.5" />
+                              <span className="truncate max-w-[200px]">{integration.api_url}</span>
+                            </div>
+                            {integration.created_at && (
+                              <div className="flex items-center gap-1.5">
+                                <Calendar className="h-3.5 w-3.5" />
+                                <span>{new Date(integration.created_at).toLocaleDateString('pt-BR')}</span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          {/* Badges de Status e Setup */}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge 
+                              variant={integration.is_connected ? "default" : connectionLogs[integration.id] ? "destructive" : "secondary"}
+                              className={
+                                integration.is_connected 
+                                  ? "bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white border-0 shadow-sm" 
+                                  : connectionLogs[integration.id] 
+                                    ? "bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white border-0 shadow-sm" 
+                                    : "bg-yellow-600 hover:bg-yellow-700 dark:bg-yellow-700 dark:hover:bg-yellow-600 text-white border-0 shadow-sm"
+                              }
+                            >
+                              {integration.is_connected ? (
+                                <>
+                                  <CheckCircle className="h-3 w-3 mr-1.5" />
+                                  Conectado
+                                </>
+                              ) : connectionLogs[integration.id] ? (
+                                <>
+                                  <AlertCircle className="h-3 w-3 mr-1.5" />
+                                  Erro de Conexão
+                                </>
+                              ) : (
+                                <>
+                                  <AlertCircle className="h-3 w-3 mr-1.5" />
+                                  Desconectado
+                                </>
+                              )}
+                            </Badge>
+                            
+                            {incompleteSetups[integration.id] && (
+                              <Badge 
+                                variant="outline" 
+                                className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-700 shadow-sm"
+                              >
+                                <AlertTriangle className="h-3 w-3 mr-1.5" />
+                                Setup Incompleto
+                              </Badge>
+                            )}
+                            
+                            {(integration as any).status && (integration as any).status !== 'disconnected' && (
+                              <Badge variant="outline" className="text-xs">
+                                {(integration as any).status}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </div>
                     
-                    <div className="flex gap-2 flex-wrap">
-                      {incompleteSetups[integration.id] && (
-                        <Badge 
-                          variant="outline" 
-                          className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-700"
-                        >
-                          <AlertTriangle className="h-3 w-3 mr-1" />
-                          Setup Incompleto
-                        </Badge>
-                      )}
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          if (incompleteSetups[integration.id]) {
-                            // Se tem setup incompleto, abrir wizard para continuar
-                            setSetupDialogInstanceId(integration.id);
-                            setIsSetupDialogOpen(true);
-                          } else {
-                            // Caso contrário, abrir/fechar painel de configuração
-                            setSelectedId(selectedId === integration.id ? '' : integration.id);
-                          }
-                        }}
-                        variant={selectedId === integration.id ? "default" : "outline"}
-                      >
-                        <Settings className="h-4 w-4 mr-1" />
-                        {incompleteSetups[integration.id] 
-                          ? 'Continuar Setup' 
-                          : selectedId === integration.id 
-                            ? 'Fechar' 
-                            : 'Configurar'}
-                      </Button>
-                      
-                      {integration.is_connected ? (
+                    {/* Mensagem de Erro (se houver) */}
+                    {connectionLogs[integration.id] && (
+                      <div className="mb-4 p-3.5 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50">
+                        <div className="flex items-start gap-2">
+                          <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" />
+                          <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed flex-1">
+                            {connectionLogs[integration.id].error}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Ações: Botões organizados em grupos com melhor espaçamento */}
+                    <div className="flex flex-col sm:flex-row gap-2.5 pt-5 border-t border-border/40 dark:border-border/20">
+                      {/* Grupo 1: Configuração */}
+                      <div className="flex gap-2 flex-wrap">
                         <Button
                           size="sm"
-                          variant="secondary"
-                          onClick={() => handleDisconnect(integration.id)}
+                          onClick={() => {
+                            if (incompleteSetups[integration.id]) {
+                              setSetupDialogInstanceId(integration.id);
+                              setIsSetupDialogOpen(true);
+                            } else {
+                              setSelectedId(selectedId === integration.id ? '' : integration.id);
+                            }
+                          }}
+                          variant={selectedId === integration.id ? "default" : "outline"}
+                          className="flex-1 sm:flex-none min-w-[120px]"
                         >
-                          <AlertCircle className="h-4 w-4 mr-1" />
-                          Desconectar
+                          <Settings className="h-4 w-4 mr-1.5" />
+                          {incompleteSetups[integration.id] 
+                            ? 'Continuar Setup' 
+                            : selectedId === integration.id 
+                              ? 'Fechar' 
+                              : 'Configurar'}
                         </Button>
-                      ) : (
+                      </div>
+                      
+                      {/* Grupo 2: Conexão */}
+                      <div className="flex gap-2 flex-wrap flex-1">
+                        {integration.is_connected ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => handleDisconnect(integration.id)}
+                            className="flex-1 sm:flex-none min-w-[120px]"
+                          >
+                            <AlertCircle className="h-4 w-4 mr-1.5" />
+                            Desconectar
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            onClick={() => handleConnect(integration.id)}
+                            disabled={isConnecting === integration.id || testConnection.isPending}
+                            className="flex-1 sm:flex-none min-w-[120px]"
+                          >
+                            {isConnecting === integration.id ? (
+                              <>
+                                <Activity className="h-4 w-4 mr-1.5 animate-spin" />
+                                Conectando...
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle className="h-4 w-4 mr-1.5" />
+                                Conectar
+                              </>
+                            )}
+                          </Button>
+                        )}
+                        
                         <Button
                           size="sm"
-                          disabled={isConnecting === integration.id || testConnection.isPending}
+                          variant="outline"
+                          onClick={() => handleTestConnection(integration.id)}
+                          disabled={testConnection.isPending || isConnecting === integration.id}
+                          className="flex-1 sm:flex-none min-w-[100px]"
                         >
-                          {isConnecting === integration.id ? (
+                          {testConnection.isPending ? (
                             <>
-                              <Activity className="h-4 w-4 mr-1 animate-spin" />
+                              <Activity className="h-4 w-4 mr-1.5 animate-spin" />
                               Testando...
                             </>
                           ) : (
                             <>
-                              <CheckCircle className="h-4 w-4 mr-1" />
-                              Conectar
+                              <Activity className="h-4 w-4 mr-1.5" />
+                              Testar
                             </>
                           )}
                         </Button>
-                      )}
+                      </div>
                       
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleTestConnection()}
-                        disabled={testConnection.isPending}
-                      >
-                        {testConnection.isPending ? (
-                          <>
-                            <Activity className="h-4 w-4 mr-1 animate-spin" />
-                            Testando...
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle className="h-4 w-4 mr-1" />
-                            Testar Conexão
-                          </>
-                        )}
-                      </Button>
+                      {/* Grupo 3: Excluir */}
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => {
+                            setInstanceToDelete(integration.id);
+                            setDeleteInstanceDialogOpen(true);
+                          }}
+                          disabled={deleteIntegration.isPending}
+                          className="flex-1 sm:flex-none min-w-[100px]"
+                        >
+                          {deleteIntegration.isPending && instanceToDelete === integration.id ? (
+                            <>
+                              <Activity className="h-4 w-4 mr-1.5 animate-spin" />
+                              Excluindo...
+                            </>
+                          ) : (
+                            <>
+                              <Trash2 className="h-4 w-4 mr-1.5" />
+                              Excluir
+                            </>
+                          )}
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2500,13 +2603,13 @@ export const WhatsAppIntegrationConfig = () => {
               onSetupCreated={(setupId) => {
                 // Atualizar lista de instâncias após criar novo setup
                 console.log('Novo setup criado:', setupId);
-                setIsNewIntegrationModalOpen(false);
+                // Não fechar o dialog aqui - deixar usuário continuar o processo
                 // Recarregar setups incompletos
                 if (companyId) {
                   supabase
                     .from('mod_comercial_atendimento_whatsapp_n8n_setup')
                     .select('id, instance_id, overall_status')
-                    .eq('company_id', companyId)
+                    .eq('hub_company_id', companyId) // ✅ Usar hub_company_id
                     .neq('overall_status', 'completed')
                     .not('overall_status', 'is', null)
                     .then(({ data: setups }) => {
@@ -2522,6 +2625,13 @@ export const WhatsAppIntegrationConfig = () => {
                       setIncompleteSetups(incompleteMap);
                     });
                 }
+              }}
+              onSetupComplete={() => {
+                // Quando setup for concluído, fechar dialog e recarregar página para atualizar lista
+                console.log('Setup concluído!');
+                setIsNewIntegrationModalOpen(false);
+                // Recarregar página para atualizar lista de integrações
+                window.location.reload();
               }}
             />
           </div>
@@ -2561,7 +2671,7 @@ export const WhatsAppIntegrationConfig = () => {
                   supabase
                     .from('mod_comercial_atendimento_whatsapp_n8n_setup')
                     .select('id, instance_id, overall_status')
-                    .eq('company_id', companyId)
+                    .eq('hub_company_id', companyId) // ✅ Usar hub_company_id
                     .neq('overall_status', 'completed')
                     .not('overall_status', 'is', null)
                     .then(({ data: setups }) => {
@@ -2590,6 +2700,58 @@ export const WhatsAppIntegrationConfig = () => {
               }}
             >
               Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de confirmação para deletar instância */}
+      <Dialog open={deleteInstanceDialogOpen} onOpenChange={setDeleteInstanceDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir Instância</DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja excluir esta instância WhatsApp? Esta ação não pode ser desfeita e todos os dados relacionados serão removidos.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDeleteInstanceDialogOpen(false);
+                setInstanceToDelete(null);
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                if (instanceToDelete) {
+                  try {
+                    await deleteIntegration.mutateAsync(instanceToDelete);
+                    setDeleteInstanceDialogOpen(false);
+                    setInstanceToDelete(null);
+                    toast.success('Instância excluída com sucesso!');
+                  } catch (error: any) {
+                    console.error('Erro ao excluir instância:', error);
+                    toast.error(error.message || 'Erro ao excluir instância');
+                  }
+                }
+              }}
+              disabled={deleteIntegration.isPending}
+            >
+              {deleteIntegration.isPending ? (
+                <>
+                  <Activity className="h-4 w-4 mr-2 animate-spin" />
+                  Excluindo...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Excluir
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

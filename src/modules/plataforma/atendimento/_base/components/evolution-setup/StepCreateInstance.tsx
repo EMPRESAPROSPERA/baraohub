@@ -130,10 +130,10 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
         {
           instance_id: instanceId,
           instance_name: instanceName.trim(),
-          company_id: companyId,
+          hub_company_id: companyId, // ✅ Usar hub_company_id
           data: {
             instance_name: instanceName.trim(),
-            company_id: companyId,
+            hub_company_id: companyId, // ✅ Usar hub_company_id
           },
         },
         userId,

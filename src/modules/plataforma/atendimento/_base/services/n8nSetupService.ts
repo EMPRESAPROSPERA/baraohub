@@ -31,7 +31,7 @@ export interface N8nWebhookPayload {
   action: SetupStep;
   instance_id: string;
   instance_name: string;
-  company_id: string;
+  hub_company_id: string; // ✅ Usar hub_company_id em vez de company_id
   data: StepData;
   metadata: {
     setup_id: string;
@@ -56,28 +56,50 @@ export async function createSetupProcess(
   webhookUrl: string,
   userId: string
 ): Promise<string> {
+  // Log para debug
+  console.log('[n8nSetupService] Criando setup process:', {
+    instanceId,
+    companyId,
+    webhookUrl: webhookUrl?.substring(0, 50) + '...',
+    userId
+  });
+
+  // Inserir com ambos os campos para compatibilidade até a migração ser aplicada
+  // Após a migração, company_id será nullable e podemos remover
+  const insertData: any = {
+    instance_id: instanceId,
+    hub_company_id: companyId, // ✅ Padrão multi-tenant (principal)
+    company_id: companyId, // ⚠️ Temporário: manter até migração ser aplicada
+    n8n_webhook_url: webhookUrl,
+    created_by: userId,
+    overall_status: 'not_started',
+    step_create_status: 'pending',
+    step_connect_status: 'pending',
+    step_settings_status: 'pending',
+    step_webhooks_status: 'pending',
+    step_contacts_status: 'pending',
+    step_messages_status: 'pending',
+  };
+
   const { data, error } = await supabase
     .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-    .insert({
-      instance_id: instanceId,
-      company_id: companyId,
-      n8n_webhook_url: webhookUrl,
-      created_by: userId,
-      overall_status: 'not_started',
-      step_create_status: 'pending',
-      step_connect_status: 'pending',
-      step_settings_status: 'pending',
-      step_webhooks_status: 'pending',
-      step_contacts_status: 'pending',
-      step_messages_status: 'pending',
-    })
+    .insert(insertData)
     .select('id')
     .single();
 
   if (error) {
+    console.error('[n8nSetupService] Erro ao criar setup:', {
+      error,
+      errorMessage: error.message,
+      errorCode: error.code,
+      errorDetails: error.details,
+      companyId,
+      instanceId
+    });
     throw new Error(`Erro ao criar setup: ${error.message}`);
   }
 
+  console.log('[n8nSetupService] ✅ Setup criado com sucesso:', data.id);
   return data.id;
 }
 
@@ -260,7 +282,7 @@ export async function executeSetupStep(
   payloadData: {
     instance_id: string;
     instance_name: string;
-    company_id: string;
+    hub_company_id: string; // ✅ Usar hub_company_id
     data: StepData;
   },
   userId: string,
@@ -276,7 +298,7 @@ export async function executeSetupStep(
     action,
     instance_id: payloadData.instance_id,
     instance_name: payloadData.instance_name,
-    company_id: payloadData.company_id,
+    hub_company_id: payloadData.hub_company_id, // ✅ Usar hub_company_id
     data: {
       ...payloadData.data,
       // Incluir dados de etapas anteriores se disponíveis

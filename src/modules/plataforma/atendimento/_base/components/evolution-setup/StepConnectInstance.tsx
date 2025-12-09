@@ -88,7 +88,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
         {
           instance_id: setupData.instance_id,
           instance_name: instanceName,
-          company_id: companyId,
+          hub_company_id: companyId, // ✅ Usar hub_company_id
           data: {
             action_type: 'generate_qr',
           },
@@ -154,7 +154,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
         {
           instance_id: setupData.instance_id,
           instance_name: instanceName,
-          company_id: companyId,
+          hub_company_id: companyId, // ✅ Usar hub_company_id
           data: {
             action_type: 'check_status',
           },

@@ -83,7 +83,7 @@ export const StepConfigureSettings: React.FC<StepConfigureSettingsProps> = ({
         {
           instance_id: setupData.instance_id,
           instance_name: instanceName,
-          company_id: companyId,
+          hub_company_id: companyId, // ✅ Usar hub_company_id
           data: {
             settings: settings,
           },

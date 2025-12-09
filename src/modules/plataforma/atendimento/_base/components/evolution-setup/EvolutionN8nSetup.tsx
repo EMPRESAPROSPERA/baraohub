@@ -66,11 +66,13 @@ export interface SetupData {
 interface EvolutionN8nSetupProps {
   forceNew?: boolean; // Força criação de nova instância mesmo se houver setups não concluídos
   onSetupCreated?: (setupId: string) => void; // Callback quando novo setup é criado
+  onSetupComplete?: () => void; // Callback quando setup é concluído (todas as etapas)
 }
 
 export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({ 
   forceNew = false,
-  onSetupCreated 
+  onSetupCreated,
+  onSetupComplete
 }) => {
   const { data: companyScope } = useCompanyScope();
   const companyId = companyScope?.companyId;
@@ -241,15 +243,95 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
         throw new Error('Usuário não autenticado');
       }
 
+      // Limpar instâncias órfãs (sem setup associado) da mesma empresa
+      // Isso previne acúmulo de instâncias temporárias
+      // Buscar instâncias temporárias (nome começa com "setup-" e instance_key começa com "TEMP-")
+      const { data: orphanInstances } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_instances')
+        .select('id')
+        .eq('hub_company_id', companyId)
+        .eq('is_active', false)
+        .like('instance_name', 'setup-%')
+        .like('instance_key', 'TEMP-%');
+
+      // Deletar instâncias órfãs que não têm setup associado
+      if (orphanInstances && orphanInstances.length > 0) {
+        for (const orphan of orphanInstances) {
+          try {
+            // Verificar se há setup associado
+            const { data: setup } = await supabase
+              .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+              .select('id')
+              .eq('instance_id', orphan.id)
+              .maybeSingle();
+
+            // Se não há setup, deletar instância órfã
+            if (!setup) {
+              const { error: deleteError } = await supabase
+                .from('mod_comercial_atendimento_whatsapp_instances')
+                .delete()
+                .eq('id', orphan.id);
+
+              if (deleteError) {
+                console.warn('[EvolutionN8nSetup] Erro ao deletar instância órfã:', deleteError);
+              }
+            }
+          } catch (error) {
+            console.warn('[EvolutionN8nSetup] Erro ao processar instância órfã:', error);
+            // Continuar com outras instâncias mesmo se uma falhar
+          }
+        }
+      }
+
       // Gerar instance_key temporário (será substituído pelo hash real da Evolution API na etapa 1)
       // Formato: TEMP-{timestamp}-{random}
       const tempInstanceKey = `TEMP-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
+
+      // Gerar nome único para a instância temporária
+      // Usar combinação de timestamp + random para evitar colisões
+      const generateUniqueName = () => {
+        const timestamp = Date.now();
+        const random1 = Math.random().toString(36).substring(2, 10);
+        const random2 = Math.random().toString(36).substring(2, 10);
+        // Usar crypto.randomUUID se disponível, senão usar timestamp + random
+        let uuid = '';
+        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+          uuid = crypto.randomUUID().replace(/-/g, '').substring(0, 12);
+        } else {
+          uuid = `${random1}${random2}`;
+        }
+        return `setup-${timestamp}-${uuid}`;
+      };
+
+      let uniqueInstanceName = generateUniqueName();
+      let attempts = 0;
+      const maxAttempts = 5;
+
+      // Verificar se o nome já existe e gerar novo se necessário
+      while (attempts < maxAttempts) {
+        const { data: existing } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_instances')
+          .select('id')
+          .eq('instance_name', uniqueInstanceName)
+          .maybeSingle();
+
+        if (!existing) {
+          break; // Nome único encontrado
+        }
+
+        uniqueInstanceName = generateUniqueName();
+        attempts++;
+      }
+
+      if (attempts >= maxAttempts) {
+        throw new Error('Não foi possível gerar um nome único para a instância. Tente novamente.');
+      }
 
       // Criar instância temporária para o setup (sem nome ainda, será definido na etapa 1)
       const { data: tempInstance, error: instanceError } = await supabase
         .from('mod_comercial_atendimento_whatsapp_instances')
         .insert({
-          instance_name: `nova-instancia-${Date.now()}`,
+          instance_name: uniqueInstanceName,
           instance_key: tempInstanceKey, // Chave temporária (será substituída na etapa 1)
           is_active: false, // Inativo até completar o setup
           hub_company_id: companyId,
@@ -287,14 +369,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       if (!companyId) return;
 
       try {
-        // Se forceNew, criar novo setup diretamente
-        if (forceNew) {
-          await createNewSetup();
-          setIsLoading(false);
-          return;
-        }
-
-        // Buscar setups não concluídos para esta empresa
+        // Buscar setups não concluídos para esta empresa (mesmo com forceNew, para mostrar na lista)
         // Um setup é considerado não concluído se:
         // - overall_status != 'completed' OU é NULL
         // - OU step_create_status != 'completed' (não iniciou ainda)
@@ -309,7 +384,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
               is_active
             )
           `)
-          .eq('company_id', companyId)
+          .eq('hub_company_id', companyId) // ✅ Usar hub_company_id
           .order('created_at', { ascending: false });
 
         // Filtrar apenas setups não concluídos
@@ -319,36 +394,49 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
           return setup.overall_status !== 'completed';
         }) || [];
 
+        // Sempre definir availableSetups (mesmo que vazio) para mostrar na UI
+        setAvailableSetups(incompleteSetups as SetupData[]);
+
         if (incompleteSetups && incompleteSetups.length > 0 && !allSetupsError) {
-          // Há setups não concluídos - usar o mais recente
-          const latestSetup = incompleteSetups[0] as any;
-          const setupData = {
-            ...latestSetup,
-            instance_name: latestSetup.instance?.instance_name || 'Sem nome',
-          } as SetupData;
-          
-          setSetupData(setupData);
-          setAvailableSetups(incompleteSetups as SetupData[]);
-          
-          // Calcular progresso
-          const progressValue = await calculateSetupProgress(setupData.id);
-          setProgress(progressValue);
+          // Há setups não concluídos
+          // Se forceNew, não carregar automaticamente (usuário escolhe ou cria novo)
+          // Se não forceNew, carregar o mais recente automaticamente
+          if (!forceNew) {
+            const latestSetup = incompleteSetups[0] as any;
+            const setupData = {
+              ...latestSetup,
+              instance_name: latestSetup.instance?.instance_name || 'Sem nome',
+            } as SetupData;
+            
+            setSetupData(setupData);
+            
+            // Calcular progresso
+            const progressValue = await calculateSetupProgress(setupData.id);
+            setProgress(progressValue);
 
-          // Encontrar próxima etapa pendente
-          const nextStep = await getNextPendingStep(setupData.id);
-          setNextPendingStep(nextStep);
+            // Encontrar próxima etapa pendente
+            const nextStep = await getNextPendingStep(setupData.id);
+            setNextPendingStep(nextStep);
 
-          // Definir tab ativa baseado na próxima etapa pendente
-          if (nextStep) {
-            setActiveTab(nextStep);
+            // Definir tab ativa baseado na próxima etapa pendente
+            if (nextStep) {
+              setActiveTab(nextStep);
+            } else {
+              setActiveTab('create');
+            }
           }
+          // Se forceNew, não carregar nenhum setup - deixar usuário escolher ou criar novo
         } else {
-          // Não há setups não concluídos - tentar criar novo
-          try {
-            await createNewSetup();
-          } catch (error: any) {
-            // Erro já foi tratado em createNewSetup (setWebhookError)
-            console.error('Erro ao criar novo setup:', error);
+          // Não há setups não concluídos
+          // Se forceNew, não criar automaticamente (usuário deve clicar em "Criar Nova Instância")
+          // Se não forceNew, tentar criar novo automaticamente
+          if (!forceNew) {
+            try {
+              await createNewSetup();
+            } catch (error: any) {
+              // Erro já foi tratado em createNewSetup (setWebhookError)
+              console.error('Erro ao criar novo setup:', error);
+            }
           }
         }
       } catch (error: any) {

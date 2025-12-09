@@ -109,7 +109,7 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
         {
           instance_id: setupData.instance_id,
           instance_name: instanceName,
-          company_id: companyId,
+          hub_company_id: companyId, // ✅ Usar hub_company_id
           data: {
             webhookUrl: webhookUrl,
             events: selectedEvents,

@@ -107,3 +107,4 @@ const { data: n8nConfig, error: configError } = await supabase
 4. ⏳ Adicionar verificação de estrutura do config_data
 5. ⏳ Testar com dados reais
 
+

@@ -195,3 +195,4 @@ Mostrar mensagem de erro mais específica baseada no que foi encontrado:
 - Pode haver diferença entre `companyId` do hook e `company_id` na tabela
 - A verificação alternativa deve resolver se o problema for apenas `is_active=false`
 
+
