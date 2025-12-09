@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/cor
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { useCustomers, type Customer } from '../hooks/useCustomers';
+import { useContacts, type Contact } from '@/modules/comercial/_base/hooks';
 import { User, Phone, Mail, MapPin, Search, Loader2, Building2, Edit, X, Save } from 'lucide-react';
 import { useState } from 'react';
 import { format } from 'date-fns';
@@ -24,21 +24,35 @@ import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from "@/core/ui/library/use-toast";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { useUpdateContact } from '@/modules/comercial/_base/hooks';
 
 export const CustomerManager = () => {
-  const { data: customers, isLoading, error } = useCustomers();
+  // Usar hook unificado de contatos, filtrando apenas clientes
+  const { data: contacts, isLoading, error } = useContacts({
+    status: 'customer',
+  });
   const { data: companyData } = useCompanyScope();
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<Contact | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [editedCustomer, setEditedCustomer] = useState<Customer | null>(null);
+  const [editedCustomer, setEditedCustomer] = useState<Contact | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const updateContact = useUpdateContact();
+  
+  // Mapear contacts para customers (compatibilidade)
+  const customers = contacts || [];
+  
+  // Mapear entity_type para customer_type (compatibilidade)
+  const customersWithType = customers.map(c => ({
+    ...c,
+    customer_type: c.entity_type === 'PJ' ? 'PJ' : (c.entity_type === 'PF' ? 'PF' : 'PF') as 'PF' | 'PJ'
+  }));
 
   // Filtrar clientes por termo de busca
-  const filteredCustomers = customers?.filter(customer => {
+  const filteredCustomers = customersWithType?.filter(customer => {
     if (!searchTerm) return true;
     const search = searchTerm.toLowerCase();
     return (
@@ -50,7 +64,7 @@ export const CustomerManager = () => {
   }) || [];
 
   // Abrir modal com detalhes do cliente
-  const handleCustomerClick = (customer: Customer) => {
+  const handleCustomerClick = (customer: Contact) => {
     setSelectedCustomer(customer);
     setEditedCustomer(customer);
     setIsEditing(false);
@@ -71,36 +85,21 @@ export const CustomerManager = () => {
 
     setIsSaving(true);
     try {
-      const { error } = await supabase
-        .from(TABLES.CLIENTES) // ✅ CORREÇÃO: Usar tabela modular correta
-        .update({
-          name: editedCustomer.name,
-          email: editedCustomer.email,
-          phone: editedCustomer.phone,
-          document: editedCustomer.document,
-          address: editedCustomer.address,
-        })
-        .eq('id', editedCustomer.id);
-
-      if (error) throw error;
-
-      // Invalidar cache e atualizar
-      await queryClient.invalidateQueries({ queryKey: ['customers', companyData.companyId] });
-      
-      toast({
-        title: "Cliente atualizado",
-        description: "As informações do cliente foram salvas com sucesso.",
+      await updateContact.mutateAsync({
+        id: editedCustomer.id,
+        name: editedCustomer.name,
+        email: editedCustomer.email,
+        phone: editedCustomer.phone,
+        document: editedCustomer.document,
+        address: editedCustomer.address,
+        entity_type: editedCustomer.entity_type,
       });
 
       setIsEditing(false);
       handleCloseDialog();
     } catch (error) {
       console.error('Erro ao salvar cliente:', error);
-      toast({
-        title: "Erro ao salvar",
-        description: "Não foi possível salvar as alterações do cliente.",
-        variant: "destructive",
-      });
+      // Toast já é tratado pelo hook
     } finally {
       setIsSaving(false);
     }
@@ -193,20 +192,20 @@ export const CustomerManager = () => {
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2">
-                        {customer.customer_type === 'PJ' ? (
+                        {(customer as any).customer_type === 'PJ' ? (
                           <Building2 className="h-5 w-5 text-purple-500" />
                         ) : (
                           <User className="h-5 w-5 text-blue-500" />
                         )}
-                        <Badge variant={customer.customer_type === 'PJ' ? 'secondary' : 'default'}>
-                          {customer.customer_type === 'PJ' ? 'PJ' : 'PF'}
+                        <Badge variant={(customer as any).customer_type === 'PJ' ? 'secondary' : 'default'}>
+                          {(customer as any).customer_type === 'PJ' ? 'PJ' : 'PF'}
                         </Badge>
                       </div>
                     </div>
                     <CardTitle className="text-lg mt-2">{customer.name}</CardTitle>
                     {customer.document && (
                       <CardDescription>
-                        {customer.customer_type === 'PJ' ? 'CNPJ' : 'CPF'}: {customer.document}
+                        {(customer as any).customer_type === 'PJ' ? 'CNPJ' : 'CPF'}: {customer.document}
                       </CardDescription>
                     )}
                   </CardHeader>
@@ -270,19 +269,19 @@ export const CustomerManager = () => {
             <div className="space-y-4 py-4">
               {/* Tipo de Cliente */}
               <div className="flex items-center gap-2">
-                {editedCustomer.customer_type === 'PJ' ? (
+                {editedCustomer.entity_type === 'PJ' ? (
                   <Building2 className="h-5 w-5 text-purple-500" />
                 ) : (
                   <User className="h-5 w-5 text-blue-500" />
                 )}
-                <Badge variant={editedCustomer.customer_type === 'PJ' ? 'secondary' : 'default'}>
-                  {editedCustomer.customer_type === 'PJ' ? 'Pessoa Jurídica' : 'Pessoa Física'}
+                <Badge variant={editedCustomer.entity_type === 'PJ' ? 'secondary' : 'default'}>
+                  {editedCustomer.entity_type === 'PJ' ? 'Pessoa Jurídica' : 'Pessoa Física'}
                 </Badge>
               </div>
 
               {/* Nome */}
               <div className="space-y-2">
-                <Label htmlFor="name">Nome {editedCustomer.customer_type === 'PJ' ? 'da Empresa' : 'Completo'}</Label>
+                <Label htmlFor="name">Nome {editedCustomer.entity_type === 'PJ' ? 'da Empresa' : 'Completo'}</Label>
                 {isEditing ? (
                   <Input
                     id="name"
@@ -297,7 +296,7 @@ export const CustomerManager = () => {
               {/* Documento */}
               <div className="space-y-2">
                 <Label htmlFor="document">
-                  {editedCustomer.customer_type === 'PJ' ? 'CNPJ' : 'CPF'}
+                  {editedCustomer.entity_type === 'PJ' ? 'CNPJ' : 'CPF'}
                 </Label>
                 {isEditing ? (
                   <Input

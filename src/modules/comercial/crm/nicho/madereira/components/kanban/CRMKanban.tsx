@@ -4,23 +4,25 @@
 
 import React, { useMemo, useCallback, useEffect, useState } from 'react';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { useCommercialLeads } from '../../hooks/useCommercialLeads';
-import { useUpdateLeadStage } from '../../hooks/useUpdateLeadStage';
+import { useContacts, useUpdateContactStatus, type Contact, type ContactStatus } from '@/modules/comercial/_base/hooks';
 import { KanbanBoard } from '@/core/modules/kanban/components/KanbanBoard';
 import { KanbanColumn, KanbanItem, KanbanConfig } from '@/core/modules/kanban/types';
 import { Skeleton } from '@/core/ui/library/skeleton';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { AlertCircle } from 'lucide-react';
 import { EditLeadModal } from '../modals/EditLeadModal';
+import { CreateContactModal } from '../modals/CreateContactModal';
 
-// Stages padrão do CRM
+// Stages padrão do CRM (mapeados para status unificados)
 const DEFAULT_STAGES: KanbanColumn[] = [
-  { id: 'lead', name: 'Lead', color: '#3b82f6', position: 1 },
-  { id: 'qualified', name: 'Qualificado', color: '#f59e0b', position: 2 },
-  { id: 'proposal', name: 'Proposta', color: '#8b5cf6', position: 3 },
-  { id: 'negotiation', name: 'Negociação', color: '#f97316', position: 4 },
-  { id: 'won', name: 'Ganho', color: '#10b981', position: 5 },
-  { id: 'lost', name: 'Perdido', color: '#ef4444', position: 6 }
+  { id: 'prospect', name: 'Prospect', color: '#94a3b8', position: 1 },
+  { id: 'lead', name: 'Lead', color: '#3b82f6', position: 2 },
+  { id: 'qualified', name: 'Qualificado', color: '#f59e0b', position: 3 },
+  { id: 'opportunity', name: 'Oportunidade', color: '#8b5cf6', position: 4 },
+  { id: 'proposal', name: 'Proposta', color: '#06b6d4', position: 5 },
+  { id: 'negotiation', name: 'Negociação', color: '#f97316', position: 6 },
+  { id: 'customer', name: 'Cliente', color: '#10b981', position: 7 },
+  { id: 'lost', name: 'Perdido', color: '#ef4444', position: 8 }
 ];
 
 export const CRMKanban = () => {
@@ -31,6 +33,11 @@ export const CRMKanban = () => {
   const [editingLead, setEditingLead] = useState<KanbanItem | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   
+  // Estado do modal de criação
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [createColumnId, setCreateColumnId] = useState<string>('');
+  const [createColumnName, setCreateColumnName] = useState<string>('');
+  
   // Debug: verificar companyId
   useEffect(() => {
     console.log('[CRMKanban] Company Scope:', {
@@ -40,35 +47,32 @@ export const CRMKanban = () => {
     });
   }, [companyId, companyScope]);
   
-  const { data: leads, isLoading, error } = useCommercialLeads(companyId);
-  const updateLeadStage = useUpdateLeadStage();
+  // Usar hook unificado de contatos
+  const { data: contacts, isLoading, error } = useContacts({
+    status: ['prospect', 'lead', 'qualified', 'opportunity', 'proposal', 'negotiation', 'customer', 'lost'],
+  });
+  const updateContactStatus = useUpdateContactStatus();
 
-  // Converter deals para itens do kanban
+  // Converter contatos para itens do kanban
   const kanbanItems: KanbanItem[] = useMemo(() => {
-    if (!leads) return [];
+    if (!contacts) return [];
     
-    return leads.map(deal => {
-      // Extrair dados do cliente do client_data se disponível
-      const clientData = deal.client_data as any;
-      const phone = clientData?.phone || clientData?.cel || clientData?.telefone || '';
-      const email = clientData?.email || '';
-      const name = clientData?.name || clientData?.nome || deal.title;
-      
+    return contacts.map(contact => {
       return {
-        id: deal.id,
-        title: name || deal.title || 'Deal sem nome',
-        description: deal.description || undefined,
-        value: Number(deal.value) || 0,
-        stage: deal.stage,
-        priority: deal.priority as 'low' | 'medium' | 'high' | undefined,
-        phone: phone,
-        email: email,
-        created_at: deal.created_at || new Date().toISOString(),
-        updated_at: deal.updated_at || new Date().toISOString(),
-        assigned_to: deal.assigned_to
+        id: contact.id,
+        title: contact.name || 'Contato sem nome',
+        description: contact.notes || undefined,
+        value: Number(contact.estimated_value) || 0,
+        stage: contact.status, // Usar status unificado diretamente
+        priority: contact.priority as 'low' | 'medium' | 'high' | undefined,
+        phone: contact.phone || undefined,
+        email: contact.email || undefined,
+        created_at: contact.created_at || new Date().toISOString(),
+        updated_at: contact.updated_at || new Date().toISOString(),
+        assigned_to: contact.assigned_to || undefined
       };
     });
-  }, [leads]);
+  }, [contacts]);
 
   // Handler para abrir modal de edição
   const handleEditLead = useCallback((item: KanbanItem) => {
@@ -101,8 +105,9 @@ export const CRMKanban = () => {
       // TODO: Implementar deleção
     },
     onItemCreate: (columnId: string, columnName: string) => {
-      console.log('Criar lead em:', columnId, columnName);
-      // TODO: Abrir modal de criação
+      setCreateColumnId(columnId);
+      setCreateColumnName(columnName);
+      setIsCreateModalOpen(true);
     }
   }), [handleEditLead]);
 
@@ -115,14 +120,14 @@ export const CRMKanban = () => {
     if (fromStage === toStage) return;
 
     try {
-      await updateLeadStage.mutateAsync({
-        leadId: itemId,
-        stage: toStage
+      await updateContactStatus.mutateAsync({
+        contactId: itemId,
+        status: toStage as ContactStatus
       });
     } catch (error) {
-      console.error('Erro ao mover lead:', error);
+      console.error('Erro ao mover contato:', error);
     }
-  }, [updateLeadStage]);
+  }, [updateContactStatus]);
 
   // Actions customizadas para o kanban
   const customActions = useMemo(() => ({
@@ -179,12 +184,12 @@ export const CRMKanban = () => {
   }
 
   // Empty state
-  if (!leads || leads.length === 0) {
+  if (!contacts || contacts.length === 0) {
     return (
       <div className="p-6">
         <Alert>
           <AlertDescription>
-            Nenhum lead encontrado. Crie seu primeiro lead para começar!
+            Nenhum contato encontrado. Crie seu primeiro contato para começar!
           </AlertDescription>
         </Alert>
       </div>
@@ -209,6 +214,14 @@ export const CRMKanban = () => {
         lead={editingLead}
         open={isEditModalOpen}
         onOpenChange={handleCloseEditModal}
+      />
+
+      {/* Modal de Criação */}
+      <CreateContactModal
+        columnId={createColumnId}
+        columnName={createColumnName}
+        open={isCreateModalOpen}
+        onOpenChange={setIsCreateModalOpen}
       />
     </>
   );

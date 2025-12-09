@@ -1,11 +1,12 @@
 /**
  * Hook para criar leads manualmente
+ * @deprecated Use useCreateContact from @/modules/comercial/_base/hooks instead
+ * 
+ * Este hook é um wrapper de compatibilidade que mapeia os campos antigos
+ * para o novo formato unificado de contatos.
  */
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { useToast } from '@/core/ui/hooks/useToast';
+import { useCreateContact, type CreateContactData, type ContactStatus } from '@/modules/comercial/_base/hooks';
 
 export interface CreateLeadData {
   name: string; // OBRIGATÓRIO
@@ -19,60 +20,61 @@ export interface CreateLeadData {
   notes?: string;
 }
 
+/**
+ * Mapeia status antigo para novo status unificado
+ */
+const mapOldStatusToNew = (oldStatus?: string): ContactStatus => {
+  const statusMap: Record<string, ContactStatus> = {
+    'new': 'prospect',
+    'contacted': 'lead',
+    'qualified': 'qualified',
+    'converted': 'customer',
+    'lost': 'lost',
+  };
+  return statusMap[oldStatus || 'new'] || 'prospect';
+};
+
+/**
+ * Mapeia source antigo para novo formato
+ */
+const mapSource = (source?: string): string => {
+  if (!source) return 'manual';
+  const sourceMap: Record<string, string> = {
+    'Manual': 'manual',
+    'WhatsApp': 'whatsapp',
+    'Google Ads': 'google_ads',
+    'Meta Ads': 'meta_ads',
+    'Landing Page': 'landing_page',
+    'Indicação': 'referral',
+    'Outros': 'other',
+  };
+  return sourceMap[source] || source.toLowerCase().replace(/\s+/g, '_');
+};
+
+/**
+ * Hook wrapper para compatibilidade - redireciona para useCreateContact
+ */
 export const useCreateLead = () => {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const { data: companyScope } = useCompanyScope();
+  const createContact = useCreateContact();
 
-  return useMutation({
-    mutationFn: async (leadData: CreateLeadData) => {
-      if (!companyScope?.companyId) {
-        throw new Error('Empresa não identificada. Selecione uma empresa primeiro.');
-      }
+  return {
+    ...createContact,
+    mutateAsync: async (leadData: CreateLeadData) => {
+      // Converter CreateLeadData para CreateContactData
+      const contactData: CreateContactData = {
+        name: leadData.name,
+        email: leadData.email,
+        phone: leadData.phone,
+        source: mapSource(leadData.source) as any,
+        status: mapOldStatusToNew(leadData.status),
+        interest: leadData.interest,
+        budget_range: leadData.budget_range,
+        assigned_to: leadData.assigned_to,
+        notes: leadData.notes,
+      };
 
-      if (!leadData.name || leadData.name.trim() === '') {
-        throw new Error('Nome é obrigatório');
-      }
-
-      const { data, error } = await supabase
-        .from('mod_marketing_leads')
-        .insert([{
-          name: leadData.name.trim(),
-          email: leadData.email?.trim() || null,
-          phone: leadData.phone?.trim() || null,
-          source: leadData.source || 'Manual',
-          status: leadData.status || 'new',
-          interest: leadData.interest?.trim() || null,
-          budget_range: leadData.budget_range?.trim() || null,
-          hub_company_id: companyScope.companyId,
-          company_id: companyScope.companyId,
-          assigned_to: leadData.assigned_to || null,
-          notes: leadData.notes?.trim() || null,
-        }])
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Erro ao criar lead:', error);
-        throw error;
-      }
-
-      return data;
+      return createContact.mutateAsync(contactData);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['marketing-leads'] });
-      toast({
-        title: "Lead criado!",
-        description: "Lead cadastrado com sucesso.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Erro ao criar lead",
-        description: error.message || "Erro desconhecido",
-        variant: "destructive",
-      });
-    },
-  });
+  };
 };
 

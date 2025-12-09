@@ -152,6 +152,13 @@ const Comercial: React.FC = () => {
     });
   }, [companyScopeData.companyCode]);
 
+  // Redirecionar se estiver na rota base
+  useEffect(() => {
+    if (location.pathname === '/comercial' || location.pathname === '/comercial/') {
+      navigate('/comercial/indicadores', { replace: true });
+    }
+  }, [location.pathname, navigate]);
+
   if (companyScopeLoading || !companyScopeData.companyId) {
     return (
       <PageLayout title="Comercial">
@@ -164,13 +171,6 @@ const Comercial: React.FC = () => {
       </PageLayout>
     );
   }
-
-  // Redirecionar se estiver na rota base
-  useEffect(() => {
-    if (location.pathname === '/comercial' || location.pathname === '/comercial/') {
-      navigate('/comercial/indicadores', { replace: true });
-    }
-  }, [location.pathname, navigate]);
 
   return (
     <PageLayout title="Comercial">

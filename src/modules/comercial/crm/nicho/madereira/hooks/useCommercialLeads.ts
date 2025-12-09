@@ -1,11 +1,13 @@
 /**
- * Hook para buscar leads/deals comerciais da tabela mod_comercial_crm_deals
+ * Hook para buscar leads/deals comerciais
+ * @deprecated Use useContacts from @/modules/comercial/_base/hooks instead
  */
 
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { useContacts, type Contact } from '@/modules/comercial/_base/hooks';
 
+/**
+ * @deprecated Use Contact from @/modules/comercial/_base/hooks
+ */
 export interface CommercialLead {
   id: string;
   title: string;
@@ -26,36 +28,45 @@ export interface CommercialLead {
   type: string | null;
 }
 
+/**
+ * Hook wrapper para compatibilidade - redireciona para useContacts
+ * @deprecated Use useContacts from @/modules/comercial/_base/hooks instead
+ */
 export const useCommercialLeads = (companyId?: string | null) => {
-  const { data: companyScope, isCompanyScopeReady } = useCompanyScope();
-
-  // Usar companyId do parâmetro ou do scope
-  const effectiveCompanyId = companyId || companyScope?.companyId;
-
-  return useQuery({
-    queryKey: ['commercial-leads', effectiveCompanyId],
-    queryFn: async () => {
-      console.log('[useCommercialLeads] 🔍 Buscando leads comerciais:', {
-        companyId: effectiveCompanyId
-      });
-
-      // A RLS policy agora busca automaticamente via core_user_companies
-      // Não precisa mais filtrar manualmente por hub_company_id
-      const { data, error } = await supabase
-        .from('mod_comercial_crm_deals')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('[useCommercialLeads] ❌ Erro ao buscar leads:', error);
-        throw error;
-      }
-
-      console.log('[useCommercialLeads] ✅ Leads encontrados:', data?.length || 0);
-      return (data || []) as CommercialLead[];
-    },
-    enabled: isCompanyScopeReady && !!effectiveCompanyId,
-    staleTime: 30000, // 30 segundos
-    refetchOnWindowFocus: false,
+  // Usar hook unificado, filtrando apenas status relevantes para CRM
+  const contactsQuery = useContacts({
+    status: ['prospect', 'lead', 'qualified', 'opportunity', 'proposal', 'negotiation', 'customer', 'lost'],
   });
+
+  // Mapear Contact para CommercialLead (compatibilidade)
+  return {
+    ...contactsQuery,
+    data: contactsQuery.data?.map(contact => ({
+      id: contact.id,
+      title: contact.name,
+      description: contact.notes,
+      stage: contact.status,
+      value: contact.estimated_value,
+      priority: contact.priority,
+      assigned_to: contact.assigned_to || '',
+      company_id: contact.company_id,
+      client_data: {
+        name: contact.name,
+        email: contact.email,
+        phone: contact.phone,
+        document: contact.document,
+        source: contact.source,
+        interest: contact.interest,
+        budget_range: contact.budget_range,
+      },
+      created_at: contact.created_at,
+      updated_at: contact.updated_at,
+      created_by: contact.owner_id || contact.assigned_to || '',
+      funnel_id: contact.metadata?.funnel_id || '',
+      estimated_close_date: null,
+      actual_close_date: contact.converted_at,
+      tags: contact.tags,
+      type: contact.entity_type,
+    })) as CommercialLead[] | undefined,
+  };
 };

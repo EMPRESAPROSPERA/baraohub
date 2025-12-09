@@ -37,25 +37,8 @@ const N8nWebhookConfig: React.FC = () => {
   return <N8nIntegration />;
 };
 
-// Componente wrapper para Evolution N8N Setup
-const EvolutionN8nSetup: React.FC = () => {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Zap className="h-5 w-5" />
-          Setup Evolution via N8N
-        </CardTitle>
-        <CardDescription>
-          Configuração de automação via N8N
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <N8nIntegration />
-      </CardContent>
-    </Card>
-  );
-};
+// Importar componente EvolutionN8nSetup do módulo de atendimento
+import { EvolutionN8nSetup } from '@/modules/plataforma/atendimento/_base/components/evolution-setup/EvolutionN8nSetup';
 import { 
   evolutionAPIService
 } from '@/integrations/evolution/services/evolutionAPI';
@@ -2480,6 +2463,9 @@ export function UnifiedEvolutionConfig() {
             {/* Setup Evolution via N8N */}
             <div>
               <EvolutionN8nSetup />
+              {/* Nota: O componente EvolutionN8nSetup agora está em 
+                  src/modules/plataforma/atendimento/_base/components/evolution-setup/EvolutionN8nSetup.tsx
+                  e gerencia o wizard completo de 6 etapas */}
             </div>
           </div>
         </TabsContent>

@@ -8,7 +8,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/core/ui/library/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { Phone, Mail, MessageSquare, Search, Loader2, User, Calendar, Users, Filter, X } from 'lucide-react';
+import { Phone, Mail, MessageSquare, Search, Loader2, User, Calendar, Users, Filter, X, UserPlus, Server } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,17 +16,32 @@ import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { CreateContactFromWhatsAppDialog } from './CreateContactFromWhatsAppDialog';
 
 interface WhatsAppContact {
   id: string;
+  ev_id?: string;
   ev_push_name: string;
   ev_remote_jid: string;
   ev_profile_pic_url?: string | null;
   ev_is_group?: boolean | null;
+  ev_instance_id?: string | null;
+  ev_is_saved?: boolean | null;
+  ev_type?: string | null;
+  instance_id: string;
+  instance_name?: string | null;
   last_seen_at?: string | null;
   tags?: string[] | null;
   ev_created_at: string;
   ev_updated_at: string;
+  is_active?: boolean | null;
+}
+
+interface WhatsAppInstance {
+  id: string;
+  instance_name: string;
+  is_active: boolean;
+  status?: string;
 }
 
 export const WhatsAppContactsList = () => {
@@ -34,17 +49,46 @@ export const WhatsAppContactsList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'individual' | 'group'>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [selectedInstanceId, setSelectedInstanceId] = useState<string>('all');
+  const [selectedContact, setSelectedContact] = useState<WhatsAppContact | null>(null);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+
+  // Buscar instâncias WhatsApp disponíveis
+  const { data: instances, isLoading: isLoadingInstances } = useQuery({
+    queryKey: ['whatsapp-instances-list'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_instances')
+        .select('id, instance_name, is_active, status')
+        .eq('is_active', true)
+        .order('instance_name', { ascending: true });
+
+      if (error) {
+        console.error('[WhatsAppContactsList] Erro ao buscar instâncias:', error);
+        throw error;
+      }
+
+      return (data || []) as WhatsAppInstance[];
+    },
+    staleTime: 60000, // Cache de 1 minuto
+  });
 
   // Buscar contatos WhatsApp (via VIEW que respeita escopo da instância)
   const { data: contacts, isLoading, error } = useQuery({
-    queryKey: ['whatsapp-contacts-with-scope'],
+    queryKey: ['whatsapp-contacts-with-scope', selectedInstanceId],
     queryFn: async () => {
-      console.log('[WhatsAppContactsList] 🔍 Buscando contatos WhatsApp via VIEW');
+      console.log('[WhatsAppContactsList] 🔍 Buscando contatos WhatsApp via VIEW', { instanceId: selectedInstanceId });
 
-      // Usar a VIEW que automaticamente filtra pelo escopo da instância via RLS
-      const { data, error } = await supabase
+      let query = supabase
         .from('vw_whatsapp_contacts_with_scope')
-        .select('*')
+        .select('*');
+
+      // Filtrar por instância se selecionada
+      if (selectedInstanceId && selectedInstanceId !== 'all') {
+        query = query.eq('instance_id', selectedInstanceId);
+      }
+
+      const { data, error } = await query
         .order('last_seen_at', { ascending: false, nullsFirst: false })
         .order('ev_created_at', { ascending: false });
 
@@ -54,7 +98,6 @@ export const WhatsAppContactsList = () => {
       }
 
       console.log('[WhatsAppContactsList] ✅ Contatos encontrados:', data?.length || 0);
-      console.log('[WhatsAppContactsList] 📋 Primeiros 3 contatos:', data?.slice(0, 3));
       
       return data as WhatsAppContact[];
     },
@@ -212,6 +255,30 @@ export const WhatsAppContactsList = () => {
             )}
           </div>
           
+          <Select 
+            value={selectedInstanceId} 
+            onValueChange={(value) => setSelectedInstanceId(value)}
+            disabled={isLoadingInstances}
+          >
+            <SelectTrigger className="w-[220px]">
+              <Server className="h-4 w-4 mr-2" />
+              <SelectValue placeholder="Instância" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as instâncias</SelectItem>
+              {instances?.map((instance) => (
+                <SelectItem key={instance.id} value={instance.id}>
+                  {instance.instance_name}
+                  {instance.status && (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      ({instance.status})
+                    </span>
+                  )}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           <Select value={filterType} onValueChange={(value: any) => setFilterType(value)}>
             <SelectTrigger className="w-[180px]">
               <Filter className="h-4 w-4 mr-2" />
@@ -309,6 +376,19 @@ export const WhatsAppContactsList = () => {
                           Inativo
                         </Badge>
                       )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedContact(contact);
+                          setIsCreateDialogOpen(true);
+                        }}
+                        className="h-8"
+                      >
+                        <UserPlus className="h-3 w-3 mr-1" />
+                        Criar Contato
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -409,6 +489,18 @@ export const WhatsAppContactsList = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Dialog para criar contato comercial */}
+      <CreateContactFromWhatsAppDialog
+        open={isCreateDialogOpen}
+        onOpenChange={(open) => {
+          setIsCreateDialogOpen(open);
+          if (!open) {
+            setSelectedContact(null);
+          }
+        }}
+        whatsappContact={selectedContact}
+      />
     </div>
   );
 };

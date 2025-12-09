@@ -24,6 +24,7 @@ import {
 } from "@/core/ui/library/select";
 import { useCreateLead, type CreateLeadData } from '../hooks/useCreateLead';
 import { Loader2 } from 'lucide-react';
+import type { ContactStatus } from '@/modules/comercial/_base/hooks';
 
 interface CreateLeadDialogProps {
   open: boolean;

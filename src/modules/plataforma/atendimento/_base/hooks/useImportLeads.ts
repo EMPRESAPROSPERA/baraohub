@@ -2,11 +2,17 @@
  * Hook para importar leads via planilha Excel
  */
 
+/**
+ * Hook para importar leads via planilha Excel
+ * @deprecated Use useImportContacts from @/modules/comercial/_base/hooks instead
+ */
+
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useToast } from '@/core/ui/hooks/useToast';
 import * as XLSX from 'xlsx';
+import { useCreateContact, type CreateContactData } from '@/modules/comercial/_base/hooks';
 
 export interface ImportLeadRow {
   name: string; // OBRIGATÓRIO
@@ -29,6 +35,7 @@ export const useImportLeads = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { data: companyScope } = useCompanyScope();
+  const createContact = useCreateContact();
 
   return useMutation({
     mutationFn: async (file: File): Promise<ImportResult> => {
@@ -83,17 +90,24 @@ export const useImportLeads = () => {
           continue;
         }
 
-        // Preparar lead para inserção
+        // Mapear status antigo para novo
+        const statusMap: Record<string, string> = {
+          'new': 'prospect',
+          'contacted': 'lead',
+          'qualified': 'qualified',
+          'converted': 'customer',
+          'lost': 'lost',
+        };
+
+        // Preparar contato para inserção
         leadsToInsert.push({
           name: String(name).trim(),
           email: email ? String(email).trim() : null,
           phone: phone ? String(phone).trim() : null,
-          source: source ? String(source).trim() : 'Importação',
-          status: normalizedStatus,
+          source: (source ? String(source).trim() : 'import') as any,
+          status: (statusMap[normalizedStatus] || 'prospect') as any,
           interest: interest ? String(interest).trim() : null,
           budget_range: budget_range ? String(budget_range).trim() : null,
-          hub_company_id: companyScope.companyId,
-          company_id: companyScope.companyId,
           notes: notes ? String(notes).trim() : null,
         });
       }
@@ -102,18 +116,23 @@ export const useImportLeads = () => {
         throw new Error('Nenhum lead válido para importar');
       }
 
-      // Inserir em lote
-      const { data: insertedData, error } = await supabase
-        .from('mod_marketing_leads')
-        .insert(leadsToInsert)
-        .select();
+      // Inserir em lote usando hook unificado
+      const insertPromises = leadsToInsert.map(contactData =>
+        createContact.mutateAsync(contactData as CreateContactData)
+      );
 
-      if (error) {
-        console.error('Erro ao importar leads:', error);
-        throw new Error(`Erro ao importar: ${error.message}`);
-      }
-
-      successCount = insertedData?.length || 0;
+      const insertedData = await Promise.allSettled(insertPromises);
+      
+      // Contar sucessos
+      successCount = insertedData.filter(result => result.status === 'fulfilled').length;
+      
+      // Coletar erros
+      insertedData.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          errorDetails.push(`Linha ${index + 2}: Erro ao importar - ${result.reason?.message || 'Erro desconhecido'}`);
+          errorCount++;
+        }
+      });
 
       return {
         success: successCount,

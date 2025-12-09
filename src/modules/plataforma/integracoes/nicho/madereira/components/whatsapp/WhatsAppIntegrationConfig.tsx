@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { EvolutionN8nSetup } from '@/modules/plataforma/atendimento/_base/components/evolution-setup/EvolutionN8nSetup';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -9,7 +10,7 @@ import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Checkbox } from "@/core/ui/library/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { MessageCircle, Settings, Phone, CheckCircle, AlertCircle, Activity, Trash2, Copy, Building2, Users, Webhook, MessageSquare, Loader2, RefreshCw, AlertTriangle, Info, Calendar, Clock, Tag, FileText, Search, Filter, X } from 'lucide-react';
+import { MessageCircle, Settings, Phone, CheckCircle, AlertCircle, Activity, Trash2, Copy, Building2, Users, Webhook, MessageSquare, Loader2, RefreshCw, AlertTriangle, Info, Calendar, Clock, Tag, FileText, Search, Filter, X, Plus } from 'lucide-react';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/core/ui/library/dialog";
@@ -1104,6 +1105,21 @@ export const WhatsAppIntegrationConfig = () => {
     <div className="space-y-6">
       {/* Lista de Instâncias */}
       <Card className="border-border/50 dark:border-border/30 bg-card dark:bg-card/50 shadow-sm">
+        <CardHeader className="bg-gradient-to-r from-accent/30 to-accent/10 dark:from-accent/20 dark:to-accent/10 border-b border-border/40">
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2 text-foreground dark:text-foreground">
+              <Phone className="h-5 w-5 text-primary dark:text-primary" />
+              Instâncias WhatsApp
+            </CardTitle>
+            <Button 
+              onClick={() => setIsNewIntegrationModalOpen(true)}
+              className="gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Nova Instância
+            </Button>
+          </div>
+        </CardHeader>
         <CardContent className="p-6">
           {integrations && integrations.length > 0 ? (
             <div className="space-y-4">
@@ -2396,76 +2412,24 @@ export const WhatsAppIntegrationConfig = () => {
         </Card>
       )}
 
-      {/* Modal para Nova Integração */}
+      {/* Modal para Nova Integração - Wizard Completo */}
       <Dialog open={isNewIntegrationModalOpen} onOpenChange={setIsNewIntegrationModalOpen}>
-        <DialogContent className="max-w-2xl bg-card dark:bg-card border-border/50 dark:border-border/30">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-card dark:bg-card border-border/50 dark:border-border/30">
           <DialogHeader>
-            <DialogTitle className="text-foreground dark:text-foreground">➕ Nova Integração Evolution API</DialogTitle>
+            <DialogTitle className="text-foreground dark:text-foreground">➕ Criar Nova Instância WhatsApp</DialogTitle>
             <DialogDescription className="text-muted-foreground dark:text-muted-foreground/80">
-              Preencha os dados para criar uma nova integração Evolution API
+              Use o wizard guiado para criar e configurar sua instância WhatsApp em 6 etapas
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="modal-api-key" className="text-foreground dark:text-foreground font-medium">API Key *</Label>
-                <Input
-                  id="modal-api-key"
-                  type="password"
-                  placeholder="Sua API Key da Evolution API"
-                  value={config.api_key}
-                  onChange={(e) => updateConfig('api_key', e.target.value)}
-                  className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="modal-instance-name" className="text-foreground dark:text-foreground font-medium">Nome da Instância *</Label>
-                <Input
-                  id="modal-instance-name"
-                  placeholder="Nome da sua instância WhatsApp"
-                  value={config.instance_name}
-                  onChange={(e) => updateConfig('instance_name', e.target.value)}
-                  className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="modal-api-url" className="text-foreground dark:text-foreground font-medium">URL da Evolution API</Label>
-              <Input
-                id="modal-api-url"
-                placeholder="https://api.chatprospero.com.br"
-                value={config.api_url}
-                onChange={(e) => updateConfig('api_url', e.target.value)}
-                className="border-border/60 dark:border-border/50 bg-background dark:bg-background/50 text-foreground dark:text-foreground placeholder:text-muted-foreground/50 focus:ring-primary dark:focus:ring-primary"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="modal-webhook-url" className="text-foreground dark:text-foreground font-medium">Webhook URL (Automático)</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="modal-webhook-url"
-                  value={config.webhook_url}
-                  readOnly
-                  className="bg-muted/50 dark:bg-muted/30 cursor-default border-border/40 dark:border-border/30 text-muted-foreground dark:text-muted-foreground/80"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={copyWebhookUrl}
-                >
-                  <Copy className="h-4 w-4" />
-                  Copiar
-                </Button>
-              </div>
-              <p className="text-xs text-blue-600 dark:text-blue-400">
-                💡 Esta URL é gerada automaticamente baseada na configuração do Supabase
-              </p>
-            </div>
+          <div className="mt-4">
+            <EvolutionN8nSetup 
+              forceNew={true}
+              onSetupCreated={(setupId) => {
+                // Atualizar lista de instâncias após criar novo setup
+                console.log('Novo setup criado:', setupId);
+              }}
+            />
           </div>
 
           <DialogFooter>
@@ -2473,16 +2437,7 @@ export const WhatsAppIntegrationConfig = () => {
               variant="outline" 
               onClick={() => setIsNewIntegrationModalOpen(false)}
             >
-              Cancelar
-            </Button>
-            <Button 
-              onClick={() => {
-                handleSave();
-                setIsNewIntegrationModalOpen(false);
-              }}
-              disabled={saveIntegration.isPending || !config.api_key || !config.instance_name}
-            >
-              {saveIntegration.isPending ? 'Criando...' : 'Criar Nova Integração'}
+              Fechar
             </Button>
           </DialogFooter>
         </DialogContent>

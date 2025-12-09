@@ -1,0 +1,239 @@
+/**
+ * Etapa 4: Configurar Webhooks
+ */
+
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
+import { Label } from '@/core/ui/library/label';
+import { Checkbox } from '@/core/ui/library/checkbox';
+import { Alert, AlertDescription } from '@/core/ui/library/alert';
+import { Loader2, CheckCircle, AlertCircle, Webhook } from 'lucide-react';
+import { useToast } from '@/core/ui/hooks/useToast';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { supabase } from '@/integrations/supabase/client';
+import { executeSetupStep } from '../../services/n8nSetupService';
+import type { SetupData } from '../EvolutionN8nSetup';
+
+interface StepConfigureWebhooksProps {
+  setupData: SetupData;
+  onComplete: () => void;
+}
+
+const AVAILABLE_EVENTS = [
+  'MESSAGES_UPSERT',
+  'MESSAGES_UPDATE',
+  'MESSAGES_DELETE',
+  'CHATS_UPSERT',
+  'CHATS_UPDATE',
+  'CONTACTS_UPSERT',
+  'CONTACTS_UPDATE',
+  'PRESENCE_UPDATE',
+  'CONNECTION_UPDATE',
+  'QRCODE_UPDATED',
+];
+
+export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
+  setupData,
+  onComplete,
+}) => {
+  const { toast } = useToast();
+  const { data: companyScope } = useCompanyScope();
+  const companyId = companyScope?.companyId;
+  
+  const [webhookUrl, setWebhookUrl] = useState('');
+  const [selectedEvents, setSelectedEvents] = useState<string[]>(['MESSAGES_UPSERT']);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Carregar webhook configurado
+  useEffect(() => {
+    if (setupData.step_webhooks_data?.webhook_config) {
+      const config = setupData.step_webhooks_data.webhook_config;
+      setWebhookUrl(config.webhookUrl || '');
+      setSelectedEvents(config.events || ['MESSAGES_UPSERT']);
+    } else if (setupData.step_create_data?.ev_webhook?.webhookUrl) {
+      setWebhookUrl(setupData.step_create_data.ev_webhook.webhookUrl);
+    } else {
+      // Gerar URL automática baseada no Supabase
+      const generateWebhookUrl = async () => {
+        const { data: config } = await supabase
+          .from('integration_configs')
+          .select('config_data')
+          .eq('company_id', companyId)
+          .eq('integration_type', 'supabase')
+          .single();
+
+        if (config?.config_data?.projectUrl) {
+          const baseUrl = config.config_data.projectUrl.replace('https://', '').split('.')[0];
+          setWebhookUrl(`https://${baseUrl}.supabase.co/functions/v1/evolution-webhook`);
+        }
+      };
+      generateWebhookUrl();
+    }
+  }, [setupData, companyId]);
+
+  const handleSave = async () => {
+    if (!companyId || !setupData.instance_id) {
+      toast({
+        title: 'Erro',
+        description: 'Complete as etapas anteriores primeiro.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      const userId = (await supabase.auth.getUser()).data.user?.id;
+      if (!userId) throw new Error('Usuário não autenticado');
+
+      const { data: n8nConfig } = await supabase
+        .from('integration_configs')
+        .select('config_data')
+        .eq('company_id', companyId)
+        .eq('integration_type', 'n8n')
+        .eq('is_active', true)
+        .single();
+
+      if (!n8nConfig?.config_data?.webhookUrl) {
+        throw new Error('Webhook N8N não configurado');
+      }
+
+      const instanceName = setupData.step_create_data?.instance_name || '';
+
+      const result = await executeSetupStep(
+        setupData.id,
+        'webhooks',
+        n8nConfig.config_data.webhookUrl,
+        {
+          instance_id: setupData.instance_id,
+          instance_name: instanceName,
+          company_id: companyId,
+          data: {
+            webhookUrl: webhookUrl,
+            events: selectedEvents,
+          },
+        },
+        userId,
+        n8nConfig.config_data.apiKey
+      );
+
+      if (result.success) {
+        toast({
+          title: 'Webhooks configurados!',
+          description: 'Os webhooks foram configurados com sucesso.',
+        });
+        onComplete();
+      } else {
+        throw new Error(result.error || 'Erro ao configurar webhooks');
+      }
+    } catch (error: any) {
+      toast({
+        title: 'Erro',
+        description: error.message || 'Erro desconhecido',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const toggleEvent = (event: string) => {
+    setSelectedEvents(prev =>
+      prev.includes(event)
+        ? prev.filter(e => e !== event)
+        : [...prev, event]
+    );
+  };
+
+  const isCompleted = setupData.step_webhooks_status === 'completed';
+  const canProceed = setupData.step_settings_status === 'completed';
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-lg font-semibold mb-2">Configurar Webhooks</h3>
+        <p className="text-sm text-muted-foreground">
+          Configure os webhooks da Evolution API para receber eventos em tempo real.
+        </p>
+      </div>
+
+      {!canProceed && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>Complete a etapa "Configurar Settings" primeiro.</AlertDescription>
+        </Alert>
+      )}
+
+      {isCompleted && (
+        <Alert>
+          <CheckCircle className="h-4 w-4" />
+          <AlertDescription>Webhooks configurados com sucesso!</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="webhook_url">URL do Webhook</Label>
+          <Input
+            id="webhook_url"
+            value={webhookUrl}
+            onChange={(e) => setWebhookUrl(e.target.value)}
+            placeholder="https://sua-api.com/webhook/evolution"
+            disabled={isCompleted || !canProceed}
+          />
+          <p className="text-xs text-muted-foreground">
+            URL onde a Evolution API enviará os eventos
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Eventos a Configurar</Label>
+          <div className="grid grid-cols-2 gap-2 p-4 border rounded-lg">
+            {AVAILABLE_EVENTS.map(event => (
+              <div key={event} className="flex items-center space-x-2">
+                <Checkbox
+                  id={event}
+                  checked={selectedEvents.includes(event)}
+                  onCheckedChange={() => toggleEvent(event)}
+                  disabled={isCompleted || !canProceed}
+                />
+                <Label
+                  htmlFor={event}
+                  className="text-sm font-normal cursor-pointer"
+                >
+                  {event}
+                </Label>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <Button
+          onClick={handleSave}
+          disabled={isCompleted || !canProceed || isSaving || !webhookUrl}
+          className="w-full"
+        >
+          {isSaving ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Salvando...
+            </>
+          ) : isCompleted ? (
+            <>
+              <CheckCircle className="mr-2 h-4 w-4" />
+              Configurado
+            </>
+          ) : (
+            <>
+              <Webhook className="mr-2 h-4 w-4" />
+              Salvar Webhooks
+            </>
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+};
+

@@ -15,89 +15,74 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useContacts, useContactStats, type Contact, type ContactStatus } from '@/modules/comercial/_base/hooks';
 import { CreateLeadDialog } from './CreateLeadDialog';
 import { ImportLeadsDialog } from './ImportLeadsDialog';
 
-interface Lead {
-  id: string;
-  name: string;
-  email: string | null;
-  phone: string | null;
-  source: string | null;
-  status: string;
-  interest: string | null;
-  budget_range: string | null;
-  assigned_to: string | null;
-  created_at: string;
-  updated_at: string;
-}
+// Usar tipo Contact do módulo base
+type Lead = Contact;
 
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  new: { label: 'Novo', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' },
-  contacted: { label: 'Contatado', color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300' },
+const STATUS_LABELS: Record<ContactStatus, { label: string; color: string }> = {
+  prospect: { label: 'Prospect', color: 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-300' },
+  lead: { label: 'Lead', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' },
   qualified: { label: 'Qualificado', color: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300' },
-  converted: { label: 'Convertido', color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' },
+  opportunity: { label: 'Oportunidade', color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300' },
+  proposal: { label: 'Proposta', color: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300' },
+  negotiation: { label: 'Negociação', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300' },
+  customer: { label: 'Cliente', color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' },
   lost: { label: 'Perdido', color: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' },
+  inactive: { label: 'Inativo', color: 'bg-slate-100 text-slate-700 dark:bg-slate-900/30 dark:text-slate-300' },
 };
 
 export const LeadsList = () => {
   const { data: companyScope } = useCompanyScope();
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [filterStatus, setFilterStatus] = useState<ContactStatus | 'all'>('all');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
 
-  // Buscar leads
-  const { data: leads, isLoading, error } = useQuery({
-    queryKey: ['marketing-leads', companyScope?.companyId],
-    queryFn: async () => {
-      console.log('[LeadsList] 🔍 Buscando leads');
-
-      const { data, error } = await supabase
-        .from('mod_marketing_leads')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('[LeadsList] ❌ Erro ao buscar leads:', error);
-        throw error;
-      }
-
-      console.log('[LeadsList] ✅ Leads encontrados:', data?.length || 0);
-      return data as Lead[];
-    },
-    staleTime: 30000,
+  // Buscar contatos usando hook unificado
+  const { data: contacts, isLoading, error } = useContacts({
+    search: searchTerm || undefined,
+    status: filterStatus !== 'all' ? filterStatus : undefined,
   });
 
-  // Filtrar leads
+  // Buscar estatísticas
+  const { data: contactStats } = useContactStats();
+
+  // Filtrar leads (já vem filtrado do hook, mas podemos aplicar filtros adicionais)
   const { filteredLeads, stats } = useMemo(() => {
-    const all = leads || [];
+    const all = contacts || [];
     
-    const filtered = all.filter(lead => {
-      // Filtro de busca
+    const filtered = all.filter(contact => {
+      // Filtro de busca (já aplicado no hook, mas manter para compatibilidade)
       const matchesSearch = !searchTerm || 
-        lead.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        lead.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        lead.phone?.includes(searchTerm);
+        contact.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        contact.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        contact.phone?.includes(searchTerm);
       
-      // Filtro de status
-      const matchesStatus = filterStatus === 'all' || lead.status === filterStatus;
+      // Filtro de status (já aplicado no hook, mas manter para compatibilidade)
+      const matchesStatus = filterStatus === 'all' || contact.status === filterStatus;
       
       return matchesSearch && matchesStatus;
     });
     
-    // Estatísticas
-    const statistics = {
+    // Estatísticas (usar do hook se disponível, senão calcular)
+    const statistics = contactStats || {
       total: all.length,
-      new: all.filter(l => l.status === 'new').length,
-      contacted: all.filter(l => l.status === 'contacted').length,
+      prospect: all.filter(l => l.status === 'prospect').length,
+      lead: all.filter(l => l.status === 'lead').length,
       qualified: all.filter(l => l.status === 'qualified').length,
-      converted: all.filter(l => l.status === 'converted').length,
+      opportunity: all.filter(l => l.status === 'opportunity').length,
+      proposal: all.filter(l => l.status === 'proposal').length,
+      negotiation: all.filter(l => l.status === 'negotiation').length,
+      customer: all.filter(l => l.status === 'customer').length,
       lost: all.filter(l => l.status === 'lost').length,
+      inactive: all.filter(l => l.status === 'inactive').length,
     };
     
     return { filteredLeads: filtered, stats: statistics };
-  }, [leads, searchTerm, filterStatus]);
+  }, [contacts, searchTerm, filterStatus, contactStats]);
 
   if (isLoading) {
     return (
@@ -166,14 +151,8 @@ export const LeadsList = () => {
           </Card>
           <Card>
             <CardContent className="pt-4">
-              <div className="text-2xl font-bold text-blue-600">{stats.new}</div>
-              <div className="text-sm text-muted-foreground">Novos</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <div className="text-2xl font-bold text-yellow-600">{stats.contacted}</div>
-              <div className="text-sm text-muted-foreground">Contatados</div>
+              <div className="text-2xl font-bold text-blue-600">{stats.lead + stats.prospect}</div>
+              <div className="text-sm text-muted-foreground">Leads</div>
             </CardContent>
           </Card>
           <Card>
@@ -184,8 +163,14 @@ export const LeadsList = () => {
           </Card>
           <Card>
             <CardContent className="pt-4">
-              <div className="text-2xl font-bold text-green-600">{stats.converted}</div>
-              <div className="text-sm text-muted-foreground">Convertidos</div>
+              <div className="text-2xl font-bold text-orange-600">{stats.negotiation + stats.proposal}</div>
+              <div className="text-sm text-muted-foreground">Em Negociação</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-4">
+              <div className="text-2xl font-bold text-green-600">{stats.customer}</div>
+              <div className="text-sm text-muted-foreground">Clientes</div>
             </CardContent>
           </Card>
         </div>
@@ -217,11 +202,15 @@ export const LeadsList = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os status</SelectItem>
-              <SelectItem value="new">🆕 Novos</SelectItem>
-              <SelectItem value="contacted">📞 Contatados</SelectItem>
-              <SelectItem value="qualified">⭐ Qualificados</SelectItem>
-              <SelectItem value="converted">✅ Convertidos</SelectItem>
-              <SelectItem value="lost">❌ Perdidos</SelectItem>
+              <SelectItem value="prospect">🆕 Prospect</SelectItem>
+              <SelectItem value="lead">📞 Lead</SelectItem>
+              <SelectItem value="qualified">⭐ Qualificado</SelectItem>
+              <SelectItem value="opportunity">💼 Oportunidade</SelectItem>
+              <SelectItem value="proposal">📄 Proposta</SelectItem>
+              <SelectItem value="negotiation">🤝 Negociação</SelectItem>
+              <SelectItem value="customer">✅ Cliente</SelectItem>
+              <SelectItem value="lost">❌ Perdido</SelectItem>
+              <SelectItem value="inactive">⏸️ Inativo</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -269,7 +258,7 @@ export const LeadsList = () => {
           </CardHeader>
           <CardContent className="space-y-1">
             {filteredLeads.map((lead) => {
-              const statusInfo = STATUS_LABELS[lead.status] || { label: lead.status, color: 'bg-gray-100 text-gray-700' };
+              const statusInfo = STATUS_LABELS[lead.status as ContactStatus] || { label: lead.status, color: 'bg-gray-100 text-gray-700' };
               
               return (
                 <div
