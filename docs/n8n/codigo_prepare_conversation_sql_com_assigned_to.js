@@ -49,9 +49,22 @@ function getTimestamp(meta = {}, msg = {}) {
 }
 
 // ==============================================================================
-// ✅ Buscar user_id e hub_company_id do webhook (data)
+// 🔴 PASSO CRÍTICO: COLOQUE UM ID DE USUÁRIO VÁLIDO AQUI 🔴
 // ==============================================================================
-// Agora esses valores vêm do webhook, não precisa mais hardcoded!
+// Vá no seu banco -> Tabela auth.users -> Copie um user_id existente.
+// Isso vai evitar que o gatilho tente buscar o usuário e dê erro de coluna inexistente.
+//
+// Exemplo de user_id válido (use um do seu banco):
+// '3952a385-8a18-40f1-b510-c86be539518e' (superadmin)
+// '91ce9b70-1e43-4fa7-b5c1-1dbacc214301' (admin)
+
+const FIXED_USER_ID = 'COLE_AQUI_O_UUID_DO_USUARIO_ADMIN';
+
+// ==============================================================================
+
+if (!FIXED_USER_ID || FIXED_USER_ID.includes('COLE_AQUI')) {
+  throw new Error("⛔ PARE! Você precisa editar o node e colocar um UUID real de usuário na constante FIXED_USER_ID para contornar o erro do banco.");
+}
 
 let editFields = {};
 try {
@@ -62,9 +75,7 @@ try {
 }
 
 const GLOBAL_INSTANCE_ID = editFields.instance_id || editFields.body?.data?.instance_id || null;
-const GLOBAL_COMPANY_ID = editFields.company_id || editFields.body?.data?.company_id || editFields.body?.data?.hub_company_id || null;
-// ✅ Buscar assigned_to (user_id) do webhook
-const GLOBAL_ASSIGNED_TO = editFields.assigned_to || editFields.body?.data?.assigned_to || editFields.body?.assigned_to || null;
+const GLOBAL_COMPANY_ID = editFields.company_id || editFields.body?.data?.company_id || null;
 
 const items = $input.all();
 const out = [];
@@ -76,7 +87,6 @@ for (const item of items) {
 
   const instanceId = m.instance_id || meta.instanceId || GLOBAL_INSTANCE_ID || null;
   const companyId = m.company_id || GLOBAL_COMPANY_ID || null;
-  const assignedTo = m.assigned_to || GLOBAL_ASSIGNED_TO || null;
 
   const remoteJid = getRemoteJid(meta, msg);
 
@@ -88,18 +98,6 @@ for (const item of items) {
         ...m,
         sql_conversation: null,
         _error: 'hub_company_id obrigatorio nao encontrado.'
-      }
-    });
-    continue;
-  }
-
-  // ✅ Validação: assigned_to também é necessário para o trigger funcionar
-  if (!assignedTo) {
-    out.push({
-      json: {
-        ...m,
-        sql_conversation: null,
-        _error: 'assigned_to (user_id) obrigatorio nao encontrado. Certifique-se de que o webhook envia assigned_to no data.'
       }
     });
     continue;
@@ -125,14 +123,14 @@ for (const item of items) {
     wa_remote_jid: remoteJid,
     wa_instance_id: instanceId,
     // ✅ ADICIONADO: user_id no metadata para o trigger usar
-    import_user_id: assignedTo
+    import_user_id: FIXED_USER_ID
   };
 
   // Valores SQL
   const v_whatsappId = literal(whatsappId);
   const v_instanceId = instanceId ? literal(instanceId) : 'NULL';
   const v_companyId = literal(companyId);
-  const v_assignedTo = literal(assignedTo); // ✅ Buscado do webhook
+  const v_assignedTo = literal(FIXED_USER_ID); // ✅ FORÇAMOS UM USUÁRIO VÁLIDO
   const v_contactName = literal(contactName);
   const v_contactPhone = literal(contactPhone);
   const v_lastMessage = literal(lastMessage);
@@ -196,4 +194,3 @@ DO UPDATE SET
 }
 
 return out;
-

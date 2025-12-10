@@ -43,7 +43,9 @@ BEGIN
     SELECT u.id INTO v_user_id
     FROM auth.users u
     INNER JOIN core_profiles p ON p.user_id = u.id
-    WHERE p.hub_company_id = p_hub_company_id
+    INNER JOIN core_hub_user_companies huc ON huc.user_id = u.id
+    WHERE huc.company_id = p_hub_company_id
+      AND p.is_active = TRUE
       AND u.email_confirmed_at IS NOT NULL
       AND u.deleted_at IS NULL
     ORDER BY u.created_at ASC

@@ -2,7 +2,7 @@
 
 ## ❌ Erro Encontrado
 
-```
+```text
 null value in column "user_id" of relation "mod_comercial_atendimento_clients" violates not-null constraint
 ```
 
@@ -251,15 +251,28 @@ Antes de executar o workflow, verifique:
 
 ## ✅ Status da Correção
 
-**✅ TRIGGER CORRIGIDO!**
+**✅ TRIGGERS E FUNÇÕES CORRIGIDOS!**
+
+### Correção 1: `user_id` NULL ✅
 
 O trigger `trg_auto_link_whatsapp_on_conversation_insert` foi corrigido e agora:
 
 1. ✅ Busca `user_id` de múltiplas fontes automaticamente
-2. ✅ Inclui `hub_company_id` no INSERT de clientes
-3. ✅ Não quebra o fluxo se não encontrar `user_id` (emite WARNING)
+2. ✅ Não quebra o fluxo se não encontrar `user_id` (emite WARNING)
 
 **Migration aplicada:** `20251210000000_fix_trigger_user_id_null_clients.sql`
+
+### Correção 2: `hub_company_id` NULL ✅
+
+A função `sync_whatsapp_contact_to_client` e o trigger foram corrigidos e agora:
+
+1. ✅ Função `sync_whatsapp_contact_to_client` aceita `hub_company_id` como parâmetro
+2. ✅ Busca `hub_company_id` de múltiplas fontes (conversa, contato, usuário)
+3. ✅ Inclui `hub_company_id` no INSERT de clientes
+4. ✅ Trigger passa `hub_company_id` para a função `sync_whatsapp_contact_to_client`
+5. ✅ Valida `hub_company_id` antes de inserir (emite WARNING se não encontrar)
+
+**Migration aplicada:** `fix_sync_whatsapp_contact_hub_company_id`
 
 Para verificar se a correção está ativa, execute no banco:
 
@@ -274,6 +287,60 @@ SELECT pg_get_functiondef(oid)
 FROM pg_proc 
 WHERE proname = 'trg_auto_link_whatsapp_conversation';
 ```
+
+---
+
+## 🚨 Erro Adicional: `column p.hub_company_id does not exist`
+
+### ❌ Erro Encontrado (Adicional)
+
+```text
+relation "core_hub_user_companies" does not exist
+```
+
+ou
+
+```text
+column p.hub_company_id does not exist
+```
+
+### 🔍 Causa Raiz do Erro Adicional
+
+A função `get_user_id_for_client_creation()` estava tentando buscar usuários da empresa usando:
+
+```sql
+-- ❌ ERRADO: core_profiles não tem hub_company_id
+WHERE p.hub_company_id = p_hub_company_id
+```
+
+ou
+
+```sql
+-- ❌ ERRADO: core_hub_user_companies usa company_id, não hub_company_id
+WHERE huc.hub_company_id = p_hub_company_id
+```
+
+**Problema:** A tabela `core_profiles` **não possui** a coluna `hub_company_id`. A associação entre usuários e empresas é feita através da tabela `core_hub_user_companies`, que usa `company_id` (não `hub_company_id`).
+
+### ✅ Solução Aplicada
+
+Foi criada uma migration (`20251210130000_fix_core_hub_user_companies_column_reference.sql`) que corrige a função para usar a tabela correta:
+
+```sql
+-- ✅ CORRETO: Usar core_hub_user_companies com company_id
+SELECT u.id INTO v_user_id
+FROM auth.users u
+INNER JOIN core_profiles p ON p.user_id = u.id
+INNER JOIN core_hub_user_companies huc ON huc.user_id = u.id
+WHERE huc.company_id = p_hub_company_id  -- ✅ CORRIGIDO
+  AND p.is_active = TRUE
+  AND u.email_confirmed_at IS NOT NULL
+  AND u.deleted_at IS NULL
+ORDER BY u.created_at ASC
+LIMIT 1;
+```
+
+**Status:** ✅ Migration aplicada com sucesso no banco de dados.
 
 ---
 
