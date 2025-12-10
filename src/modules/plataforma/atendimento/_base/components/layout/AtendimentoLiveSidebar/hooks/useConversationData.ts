@@ -64,16 +64,6 @@ export const useConversationData = ({
         }
       }
       
-      // Fallback: buscar todas as instâncias (mesmo inativas) para debug
-      const { data: allNewInstances } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
-        .select('id, instance_name, is_active, status');
-      
-      if (allNewInstances && allNewInstances.length > 0) {
-        console.log('📊 [useConversationData] Total de instâncias na tabela (incluindo inativas):', allNewInstances.length);
-        console.log('📋 [useConversationData] Detalhes:', allNewInstances);
-      }
-      
       // Fallback para tabela antiga (compatibilidade) - sem ID, usar nome como fallback
       const { data: oldInstances, error: oldError } = await supabase
         .from('mod_comercial_atendimento_whatsapp_integrations')
@@ -93,7 +83,18 @@ export const useConversationData = ({
           .sort((a, b) => a.name.localeCompare(b.name));
       }
       
-      // Último fallback: buscar das conversas (sem ID, usar nome)
+      // Último fallback: buscar das conversas, mas apenas instâncias que estão ativas
+      // Primeiro, buscar todas as instâncias ativas para validar
+      const { data: activeInstancesList } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_instances')
+        .select('instance_name, is_active')
+        .eq('is_active', true);
+      
+      const activeInstanceNames = new Set(
+        (activeInstancesList || []).map(inst => inst.instance_name?.toLowerCase().trim()).filter(Boolean)
+      );
+      
+      // Buscar instâncias das conversas
       const { data: conversationInstances, error: convError } = await supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('wa_instance_name')
@@ -105,15 +106,27 @@ export const useConversationData = ({
       }
       
       if (conversationInstances && conversationInstances.length > 0) {
-        const uniqueInstances = [...new Set(conversationInstances.map(row => row.wa_instance_name).filter(Boolean))];
-        console.log('✅ [useConversationData] Instâncias encontradas nas conversas:', uniqueInstances);
-        // Sem ID, usar nome como identificador temporário
-        return uniqueInstances
-          .map(name => ({
-            id: name, // Fallback: usar nome como ID
-            name: name
-          }))
-          .sort((a, b) => a.name.localeCompare(b.name));
+        // Filtrar apenas instâncias que estão ativas
+        const uniqueInstances = [...new Set(
+          conversationInstances
+            .map(row => row.wa_instance_name)
+            .filter(Boolean)
+            .filter(name => {
+              const normalizedName = name.toLowerCase().trim();
+              return activeInstanceNames.has(normalizedName);
+            })
+        )];
+        
+        if (uniqueInstances.length > 0) {
+          console.log('✅ [useConversationData] Instâncias ativas encontradas nas conversas:', uniqueInstances);
+          // Sem ID, usar nome como identificador temporário
+          return uniqueInstances
+            .map(name => ({
+              id: name, // Fallback: usar nome como ID
+              name: name
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+        }
       }
       
       console.warn('⚠️ [useConversationData] Nenhuma instância encontrada em nenhuma fonte');

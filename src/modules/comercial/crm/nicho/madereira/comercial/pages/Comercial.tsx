@@ -10,24 +10,19 @@ import {
   Target, 
   Send,
   Settings,
-  UserPlus,
-  Phone,
-  UserCog,
   Contact
 } from 'lucide-react';
 import { CRMKanban } from '@/modules/comercial/crm/nicho/madereira/components/kanban/CRMKanban';
 import CommercialIndicators from '@/modules/gestao/indicadores/nicho/madereira/components/CommercialIndicators';
 import { SalesModule } from '@/modules/comercial/vendas';
 import BulkSendInterface from '@/modules/comercial/disparo/_base/components/BulkSendInterface';
-import CustomerManager from '@/modules/comercial/crm/nicho/madereira/components/CustomerManager';
-import WhatsAppContactsList from '@/modules/plataforma/atendimento/_base/components/WhatsAppContactsList';
-import LeadsList from '@/modules/plataforma/atendimento/_base/components/LeadsList';
 import { AtendimentoLiveLayout } from '@/modules/plataforma/atendimento/_base/components/layout/AtendimentoLiveLayout';
 import { useConversations } from '@/modules/plataforma/atendimento/_base/hooks/useConversations';
 import { StandardPage } from '@/core/ui/library/StandardPage';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { ContactsSubMenu } from '../components/ContactsSubMenu';
 // CompanyProvider removido - usar useCompanyScope() diretamente
 
 // Componente separado para Atendimento (usa hooks próprios e StandardPage)
@@ -82,9 +77,7 @@ const TAB_TO_ROUTE: Record<string, string> = {
   'indicators': 'indicadores',
   'atendimento': 'atendimento',
   'contacts': 'contatos',
-  'leads': 'leads',
   'crm': 'crm',
-  'customers': 'clientes',
   'quotations': 'orcamentos',
   'bulk-send': 'disparo-em-massa',
 };
@@ -94,9 +87,9 @@ const ROUTE_TO_TAB: Record<string, string> = {
   'indicadores': 'indicators',
   'atendimento': 'atendimento',
   'contatos': 'contacts',
-  'leads': 'leads',
+  'leads': 'contacts', // Redirecionar leads para contatos
   'crm': 'crm',
-  'clientes': 'customers',
+  'clientes': 'contacts', // Redirecionar clientes para contatos
   'orcamentos': 'quotations',
   'disparo-em-massa': 'bulk-send',
 };
@@ -118,8 +111,16 @@ const Comercial: React.FC = () => {
     const pathParts = location.pathname.split('/').filter(Boolean);
     const currentTab = pathParts[pathParts.length - 1];
     
-    // Mapear rota para valor de tab
-    return ROUTE_TO_TAB[currentTab] || 'indicators';
+    // Mapear rota para valor de tab (leads e clientes agora redirecionam para contacts)
+    const mappedTab = ROUTE_TO_TAB[currentTab] || 'indicators';
+    
+    // Se for leads ou clientes, redirecionar para contacts
+    if (mappedTab === 'contacts' && (currentTab === 'leads' || currentTab === 'clientes')) {
+      // Não redirecionar, apenas usar contacts como tab ativa
+      return 'contacts';
+    }
+    
+    return mappedTab;
   }, [location.pathname]);
 
   // Função para mudar de aba (navega para a URL correspondente)
@@ -253,28 +254,12 @@ const Comercial: React.FC = () => {
                 <span>Contatos</span>
               </TabsTrigger>
               <TabsTrigger 
-                value="leads" 
-                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
-                onClick={() => navigate('/comercial/leads')}
-              >
-                <UserCog className="h-4 w-4 flex-shrink-0" />
-                <span>Leads</span>
-              </TabsTrigger>
-              <TabsTrigger 
                 value="crm" 
                 className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
                 onClick={() => navigate('/comercial/crm')}
               >
                 <Users className="h-4 w-4 flex-shrink-0" />
                 <span>Vendas (CRM)</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="customers" 
-                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
-                onClick={() => navigate('/comercial/clientes')}
-              >
-                <UserPlus className="h-4 w-4 flex-shrink-0" />
-                <span>Clientes</span>
               </TabsTrigger>
               <TabsTrigger 
                 value="quotations" 
@@ -303,27 +288,15 @@ const Comercial: React.FC = () => {
             </div>
           )}
           
-          {activeTab === 'customers' && (
-            <div className="h-full">
-              <CustomerManager />
-            </div>
-          )}
-
           {activeTab === 'atendimento' && (
             <div className="h-full">
               <AtendimentoModule />
             </div>
           )}
 
-          {activeTab === 'leads' && (
-            <div className="h-full">
-              <LeadsList />
-            </div>
-          )}
-
           {activeTab === 'contacts' && (
             <div className="h-full">
-              <WhatsAppContactsList />
+              <ContactsSubMenu />
             </div>
           )}
 
