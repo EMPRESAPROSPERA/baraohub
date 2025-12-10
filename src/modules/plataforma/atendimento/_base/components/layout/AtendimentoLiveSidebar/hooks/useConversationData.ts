@@ -9,6 +9,11 @@ import { useConversationCount } from '../../../../whatsapp-live/hooks/useConvers
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import { getConversationIdentifier } from '../utils/formatters';
 
+export interface InstanceInfo {
+  id: string;
+  name: string;
+}
+
 interface UseConversationDataProps {
   instance: string;
   selectedInstance: string;
@@ -30,14 +35,114 @@ export const useConversationData = ({
     hasLastMessage: true
   });
 
-  // Filtrar chats por instância selecionada
+  // Buscar instâncias disponíveis com ID e nome (PRIMEIRO, antes de usar em outros hooks)
+  const { data: instances = [] } = useQuery<InstanceInfo[]>({
+    queryKey: ['instances-for-filter'],
+    queryFn: async () => {
+      console.log('🔍 [useConversationData] Buscando instâncias com ID...');
+      
+      // Primeiro tenta buscar da nova tabela mod_comercial_atendimento_whatsapp_instances
+      const { data: newInstances, error: newError } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_instances')
+        .select('id, instance_name, is_active, status')
+        .eq('is_active', true);
+      
+      if (newError) {
+        console.warn('⚠️ [useConversationData] Erro ao buscar da nova tabela:', newError.message);
+      } else {
+        console.log('✅ [useConversationData] Nova tabela retornou:', newInstances?.length || 0, 'instâncias');
+        if (newInstances && newInstances.length > 0) {
+          const instancesWithId = newInstances
+            .filter(row => row.id && row.instance_name)
+            .map(row => ({
+              id: row.id,
+              name: row.instance_name
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+          console.log('📋 [useConversationData] Instâncias com ID:', instancesWithId);
+          return instancesWithId;
+        }
+      }
+      
+      // Fallback: buscar todas as instâncias (mesmo inativas) para debug
+      const { data: allNewInstances } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_instances')
+        .select('id, instance_name, is_active, status');
+      
+      if (allNewInstances && allNewInstances.length > 0) {
+        console.log('📊 [useConversationData] Total de instâncias na tabela (incluindo inativas):', allNewInstances.length);
+        console.log('📋 [useConversationData] Detalhes:', allNewInstances);
+      }
+      
+      // Fallback para tabela antiga (compatibilidade) - sem ID, usar nome como fallback
+      const { data: oldInstances, error: oldError } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_integrations')
+        .select('instance_name')
+        .eq('is_active', true)
+        .order('instance_name');
+      
+      if (!oldError && oldInstances && oldInstances.length > 0) {
+        console.log('✅ [useConversationData] Tabela antiga retornou:', oldInstances.length, 'instâncias');
+        // Sem ID, usar nome como identificador temporário
+        return oldInstances
+          .filter(row => row.instance_name)
+          .map(row => ({
+            id: row.instance_name, // Fallback: usar nome como ID
+            name: row.instance_name
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+      }
+      
+      // Último fallback: buscar das conversas (sem ID, usar nome)
+      const { data: conversationInstances, error: convError } = await supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('wa_instance_name')
+        .not('wa_instance_name', 'is', null);
+        
+      if (convError) {
+        console.error('❌ [useConversationData] Erro ao buscar das conversas:', convError);
+        throw convError;
+      }
+      
+      if (conversationInstances && conversationInstances.length > 0) {
+        const uniqueInstances = [...new Set(conversationInstances.map(row => row.wa_instance_name).filter(Boolean))];
+        console.log('✅ [useConversationData] Instâncias encontradas nas conversas:', uniqueInstances);
+        // Sem ID, usar nome como identificador temporário
+        return uniqueInstances
+          .map(name => ({
+            id: name, // Fallback: usar nome como ID
+            name: name
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+      }
+      
+      console.warn('⚠️ [useConversationData] Nenhuma instância encontrada em nenhuma fonte');
+      return [];
+    }
+  });
+
+  // Filtrar chats por instância selecionada (agora usa ID)
   const chats = useMemo(() => {
     if (selectedInstance === 'all') {
       return allChats;
     } else {
-      return allChats.filter(chat => chat.instanceName === selectedInstance);
+      // selectedInstance agora é um ID, mas os chats da API ainda usam instanceName
+      // Precisamos encontrar o nome da instância pelo ID para comparar
+      const selectedInstanceInfo = instances.find(inst => inst.id === selectedInstance);
+      const instanceNameToMatch = selectedInstanceInfo?.name || selectedInstance;
+      
+      // Normalizar para comparação case-insensitive (fallback para nome se não encontrar ID)
+      const normalizeInstance = (name: string | null | undefined): string => {
+        return (name || '').trim().toLowerCase();
+      };
+      const normalizedSelected = normalizeInstance(instanceNameToMatch);
+      
+      return allChats.filter(chat => {
+        const chatInstance = normalizeInstance(chat.instanceName);
+        return chatInstance === normalizedSelected;
+      });
     }
-  }, [allChats, selectedInstance]);
+  }, [allChats, selectedInstance, instances]);
 
   // Mapear conversas por identificador
   const conversationsByIdentifier = useMemo(() => {
@@ -53,76 +158,6 @@ export const useConversationData = ({
     });
     return map;
   }, [allConversations]);
-
-  // Buscar instâncias disponíveis da nova tabela
-  const { data: instances = [] } = useQuery({
-    queryKey: ['instances-for-filter'],
-    queryFn: async () => {
-      console.log('🔍 [useConversationData] Buscando instâncias...');
-      
-      // Primeiro tenta buscar da nova tabela mod_comercial_atendimento_whatsapp_instances
-      const { data: newInstances, error: newError } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
-        .select('instance_name, is_active, status')
-        .eq('is_active', true);
-      
-      if (newError) {
-        console.warn('⚠️ [useConversationData] Erro ao buscar da nova tabela:', newError.message);
-      } else {
-        console.log('✅ [useConversationData] Nova tabela retornou:', newInstances?.length || 0, 'instâncias');
-        if (newInstances && newInstances.length > 0) {
-          const instanceNames = newInstances
-            .map(row => row.instance_name)
-            .filter(Boolean)
-            .sort();
-          console.log('📋 [useConversationData] Nomes das instâncias:', instanceNames);
-          return instanceNames;
-        }
-      }
-      
-      // Fallback: buscar todas as instâncias (mesmo inativas) para debug
-      const { data: allNewInstances } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
-        .select('instance_name, is_active, status');
-      
-      if (allNewInstances && allNewInstances.length > 0) {
-        console.log('📊 [useConversationData] Total de instâncias na tabela (incluindo inativas):', allNewInstances.length);
-        console.log('📋 [useConversationData] Detalhes:', allNewInstances);
-      }
-      
-      // Fallback para tabela antiga (compatibilidade)
-      const { data: oldInstances, error: oldError } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_integrations')
-        .select('instance_name')
-        .eq('is_active', true)
-        .order('instance_name');
-      
-      if (!oldError && oldInstances && oldInstances.length > 0) {
-        console.log('✅ [useConversationData] Tabela antiga retornou:', oldInstances.length, 'instâncias');
-        return oldInstances.map(row => row.instance_name).filter(Boolean).sort();
-      }
-      
-      // Último fallback: buscar das conversas
-      const { data: conversationInstances, error: convError } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
-        .select('wa_instance_name')
-        .not('wa_instance_name', 'is', null);
-        
-      if (convError) {
-        console.error('❌ [useConversationData] Erro ao buscar das conversas:', convError);
-        throw convError;
-      }
-      
-      if (conversationInstances && conversationInstances.length > 0) {
-        const uniqueInstances = [...new Set(conversationInstances.map(row => row.wa_instance_name).filter(Boolean))];
-        console.log('✅ [useConversationData] Instâncias encontradas nas conversas:', uniqueInstances);
-        return uniqueInstances.sort();
-      }
-      
-      console.warn('⚠️ [useConversationData] Nenhuma instância encontrada em nenhuma fonte');
-      return [];
-    }
-  });
 
   // Buscar vendedores (só para admin)
   const { data: sellers = [] } = useQuery({
@@ -190,9 +225,26 @@ export const useConversationData = ({
         console.log('📋 [useConversationData] Primeiro perfil filtrado:', data[0]);
       }
       
+      // Filtrar conversas por instância selecionada (usando ID ou nome)
       const conversationsToCount = selectedInstance === 'all' 
         ? allConversations 
-        : allConversations.filter(conv => conv.wa_instance_name === selectedInstance);
+        : allConversations.filter((conv: any) => {
+            // Priorizar instance_id
+            const instanceId = conv.instance_id || conv.wa_instance_id;
+            if (instanceId) {
+              return instanceId === selectedInstance;
+            }
+            // Fallback: buscar o nome da instância pelo ID e comparar
+            // Isso é necessário porque selectedInstance agora é um ID, mas as conversas podem ter apenas o nome
+            const selectedInstanceInfo = instances.find(inst => inst.id === selectedInstance);
+            if (selectedInstanceInfo) {
+              const normalize = (s: string | null | undefined) => (s || '').trim().toLowerCase();
+              const convInstanceName = conv.wa_instance_name || conv.whatsapp_instance_name;
+              return normalize(convInstanceName) === normalize(selectedInstanceInfo.name);
+            }
+            // Último fallback: comparar diretamente (caso selectedInstance seja um nome)
+            return conv.wa_instance_name === selectedInstance;
+          });
       
       const sellersWithCounts = (data || []).map((user: any) => {
         // user_id é a PRIMARY KEY, mas pode haver um campo id também

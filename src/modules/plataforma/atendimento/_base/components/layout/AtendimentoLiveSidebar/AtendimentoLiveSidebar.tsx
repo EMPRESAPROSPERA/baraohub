@@ -92,6 +92,10 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
     isAdmin,
   });
 
+  // Encontrar a instância atual pelo nome para mostrar o badge "Ativa"
+  const currentInstanceInfo = instances.find(inst => inst.name === instance);
+  const currentInstanceName = currentInstanceInfo?.name || instance;
+
   // Filtros e conversas filtradas
   const { counts, filtered } = useConversationFilters({
     filter,
@@ -106,6 +110,7 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
     sellers,
     isAdmin,
     todasCount,
+    instances,
   });
 
   // ===== HANDLERS =====
@@ -146,7 +151,7 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
           value={selectedInstance}
           onChange={setSelectedInstance}
           instances={instances}
-          currentInstance={instance}
+          currentInstance={currentInstanceName}
         />
         
         {/* ===== SELECT DE VENDEDOR (Subcomponente - Admin only) ===== */}
@@ -157,6 +162,7 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
             sellers={sellers}
             allConversations={allConversations}
             selectedInstance={selectedInstance}
+            instances={instances}
             adminAccordionOpen={adminAccordionOpen}
             vendedoresAccordionOpen={vendedoresAccordionOpen}
             onAdminAccordionToggle={() => setAdminAccordionOpen(!adminAccordionOpen)}

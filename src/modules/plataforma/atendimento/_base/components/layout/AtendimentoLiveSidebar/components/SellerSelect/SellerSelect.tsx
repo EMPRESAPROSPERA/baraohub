@@ -16,12 +16,15 @@ interface Conversation {
   wa_instance_name?: string;
 }
 
+import type { InstanceInfo } from '../../hooks/useConversationData';
+
 export interface SellerSelectProps {
   value: string;
   onChange: (value: string) => void;
   sellers: Seller[];
   allConversations: Conversation[];
-  selectedInstance: string;
+  selectedInstance: string; // Agora é um ID
+  instances: InstanceInfo[]; // Lista de instâncias para buscar nome pelo ID
   adminAccordionOpen: boolean;
   vendedoresAccordionOpen: boolean;
   onAdminAccordionToggle: () => void;
@@ -34,14 +37,27 @@ export const SellerSelect: React.FC<SellerSelectProps> = ({
   sellers,
   allConversations,
   selectedInstance,
+  instances,
   adminAccordionOpen,
   vendedoresAccordionOpen,
   onAdminAccordionToggle,
   onVendedoresAccordionToggle,
 }) => {
+  // Filtrar conversas por instância selecionada (agora usa ID)
   const conversationsToCount = selectedInstance === 'all' 
     ? allConversations 
-    : allConversations.filter(conv => conv.wa_instance_name === selectedInstance);
+    : allConversations.filter((conv: any) => {
+        // Priorizar instance_id
+        const instanceId = conv.instance_id || conv.wa_instance_id;
+        if (instanceId) {
+          return instanceId === selectedInstance;
+        }
+        // Fallback: comparar por nome (para compatibilidade)
+        const selectedInstanceInfo = instances.find(inst => inst.id === selectedInstance);
+        const instanceNameToMatch = selectedInstanceInfo?.name || selectedInstance;
+        const instanceName = conv.wa_instance_name || conv.whatsapp_instance_name;
+        return instanceName === instanceNameToMatch;
+      });
 
   console.log('🔍 [SellerSelect] Sellers recebidos:', sellers.length);
   if (sellers.length > 0) {

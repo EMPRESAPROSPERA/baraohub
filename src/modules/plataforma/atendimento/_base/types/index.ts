@@ -24,6 +24,7 @@ export interface ChatConversation {
   origin_number: string | null;
   client_id: string | null;
   negocio_id: string | null;
+  instance_id: string | null; // ID da instância WhatsApp (UUID)
   wa_instance_name: string | null;
   wa_remote_jid: string | null;
   moved_to_crm: boolean;
