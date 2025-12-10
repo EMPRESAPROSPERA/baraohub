@@ -220,3 +220,5 @@ const viewMode = 'grid' | 'list'; // Modo de visualização
 - ScrollArea tem altura fixa para evitar layout shift
 - Todos os cards são clicáveis para abrir o dialog de criação
 
+
+
