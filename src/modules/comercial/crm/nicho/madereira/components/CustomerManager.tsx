@@ -6,8 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/cor
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { useContacts, type Contact } from '@/modules/comercial/_base/hooks';
-import { User, Phone, Mail, MapPin, Search, Loader2, Building2, Edit, X, Save } from 'lucide-react';
+import { useContacts, useCreateContact, useUpdateContact, type Contact } from '@/modules/comercial/_base/hooks';
+import { User, Phone, Mail, MapPin, Search, Loader2, Building2, Edit, X, Save, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -20,11 +20,17 @@ import {
   DialogFooter,
 } from "@/core/ui/library/dialog";
 import { Label } from "@/core/ui/library/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/core/ui/library/select";
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from "@/core/ui/library/use-toast";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { useUpdateContact } from '@/modules/comercial/_base/hooks';
 
 export const CustomerManager = () => {
   // Usar hook unificado de contatos, filtrando apenas clientes
@@ -35,12 +41,22 @@ export const CustomerManager = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Contact | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editedCustomer, setEditedCustomer] = useState<Contact | null>(null);
+  const [newCustomer, setNewCustomer] = useState({
+    name: '',
+    entity_type: 'PF' as 'PF' | 'PJ',
+    document: '',
+    phone: '',
+    email: '',
+    address: '',
+  });
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const updateContact = useUpdateContact();
+  const createContact = useCreateContact();
   
   // Mapear contacts para customers (compatibilidade)
   const customers = contacts || [];
@@ -105,6 +121,58 @@ export const CustomerManager = () => {
     }
   };
 
+  // Criar novo cliente
+  const handleCreateCustomer = async () => {
+    if (!newCustomer.name.trim() || !companyData?.companyId) {
+      toast({
+        title: "Erro ao criar cliente",
+        description: "Nome é obrigatório",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await createContact.mutateAsync({
+        name: newCustomer.name.trim(),
+        entity_type: newCustomer.entity_type,
+        document: newCustomer.document?.trim() || undefined,
+        phone: newCustomer.phone?.trim() || undefined,
+        email: newCustomer.email?.trim() || undefined,
+        address: newCustomer.address?.trim() || undefined,
+        status: 'customer',
+        source: 'manual',
+      });
+
+      // Resetar formulário
+      setNewCustomer({
+        name: '',
+        entity_type: 'PF',
+        document: '',
+        phone: '',
+        email: '',
+        address: '',
+      });
+      setIsCreateDialogOpen(false);
+    } catch (error) {
+      console.error('Erro ao criar cliente:', error);
+      // Toast já é tratado pelo hook
+    }
+  };
+
+  // Fechar modal de criação
+  const handleCloseCreateDialog = () => {
+    setIsCreateDialogOpen(false);
+    setNewCustomer({
+      name: '',
+      entity_type: 'PF',
+      document: '',
+      phone: '',
+      email: '',
+      address: '',
+    });
+  };
+
   if (isLoading) {
     return (
       <Card>
@@ -150,6 +218,13 @@ export const CustomerManager = () => {
                 {customers?.length || 0} cliente{(customers?.length || 0) !== 1 ? 's' : ''} cadastrado{(customers?.length || 0) !== 1 ? 's' : ''}
               </CardDescription>
             </div>
+            <Button
+              onClick={() => setIsCreateDialogOpen(true)}
+              className="gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Adicionar Cliente
+            </Button>
           </div>
         </CardHeader>
         <CardContent>
@@ -414,6 +489,128 @@ export const CustomerManager = () => {
             ) : (
               <Button onClick={handleCloseDialog}>Fechar</Button>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de Criação de Cliente */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={handleCloseCreateDialog}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus className="h-5 w-5" />
+              Adicionar Novo Cliente
+            </DialogTitle>
+            <DialogDescription>
+              Preencha os dados para cadastrar um novo cliente
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            {/* Tipo de Cliente */}
+            <div className="space-y-2">
+              <Label htmlFor="entity_type">Tipo de Cliente</Label>
+              <Select
+                value={newCustomer.entity_type}
+                onValueChange={(value: 'PF' | 'PJ') => setNewCustomer({ ...newCustomer, entity_type: value })}
+              >
+                <SelectTrigger id="entity_type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="PF">Pessoa Física (PF)</SelectItem>
+                  <SelectItem value="PJ">Pessoa Jurídica (PJ)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Nome */}
+            <div className="space-y-2">
+              <Label htmlFor="new_name">
+                Nome {newCustomer.entity_type === 'PJ' ? 'da Empresa' : 'Completo'} *
+              </Label>
+              <Input
+                id="new_name"
+                value={newCustomer.name}
+                onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })}
+                placeholder={newCustomer.entity_type === 'PJ' ? 'Nome da empresa' : 'Nome completo'}
+                required
+              />
+            </div>
+
+            {/* Documento */}
+            <div className="space-y-2">
+              <Label htmlFor="new_document">
+                {newCustomer.entity_type === 'PJ' ? 'CNPJ' : 'CPF'}
+              </Label>
+              <Input
+                id="new_document"
+                value={newCustomer.document}
+                onChange={(e) => setNewCustomer({ ...newCustomer, document: e.target.value })}
+                placeholder={newCustomer.entity_type === 'PJ' ? '00.000.000/0000-00' : '000.000.000-00'}
+              />
+            </div>
+
+            {/* Telefone */}
+            <div className="space-y-2">
+              <Label htmlFor="new_phone">Telefone</Label>
+              <Input
+                id="new_phone"
+                value={newCustomer.phone}
+                onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })}
+                placeholder="(00) 00000-0000"
+              />
+            </div>
+
+            {/* Email */}
+            <div className="space-y-2">
+              <Label htmlFor="new_email">Email</Label>
+              <Input
+                id="new_email"
+                type="email"
+                value={newCustomer.email}
+                onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })}
+                placeholder="email@exemplo.com"
+              />
+            </div>
+
+            {/* Endereço */}
+            <div className="space-y-2">
+              <Label htmlFor="new_address">Endereço</Label>
+              <Input
+                id="new_address"
+                value={newCustomer.address}
+                onChange={(e) => setNewCustomer({ ...newCustomer, address: e.target.value })}
+                placeholder="Rua, número, bairro, cidade - UF"
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={handleCloseCreateDialog}
+              disabled={createContact.isPending}
+            >
+              <X className="h-4 w-4 mr-2" />
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleCreateCustomer}
+              disabled={createContact.isPending || !newCustomer.name.trim()}
+            >
+              {createContact.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Criando...
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Criar Cliente
+                </>
+              )}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
