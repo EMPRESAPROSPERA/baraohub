@@ -8,8 +8,8 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/core/ui/library/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { Phone, Mail, MessageSquare, Search, Loader2, User, Calendar, Users, Filter, X, UserPlus, Server } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { Phone, Mail, MessageSquare, Search, Loader2, User, Calendar, Users, Filter, X, UserPlus, Server, ChevronLeft, ChevronRight, Grid3x3, List } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
@@ -17,6 +17,8 @@ import { TABLES } from '@/core/utils/supabase-tables';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CreateContactFromWhatsAppDialog } from './CreateContactFromWhatsAppDialog';
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, PaginationEllipsis } from '@/core/ui/library/pagination';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
 
 interface WhatsAppContact {
   id: string;
@@ -52,6 +54,9 @@ export const WhatsAppContactsList = () => {
   const [selectedInstanceId, setSelectedInstanceId] = useState<string>('all');
   const [selectedContact, setSelectedContact] = useState<WhatsAppContact | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const itemsPerPage = 50;
 
   // Buscar instâncias WhatsApp disponíveis
   const { data: instances, isLoading: isLoadingInstances } = useQuery({
@@ -124,7 +129,7 @@ export const WhatsAppContactsList = () => {
   });
 
   // Filtrar e organizar contatos
-  const { filteredContacts, individualContacts, groupContacts, stats } = useMemo(() => {
+  const { filteredContacts, individualContacts, groupContacts, stats, paginatedIndividuals, paginatedGroups, totalPages } = useMemo(() => {
     const all = contacts || [];
     
     // Aplicar filtros
@@ -176,13 +181,31 @@ export const WhatsAppContactsList = () => {
       inactive: all.filter(c => !c.is_active).length,
     };
     
+    // Paginação
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const paginatedInd = individuals.slice(startIndex, endIndex);
+    const paginatedGrp = groups.slice(startIndex, endIndex);
+    const totalPagesCount = Math.max(
+      Math.ceil(individuals.length / itemsPerPage),
+      Math.ceil(groups.length / itemsPerPage)
+    );
+    
     return {
       filteredContacts: filtered,
       individualContacts: individuals,
       groupContacts: groups,
-      stats: statistics
+      stats: statistics,
+      paginatedIndividuals: paginatedInd,
+      paginatedGroups: paginatedGrp,
+      totalPages: totalPagesCount
     };
-  }, [contacts, searchTerm, filterType, filterStatus]);
+  }, [contacts, searchTerm, filterType, filterStatus, currentPage, itemsPerPage]);
+  
+  // Resetar página quando filtros mudarem
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterType, filterStatus, selectedInstanceId]);
 
   if (isLoading) {
     return (
@@ -320,12 +343,37 @@ export const WhatsAppContactsList = () => {
           </Select>
         </div>
 
-        {/* Contador de resultados filtrados */}
-        {filteredContacts.length < stats.total && (
+        {/* Contador de resultados filtrados e controles de visualização */}
+        <div className="flex items-center justify-between">
           <div className="text-sm text-muted-foreground">
-            Exibindo {filteredContacts.length} de {stats.total} contatos
+            {filteredContacts.length < stats.total ? (
+              <>Exibindo {filteredContacts.length} de {stats.total} contatos</>
+            ) : (
+              <>{stats.total} {stats.total === 1 ? 'contato' : 'contatos'} encontrados</>
+            )}
           </div>
-        )}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">Visualização:</span>
+            <div className="flex items-center gap-1 border rounded-md p-1">
+              <Button
+                variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('grid')}
+                className="h-7 px-2"
+              >
+                <Grid3x3 className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant={viewMode === 'list' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('list')}
+                className="h-7 px-2"
+              >
+                <List className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Lista de contatos */}
@@ -349,119 +397,331 @@ export const WhatsAppContactsList = () => {
         <div className="space-y-6">
           {/* Contatos Individuais */}
           {individualContacts.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <User className="h-5 w-5" />
-                  Contatos Individuais ({individualContacts.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1">
-                {individualContacts.map((contact) => (
-                  <div
-                    key={contact.id}
-                    className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
-                  >
-                    <Avatar className="h-9 w-9">
-                      {contact.ev_profile_pic_url && (
-                        <AvatarImage 
-                          src={contact.ev_profile_pic_url} 
-                          alt={contact.ev_push_name || 'Contato'}
-                          referrerPolicy="no-referrer"
-                        />
-                      )}
-                      <AvatarFallback className="bg-primary/10">
-                        <User className="h-4 w-4 text-primary" />
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">
-                        {contact.ev_push_name || 'Sem nome'}
-                      </p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {contact.ev_remote_jid?.replace('@s.whatsapp.net', '').replace('@lid', '') || 'N/A'}
-                      </p>
+            <Card className="overflow-hidden">
+              <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20 border-b">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <div className="p-2 rounded-lg bg-blue-500/10 dark:bg-blue-400/20">
+                      <User className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {contact.last_seen_at && (
-                        <div className="text-xs text-muted-foreground hidden sm:block">
-                          {format(new Date(contact.last_seen_at), "dd/MM HH:mm", { locale: ptBR })}
-                        </div>
-                      )}
-                      {!contact.is_active && (
-                        <Badge variant="outline" className="text-xs">
-                          Inativo
-                        </Badge>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                    <div>
+                      <div className="font-semibold">Contatos Individuais</div>
+                      <div className="text-xs font-normal text-muted-foreground">
+                        {individualContacts.length} {individualContacts.length === 1 ? 'contato' : 'contatos'}
+                      </div>
+                    </div>
+                  </CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="p-4">
+                {viewMode === 'grid' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                    {paginatedIndividuals.map((contact) => (
+                      <div
+                        key={contact.id}
+                        className="group relative flex flex-col items-center p-4 border rounded-xl hover:border-primary/50 hover:shadow-md transition-all duration-200 bg-card cursor-pointer"
+                        onClick={() => {
                           setSelectedContact(contact);
                           setIsCreateDialogOpen(true);
                         }}
-                        className="h-8"
                       >
-                        <UserPlus className="h-3 w-3 mr-1" />
-                        Criar Contato
-                      </Button>
-                    </div>
+                        <div className="relative mb-3">
+                          <Avatar className="h-16 w-16 ring-2 ring-offset-2 ring-offset-background ring-primary/20 group-hover:ring-primary/40 transition-all">
+                            {contact.ev_profile_pic_url && (
+                              <AvatarImage 
+                                src={contact.ev_profile_pic_url} 
+                                alt={contact.ev_push_name || 'Contato'}
+                                referrerPolicy="no-referrer"
+                              />
+                            )}
+                            <AvatarFallback className="bg-gradient-to-br from-blue-500 to-blue-600 text-white text-lg font-semibold">
+                              {(contact.ev_push_name || '?').charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          {contact.is_active && (
+                            <div className="absolute bottom-0 right-0 h-4 w-4 bg-green-500 border-2 border-background rounded-full" />
+                          )}
+                        </div>
+                        <div className="w-full text-center space-y-1">
+                          <p className="font-semibold text-sm truncate w-full">
+                            {contact.ev_push_name || 'Sem nome'}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate w-full">
+                            {contact.ev_remote_jid?.replace('@s.whatsapp.net', '').replace('@lid', '') || 'N/A'}
+                          </p>
+                          {contact.last_seen_at && (
+                            <p className="text-xs text-muted-foreground">
+                              {format(new Date(contact.last_seen_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedContact(contact);
+                            setIsCreateDialogOpen(true);
+                          }}
+                          className="mt-3 w-full"
+                        >
+                          <UserPlus className="h-3.5 w-3.5 mr-1.5" />
+                          Criar Contato
+                        </Button>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                ) : (
+                  <ScrollArea className="h-[600px] pr-4">
+                    <div className="space-y-2">
+                      {paginatedIndividuals.map((contact) => (
+                        <div
+                          key={contact.id}
+                          className="flex items-center gap-4 p-3 border rounded-lg hover:bg-muted/50 hover:border-primary/30 transition-all cursor-pointer group"
+                          onClick={() => {
+                            setSelectedContact(contact);
+                            setIsCreateDialogOpen(true);
+                          }}
+                        >
+                          <Avatar className="h-12 w-12 ring-2 ring-offset-2 ring-offset-background ring-primary/10 group-hover:ring-primary/30 transition-all">
+                            {contact.ev_profile_pic_url && (
+                              <AvatarImage 
+                                src={contact.ev_profile_pic_url} 
+                                alt={contact.ev_push_name || 'Contato'}
+                                referrerPolicy="no-referrer"
+                              />
+                            )}
+                            <AvatarFallback className="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+                              {(contact.ev_push_name || '?').charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="font-semibold text-sm truncate">
+                                {contact.ev_push_name || 'Sem nome'}
+                              </p>
+                              {contact.is_active && (
+                                <div className="h-2 w-2 bg-green-500 rounded-full flex-shrink-0" />
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {contact.ev_remote_jid?.replace('@s.whatsapp.net', '').replace('@lid', '') || 'N/A'}
+                            </p>
+                            {contact.last_seen_at && (
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                Última vez: {format(new Date(contact.last_seen_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                              </p>
+                            )}
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedContact(contact);
+                              setIsCreateDialogOpen(true);
+                            }}
+                            className="shrink-0"
+                          >
+                            <UserPlus className="h-3.5 w-3.5 mr-1.5" />
+                            Criar
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                )}
               </CardContent>
             </Card>
           )}
 
           {/* Grupos */}
           {groupContacts.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  Grupos ({groupContacts.length})
-                </CardTitle>
+            <Card className="overflow-hidden">
+              <CardHeader className="bg-gradient-to-r from-purple-50 to-purple-100/50 dark:from-purple-950/30 dark:to-purple-900/20 border-b">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <div className="p-2 rounded-lg bg-purple-500/10 dark:bg-purple-400/20">
+                      <Users className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                    </div>
+                    <div>
+                      <div className="font-semibold">Grupos</div>
+                      <div className="text-xs font-normal text-muted-foreground">
+                        {groupContacts.length} {groupContacts.length === 1 ? 'grupo' : 'grupos'}
+                      </div>
+                    </div>
+                  </CardTitle>
+                </div>
               </CardHeader>
-              <CardContent className="space-y-1">
-                {groupContacts.map((contact) => (
-                  <div
-                    key={contact.id}
-                    className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
-                  >
-                    <Avatar className="h-9 w-9">
-                      {contact.ev_profile_pic_url && (
-                        <AvatarImage 
-                          src={contact.ev_profile_pic_url} 
-                          alt={contact.ev_push_name || 'Grupo'}
-                          referrerPolicy="no-referrer"
-                        />
-                      )}
-                      <AvatarFallback className="bg-purple-100 dark:bg-purple-900/20">
-                        <Users className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">
-                        {contact.ev_push_name || 'Sem nome'}
-                      </p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {contact.ev_remote_jid?.replace('@g.us', '').replace('@lid', '') || 'N/A'}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Badge variant="outline" className="text-xs">
-                        Grupo
-                      </Badge>
-                      {!contact.is_active && (
-                        <Badge variant="outline" className="text-xs">
-                          Inativo
-                        </Badge>
-                      )}
-                    </div>
+              <CardContent className="p-4">
+                {viewMode === 'grid' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                    {paginatedGroups.map((contact) => (
+                      <div
+                        key={contact.id}
+                        className="group relative flex flex-col items-center p-4 border rounded-xl hover:border-purple-500/50 hover:shadow-md transition-all duration-200 bg-card cursor-pointer"
+                      >
+                        <div className="relative mb-3">
+                          <Avatar className="h-16 w-16 ring-2 ring-offset-2 ring-offset-background ring-purple-500/20 group-hover:ring-purple-500/40 transition-all">
+                            {contact.ev_profile_pic_url && (
+                              <AvatarImage 
+                                src={contact.ev_profile_pic_url} 
+                                alt={contact.ev_push_name || 'Grupo'}
+                                referrerPolicy="no-referrer"
+                              />
+                            )}
+                            <AvatarFallback className="bg-gradient-to-br from-purple-500 to-purple-600 text-white text-lg font-semibold">
+                              <Users className="h-8 w-8" />
+                            </AvatarFallback>
+                          </Avatar>
+                          {contact.is_active && (
+                            <div className="absolute bottom-0 right-0 h-4 w-4 bg-green-500 border-2 border-background rounded-full" />
+                          )}
+                        </div>
+                        <div className="w-full text-center space-y-1">
+                          <p className="font-semibold text-sm truncate w-full">
+                            {contact.ev_push_name || 'Sem nome'}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate w-full">
+                            {contact.ev_remote_jid?.replace('@g.us', '').replace('@lid', '') || 'N/A'}
+                          </p>
+                          <Badge variant="outline" className="text-xs mt-1">
+                            Grupo
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                ) : (
+                  <ScrollArea className="h-[400px] pr-4">
+                    <div className="space-y-2">
+                      {paginatedGroups.map((contact) => (
+                        <div
+                          key={contact.id}
+                          className="flex items-center gap-4 p-3 border rounded-lg hover:bg-muted/50 hover:border-purple-500/30 transition-all cursor-pointer group"
+                        >
+                          <Avatar className="h-12 w-12 ring-2 ring-offset-2 ring-offset-background ring-purple-500/10 group-hover:ring-purple-500/30 transition-all">
+                            {contact.ev_profile_pic_url && (
+                              <AvatarImage 
+                                src={contact.ev_profile_pic_url} 
+                                alt={contact.ev_push_name || 'Grupo'}
+                                referrerPolicy="no-referrer"
+                              />
+                            )}
+                            <AvatarFallback className="bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+                              <Users className="h-6 w-6" />
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="font-semibold text-sm truncate">
+                                {contact.ev_push_name || 'Sem nome'}
+                              </p>
+                              {contact.is_active && (
+                                <div className="h-2 w-2 bg-green-500 rounded-full flex-shrink-0" />
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {contact.ev_remote_jid?.replace('@g.us', '').replace('@lid', '') || 'N/A'}
+                            </p>
+                          </div>
+                          <Badge variant="outline" className="shrink-0">
+                            Grupo
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                )}
               </CardContent>
             </Card>
+          )}
+          
+          {/* Paginação */}
+          {totalPages > 1 && (
+            <div className="flex justify-center pt-4">
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                      disabled={currentPage === 1}
+                      className="gap-1"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      <span>Anterior</span>
+                    </Button>
+                  </PaginationItem>
+                  
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <PaginationItem key={pageNum}>
+                        <Button
+                          variant={currentPage === pageNum ? 'default' : 'ghost'}
+                          size="sm"
+                          onClick={() => setCurrentPage(pageNum)}
+                          className="h-9 w-9 p-0"
+                        >
+                          {pageNum}
+                        </Button>
+                      </PaginationItem>
+                    );
+                  })}
+                  
+                  {totalPages > 5 && currentPage < totalPages - 2 && (
+                    <PaginationItem>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  )}
+                  
+                  {totalPages > 5 && (
+                    <PaginationItem>
+                      <Button
+                        variant={currentPage === totalPages ? 'default' : 'ghost'}
+                        size="sm"
+                        onClick={() => setCurrentPage(totalPages)}
+                        className="h-9 w-9 p-0"
+                      >
+                        {totalPages}
+                      </Button>
+                    </PaginationItem>
+                  )}
+                  
+                  <PaginationItem>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                      disabled={currentPage === totalPages}
+                      className="gap-1"
+                    >
+                      <span>Próxima</span>
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            </div>
+          )}
+          
+          {/* Info de paginação */}
+          {totalPages > 1 && (
+            <div className="text-center text-sm text-muted-foreground">
+              Página {currentPage} de {totalPages} • {itemsPerPage} contatos por página
+            </div>
           )}
 
           {/* Se não há contatos após filtros */}
