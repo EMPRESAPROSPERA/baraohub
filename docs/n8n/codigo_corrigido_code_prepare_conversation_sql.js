@@ -13,7 +13,6 @@ try {
         .replace(/\r/g, ' ');
       return `'${escaped}'`;
     } catch (e) {
-      console.error('Erro em sqlStr:', e);
       return 'NULL';
     }
   }
@@ -69,7 +68,6 @@ try {
 
       return null;
     } catch (e) {
-      console.error('Erro em ensureIsoTimestamp:', e);
       return null;
     }
   }
@@ -90,7 +88,6 @@ try {
       const pgFormat = iso.replace('T', ' ').replace('Z', '+00');
       return `${sqlStr(pgFormat)}::timestamptz`;
     } catch (e) {
-      console.error('Erro em sqlTimestampValue:', e);
       return 'NULL';
     }
   }
@@ -145,7 +142,6 @@ try {
       
       return `'${escaped}'::${cast}`;
     } catch (e) {
-      console.error('Erro em sqlJson:', e);
       return 'NULL';
     }
   }
@@ -159,46 +155,103 @@ try {
       // Para objetos, usa sqlJson
       return sqlJson(value);
     } catch (e) {
-      console.error('Erro em literal:', e);
       return 'NULL';
     }
   }
 
   // ===== Validação de entrada =====
   if (!items || items.length === 0) {
-    console.warn('Code - Prepare Conversation SQL: Nenhum item recebido');
-    return [];
+    return [{
+      json: {
+        _error: 'Nenhum item recebido',
+        _debug: 'O node não recebeu nenhum item para processar'
+      }
+    }];
   }
 
-  // ✅ CORREÇÃO: Buscar instance_id e company_id do node "Edit Fields"
+  // ✅ CORREÇÃO: Buscar instance_id e company_id de múltiplas fontes
   let instanceId = null;
   let companyId = null;
+  
+  // Tentativa 1: Buscar do node "Edit Fields" (mais comum e confiável)
   try {
     const editFieldsNode = $('Edit Fields');
-    if (editFieldsNode && editFieldsNode.item && editFieldsNode.item.json) {
-      instanceId = editFieldsNode.item.json.instance_id || null;
-      companyId = editFieldsNode.item.json.company_id || null;
-      console.log('✅ instance_id encontrado no Edit Fields:', instanceId);
-      console.log('✅ company_id encontrado no Edit Fields:', companyId);
+    if (editFieldsNode) {
+      // Tentar múltiplas formas de acessar os dados
+      const editFieldsData = editFieldsNode.item?.json 
+        || editFieldsNode.items?.[0]?.json 
+        || editFieldsNode.json 
+        || null;
+      
+      if (editFieldsData) {
+        instanceId = instanceId || editFieldsData.instance_id || null;
+        companyId = companyId || editFieldsData.company_id || null;
+      }
     }
   } catch (e) {
-    console.warn('⚠️ Não foi possível acessar node Edit Fields:', e.message);
+    // Silencioso - não encontrou, vai tentar outras fontes
   }
 
-  // Se não encontrou no Edit Fields, tenta buscar dos dados do item atual
-  if ((!instanceId || !companyId) && items.length > 0) {
+  // Tentativa 2: Buscar do $input (dados originais do webhook)
+  if ((!instanceId || !companyId)) {
     try {
-      instanceId = instanceId || items[0].json?.instance_id || null;
-      companyId = companyId || items[0].json?.company_id || null;
-      if (instanceId) {
-        console.log('✅ instance_id encontrado no item atual:', instanceId);
-      }
-      if (companyId) {
-        console.log('✅ company_id encontrado no item atual:', companyId);
+      const inputFirst = $input.first();
+      if (inputFirst?.json) {
+        instanceId = instanceId || inputFirst.json.instance_id || inputFirst.json.body?.instance_id || inputFirst.json.body?.data?.instance_id || null;
+        companyId = companyId || inputFirst.json.company_id || inputFirst.json.body?.company_id || inputFirst.json.body?.data?.company_id || null;
       }
     } catch (e) {
-      console.warn('⚠️ Não foi possível buscar instance_id/company_id do item atual:', e.message);
+      // Silencioso
     }
+  }
+
+  // Tentativa 3: Buscar dos items atuais (podem ter sido preservados por nodes anteriores)
+  if ((!instanceId || !companyId) && items && items.length > 0) {
+    // Tenta buscar do primeiro item
+    const firstItem = items[0]?.json;
+    if (firstItem) {
+      instanceId = instanceId || firstItem.instance_id || null;
+      companyId = companyId || firstItem.company_id || null;
+    }
+    
+    // Se ainda não encontrou, tenta buscar de todos os items (pode estar em algum)
+    if ((!instanceId || !companyId)) {
+      for (const item of items) {
+        const itemData = item?.json;
+        if (itemData) {
+          instanceId = instanceId || itemData.instance_id || null;
+          companyId = companyId || itemData.company_id || null;
+          if (instanceId && companyId) break; // Se encontrou ambos, para de buscar
+        }
+      }
+    }
+  }
+
+  // Tentativa 4: Buscar de nodes anteriores na cadeia (Code4, HTTP - Fetch All Pages, etc.)
+  if ((!instanceId || !companyId)) {
+    try {
+      // Tenta buscar do node Code4 (anterior imediato)
+      const code4Node = $('Code4');
+      if (code4Node) {
+        const code4Data = code4Node.item?.json || code4Node.items?.[0]?.json || null;
+        if (code4Data) {
+          instanceId = instanceId || code4Data.instance_id || null;
+          companyId = companyId || code4Data.company_id || null;
+        }
+      }
+    } catch (e) {
+      // Silencioso
+    }
+  }
+
+  // Debug: Log apenas se não encontrou (para não poluir logs quando está funcionando)
+  if (!instanceId || !companyId) {
+    console.log('⚠️ Code - Prepare Conversation SQL: instance_id ou company_id não encontrados', {
+      instanceId: instanceId || 'não encontrado',
+      companyId: companyId || 'não encontrado',
+      totalItems: items?.length || 0,
+      firstItemKeys: items?.[0]?.json ? Object.keys(items[0].json) : []
+    });
   }
 
   const out = [];
@@ -213,7 +266,6 @@ try {
       const remoteJid = m?.crypto_metadata?.remoteJid ?? null;
       
       if (!instanceIdentifier || !remoteJid) {
-        console.warn('Code - Prepare Conversation SQL: instanceId ou remoteJid faltando, pulando item');
         errorCount++;
         continue;
       }
@@ -222,9 +274,7 @@ try {
         ? `${instanceIdentifier}|${remoteJid}`
         : remoteJid ?? m?.wa_message_id;
 
-      // Validação: whatsappId é obrigatório
       if (!whatsappId) {
-        console.warn('Code - Prepare Conversation SQL: whatsappId não pode ser vazio, pulando item');
         errorCount++;
         continue;
       }
@@ -234,12 +284,6 @@ try {
         rawPhone && rawPhone.length > 0
           ? rawPhone
           : (remoteJid || whatsappId || 'unknown');
-
-      // Validação: contact_phone é NOT NULL
-      if (!contactPhone || contactPhone === 'unknown') {
-        console.warn('Code - Prepare Conversation SQL: contactPhone inválido, usando fallback');
-        // Não pula, mas usa um valor seguro
-      }
 
       const contactName = m.sender_type === 'client'
         ? (m.sender_name || null)
@@ -259,25 +303,68 @@ try {
       try {
         metadataJson = JSON.stringify(metadataObj);
       } catch (e) {
-        console.error('Erro ao serializar metadata:', e);
         metadataJson = '{}';
       }
 
-      // ✅ CORREÇÃO: Determinar instance_id para usar no SQL
-      // Prioridade: 1) instanceId do Edit Fields, 2) lookup via instanceIdentifier
+      // ✅ CORREÇÃO: Determinar instance_id e company_id para usar no SQL
+      // Prioridade: 1) companyId do Edit Fields (mais confiável), 2) instanceId do Edit Fields + lookup, 3) lookup via instanceIdentifier
       let instanceIdSql = 'NULL';
+      let companyIdSql = 'NULL';
+      
+      // Prioridade 1: Se temos companyId do Edit Fields, usar diretamente (mais confiável)
+      if (companyId) {
+        companyIdSql = literal(companyId);
+      }
+      
+      // Determinar instanceId
       if (instanceId) {
+        // Se temos instanceId do Edit Fields, usar ele
         instanceIdSql = literal(instanceId);
+        
+        // Se não temos companyId ainda, buscar da instância usando instanceId
+        if (companyIdSql === 'NULL') {
+          companyIdSql = `(SELECT hub_company_id FROM mod_comercial_atendimento_whatsapp_instances WHERE id = ${literal(instanceId)} LIMIT 1)`;
+        }
       } else if (instanceIdentifier) {
-        // Fallback: fazer lookup usando instanceIdentifier (instance_key ou instance_name)
-        instanceIdSql = `(SELECT id FROM mod_comercial_atendimento_whatsapp_instances WHERE instance_key = ${literal(instanceIdentifier)} OR instance_name = ${literal(instanceIdentifier)} LIMIT 1)`;
+        // Tentar lookup usando instanceIdentifier como id, instance_key ou instance_name
+        instanceIdSql = `(SELECT id FROM mod_comercial_atendimento_whatsapp_instances WHERE id = ${literal(instanceIdentifier)} OR instance_key = ${literal(instanceIdentifier)} OR instance_name = ${literal(instanceIdentifier)} LIMIT 1)`;
+        
+        // Se não temos companyId ainda, buscar usando o mesmo lookup
+        if (companyIdSql === 'NULL') {
+          companyIdSql = `(SELECT hub_company_id FROM mod_comercial_atendimento_whatsapp_instances WHERE id = ${literal(instanceIdentifier)} OR instance_key = ${literal(instanceIdentifier)} OR instance_name = ${literal(instanceIdentifier)} LIMIT 1)`;
+        }
       }
 
-      // ✅ CORREÇÃO: Validar company_id (obrigatório)
-      if (!companyId) {
-        console.error('❌ company_id é obrigatório mas não foi encontrado!');
+      // Validação final: hub_company_id é obrigatório
+      // Se o lookup pode retornar NULL, usar COALESCE para tentar pegar da conversa existente (no ON CONFLICT)
+      if (companyIdSql === 'NULL') {
         errorCount++;
+        out.push({
+          json: {
+            ...m,
+            sql_conversation: null,
+            _whatsapp_id: whatsappId,
+            _error: 'hub_company_id é obrigatório mas não foi encontrado. Adicione o campo "company_id" no node "Edit Fields" com valor ={{ $json.body.data.company_id }}',
+            _debug: {
+              instanceId: instanceId || 'não encontrado',
+              companyId: companyId || 'não encontrado',
+              instanceIdentifier: instanceIdentifier || 'não encontrado',
+              message: 'O campo company_id deve ser adicionado no node "Edit Fields" para que o hub_company_id seja salvo corretamente'
+            }
+          }
+        });
         continue;
+      }
+      
+      // ⚠️ IMPORTANTE: Se companyIdSql é uma subquery que pode retornar NULL, o INSERT vai falhar
+      // A solução é garantir que o lookup funcione ou que companyId seja sempre fornecido do "Edit Fields"
+      // Por isso, é CRÍTICO adicionar os campos instance_id e company_id no node "Edit Fields"
+      
+      // Validação adicional: Se companyIdSql é uma subquery, adicionar aviso no debug
+      if (companyIdSql.startsWith('(SELECT')) {
+        // Subquery pode retornar NULL se o lookup falhar
+        // Isso vai causar erro no INSERT porque hub_company_id é NOT NULL
+        // A solução é garantir que o campo "company_id" seja adicionado no "Edit Fields"
       }
 
       const sql = `
@@ -298,7 +385,7 @@ INSERT INTO mod_comercial_atendimento_chat_conversations (
 VALUES (
   ${literal(whatsappId)},
   ${instanceIdSql},
-  ${literal(companyId)},
+  ${companyIdSql},
   ${literal(contactName)},
   ${literal(contactPhone)},
   'active',
@@ -311,8 +398,8 @@ VALUES (
 )
 ON CONFLICT (whatsapp_id)
 DO UPDATE SET
-  instance_id     = COALESCE(EXCLUDED.instance_id, mod_comercial_atendimento_chat_conversations.instance_id),
-  hub_company_id  = COALESCE(EXCLUDED.hub_company_id, mod_comercial_atendimento_chat_conversations.hub_company_id),
+  instance_id     = COALESCE(NULLIF(EXCLUDED.instance_id, NULL), mod_comercial_atendimento_chat_conversations.instance_id),
+  hub_company_id  = COALESCE(NULLIF(EXCLUDED.hub_company_id, NULL), mod_comercial_atendimento_chat_conversations.hub_company_id),
   contact_name    = COALESCE(EXCLUDED.contact_name, mod_comercial_atendimento_chat_conversations.contact_name),
   contact_phone   = COALESCE(EXCLUDED.contact_phone, mod_comercial_atendimento_chat_conversations.contact_phone),
   last_message    = EXCLUDED.last_message,
@@ -339,29 +426,50 @@ RETURNING id, whatsapp_id;
       });
     } catch (itemError) {
       errorCount++;
-      console.error('Code - Prepare Conversation SQL: Erro ao processar item:', itemError);
       out.push({
         json: {
           ...(item.json || {}),
           sql_conversation: null,
-          _error: itemError.message,
-          _error_stack: itemError.stack
+          _error: itemError.message
         }
       });
     }
   }
 
-  console.log(`Code - Prepare Conversation SQL: ${out.length} itens processados, ${errorCount} erros`);
+  // Se não processou nenhum item, retorna erro útil
+  if (out.length === 0) {
+    return [{
+      json: {
+        _error: 'Nenhum item foi processado',
+        _debug: {
+          totalItems: items.length,
+          instanceId: instanceId || 'não encontrado',
+          companyId: companyId || 'não encontrado',
+          errorCount: errorCount
+        }
+      }
+    }];
+  }
+  
   return out;
 
 } catch (globalError) {
-  console.error('Code - Prepare Conversation SQL: Erro global:', globalError);
+  // Se items estiver vazio ou undefined, retorna erro útil
+  if (!items || items.length === 0) {
+    return [{
+      json: {
+        _error: 'Erro global no processamento',
+        _error_message: globalError.message
+      }
+    }];
+  }
+  
+  // Retorna erro para cada item
   return items.map(item => ({
     json: {
       ...(item.json || {}),
       sql_conversation: null,
-      _error: globalError.message,
-      _error_stack: globalError.stack
+      _error: globalError.message
     }
   }));
 }

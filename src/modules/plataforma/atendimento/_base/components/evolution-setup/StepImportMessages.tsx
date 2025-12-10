@@ -86,9 +86,12 @@ export const StepImportMessages: React.FC<StepImportMessagesProps> = ({
           instance_id: setupData.instance_id,
           instance_name: instanceName,
           hub_company_id: companyId, // ✅ Usar hub_company_id
+          assigned_to: userId, // ✅ Enviar user_id como assigned_to
           data: {
             days: days,
             import_media: importMedia,
+            hub_company_id: companyId, // ✅ Também no data para o n8n usar
+            assigned_to: userId, // ✅ Também no data para o n8n usar
           },
         },
         userId,

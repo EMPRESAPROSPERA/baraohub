@@ -57,6 +57,7 @@ export interface N8nWebhookPayloadFormatted {
     ev_instance_name: string;
     instance_id?: string;
     hub_company_id?: string;
+    assigned_to?: string; // ✅ user_id para o trigger usar
     server_url?: string;
     api_key_global?: string;
     supabase: {
@@ -704,6 +705,7 @@ async function formatPayloadForN8n(
       ev_instance_name: basePayload.ev_instance_name || payload.instance_name,
       instance_id: basePayload.instance_id || payload.instance_id,
       hub_company_id: basePayload.hub_company_id || payload.hub_company_id,
+      assigned_to: basePayload.assigned_to || payload.metadata?.user_id || null, // ✅ Incluir assigned_to (user_id)
       server_url: basePayload.server_url || evolutionServerUrl,
       api_key_global: basePayload.api_key_global || evolutionApiKey,
     },
@@ -1002,6 +1004,7 @@ export async function executeSetupStep(
     instance_id: string;
     instance_name: string;
     hub_company_id: string; // ✅ Usar hub_company_id
+    assigned_to?: string; // ✅ user_id opcional (será usado do metadata se não fornecido)
     data: StepData;
   },
   userId: string,
@@ -1020,6 +1023,9 @@ export async function executeSetupStep(
     hub_company_id: payloadData.hub_company_id, // ✅ Usar hub_company_id
     data: {
       ...payloadData.data,
+      // ✅ Garantir que hub_company_id e assigned_to estão no data
+      hub_company_id: payloadData.hub_company_id,
+      assigned_to: payloadData.assigned_to || userId, // ✅ Usar assigned_to fornecido ou userId do metadata
       // Incluir dados de etapas anteriores se disponíveis
       ...(setup.step_create_data && {
         ev_instance_id: setup.step_create_data.ev_instance_id,
