@@ -23,20 +23,62 @@ import { Separator } from "@/core/ui/library/separator";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { getLovableConfig } from '@/modules/plataforma/sistema/_base/configs/lovable-loader';
 import { getAllSupabaseCredentials } from '@/core/systems/database/helpers/getSupabaseCredentials';
+import { getN8nWebhookUrl } from '@/core/helpers/getN8nWebhookUrl';
 
 // Helper functions for contacts
 async function getContactsByInstance(instanceId: string, options?: { activeOnly?: boolean; limit?: number }) {
-  const query = supabase
+  let query = supabase
     .from('mod_comercial_atendimento_whatsapp_contacts')
     .select('*', { count: 'exact' })
     .eq('instance_id', instanceId);
   
   if (options?.activeOnly) {
-    query.eq('is_active', true);
+    query = query.eq('is_active', true);
   }
   
-  if (options?.limit) {
-    query.limit(options.limit);
+  // ✅ CORREÇÃO: Se não há limite especificado, buscar TODOS os registros usando range
+  // O Supabase tem limite padrão de 1000, então precisamos fazer paginação automática
+  if (!options?.limit) {
+    // Buscar todos os registros em lotes de 1000 (limite do Supabase)
+    const allContacts: any[] = [];
+    let from = 0;
+    const batchSize = 1000;
+    let hasMore = true;
+    
+    while (hasMore) {
+      const batchQuery = supabase
+        .from('mod_comercial_atendimento_whatsapp_contacts')
+        .select('*', { count: 'exact' })
+        .eq('instance_id', instanceId)
+        .order('ev_updated_at', { ascending: false })
+        .range(from, from + batchSize - 1);
+      
+      if (options?.activeOnly) {
+        batchQuery.eq('is_active', true);
+      }
+      
+      const batchResult = await batchQuery;
+      
+      if (batchResult.data && batchResult.data.length > 0) {
+        allContacts.push(...batchResult.data);
+        from += batchSize;
+        hasMore = batchResult.data.length === batchSize;
+      } else {
+        hasMore = false;
+      }
+    }
+    
+    // Retornar resultado no mesmo formato
+    return {
+      data: allContacts,
+      count: allContacts.length,
+      error: null
+    };
+  }
+  
+  // Se há limite, usar query normal
+  if (options.limit) {
+    query = query.limit(options.limit);
   }
   
   const result = await query.order('ev_updated_at', { ascending: false });
@@ -99,23 +141,9 @@ const AVAILABLE_EVENTS = [
 // Eventos recomendados
 const RECOMMENDED_EVENTS = ['MESSAGES_UPSERT'];
 
-// Gerar URL do webhook automaticamente baseada na configuração do Supabase atual
-const getWebhookUrl = async (): Promise<string> => {
-  try {
-    const { getAllSupabaseCredentials } = await import('@/core/systems/database/helpers/getSupabaseCredentials');
-    const credentials = await getAllSupabaseCredentials();
-    const webhookUrl = `${credentials.functions_url}/whatsapp-webhook`;
-    console.log('[getWebhookUrl] ✅ URL do webhook gerada:', webhookUrl);
-    return webhookUrl;
-  } catch (error) {
-    console.error('[getWebhookUrl] Erro ao obter credenciais:', error);
-    // Fallback: usar URL do env
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://soaajmlthzewgdqlcwuj.supabase.co';
-    const webhookUrl = `${supabaseUrl}/functions/v1/whatsapp-webhook`;
-    console.warn('[getWebhookUrl] ⚠️ Usando fallback do env:', webhookUrl);
-    return webhookUrl;
-  }
-};
+// ✅ Usar função helper centralizada para obter URL do N8N
+// Alias para manter compatibilidade com código existente
+const getWebhookUrl = getN8nWebhookUrl;
 
 export const WhatsAppIntegrationConfig = () => {
   const { integrations, isLoading, saveIntegration, testConnection, deleteIntegration } = useWhatsAppIntegration();
@@ -373,7 +401,25 @@ export const WhatsAppIntegrationConfig = () => {
         // Salvar setup_id e webhook_url para uso nas importações
         if (setupData) {
           setSetupId(setupData.id);
-          setN8nWebhookUrl(setupData.n8n_webhook_url);
+          
+          // ✅ CORREÇÃO: Verificar se a URL é do Supabase Functions e corrigir
+          let webhookUrl = setupData.n8n_webhook_url;
+          if (webhookUrl && webhookUrl.includes('supabase.co/functions/v1/whatsapp-webhook')) {
+            console.warn('[loadSettingsAndWebhooks] ⚠️ URL incorreta detectada (Supabase Functions), corrigindo...');
+            // Obter URL correta do N8N
+            const correctUrl = await getWebhookUrl();
+            webhookUrl = correctUrl;
+            
+            // Atualizar no banco
+            await supabase
+              .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+              .update({ n8n_webhook_url: correctUrl })
+              .eq('id', setupData.id);
+            
+            console.log('[loadSettingsAndWebhooks] ✅ URL corrigida no banco:', correctUrl.substring(0, 100));
+          }
+          
+          setN8nWebhookUrl(webhookUrl);
           setSetupStepCreateData(setupData.step_create_data);
         }
 
@@ -435,7 +481,7 @@ export const WhatsAppIntegrationConfig = () => {
         if (selectedId && setupData) {
           const contactsResult = await getContactsByInstance(selectedId, {
             activeOnly: false, // Carregar todos para estatísticas completas
-            limit: 1000,
+            // ✅ REMOVIDO limit: 1000 - carregar TODOS os contatos
           });
           
           if (contactsResult.data && contactsResult.data.length > 0) {
@@ -736,25 +782,41 @@ export const WhatsAppIntegrationConfig = () => {
       }
 
       if (setupData?.n8n_webhook_url) {
-        console.log('[handleImportContacts] ✅ Webhook URL encontrada no banco:', setupData.n8n_webhook_url.substring(0, 100));
-        finalWebhookUrl = setupData.n8n_webhook_url;
-        setN8nWebhookUrl(finalWebhookUrl);
-      } else {
-        // Tentar gerar URL automaticamente
-        try {
-          const generatedUrl = await getWebhookUrl();
-          console.log('[handleImportContacts] ✅ URL gerada automaticamente:', generatedUrl.substring(0, 100));
-          finalWebhookUrl = generatedUrl;
-          setN8nWebhookUrl(finalWebhookUrl);
+        let webhookUrl = setupData.n8n_webhook_url;
+        
+        // ✅ CORREÇÃO: Verificar se a URL é do Supabase Functions e corrigir
+        if (webhookUrl.includes('supabase.co/functions/v1/whatsapp-webhook')) {
+          console.warn('[handleImportContacts] ⚠️ URL incorreta detectada (Supabase Functions), corrigindo...');
+          webhookUrl = await getWebhookUrl();
           
           // Atualizar no banco
+          await supabase
+            .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+            .update({ n8n_webhook_url: webhookUrl })
+            .eq('id', setupId);
+          
+          console.log('[handleImportContacts] ✅ URL corrigida:', webhookUrl.substring(0, 100));
+        }
+        
+        console.log('[handleImportContacts] ✅ Webhook URL encontrada no banco:', webhookUrl.substring(0, 100));
+        finalWebhookUrl = webhookUrl;
+        setN8nWebhookUrl(finalWebhookUrl);
+      } else {
+        // Tentar obter URL do N8N (não gerar Supabase Functions)
+        try {
+          const n8nUrl = await getWebhookUrl();
+          console.log('[handleImportContacts] ✅ URL do N8N obtida:', n8nUrl.substring(0, 100));
+          finalWebhookUrl = n8nUrl;
+          setN8nWebhookUrl(finalWebhookUrl);
+          
+          // Atualizar no banco para não precisar buscar novamente
           await supabase
             .from('mod_comercial_atendimento_whatsapp_n8n_setup')
             .update({ n8n_webhook_url: finalWebhookUrl })
             .eq('id', setupId);
         } catch (urlError) {
-          console.error('[handleImportContacts] ❌ Erro ao gerar URL:', urlError);
-          toast.error('URL do webhook N8N não configurada. Configure nas configurações do sistema.');
+          console.error('[handleImportContacts] ❌ Erro ao obter URL do N8N:', urlError);
+          toast.error('URL do webhook N8N não configurada. Configure VITE_N8N_WEBHOOK_URL no .env ou nas configurações do sistema.');
           return;
         }
       }
@@ -836,7 +898,7 @@ export const WhatsAppIntegrationConfig = () => {
         if (selectedId) {
           const contactsResult = await getContactsByInstance(selectedId, {
             activeOnly: true,
-            limit: 1000,
+            // ✅ REMOVIDO limit: 1000 - carregar TODOS os contatos
           });
           
           if (contactsResult.data) {
@@ -871,7 +933,7 @@ export const WhatsAppIntegrationConfig = () => {
           if (selectedId) {
             const contactsResult = await getContactsByInstance(selectedId, {
               activeOnly: true,
-              limit: 1000,
+              // ✅ REMOVIDO limit: 1000 - carregar TODOS os contatos
             });
             
             const { data: setupData } = await supabase
@@ -933,7 +995,7 @@ export const WhatsAppIntegrationConfig = () => {
         if (selectedId) {
           const contactsResult = await getContactsByInstance(selectedId, {
             activeOnly: true,
-            limit: 1000,
+            // ✅ REMOVIDO limit: 1000 - carregar TODOS os contatos
           });
           
           if (contactsResult.data) {
@@ -1463,7 +1525,23 @@ export const WhatsAppIntegrationConfig = () => {
           hasWebhookUrl: !!existingSetup.n8n_webhook_url,
         });
         finalSetupId = existingSetup.id;
-        finalN8nWebhookUrl = existingSetup.n8n_webhook_url;
+        
+        // ✅ CORREÇÃO: Verificar se a URL é do Supabase Functions e corrigir
+        let webhookUrl = existingSetup.n8n_webhook_url;
+        if (webhookUrl && webhookUrl.includes('supabase.co/functions/v1/whatsapp-webhook')) {
+          console.warn('[handleTestConnection] ⚠️ URL incorreta detectada (Supabase Functions), corrigindo...');
+          webhookUrl = await getWebhookUrl();
+          
+          // Atualizar no banco
+          await supabase
+            .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+            .update({ n8n_webhook_url: webhookUrl })
+            .eq('id', existingSetup.id);
+          
+          console.log('[handleTestConnection] ✅ URL corrigida:', webhookUrl.substring(0, 100));
+        }
+        
+        finalN8nWebhookUrl = webhookUrl;
         setSetupId(finalSetupId);
         setN8nWebhookUrl(finalN8nWebhookUrl);
       } else if (!userId || !companyId) {
@@ -1474,11 +1552,13 @@ export const WhatsAppIntegrationConfig = () => {
         // Criar novo setup
         console.log('[handleTestConnection] 🆕 Criando novo setup...');
         try {
-          const webhookUrl = await getWebhookUrl();
+          // Obter URL do N8N (não gerar Supabase Functions)
+          const n8nWebhookUrl = await getWebhookUrl();
+          console.log('[handleTestConnection] ✅ Usando URL do N8N:', n8nWebhookUrl.substring(0, 100));
           const newSetupId = await createSetupProcess(
             targetId,
             companyId,
-            webhookUrl,
+            n8nWebhookUrl, // ✅ Usar URL do N8N
             userId
           );
           

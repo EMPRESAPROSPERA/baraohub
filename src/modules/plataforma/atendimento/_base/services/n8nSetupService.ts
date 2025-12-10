@@ -245,13 +245,20 @@ async function processAndSaveContacts(
       const remoteJid = contact.remoteJid || contact.remote_jid || contact.jid || '';
       const phone = remoteJid.replace('@s.whatsapp.net', '').replace('@g.us', '');
 
+      // ✅ MELHORIA: Detectar grupos também pelo formato do JID (@g.us)
+      // Se o remoteJid termina com @g.us, é um grupo, mesmo que isGroup não esteja marcado
+      const isGroupFromJid = remoteJid.endsWith('@g.us');
+      const isGroupFromField = contact.isGroup || contact.is_group || false;
+      const isGroup = isGroupFromField || isGroupFromJid;
+
       return {
         instance_id: instanceId,
+        hub_company_id: companyId, // ✅ CRÍTICO: Adicionar hub_company_id para multi-tenancy e RLS
         ev_id: contact.id || contact.ev_id || null,
         ev_remote_jid: remoteJid,
         ev_push_name: contact.pushName || contact.push_name || contact.name || null,
         ev_profile_pic_url: contact.profilePicUrl || contact.profile_pic_url || null,
-        ev_is_group: contact.isGroup || contact.is_group || false,
+        ev_is_group: isGroup, // ✅ Usar detecção melhorada
         ev_is_saved: contact.isSaved || contact.is_saved || false,
         ev_type: contact.type || 'contact',
         ev_instance_id: contact.instanceId || contact.instance_id || null,
@@ -851,30 +858,50 @@ async function sendToN8n(
       hasSuccess: !!(rawData as any).success,
       hasData: !!(rawData as any).data,
       type: typeof rawData,
-      keys: Array.isArray(rawData) ? `Array[${rawData.length}]` : Object.keys(rawData || {})
+      keys: Array.isArray(rawData) ? `Array[${rawData.length}]` : Object.keys(rawData || {}),
+      action: payload.action
     });
 
     // O N8N pode retornar:
-    // 1. Array com dados: [{ instance: {...}, hash: "...", ... }]
+    // 1. Array com dados: [{ instance: {...}, hash: "...", ... }] ou [{ contact1 }, { contact2 }, ...]
     // 2. Objeto com { success: true, data: {...} }
     // 3. Objeto direto com os dados
     
     let formattedResponse: N8nWebhookResponse;
     
+    // ✅ CORREÇÃO CRÍTICA: Para import_contacts/find_contacts, manter o array completo!
+    const isContactsAction = payload.action === 'import_contacts' || payload.action === 'find_contacts';
+    
     if (Array.isArray(rawData) && rawData.length > 0) {
-      // Resposta é um array - tratar como sucesso e extrair dados
-      const firstItem = rawData[0];
-      formattedResponse = {
-        success: true,
-        data: firstItem,
-        message: 'Instância criada com sucesso'
-      };
-      console.log('[n8nSetupService] ✅ Resposta formatada (array):', {
-        success: formattedResponse.success,
-        hasInstance: !!formattedResponse.data?.instance,
-        hasHash: !!formattedResponse.data?.hash,
-        instanceName: formattedResponse.data?.instance?.instanceName
-      });
+      if (isContactsAction) {
+        // ✅ Para contatos: manter o array completo (não pegar apenas o primeiro)
+        formattedResponse = {
+          success: true,
+          data: rawData, // ✅ Array completo de contatos
+          message: `${rawData.length} contatos encontrados`
+        };
+        console.log('[n8nSetupService] ✅ Resposta formatada (array de contatos):', {
+          success: formattedResponse.success,
+          totalContacts: Array.isArray(formattedResponse.data) ? formattedResponse.data.length : 0,
+          firstContact: Array.isArray(formattedResponse.data) && formattedResponse.data.length > 0 
+            ? formattedResponse.data[0]?.remoteJid || formattedResponse.data[0]?.remote_jid 
+            : null
+        });
+      } else {
+        // Para outras ações: pegar apenas o primeiro item (comportamento original)
+        const firstItem = rawData[0];
+        formattedResponse = {
+          success: true,
+          data: firstItem,
+          message: 'Instância criada com sucesso'
+        };
+        console.log('[n8nSetupService] ✅ Resposta formatada (array - primeiro item):', {
+          success: formattedResponse.success,
+          hasInstance: !!formattedResponse.data?.instance,
+          hasHash: !!formattedResponse.data?.hash,
+          instanceName: formattedResponse.data?.instance?.instanceName
+        });
+      }
     } else if (rawData && typeof rawData === 'object' && 'success' in rawData) {
       // Já está no formato esperado
       formattedResponse = rawData as N8nWebhookResponse;

@@ -3,6 +3,7 @@ import type {
   WhatsAppMessage, 
   EvolutionAPIResponse 
 } from '../types';
+import { getN8nWebhookUrl } from '@/core/helpers/getN8nWebhookUrl';
 
 /**
  * Evolution API Client - Core implementation for WhatsApp integration
@@ -161,6 +162,10 @@ export class EvolutionAPI {
    */
   async createInstance(): Promise<EvolutionAPIResponse> {
     try {
+      // ✅ CORREÇÃO: Usar URL do N8N (não Supabase Functions)
+      const webhookUrl = await getN8nWebhookUrl();
+      console.log('[EvolutionAPI] ✅ Usando URL do N8N para webhook:', webhookUrl);
+
       const response = await fetch(
         `${this.config.apiUrl}/instance/create`,
         {
@@ -170,7 +175,7 @@ export class EvolutionAPI {
             instanceName: this.config.instanceName,
             integration: 'WHATSAPP-BAILEYS',
             token: this.config.apiKey,
-            webhook_url: 'https://apuamoerskotzllteudx.supabase.co/functions/v1/whatsapp-webhook',
+            webhook_url: webhookUrl,
             webhook_by_events: true,
             events: [
               'APPLICATION_STARTUP',

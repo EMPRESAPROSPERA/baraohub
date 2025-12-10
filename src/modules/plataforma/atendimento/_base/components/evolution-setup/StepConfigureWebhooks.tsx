@@ -14,6 +14,7 @@ import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
 import { executeSetupStep } from '../../services/n8nSetupService';
 import type { SetupData } from '../EvolutionN8nSetup';
+import { getN8nWebhookUrl } from '@/core/helpers/getN8nWebhookUrl';
 
 interface StepConfigureWebhooksProps {
   setupData: SetupData;
@@ -54,18 +55,16 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
     } else if (setupData.step_create_data?.ev_webhook?.webhookUrl) {
       setWebhookUrl(setupData.step_create_data.ev_webhook.webhookUrl);
     } else {
-      // Gerar URL automática baseada no Supabase
+      // ✅ CORREÇÃO: Usar URL do N8N (não Supabase Functions)
       const generateWebhookUrl = async () => {
-        const { data: config } = await supabase
-          .from('integration_configs')
-          .select('config_data')
-          .eq('company_id', companyId)
-          .eq('integration_type', 'supabase')
-          .single();
-
-        if (config?.config_data?.projectUrl) {
-          const baseUrl = config.config_data.projectUrl.replace('https://', '').split('.')[0];
-          setWebhookUrl(`https://${baseUrl}.supabase.co/functions/v1/evolution-webhook`);
+        try {
+          const n8nUrl = await getN8nWebhookUrl();
+          console.log('[StepConfigureWebhooks] ✅ Usando URL do N8N:', n8nUrl);
+          setWebhookUrl(n8nUrl);
+        } catch (error) {
+          console.error('[StepConfigureWebhooks] ❌ Erro ao obter URL do N8N:', error);
+          // Fallback: deixar vazio para o usuário preencher manualmente
+          setWebhookUrl('');
         }
       };
       generateWebhookUrl();

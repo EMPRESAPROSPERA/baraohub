@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { loggingService } from './LoggingService';
+import { getN8nWebhookUrl } from '@/core/helpers/getN8nWebhookUrl';
 
 /**
  * 🏥 Gerenciador de Saúde da Instância WhatsApp
@@ -535,9 +536,13 @@ export class HealthManager {
       throw new Error('Integração ativa não encontrada para habilitar webhook');
     }
 
+    // ✅ CORREÇÃO: Usar URL do N8N (não Supabase Functions)
+    const webhookUrl = await getN8nWebhookUrl();
+    console.log('[HealthManager] ✅ Usando URL do N8N para webhook:', webhookUrl);
+
     const webhookConfig = {
       enabled: true,
-      url: 'https://apuamoerskotzllteudx.supabase.co/functions/v1/whatsapp-webhook',
+      url: webhookUrl,
       webhookByEvents: true,
       webhookBase64: false,
       events: [

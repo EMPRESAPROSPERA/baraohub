@@ -79,27 +79,44 @@ export const WhatsAppContactsList = () => {
     queryFn: async () => {
       console.log('[WhatsAppContactsList] 🔍 Buscando contatos WhatsApp via VIEW', { instanceId: selectedInstanceId });
 
-      let query = supabase
-        .from('vw_whatsapp_contacts_with_scope')
-        .select('*');
+      // ✅ CORREÇÃO: Buscar todos os registros em lotes (Supabase tem limite padrão de 1000)
+      const allContacts: WhatsAppContact[] = [];
+      let from = 0;
+      const batchSize = 1000;
+      let hasMore = true;
 
-      // Filtrar por instância se selecionada
-      if (selectedInstanceId && selectedInstanceId !== 'all') {
-        query = query.eq('instance_id', selectedInstanceId);
+      while (hasMore) {
+        let batchQuery = supabase
+          .from('vw_whatsapp_contacts_with_scope')
+          .select('*')
+          .order('last_seen_at', { ascending: false, nullsFirst: false })
+          .order('ev_created_at', { ascending: false })
+          .range(from, from + batchSize - 1);
+
+        // Filtrar por instância se selecionada
+        if (selectedInstanceId && selectedInstanceId !== 'all') {
+          batchQuery = batchQuery.eq('instance_id', selectedInstanceId);
+        }
+
+        const { data, error } = await batchQuery;
+
+        if (error) {
+          console.error('[WhatsAppContactsList] ❌ Erro ao buscar contatos:', error);
+          throw error;
+        }
+
+        if (data && data.length > 0) {
+          allContacts.push(...(data as WhatsAppContact[]));
+          from += batchSize;
+          hasMore = data.length === batchSize;
+        } else {
+          hasMore = false;
+        }
       }
 
-      const { data, error } = await query
-        .order('last_seen_at', { ascending: false, nullsFirst: false })
-        .order('ev_created_at', { ascending: false });
-
-      if (error) {
-        console.error('[WhatsAppContactsList] ❌ Erro ao buscar contatos:', error);
-        throw error;
-      }
-
-      console.log('[WhatsAppContactsList] ✅ Contatos encontrados:', data?.length || 0);
+      console.log('[WhatsAppContactsList] ✅ Contatos encontrados:', allContacts.length);
       
-      return data as WhatsAppContact[];
+      return allContacts;
     },
     staleTime: 30000, // Cache de 30 segundos
     refetchOnWindowFocus: true,
