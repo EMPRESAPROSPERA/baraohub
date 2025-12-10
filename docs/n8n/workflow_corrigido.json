@@ -1,0 +1,186 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "61df379c-ab22-45fb-988b-259824b07901",
+              "name": "server_url",
+              "value": "https://evo.chatprospero.com.br",
+              "type": "string"
+            },
+            {
+              "id": "fc873b5d-3496-4369-bd82-5da559d0f887",
+              "name": "api_key_global",
+              "value": "d886b9705637e98de422c683b5ce84d6",
+              "type": "string"
+            },
+            {
+              "id": "f940f54b-6472-425a-b7b4-225fb20af175",
+              "name": "action_type",
+              "value": "={{ $json.body.data.action_type }}",
+              "type": "string"
+            },
+            {
+              "id": "04360efa-63cf-4840-a232-3bbdac408ac6",
+              "name": "instance",
+              "value": "={{ $json.body.data.ev_instance_name }}",
+              "type": "string"
+            },
+            {
+              "id": "1744df13-a408-494c-8ade-5da396f05496",
+              "name": "supabase.url",
+              "value": "={{ $json.body.data.supabase.url }}",
+              "type": "string"
+            },
+            {
+              "id": "4342038e-cd6e-44d2-bcd4-998151043cc6",
+              "name": "supabase.api_url",
+              "value": "={{ $json.body.data.supabase.api_url }}",
+              "type": "string"
+            },
+            {
+              "id": "c851eec4-0415-47e3-ad61-459e4468c333",
+              "name": "supabase.rest_url",
+              "value": "={{ $json.body.data.supabase.rest_url }}",
+              "type": "string"
+            },
+            {
+              "id": "cb5707c8-24d4-4e24-bbe1-3b9c29955993",
+              "name": "supabase.meta_url",
+              "value": "={{ $json.body.data.supabase.meta_url }}",
+              "type": "string"
+            },
+            {
+              "id": "559b08f1-7318-4974-95e0-78dde0694c20",
+              "name": "supabase.auth_url",
+              "value": "={{ $json.body.data.supabase.auth_url }}",
+              "type": "string"
+            },
+            {
+              "id": "e627780c-b230-4c84-9da4-43e05ba9b070",
+              "name": "supabase.storage_url",
+              "value": "={{ $json.body.data.supabase.storage_url }}",
+              "type": "string"
+            },
+            {
+              "id": "4bc8eed0-6884-4590-9340-88b8cfb4700f",
+              "name": "supabase.functions_url",
+              "value": "={{ $json.body.data.supabase.functions_url }}",
+              "type": "string"
+            },
+            {
+              "id": "194f0ba6-c501-413c-8ac6-b472f562e7c0",
+              "name": "supabase.realtime_url",
+              "value": "={{ $json.body.data.supabase.realtime_url }}",
+              "type": "string"
+            },
+            {
+              "id": "aea439ed-49d6-45c9-a6ea-ab8e08d62c83",
+              "name": "supabase.key",
+              "value": "={{ $json.body.data.supabase.key }}",
+              "type": "string"
+            },
+            {
+              "id": "0d69394f-6b15-43b1-9ca6-df15418d9c8d",
+              "name": "supabase.anon_key",
+              "value": "={{ $json.body.data.supabase.anon_key }}",
+              "type": "string"
+            },
+            {
+              "id": "9271202c-2d11-4216-ad01-2d67d5283154",
+              "name": "supabase.service_role_key",
+              "value": "={{ $json.body.data.supabase.service_role_key }}",
+              "type": "string"
+            },
+            {
+              "id": "b0bd9391-0067-4788-8d0c-bf8d46a31718",
+              "name": "supabase.publishable_key",
+              "value": "={{ $json.body.data.supabase.publishable_key }}",
+              "type": "string"
+            },
+            {
+              "id": "b60a49a3-b901-4eda-aa5b-078af383dc1c",
+              "name": "supabase.secret_key",
+              "value": "={{ $json.body.data.supabase.secret_key }}",
+              "type": "string"
+            },
+            {
+              "id": "4da82dfc-b9e8-4834-91a7-14c892cad7ae",
+              "name": "supabase.login",
+              "value": "={{ $json.body.data.supabase.login }}",
+              "type": "string"
+            },
+            {
+              "id": "041f28b0-1b42-44da-8390-018f28930e29",
+              "name": "supabase.password",
+              "value": "={{ $json.body.data.supabase.password }}",
+              "type": "string"
+            },
+            {
+              "id": "c85dfa6b-606b-4a85-8c36-1a08c0f65099",
+              "name": "supabase.database_password",
+              "value": "={{ $json.body.data.supabase.database_password }}",
+              "type": "string"
+            },
+            {
+              "id": "111f8052-7de2-43bf-86d3-fd974a13b14b",
+              "name": "supabase.project_ref",
+              "value": "={{ $json.body.data.supabase.project_ref }}",
+              "type": "string"
+            },
+            {
+              "id": "7544cd21-af34-42fc-985d-10de3696f439",
+              "name": "supabase.project_id",
+              "value": "={{ $json.body.data.supabase.project_id }}",
+              "type": "string"
+            },
+            {
+              "id": "8e150ab8-2166-4b3e-a6a8-31b5ea5cc059",
+              "name": "supabase.region",
+              "value": "={{ $json.body.data.supabase.region }}",
+              "type": "string"
+            },
+            {
+              "id": "b0346115-c15b-42fc-87ad-4df528cee360",
+              "name": "supabase.environment",
+              "value": "={{ $json.body.data.supabase.environment }}",
+              "type": "string"
+            },
+            {
+              "id": "instance_id_field",
+              "name": "instance_id",
+              "value": "={{ $json.body.instance_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -3856,
+        752
+      ],
+      "id": "c15cd545-3ab7-4047-a126-69e3d5c060a3",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== BLINDAGEM DE ERROS COMPLETA =====\ntry {\n  // ===== Helpers com validação =====\n  function sqlStr(value) {\n    try {\n      if (value === null || value === undefined) return 'NULL';\n      const str = String(value);\n      const escaped = str\n        .replace(/\\\\/g, '\\\\\\\\')\n        .replace(/'/g, \"''\")\n        .replace(/\\r\\n/g, ' ')\n        .replace(/\\n/g, ' ')\n        .replace(/\\r/g, ' ');\n      return `'${escaped}'`;\n    } catch (e) {\n      console.error('Erro em sqlStr:', e);\n      return 'NULL';\n    }\n  }\n\n  function sqlBool(value) {\n    try {\n      if (value === null || value === undefined) return 'NULL';\n      return value ? 'TRUE' : 'FALSE';\n    } catch (e) {\n      return 'NULL';\n    }\n  }\n\n  function sqlNum(value) {\n    try {\n      if (value === null || value === undefined) return 'NULL';\n      const num = Number(value);\n      if (!Number.isFinite(num)) return 'NULL';\n      return String(num);\n    } catch (e) {\n      return 'NULL';\n    }\n  }\n\n  function ensureIsoTimestamp(value) {\n    try {\n      if (!value && value !== 0) return null;\n      \n      if (typeof value === 'string') {\n        if (/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}/.test(value)) {\n          return value;\n        }\n        const date = new Date(value);\n        if (!isNaN(date.getTime())) {\n          return date.toISOString();\n        }\n        return null;\n      }\n\n      if (typeof value === 'number') {\n        const num = Number(value);\n        if (!Number.isFinite(num)) return null;\n        const millis = String(Math.abs(num)).length <= 10 ? num * 1000 : num;\n        const date = new Date(millis);\n        if (isNaN(date.getTime())) return null;\n        return date.toISOString();\n      }\n\n      if (value instanceof Date) {\n        if (isNaN(value.getTime())) return null;\n        return value.toISOString();\n      }\n\n      return null;\n    } catch (e) {\n      console.error('Erro em ensureIsoTimestamp:', e);\n      return null;\n    }\n  }\n\n  function sqlTimestampValue(value) {\n    try {\n      if (typeof value === 'number' || (typeof value === 'string' && /^\\d+$/.test(value))) {\n        const num = Number(value);\n        if (Number.isFinite(num) && num > 0) {\n          const seconds = String(Math.abs(num)).length > 10 ? num / 1000.0 : num;\n          return `TO_TIMESTAMP(${sqlNum(seconds)})`;\n        }\n      }\n\n      const iso = ensureIsoTimestamp(value);\n      if (!iso) return 'NULL';\n\n      const pgFormat = iso.replace('T', ' ').replace('Z', '+00');\n      return `${sqlStr(pgFormat)}::timestamptz`;\n    } catch (e) {\n      console.error('Erro em sqlTimestampValue:', e);\n      return 'NULL';\n    }\n  }\n\n  function sqlJson(value, cast = 'jsonb') {\n    try {\n      if (value === null || value === undefined) return 'NULL';\n      \n      let jsonStr;\n      \n      // Se já é string JSON válida, usa diretamente\n      if (typeof value === 'string') {\n        try {\n          JSON.parse(value); // Valida se é JSON válido\n          jsonStr = value;\n        } catch {\n          // Não é JSON válido, trata como string normal\n          return sqlStr(value);\n        }\n      } else {\n        // Converte objeto para JSON\n        jsonStr = JSON.stringify(value);\n      }\n      \n      // ✅ CORREÇÃO CRÍTICA: Escapa apenas aspas simples para SQL string literal\n      // IMPORTANTE: NÃO escapa backslashes - eles são parte válida do JSON\n      // O PostgreSQL aceita backslashes dentro de strings JSON válidas\n      let escaped = jsonStr\n        .replace(/'/g, \"''\");  // Escapa apenas aspas simples (backslashes são válidos no JSON)\n      \n      // ✅ NOVO: Escapa padrões específicos que o n8n pode interpretar como expressões\n      // Escapa apenas padrões conhecidos do n8n: $json, $input, $('Node'), $node, etc.\n      // Preserva $1, $2, etc. (prepared statements) e outros $ válidos\n      const n8nExpressionPatterns = [\n        /\\$json\\./g,      // $json.field\n        /\\$input\\./g,     // $input.field\n        /\\$node\\./g,      // $node.field\n        /\\$\\('([^']+)'\\)/g,  // $('Node Name')\n        /\\$\\{/g,          // ${expression}\n      ];\n      \n      // Escapa cada padrão encontrado\n      n8nExpressionPatterns.forEach(pattern => {\n        escaped = escaped.replace(pattern, (match) => {\n          // Escapa o $ duplicando-o para que o n8n não o interprete\n          return match.replace(/\\$/g, '\\\\\\\\$');\n        });\n      });\n      \n      // ✅ CORREÇÃO: NÃO escapa {{ e }} - eles estão dentro de uma string SQL ('...'::jsonb)\n      // e não precisam ser escapados. O node Sanitize SQL também não escapa mais esses padrões.\n      \n      return `'${escaped}'::${cast}`;\n    } catch (e) {\n      console.error('Erro em sqlJson:', e);\n      return 'NULL';\n    }\n  }\n\n  function literal(value) {\n    try {\n      if (value === null || value === undefined) return 'NULL';\n      if (typeof value === 'boolean') return sqlBool(value);\n      if (typeof value === 'number') return sqlNum(value);\n      if (typeof value === 'string') return sqlStr(value);\n      // Para objetos, usa sqlJson\n      return sqlJson(value);\n    } catch (e) {\n      console.error('Erro em literal:', e);\n      return 'NULL';\n    }\n  }\n\n  // ===== Validação de entrada =====\n  if (!items || items.length === 0) {\n    console.warn('Code - Prepare Conversation SQL: Nenhum item recebido');\n    return [];\n  }\n\n  // ✅ CORREÇÃO: Buscar instance_id do node \"Edit Fields\"\n  let instanceId = null;\n  try {\n    const editFieldsNode = $('Edit Fields');\n    if (editFieldsNode && editFieldsNode.item && editFieldsNode.item.json) {\n      instanceId = editFieldsNode.item.json.instance_id || null;\n      console.log('✅ instance_id encontrado no Edit Fields:', instanceId);\n    }\n  } catch (e) {\n    console.warn('⚠️ Não foi possível acessar node Edit Fields:', e.message);\n  }\n\n  // Se não encontrou no Edit Fields, tenta buscar dos dados do item atual\n  if (!instanceId && items.length > 0) {\n    try {\n      instanceId = items[0].json?.instance_id || null;\n      if (instanceId) {\n        console.log('✅ instance_id encontrado no item atual:', instanceId);\n      }\n    } catch (e) {\n      console.warn('⚠️ Não foi possível buscar instance_id do item atual:', e.message);\n    }\n  }\n\n  const out = [];\n  let errorCount = 0;\n\n  for (const item of items) {\n    try {\n      const m = item.json ?? {};\n\n      // Validação crítica: campos obrigatórios\n      const instanceIdentifier = m?.crypto_metadata?.instanceId ?? null;\n      const remoteJid = m?.crypto_metadata?.remoteJid ?? null;\n      \n      if (!instanceIdentifier || !remoteJid) {\n        console.warn('Code - Prepare Conversation SQL: instanceId ou remoteJid faltando, pulando item');\n        errorCount++;\n        continue;\n      }\n\n      const whatsappId = (instanceIdentifier && remoteJid)\n        ? `${instanceIdentifier}|${remoteJid}`\n        : remoteJid ?? m?.wa_message_id;\n\n      // Validação: whatsappId é obrigatório\n      if (!whatsappId) {\n        console.warn('Code - Prepare Conversation SQL: whatsappId não pode ser vazio, pulando item');\n        errorCount++;\n        continue;\n      }\n\n      const rawPhone = remoteJid ? remoteJid.replace(/\\D+/g, '') : null;\n      const contactPhone =\n        rawPhone && rawPhone.length > 0\n          ? rawPhone\n          : (remoteJid || whatsappId || 'unknown');\n\n      // Validação: contact_phone é NOT NULL\n      if (!contactPhone || contactPhone === 'unknown') {\n        console.warn('Code - Prepare Conversation SQL: contactPhone inválido, usando fallback');\n        // Não pula, mas usa um valor seguro\n      }\n\n      const contactName = m.sender_type === 'client'\n        ? (m.sender_name || null)\n        : null;\n\n      const lastMessage = m.msg_content ?? m.message_text ?? null;\n      const lastMessageAt = m.wa_timestamp ?? m.ts_message ?? m.last_message_at ?? null;\n      const unreadIncrement = m.sender_type === 'client' ? 1 : 0;\n\n      const metadataObj = {\n        wa_remote_jid: remoteJid,\n        wa_instance_identifier: instanceIdentifier,\n        last_import_source: 'n8n_batch',\n      };\n      \n      let metadataJson;\n      try {\n        metadataJson = JSON.stringify(metadataObj);\n      } catch (e) {\n        console.error('Erro ao serializar metadata:', e);\n        metadataJson = '{}';\n      }\n\n      // ✅ CORREÇÃO: Determinar instance_id para usar no SQL\n      // Prioridade: 1) instanceId do Edit Fields, 2) lookup via instanceIdentifier\n      let instanceIdSql = 'NULL';\n      if (instanceId) {\n        instanceIdSql = literal(instanceId);\n      } else if (instanceIdentifier) {\n        // Fallback: fazer lookup usando instanceIdentifier (instance_key ou instance_name)\n        instanceIdSql = `(SELECT id FROM mod_comercial_atendimento_whatsapp_instances WHERE instance_key = ${literal(instanceIdentifier)} OR instance_name = ${literal(instanceIdentifier)} LIMIT 1)`;\n      }\n\n      const sql = `\nINSERT INTO mod_comercial_atendimento_chat_conversations (\n  whatsapp_id,\n  instance_id,\n  contact_name,\n  contact_phone,\n  status,\n  last_message,\n  last_message_at,\n  unread_count,\n  metadata,\n  created_at,\n  updated_at\n)\nVALUES (\n  ${literal(whatsappId)},\n  ${instanceIdSql},\n  ${literal(contactName)},\n  ${literal(contactPhone)},\n  'active',\n  ${literal(lastMessage)},\n  ${sqlTimestampValue(lastMessageAt)},\n  ${sqlNum(unreadIncrement)},\n  ${sqlJson(metadataJson)},\n  NOW(),\n  NOW()\n)\nON CONFLICT (whatsapp_id)\nDO UPDATE SET\n  instance_id     = COALESCE(EXCLUDED.instance_id, mod_comercial_atendimento_chat_conversations.instance_id),\n  contact_name    = COALESCE(EXCLUDED.contact_name, mod_comercial_atendimento_chat_conversations.contact_name),\n  contact_phone   = COALESCE(EXCLUDED.contact_phone, mod_comercial_atendimento_chat_conversations.contact_phone),\n  last_message    = EXCLUDED.last_message,\n  last_message_at = EXCLUDED.last_message_at,\n  unread_count    = CASE\n                      WHEN ${sqlNum(unreadIncrement)} > 0\n                        THEN COALESCE(mod_comercial_atendimento_chat_conversations.unread_count, 0) + ${sqlNum(unreadIncrement)}\n                      ELSE mod_comercial_atendimento_chat_conversations.unread_count\n                    END,\n  metadata        = COALESCE(mod_comercial_atendimento_chat_conversations.metadata, '{}'::jsonb)\n                    || ${sqlJson(metadataJson)},\n  updated_at      = NOW()\nRETURNING id, whatsapp_id;\n      `.trim();\n\n      out.push({ \n        json: { \n          ...m,  // ✅ PASSA TODOS OS DADOS ORIGINAIS DA MENSAGEM\n          sql_conversation: sql,\n          _whatsapp_id: whatsappId,\n          _instance_id: instanceId || instanceIdentifier,\n          _error: null\n        } \n      });\n    } catch (itemError) {\n      errorCount++;\n      console.error('Code - Prepare Conversation SQL: Erro ao processar item:', itemError);\n      out.push({\n        json: {\n          ...(item.json || {}),\n          sql_conversation: null,\n          _error: itemError.message,\n          _error_stack: itemError.stack\n        }\n      });\n    }\n  }\n\n  console.log(`Code - Prepare Conversation SQL: ${out.length} itens processados, ${errorCount} erros`);\n  return out;\n\n} catch (globalError) {\n  console.error('Code - Prepare Conversation SQL: Erro global:', globalError);\n  return items.map(item => ({\n    json: {\n      ...(item.json || {}),\n      sql_conversation: null,\n      _error: globalError.message,\n      _error_stack: globalError.stack\n    }\n  }));\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1952,
+        1120
+      ],
+      "id": "50c6b471-ef9b-43ae-ba42-45202855b71e",
+      "name": "Code - Prepare Conversation SQL",
+      "notes": "✅ CORRIGIDO: Agora busca instance_id do Edit Fields e salva corretamente nas conversas"
+    }
+  ]
+}
+

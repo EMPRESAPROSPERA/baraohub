@@ -547,6 +547,10 @@ Importando Mensagens...
 ## ⚠️ Notas Importantes
 
 - **conversation_id será NULL** inicialmente (preenchido depois via função)
+- **instance_id é salvo corretamente** nas conversas através do node "Code - Prepare Conversation SQL":
+  - Busca `instance_id` do node "Edit Fields" usando `$('Edit Fields').item.json.instance_id`
+  - Se não estiver disponível, faz lookup usando `wa_instance_identifier` do metadata via subquery SQL
+  - Atualiza conversas existentes que tenham `instance_id` NULL no `ON CONFLICT`
 - **Estimativa de ~25 msg/página** pode variar conforme conversas
 - **Batch de 5 páginas** = ~125 mensagens por lote
 - **1215 páginas** ÷ 5 = 243 lotes
