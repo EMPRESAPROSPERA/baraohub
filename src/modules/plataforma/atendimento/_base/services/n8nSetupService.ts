@@ -208,6 +208,170 @@ export async function updateStepStatus(
 }
 
 /**
+ * Processa e salva contatos retornados pelo N8N na tabela dedicada
+ */
+async function processAndSaveContacts(
+  setupId: string,
+  instanceId: string,
+  companyId: string,
+  contactsData: any
+): Promise<void> {
+  try {
+    console.log('[n8nSetupService] 📥 Processando contatos recebidos do N8N...');
+    
+    // Verificar se contactsData é um array
+    let contacts: any[] = [];
+    if (Array.isArray(contactsData)) {
+      contacts = contactsData;
+    } else if (contactsData.contacts && Array.isArray(contactsData.contacts)) {
+      contacts = contactsData.contacts;
+    } else if (contactsData.data && Array.isArray(contactsData.data)) {
+      contacts = contactsData.data;
+    } else {
+      console.warn('[n8nSetupService] ⚠️ Formato de contatos não reconhecido:', typeof contactsData);
+      return;
+    }
+
+    if (contacts.length === 0) {
+      console.log('[n8nSetupService] ℹ️ Nenhum contato para processar');
+      return;
+    }
+
+    console.log(`[n8nSetupService] 📊 Processando ${contacts.length} contatos...`);
+
+    // Preparar contatos para inserção
+    const contactsToInsert = contacts.map((contact: any) => {
+      // Extrair remoteJid e limpar formato WhatsApp
+      const remoteJid = contact.remoteJid || contact.remote_jid || contact.jid || '';
+      const phone = remoteJid.replace('@s.whatsapp.net', '').replace('@g.us', '');
+
+      return {
+        instance_id: instanceId,
+        ev_id: contact.id || contact.ev_id || null,
+        ev_remote_jid: remoteJid,
+        ev_push_name: contact.pushName || contact.push_name || contact.name || null,
+        ev_profile_pic_url: contact.profilePicUrl || contact.profile_pic_url || null,
+        ev_is_group: contact.isGroup || contact.is_group || false,
+        ev_is_saved: contact.isSaved || contact.is_saved || false,
+        ev_type: contact.type || 'contact',
+        ev_instance_id: contact.instanceId || contact.instance_id || null,
+        ev_created_at: contact.createdAt || contact.created_at || null,
+        ev_updated_at: contact.updatedAt || contact.updated_at || null,
+        is_active: true,
+        last_seen_at: new Date().toISOString(),
+        import_source: 'evolution_api',
+        metadata: {
+          original_data: contact,
+          imported_at: new Date().toISOString(),
+        },
+      };
+    }).filter((contact: any) => contact.ev_remote_jid); // Filtrar contatos sem remoteJid
+
+    if (contactsToInsert.length === 0) {
+      console.warn('[n8nSetupService] ⚠️ Nenhum contato válido após processamento');
+      return;
+    }
+
+    console.log(`[n8nSetupService] 💾 Salvando ${contactsToInsert.length} contatos na tabela...`);
+
+    // Inserir contatos em lotes para melhor performance
+    const batchSize = 100;
+    let added = 0;
+    let updated = 0;
+    let errors = 0;
+
+    for (let i = 0; i < contactsToInsert.length; i += batchSize) {
+      const batch = contactsToInsert.slice(i, i + batchSize);
+      
+      // Verificar quais contatos já existem para fazer update vs insert
+      const remoteJids = batch.map(c => c.ev_remote_jid).filter(Boolean);
+      const { data: existing } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_contacts')
+        .select('ev_remote_jid, id, instance_id')
+        .eq('instance_id', instanceId)
+        .in('ev_remote_jid', remoteJids);
+
+      const existingJids = new Set(existing?.map(c => c.ev_remote_jid) || []);
+      
+      const toInsert = batch.filter(c => !existingJids.has(c.ev_remote_jid));
+      const toUpdate = batch.filter(c => existingJids.has(c.ev_remote_jid));
+
+      // Inserir novos contatos
+      if (toInsert.length > 0) {
+        const { data: inserted, error: insertError } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_contacts')
+          .insert(toInsert)
+          .select('id');
+
+        if (insertError) {
+          console.error(`[n8nSetupService] ❌ Erro ao inserir lote ${i / batchSize + 1}:`, insertError);
+          errors += toInsert.length;
+        } else {
+          added += inserted?.length || 0;
+        }
+      }
+
+      // Atualizar contatos existentes em lote (mais eficiente)
+      if (toUpdate.length > 0) {
+        // Agrupar atualizações por campos comuns
+        const updatePromises = toUpdate.map(async (contact) => {
+          const { error: updateError } = await supabase
+            .from('mod_comercial_atendimento_whatsapp_contacts')
+            .update({
+              ev_push_name: contact.ev_push_name,
+              ev_profile_pic_url: contact.ev_profile_pic_url,
+              ev_is_group: contact.ev_is_group,
+              ev_is_saved: contact.ev_is_saved,
+              ev_type: contact.ev_type,
+              ev_updated_at: contact.ev_updated_at,
+              is_active: true,
+              last_seen_at: new Date().toISOString(),
+              metadata: contact.metadata,
+            })
+            .eq('instance_id', instanceId)
+            .eq('ev_remote_jid', contact.ev_remote_jid);
+
+          if (updateError) {
+            console.error(`[n8nSetupService] ❌ Erro ao atualizar contato ${contact.ev_remote_jid}:`, updateError);
+            return false;
+          }
+          return true;
+        });
+
+        const updateResults = await Promise.all(updatePromises);
+        updated += updateResults.filter(r => r === true).length;
+        errors += updateResults.filter(r => r === false).length;
+      }
+    }
+
+    // Atualizar contadores no setup
+    const totalProcessed = added + updated;
+    const { error: updateError } = await supabase
+      .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+      .update({
+        step_contacts_total: contacts.length,
+        step_contacts_imported: totalProcessed, // Total de contatos processados com sucesso
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', setupId);
+
+    if (updateError) {
+      console.error('[n8nSetupService] ❌ Erro ao atualizar contadores:', updateError);
+    }
+
+    console.log(`[n8nSetupService] ✅ Contatos processados: ${added} adicionados, ${updated} atualizados, ${errors} erros de ${contacts.length} total`);
+    
+    // Se houver muitos erros, logar warning
+    if (errors > 0 && errors / contacts.length > 0.1) {
+      console.warn(`[n8nSetupService] ⚠️ Taxa de erro alta: ${((errors / contacts.length) * 100).toFixed(1)}% dos contatos falharam`);
+    }
+  } catch (error: any) {
+    console.error('[n8nSetupService] ❌ Erro ao processar contatos:', error);
+    // Não lançar erro para não quebrar o fluxo principal
+  }
+}
+
+/**
  * Atualiza o status geral do setup
  */
 export async function updateOverallStatus(setupId: string) {
@@ -579,15 +743,55 @@ async function sendToN8n(
     headers['Authorization'] = `Bearer ${apiKey}`;
   }
 
+  // Validar URL antes de fazer fetch
+  if (!webhookUrl || typeof webhookUrl !== 'string' || webhookUrl.trim() === '') {
+    throw new Error('URL do webhook N8N não fornecida ou inválida');
+  }
+
   try {
+    // Validar formato da URL
+    let url: URL;
+    try {
+      url = new URL(webhookUrl);
+    } catch (urlError) {
+      throw new Error(`URL do webhook inválida: ${webhookUrl}. Erro: ${urlError instanceof Error ? urlError.message : 'URL malformada'}`);
+    }
+
+    // Verificar se é HTTP/HTTPS
+    if (!['http:', 'https:'].includes(url.protocol)) {
+      throw new Error(`Protocolo inválido na URL do webhook: ${url.protocol}. Use http:// ou https://`);
+    }
+
     console.log('[n8nSetupService] 🔄 Fazendo fetch para:', webhookUrl);
     console.log('[n8nSetupService] 📦 Payload formatado:', JSON.stringify(formattedPayload, null, 2).substring(0, 500) + '...');
     
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(formattedPayload),
-    });
+    // Fazer fetch com timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 segundos timeout
+
+    let response: Response;
+    try {
+      response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(formattedPayload),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+    } catch (fetchError: any) {
+      clearTimeout(timeoutId);
+      
+      // Tratar diferentes tipos de erros de fetch
+      if (fetchError.name === 'AbortError') {
+        throw new Error('Timeout ao conectar com o webhook N8N. O servidor pode estar demorando muito para responder.');
+      } else if (fetchError.message?.includes('Failed to fetch') || fetchError.message?.includes('NetworkError')) {
+        throw new Error(`Erro de rede ao conectar com o webhook N8N. Verifique se a URL está correta e acessível: ${webhookUrl.substring(0, 100)}. Erro: ${fetchError.message}`);
+      } else if (fetchError.message?.includes('CORS')) {
+        throw new Error('Erro de CORS ao conectar com o webhook N8N. Verifique as configurações de CORS no servidor N8N.');
+      } else {
+        throw new Error(`Erro ao conectar com o webhook N8N: ${fetchError.message || 'Erro desconhecido'}`);
+      }
+    }
 
     console.log('[n8nSetupService] 📥 Resposta recebida:', {
       status: response.status,
@@ -702,12 +906,34 @@ async function sendToN8n(
 
     return formattedResponse;
   } catch (error: any) {
-    console.error('[n8nSetupService] ❌ Erro ao enviar requisição:', {
-      error: error.message,
-      stack: error.stack,
-      webhookUrl: webhookUrl?.substring(0, 50) + '...'
-    });
-    throw error;
+    const errorMessage = error.message || 'Erro desconhecido ao enviar requisição ao N8N';
+    const errorDetails = {
+      error: errorMessage,
+      webhookUrl: webhookUrl?.substring(0, 100) + '...',
+      action: payload.action,
+      instance_name: payload.instance_name,
+      errorType: error.name || 'Unknown',
+      stack: error.stack?.substring(0, 500),
+    };
+
+    console.error('[n8nSetupService] ❌ Erro ao enviar requisição:', errorDetails);
+    
+    // Melhorar mensagem de erro para o usuário
+    let userFriendlyMessage = errorMessage;
+    if (errorMessage.includes('Failed to fetch') || errorMessage.includes('NetworkError')) {
+      userFriendlyMessage = `Não foi possível conectar com o webhook N8N. Verifique se a URL está correta e se o servidor está acessível. URL: ${webhookUrl?.substring(0, 80)}...`;
+    } else if (errorMessage.includes('Timeout')) {
+      userFriendlyMessage = 'O servidor N8N demorou muito para responder. Tente novamente ou verifique se o workflow está funcionando corretamente.';
+    } else if (errorMessage.includes('CORS')) {
+      userFriendlyMessage = 'Erro de CORS. Verifique as configurações de CORS no servidor N8N para permitir requisições do seu domínio.';
+    } else if (errorMessage.includes('URL')) {
+      userFriendlyMessage = `URL do webhook inválida. Verifique a configuração do webhook N8N.`;
+    }
+
+    const enhancedError = new Error(userFriendlyMessage);
+    (enhancedError as any).originalError = error;
+    (enhancedError as any).details = errorDetails;
+    throw enhancedError;
   }
 }
 
@@ -805,6 +1031,45 @@ export async function executeSetupStep(
     // Atualizar status baseado na resposta
     // Se a resposta foi bem-sucedida, atualizar os dados da etapa
     if (response.success) {
+      // Processar contatos se a ação for import_contacts ou find_contacts
+      if ((action === 'import_contacts' || action === 'find_contacts') && response.data) {
+        console.log('[n8nSetupService] 📥 Processando contatos da resposta N8N:', {
+          action,
+          hasData: !!response.data,
+          isArray: Array.isArray(response.data),
+          dataType: typeof response.data,
+          dataKeys: Array.isArray(response.data) ? `Array[${response.data.length}]` : Object.keys(response.data || {}),
+        });
+        
+        // A resposta pode vir em diferentes formatos:
+        // 1. Array direto: [{ remoteJid: "...", pushName: "...", ... }]
+        // 2. Objeto com contacts: { contacts: [...], total: 4009 }
+        // 3. Objeto com data: { data: [...], total: 4009 }
+        let contactsToProcess = response.data;
+        
+        if (!Array.isArray(contactsToProcess)) {
+          // Se não é array, tentar extrair o array de dentro do objeto
+          if (contactsToProcess.contacts && Array.isArray(contactsToProcess.contacts)) {
+            contactsToProcess = contactsToProcess.contacts;
+            console.log('[n8nSetupService] 📦 Extraído array de contacts:', contactsToProcess.length);
+          } else if (contactsToProcess.data && Array.isArray(contactsToProcess.data)) {
+            contactsToProcess = contactsToProcess.data;
+            console.log('[n8nSetupService] 📦 Extraído array de data:', contactsToProcess.length);
+          } else {
+            console.warn('[n8nSetupService] ⚠️ Formato de contatos não reconhecido:', typeof contactsToProcess);
+            // Tentar processar mesmo assim (pode ser um objeto único)
+            contactsToProcess = [contactsToProcess];
+          }
+        }
+        
+        if (Array.isArray(contactsToProcess) && contactsToProcess.length > 0) {
+          console.log(`[n8nSetupService] ✅ Processando ${contactsToProcess.length} contatos...`);
+          await processAndSaveContacts(setupId, payload.instance_id, payload.hub_company_id, contactsToProcess);
+        } else {
+          console.warn('[n8nSetupService] ⚠️ Nenhum contato para processar');
+        }
+      }
+
       // Extrair dados relevantes da resposta para salvar na etapa
       let stepData: StepData = {};
       
@@ -825,10 +1090,20 @@ export async function executeSetupStep(
           };
         } else {
           // Dados diretos - garantir que instance_name esteja incluído
-          stepData = {
-            instance_name: payload.instance_name,
-            ...response.data,
-          };
+          // Se for array de contatos, não incluir no stepData (já foram processados)
+          if (Array.isArray(response.data) && (action === 'import_contacts' || action === 'find_contacts')) {
+            stepData = {
+              instance_name: payload.instance_name,
+              total: response.data.length,
+              imported: response.data.length,
+              from_api: response.data.length,
+            };
+          } else {
+            stepData = {
+              instance_name: payload.instance_name,
+              ...response.data,
+            };
+          }
         }
       } else {
         // Se não há dados na resposta, pelo menos salvar o instance_name

@@ -113,7 +113,7 @@ export const useWhatsAppIntegration = () => {
       const { data, error } = await supabase
         .from('mod_comercial_atendimento_whatsapp_metrics')
         .select('*')
-        .eq('integration_id', activeIntegration.id)
+        .eq('instance_id', activeIntegration.id) // ✅ Corrigido: usar instance_id ao invés de integration_id
         .maybeSingle();
       
       if (error) {

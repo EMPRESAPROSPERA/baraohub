@@ -700,8 +700,88 @@ export const WhatsAppIntegrationConfig = () => {
 
   // Função para importar contatos
   const handleImportContacts = async () => {
-    if (!setupId || !n8nWebhookUrl || !selectedId || !userId || !companyId) {
-      toast.error('Configuração incompleta. Verifique se a instância está configurada.');
+    // Validação detalhada com logs
+    console.log('[handleImportContacts] 🔍 Validando configuração:', {
+      setupId: !!setupId,
+      n8nWebhookUrl: !!n8nWebhookUrl,
+      n8nWebhookUrlValue: n8nWebhookUrl?.substring(0, 100) || 'null',
+      selectedId: !!selectedId,
+      userId: !!userId,
+      companyId: !!companyId,
+    });
+
+    if (!setupId) {
+      console.error('[handleImportContacts] ❌ setupId ausente');
+      toast.error('ID do setup não encontrado. Tente recarregar a página.');
+      return;
+    }
+
+    // Variável local para armazenar a URL do webhook (pode ser atualizada durante validação)
+    let finalWebhookUrl = n8nWebhookUrl;
+
+    if (!finalWebhookUrl || finalWebhookUrl.trim() === '') {
+      console.error('[handleImportContacts] ❌ n8nWebhookUrl ausente ou vazio');
+      
+      // Tentar buscar do banco novamente
+      const { data: setupData, error: setupError } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .select('n8n_webhook_url')
+        .eq('id', setupId)
+        .maybeSingle();
+
+      if (setupError) {
+        console.error('[handleImportContacts] ❌ Erro ao buscar webhook URL:', setupError);
+        toast.error('Erro ao buscar URL do webhook. Verifique as configurações.');
+        return;
+      }
+
+      if (setupData?.n8n_webhook_url) {
+        console.log('[handleImportContacts] ✅ Webhook URL encontrada no banco:', setupData.n8n_webhook_url.substring(0, 100));
+        finalWebhookUrl = setupData.n8n_webhook_url;
+        setN8nWebhookUrl(finalWebhookUrl);
+      } else {
+        // Tentar gerar URL automaticamente
+        try {
+          const generatedUrl = await getWebhookUrl();
+          console.log('[handleImportContacts] ✅ URL gerada automaticamente:', generatedUrl.substring(0, 100));
+          finalWebhookUrl = generatedUrl;
+          setN8nWebhookUrl(finalWebhookUrl);
+          
+          // Atualizar no banco
+          await supabase
+            .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+            .update({ n8n_webhook_url: finalWebhookUrl })
+            .eq('id', setupId);
+        } catch (urlError) {
+          console.error('[handleImportContacts] ❌ Erro ao gerar URL:', urlError);
+          toast.error('URL do webhook N8N não configurada. Configure nas configurações do sistema.');
+          return;
+        }
+      }
+    }
+
+    if (!selectedId) {
+      console.error('[handleImportContacts] ❌ selectedId ausente');
+      toast.error('Nenhuma instância selecionada.');
+      return;
+    }
+
+    if (!userId) {
+      console.error('[handleImportContacts] ❌ userId ausente');
+      toast.error('Usuário não identificado. Faça login novamente.');
+      return;
+    }
+
+    if (!companyId) {
+      console.error('[handleImportContacts] ❌ companyId ausente');
+      toast.error('Empresa não identificada. Verifique as configurações.');
+      return;
+    }
+
+    // Validação final da URL
+    if (!finalWebhookUrl || finalWebhookUrl.trim() === '') {
+      console.error('[handleImportContacts] ❌ finalWebhookUrl ainda está vazia após tentativas');
+      toast.error('URL do webhook N8N não configurada. Configure nas configurações do sistema.');
       return;
     }
 
@@ -719,17 +799,24 @@ export const WhatsAppIntegrationConfig = () => {
 
     setIsImportingContacts(true);
     try {
+      console.log('[handleImportContacts] 🚀 Iniciando importação de contatos:', {
+        setupId,
+        webhookUrl: finalWebhookUrl?.substring(0, 100),
+        instanceId: selectedId,
+        instanceName: setupStepCreateData?.instance_name || config.instance_name,
+      });
+
       const result = await executeSetupStep(
         setupId,
-        'find_contacts',
-        n8nWebhookUrl,
+        'import_contacts', // Usar 'import_contacts' que será mapeado para 'find_contacts' no serviço
+        finalWebhookUrl, // Usar URL validada
         {
           instance_id: selectedId,
           instance_name: setupStepCreateData?.instance_name || config.instance_name,
-          company_id: companyId,
+          hub_company_id: companyId, // ✅ Usar hub_company_id
           data: {
             instance_name: setupStepCreateData?.instance_name || config.instance_name,
-            company_id: companyId,
+            hub_company_id: companyId, // ✅ Usar hub_company_id
             action_type: 'find_contacts',
             import_all: true,
           },
@@ -807,8 +894,24 @@ export const WhatsAppIntegrationConfig = () => {
         toast.error(result.error || 'Erro ao importar contatos');
       }
     } catch (error: any) {
-      console.error('Erro ao importar contatos:', error);
-      toast.error(error.message || 'Erro ao importar contatos');
+      console.error('[WhatsAppIntegrationConfig] ❌ Erro ao importar contatos:', {
+        error: error.message,
+        stack: error.stack,
+        originalError: error.originalError,
+        details: error.details,
+      });
+      
+      // Mensagem de erro mais detalhada
+      let errorMessage = error.message || 'Erro ao importar contatos';
+      
+      // Se for erro de rede, adicionar dicas
+      if (error.message?.includes('Failed to fetch') || error.message?.includes('conectar')) {
+        errorMessage += '\n\nVerifique:\n- Se a URL do webhook N8N está correta\n- Se o servidor N8N está acessível\n- Se há problemas de rede ou firewall';
+      }
+      
+      toast.error(errorMessage, {
+        duration: 8000, // Mostrar por mais tempo para erros importantes
+      });
     } finally {
       setIsImportingContacts(false);
     }
@@ -3318,36 +3421,23 @@ export const WhatsAppIntegrationConfig = () => {
         <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden bg-gradient-to-br from-card via-card to-muted/20 dark:from-card dark:via-card dark:to-muted/10 border-2 border-primary/20 dark:border-primary/10 shadow-2xl p-0">
           {/* Header com gradiente e informações */}
           <div className="relative bg-gradient-to-r from-primary/10 via-accent/5 to-transparent dark:from-primary/20 dark:via-accent/10 border-b border-border/40 px-6 py-5">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-4 flex-1">
-                <div className="flex-shrink-0 mt-1">
-                  <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 dark:from-primary/30 dark:to-accent/30 flex items-center justify-center border border-primary/20 dark:border-primary/30">
-                    <AlertTriangle className="h-6 w-6 text-primary dark:text-primary" />
-                  </div>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <DialogTitle className="text-xl font-bold text-foreground dark:text-foreground mb-2 flex items-center gap-2">
-                    Continuar Configuração
-                    <Badge variant="secondary" className="text-xs font-medium px-2 py-0.5">
-                      Em Progresso
-                    </Badge>
-                  </DialogTitle>
-                  <DialogDescription className="text-sm text-muted-foreground dark:text-muted-foreground/90 leading-relaxed">
-                    Esta instância possui uma configuração não concluída. Continue de onde parou para finalizar o setup completo.
-                  </DialogDescription>
+            <div className="flex items-start gap-4">
+              <div className="flex-shrink-0 mt-1">
+                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 dark:from-primary/30 dark:to-accent/30 flex items-center justify-center border border-primary/20 dark:border-primary/30">
+                  <AlertTriangle className="h-6 w-6 text-primary dark:text-primary" />
                 </div>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 rounded-lg hover:bg-destructive/10 hover:text-destructive transition-colors"
-                onClick={() => {
-                  setIsSetupDialogOpen(false);
-                  setSetupDialogInstanceId(null);
-                }}
-              >
-                <X className="h-4 w-4" />
-              </Button>
+              <div className="flex-1 min-w-0">
+                <DialogTitle className="text-xl font-bold text-foreground dark:text-foreground mb-2 flex items-center gap-2">
+                  Continuar Configuração
+                  <Badge variant="secondary" className="text-xs font-medium px-2 py-0.5">
+                    Em Progresso
+                  </Badge>
+                </DialogTitle>
+                <DialogDescription className="text-sm text-muted-foreground dark:text-muted-foreground/90 leading-relaxed">
+                  Esta instância possui uma configuração não concluída. Continue de onde parou para finalizar o setup completo.
+                </DialogDescription>
+              </div>
             </div>
           </div>
 

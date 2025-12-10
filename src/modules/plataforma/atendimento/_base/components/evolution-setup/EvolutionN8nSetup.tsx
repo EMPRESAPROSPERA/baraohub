@@ -550,35 +550,26 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     return step === 'settings' || step === 'webhooks';
   };
 
-  const getStepBadge = (step: SetupStep) => {
+  const getStepBadge = (step: SetupStep, position: 'top' | 'bottom' = 'bottom') => {
     const status = getStepStatus(step);
     const isRequired = isStepRequired(step);
     const isOptional = isStepOptional(step);
-    const variants: Record<StepStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-      completed: 'default',
-      processing: 'secondary',
-      failed: 'destructive',
-      pending: 'outline',
-    };
 
-    return (
-      <div className="flex items-center gap-1 ml-1">
-        <Badge variant={variants[status]} className="text-[10px] px-1.5 py-0.5">
-          {status === 'completed' && '✓'}
-          {status === 'processing' && '⏳'}
-          {status === 'failed' && '✗'}
-          {status === 'pending' && '○'}
+    if (position === 'top' && isOptional) {
+      return (
+        <Badge variant="outline" className="text-[8px] px-1 py-0 text-muted-foreground border-muted-foreground/30 flex-shrink-0" title="Opcional">
+          Opcional
         </Badge>
-        {isRequired && status === 'pending' && (
-          <Asterisk className="h-3 w-3 text-red-500 dark:text-red-400 flex-shrink-0" title="Obrigatório" />
-        )}
-        {isOptional && (
-          <Badge variant="outline" className="text-[9px] px-1 py-0 text-muted-foreground border-muted-foreground/30" title="Opcional">
-            Opcional
-          </Badge>
-        )}
-      </div>
-    );
+      );
+    }
+
+    if (position === 'bottom' && isRequired && status === 'pending') {
+      return (
+        <Asterisk className="h-2.5 w-2.5 text-red-500 dark:text-red-400 flex-shrink-0" title="Obrigatório" />
+      );
+    }
+
+    return null;
   };
 
   // Verificar se configuração básica está completa (create + connect)
@@ -948,60 +939,76 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
 
         {/* Tabs com as 6 etapas */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-6 h-auto bg-muted/30 dark:bg-muted/10 p-2 gap-1 mb-6">
+          <TabsList className="grid w-full grid-cols-6 h-auto bg-muted/30 dark:bg-muted/10 p-1.5 gap-1 mb-6 rounded-lg">
             <TabsTrigger 
               value="create" 
-              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              className="flex flex-col items-center justify-center gap-1 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-primary transition-all rounded-md min-h-[60px]"
               title="Criar Instância (Obrigatório)"
             >
-              {getStepIcon('create', getStepStatus('create'))}
-              <span className="hidden sm:inline">Criar</span>
-              {getStepBadge('create')}
+              <div className="h-4" />
+              <div className="flex items-center gap-1">
+                {getStepIcon('create', getStepStatus('create'))}
+                <span className="hidden sm:inline font-medium">Criar</span>
+              </div>
+              {getStepBadge('create', 'bottom')}
             </TabsTrigger>
             <TabsTrigger 
               value="connect" 
-              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              className="flex flex-col items-center justify-center gap-1 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-primary transition-all rounded-md min-h-[60px]"
               title="Conectar Instância (Obrigatório)"
             >
-              {getStepIcon('connect', getStepStatus('connect'))}
-              <span className="hidden sm:inline">Conectar</span>
-              {getStepBadge('connect')}
+              <div className="h-4" />
+              <div className="flex items-center gap-1">
+                {getStepIcon('connect', getStepStatus('connect'))}
+                <span className="hidden sm:inline font-medium">Conectar</span>
+              </div>
+              {getStepBadge('connect', 'bottom')}
             </TabsTrigger>
             <TabsTrigger 
               value="settings" 
-              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              className="flex flex-col items-center justify-center gap-1 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-primary transition-all rounded-md min-h-[60px]"
               title="Configurar Settings (Opcional)"
             >
-              {getStepIcon('settings', getStepStatus('settings'))}
-              <span className="hidden sm:inline">Settings</span>
-              {getStepBadge('settings')}
+              {getStepBadge('settings', 'top')}
+              <div className="flex items-center gap-1">
+                {getStepIcon('settings', getStepStatus('settings'))}
+                <span className="hidden sm:inline font-medium">Settings</span>
+              </div>
             </TabsTrigger>
             <TabsTrigger 
               value="webhooks" 
-              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              className="flex flex-col items-center justify-center gap-1 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-primary transition-all rounded-md min-h-[60px]"
               title="Configurar Webhooks (Opcional)"
             >
-              {getStepIcon('webhooks', getStepStatus('webhooks'))}
-              <span className="hidden sm:inline">Webhooks</span>
-              {getStepBadge('webhooks')}
+              {getStepBadge('webhooks', 'top')}
+              <div className="flex items-center gap-1">
+                {getStepIcon('webhooks', getStepStatus('webhooks'))}
+                <span className="hidden sm:inline font-medium">Webhooks</span>
+              </div>
             </TabsTrigger>
             <TabsTrigger 
               value="import_contacts" 
-              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              className="flex flex-col items-center justify-center gap-1 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-primary transition-all rounded-md min-h-[60px]"
               title="Importar Contatos"
             >
-              {getStepIcon('import_contacts', getStepStatus('import_contacts'))}
-              <span className="hidden sm:inline">Contatos</span>
-              {getStepBadge('import_contacts')}
+              <div className="h-4" />
+              <div className="flex items-center gap-1">
+                {getStepIcon('import_contacts', getStepStatus('import_contacts'))}
+                <span className="hidden sm:inline font-medium">Contatos</span>
+              </div>
+              {getStepBadge('import_contacts', 'bottom')}
             </TabsTrigger>
             <TabsTrigger 
               value="import_messages" 
-              className="flex items-center justify-center gap-1.5 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+              className="flex flex-col items-center justify-center gap-1 text-xs px-2 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-primary transition-all rounded-md min-h-[60px]"
               title="Importar Mensagens"
             >
-              {getStepIcon('import_messages', getStepStatus('import_messages'))}
-              <span className="hidden sm:inline">Mensagens</span>
-              {getStepBadge('import_messages')}
+              <div className="h-4" />
+              <div className="flex items-center gap-1">
+                {getStepIcon('import_messages', getStepStatus('import_messages'))}
+                <span className="hidden sm:inline font-medium">Mensagens</span>
+              </div>
+              {getStepBadge('import_messages', 'bottom')}
             </TabsTrigger>
           </TabsList>
 
