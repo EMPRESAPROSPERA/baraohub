@@ -59,3 +59,8 @@ Após adicionar os campos, verifique:
 2. O output do node "Code - Prepare Conversation SQL" deve mostrar `_instance_id` e não deve ter `_error`
 3. O SQL gerado deve usar valores literais para `instance_id` e `hub_company_id`, não subqueries
 
+
+
+
+
+

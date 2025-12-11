@@ -94,7 +94,9 @@ export function useConversations() {
 
   const queueConversations = query.data?.filter(conv => {
     const status = conv.conv_status || conv.status;
-    const isInQueue = (status === 'aberta' || status === 'aguardando' || status === 'open' || status === 'pending') && !(conv.conv_assigned_to || conv.assigned_to);
+    // ✅ Status permitidos pela constraint: 'pending', 'active', 'resolved', 'archived'
+    // Fila = status 'pending' (ou valores legados) E não atribuída
+    const isInQueue = (status === 'pending' || status === 'active' || status === 'aberta' || status === 'aguardando' || status === 'open') && !(conv.conv_assigned_to || conv.assigned_to);
     return isInQueue;
   }) || [];
 

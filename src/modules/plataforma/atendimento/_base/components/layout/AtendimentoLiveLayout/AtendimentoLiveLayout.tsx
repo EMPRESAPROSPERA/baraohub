@@ -149,7 +149,9 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
               instance: sel.instance,
               name: sel.name
             });
-            selectConversation(sel);
+            selectConversation(sel).catch(err => {
+              console.error('Erro ao selecionar conversa:', err);
+            });
           }}
         />
       </div>
@@ -170,7 +172,13 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
               isAdmin={isAdmin}
               userId={user?.id}
               endRef={endRef}
-              onRefresh={() => selectConversation(liveSelection)}
+              onRefresh={() => {
+                if (liveSelection) {
+                  selectConversation(liveSelection).catch(err => {
+                    console.error('Erro ao recarregar conversa:', err);
+                  });
+                }
+              }}
               onClearCache={clearCacheAndReload}
               onLoadOlder={async () => { await loadOlder?.(); }}
               onLoadMore={async () => { await loadMore?.(); }} // 🆕 NOVO
@@ -197,7 +205,13 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
               isAdmin={isAdmin}
               userId={user?.id}
               endRef={endRef}
-              onRefresh={() => selectConversation(liveSelection)}
+              onRefresh={() => {
+                if (liveSelection) {
+                  selectConversation(liveSelection).catch(err => {
+                    console.error('Erro ao recarregar conversa:', err);
+                  });
+                }
+              }}
               onClearCache={clearCacheAndReload}
               onLoadOlder={async () => { await loadOlder?.(); }}
               onLoadMore={async () => { await loadMore?.(); }}

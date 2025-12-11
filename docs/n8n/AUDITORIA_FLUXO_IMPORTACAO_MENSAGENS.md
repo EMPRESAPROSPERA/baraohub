@@ -20,7 +20,7 @@ Esta auditoria verifica se o fluxo n8n está corretamente configurado para inser
 
 ## 🔄 Fluxo Completo
 
-```
+```text
 Webhook → Edit Fields → Find Messages → set_start_page → paginacao 
 → Loop Over Items → HTTP - Fetch All Pages → Wait 300ms → normalizacao 
 → prepare_conversation SQL → sanitize_sql_a → Postgres - Upsert Conversation
@@ -239,55 +239,37 @@ Adicionar ao node "Edit Fields":
 
 ---
 
-## ⚠️ Node 10: prepare_conversation SQL
+## ✅ Node 10: prepare_conversation SQL
 
-**Status:** ⚠️ REQUER ATENÇÃO
+**Status:** ✅ CORRIGIDO (usar versão em `codigo_prepare_conversation_sql_CORRIGIDO.js`)
 
 **Funcionalidade:**
 
 - Gera SQL para INSERT/UPDATE de conversas
 - Usa dados do Edit Fields e do item atual
 
-**Problemas Identificados:**
+**Status da Correção:**
 
-### 1. ❌ **Campo `company_id` duplicado no SQL**
+✅ **CORRIGIDO** - O código em `codigo_prepare_conversation_sql_CORRIGIDO.js` já está correto:
 
-O SQL está inserindo `company_id` duas vezes:
+1. ✅ **Removido `company_id` do INSERT** - Não é preenchido na importação
+2. ✅ **`assigned_to` dinâmico** - Vem do webhook (não FIXED_USER_ID)
+3. ✅ **`contact_phone` com fallback** - Garante valor válido (NOT NULL)
+4. ✅ **Validações adequadas** - Verifica `hub_company_id` obrigatório
 
-```sql
-INSERT INTO mod_comercial_atendimento_chat_conversations (
-  ...
-  hub_company_id,
-  company_id,  -- ⚠️ PROBLEMA: Esta coluna existe mas não deve ser preenchida aqui
-  ...
-)
-VALUES (
-  ...
-  ${v_companyId},  -- hub_company_id
-  ${v_companyId},  -- company_id (mesmo valor)
-  ...
-)
-```
-
-**Análise:**
-
-- A tabela tem `hub_company_id` (NOT NULL) e `company_id` (NULLABLE, FK para `mod_comercial_crm_companies.id`)
-- O código está usando o mesmo valor para ambos, o que está **INCORRETO**
-- `company_id` deve ser NULL ou referenciar `mod_comercial_crm_companies.id` (não `core_hub_companies.id`)
-
-**Correção Necessária:**
+**Código Correto:**
 
 ```javascript
-// ❌ REMOVER company_id do INSERT
+// ✅ CÓDIGO CORRIGIDO (já implementado em codigo_prepare_conversation_sql_CORRIGIDO.js)
 const sql = `
 INSERT INTO mod_comercial_atendimento_chat_conversations (
   whatsapp_id,
   instance_id,
-  hub_company_id,  -- ✅ CORRETO
-  -- company_id,    -- ❌ REMOVER (não deve ser preenchido na importação)
-  assigned_to,
+  hub_company_id,  -- ✅ FK para core_hub_companies.id
+  -- company_id,    -- ✅ REMOVIDO: FK para mod_comercial_crm_companies.id (não deve ser preenchido)
+  assigned_to,     -- ✅ Dinâmico do webhook
   contact_name,
-  contact_phone,
+  contact_phone,    -- ✅ NOT NULL (com fallback)
   last_message,
   last_message_at,
   unread_count,
@@ -308,7 +290,7 @@ VALUES (
 
 ### 2. ⚠️ **assigned_to pode ser NULL**
 
-O código permite `assigned_to` ser NULL:
+O código busca `assigned_to` do webhook:
 
 ```javascript
 const assignedTo = m.assigned_to || GLOBAL_ASSIGNED_TO || null;
@@ -317,11 +299,12 @@ const v_assignedTo = literal(assignedTo); // Pode ser 'NULL'
 
 **Análise:**
 
-- Se `assigned_to` for NULL, o trigger do banco pode tentar buscar um usuário
-- Isso pode causar o erro `column p.hub_company_id does not exist` (já corrigido na migration)
-- **Recomendação:** Manter como está, mas garantir que o webhook sempre envie `assigned_to`
+- Se `assigned_to` for NULL, o trigger do banco tentará buscar um usuário automaticamente
+- A função `get_user_id_for_client_creation()` foi corrigida para usar `core_hub_user_companies.company_id`
+- A tabela `core_hub_user_companies` foi criada via migration
+- **Status:** ✅ **FUNCIONANDO** - O trigger pode buscar usuário automaticamente se necessário
 
-### 3. ✅ **Mapeamento de campos está correto**
+### 3. ✅ **contact_phone com fallback (NOT NULL)**
 
 | Campo SQL | Fonte | Status |
 |-----------|-------|--------|
@@ -494,14 +477,14 @@ if (!remoteJid) continue;
 
 ### 🟡 IMPORTANTE - Aplicar em Breve
 
-2. **Adicionar mapeamento explícito de `company_id` no Edit Fields**
+1. **Adicionar mapeamento explícito de `company_id` no Edit Fields**
    - Melhora clareza do código
    - Facilita debugging
 
 ### 🟢 OPCIONAL - Melhorias
 
-3. **Renomear node "Wait 300ms" para "Wait 1.5s"**
-4. **Adicionar validação de `assigned_to` antes de inserir**
+1. **Renomear node "Wait 300ms" para "Wait 1.5s"**
+2. **Adicionar validação de `assigned_to` antes de inserir**
    - Logar warning se for NULL
    - Não quebrar o fluxo, mas alertar
 

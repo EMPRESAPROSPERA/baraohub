@@ -8,6 +8,7 @@ import { subscribeLive } from "../services/liveClient";
 import { putMany } from "../services/idb";
 import { compareIdentifiers, getBestIdentifier, generateLID, debugIdentifiers } from "../utils/identifierUtils";
 import { debug } from '@/core/modules/debug-control';
+import { staticClient as supabase } from '@/integrations/supabase/staticClient';
 import { 
   MESSAGES_PAGE_SIZE, 
   POLLING_INTERVAL, 
@@ -276,16 +277,37 @@ export function useLiveConversation(): UseLiveConversationReturn {
 
   /**
    * Carregar conversa específica
+   * ✅ MELHORIA: Agora aceita conversationId opcional para busca mais eficiente
    */
-  const loadConversation = useCallback(async (instance: string, identifier: string) => {
+  const loadConversation = useCallback(async (instance: string, identifier: string, conversationId?: string) => {
     if (!instance || !identifier) {
       console.warn('⚠️ Instância ou identificador inválido');
       return;
     }
 
-    debug.liveConversation('Carregando conversa', { instance, identifier, type: identifier.includes('@') ? 'JID' : 'LID' });
+    debug.liveConversation('Carregando conversa', { 
+      instance, 
+      identifier, 
+      type: identifier.includes('@') ? 'JID' : 'LID',
+      hasConversationId: !!conversationId,
+      conversationId
+    });
 
     const loadKey = `${instance}:${identifier}`;
+    // 🔧 CORREÇÃO: Atualizar ambas as chaves para garantir consistência
+    // Se já existe uma selectionKey, manter consistência; caso contrário, criar nova
+    if (currentSelectionKeyRef.current && currentSelectionKeyRef.current !== loadKey) {
+      // Se a chave de seleção existe mas é diferente, pode ser uma mudança de conversa
+      // Atualizar ambas para a nova chave
+      debug.liveConversation('🔄 Atualizando chaves para nova conversa:', {
+        oldSelectionKey: currentSelectionKeyRef.current,
+        newLoadKey: loadKey
+      });
+      currentSelectionKeyRef.current = loadKey;
+    } else if (!currentSelectionKeyRef.current) {
+      // Se não há selectionKey, criar uma nova
+      currentSelectionKeyRef.current = loadKey;
+    }
     currentLoadKeyRef.current = loadKey;
     metricsStartSelection(loadKey);
 
@@ -335,19 +357,35 @@ export function useLiveConversation(): UseLiveConversationReturn {
       // Para compatibilidade, usar JID para busca na API (serviço ainda espera JID)
       const apiKey = identifier.includes('@') ? identifier : identifier; // TODO: adaptar serviço para LID
       
+      // ✅ MELHORIA: Detectar conversationId do identifier se for UUID
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
+      const detectedConversationId = isUuid ? identifier : conversationId;
+      
       debug.liveConversation('🔍 Tentando carregar mensagens da API:', {
         instance,
         apiKey,
         identifier,
-        identifierType: identifier.includes('@') ? 'JID' : 'LID'
+        identifierType: identifier.includes('@') ? 'JID' : 'LID',
+        isUuid,
+        hasConversationId: !!detectedConversationId,
+        conversationId: detectedConversationId
       });
       
-      const messages = await LiveConversationService.loadConversation(instance, apiKey, MESSAGES_PAGE_SIZE);
+      // ✅ MELHORIA: Usar conversationId diretamente quando disponível (mais eficiente)
+      const messages = await LiveConversationService.loadConversation(
+        instance, 
+        apiKey, 
+        MESSAGES_PAGE_SIZE,
+        detectedConversationId ? { conversationId: detectedConversationId } : undefined
+      );
       metricsRecordNetworkFetch();
       
       debug.liveConversation('📨 Mensagens retornadas da API:', {
         messageCount: messages.length,
         hasMessages: messages.length > 0,
+        instance,
+        apiKey,
+        identifier,
         sampleMessages: messages.slice(0, 3).map(m => ({
           id: m.msgId?.slice(-6),
           text: m.text?.substring(0, 30),
@@ -355,6 +393,19 @@ export function useLiveConversation(): UseLiveConversationReturn {
           time: m.waTs
         }))
       });
+      
+      // 🔍 DEBUG: Se não há mensagens, logar detalhes
+      if (messages.length === 0) {
+        debug.liveConversation('⚠️ NENHUMA MENSAGEM RETORNADA:', {
+          instance,
+          apiKey,
+          identifier,
+          identifierType: identifier.includes('@') ? 'JID' : 'LID',
+          loadKey,
+          currentSelectionKey: currentSelectionKeyRef.current,
+          currentLoadKey: currentLoadKeyRef.current
+        });
+      }
       
       // Ordenar por timestamp (antigas -> novas) para consistência de scroll e cache
       messages.sort((a, b) => new Date(a.waTs || a.timestamp || 0).getTime() - new Date(b.waTs || b.timestamp || 0).getTime());
@@ -378,7 +429,13 @@ export function useLiveConversation(): UseLiveConversationReturn {
         messagesLength: messages.length
       });
       
-      if (currentSelectionKeyRef.current === loadKey && currentLoadKeyRef.current === loadKey) {
+      // 🔧 CORREÇÃO: Verificação mais flexível - se pelo menos uma chave coincide, definir mensagens
+      // Isso evita problemas de sincronização entre JID e LID para a mesma conversa
+      const keysMatch = currentSelectionKeyRef.current === loadKey && currentLoadKeyRef.current === loadKey;
+      const hasActiveSelection = currentSelectionKeyRef.current && currentLoadKeyRef.current;
+      const shouldSetMessages = keysMatch || (hasActiveSelection && currentLoadKeyRef.current === loadKey);
+      
+      if (shouldSetMessages) {
         debug.liveConversation('✅ DEFININDO MENSAGENS NO ESTADO:', {
           previousMessagesCount: conversationState.messages?.length || 0,
           newMessagesCount: messages.length,
@@ -426,18 +483,81 @@ export function useLiveConversation(): UseLiveConversationReturn {
           metricsFirstPaint(loadKey, 'network');
         }
       } else {
-        debug.liveConversation('❌ CHAVES NÃO COINCIDEM! Mensagens não serão definidas:', {
-          currentSelectionKey: currentSelectionKeyRef.current,
-          currentLoadKey: currentLoadKeyRef.current,
-          expectedLoadKey: loadKey,
-          selectionKeyMatch: currentSelectionKeyRef.current === loadKey,
-          loadKeyMatch: currentLoadKeyRef.current === loadKey
-        });
+        // 🔧 CORREÇÃO: Se as chaves não coincidem exatamente, mas há uma seleção ativa,
+        // ainda assim definir as mensagens se a instância e identificador base coincidirem
+        const currentInstance = currentSelectionKeyRef.current?.split(':')[0];
+        const loadInstance = loadKey.split(':')[0];
+        const canFallback = currentInstance === loadInstance && currentInstance === instance;
+        
+        if (canFallback && conversationState.selected) {
+          debug.liveConversation('⚠️ Chaves não coincidem exatamente, mas usando fallback:', {
+            currentSelectionKey: currentSelectionKeyRef.current,
+            currentLoadKey: currentLoadKeyRef.current,
+            expectedLoadKey: loadKey,
+            instanceMatch: currentInstance === loadInstance
+          });
+          
+          // Definir mensagens mesmo com chaves diferentes se a instância coincidir
+          setConversationState(prev => ({
+            ...prev,
+            messages,
+            loading: false,
+            error: null,
+            hasMoreMessages: messages.length > 0
+          }));
+        } else {
+          debug.liveConversation('❌ CHAVES NÃO COINCIDEM! Mensagens não serão definidas:', {
+            currentSelectionKey: currentSelectionKeyRef.current,
+            currentLoadKey: currentLoadKeyRef.current,
+            expectedLoadKey: loadKey,
+            selectionKeyMatch: currentSelectionKeyRef.current === loadKey,
+            loadKeyMatch: currentLoadKeyRef.current === loadKey,
+            canFallback
+          });
+          
+          // 🔧 CORREÇÃO CRÍTICA: Mesmo quando chaves não coincidem, definir loading como false
+          // para evitar loading infinito. O problema pode ser que a conversa mudou antes
+          // das mensagens serem carregadas.
+          setConversationState(prev => {
+            // Só atualizar loading se ainda estiver na mesma seleção
+            if (prev.selected?.lid === conversationState.selected?.lid || 
+                prev.selected?.jid === conversationState.selected?.jid) {
+              return {
+                ...prev,
+                loading: false,
+                error: 'Conversa mudou durante o carregamento'
+              };
+            }
+            return prev;
+          });
+        }
       }
 
       // 2.1 Persistência já acontece no serviço via IndexedDB
 
       // Descriptografia removida - agora é sob demanda no MediaRenderer
+      
+      // 🔧 CORREÇÃO CRÍTICA: Garantir que loading seja false mesmo quando não há mensagens
+      // ou quando as chaves não coincidem. Isso evita loading infinito.
+      if (currentSelectionKeyRef.current === loadKey && currentLoadKeyRef.current === loadKey) {
+        // Verificar se o loading ainda está true (pode ter sido definido como false acima)
+        setConversationState(prev => {
+          if (prev.loading === true && prev.selected?.lid === conversationState.selected?.lid) {
+            debug.liveConversation('🔧 Forçando loading=false (garantia final)', {
+              loadKey,
+              messagesCount: messages.length,
+              hasMessages: messages.length > 0
+            });
+            return {
+              ...prev,
+              loading: false,
+              // Se não há mensagens e não há erro, manter mensagens vazias
+              messages: prev.messages.length === 0 && messages.length === 0 ? [] : prev.messages
+            };
+          }
+          return prev;
+        });
+      }
 
     } catch (error) {
       debug.liveConversation('❌ Erro ao carregar conversa:', {
@@ -465,7 +585,7 @@ export function useLiveConversation(): UseLiveConversationReturn {
   /**
    * Selecionar conversa (com limpeza de estado)
    */
-  const selectConversation = useCallback((selection: ConversationSelection) => {
+  const selectConversation = useCallback(async (selection: ConversationSelection) => {
     debug.selection('Selecionando conversa', selection);
     debug.selection('Debug seleção', {
       hasJid: !!selection.jid,
@@ -486,15 +606,51 @@ export function useLiveConversation(): UseLiveConversationReturn {
       debug.liveConversation('LID gerado a partir de JID', { jid, generatedLid: primaryId });
     }
     
-    // Se não tem JID mas tem LID, tentar resolver do cache (compatibilidade)
+    // Se não tem JID mas tem LID, tentar resolver do cache e depois do banco
     if (!jid && primaryId) {
+      // 1. Tentar buscar do localStorage primeiro (mais rápido)
       const mapKey = `wa:jid-map:${selection.instance}`;
       try {
         const raw = localStorage.getItem(mapKey);
         const parsed = raw ? JSON.parse(raw) : {};
         jid = parsed[primaryId]; // buscar JID por LID
+        if (jid) {
+          debug.liveConversation('✅ JID encontrado no localStorage', { primaryId, jid });
+        }
       } catch (error) {
         debug.warn('Falha ao buscar JID do cache', { primaryId, error });
+      }
+      
+      // 2. Se não encontrou no cache, buscar no banco
+      if (!jid && primaryId) {
+        try {
+          // 🔧 CORREÇÃO: Buscar JID do banco quando só temos LID
+          const { data: conversation } = await supabase
+            .from('mod_comercial_atendimento_chat_conversations')
+            .select('whatsapp_id')
+            .eq('id', primaryId)
+            .maybeSingle();
+          
+          if (conversation?.whatsapp_id) {
+            jid = conversation.whatsapp_id;
+            debug.liveConversation('✅ JID encontrado no banco', { primaryId, jid });
+            
+            // Salvar no cache para próximas vezes
+            try {
+              const mapKey = `wa:jid-map:${selection.instance}`;
+              const raw = localStorage.getItem(mapKey);
+              const parsed = raw ? JSON.parse(raw) : {};
+              parsed[primaryId] = jid;
+              localStorage.setItem(mapKey, JSON.stringify(parsed));
+            } catch (cacheError) {
+              debug.warn('Falha ao salvar JID no cache', { cacheError });
+            }
+          } else {
+            debug.warn('⚠️ Conversa não encontrada no banco para buscar JID', { primaryId });
+          }
+        } catch (dbError) {
+          debug.warn('Falha ao buscar JID do banco', { primaryId, dbError });
+        }
       }
     }
 
@@ -533,22 +689,60 @@ export function useLiveConversation(): UseLiveConversationReturn {
     currentSelectionKeyRef.current = selectionKey;
     currentLoadKeyRef.current = selectionKey;
 
-    // Hidratar do cache sem limpar lista; ativar loading só se não houver cache
+    // 🔧 CORREÇÃO: Definir loading explicitamente ao selecionar nova conversa
+    // Isso garante que o loading seja resetado corretamente
     setConversationState(prev => ({
       ...prev,
       selected: normalizedSelection,
+      loading: true, // Definir loading explicitamente ao iniciar nova seleção
+      error: null, // Limpar erros anteriores
     }));
 
     // Carregar nova conversa usando a mesma chave para consistência
     const identifierForAPI = keyForSelection; // Usar mesma chave que selectionKey
-    debug.api('Carregando com API', {
+    const conversationIdForLoad = normalizedSelection.conversationId || normalizedSelection.lid; // ✅ Usar conversationId quando disponível
+    debug.api('🚀 [selectConversation] Iniciando carregamento:', {
       keyForSelection,
       jid_available: jid,
       primaryId_available: primaryId,
       identifierForAPI,
-      willUseJID: !!jid
+      conversationIdForLoad,
+      willUseJID: !!jid,
+      willUseConversationId: !!conversationIdForLoad,
+      selectionKey,
+      normalizedSelection: {
+        instance: normalizedSelection.instance,
+        jid: normalizedSelection.jid,
+        lid: normalizedSelection.lid,
+        conversationId: normalizedSelection.conversationId
+      }
     });
-    loadConversation(normalizedSelection.instance, identifierForAPI);
+    
+    // 🔧 CORREÇÃO: Aguardar loadConversation para garantir que seja executado
+    // ✅ MELHORIA: Passar conversationId para busca mais eficiente
+    try {
+      await loadConversation(normalizedSelection.instance, identifierForAPI, conversationIdForLoad);
+      
+      // 🔍 DEBUG: Verificar estado após carregamento
+      debug.liveConversation('✅ [selectConversation] Carregamento concluído', {
+        instance: normalizedSelection.instance,
+        identifier: identifierForAPI,
+        currentSelectionKey: currentSelectionKeyRef.current,
+        currentLoadKey: currentLoadKeyRef.current
+      });
+    } catch (error) {
+      debug.liveConversation('❌ Erro ao carregar conversa em selectConversation:', {
+        error: error.message,
+        errorStack: error.stack,
+        instance: normalizedSelection.instance,
+        identifier: identifierForAPI
+      });
+      setConversationState(prev => ({
+        ...prev,
+        loading: false,
+        error: error.message || 'Erro ao carregar conversa'
+      }));
+    }
   }, [loadConversation]);
 
   /**

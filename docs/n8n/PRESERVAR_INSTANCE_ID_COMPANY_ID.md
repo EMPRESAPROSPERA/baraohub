@@ -119,3 +119,8 @@ Se ainda não funcionar, verifique os logs do node "Code - Prepare Conversation 
 
 Isso indica que a busca automática falhou e você precisa implementar a Solução 2.
 
+
+
+
+
+

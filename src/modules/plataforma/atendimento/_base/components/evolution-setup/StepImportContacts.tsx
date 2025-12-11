@@ -2,7 +2,7 @@
  * Etapa 5: Importar Contatos
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Progress } from '@/core/ui/library/progress';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
@@ -28,6 +28,62 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
   
   const [isImporting, setIsImporting] = useState(false);
   const [progress, setProgress] = useState({ total: 0, imported: 0 });
+  const [actualContactsCount, setActualContactsCount] = useState<number | null>(null);
+
+  // ✅ Buscar o número real de contatos da instância atual
+  useEffect(() => {
+    const loadActualContactsCount = async () => {
+      if (!companyId || !setupData.instance_id) {
+        console.log('[StepImportContacts] ⚠️ Dados insuficientes:', { companyId, instance_id: setupData.instance_id });
+        return;
+      }
+
+      try {
+        console.log('[StepImportContacts] 🔍 Buscando contatos para instância:', {
+          instance_id: setupData.instance_id,
+          instance_name: setupData.step_create_data?.instance_name,
+          setup_id: setupData.id
+        });
+
+        const { count, error } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_contacts')
+          .select('*', { count: 'exact', head: true })
+          .eq('instance_id', setupData.instance_id)
+          .eq('hub_company_id', companyId);
+
+        if (error) {
+          console.error('[StepImportContacts] ❌ Erro ao contar contatos:', error);
+          return;
+        }
+
+        const contactsCount = count || 0;
+        setActualContactsCount(contactsCount);
+        
+        console.log('[StepImportContacts] ✅ Contatos encontrados:', {
+          instance_id: setupData.instance_id,
+          instance_name: setupData.step_create_data?.instance_name,
+          contatos_reais: contactsCount,
+          step_contacts_imported: setupData.step_contacts_imported,
+          step_contacts_total: setupData.step_contacts_total,
+          step_contacts_status: setupData.step_contacts_status
+        });
+
+        // ⚠️ ALERTA: Se há discrepância entre contatos reais e valores do setup
+        if (setupData.step_contacts_imported && setupData.step_contacts_imported !== contactsCount) {
+          console.warn('[StepImportContacts] ⚠️ DISCREPÂNCIA DETECTADA:', {
+            instance_id: setupData.instance_id,
+            contatos_reais: contactsCount,
+            step_contacts_imported: setupData.step_contacts_imported,
+            mensagem: 'Os contatos reais não correspondem aos valores do setup!'
+          });
+        }
+      } catch (error) {
+        console.error('[StepImportContacts] ❌ Erro ao buscar contatos:', error);
+      }
+    };
+
+    loadActualContactsCount();
+  }, [companyId, setupData.instance_id, setupData.id]);
 
   const handleImport = async () => {
     // Verificar apenas se create e connect estão completos (settings e webhooks não são obrigatórias)
@@ -85,9 +141,23 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
         const imported = result.data?.imported || 0;
         setProgress({ total, imported });
         
+        // ✅ Recarregar a contagem real de contatos após importação
+        if (companyId && setupData.instance_id) {
+          const { count } = await supabase
+            .from('mod_comercial_atendimento_whatsapp_contacts')
+            .select('*', { count: 'exact', head: true })
+            .eq('instance_id', setupData.instance_id)
+            .eq('hub_company_id', companyId);
+          
+          if (count !== null) {
+            setActualContactsCount(count);
+            console.log('[StepImportContacts] Contatos atualizados após importação:', count);
+          }
+        }
+        
         toast({
           title: 'Contatos importados!',
-          description: `${imported} de ${total} contatos importados com sucesso.`,
+          description: `${imported} de ${total} contatos importados com sucesso para esta instância.`,
         });
         onComplete();
       } else {
@@ -104,14 +174,43 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
     }
   };
 
-  const isCompleted = setupData.step_contacts_status === 'completed';
+  // ✅ Validar conclusão: só considerar concluído se:
+  // 1. O status do setup é 'completed' E
+  // 2. Há contatos reais para esta instância E
+  // 3. O número de contatos reais corresponde ao esperado (ou está próximo)
+  const hasRealContacts = actualContactsCount !== null && actualContactsCount > 0;
+  const setupStatusCompleted = setupData.step_contacts_status === 'completed';
+  
+  // ✅ Só considerar concluído se há contatos reais E o status está completo
+  // Se não há contatos reais, não pode estar concluído mesmo que o status diga que está
+  const isCompleted = setupStatusCompleted && hasRealContacts;
+  
   // Pode prosseguir se create e connect estão completos (settings e webhooks não são obrigatórias)
   const canProceed = 
     setupData.step_create_status === 'completed' && 
     setupData.step_connect_status === 'completed';
-  const total = setupData.step_contacts_total || progress.total;
-  const imported = setupData.step_contacts_imported || progress.imported;
+  
+  // ✅ Usar o número real de contatos da instância atual como fonte de verdade
+  // Priorizar sempre os contatos reais do banco; só usar valores do setup se não houver contagem real ainda
+  // Se actualContactsCount é 0, mostrar 0 (não usar valores do setup que podem ser de outra instância)
+  const total = actualContactsCount !== null 
+    ? actualContactsCount 
+    : (progress.total > 0 ? progress.total : (setupData.step_contacts_total || 0));
+  const imported = actualContactsCount !== null 
+    ? actualContactsCount 
+    : (progress.imported > 0 ? progress.imported : (setupData.step_contacts_imported || 0));
   const progressPercent = total > 0 ? (imported / total) * 100 : 0;
+
+  // ⚠️ Debug: Log quando há inconsistência
+  if (setupStatusCompleted && !hasRealContacts) {
+    console.warn('[StepImportContacts] ⚠️ INCONSISTÊNCIA: Setup marcado como concluído mas não há contatos reais:', {
+      instance_id: setupData.instance_id,
+      instance_name: setupData.step_create_data?.instance_name,
+      step_contacts_status: setupData.step_contacts_status,
+      actualContactsCount,
+      step_contacts_imported: setupData.step_contacts_imported
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -120,6 +219,23 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
         <p className="text-sm text-muted-foreground">
           Importe todos os contatos do WhatsApp para o sistema.
         </p>
+        {setupData.instance_id && (
+          <div className="text-xs text-muted-foreground mt-1 space-y-1">
+            <p>
+              Instância: <span className="font-mono font-semibold">{setupData.step_create_data?.instance_name || setupData.instance_id}</span>
+            </p>
+            {actualContactsCount !== null && (
+              <p className="text-xs">
+                Contatos reais no banco: <span className="font-semibold">{actualContactsCount}</span>
+                {setupData.step_contacts_imported !== null && actualContactsCount !== setupData.step_contacts_imported && (
+                  <span className="text-yellow-600 dark:text-yellow-400 ml-2">
+                    (Setup diz: {setupData.step_contacts_imported})
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {!canProceed && (
@@ -133,7 +249,17 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
         <Alert>
           <CheckCircle className="h-4 w-4" />
           <AlertDescription>
-            {imported > 0 ? `${imported} contatos importados com sucesso!` : 'Importação concluída!'}
+            {imported > 0 ? `${imported} contato${imported !== 1 ? 's' : ''} importado${imported !== 1 ? 's' : ''} com sucesso para esta instância!` : 'Importação concluída!'}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {setupStatusCompleted && !hasRealContacts && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Atenção:</strong> O setup está marcado como concluído, mas não há contatos importados para esta instância. 
+            Clique em "Importar Contatos" para realizar a importação.
           </AlertDescription>
         </Alert>
       )}
@@ -150,7 +276,7 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
 
       <Button
         onClick={handleImport}
-        disabled={isCompleted || !canProceed || isImporting}
+        disabled={(isCompleted && hasRealContacts) || !canProceed || isImporting}
         className="w-full"
       >
         {isImporting ? (

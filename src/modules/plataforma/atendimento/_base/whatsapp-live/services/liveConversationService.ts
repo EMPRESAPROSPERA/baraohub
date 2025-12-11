@@ -1,6 +1,6 @@
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { getByJidDesc, putMany } from "../services/idb";
-import { findMessages, mapToLiveMsgs } from "../services/bootstrap";
+import { findMessages, findMessagesByConversationId, mapToLiveMsgs } from "../services/bootstrap";
 import { ConversationSelection, LiveConversationState } from "../types";
 import { sortMessagesChronologically, filterMessagesByJid } from "../utils";
 import { debug } from '@/core/modules/debug-control';
@@ -11,23 +11,55 @@ export class LiveConversationService {
   private static cleanupInterval: NodeJS.Timeout | null = null;
   /**
    * Carregar mensagens de uma conversa específica
+   * ✅ MELHORIA: Agora aceita conversationId diretamente para busca mais eficiente
    */
   static async loadConversation(
     instance: string, 
-    jid: string,
-    limit: number = 50
+    jidOrConversationId: string,
+    limit: number = 50,
+    options?: { conversationId?: string }
   ): Promise<LiveMsg[]> {
-    debug.liveConversationService('Carregando conversa específica', { instance, jid, limit });
+    const conversationId = options?.conversationId;
+    const isConversationId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(jidOrConversationId);
+    const actualConversationId = conversationId || (isConversationId ? jidOrConversationId : null);
+    
+    debug.liveConversationService('Carregando conversa específica', { 
+      instance, 
+      jidOrConversationId, 
+      limit,
+      hasConversationId: !!actualConversationId,
+      isDirectConversationId: isConversationId
+    });
     
     try {
+      // ✅ NOVA LÓGICA: Se temos conversationId, buscar diretamente por ele
+      if (actualConversationId) {
+        debug.liveConversationService('✅ Usando conversationId diretamente para busca mais eficiente', {
+          conversationId: actualConversationId
+        });
+        
+        // Buscar mensagens diretamente por conversation_id
+        const dbMessages = await findMessagesByConversationId(actualConversationId, { limit });
+        
+        // Mapear para LiveMsg
+        const apiMessages = mapToLiveMsgs(instance, '', dbMessages);
+        
+        debug.liveConversationService('✅ Mensagens carregadas diretamente por conversation_id', { 
+          messageCount: apiMessages.length, 
+          conversationId: actualConversationId
+        });
+        
+        return apiMessages;
+      }
+      
       // 1. Tentar carregar do cache local primeiro (separado por instância)
-      const cacheKey = `${instance}:${jid}`;
+      const cacheKey = `${instance}:${jidOrConversationId}`;
       const cachedMessages = await this.loadFromCache(cacheKey, limit);
       const cachedLatestTs = this.getLatestTimestampMs(cachedMessages);
-      const chatsLastTs = await this.getChatsListLastMessageTimeMs(instance, jid);
+      const chatsLastTs = await this.getChatsListLastMessageTimeMs(instance, jidOrConversationId);
       const isUpToDate = cachedMessages.length > 0 && (!!chatsLastTs ? cachedLatestTs >= chatsLastTs : false);
       
-      const key = this.getConversationId(instance, jid);
+      const key = this.getConversationId(instance, jidOrConversationId);
       const lastFetch = this.lastFetchMsByKey.get(key) || 0;
       const withinCooldown = Date.now() - lastFetch < 60_000; // 60s
 
@@ -42,8 +74,8 @@ export class LiveConversationService {
         debug.cache('Cache vazio ou muito antigo, buscando da API', { cacheKey, cachedLength: cachedMessages.length, withinCooldown });
       }
 
-      // 2b. Buscar da Evolution API 
-      const apiMessages = await this.loadFromAPI(instance, jid, limit);
+      // 2b. Buscar da Evolution API (fallback para quando não temos conversationId)
+      const apiMessages = await this.loadFromAPI(instance, jidOrConversationId, limit);
       
       // 2c. Atualizar metadados de instância para rastreamento de mensagens
       this.updateInstanceMetadata(instance, apiMessages);
@@ -59,7 +91,8 @@ export class LiveConversationService {
       
       debug.liveConversationService('✅ Conversa carregada', { 
         messageCount: allMessages.length, 
-        jid 
+        jidOrConversationId,
+        usedConversationId: !!actualConversationId
       });
       return allMessages;
       
@@ -68,7 +101,8 @@ export class LiveConversationService {
         error: error.message,
         stack: error.stack,
         instance,
-        jid,
+        jidOrConversationId,
+        conversationId: actualConversationId,
         limit
       });
       throw error;
@@ -209,9 +243,15 @@ export class LiveConversationService {
     try {
       debug.api('Chamando API findMessages', { instance, jid, limit });
       const response = await findMessages(instance, jid, { limit });
-      debug.api('Resposta da API', { 
+      
+      // 🔍 DEBUG DETALHADO: Log completo da resposta
+      debug.api('📥 Resposta completa da API findMessages', { 
+        responseType: typeof response,
+        isArray: Array.isArray(response),
+        responseLength: Array.isArray(response) ? response.length : 'N/A',
         hasMessages: !!response?.messages, 
         messageCount: response?.messages?.length || 0,
+        responseKeys: response && typeof response === 'object' ? Object.keys(response) : 'N/A',
         response: response 
       });
       
@@ -260,7 +300,10 @@ export class LiveConversationService {
         debug.api('✅ Usando response.messages (array direto)');
         messageList = response.messages;
       } else if (Array.isArray(response)) {
-        debug.api('✅ Usando response como array direto');
+        debug.api('✅ Usando response como array direto', {
+          arrayLength: response.length,
+          sampleItem: response[0] || null
+        });
         messageList = response;
       } else if (response?.messages?.records) {
         debug.api('✅ Usando response.messages.records');
@@ -292,11 +335,28 @@ export class LiveConversationService {
         liveMsgsLength: liveMsgs.length,
         sampleLiveMsg: liveMsgs[0] || null,
         jid,
-        instance
+        instance,
+        inputLength: recentMessages.length
       });
       
+      // 🔧 CORREÇÃO: Se não há mensagens mapeadas mas havia mensagens na entrada,
+      // pode ser um problema no mapeamento. Logar detalhes.
+      if (liveMsgs.length === 0 && recentMessages.length > 0) {
+        debug.api('⚠️ ATENÇÃO: Mensagens não foram mapeadas!', {
+          recentMessagesSample: recentMessages[0],
+          jid,
+          instance
+        });
+      }
+      
       // sanitização: manter apenas mensagens do JID solicitado
-      const filteredMsgs = liveMsgs.filter((m) => m.remoteJid === jid);
+      // 🔧 CORREÇÃO: Normalizar JID para comparação (remover sufixos @s.whatsapp.net, etc)
+      const normalizeJid = (jid: string) => jid?.split('@')[0] || jid;
+      const requestedJidNormalized = normalizeJid(jid);
+      const filteredMsgs = liveMsgs.filter((m) => {
+        const msgJidNormalized = normalizeJid(m.remoteJid || '');
+        return msgJidNormalized === requestedJidNormalized || m.remoteJid === jid;
+      });
       debug.api('📝 Mensagens após filtro JID:', {
         filteredLength: filteredMsgs.length,
         originalLength: liveMsgs.length,

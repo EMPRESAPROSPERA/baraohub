@@ -66,12 +66,14 @@ export interface SetupData {
 
 interface EvolutionN8nSetupProps {
   forceNew?: boolean; // Força criação de nova instância mesmo se houver setups não concluídos
+  instanceId?: string | null; // ID da instância específica para continuar o setup
   onSetupCreated?: (setupId: string) => void; // Callback quando novo setup é criado
   onSetupComplete?: () => void; // Callback quando setup é concluído (todas as etapas)
 }
 
 export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({ 
   forceNew = false,
+  instanceId = null,
   onSetupCreated,
   onSetupComplete
 }) => {
@@ -338,6 +340,8 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
           hub_company_id: companyId,
           status: 'disconnected',
           created_by: userId, // Adicionar created_by obrigatório
+          import_source: 'evolution', // ✅ Instância criada via Evolution API
+          setup_completed: false, // ✅ Setup ainda não foi concluído
         })
         .select('id')
         .single();
@@ -400,13 +404,43 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
 
         if (incompleteSetups && incompleteSetups.length > 0 && !allSetupsError) {
           // Há setups não concluídos
+          
+          // Se instanceId foi fornecido, buscar setup específico dessa instância
+          let setupToLoad: any = null;
+          if (instanceId) {
+            setupToLoad = incompleteSetups.find((setup: any) => setup.instance_id === instanceId);
+            if (!setupToLoad) {
+              // Se não encontrou setup incompleto, buscar qualquer setup dessa instância
+              const { data: instanceSetup } = await supabase
+                .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                .select(`
+                  *,
+                  instance:mod_comercial_atendimento_whatsapp_instances!instance_id(
+                    id,
+                    instance_name,
+                    status,
+                    is_active
+                  )
+                `)
+                .eq('instance_id', instanceId)
+                .eq('hub_company_id', companyId)
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+              
+              if (instanceSetup) {
+                setupToLoad = instanceSetup;
+              }
+            }
+          }
+          
           // Se forceNew, não carregar automaticamente (usuário escolhe ou cria novo)
-          // Se não forceNew, carregar o mais recente automaticamente
+          // Se não forceNew, carregar setup específico (se fornecido) ou o mais recente
           if (!forceNew) {
-            const latestSetup = incompleteSetups[0] as any;
+            const targetSetup = setupToLoad || incompleteSetups[0];
             const setupData = {
-              ...latestSetup,
-              instance_name: latestSetup.instance?.instance_name || 'Sem nome',
+              ...targetSetup,
+              instance_name: targetSetup.instance?.instance_name || 'Sem nome',
             } as SetupData;
             
             setSetupData(setupData);
@@ -451,7 +485,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     };
 
     loadSetup();
-  }, [companyId, forceNew]);
+  }, [companyId, forceNew, instanceId]);
 
   // Atualizar progresso quando setup mudar
   useEffect(() => {
@@ -602,6 +636,21 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
           description: error.message || 'Não foi possível marcar o setup como concluído.',
         });
         return;
+      }
+
+      // ✅ Atualizar também a tabela de instâncias para marcar setup_completed = true
+      if (setupData.instance_id) {
+        const { error: instanceError } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_instances')
+          .update({
+            setup_completed: true,
+          })
+          .eq('id', setupData.instance_id);
+
+        if (instanceError) {
+          console.warn('[EvolutionN8nSetup] Aviso: não foi possível atualizar setup_completed na instância:', instanceError);
+          // Não falhar o processo por isso, apenas logar
+        }
       }
 
       // Atualizar estado local

@@ -109,7 +109,12 @@ for (const item of items) {
   
   const whatsappId = instanceId ? `${instanceId}|${remoteJid}` : remoteJid;
   const contactName = msg.pushName || msg.notifyName || meta.raw?.pushName || null;
-  const contactPhone = remoteJid.includes('@') ? remoteJid.split('@')[0] : null;
+  // contact_phone é NOT NULL, então precisamos garantir um valor válido
+  let contactPhone = remoteJid.includes('@') ? remoteJid.split('@')[0] : null;
+  // Fallback: se não conseguir extrair do remoteJid, tenta do contact_phone do item
+  if (!contactPhone || contactPhone === '') {
+    contactPhone = m.contact_phone || meta.contactPhone || msg.contactPhone || '00000000000';
+  }
 
   let lastMessage = m.normalized_text || '';
   if (!lastMessage) {

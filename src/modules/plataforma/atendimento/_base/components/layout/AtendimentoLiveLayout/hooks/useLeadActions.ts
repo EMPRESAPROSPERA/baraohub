@@ -29,37 +29,71 @@ export const useLeadActions = (
 
   // Handler para liberar lead
   const handleReleaseLead = useCallback(async () => {
-    if (!leadConversation) return;
+    if (!leadConversation) {
+      console.warn('⚠️ [useLeadActions] leadConversation é null/undefined');
+      return;
+    }
     
     try {
       setIsReleasing(true);
-      console.log('🔓 [useLeadActions] Iniciando liberação do lead:', leadConversation.id);
+      console.log('🔓 [useLeadActions] Iniciando liberação do lead:', {
+        conversationId: leadConversation.id,
+        currentAssignedTo: leadConversation.assigned_to,
+        currentConvAssignedTo: leadConversation.conv_assigned_to,
+        status: leadConversation.status
+      });
       
-      const { error: convError } = await supabase
+      const { data, error: convError } = await supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .update({
           assigned_to: null,
-          status: 'open',
+          status: 'pending', // ✅ Status para conversa na fila (não atribuída)
           tags: [],
           updated_at: new Date().toISOString()
         })
-        .eq('id', leadConversation.id);
+        .eq('id', leadConversation.id)
+        .select();
 
       if (convError) {
-        console.error('❌ [useLeadActions] Erro ao liberar conversa:', convError);
-        toast.error('Erro ao liberar conversa');
+        console.error('❌ [useLeadActions] Erro ao liberar conversa:', {
+          error: convError,
+          code: convError.code,
+          message: convError.message,
+          details: convError.details,
+          hint: convError.hint
+        });
+        
+        // Verificar se é erro de RLS
+        if (convError.code === '42501' || convError.message?.includes('permission denied')) {
+          toast.error('Sem permissão para liberar esta conversa. Verifique se você é o responsável ou um administrador.');
+        } else {
+          toast.error(`Erro ao liberar conversa: ${convError.message || 'Erro desconhecido'}`);
+        }
         return;
       }
 
-      console.log('✅ [useLeadActions] Conversa liberada no banco');
+      if (!data || data.length === 0) {
+        console.warn('⚠️ [useLeadActions] Nenhuma linha foi atualizada. Possíveis causas: RLS bloqueando ou ID não encontrado.');
+        toast.error('Não foi possível liberar a conversa. Verifique suas permissões.');
+        return;
+      }
+
+      console.log('✅ [useLeadActions] Conversa liberada no banco:', data[0]);
       toast.success('Conversa liberada!');
+      
+      // Aguardar um pouco antes de atualizar para garantir que o banco processou
+      await new Promise(resolve => setTimeout(resolve, 300));
       
       refreshSelectedLead?.();
       onRefreshQueue?.();
       
-    } catch (error) {
-      console.error('❌ [useLeadActions] Erro ao liberar:', error);
-      toast.error('Erro ao liberar conversa');
+    } catch (error: any) {
+      console.error('❌ [useLeadActions] Erro ao liberar:', {
+        error,
+        message: error?.message,
+        stack: error?.stack
+      });
+      toast.error(`Erro ao liberar conversa: ${error?.message || 'Erro desconhecido'}`);
     } finally {
       setIsReleasing(false);
     }

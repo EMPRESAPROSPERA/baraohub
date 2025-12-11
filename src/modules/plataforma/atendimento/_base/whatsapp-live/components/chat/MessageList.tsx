@@ -378,7 +378,7 @@ const MessageItem = React.memo<{
     <div className={`message-item ${isFromMe ? 'message-item--from-me' : 'message-item--from-them'}`}>
       <div className="message-item__container">
         <div className="message-item__bubble">
-          {hasMedia && (
+          {hasMedia && message.mediaUrl && (
             <div className="message-item__media">
               <MediaRenderer message={message} onViewMedia={onViewMedia} />
             </div>
@@ -386,6 +386,14 @@ const MessageItem = React.memo<{
           {message.text && (
             <div className="message-item__text">
               {message.text}
+            </div>
+          )}
+          {/* Mostrar placeholder se for mídia mas não tiver mediaUrl */}
+          {!hasMedia && message.messageType && message.messageType !== 'text' && message.messageType !== 'unknown' && !message.mediaUrl && (
+            <div className="message-item__media-placeholder">
+              <div className="text-sm text-muted-foreground italic">
+                📎 Mídia não disponível
+              </div>
             </div>
           )}
           <div className="message-item__footer">

@@ -125,7 +125,9 @@ export default function LiveView() {
   };
 
   const handleSelectConversation = (selection: ConversationSelection) => {
-    selectConversation(selection);
+    selectConversation(selection).catch(err => {
+      console.error('Erro ao selecionar conversa:', err);
+    });
   };
 
   const handleMessageSent = () => {
@@ -306,7 +308,13 @@ export default function LiveView() {
             <ChatHeader
               selection={selectedConversation}
               loading={conversationLoading}
-              onRefresh={() => selectConversation(selectedConversation)}
+              onRefresh={() => {
+                if (selectedConversation) {
+                  selectConversation(selectedConversation).catch(err => {
+                    console.error('Erro ao recarregar conversa:', err);
+                  });
+                }
+              }}
             />
 
             {/* Lista de mensagens */}

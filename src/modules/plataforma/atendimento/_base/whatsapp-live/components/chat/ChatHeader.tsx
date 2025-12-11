@@ -18,7 +18,8 @@ import {
   Trash2,
   Code,
   PanelRightOpen,
-  PanelRightClose
+  PanelRightClose,
+  Search
 } from "lucide-react";
 import { ConversationSelection } from "../../types";
 import { 
@@ -38,6 +39,7 @@ interface ChatHeaderProps {
   onCall?: () => void;
   onVideoCall?: () => void;
   onClearCache?: () => void;
+  onRunAudit?: () => void; // 🆕 AUDITORIA
   loading?: boolean;
   className?: string;
   showDebugIds?: boolean;
@@ -56,6 +58,7 @@ export function ChatHeader({
   onCall,
   onVideoCall,
   onClearCache,
+  onRunAudit, // 🆕 AUDITORIA
   loading = false,
   className = "",
   showDebugIds = false,
@@ -264,6 +267,12 @@ export function ChatHeader({
                 <DropdownMenuItem onClick={onToggleDebugIds}>
                   <Code className="w-4 h-4 mr-2" />
                   {showDebugIds ? 'Ocultar' : 'Exibir'} IDs de debug
+                </DropdownMenuItem>
+              )}
+              {onRunAudit && process.env.NODE_ENV === 'development' && (
+                <DropdownMenuItem onClick={onRunAudit}>
+                  <Search className="w-4 h-4 mr-2" />
+                  🔍 Executar Auditoria
                 </DropdownMenuItem>
               )}
               {onClearCache && (

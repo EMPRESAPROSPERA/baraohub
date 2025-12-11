@@ -4591,6 +4591,7 @@ export type Database = {
           effective_scope: Database["public"]["Enums"]["hub_tenant_scope"]
           hub_company_id: string
           id: string
+          import_source: string | null
           instance_key: string
           instance_name: string
           is_active: boolean | null
@@ -4598,6 +4599,7 @@ export type Database = {
           phone_number: string | null
           qr_code: string | null
           scope_set_id: string | null
+          setup_completed: boolean | null
           status: string | null
           updated_at: string | null
           webhook_url: string | null
@@ -4608,6 +4610,7 @@ export type Database = {
           effective_scope?: Database["public"]["Enums"]["hub_tenant_scope"]
           hub_company_id: string
           id?: string
+          import_source?: string | null
           instance_key: string
           instance_name: string
           is_active?: boolean | null
@@ -4615,6 +4618,7 @@ export type Database = {
           phone_number?: string | null
           qr_code?: string | null
           scope_set_id?: string | null
+          setup_completed?: boolean | null
           status?: string | null
           updated_at?: string | null
           webhook_url?: string | null
@@ -4625,6 +4629,7 @@ export type Database = {
           effective_scope?: Database["public"]["Enums"]["hub_tenant_scope"]
           hub_company_id?: string
           id?: string
+          import_source?: string | null
           instance_key?: string
           instance_name?: string
           is_active?: boolean | null
@@ -4632,6 +4637,7 @@ export type Database = {
           phone_number?: string | null
           qr_code?: string | null
           scope_set_id?: string | null
+          setup_completed?: boolean | null
           status?: string | null
           updated_at?: string | null
           webhook_url?: string | null

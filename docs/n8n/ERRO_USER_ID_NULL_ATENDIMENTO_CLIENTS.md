@@ -290,7 +290,7 @@ WHERE proname = 'trg_auto_link_whatsapp_conversation';
 
 ---
 
-## 🚨 Erro Adicional: `column p.hub_company_id does not exist`
+## 🚨 Erro Adicional 1: `column p.hub_company_id does not exist`
 
 ### ❌ Erro Encontrado (Adicional)
 
@@ -341,6 +341,45 @@ LIMIT 1;
 ```
 
 **Status:** ✅ Migration aplicada com sucesso no banco de dados.
+
+---
+
+## 🚨 Erro Adicional 2: `column "hub_company_id" does not exist` em `sync_whatsapp_contact_to_client`
+
+### ❌ Erro Encontrado
+
+```text
+column "hub_company_id" does not exist
+CONTEXT: PL/pgSQL function sync_whatsapp_contact_to_client(uuid,uuid,uuid) line 31 at assignment
+```
+
+### 🔍 Causa Raiz
+
+A função `sync_whatsapp_contact_to_client()` estava tentando buscar `hub_company_id` de `core_hub_user_companies`:
+
+```sql
+-- ❌ ERRADO: core_hub_user_companies não tem hub_company_id
+(SELECT hub_company_id 
+ FROM core_hub_user_companies 
+ WHERE user_id = v_user_id)
+```
+
+Mas a tabela `core_hub_user_companies` usa `company_id` (não `hub_company_id`).
+
+### ✅ Solução Aplicada
+
+**Migration:** `fix_sync_whatsapp_contact_hub_company_id_column`
+
+A função foi corrigida para usar `company_id`:
+
+```sql
+-- ✅ CORRIGIDO: Usar company_id
+(SELECT company_id 
+ FROM core_hub_user_companies 
+ WHERE user_id = v_user_id)
+```
+
+**Status:** ✅ **CORRIGIDO** - Migration aplicada
 
 ---
 

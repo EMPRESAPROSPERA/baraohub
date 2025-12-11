@@ -167,3 +167,8 @@ metadata = '{
 - ❌ `conversation_source`
 - ❌ `crypto_metadata` (salve dentro de `metadata` JSONB)
 - ❌ `is_imported`
+
+
+
+
+

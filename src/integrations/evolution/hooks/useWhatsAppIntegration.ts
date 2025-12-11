@@ -62,7 +62,7 @@ export const useWhatsAppIntegration = () => {
       // First try whatsapp_instances
       const { data: instancesData, error: instancesError } = await supabase
         .from('mod_comercial_atendimento_whatsapp_instances')
-        .select('id, instance_name, instance_key, webhook_url, is_active, status, hub_company_id, is_global, scope_set_id, effective_scope, created_at, updated_at, created_by, phone_number, qr_code');
+        .select('id, instance_name, instance_key, webhook_url, is_active, status, hub_company_id, is_global, scope_set_id, effective_scope, created_at, updated_at, created_by, phone_number, qr_code, import_source, setup_completed');
       
       if (!instancesError && instancesData) {
         debug.api('✅ Encontradas integrações em whatsapp_instances:', instancesData.length);
@@ -80,6 +80,9 @@ export const useWhatsAppIntegration = () => {
           business_hours_start: '09:00',
           business_hours_end: '18:00',
           user_id: (instance as any).created_by || '',
+          // ✅ Preservar campos novos: import_source e setup_completed
+          import_source: (instance as any).import_source || null,
+          setup_completed: (instance as any).setup_completed ?? false,
         })) as WhatsAppIntegration[];
       }
       

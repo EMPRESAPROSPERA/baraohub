@@ -33,9 +33,29 @@ export const AssignmentControls: React.FC<AssignmentControlsProps> = ({
     return null;
   }
 
+  // Obter o assigned_to correto (pode estar em conv_assigned_to ou assigned_to)
+  const assignedTo = leadConversation?.conv_assigned_to || leadConversation?.assigned_to;
+
+  // Debug: Log do estado atual
+  React.useEffect(() => {
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🔍 [AssignmentControls] Estado atual:', {
+        conversationId: leadConversation?.id,
+        assignedTo,
+        userId,
+        isAdmin,
+        isLeadAssigned,
+        canSendMessages,
+        isReleasing,
+        canShowReleaseButton: isLeadAssigned && (assignedTo === userId || isAdmin),
+        assignedToMatches: assignedTo === userId
+      });
+    }
+  }, [leadConversation?.id, assignedTo, userId, isAdmin, isLeadAssigned, canSendMessages, isReleasing]);
+
   if (canSendMessages) {
     // Usuário pode enviar mensagens - mostrar botões inline
-    if (isLeadAssigned && leadConversation && (leadConversation.conv_assigned_to === userId || isAdmin)) {
+    if (isLeadAssigned && leadConversation && (assignedTo === userId || isAdmin)) {
       return (
         <div className="flex justify-end gap-2 mb-2">
           {isAdmin && (
@@ -50,7 +70,7 @@ export const AssignmentControls: React.FC<AssignmentControlsProps> = ({
             </Button>
           )}
           
-          {leadConversation && (leadConversation.conv_assigned_to === userId || isAdmin) && (
+          {leadConversation && (assignedTo === userId || isAdmin) && (
             <Button
               onClick={onReleaseLead}
               size="sm"
@@ -92,7 +112,7 @@ export const AssignmentControls: React.FC<AssignmentControlsProps> = ({
           clientPhone={leadConversation.wa_remote_jid || ''}
           leadId={leadConversation.crm_deal_id}
           isAssigned={isLeadAssigned}
-          assignedTo={leadConversation.conv_assigned_to}
+          assignedTo={assignedTo}
           className="px-4 py-2"
           onLeadAssigned={onLeadAssigned}
         />
@@ -112,7 +132,7 @@ export const AssignmentControls: React.FC<AssignmentControlsProps> = ({
             </Button>
           )}
           
-          {leadConversation && (leadConversation.conv_assigned_to === userId || isAdmin) && (
+          {leadConversation && (assignedTo === userId || isAdmin) && (
             <Button
               onClick={onReleaseLead}
               size="sm"

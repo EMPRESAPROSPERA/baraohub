@@ -30,9 +30,11 @@ export function formatMessageTime(timestamp: string | number): string {
 
 /**
  * Verificar se uma mensagem é de mídia
+ * Requer mediaUrl para garantir que a mídia pode ser renderizada
  */
 export function isMediaMessage(message: LiveMsg): boolean {
-  return !!(message.mediaUrl || (message.messageType && message.messageType !== 'text' && message.messageType !== 'unknown'));
+  // Só considerar mídia se houver mediaUrl E messageType válido
+  return !!(message.mediaUrl && message.messageType && message.messageType !== 'text' && message.messageType !== 'unknown');
 }
 
 /**

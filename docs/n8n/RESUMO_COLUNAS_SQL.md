@@ -156,3 +156,8 @@ const metadataObj = {
 - **Lista completa de colunas:** `docs/n8n/COLUNAS_TABELA_CONVERSATIONS.md`
 - **Guia passo a passo:** `docs/n8n/PASSO_A_PASSO_COPIAR_COLAR.md`
 
+
+
+
+
+

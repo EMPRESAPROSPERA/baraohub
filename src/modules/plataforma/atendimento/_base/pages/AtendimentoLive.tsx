@@ -17,7 +17,9 @@ export default function AtendimentoLive() {
   const { data: allConversations = [], isLoading, refetch } = useConversations();
   const queueConversations = allConversations.filter(c => {
     const status = c.conv_status || c.status;
-    return (status === 'pending' || status === 'aberta' || status === 'aguardando' || status === 'open') && !(c.conv_assigned_to || c.assigned_to);
+    // ✅ Status permitidos pela constraint: 'pending', 'active', 'resolved', 'archived'
+    // Fila = status 'pending' (ou valores legados) E não atribuída
+    return (status === 'pending' || status === 'active' || status === 'aberta' || status === 'aguardando' || status === 'open') && !(c.conv_assigned_to || c.assigned_to);
   });
   const activeConversations = allConversations.filter(c => {
     const status = c.conv_status || c.status;

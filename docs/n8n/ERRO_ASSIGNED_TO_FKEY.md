@@ -162,3 +162,8 @@ RETURNING id, whatsapp_id;
 2. ✅ **Verifique outros nodes** que possam estar adicionando `assigned_to`
 3. ✅ **Garanta que `assigned_to` seja NULL** se precisar ser incluído
 4. ✅ **Use o código correto** que não inclui `assigned_to` no INSERT
+
+
+
+
+

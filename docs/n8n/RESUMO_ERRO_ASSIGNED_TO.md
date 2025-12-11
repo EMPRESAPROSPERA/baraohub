@@ -74,3 +74,8 @@ VALUES (...)
 - 📄 **Colunas da tabela:** `docs/n8n/COLUNAS_TABELA_CONVERSATIONS.md`
 - 📄 **Passo a passo:** `docs/n8n/PASSO_A_PASSO_COPIAR_COLAR.md`
 
+
+
+
+
+

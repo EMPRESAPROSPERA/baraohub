@@ -174,9 +174,14 @@ export const WhatsAppIntegrationConfig = () => {
 
   // Handler para garantir que apenas um modal esteja aberto por vez
   const handleModalOpenChange = (modalType: 'new' | 'import' | 'setup', open: boolean) => {
+    console.log('[WhatsAppConfig] 🔄 handleModalOpenChange:', { modalType, open });
+    
     if (open) {
       // Fechar todos os outros modais antes de abrir este
-      closeAllModals();
+      // Mas não fechar o modal que está sendo aberto
+      if (modalType !== 'new') setIsNewIntegrationModalOpen(false);
+      if (modalType !== 'import') setIsImportInstanceModalOpen(false);
+      if (modalType !== 'setup') setIsSetupDialogOpen(false);
     }
     
     switch (modalType) {
@@ -187,7 +192,12 @@ export const WhatsAppIntegrationConfig = () => {
         setIsImportInstanceModalOpen(open);
         break;
       case 'setup':
+        console.log('[WhatsAppConfig] 🔄 Abrindo/fechando dialog de setup:', open);
         setIsSetupDialogOpen(open);
+        if (!open) {
+          // Quando fechar, limpar o instanceId também
+          setSetupDialogInstanceId(null);
+        }
         break;
     }
   };
@@ -293,37 +303,66 @@ export const WhatsAppIntegrationConfig = () => {
     loadGroups();
   }, []);
 
-  // Buscar setups incompletos para todas as instâncias
+  // Buscar setups incompletos para todas as instâncias (do banco de dados)
   useEffect(() => {
     const loadIncompleteSetups = async () => {
       if (!companyId || !integrations || integrations.length === 0) return;
 
       try {
-        const { data: setups, error } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-          .select('id, instance_id, overall_status')
-          .eq('hub_company_id', companyId) // ✅ Usar hub_company_id
-          .neq('overall_status', 'completed')
-          .not('overall_status', 'is', null);
+        // ✅ Buscar diretamente da view do banco de dados
+        // A view vw_whatsapp_incomplete_setups já filtra apenas setups incompletos
+        const { data: incompleteSetupsData, error } = await supabase
+          .from('vw_whatsapp_incomplete_setups')
+          .select('instance_id, setup_id, overall_status, instance_name')
+          .eq('hub_company_id', companyId);
 
         if (error) {
-          console.error('Erro ao buscar setups incompletos:', error);
+          console.error('Erro ao buscar setups incompletos do banco:', error);
+          // Fallback: buscar diretamente das tabelas se a view não existir
+          const { data: setups, error: fallbackError } = await supabase
+            .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+            .select('id, instance_id, overall_status')
+            .eq('hub_company_id', companyId)
+            .or('overall_status.is.null,overall_status.neq.completed');
+
+          if (fallbackError) {
+            console.error('Erro no fallback ao buscar setups incompletos:', fallbackError);
+            return;
+          }
+
+          const incompleteMap: Record<string, { setupId: string; overallStatus: string }> = {};
+          setups?.forEach((setup: any) => {
+            if (setup.instance_id) {
+              incompleteMap[setup.instance_id] = {
+                setupId: setup.id,
+                overallStatus: setup.overall_status || 'not_started'
+              };
+            }
+          });
+          setIncompleteSetups(incompleteMap);
           return;
         }
 
+        // Construir mapa de setups incompletos a partir da view
         const incompleteMap: Record<string, { setupId: string; overallStatus: string }> = {};
-        setups?.forEach((setup: any) => {
-          if (setup.instance_id) {
-            incompleteMap[setup.instance_id] = {
-              setupId: setup.id,
-              overallStatus: setup.overall_status || 'not_started'
+        incompleteSetupsData?.forEach((item: any) => {
+          if (item.instance_id) {
+            incompleteMap[item.instance_id] = {
+              setupId: item.setup_id,
+              overallStatus: item.overall_status || 'not_started'
             };
           }
         });
 
         setIncompleteSetups(incompleteMap);
+        console.log('[WhatsAppConfig] ✅ Setups incompletos carregados do banco:', {
+          total: incompleteSetupsData?.length || 0,
+          map: incompleteMap,
+          rawData: incompleteSetupsData,
+          instanceIds: Object.keys(incompleteMap)
+        });
       } catch (error) {
-        console.error('Erro ao carregar setups incompletos:', error);
+        console.error('[WhatsAppConfig] ❌ Erro ao carregar setups incompletos:', error);
       }
     };
 
@@ -1979,23 +2018,161 @@ export const WhatsAppIntegrationConfig = () => {
                           {/* Botão Principal de Ação */}
                           <Button
                             size="sm"
-                            onClick={() => {
-                              if (incompleteSetups[integration.id]) {
+                            onClick={async () => {
+                              // ✅ Determinar se há setup incompleto (mesma lógica do texto do botão)
+                              const hasIncompleteSetup = incompleteSetups[integration.id] || (selectedId === integration.id && setupId);
+                              const isEvolutionIncomplete = (integration as any).import_source === 'evolution' && 
+                                                           ((integration as any).setup_completed === false || (integration as any).setup_completed === null);
+                              
+                              console.log('[WhatsAppConfig] 🔘 Botão clicado:', {
+                                instanceId: integration.id,
+                                instanceName: integration.instance_name,
+                                hasIncompleteSetup,
+                                isEvolutionIncomplete,
+                                incompleteSetups: incompleteSetups[integration.id],
+                                selectedId,
+                                setupId,
+                                import_source: (integration as any).import_source,
+                                setup_completed: (integration as any).setup_completed
+                              });
+                              
+                              // ✅ Se há setup incompleto detectado no estado, abrir dialog diretamente
+                              if (hasIncompleteSetup) {
+                                console.log('[WhatsAppConfig] ✅ Abrindo dialog de setup incompleto (do estado)');
                                 setSetupDialogInstanceId(integration.id);
-                                setIsSetupDialogOpen(true);
+                                handleModalOpenChange('setup', true);
+                                return;
+                              }
+                              
+                              // ✅ Se é Evolution incompleta ou não está no estado, verificar diretamente na view
+                              if (isEvolutionIncomplete || !hasIncompleteSetup) {
+                                try {
+                                  const { data: viewData, error: viewError } = await supabase
+                                    .from('vw_whatsapp_incomplete_setups')
+                                    .select('instance_id, setup_id, overall_status')
+                                    .eq('instance_id', integration.id)
+                                    .eq('hub_company_id', companyId)
+                                    .maybeSingle();
+                                  
+                                  if (viewError) {
+                                    console.error('[WhatsAppConfig] ❌ Erro ao buscar view:', viewError);
+                                  }
+                                  
+                                  if (viewData) {
+                                    console.log('[WhatsAppConfig] ✅ Setup encontrado na view:', viewData);
+                                    // Atualizar o estado
+                                    setIncompleteSetups(prev => ({
+                                      ...prev,
+                                      [integration.id]: {
+                                        setupId: viewData.setup_id,
+                                        overallStatus: viewData.overall_status || 'not_started'
+                                      }
+                                    }));
+                                    setSetupDialogInstanceId(integration.id);
+                                    handleModalOpenChange('setup', true);
+                                    return;
+                                  } else if (isEvolutionIncomplete) {
+                                    // Se é Evolution incompleta mas não há setup na view, verificar diretamente no banco
+                                    console.log('[WhatsAppConfig] 🔍 Evolution incompleta, verificando setup no banco...');
+                                    try {
+                                      const { data: setupCheck, error: setupError } = await supabase
+                                        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                                        .select('id, overall_status')
+                                        .eq('instance_id', integration.id)
+                                        .eq('hub_company_id', companyId)
+                                        .maybeSingle();
+                                      
+                                      if (setupError) {
+                                        console.error('[WhatsAppConfig] ❌ Erro ao buscar setup no banco:', setupError);
+                                      }
+                                      
+                                      if (setupCheck && setupCheck.overall_status !== 'completed') {
+                                        console.log('[WhatsAppConfig] ✅ Setup encontrado no banco:', setupCheck);
+                                        setIncompleteSetups(prev => ({
+                                          ...prev,
+                                          [integration.id]: {
+                                            setupId: setupCheck.id,
+                                            overallStatus: setupCheck.overall_status || 'not_started'
+                                          }
+                                        }));
+                                        setSetupDialogInstanceId(integration.id);
+                                        handleModalOpenChange('setup', true);
+                                        return;
+                                      } else {
+                                        // ✅ Se é Evolution incompleta mas não há setup, ainda assim abrir o dialog
+                                        // O dialog vai criar um novo setup ou continuar se houver algum
+                                        console.log('[WhatsAppConfig] ✅ Evolution incompleta sem setup, abrindo dialog para criar/continuar');
+                                        setSetupDialogInstanceId(integration.id);
+                                        handleModalOpenChange('setup', true);
+                                        return;
+                                      }
+                                    } catch (error) {
+                                      console.error('[WhatsAppConfig] ❌ Erro ao verificar setup no banco:', error);
+                                      // Mesmo com erro, se é Evolution incompleta, abrir o dialog
+                                      console.log('[WhatsAppConfig] ✅ Evolution incompleta (erro na verificação), abrindo dialog');
+                                      setSetupDialogInstanceId(integration.id);
+                                      handleModalOpenChange('setup', true);
+                                      return;
+                                    }
+                                  }
+                                } catch (error) {
+                                  console.error('[WhatsAppConfig] ❌ Erro ao verificar view:', error);
+                                }
+                              }
+                              
+                              // Se a instância está selecionada, apenas fechar detalhes
+                              if (selectedId === integration.id) {
+                                console.log('[WhatsAppConfig] 📂 Fechando detalhes');
+                                setSelectedId('');
                               } else {
-                                setSelectedId(selectedId === integration.id ? '' : integration.id);
+                                // Instância não está selecionada, abrir detalhes
+                                console.log('[WhatsAppConfig] 📂 Abrindo detalhes da instância');
+                                setSelectedId(integration.id);
                               }
                             }}
                             variant={selectedId === integration.id ? "default" : "outline"}
                             className="w-full"
                           >
                             <Settings className="h-4 w-4 mr-1.5" />
-                            {incompleteSetups[integration.id] 
-                              ? 'Continuar Setup' 
-                              : selectedId === integration.id 
-                                ? 'Fechar' 
-                                : 'Configurar'}
+                            {(() => {
+                              // ✅ Verificar se há setup incompleto no estado (da view)
+                              const hasIncompleteSetup = incompleteSetups[integration.id] || (selectedId === integration.id && setupId);
+                              
+                              // ✅ Verificar também se é uma instância Evolution não completada
+                              // Isso indica que há setup para continuar mesmo que não esteja no estado ainda
+                              const isEvolutionIncomplete = (integration as any).import_source === 'evolution' && 
+                                                           ((integration as any).setup_completed === false || (integration as any).setup_completed === null);
+                              
+                              // Debug: log para verificar o estado (apenas para a instância problemática)
+                              if (integration.id === 'f5e44ae9-1db3-47c3-8659-414043e98b55') {
+                                console.log('[WhatsAppConfig] 🔍 Debug botão texto:', {
+                                  instanceId: integration.id,
+                                  instanceName: integration.instance_name,
+                                  hasIncompleteSetup,
+                                  incompleteSetupsKey: incompleteSetups[integration.id],
+                                  selectedId,
+                                  setupId,
+                                  isEvolutionIncomplete,
+                                  import_source: (integration as any).import_source,
+                                  setup_completed: (integration as any).setup_completed,
+                                  incompleteSetupsKeys: Object.keys(incompleteSetups),
+                                  incompleteSetupsCount: Object.keys(incompleteSetups).length
+                                });
+                              }
+                              
+                              // Se há setup incompleto detectado OU é Evolution não completada, mostrar "Continuar Setup"
+                              if (hasIncompleteSetup || isEvolutionIncomplete) {
+                                return 'Continuar Setup';
+                              }
+                              
+                              // Se a instância está selecionada, mostrar "Fechar"
+                              if (selectedId === integration.id) {
+                                return 'Fechar';
+                              }
+                              
+                              // Caso padrão: mostrar "Configurar"
+                              return 'Configurar';
+                            })()}
                           </Button>
                           
                           {/* Botão de Conexão/Teste */}
@@ -3449,25 +3626,28 @@ export const WhatsAppIntegrationConfig = () => {
           <div className="mt-4">
             <EvolutionN8nSetup 
               forceNew={true}
+              instanceId={null}
               onSetupCreated={(setupId) => {
                 // Atualizar lista de instâncias após criar novo setup
                 console.log('Novo setup criado:', setupId);
                 // Não fechar o dialog aqui - deixar usuário continuar o processo
-                // Recarregar setups incompletos
+                // ✅ Recarregar setups incompletos do banco (usando a view)
                 if (companyId) {
                   supabase
-                    .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-                    .select('id, instance_id, overall_status')
-                    .eq('hub_company_id', companyId) // ✅ Usar hub_company_id
-                    .neq('overall_status', 'completed')
-                    .not('overall_status', 'is', null)
-                    .then(({ data: setups }) => {
+                    .from('vw_whatsapp_incomplete_setups')
+                    .select('instance_id, setup_id, overall_status')
+                    .eq('hub_company_id', companyId)
+                    .then(({ data: incompleteSetupsData, error }) => {
+                      if (error) {
+                        console.error('Erro ao recarregar setups incompletos:', error);
+                        return;
+                      }
                       const incompleteMap: Record<string, { setupId: string; overallStatus: string }> = {};
-                      setups?.forEach((setup: any) => {
-                        if (setup.instance_id) {
-                          incompleteMap[setup.instance_id] = {
-                            setupId: setup.id,
-                            overallStatus: setup.overall_status || 'not_started'
+                      incompleteSetupsData?.forEach((item: any) => {
+                        if (item.instance_id) {
+                          incompleteMap[item.instance_id] = {
+                            setupId: item.setup_id,
+                            overallStatus: item.overall_status || 'not_started'
                           };
                         }
                       });
@@ -3547,29 +3727,32 @@ export const WhatsAppIntegrationConfig = () => {
                 <div className="bg-background/80 dark:bg-background/60 backdrop-blur-sm rounded-xl border border-border/60 dark:border-border/40 shadow-lg p-4">
                   <EvolutionN8nSetup 
                     forceNew={false}
+                    instanceId={setupDialogInstanceId}
                     onSetupCreated={(setupId) => {
-                      console.log('Setup continuado:', setupId);
-                      setIsSetupDialogOpen(false);
-                      setSetupDialogInstanceId(null);
-                      // Recarregar setups incompletos
+                      console.log('[WhatsAppConfig] ✅ Setup criado/continuado:', setupId);
+                      // Não fechar o dialog aqui - deixar usuário continuar o processo
+                      // ✅ Recarregar setups incompletos do banco (usando a view)
                       if (companyId) {
                         supabase
-                          .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-                          .select('id, instance_id, overall_status')
-                          .eq('hub_company_id', companyId) // ✅ Usar hub_company_id
-                          .neq('overall_status', 'completed')
-                          .not('overall_status', 'is', null)
-                          .then(({ data: setups }) => {
+                          .from('vw_whatsapp_incomplete_setups')
+                          .select('instance_id, setup_id, overall_status')
+                          .eq('hub_company_id', companyId)
+                          .then(({ data: incompleteSetupsData, error }) => {
+                            if (error) {
+                              console.error('[WhatsAppConfig] ❌ Erro ao recarregar setups incompletos:', error);
+                              return;
+                            }
                             const incompleteMap: Record<string, { setupId: string; overallStatus: string }> = {};
-                            setups?.forEach((setup: any) => {
-                              if (setup.instance_id) {
-                                incompleteMap[setup.instance_id] = {
-                                  setupId: setup.id,
-                                  overallStatus: setup.overall_status || 'not_started'
+                            incompleteSetupsData?.forEach((item: any) => {
+                              if (item.instance_id) {
+                                incompleteMap[item.instance_id] = {
+                                  setupId: item.setup_id,
+                                  overallStatus: item.overall_status || 'not_started'
                                 };
                               }
                             });
                             setIncompleteSetups(incompleteMap);
+                            console.log('[WhatsAppConfig] ✅ Setups incompletos recarregados:', incompleteMap);
                           });
                       }
                     }}
@@ -4053,6 +4236,8 @@ export const WhatsAppIntegrationConfig = () => {
                     is_global: false,
                     effective_scope: 'per_company',
                     created_by: user.id, // ✅ Campo obrigatório
+                    import_source: 'manual', // ✅ Instância importada manualmente
+                    setup_completed: true, // ✅ Instância importada manualmente já está configurada
                   };
 
                   console.log('[ImportInstance] 📤 Inserindo no banco:', {
