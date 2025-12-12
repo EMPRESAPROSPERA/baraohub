@@ -1656,6 +1656,41 @@ export type Database = {
           },
         ]
       }
+      core_hub_user_companies: {
+        Row: {
+          company_id: string
+          created_at: string | null
+          id: string
+          is_default: boolean | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string | null
+          id?: string
+          is_default?: boolean | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "core_hub_user_companies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       core_hub_user_theme_preferences: {
         Row: {
           company_theme_id: string | null
@@ -1730,6 +1765,36 @@ export type Database = {
           id?: string
           module_id?: string
           permissions?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      core_n8n_webhook_payload_configs: {
+        Row: {
+          action_type: string
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          payload_template: Json
+          updated_at: string | null
+        }
+        Insert: {
+          action_type: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          payload_template?: Json
+          updated_at?: string | null
+        }
+        Update: {
+          action_type?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          payload_template?: Json
           updated_at?: string | null
         }
         Relationships: []
@@ -3668,6 +3733,113 @@ export type Database = {
           },
         ]
       }
+      mass_campaigns: {
+        Row: {
+          created_at: string | null
+          failed_count: number | null
+          hub_company_id: string
+          id: string
+          leads_count: number | null
+          message_template: string
+          name: string
+          scheduled_for: string | null
+          sent_count: number | null
+          status: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          failed_count?: number | null
+          hub_company_id: string
+          id?: string
+          leads_count?: number | null
+          message_template: string
+          name: string
+          scheduled_for?: string | null
+          sent_count?: number | null
+          status?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          failed_count?: number | null
+          hub_company_id?: string
+          id?: string
+          leads_count?: number | null
+          message_template?: string
+          name?: string
+          scheduled_for?: string | null
+          sent_count?: number | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mass_campaigns_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      milestones: {
+        Row: {
+          completion_percentage: number | null
+          created_at: string | null
+          description: string | null
+          goal_id: string
+          hub_company_id: string
+          id: string
+          status: string
+          target_date: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          completion_percentage?: number | null
+          created_at?: string | null
+          description?: string | null
+          goal_id: string
+          hub_company_id: string
+          id?: string
+          status?: string
+          target_date: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          completion_percentage?: number | null
+          created_at?: string | null
+          description?: string | null
+          goal_id?: string
+          hub_company_id?: string
+          id?: string
+          status?: string
+          target_date?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestones_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "strategic_goals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "milestones_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mod_comercial_atendimento_chat_conversations: {
         Row: {
           assigned_to: string | null
@@ -3772,6 +3944,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_chat_conversations_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
           },
           {
             foreignKeyName: "mod_comercial_atendimento_chat_conversations_negocio_id_fkey"
@@ -3976,6 +4155,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_chat_conversations_m_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
           },
         ]
       }
@@ -4315,6 +4501,7 @@ export type Database = {
           ev_remote_jid: string
           ev_type: string | null
           ev_updated_at: string | null
+          hub_company_id: string
           id: string
           import_source: string | null
           instance_id: string
@@ -4341,6 +4528,7 @@ export type Database = {
           ev_remote_jid: string
           ev_type?: string | null
           ev_updated_at?: string | null
+          hub_company_id: string
           id?: string
           import_source?: string | null
           instance_id: string
@@ -4367,6 +4555,7 @@ export type Database = {
           ev_remote_jid?: string
           ev_type?: string | null
           ev_updated_at?: string | null
+          hub_company_id?: string
           id?: string
           import_source?: string | null
           instance_id?: string
@@ -4393,11 +4582,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_contacts_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "mod_comercial_atendimento_whatsapp_contacts_instance_id_fkey"
             columns: ["instance_id"]
             isOneToOne: false
             referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_contacts_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
           },
         ]
       }
@@ -4516,6 +4719,13 @@ export type Database = {
             referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_import_logs_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
+          },
         ]
       }
       mod_comercial_atendimento_whatsapp_import_settings: {
@@ -4581,6 +4791,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_import_sett_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
           },
         ]
       }
@@ -4782,6 +4999,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_metrics_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
+          },
+          {
             foreignKeyName: "mod_comercial_atendimento_whatsapp_metrics_scope_set_id_fkey"
             columns: ["scope_set_id"]
             isOneToOne: false
@@ -4842,11 +5066,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_n8n_logs_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
+          },
+          {
             foreignKeyName: "mod_comercial_atendimento_whatsapp_n8n_logs_setup_id_fkey"
             columns: ["setup_id"]
             isOneToOne: false
             referencedRelation: "mod_comercial_atendimento_whatsapp_n8n_setup"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_n8n_logs_setup_id_fkey"
+            columns: ["setup_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["setup_id"]
           },
         ]
       }
@@ -4998,6 +5236,13 @@ export type Database = {
             referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_n8n_setup_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: true
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
+          },
         ]
       }
       mod_comercial_atendimento_whatsapp_seller_assignments: {
@@ -5054,6 +5299,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_seller_assi_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
           },
           {
             foreignKeyName: "mod_comercial_atendimento_whatsapp_seller_assign_seller_id_fkey"
@@ -5150,6 +5402,233 @@ export type Database = {
             columns: ["hub_unit_id"]
             isOneToOne: false
             referencedRelation: "core_hub_business_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mod_comercial_contacts: {
+        Row: {
+          address: string | null
+          assigned_to: string | null
+          block: string | null
+          budget_range: string | null
+          campaign_id: string | null
+          city: string | null
+          company_id: string | null
+          condominium: string | null
+          converted_at: string | null
+          created_at: string | null
+          document: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email: string | null
+          entity_type: string | null
+          estimated_value: number | null
+          ev_id: string | null
+          ev_instance_id: string | null
+          ev_is_group: boolean | null
+          ev_is_saved: boolean | null
+          ev_remote_jid: string | null
+          ev_type: string | null
+          hub_company_id: string
+          hub_unit_id: string | null
+          id: string
+          interest: string | null
+          is_active: boolean | null
+          is_global: boolean | null
+          km: string | null
+          landing_page_id: string | null
+          last_contact_at: string | null
+          lot: string | null
+          metadata: Json | null
+          name: string
+          neighborhood: string | null
+          notes: string | null
+          number: string | null
+          owner_id: string | null
+          phone: string | null
+          priority: string | null
+          scope_set_id: string | null
+          source: string | null
+          state: string | null
+          status: string
+          street_name: string | null
+          street_type: string | null
+          tags: string[] | null
+          updated_at: string | null
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+          whatsapp_contact_id: string | null
+          zip_code: string | null
+        }
+        Insert: {
+          address?: string | null
+          assigned_to?: string | null
+          block?: string | null
+          budget_range?: string | null
+          campaign_id?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          converted_at?: string | null
+          created_at?: string | null
+          document?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email?: string | null
+          entity_type?: string | null
+          estimated_value?: number | null
+          ev_id?: string | null
+          ev_instance_id?: string | null
+          ev_is_group?: boolean | null
+          ev_is_saved?: boolean | null
+          ev_remote_jid?: string | null
+          ev_type?: string | null
+          hub_company_id: string
+          hub_unit_id?: string | null
+          id?: string
+          interest?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          km?: string | null
+          landing_page_id?: string | null
+          last_contact_at?: string | null
+          lot?: string | null
+          metadata?: Json | null
+          name: string
+          neighborhood?: string | null
+          notes?: string | null
+          number?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          priority?: string | null
+          scope_set_id?: string | null
+          source?: string | null
+          state?: string | null
+          status?: string
+          street_name?: string | null
+          street_type?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+          whatsapp_contact_id?: string | null
+          zip_code?: string | null
+        }
+        Update: {
+          address?: string | null
+          assigned_to?: string | null
+          block?: string | null
+          budget_range?: string | null
+          campaign_id?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          converted_at?: string | null
+          created_at?: string | null
+          document?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          email?: string | null
+          entity_type?: string | null
+          estimated_value?: number | null
+          ev_id?: string | null
+          ev_instance_id?: string | null
+          ev_is_group?: boolean | null
+          ev_is_saved?: boolean | null
+          ev_remote_jid?: string | null
+          ev_type?: string | null
+          hub_company_id?: string
+          hub_unit_id?: string | null
+          id?: string
+          interest?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          km?: string | null
+          landing_page_id?: string | null
+          last_contact_at?: string | null
+          lot?: string | null
+          metadata?: Json | null
+          name?: string
+          neighborhood?: string | null
+          notes?: string | null
+          number?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          priority?: string | null
+          scope_set_id?: string | null
+          source?: string | null
+          state?: string | null
+          status?: string
+          street_name?: string | null
+          street_type?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+          whatsapp_contact_id?: string | null
+          zip_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_contacts_ev_instance_id_fkey"
+            columns: ["ev_instance_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_contacts_ev_instance_id_fkey"
+            columns: ["ev_instance_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_contacts_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_contacts_hub_unit_id_fkey"
+            columns: ["hub_unit_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_business_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_contacts_scope_set_id_fkey"
+            columns: ["scope_set_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_contacts_whatsapp_contact_id_fkey"
+            columns: ["whatsapp_contact_id"]
+            isOneToOne: false
+            referencedRelation: "mod_comercial_atendimento_whatsapp_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_contacts_whatsapp_contact_id_fkey"
+            columns: ["whatsapp_contact_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_contacts_with_scope"
             referencedColumns: ["id"]
           },
         ]
@@ -10571,6 +11050,7 @@ export type Database = {
           company_id: string
           created_at: string | null
           description: string | null
+          hub_company_id: string
           id: string
           name: string
           type: string
@@ -10583,6 +11063,7 @@ export type Database = {
           company_id: string
           created_at?: string | null
           description?: string | null
+          hub_company_id: string
           id?: string
           name: string
           type: string
@@ -10595,6 +11076,7 @@ export type Database = {
           company_id?: string
           created_at?: string | null
           description?: string | null
+          hub_company_id?: string
           id?: string
           name?: string
           type?: string
@@ -10608,6 +11090,138 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reference_library_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_commissions: {
+        Row: {
+          commission_amount: number
+          created_at: string | null
+          hub_company_id: string
+          id: string
+          notes: string | null
+          payment_date: string | null
+          payment_method: string | null
+          payment_status: string
+          referral_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          commission_amount: number
+          created_at?: string | null
+          hub_company_id: string
+          id?: string
+          notes?: string | null
+          payment_date?: string | null
+          payment_method?: string | null
+          payment_status?: string
+          referral_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          commission_amount?: number
+          created_at?: string | null
+          hub_company_id?: string
+          id?: string
+          notes?: string | null
+          payment_date?: string | null
+          payment_method?: string | null
+          payment_status?: string
+          referral_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_commissions_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referral_commissions_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: false
+            referencedRelation: "referrals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referrals: {
+        Row: {
+          commission_percentage: number | null
+          conversion_date: string | null
+          created_at: string | null
+          deal_id: string | null
+          estimated_value: number | null
+          hub_company_id: string
+          id: string
+          notes: string | null
+          referral_source: string
+          referred_email: string | null
+          referred_name: string
+          referred_phone: string | null
+          referrer_email: string | null
+          referrer_name: string
+          referrer_phone: string | null
+          status: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          commission_percentage?: number | null
+          conversion_date?: string | null
+          created_at?: string | null
+          deal_id?: string | null
+          estimated_value?: number | null
+          hub_company_id: string
+          id?: string
+          notes?: string | null
+          referral_source?: string
+          referred_email?: string | null
+          referred_name: string
+          referred_phone?: string | null
+          referrer_email?: string | null
+          referrer_name: string
+          referrer_phone?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          commission_percentage?: number | null
+          conversion_date?: string | null
+          created_at?: string | null
+          deal_id?: string | null
+          estimated_value?: number | null
+          hub_company_id?: string
+          id?: string
+          notes?: string | null
+          referral_source?: string
+          referred_email?: string | null
+          referred_name?: string
+          referred_phone?: string | null
+          referrer_email?: string | null
+          referrer_name?: string
+          referrer_phone?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
             referencedColumns: ["id"]
           },
         ]
@@ -10749,6 +11363,44 @@ export type Database = {
           },
         ]
       }
+      settings: {
+        Row: {
+          category: string
+          created_at: string | null
+          hub_company_id: string | null
+          id: string
+          key: string
+          updated_at: string | null
+          value: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string
+          key: string
+          updated_at?: string | null
+          value: string
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string
+          key?: string
+          updated_at?: string | null
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "settings_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       species: {
         Row: {
           active: boolean | null
@@ -10783,6 +11435,68 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strategic_goals: {
+        Row: {
+          category: string
+          created_at: string | null
+          current_value: number | null
+          description: string | null
+          hub_company_id: string
+          id: string
+          priority: string
+          start_date: string
+          status: string
+          target_date: string
+          target_value: number | null
+          title: string
+          unit: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string | null
+          current_value?: number | null
+          description?: string | null
+          hub_company_id: string
+          id?: string
+          priority?: string
+          start_date: string
+          status?: string
+          target_date: string
+          target_value?: number | null
+          title: string
+          unit?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          current_value?: number | null
+          description?: string | null
+          hub_company_id?: string
+          id?: string
+          priority?: string
+          start_date?: string
+          status?: string
+          target_date?: string
+          target_value?: number | null
+          title?: string
+          unit?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strategic_goals_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
             referencedColumns: ["id"]
           },
         ]
@@ -11877,6 +12591,171 @@ export type Database = {
           },
         ]
       }
+      vw_clientes: {
+        Row: {
+          address: string | null
+          block: string | null
+          city: string | null
+          company_id: string | null
+          condominium: string | null
+          created_at: string | null
+          customer_type: string | null
+          document: string | null
+          email: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          is_active: boolean | null
+          km: string | null
+          lot: string | null
+          name: string | null
+          neighborhood: string | null
+          number: string | null
+          phone: string | null
+          street_name: string | null
+          street_type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: never
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: never
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_contacts_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_contacts_hub_unit_id_fkey"
+            columns: ["hub_unit_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_business_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_marketing_leads: {
+        Row: {
+          assigned_to: string | null
+          budget_range: string | null
+          campaign_id: string | null
+          company_id: string | null
+          created_at: string | null
+          email: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          interest: string | null
+          landing_page_id: string | null
+          name: string | null
+          notes: string | null
+          phone: string | null
+          source: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          budget_range?: string | null
+          campaign_id?: string | null
+          company_id?: string | null
+          created_at?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          interest?: string | null
+          landing_page_id?: string | null
+          name?: string | null
+          notes?: string | null
+          phone?: string | null
+          source?: string | null
+          status?: never
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          budget_range?: string | null
+          campaign_id?: string | null
+          company_id?: string | null
+          created_at?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          interest?: string | null
+          landing_page_id?: string | null
+          name?: string | null
+          notes?: string | null
+          phone?: string | null
+          source?: string | null
+          status?: never
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_contacts_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_comercial_contacts_hub_unit_id_fkey"
+            columns: ["hub_unit_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_business_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vw_whatsapp_contacts_with_scope: {
         Row: {
           client_id: string | null
@@ -11933,10 +12812,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_contacts_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "vw_whatsapp_incomplete_setups"
+            referencedColumns: ["instance_id"]
+          },
+          {
             foreignKeyName: "mod_comercial_atendimento_whatsapp_instances_scope_set_id_fkey"
             columns: ["instance_scope_set_id"]
             isOneToOne: false
             referencedRelation: "core_hub_scope_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_whatsapp_incomplete_setups: {
+        Row: {
+          hub_company_id: string | null
+          import_source: string | null
+          instance_id: string | null
+          instance_name: string | null
+          overall_status: string | null
+          setup_completed: boolean | null
+          setup_created_at: string | null
+          setup_id: string | null
+          setup_updated_at: string | null
+          step_connect_status: string | null
+          step_contacts_status: string | null
+          step_create_status: string | null
+          step_messages_status: string | null
+          step_settings_status: string | null
+          step_webhooks_status: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_comercial_atendimento_whatsapp_instance_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: false
+            referencedRelation: "core_hub_companies"
             referencedColumns: ["id"]
           },
         ]
@@ -12165,6 +13079,22 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
         }[]
       }
+      get_user_id_for_client_creation:
+        | {
+            Args: {
+              p_assigned_to?: string
+              p_conversation_metadata?: Json
+              p_hub_company_id?: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_conversation_record: Record<string, unknown>
+              p_hub_company_id?: string
+            }
+            Returns: string
+          }
       get_user_role_safe: {
         Args: never
         Returns: Database["public"]["Enums"]["core_user_role"]
@@ -12228,10 +13158,19 @@ export type Database = {
           processed_count: number
         }[]
       }
-      sync_whatsapp_contact_to_client: {
-        Args: { p_contact_id: string; p_user_id?: string }
-        Returns: string
-      }
+      sync_whatsapp_contact_to_client:
+        | {
+            Args: { p_contact_id: string; p_user_id?: string }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_contact_id: string
+              p_hub_company_id?: string
+              p_user_id?: string
+            }
+            Returns: string
+          }
       user_has_access_to_company: {
         Args: { p_company_id: string }
         Returns: boolean
@@ -12260,6 +13199,16 @@ export type Database = {
       }
     }
     Enums: {
+      contact_status:
+        | "prospect"
+        | "lead"
+        | "qualified"
+        | "opportunity"
+        | "proposal"
+        | "negotiation"
+        | "customer"
+        | "lost"
+        | "inactive"
       core_hub_company_type:
         | "holding"
         | "sister"
@@ -12421,6 +13370,17 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      contact_status: [
+        "prospect",
+        "lead",
+        "qualified",
+        "opportunity",
+        "proposal",
+        "negotiation",
+        "customer",
+        "lost",
+        "inactive",
+      ],
       core_hub_company_type: [
         "holding",
         "sister",
