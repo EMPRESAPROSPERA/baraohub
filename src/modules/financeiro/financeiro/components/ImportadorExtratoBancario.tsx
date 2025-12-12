@@ -61,8 +61,8 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
   const [rows, setRows] = useState<ExtractRow[]>([]);
   const [importing, setImporting] = useState(false);
   const [selectedBankAccount, setSelectedBankAccount] = useState<string>('');
-  const [defaultChartAccount, setDefaultChartAccount] = useState<string>('');
-  const [defaultCostCenter, setDefaultCostCenter] = useState<string>('');
+  const [defaultChartAccount, setDefaultChartAccount] = useState<string>('none');
+  const [defaultCostCenter, setDefaultCostCenter] = useState<string>('none');
   const [defaultPaymentMethod, setDefaultPaymentMethod] = useState<string>('outro');
   const [selectAll, setSelectAll] = useState(true);
 
@@ -340,8 +340,8 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
               payment_date: row.data,
               status: 'pago',
               bank_account_id: selectedBankAccount,
-              chart_account_id: defaultChartAccount || null,
-              cost_center_id: defaultCostCenter || null,
+              chart_account_id: defaultChartAccount && defaultChartAccount !== 'none' ? defaultChartAccount : null,
+              cost_center_id: defaultCostCenter && defaultCostCenter !== 'none' ? defaultCostCenter : null,
               document_number: row.documento || null
             });
 
@@ -461,7 +461,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
                     <SelectValue placeholder="Opcional" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Nenhum</SelectItem>
+                    <SelectItem value="none">Nenhum</SelectItem>
                     {chartAccounts?.map(acc => (
                       <SelectItem key={acc.id} value={acc.id}>
                         {acc.code} - {acc.name}
@@ -478,7 +478,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
                     <SelectValue placeholder="Opcional" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Nenhum</SelectItem>
+                    <SelectItem value="none">Nenhum</SelectItem>
                     {costCenters?.map(cc => (
                       <SelectItem key={cc.id} value={cc.id}>
                         {cc.code} - {cc.name}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Input } from "@/core/ui/library/input";
@@ -699,14 +699,14 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                     <span className="text-xs font-medium text-blue-700 uppercase tracking-wide block mb-1">Responsável/Consultor</span>
                     {isEditMode && isFromNegocio ? (
                       <Select
-                        value={originalNegocio?.assigned_to || ''}
-                        onValueChange={(value) => onFieldChange?.('assigned_to', value)}
+                        value={originalNegocio?.assigned_to || 'none'}
+                        onValueChange={(value) => onFieldChange?.('assigned_to', value === 'none' ? null : value)}
                       >
                         <SelectTrigger className="w-full bg-background dark:bg-background">
                           <SelectValue placeholder="Selecionar consultor" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">Nenhum responsável</SelectItem>
+                          <SelectItem value="none">Nenhum responsável</SelectItem>
                           {users?.map((user) => (
                             <SelectItem key={user.id} value={user.id}>
                               {user.first_name} {user.last_name}
