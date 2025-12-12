@@ -2652,7 +2652,7 @@ export const WhatsAppIntegrationConfig = () => {
                               <SelectValue placeholder="Selecione um Scope Set" />
                             </SelectTrigger>
                             <SelectContent>
-                              {groups.map(group => (
+                              {groups.filter(group => group.id && group.id.trim() !== '').map(group => (
                                 <SelectItem key={group.id} value={group.id}>
                                   <div className="flex items-center gap-2">
                                     <span>{group.name}</span>

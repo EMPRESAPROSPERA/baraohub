@@ -380,7 +380,7 @@ export function CreateDofLoteDialogRefactored({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {speciesList.map((species) => (
+                          {speciesList.filter(species => species.id && species.id.trim() !== '').map((species) => (
                               <SelectItem key={species.id} value={species.id}>
                                 <span className="flex items-center gap-2">
                                   <span>{species.popular_name}{species.scientific_name && ` (${species.scientific_name})`}</span>
@@ -463,7 +463,7 @@ export function CreateDofLoteDialogRefactored({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {suppliers.map((supplier) => (
+                        {suppliers.filter(supplier => supplier.id && supplier.id.trim() !== '').map((supplier) => (
                           <SelectItem key={supplier.id} value={supplier.id}>
                             {supplier.name}
                           </SelectItem>
