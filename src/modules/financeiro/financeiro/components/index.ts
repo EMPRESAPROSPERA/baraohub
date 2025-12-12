@@ -6,6 +6,7 @@ export { DREGerencial } from './DREGerencial';
 export { DREProjetada } from './DREProjetada';
 export { FluxoCaixaVisualizado } from './FluxoCaixaVisualizado';
 export { ImportadorFinanceiroCompleto } from './ImportadorFinanceiroCompleto';
+export { ImportadorExtratoBancario } from './ImportadorExtratoBancario';
 export { FinancialImporter } from './FinancialImporter';
 export { CommissionRulesManager } from './CommissionRulesManager';
 export { AssistenteFinanceiro } from './AssistenteFinanceiro';

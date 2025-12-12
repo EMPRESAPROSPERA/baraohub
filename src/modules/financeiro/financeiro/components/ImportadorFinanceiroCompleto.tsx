@@ -3,10 +3,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Badge } from "@/core/ui/library/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, FileSpreadsheet, CheckCircle, AlertCircle } from "lucide-react";
+import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Building2, CreditCard } from "lucide-react";
 import * as XLSX from 'xlsx';
+import { ImportadorExtratoBancario } from "./ImportadorExtratoBancario";
 
 interface ImportedRow {
   data: string;
@@ -395,106 +397,125 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5" />
-            Importador Financeiro Completo
-          </CardTitle>
-          <CardDescription>
-            Importação padronizada com classificação DRE brasileira
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center gap-4">
-            <Input
-              type="file"
-              accept=".xlsx,.xls"
-              onChange={handleFileUpload}
-              className="flex-1"
-            />
-            <Button
-              onClick={handleImport}
-              disabled={rows.length === 0 || importing}
-            >
-              <Upload className="h-4 w-4 mr-2" />
-              {importing ? 'Importando...' : 'Importar'}
-            </Button>
-          </div>
+      <Tabs defaultValue="extrato" className="w-full">
+        <TabsList className="mb-4">
+          <TabsTrigger value="extrato" className="flex items-center gap-2">
+            <CreditCard className="h-4 w-4" />
+            Extrato Bancário
+          </TabsTrigger>
+          <TabsTrigger value="dre" className="flex items-center gap-2">
+            <Building2 className="h-4 w-4" />
+            Planilha DRE
+          </TabsTrigger>
+        </TabsList>
 
-          {rows.length > 0 && (
-            <div className="grid grid-cols-4 gap-4 p-4 bg-muted rounded-lg">
-              <div className="text-center">
-                <p className="text-2xl font-bold">{stats.total}</p>
-                <p className="text-sm text-muted-foreground">Total</p>
-              </div>
-              <div className="text-center">
-                <p className="text-2xl font-bold text-green-600">{stats.sucesso}</p>
-                <p className="text-sm text-muted-foreground">Importados</p>
-              </div>
-              <div className="text-center">
-                <p className="text-2xl font-bold text-red-600">{stats.erro}</p>
-                <p className="text-sm text-muted-foreground">Erros</p>
-              </div>
-              <div className="text-center">
-                <p className="text-2xl font-bold text-yellow-600">{stats.pendente}</p>
-                <p className="text-sm text-muted-foreground">Pendentes</p>
-              </div>
-            </div>
-          )}
+        <TabsContent value="extrato">
+          <ImportadorExtratoBancario companyId={companyId} />
+        </TabsContent>
 
-          {rows.length > 0 && (
-            <div className="max-h-96 overflow-auto border rounded-lg">
-              <table className="w-full text-sm">
-                <thead className="bg-muted sticky top-0">
-                  <tr>
-                    <th className="p-2 text-left">Mês</th>
-                    <th className="p-2 text-left">Categoria</th>
-                    <th className="p-2 text-left">Descrição</th>
-                    <th className="p-2 text-right">Valor</th>
-                    <th className="p-2 text-left">Classificação DRE</th>
-                    <th className="p-2 text-center">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.slice(0, 50).map((row, idx) => (
-                    <tr key={idx} className="border-t hover:bg-muted/50">
-                      <td className="p-2">{row.mes}</td>
-                      <td className="p-2">{row.categoria}</td>
-                      <td className="p-2">
-                        <div>{row.descricao}</div>
-                        {row.erro && (
-                          <div className="text-xs text-red-600 mt-1">
-                            ⚠️ {row.erro}
-                          </div>
-                        )}
-                      </td>
-                      <td className="p-2 text-right font-mono">
-                        R$ {row.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="p-2">
-                        <Badge variant="outline" className="text-xs">
-                          {row.dreClassification}
-                        </Badge>
-                      </td>
-                      <td className="p-2 text-center">
-                        {getStatusBadge(row.status)}
-                      </td>
-                    </tr>
-                  ))}
-                  {rows.length > 50 && (
-                    <tr>
-                      <td colSpan={6} className="p-4 text-center text-muted-foreground">
-                        ... e mais {rows.length - 50} linhas
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        <TabsContent value="dre">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileSpreadsheet className="h-5 w-5" />
+                Importador Planilha DRE
+              </CardTitle>
+              <CardDescription>
+                Importação padronizada com classificação DRE brasileira (formato com meses em colunas)
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-4">
+                <Input
+                  type="file"
+                  accept=".xlsx,.xls"
+                  onChange={handleFileUpload}
+                  className="flex-1"
+                />
+                <Button
+                  onClick={handleImport}
+                  disabled={rows.length === 0 || importing}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  {importing ? 'Importando...' : 'Importar'}
+                </Button>
+              </div>
+
+              {rows.length > 0 && (
+                <div className="grid grid-cols-4 gap-4 p-4 bg-muted rounded-lg">
+                  <div className="text-center">
+                    <p className="text-2xl font-bold">{stats.total}</p>
+                    <p className="text-sm text-muted-foreground">Total</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-green-600">{stats.sucesso}</p>
+                    <p className="text-sm text-muted-foreground">Importados</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-red-600">{stats.erro}</p>
+                    <p className="text-sm text-muted-foreground">Erros</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-yellow-600">{stats.pendente}</p>
+                    <p className="text-sm text-muted-foreground">Pendentes</p>
+                  </div>
+                </div>
+              )}
+
+              {rows.length > 0 && (
+                <div className="max-h-96 overflow-auto border rounded-lg">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted sticky top-0">
+                      <tr>
+                        <th className="p-2 text-left">Mês</th>
+                        <th className="p-2 text-left">Categoria</th>
+                        <th className="p-2 text-left">Descrição</th>
+                        <th className="p-2 text-right">Valor</th>
+                        <th className="p-2 text-left">Classificação DRE</th>
+                        <th className="p-2 text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.slice(0, 50).map((row, idx) => (
+                        <tr key={idx} className="border-t hover:bg-muted/50">
+                          <td className="p-2">{row.mes}</td>
+                          <td className="p-2">{row.categoria}</td>
+                          <td className="p-2">
+                            <div>{row.descricao}</div>
+                            {row.erro && (
+                              <div className="text-xs text-red-600 mt-1">
+                                ⚠️ {row.erro}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-2 text-right font-mono">
+                            R$ {row.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                          </td>
+                          <td className="p-2">
+                            <Badge variant="outline" className="text-xs">
+                              {row.dreClassification}
+                            </Badge>
+                          </td>
+                          <td className="p-2 text-center">
+                            {getStatusBadge(row.status)}
+                          </td>
+                        </tr>
+                      ))}
+                      {rows.length > 50 && (
+                        <tr>
+                          <td colSpan={6} className="p-4 text-center text-muted-foreground">
+                            ... e mais {rows.length - 50} linhas
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
