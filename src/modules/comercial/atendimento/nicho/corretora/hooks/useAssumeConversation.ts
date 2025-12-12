@@ -21,10 +21,12 @@ export const useAssumeConversation = () => {
       console.log(`🤖➡️👨‍💼 Assumindo conversa ${conversationId} (IA → Vendedor)...`);
       
       // Tentar usar RPC se existir, senão usar método direto
-      const { data: rpcData, error: rpcError } = await supabase.rpc('assume_conversation', {
+      const rpcResult = await supabase.rpc('assume_conversation', {
         p_conversation_id: conversationId,
         p_user_id: user.id
-      }).catch(() => ({ data: null, error: { message: 'RPC não disponível' } }));
+      });
+      const rpcData = rpcResult.data;
+      const rpcError = rpcResult.error;
 
       if (!rpcError && rpcData) {
         console.log('✅ Conversa assumida via RPC:', rpcData);

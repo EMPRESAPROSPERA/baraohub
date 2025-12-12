@@ -415,7 +415,7 @@ export class ThemeService {
       borders: {},
       cssVariables: {},
       components: {},
-      mode: preferences?.preset_mode || 'light',
+      mode: (preferences?.preset_mode === 'auto' ? 'light' : (preferences?.preset_mode || 'light')) as 'light' | 'dark',
       density: preferences?.preset_density || 'default',
     };
 

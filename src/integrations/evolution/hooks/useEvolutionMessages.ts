@@ -66,7 +66,7 @@ export const useEvolutionMessages = () => {
       // Criar cliente Evolution API
       const config: EvolutionAPIConfig = {
         baseURL: integrations.api_url,
-        apiKey: integrations.api_key,
+        apiKey: (integrations as any).api_key || (integrations as any).instance_key || '',
         timeout: 15000
       };
 

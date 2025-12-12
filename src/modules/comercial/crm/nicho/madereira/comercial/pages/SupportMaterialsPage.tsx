@@ -65,7 +65,7 @@ const SupportMaterialsPage: React.FC = () => {
     }
   });
 
-  // Mutação para deletar material
+  // Mutaï¿½ï¿½o para deletar material
   const deleteMaterialMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
@@ -95,17 +95,17 @@ const SupportMaterialsPage: React.FC = () => {
   const filteredMaterials = materials.filter(material => {
     const matchesSearch = material.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          material.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         material.conv_tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
+                         material.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
     
     const matchesCategory = selectedCategory === 'all' || material.category === selectedCategory;
     
     return matchesSearch && matchesCategory;
   });
 
-  // Categorias únicas
+  // Categorias ï¿½nicas
   const categories = ['all', ...Array.from(new Set(materials.map(m => m.category)))];
 
-  // Função para obter ícone baseado no tipo de arquivo
+  // Funï¿½ï¿½o para obter ï¿½cone baseado no tipo de arquivo
   const getFileIcon = (fileType: string) => {
     if (fileType.startsWith('image/')) return <Image className="h-5 w-5" />;
     if (fileType.startsWith('video/')) return <Video className="h-5 w-5" />;
@@ -114,7 +114,7 @@ const SupportMaterialsPage: React.FC = () => {
     return <Archive className="h-5 w-5" />;
   };
 
-  // Função para formatar tamanho do arquivo
+  // Funï¿½ï¿½o para formatar tamanho do arquivo
   const formatFileSize = (bytes?: number) => {
     if (!bytes) return 'N/A';
     const sizes = ['Bytes', 'KB', 'MB', 'GB'];
@@ -153,7 +153,7 @@ const SupportMaterialsPage: React.FC = () => {
     </div>
   );
 
-  // Conteúdo principal
+  // Conteï¿½do principal
   const renderContent = () => {
     if (filteredMaterials.length === 0) {
       return (
@@ -222,19 +222,19 @@ const SupportMaterialsPage: React.FC = () => {
                 <Badge variant="secondary" className="text-xs">
                   {material.category}
                 </Badge>
-                {material.conv_tags.slice(0, 2).map((tag, index) => (
+                {material.tags.slice(0, 2).map((tag, index) => (
                   <Badge key={index} variant="outline" className="text-xs">
                     {tag}
                   </Badge>
                 ))}
-                {material.conv_tags.length > 2 && (
+                {material.tags.length > 2 && (
                   <Badge variant="outline" className="text-xs">
-                    +{material.conv_tags.length - 2}
+                    +{material.tags.length - 2}
                   </Badge>
                 )}
               </div>
               <div className="text-xs text-muted-foreground">
-                Criado em {new Date(material.conv_created_at).toLocaleDateString('pt-BR')}
+                Criado em {new Date(material.created_at).toLocaleDateString('pt-BR')}
               </div>
             </CardContent>
           </Card>
@@ -268,7 +268,7 @@ const SupportMaterialsPage: React.FC = () => {
                 <DialogHeader>
                   <DialogTitle>Adicionar Material de Apoio</DialogTitle>
                   <DialogDescription>
-                    Faça upload de um arquivo e configure as informações do material
+                    Faï¿½a upload de um arquivo e configure as informaï¿½ï¿½es do material
                   </DialogDescription>
                 </DialogHeader>
                 <MaterialUploadForm 
@@ -344,7 +344,7 @@ const MaterialUploadForm: React.FC<{
 
       if (uploadError) throw uploadError;
 
-      // Obter URL pública
+      // Obter URL pï¿½blica
       const { data: { publicUrl } } = supabase.storage
         .from('support-materials')
         .getPublicUrl(uploadData.path);
@@ -360,7 +360,7 @@ const MaterialUploadForm: React.FC<{
           file_size: formData.file.size,
           file_type: formData.file.type,
           category: formData.category,
-          tags: formData.conv_tags ? formData.conv_tags.split(',').map(tag => tag.trim()) : []
+          tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()) : []
         });
 
       if (dbError) throw dbError;
@@ -385,7 +385,7 @@ const MaterialUploadForm: React.FC<{
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <Label htmlFor="title">Título *</Label>
+        <Label htmlFor="title">Tï¿½tulo *</Label>
         <Input
           id="title"
           value={formData.title}
@@ -395,7 +395,7 @@ const MaterialUploadForm: React.FC<{
       </div>
 
       <div>
-        <Label htmlFor="description">Descrição</Label>
+        <Label htmlFor="description">Descriï¿½ï¿½o</Label>
         <Textarea
           id="description"
           value={formData.description}
@@ -413,8 +413,8 @@ const MaterialUploadForm: React.FC<{
           <SelectContent>
             <SelectItem value="geral">Geral</SelectItem>
             <SelectItem value="produtos">Produtos</SelectItem>
-            <SelectItem value="servicos">Serviços</SelectItem>
-            <SelectItem value="promocoes">Promoções</SelectItem>
+            <SelectItem value="servicos">Serviï¿½os</SelectItem>
+            <SelectItem value="promocoes">Promoï¿½ï¿½es</SelectItem>
             <SelectItem value="treinamento">Treinamento</SelectItem>
             <SelectItem value="suporte">Suporte</SelectItem>
           </SelectContent>
@@ -422,10 +422,10 @@ const MaterialUploadForm: React.FC<{
       </div>
 
       <div>
-        <Label htmlFor="tags">Tags (separadas por vírgula)</Label>
+        <Label htmlFor="tags">Tags (separadas por vï¿½rgula)</Label>
         <Input
           id="tags"
-          value={formData.conv_tags}
+          value={formData.tags}
           onChange={(e) => setFormData(prev => ({ ...prev, tags: e.target.value }))}
           placeholder="ex: urgente, importante, novidade"
         />

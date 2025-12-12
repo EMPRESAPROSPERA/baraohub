@@ -20,7 +20,7 @@ export interface BaseFormProps<T extends BaseEntity> {
   onSubmit: (data: T) => Promise<void> | void;
   onCancel?: () => void;
   mode: FormMode;
-  schema: z.ZodSchema<T>;
+  schema: z.ZodType<any, any, any>;
   isLoading?: boolean;
   children: React.ReactNode;
   className?: string;

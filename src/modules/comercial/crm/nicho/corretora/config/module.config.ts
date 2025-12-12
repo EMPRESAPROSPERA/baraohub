@@ -16,7 +16,6 @@ export const crmCorretoraModuleConfig: ModuleConfig = {
   
   system: 'crm',
   area: 'comercial',
-  niche: 'corretora',
   
   routes: [
     {

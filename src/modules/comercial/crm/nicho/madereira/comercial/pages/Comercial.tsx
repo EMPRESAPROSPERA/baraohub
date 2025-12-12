@@ -47,6 +47,10 @@ const AtendimentoModule: React.FC = () => {
     <StandardPage
       variant="live"
       showHeader={false}
+      header={{
+        title: '',
+        description: undefined
+      }}
       loading={isLoading}
       loadingProps={{
         variant: 'default'

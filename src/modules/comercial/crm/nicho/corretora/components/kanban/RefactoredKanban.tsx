@@ -182,6 +182,19 @@ export const RefactoredKanban = ({
     onNegocioClick(negocio);
   };
 
+  const handleSelectAll = (stageId: string, negocios: Negocio[]) => {
+    const dealIds = negocios.map(n => n.id);
+    selectAllInColumn(dealIds);
+  };
+
+  const handleDeselectAll = (stageId: string) => {
+    const stage = mappedStages.find(s => s.id === stageId);
+    if (stage?.negocios) {
+      const dealIds = stage.negocios.map(n => n.id);
+      deselectAllInColumn(dealIds);
+    }
+  };
+
   if (!selectedFunnelId || !stages) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -220,8 +233,8 @@ export const RefactoredKanban = ({
             selectedFunnelId={selectedFunnelId}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
-            onSelectAll={selectAllInColumn}
-            onDeselectAll={deselectAllInColumn}
+            onSelectAll={handleSelectAll}
+            onDeselectAll={handleDeselectAll}
             onToggleSelection={toggleDealSelection}
             onViewDetails={handleViewClientDetails}
             onEditNegocio={handleEditNegocio}

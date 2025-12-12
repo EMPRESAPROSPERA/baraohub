@@ -262,11 +262,11 @@ export class HealthManager {
 
       try {
         const response = await fetch(
-          `${integration.api_url}/instance/connectionState/${integration.instance_name}`,
+          `${integration.api_url}/instance/connectionState/${(integration as any).instance_name || (integration as any).integration_name || ''}`,
           {
             method: 'GET',
             headers: {
-              'apikey': integration.api_key,
+              'apikey': (integration as any).api_key || (integration as any).instance_key || '',
               'Content-Type': 'application/json'
             },
             signal: controller.signal
@@ -291,7 +291,7 @@ export class HealthManager {
           console.warn(`⚠️ Health check retornou não-JSON:`, textResponse.substring(0, 200));
           return {
             component: 'api',
-            status: 'error',
+            status: 'critical',
             message: `API retornou HTML em vez de JSON. Status: ${response.status}`,
             action: 'check_api_credentials'
           };

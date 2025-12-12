@@ -172,9 +172,18 @@ export class NegocioService extends BaseApiService {
       const negocios = allNegocios.data;
       const stats = {
         total: negocios.length,
-        won: negocios.filter(n => n.stage === 'won').length,
-        lost: negocios.filter(n => n.stage === 'lost').length,
-        active: negocios.filter(n => !['won', 'lost'].includes(n.stage)).length,
+        won: negocios.filter(n => {
+          const stage = typeof n.stage === 'string' ? n.stage : (n.stage as any)?.id || (n.stage as any)?.name || '';
+          return stage === 'won';
+        }).length,
+        lost: negocios.filter(n => {
+          const stage = typeof n.stage === 'string' ? n.stage : (n.stage as any)?.id || (n.stage as any)?.name || '';
+          return stage === 'lost';
+        }).length,
+        active: negocios.filter(n => {
+          const stage = typeof n.stage === 'string' ? n.stage : (n.stage as any)?.id || (n.stage as any)?.name || '';
+          return !['won', 'lost'].includes(stage);
+        }).length,
         totalValue: negocios.reduce((sum, n) => sum + (n.value || 0), 0)
       };
 

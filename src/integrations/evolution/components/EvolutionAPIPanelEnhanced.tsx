@@ -109,8 +109,8 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
     if (selectedInstance) {
       setInstanceConfig({
         apiUrl: selectedInstance.api_url || '',
-        apiKey: selectedInstance.instance_key || '',
-        instanceName: selectedInstance.instance_name || selectedInstance.integration_name || '',
+        apiKey: selectedInstance.api_key || '',
+        instanceName: selectedInstance.instance_name || '',
         webhookUrl: selectedInstance.webhook_url || ''
       });
       
@@ -126,11 +126,11 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
   // SOLU��O CR�TICA: Reconfigurar Evolution API quando inst�ncia mudar
   useEffect(() => {
     const configureAPI = async () => {
-      if (selectedInstance && selectedInstance.api_url && selectedInstance.instance_key && (selectedInstance.instance_name || selectedInstance.integration_name)) {
+      if (selectedInstance && selectedInstance.api_url && selectedInstance.api_key && selectedInstance.instance_name) {
         const newConfig = {
           apiUrl: selectedInstance.api_url,
-          apiKey: selectedInstance.instance_key,
-          instanceName: selectedInstance.instance_name || selectedInstance.integration_name || ''
+          apiKey: selectedInstance.api_key,
+          instanceName: selectedInstance.instance_name || ''
         };
         
         console.log('?? Reconfigurando Evolution API para inst�ncia:', selectedInstance.instance_name);
