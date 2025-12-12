@@ -26,6 +26,9 @@ import { InstanceSelect } from './components/InstanceSelect';
 import { SellerSelect } from './components/SellerSelect';
 import { SearchBar } from './components/SearchBar';
 import { ConversationsList } from './components/ConversationsList';
+import { InstanceSettingsDialog } from './components/InstanceSettingsDialog';
+import { Settings } from 'lucide-react';
+import { Button } from "@/core/ui/library/button";
 
 // Hooks PRIVADOS
 import { useSidebarState } from './hooks/useSidebarState';
@@ -76,6 +79,8 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
     vendedoresAccordionOpen,
     setVendedoresAccordionOpen,
   } = useSidebarState();
+
+  const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
 
   // Dados e queries
   const {
@@ -147,11 +152,32 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
         />
         
         {/* ===== SELECT DE INSTÂNCIA (Subcomponente) ===== */}
-        <InstanceSelect
-          value={selectedInstance}
-          onChange={setSelectedInstance}
-          instances={instances}
-          currentInstance={currentInstanceName}
+        <div className="flex gap-1">
+          <div className="flex-1">
+            <InstanceSelect
+              value={selectedInstance}
+              onChange={setSelectedInstance}
+              instances={instances}
+              currentInstance={currentInstanceName}
+            />
+          </div>
+          <Button
+            variant="ghost" 
+            size="icon"
+            className="shrink-0 h-10 w-10 text-muted-foreground hover:text-foreground"
+            onClick={() => setIsSettingsOpen(true)}
+            disabled={!selectedInstance || selectedInstance === 'all'}
+            title="Configurações da Instância"
+          >
+            <Settings className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <InstanceSettingsDialog 
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          instanceId={selectedInstance !== 'all' ? selectedInstance : ''}
+          instanceName={currentInstanceName}
         />
         
         {/* ===== SELECT DE VENDEDOR (Subcomponente - Admin only) ===== */}

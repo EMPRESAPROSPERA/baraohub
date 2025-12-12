@@ -1448,13 +1448,13 @@ export async function sendMessageViaN8N(
     };
 
     // 4. Enviar webhook
-    console.log('[n8nSetupService] Sending message webhook:', n8nPayload);
+    console.log('[n8nSetupService] Sending message webhook directly:', n8nPayload);
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'apikey': n8nPayload.data.supabase.key
+        // 'apikey': n8nPayload.data.supabase.key // REMOVIDO: Evitar bloqueio CORS
       },
       body: JSON.stringify(n8nPayload)
     });
@@ -1462,7 +1462,8 @@ export async function sendMessageViaN8N(
     if (!response.ok) {
       const text = await response.text();
       console.error('[n8nSetupService] Webhook error:', text);
-      throw new Error(`Erro ao enviar mensagem via N8N: ${response.statusText}`);
+      // Alguns n8n retornam 500 mas processam, verifique o workflow
+      throw new Error(`Erro ao enviar mensagem via N8N (Status ${response.status}): ${text || response.statusText}`);
     }
 
     return true;

@@ -35,36 +35,57 @@ export function useConversations() {
       console.log('🔍 [useConversations] Buscando conversas...');
       console.log('📋 [useConversations] Instâncias disponíveis:', allInstances);
       
-      // Buscar TODAS as conversas sem nenhum filtro ou ordenação
-      // Fazer tudo no código para evitar erros 400
-      const { data, error } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
-        .select('*');
+      // Buscar TODAS as conversas usando paginação (Supabase limita a 1000 por query)
+      const pageSize = 1000;
+      let allData: any[] = [];
+      let page = 0;
+      let hasMore = true;
 
-      if (error) {
-        console.error('❌ [useConversations] Erro ao buscar conversas:', error);
-        // Tentar buscar sem ordenação para debug
-        const { data: allData, error: allError } = await supabase
+      while (hasMore) {
+        const from = page * pageSize;
+        const to = (page + 1) * pageSize - 1;
+        
+        const { data, error } = await supabase
           .from('mod_comercial_atendimento_chat_conversations')
           .select('*')
-          .limit(5);
-        
-        if (!allError && allData) {
-          console.log('📊 [useConversations] Amostra de dados (primeiras 5 conversas):', allData);
-          console.log('📋 [useConversations] Campos disponíveis:', allData.length > 0 ? Object.keys(allData[0]) : []);
+          .range(from, to);
+
+        if (error) {
+          console.error('❌ [useConversations] Erro ao buscar conversas:', error);
+          // Tentar buscar sem ordenação para debug
+          const { data: allData, error: allError } = await supabase
+            .from('mod_comercial_atendimento_chat_conversations')
+            .select('*')
+            .limit(5);
+          
+          if (!allError && allData) {
+            console.log('📊 [useConversations] Amostra de dados (primeiras 5 conversas):', allData);
+            console.log('📋 [useConversations] Campos disponíveis:', allData.length > 0 ? Object.keys(allData[0]) : []);
+          }
+          throw error;
         }
-        throw error;
+
+        if (!data || data.length === 0) {
+          hasMore = false;
+          break;
+        }
+
+        allData = [...allData, ...data];
+        hasMore = data.length === pageSize;
+        page++;
+
+        console.log(`📄 [useConversations] Página ${page}: ${data.length} conversas (Total acumulado: ${allData.length})`);
       }
       
-      console.log('✅ [useConversations] Conversas encontradas:', data?.length || 0);
+      console.log('✅ [useConversations] Total de conversas encontradas:', allData.length);
       
-      if (data && data.length > 0) {
-        console.log('📋 [useConversations] Primeira conversa (amostra):', data[0]);
-        console.log('📋 [useConversations] Campos da primeira conversa:', Object.keys(data[0]));
+      if (allData.length > 0) {
+        console.log('📋 [useConversations] Primeira conversa (amostra):', allData[0]);
+        console.log('📋 [useConversations] Campos da primeira conversa:', Object.keys(allData[0]));
       }
       
       // Filtrar por instâncias no código (se necessário)
-      let filteredData = data || [];
+      let filteredData = allData;
       if (allInstances.length > 0 && filteredData.length > 0) {
         filteredData = filteredData.filter((conv: any) => {
           const instanceName = conv.wa_instance_name || conv.whatsapp_instance_name;

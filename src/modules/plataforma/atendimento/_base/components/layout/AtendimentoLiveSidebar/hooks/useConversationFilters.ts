@@ -413,26 +413,31 @@ export const useConversationFilters = ({
     return converted;
   }, [chats, allConversations, selectedInstance, conversationsByIdentifier, matchesInstance, instances]);
 
-  // Contadores por filtro
-  const counts = useMemo(() => ({
-    todas: todasCount || conversationsAsChats.length,
-    fila: conversationsAsChats.filter(c => {
-      const id = c.lid || c.remoteJid;
-      return id && filaIds.has(id) && ((c.unreadCount || 0) > 0);
-    }).length,
-    ativas: conversationsAsChats.filter(c => {
-      const id = c.lid || c.remoteJid;
-      return id && ativasIds.has(id);
-    }).length,
-    crm: conversationsAsChats.filter(c => {
-      const id = c.lid || c.remoteJid;
-      return id && crmIds.has(id);
-    }).length,
-    pos: conversationsAsChats.filter(c => {
-      const id = c.lid || c.remoteJid;
-      return id && posIds.has(id);
-    }).length,
-  }), [todasCount, conversationsAsChats, filaIds, ativasIds, crmIds, posIds]);
+  // Contadores por filtro - usar o maior valor entre todasCount e conversationsAsChats.length
+  // para garantir que mostre o número real mesmo se uma das fontes estiver limitada
+  const counts = useMemo(() => {
+    const totalTodas = Math.max(todasCount || 0, conversationsAsChats.length);
+    
+    return {
+      todas: totalTodas,
+      fila: conversationsAsChats.filter(c => {
+        const id = c.lid || c.remoteJid;
+        return id && filaIds.has(id) && ((c.unreadCount || 0) > 0);
+      }).length,
+      ativas: conversationsAsChats.filter(c => {
+        const id = c.lid || c.remoteJid;
+        return id && ativasIds.has(id);
+      }).length,
+      crm: conversationsAsChats.filter(c => {
+        const id = c.lid || c.remoteJid;
+        return id && crmIds.has(id);
+      }).length,
+      pos: conversationsAsChats.filter(c => {
+        const id = c.lid || c.remoteJid;
+        return id && posIds.has(id);
+      }).length,
+    };
+  }, [todasCount, conversationsAsChats, filaIds, ativasIds, crmIds, posIds]);
 
   // Conversas filtradas
   const filtered = useMemo(() => {

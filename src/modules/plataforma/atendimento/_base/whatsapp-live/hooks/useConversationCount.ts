@@ -32,61 +32,45 @@ export function useConversationCount(instance: string, filters?: {
 
     async function fetchCount() {
       try {
-        let totalCount = 0;
-        let page = 0;
-        const pageSize = 1000;
-        let hasMore = true;
+        // Construir query base com count exato (não precisa paginar para contar)
+        let query = supabase
+          .from('mod_comercial_atendimento_chat_conversations')
+          .select('*', { count: 'exact', head: true })
+          .eq('wa_instance_name', instance);
 
-        while (hasMore && isMounted) {
-          // Construir query base
-          let query = supabase
-            .from('mod_comercial_atendimento_chat_conversations')
-            .select('id', { count: 'exact', head: true })
-            .eq('wa_instance_name', instance);
-
-          // Aplicar filtros
-          if (filters?.hasLastMessage) {
-            query = query
-              .not('conv_last_message', 'is', null)
-              .neq('conv_last_message', '');
-          }
-
-          if (filters?.category) {
-            query = query.eq('conversation_category', filters.category);
-          }
-
-          if (filters?.conv_status) {
-            query = query.eq('status', filters.conv_status);
-          }
-
-          if (filters?.assignedTo) {
-            if (filters.assignedTo === 'unassigned') {
-              query = query.is('assigned_to', null);
-            } else {
-              query = query.eq('assigned_to', filters.assignedTo);
-            }
-          }
-
-          // Aplicar paginação
-          query = query.range(page * pageSize, (page + 1) * pageSize - 1);
-
-          const { count, error } = await query;
-
-          if (error) {
-            throw new Error(`Erro ao buscar contagem: ${error.msg_content}`);
-          }
-
-          if (!isMounted) return;
-
-          const pageCount = count || 0;
-          totalCount += pageCount;
-          
-          // Se retornou menos que pageSize, não há mais páginas
-          hasMore = pageCount === pageSize;
-          page++;
-
-          console.log(`📊 [useConversationCount] Página ${page}: ${pageCount} conversas (Total: ${totalCount})`);
+        // Aplicar filtros
+        if (filters?.hasLastMessage) {
+          query = query
+            .not('conv_last_message', 'is', null)
+            .neq('conv_last_message', '');
         }
+
+        if (filters?.category) {
+          query = query.eq('conv_category', filters.category);
+        }
+
+        if (filters?.status) {
+          query = query.eq('conv_status', filters.status);
+        }
+
+        if (filters?.assignedTo) {
+          if (filters.assignedTo === 'unassigned') {
+            query = query.is('conv_assigned_to', null);
+          } else {
+            query = query.eq('conv_assigned_to', filters.assignedTo);
+          }
+        }
+
+        const { count, error } = await query;
+
+        if (error) {
+          throw new Error(`Erro ao buscar contagem: ${error.message || error.msg_content}`);
+        }
+
+        if (!isMounted) return;
+
+        const totalCount = count || 0;
+        console.log(`📊 [useConversationCount] Contagem total: ${totalCount} conversas`);
 
         if (isMounted) {
           setResult({
@@ -111,7 +95,7 @@ export function useConversationCount(instance: string, filters?: {
     return () => {
       isMounted = false;
     };
-  }, [instance, filters?.hasLastMessage, filters?.category, filters?.conv_status, filters?.assignedTo]);
+  }, [instance, filters?.hasLastMessage, filters?.category, filters?.status, filters?.assignedTo]);
 
   return result;
 }

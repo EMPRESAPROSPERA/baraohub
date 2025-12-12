@@ -566,7 +566,8 @@ export function MessageSender({
         type="file"
         onChange={handleFileSelect}
         className="hidden"
-        accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt"
+        // Sem restrição de accept para permitir todos os tipos de documentos (XLSX, ZIP, etc)
+        // O código já detecta image/, video/, audio/ e trata o resto como document
       />
 
       {/* Input de �udio oculto (atalho) */}

@@ -26,39 +26,65 @@ export function useLiveConversations(instance: string) {
       setLoading(true);
       setError(null);
       try {
-        // Buscar conversas sem JOIN para evitar duplicações
-        let query = (supabase as any)
-          .from('mod_comercial_atendimento_chat_conversations')
-          .select('*')
-          // ✅ CORREÇÃO: Remover filtro restritivo - mostrar TODAS as conversas
-          // .not('last_message', 'is', null)
-          // .neq('last_message', '');
-        
-        // Aplicar filtro por instância apenas se especificada e não vazia
-        if (instance && instance.trim() !== '') {
-          query = query.eq('wa_instance_name', instance);
-        }
-        
-        const { data, error } = await query
-          // Ordenação inteligente: priorizar conversas com mensagens não lidas
-          .order('conv_unread_count', { ascending: false, nullsFirst: false })
-          // Depois por prioridade (maior primeiro)
-          .order('conv_priority', { ascending: false, nullsFirst: false })
-          // Depois por última mensagem (mais recente primeiro)
-          .order('conv_last_message_at', { ascending: false, nullsFirst: false })
-          // Empate/fallback: atividade mais recente
-          .order('wa_last_activity_at', { ascending: false, nullsFirst: false });
+        // Buscar TODAS as conversas usando paginação (Supabase limita a 1000 por query)
+        const pageSize = 1000;
+        let allData: RowAny[] = [];
+        let page = 0;
+        let hasMore = true;
 
-        if (error) throw error;
+        while (hasMore && isMounted) {
+          // Construir query base
+          let query = (supabase as any)
+            .from('mod_comercial_atendimento_chat_conversations')
+            .select('*');
+          
+          // Aplicar filtro por instância apenas se especificada e não vazia
+          if (instance && instance.trim() !== '') {
+            query = query.eq('wa_instance_name', instance);
+          }
+          
+          // Aplicar paginação
+          const from = page * pageSize;
+          const to = (page + 1) * pageSize - 1;
+          
+          const { data, error } = await query
+            // Ordenação inteligente: priorizar conversas com mensagens não lidas
+            .order('conv_unread_count', { ascending: false, nullsFirst: false })
+            // Depois por prioridade (maior primeiro)
+            .order('conv_priority', { ascending: false, nullsFirst: false })
+            // Depois por última mensagem (mais recente primeiro)
+            .order('conv_last_message_at', { ascending: false, nullsFirst: false })
+            // Empate/fallback: atividade mais recente
+            .order('wa_last_activity_at', { ascending: false, nullsFirst: false })
+            .range(from, to);
+
+          if (error) throw error;
+
+          if (!data || data.length === 0) {
+            hasMore = false;
+            break;
+          }
+
+          allData = [...allData, ...data];
+          
+          // Se retornou menos que pageSize, não há mais páginas
+          hasMore = data.length === pageSize;
+          page++;
+
+          debug.liveConversations(`📄 Página ${page}: ${data.length} conversas (Total acumulado: ${allData.length})`);
+        }
+
+        if (!isMounted) return;
 
         // Filtrar duplicatas por ID antes de mapear
-        const uniqueData = (data as unknown as RowAny[]).filter((item, index, arr) => 
+        const uniqueData = allData.filter((item, index, arr) => 
           arr.findIndex(other => other.id === item.id) === index
         );
 
         // Debug: verificar instâncias das conversas
-        debug.liveConversations('Conversas carregadas com instâncias:', {
+        debug.liveConversations('✅ Todas as conversas carregadas:', {
           total: uniqueData.length,
+          paginas: page,
           instances: [...new Set(uniqueData.map(r => r.wa_instance_name))],
           sampleConversations: uniqueData.slice(0, 3).map(r => ({
             id: r.id?.slice(-6),
