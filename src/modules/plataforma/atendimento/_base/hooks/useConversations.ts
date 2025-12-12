@@ -100,10 +100,10 @@ export function useConversations() {
     return isInQueue;
   }) || [];
 
-  // Real-time subscription
+  // Real-time subscription para atualizar conversas automaticamente
   useEffect(() => {
     const channel = supabase
-      .channel('conversations-realtime')
+      .channel('conversations-realtime-grouped')
       .on(
         'postgres_changes',
         {
@@ -111,11 +111,24 @@ export function useConversations() {
           schema: 'public',
           table: 'mod_comercial_atendimento_chat_conversations'
         },
-        () => {
+        (payload) => {
+          console.log('📡 [useConversations] Realtime update recebido:', {
+            eventType: payload.eventType,
+            id: payload.new?.id || payload.old?.id
+          });
+          // Invalidar queries para forçar refetch
           queryClient.invalidateQueries({ queryKey: ['conversations'] });
+          queryClient.invalidateQueries({ queryKey: ['conversations-grouped'] });
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        console.log('📡 [useConversations] Subscription status:', status);
+        if (status === 'SUBSCRIBED') {
+          console.log('✅ [useConversations] Subscrição realtime ativa');
+        } else if (status === 'CHANNEL_ERROR') {
+          console.error('❌ [useConversations] Erro na subscrição realtime');
+        }
+      });
 
     return () => {
       supabase.removeChannel(channel);

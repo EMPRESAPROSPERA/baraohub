@@ -119,18 +119,108 @@ export function useLiveConversations(instance: string) {
 
     fetchRows();
 
+    // Função para atualizar incrementalmente em vez de recarregar tudo
+    const updateConversation = (payload: any) => {
+      if (!isMounted) return;
+      
+      const { eventType, new: newRecord, old: oldRecord } = payload;
+      debug.realtime('📡 Realtime update mod_comercial_atendimento_chat_conversations:', {
+        eventType,
+        id: newRecord?.id || oldRecord?.id,
+        instance: newRecord?.wa_instance_name || oldRecord?.wa_instance_name
+      });
+
+      // Verificar se a conversa pertence à instância atual (ou se não há filtro)
+      const recordInstance = newRecord?.wa_instance_name || oldRecord?.wa_instance_name;
+      if (instance && instance.trim() !== '' && recordInstance !== instance) {
+        debug.realtime('⏭️ Conversa de outra instância, ignorando');
+        return;
+      }
+
+      setChats((currentChats) => {
+        if (eventType === 'DELETE') {
+          // Remover conversa
+          return currentChats.filter(chat => chat.id !== oldRecord?.id);
+        }
+
+        if (eventType === 'INSERT' || eventType === 'UPDATE') {
+          // Mapear o novo registro para ConversationListItem
+          const lastAt = newRecord.conv_last_message_at
+            ? new Date(newRecord.conv_last_message_at)
+            : (newRecord.wa_last_activity_at ? new Date(newRecord.wa_last_activity_at) : undefined);
+          const remoteJid = newRecord.wa_remote_jid || '';
+          const clientName: string | undefined = newRecord.client_name && String(newRecord.client_name).trim() !== '' ? newRecord.client_name : undefined;
+          const waPushName: string | undefined = newRecord.wa_push_name && String(newRecord.wa_push_name).trim() !== '' ? newRecord.wa_push_name : undefined;
+          const profilePic = newRecord.wa_profile_pic_url || newRecord.avatar_url || null;
+          const isGroup = newRecord.wa_is_group ? true : false;
+          const participantCount = newRecord.wa_participant_count ?? null;
+          const remoteUnread = newRecord.wa_unread_count ?? null;
+
+          const updatedConversation: ConversationListItem = {
+            id: newRecord.id,
+            remoteJid,
+            lid: newRecord.wa_remote_lid || undefined,
+            name: clientName || waPushName || remoteJid,
+            pushName: newRecord.wa_push_name || undefined,
+            unreadCount: (newRecord.conv_unread_count ?? remoteUnread ?? 0) as number,
+            lastMessage: newRecord.conv_last_message || undefined,
+            lastMessageTime: lastAt,
+            isGroup,
+            participantCount: participantCount ?? undefined,
+            profilePicUrl: profilePic || undefined,
+            assignedTo: newRecord.conv_assigned_to ?? undefined,
+            assignedToName: undefined,
+            tags: newRecord.conv_tags ?? undefined,
+            conversationCategory: newRecord.conv_category || undefined,
+            status: newRecord.conv_status || undefined,
+            instanceName: newRecord.wa_instance_name || undefined,
+          };
+
+          if (eventType === 'INSERT') {
+            // Adicionar nova conversa no início (mais recente primeiro)
+            return [updatedConversation, ...currentChats.filter(chat => chat.id !== newRecord.id)];
+          } else {
+            // Atualizar conversa existente
+            const existingIndex = currentChats.findIndex(chat => chat.id === newRecord.id);
+            if (existingIndex >= 0) {
+              const updated = [...currentChats];
+              updated[existingIndex] = updatedConversation;
+              // Reordenar: mover para o topo se tiver nova mensagem ou não lida
+              if (updatedConversation.unreadCount > 0 || updatedConversation.lastMessageTime) {
+                updated.splice(existingIndex, 1);
+                updated.unshift(updatedConversation);
+              }
+              return updated;
+            } else {
+              // Se não existe, adicionar no início
+              return [updatedConversation, ...currentChats];
+            }
+          }
+        }
+
+        return currentChats;
+      });
+    };
+
     if (channelRef.current) {
       supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     }
     const channel = supabase
-      .channel('live-conversations-realtime')
+      .channel(`live-conversations-realtime-${instance || 'all'}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'chat_conversations' },
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'mod_comercial_atendimento_chat_conversations' 
+        },
         (payload) => {
-          debug.realtime('📡 Realtime update chat_conversations:', payload);
-          fetchRows();
+          updateConversation({
+            eventType: payload.eventType,
+            new: payload.new,
+            old: payload.old
+          });
         }
       )
       .subscribe((status) => {
@@ -138,6 +228,8 @@ export function useLiveConversations(instance: string) {
         if (status === 'CHANNEL_ERROR') {
           debug.realtime('❌ Erro na subscrição realtime');
           setError('Erro na subscrição realtime');
+        } else if (status === 'SUBSCRIBED') {
+          debug.realtime('✅ Subscrição realtime ativa para conversas');
         }
       });
     channelRef.current = channel;
