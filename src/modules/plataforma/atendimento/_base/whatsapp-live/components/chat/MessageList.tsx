@@ -1,18 +1,18 @@
-import React, { forwardRef, useMemo, useEffect, useRef, useCallback, useState } from "react";
+import React, { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
-import { Loader2, Download } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import { MediaRenderer } from "../media";
 import { 
   formatMessageTime, 
-  isMediaMessage, 
-  getMediaType,
+  getMediaType, 
+  isMediaMessage,
   truncateText 
 } from "../../utils";
 import { debug } from '@/core/modules/debug-control';
 import { DAY_SEPARATOR_HEIGHT } from "../../constants/pagination";
-import { getMessageTimestampMs, MessageTimestamp } from "../../types/message";
+import { MessageTimestamp, getMessageTimestampMs } from "../../types/message";
 import './MessageList.css';
 
 /**

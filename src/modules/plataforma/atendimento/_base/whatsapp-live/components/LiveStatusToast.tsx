@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle, AlertCircle, Wifi, WifiOff } from 'lucide-react';
+import { AlertCircle, CheckCircle, Wifi, WifiOff } from 'lucide-react';
 
 interface LiveStatusToastProps {
   connectionStatus: 'connecting' | 'connected' | 'disconnected';

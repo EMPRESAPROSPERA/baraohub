@@ -1,9 +1,9 @@
-import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from "@/integrations/supabase/client";
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { MediaDecryptionResult } from "../types";
 import { isValidMediaUrl } from "../utils";
 // Removido import desnecessário - usando apenas Edge Function media-decrypt
-import { getDecryptedMedia, putDecryptedMedia, clearOldDecryptedMedia } from "../services/idb";
+import { clearOldDecryptedMedia, getDecryptedMedia, putDecryptedMedia } from "../services/idb";
 import { mediaCircuitBreaker } from "../utils/mediaCircuitBreaker";
 import { debug } from '@/core/modules/debug-control';
 
@@ -15,7 +15,7 @@ export class MediaDecryptionService {
   static async decryptMediaUrl(
     mediaUrl: string, 
     instance: string,
-    messageData?: any
+    messageData?: unknown
   ): Promise<MediaDecryptionResult> {
     try {
       // Validações básicas
@@ -121,7 +121,7 @@ export class MediaDecryptionService {
           setTimeout(() => reject(new Error('Timeout na Edge Function')), 5000);
         });
 
-        const { data, error } = await Promise.race([edgePromise, timeoutPromise]) as any;
+        const { data, error } = await Promise.race([edgePromise, timeoutPromise]) as unknown;
         
         if (!error && data?.success && (data?.decryptedUrl || data?.url)) {
         const outUrl = data?.decryptedUrl || data?.url;
@@ -133,7 +133,7 @@ export class MediaDecryptionService {
         
         throw new Error(data?.error || error?.message || 'Edge Function não retornou URL válida');
         
-      } catch (edgeErr: any) {
+      } catch (edgeErr: unknown) {
         debug.media('⚠️ Edge Function falhou, usando fallback inteligente', { error: edgeErr?.message });
         // Não registrar como failure ainda - vamos tentar fallbacks
       }
@@ -208,7 +208,7 @@ export class MediaDecryptionService {
         error: 'Descriptografia não disponível - usando URL original para renderização direta'
         };
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       debug.media('❌ Erro ao descriptografar mídia', { error });
       mediaCircuitBreaker.recordFailure(mediaUrl);
       return {
@@ -261,7 +261,7 @@ export class MediaDecryptionService {
       });
       
       return updatedMessage;
-    } catch (error: any) {
+    } catch (error: unknown) {
       debug.media('⚠️ Falha ao descriptografar mídia da mensagem', { error });
       
       // Em caso de falha, marcar como falha mas manter URL original para tentar renderização direta
@@ -296,7 +296,7 @@ export class MediaDecryptionService {
         })
       );
 
-      const successCount = decryptedMessages.filter((m: any) => m.decryptionSuccess).length;
+      const successCount = decryptedMessages.filter((m: unknown) => m.decryptionSuccess).length;
       const totalMedia = messages.filter(m => m.mediaUrl).length;
       
       // Descriptografia concluída para batch de mensagens
@@ -462,8 +462,8 @@ export class MediaDecryptionService {
     failed: number;
   } {
     const withMedia = messages.filter(m => m.mediaUrl);
-      const decrypted = withMedia.filter((m: any) => m.decryptionSuccess);
-      const failed = withMedia.filter((m: any) => m.decryptionSuccess === false);
+      const decrypted = withMedia.filter((m: unknown) => m.decryptionSuccess);
+      const failed = withMedia.filter((m: unknown) => m.decryptionSuccess === false);
 
     return {
       total: messages.length,

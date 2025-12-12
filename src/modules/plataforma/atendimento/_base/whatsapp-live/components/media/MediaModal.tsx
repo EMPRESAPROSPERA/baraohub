@@ -1,7 +1,7 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
-import { Download, X, RefreshCw } from "lucide-react";
+import { Download, RefreshCw, X } from "lucide-react";
 import { MediaModalState } from "../../types";
 import { useMediaDecryption } from "../../hooks";
 import { fetchObjectUrl, revokeObjectUrl } from "../../utils/fetchObjectUrl";

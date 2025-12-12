@@ -8,7 +8,7 @@ export type LiveMsg = {
   text: string | null;
   mediaUrl: string | null;
   waTs: string; // ISO
-  raw?: any; // dados brutos da Evolution API para debug
+  raw?: unknown; // dados brutos da Evolution API para debug
   timestamp?: number; // timestamp alternativo para compatibilidade
   fileName?: string; // nome do arquivo para mídia
   fileSize?: number; // tamanho do arquivo para mídia

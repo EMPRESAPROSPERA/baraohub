@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -19,7 +19,7 @@ export const AtivacaoParceiro: React.FC = () => {
     confirmPassword: ''
   });
   
-  const [partnerInfo, setPartnerInfo] = useState<any>(null);
+  const [partnerInfo, setPartnerInfo] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [tokenValid, setTokenValid] = useState(false);
@@ -129,7 +129,7 @@ export const AtivacaoParceiro: React.FC = () => {
       const { error: profileError } = await supabase
         .from('core_profiles')
         .update({
-          role: 'parceiro' as any,
+          role: 'parceiro' as unknown,
           status: 'approved',
           is_active: true
         })
@@ -161,7 +161,7 @@ export const AtivacaoParceiro: React.FC = () => {
         navigate('/parceiros');
       }, 2000);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao ativar conta:', error);
       toast.error(error.message || 'Erro ao ativar conta');
     } finally {

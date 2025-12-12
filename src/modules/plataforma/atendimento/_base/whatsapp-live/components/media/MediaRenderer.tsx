@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/core/ui/library/button";
-import { Eye, Download, FileText, Image, Video, Music, Loader2, Play } from "lucide-react";
+import { Download, Eye, FileText, Image, Loader2, Music, Play, Video } from "lucide-react";
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { getMediaType } from "../../utils";
 import { MediaDecryptionService } from "../../services/mediaDecryptionService";
@@ -239,7 +239,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
       } else {
         throw new Error(result.error || 'Falha na descriptografia');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDownloadError(error.message || 'Erro no download');
     } finally {
       setIsDownloading(false);

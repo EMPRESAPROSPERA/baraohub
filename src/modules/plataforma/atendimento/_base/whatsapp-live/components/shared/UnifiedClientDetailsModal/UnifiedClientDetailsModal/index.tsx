@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
-import { User, Building2, Save, X } from 'lucide-react';
+import { Building2, Save, User, X } from 'lucide-react';
 import { UnifiedCardView } from './components/UnifiedCardView';
 import { ActionButtons } from './components/ActionButtons';
 import { EditModeIndicator } from './components/EditModeIndicator';
-import { unifyData, denormalizeData, type UnifiedClientData } from './utils/dataUnifier';
+import { type UnifiedClientData, denormalizeData, unifyData } from './utils/dataUnifier';
 import { useUpdateNegocio } from '@/modules/comercial/crm/nicho/madereira/hooks/useNegocioMutations';
 import { useUpdatePropostaCliente } from './hooks/useUpdatePropostaCliente';
 import { toast } from 'sonner';
@@ -18,10 +18,10 @@ export interface UnifiedClientDetailsModalProps {
   onOpenChange: (open: boolean) => void;
   data: Negocio | PropostaClienteData | null;
   mode?: 'view' | 'edit';
-  onStartConversation?: (data: any) => void;
-  onEdit?: (data: any) => void;
+  onStartConversation?: (data: unknown) => void;
+  onEdit?: (data: unknown) => void;
   onDelete?: (id: string) => void;
-  onSave?: (updatedData: any) => void;
+  onSave?: (updatedData: unknown) => void;
 }
 
 export const UnifiedClientDetailsModal = ({
@@ -61,7 +61,7 @@ export const UnifiedClientDetailsModal = ({
   const isPJ = unifiedData.tipo_pessoa === 'juridica' || unifiedData.tipo_pessoa === 'PJ';
 
   // Handlers para edição
-  const handleFieldChange = (field: string, value: any) => {
+  const handleFieldChange = (field: string, value: unknown) => {
     setEditedData((prev) => prev ? { ...prev, [field]: value } : null);
     setHasChanges(true);
   };
@@ -74,10 +74,10 @@ export const UnifiedClientDetailsModal = ({
       const denormalizedData = denormalizeData(editedData);
       
       if (unifiedData._originalType === 'negocio') {
-        await updateNegocio.mutateAsync(denormalizedData as any);
+        await updateNegocio.mutateAsync(denormalizedData as unknown);
         toast.success('Negócio atualizado com sucesso!');
       } else {
-        await updatePropostaCliente.mutateAsync(denormalizedData as any);
+        await updatePropostaCliente.mutateAsync(denormalizedData as unknown);
         toast.success('Cliente atualizado com sucesso!');
       }
       

@@ -2,14 +2,14 @@
  * Testes para utilitários de mensagens
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { 
-  getMessageTimestampMs, 
-  areMessagesDuplicate,
-  hasValidTimestamp,
-  hasMedia,
+  MessageMetadata, 
   MessageTimestamp,
-  MessageMetadata
+  areMessagesDuplicate,
+  getMessageTimestampMs,
+  hasMedia,
+  hasValidTimestamp
 } from '../types/message';
 
 describe('message utils', () => {

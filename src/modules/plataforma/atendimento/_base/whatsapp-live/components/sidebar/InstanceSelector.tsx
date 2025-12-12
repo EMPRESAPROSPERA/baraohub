@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useCallback } from "react";
+﻿import React, { useCallback, useEffect, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { 
@@ -8,8 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/core/ui/library/select";
-import { RefreshCw, Wifi, WifiOff, AlertCircle, Database } from "lucide-react";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
+import { AlertCircle, Database, RefreshCw, Wifi, WifiOff } from "lucide-react";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/integrations/supabase/client";
 
 interface WhatsAppInstance {
   instance_name: string;

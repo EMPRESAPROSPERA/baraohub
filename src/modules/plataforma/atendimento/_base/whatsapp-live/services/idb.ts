@@ -32,7 +32,7 @@ export function openDB(): Promise<IDBDatabase> {
   });
 }
 
-export async function putMany(items: any[]) {
+export async function putMany(items: unknown[]) {
   const db = await openDB();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -47,7 +47,7 @@ export async function putMany(items: any[]) {
         const r = store.put(it); // upsert por msgId
         r.onerror = (e) => {
           // não rejeita a transação por item isolado, só loga
-          console.warn("IDB put error:", (e as any).target?.error?.message, it?.msgId);
+          console.warn("IDB put error:", (e as unknown).target?.error?.message, it?.msgId);
         };
       }
     });
@@ -61,7 +61,7 @@ export async function getLatest(limit = 200) {
   try {
     const tx = db.transaction(STORE, "readonly");
     const idx = tx.objectStore(STORE).index("byTs");
-    const res: any[] = [];
+    const res: unknown[] = [];
     
     await new Promise<void>((resolve, reject) => {
       const cursor = idx.openCursor(null, "prev");
@@ -89,7 +89,7 @@ export async function getByJidDesc(jid: string, limit = 500) {
     const tx = db.transaction(STORE, "readonly");
     const store = tx.objectStore(STORE);
     const useByJidTs = Array.from(store.indexNames).includes("byJidTs");
-    const res: any[] = [];
+    const res: unknown[] = [];
 
     if (useByJidTs) {
       const idx = store.index("byJidTs");

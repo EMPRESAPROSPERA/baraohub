@@ -1,5 +1,5 @@
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useLogAuditAction } from '@/modules/gestao/gestao/gestao/nicho/madereira/hooks/useAuditLogs';
@@ -118,7 +118,7 @@ export const useImportLeads = () => {
         description: `${data.length} leads foram importados.`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('useImportLeads: Erro na mutação de importação:', error);
       toast({
         title: "Erro ao importar leads",

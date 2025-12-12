@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { MediaDecryptionService } from "../services";
 import { MediaDecryptionResult } from "../types";
 import { debug } from '@/core/modules/debug-control';
@@ -10,7 +10,7 @@ interface UseMediaDecryptionReturn {
   error: string | null;
   
   // Ações
-  decryptMedia: (mediaUrl: string, instance: string, messageData?: any) => Promise<void>;
+  decryptMedia: (mediaUrl: string, instance: string, messageData?: unknown) => Promise<void>;
   reset: () => void;
 }
 
@@ -29,7 +29,7 @@ export function useMediaDecryption(
   const decryptMedia = useCallback(async (
     mediaUrl: string, 
     instanceName: string, 
-    messageData?: any
+    messageData?: unknown
   ) => {
     if (!mediaUrl || !instanceName) {
       setError('URL ou instância inválida');
@@ -68,7 +68,7 @@ export function useMediaDecryption(
         debug.media('⚠️ Falha na descriptografia', { error: result.error });
       }
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       const errorMessage = err.msg_content || 'Erro desconhecido na descriptografia';
       setError(errorMessage);
       setDecryptedUrl(mediaUrl); // Fallback para URL original

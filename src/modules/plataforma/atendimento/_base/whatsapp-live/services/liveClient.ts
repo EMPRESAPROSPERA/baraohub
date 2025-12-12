@@ -44,18 +44,53 @@ export function subscribeLive(onMessage: OnMessage, onStatusChange?: OnStatusCha
     notifyStatusChange();
   });
 
-  // Message handler
+  // Message handler (Broadcast - Legacy/Manual)
   channel.on("broadcast", { event: "message" }, (payload) => {
     const msg = payload.payload as LiveMsg;
     // validações mínimas
     if (msg?.msgId && msg?.waTs) {
-      debug.realtime('📨 Live message received', { 
+      debug.realtime('📨 Live message received (Broadcast)', { 
         msgId: msg.msgId?.slice(-6),
         timestamp: new Date().toISOString()
       });
       onMessage(msg);
     }
   });
+
+  // ✅ NOVO: Message handler (Postgres Changes - Automatic)
+  channel.on(
+    'postgres_changes',
+    {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'mod_comercial_atendimento_chat_conversations_messages'
+    },
+    (payload) => {
+      const newMsg = payload.new;
+      if (!newMsg) return;
+
+      debug.realtime('📨 Live message received (DB Insert)', { 
+        id: newMsg.id,
+        conversation_id: newMsg.conversation_id
+      });
+
+      // Mapear row do banco para LiveMsg
+      const liveMsg: LiveMsg = {
+        instance: newMsg.wa_instance_name || '', // Pode não vir no row dependendo da estrutura
+        msgId: newMsg.whatsapp_message_id || newMsg.id,
+        remoteJid: newMsg.wa_remote_jid || '', // Tentar pegar JID se disponível
+        remoteLid: newMsg.conversation_id, // Usar conversation_id como LID para matching
+        direction: newMsg.is_from_me ? "out" : "in",
+        messageType: (newMsg.message_type || 'text') as LiveMsg['messageType'],
+        text: newMsg.content || '',
+        mediaUrl: newMsg.media_url,
+        waTs: newMsg.ts_message || newMsg.created_at || new Date().toISOString(),
+        raw: newMsg
+      };
+
+      onMessage(liveMsg);
+    }
+  );
 
   // Subscribe with retry logic
   channel.subscribe((status) => {

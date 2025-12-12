@@ -2,7 +2,7 @@
 import { useHybridMessages } from '../hooks/useHybridMessages';
 import { HybridCircuitBreakers } from '../services/CircuitBreaker';
 import { HealthChecker } from '../services/HealthChecker';
-import { ErrorState, HealthStatus, CircuitBreakerStatus } from './StateComponents';
+import { CircuitBreakerStatus, ErrorState, HealthStatus } from './StateComponents';
 
 interface HybridStatusProps {
   conversationId: string;

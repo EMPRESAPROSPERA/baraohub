@@ -34,6 +34,7 @@ export function useMessageSender() {
       // --- 1. PREPARAÇÃO DO ARQUIVO (Conversão + Upload) ---
       let mediaUrl = '';
       let type = 'text';
+      let fileName = data.file?.name;
 
       if (data.file) {
         let fileToUpload = data.file;
@@ -44,23 +45,34 @@ export function useMessageSender() {
               const conversionResult = await convertAudioForWhatsApp(data.file, 'ogg');
               if (conversionResult?.success) {
                   fileToUpload = new File([conversionResult.blob], data.file.name.replace(/\.[^/.]+$/, ".ogg"), { type: conversionResult.format });
+                  fileName = fileToUpload.name; // Atualizar nome final
               }
            } catch (e) { 
              console.warn('Falha na conversão de áudio, tentando enviar original:', e); 
            }
         }
 
-        const fileExt = fileToUpload.name.split('.').pop();
-        const fileName = `${Date.now()}.${fileExt}`;
-        const filePath = `outbox/${fileName}`;
+        // REMOVIDO: Upload para bucket (causava erro se bucket não existisse)
+        // ...
+        
+        // NOVO: Converter para Base64 para envio direto
+        console.log('[useMessageSender] Convertendo arquivo para Base64...');
+        const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
+           const reader = new FileReader();
+           reader.readAsDataURL(file);
+           reader.onload = () => resolve(reader.result as string);
+           reader.onerror = error => reject(error);
+        });
 
-        const { error: uploadError } = await supabase.storage.from('whatsapp_outbox').upload(filePath, fileToUpload);
-        if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
-        
-        const { data: publicUrlData } = supabase.storage.from('whatsapp_outbox').getPublicUrl(filePath);
-        if (!publicUrlData?.publicUrl) throw new Error("No public URL");
-        
-        mediaUrl = publicUrlData.publicUrl;
+        mediaUrl = await toBase64(fileToUpload);
+
+        // Sanitize Base64 MIME type (remove codecs param which can break N8N/Evolution)
+        if (mediaUrl.includes(';codecs=')) {
+          console.log('[useMessageSender] Removendo codecs do MIME type...');
+          mediaUrl = mediaUrl.replace(/;codecs=[^;]+/, ''); 
+        }
+
+        console.log('[useMessageSender] Arquivo convertido (tamanho):', mediaUrl.length);
         
         // Definir tipo
         if (data.file.type.startsWith('image/')) type = 'image';
@@ -79,7 +91,8 @@ export function useMessageSender() {
           content: data.file ? mediaUrl : (data.text || ''),
           caption: data.caption,
           ptt: data.ptt,
-          filename: data.file?.name
+          filename: fileName, // 🆕 Usar nome correto (pode ter mudado na conversão)
+          is_base64: !!data.file // 🆕 Flag para indicar que o conteúdo é Base64
         };
         
         await sendMessageViaN8N(

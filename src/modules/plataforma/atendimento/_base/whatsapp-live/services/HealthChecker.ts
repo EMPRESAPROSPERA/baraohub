@@ -44,7 +44,7 @@ export class HealthChecker {
       const response = await fetch(healthUrl, {
         method: 'GET',
         headers: {
-          'apikey': (instanceData as any).instance_key || ''
+          'apikey': (instanceData as unknown).instance_key || ''
         },
         signal: AbortSignal.timeout(5000) // 5s timeout
       });
@@ -173,8 +173,8 @@ export class HealthChecker {
   /**
    * Obter status do cache
    */
-  static getCacheStatus(): Record<string, any> {
-    const status: Record<string, any> = {};
+  static getCacheStatus(): Record<string, unknown> {
+    const status: Record<string, unknown> = {};
     
     for (const [key, value] of this.healthCache) {
       status[key] = {
@@ -230,9 +230,9 @@ export class PerformanceMonitor {
     totalOperations: number;
     successRate: number;
     averageDuration: number;
-    slowestOperation: any;
-    fastestOperation: any;
-    bySource: Record<string, any>;
+    slowestOperation: unknown;
+    fastestOperation: unknown;
+    bySource: Record<string, unknown>;
   } {
     const cutoff = Date.now() - timeWindowMs;
     const recentMetrics = this.metrics.filter(m => m.timestamp > cutoff);
@@ -251,7 +251,7 @@ export class PerformanceMonitor {
     const successful = recentMetrics.filter(m => m.success);
     const durations = recentMetrics.map(m => m.duration);
     
-    const bySource: Record<string, any> = {};
+    const bySource: Record<string, unknown> = {};
     for (const metric of recentMetrics) {
       const source = metric.source || 'unknown';
       if (!bySource[source]) {

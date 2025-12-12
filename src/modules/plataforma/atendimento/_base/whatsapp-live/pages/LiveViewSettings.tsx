@@ -1,32 +1,32 @@
-﻿import React, { useState, useRef, useEffect } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { clearAll } from "../services/idb";
 import { useActiveInstance } from "@/integrations/evolution/contexts/ActiveInstanceContext";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { RefreshCw, Trash2, Play, Pause, Database } from "lucide-react";
+import { Database, Pause, Play, RefreshCw, Trash2 } from "lucide-react";
 
 // Importações do novo módulo WhatsApp Live
 import {
-  useLiveConversation,
-  useLiveMessages,
-  useChats,
+  ChatHeader,
+  ConversationList,
   MediaModal,
   MessageList,
   MessageSender,
-  ChatHeader,
-  ConversationList
+  useChats,
+  useLiveConversation,
+  useLiveMessages
 } from '../index';
 import { 
-  MediaModalState, 
   ConversationListItem, 
-  ConversationSelection 
+  ConversationSelection, 
+  MediaModalState 
 } from '../types';
 import { 
   getDisplayName, 
-  isGroupJid, 
   getLastMessage, 
+  getMediaType, 
   getUnreadCount,
-  getMediaType 
+  isGroupJid 
 } from '../utils';
 import { MessageLoadingDebug } from "../components/debug/MessageLoadingDebug";
 

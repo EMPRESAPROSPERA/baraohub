@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/core/ui/library/button";
-import { Eye, Download, FileText, Image, Video, Music, Loader2 } from "lucide-react";
+import { Download, Eye, FileText, Image, Loader2, Music, Video } from "lucide-react";
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { getMediaType } from "../../utils";
 import { MediaDecryptionService } from "../../services/mediaDecryptionService";
 import { useActiveInstance } from "@/integrations/evolution";
-import { safePreviewSrc, isWhatsAppCdnHost } from "../../utils/safePreview";
+import { isWhatsAppCdnHost, safePreviewSrc } from "../../utils/safePreview";
 import { debug } from '@/core/modules/debug-control';
 import { SafeImage } from "@/core/ui/library/SafeImage";
 
@@ -26,9 +26,9 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
   const resolvedInstance = activeInstance?.instance_name || message.instance || "";
 
   const messageId =
-    (message as any)?.id ||
-    (message as any)?.key?.id ||
-    `${(message as any)?.timestamp || Date.now()}`;
+    (message as unknown)?.id ||
+    (message as unknown)?.key?.id ||
+    `${(message as unknown)?.timestamp || Date.now()}`;
 
   const previewUrl = message.mediaUrl;
 
@@ -103,7 +103,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
     try {
       const url = await decryptAndGetUrl();
       downloadFile(url, message.fileName || `media_${Date.now()}`);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setDownloadError(e?.message || "Erro no download");
     }
   };
@@ -113,7 +113,7 @@ export function MediaRenderer({ message, onViewMedia, className = "" }: MediaRen
     try {
       const url = await decryptAndGetUrl();
       onViewMedia(url, mediaType, message.fileName || message.caption || undefined);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setDownloadError(e?.message || "Erro ao abrir m�dia");
     }
   };

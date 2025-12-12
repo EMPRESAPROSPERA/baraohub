@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { findChats } from "../services/bootstrap";
-import { SUPABASE_URL as SUPABASE_URL_CONST, SUPABASE_PUBLISHABLE_KEY as SUPABASE_ANON_KEY_CONST } from "@/integrations/supabase/client";
+import { SUPABASE_PUBLISHABLE_KEY as SUPABASE_ANON_KEY_CONST, SUPABASE_URL as SUPABASE_URL_CONST } from "@/integrations/supabase/client";
 import type { ConversationListItem } from "../types";
 import { debug } from '@/core/modules/debug-control';
 
@@ -13,7 +13,7 @@ function scheduleIdle(fn: () => void) {
   try {
     if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
       // @ts-ignore
-      return (window as any).requestIdleCallback(fn, { timeout: 1000 });
+      return (window as unknown).requestIdleCallback(fn, { timeout: 1000 });
     }
   } catch {}
   return setTimeout(fn, 0);
@@ -23,7 +23,7 @@ export function useChats(instance: string, options?: UseChatsOptions) {
   const [chats, setChats] = useState<ConversationListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [debugInfo, setDebugInfo] = useState<any>({});
+  const [debugInfo, setDebugInfo] = useState<unknown>({});
 
   useEffect(() => {
     if (!instance) {
@@ -76,7 +76,7 @@ export function useChats(instance: string, options?: UseChatsOptions) {
         }
         
         const list: ConversationListItem[] = chatsArray
-          .map((c: any) => {
+          .map((c: unknown) => {
             const rawId = c?.id ?? c?.lid ?? null; // Logical ID quando não houver JID
             const rawJid = c?.jid ?? c?.remoteJid ?? null; // JID quando existir
             const isValidJid = typeof rawJid === 'string' && rawJid.includes('@');
@@ -163,8 +163,8 @@ export function useChats(instance: string, options?: UseChatsOptions) {
         // 5) Upsert no Supabase (opcional; por padrão somente via persistência em segundo plano)
         if (options?.upsertInline) {
           try {
-            const url = (window as any).VITE_SUPABASE_URL || SUPABASE_URL_CONST;
-            const key = (window as any).VITE_SUPABASE_ANON_KEY || SUPABASE_ANON_KEY_CONST;
+            const url = (window as unknown).VITE_SUPABASE_URL || SUPABASE_URL_CONST;
+            const key = (window as unknown).VITE_SUPABASE_ANON_KEY || SUPABASE_ANON_KEY_CONST;
             if (!url || !key) return;
             const endpoint = `${url}/functions/v1/upsert-live-conversation`;
 
@@ -172,15 +172,15 @@ export function useChats(instance: string, options?: UseChatsOptions) {
             let persistedMap: Record<string, boolean> = {};
             try { persistedMap = JSON.parse(localStorage.getItem(persistedKey) || '{}'); } catch {}
 
-            const candidates = list.filter((c: any) => (c.remoteJid || c.lid));
-            const toUpsert = candidates.filter((c: any) => !persistedMap[c.remoteJid || c.lid]);
+            const candidates = list.filter((c: unknown) => (c.remoteJid || c.lid));
+            const toUpsert = candidates.filter((c: unknown) => !persistedMap[c.remoteJid || c.lid]);
             if (toUpsert.length === 0) return;
 
             // Processar em chunks para evitar estouro
             const chunkSize = 50;
             for (let i = 0; i < toUpsert.length; i += chunkSize) {
               const chunk = toUpsert.slice(i, i + chunkSize);
-              await Promise.all(chunk.map(async (c: any) => {
+              await Promise.all(chunk.map(async (c: unknown) => {
                 const jid = c.remoteJid || c.lid;
                 try {
                   await fetch(endpoint, {
@@ -218,7 +218,7 @@ export function useChats(instance: string, options?: UseChatsOptions) {
           timestamp: new Date().toISOString()
         });
         
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('❌ [useChats] Erro ao buscar chats:', err);
         setError(err.msg_content || 'Erro desconhecido ao buscar chats');
         setChats([]);
@@ -253,8 +253,8 @@ export function useChatsBackgroundPersist(instance: string, chats: ConversationL
   useEffect(() => {
     if (!instance || chats.length === 0) return;
 
-    const url = (window as any).VITE_SUPABASE_URL || '';
-    const key = (window as any).VITE_SUPABASE_ANON_KEY || '';
+    const url = (window as unknown).VITE_SUPABASE_URL || '';
+    const key = (window as unknown).VITE_SUPABASE_ANON_KEY || '';
     if (!url || !key) return;
     const endpoint = `${url}/functions/v1/upsert-live-conversation`;
 

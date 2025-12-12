@@ -2,7 +2,7 @@ import type { LiveMsg } from "../types/LiveMsg";
 import { supabase } from "@/integrations/supabase/client";
 
 // Função auxiliar para mapear mensagens do banco para o formato LiveMsg
-function mapDbMessageToLiveMsg(msg: any): LiveMsg {
+function mapDbMessageToLiveMsg(msg: unknown): LiveMsg {
   return {
     instance: msg.instance_id, // Ajuste conforme necessário
     msgId: msg.whatsapp_message_id || msg.id,
@@ -16,7 +16,7 @@ function mapDbMessageToLiveMsg(msg: any): LiveMsg {
   };
 }
 
-export async function findChats(instance: string, body: any = {}) {
+export async function findChats(instance: string, body: unknown = {}) {
   console.log('🔍 [findChats] Iniciando busca de chats no banco:', { instance, body });
   
   try {
@@ -39,7 +39,7 @@ export async function findChats(instance: string, body: any = {}) {
   }
 }
 
-export async function findContacts(instance: string, body: any = {}) {
+export async function findContacts(instance: string, body: unknown = {}) {
   console.log('🔍 [findContacts] Iniciando busca de contatos no banco:', { instance, body });
   
   try {
@@ -157,7 +157,7 @@ export async function findMessagesByConversationId(
     }
     
     // 2. Buscar mensagens diretamente por conversation_id (forma mais eficiente)
-    let query = supabase
+    const query = supabase
       .from('mod_comercial_atendimento_chat_conversations_messages')
       .select('*')
       .eq('conversation_id', conversationId)
@@ -331,7 +331,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
     let msgsError = null;
     
     // Estratégia 1: Buscar por conversation_id (padrão)
-    let query = supabase
+    const query = supabase
       .from('mod_comercial_atendimento_chat_conversations_messages')
       .select('*')
       .eq('conversation_id', conversationId)
@@ -546,7 +546,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
   }
 }
 
-export function mapToLiveMsgs(instance: string, requestedJid: string, items: any[]): LiveMsg[] {
+export function mapToLiveMsgs(instance: string, requestedJid: string, items: unknown[]): LiveMsg[] {
   if (!Array.isArray(items)) {
     console.warn('⚠️ [mapToLiveMsgs] items não é um array:', typeof items, items);
     return [];
@@ -568,7 +568,7 @@ export function mapToLiveMsgs(instance: string, requestedJid: string, items: any
     } : null
   });
   
-  return items.map((m: any, index: number) => {
+  return items.map((m: unknown, index: number) => {
     const tsSec = m?.messageTimestamp ?? m?.timestamp ?? m?.ts ?? Date.now()/1000;
     const msgId = m?.key?.id ?? m?.id ?? crypto.randomUUID();
     const fromMe = m?.key?.fromMe ?? false;
@@ -599,7 +599,7 @@ export function mapToLiveMsgs(instance: string, requestedJid: string, items: any
   });
 }
 
-function detectType(m: any): LiveMsg["messageType"] {
+function detectType(m: unknown): LiveMsg["messageType"] {
   const msg = m?.message ?? {};
   
   if (msg.imageMessage) return "image";
@@ -615,7 +615,7 @@ function detectType(m: any): LiveMsg["messageType"] {
   return "unknown";
 }
 
-function extractText(m: any) {
+function extractText(m: unknown) {
   const msg = m?.message ?? {};
   
   const text = msg.extendedTextMessage?.text ?? 
@@ -640,7 +640,7 @@ function extractText(m: any) {
   return text;
 }
 
-function extractMediaUrl(m: any) {
+function extractMediaUrl(m: unknown) {
   const msg = m?.message ?? {};
   
   if (msg.imageMessage) return msg.imageMessage.url;

@@ -98,7 +98,7 @@ export function SyncIndicator({ isVisible, source }: SyncIndicatorProps) {
 }
 
 interface CircuitBreakerStatusProps {
-  status: Record<string, any>;
+  status: Record<string, unknown>;
 }
 
 export function CircuitBreakerStatus({ status }: CircuitBreakerStatusProps) {
@@ -124,7 +124,7 @@ export function CircuitBreakerStatus({ status }: CircuitBreakerStatusProps) {
     <div className="bg-muted/30 dark:bg-muted/20 border border-border/60 dark:border-border/40 rounded-lg p-3">
       <h4 className="text-sm font-medium text-foreground dark:text-foreground mb-2">Status dos Circuit Breakers</h4>
       <div className="grid grid-cols-3 gap-2 text-xs">
-        {Object.entries(status).map(([source, data]: [string, any]) => (
+        {Object.entries(status).map(([source, data]: [string, unknown]) => (
           <div key={source} className="flex items-center gap-1">
             <span>{getStatusIcon(data.state)}</span>
             <span className="font-medium">{source}:</span>

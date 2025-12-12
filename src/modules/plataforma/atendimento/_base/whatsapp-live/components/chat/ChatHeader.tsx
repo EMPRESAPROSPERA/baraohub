@@ -8,23 +8,23 @@ import {
   DropdownMenuTrigger,
 } from "@/core/ui/library/dropdown-menu";
 import { 
-  Users, 
-  User, 
-  Phone, 
-  Video, 
+  ArrowLeft, 
+  Code, 
   MoreVertical, 
-  ArrowLeft,
+  PanelRightClose, 
+  PanelRightOpen, 
+  Phone,
   RefreshCw,
+  Search,
   Trash2,
-  Code,
-  PanelRightOpen,
-  PanelRightClose,
-  Search
+  User,
+  Users,
+  Video
 } from "lucide-react";
 import { ConversationSelection } from "../../types";
 import { 
-  getDisplayName, 
   getAvatarInitials, 
+  getDisplayName, 
   isGroupJid 
 } from "../../utils";
 import { formatPhone } from "../../utils/formatters";

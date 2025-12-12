@@ -79,7 +79,7 @@ export function useConversationCount(instance: string, filters?: {
           });
         }
 
-      } catch (error: any) {
+      } catch (error: unknown) {
         if (isMounted) {
           setResult({
             success: false,

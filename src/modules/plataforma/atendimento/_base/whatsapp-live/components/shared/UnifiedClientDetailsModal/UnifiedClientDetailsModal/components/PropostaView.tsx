@@ -5,16 +5,16 @@ import { Input } from "@/core/ui/library/input";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { 
-  User, 
+  Briefcase, 
   Building2, 
-  Mail, 
-  Phone, 
-  MapPin, 
+  Calendar, 
+  CreditCard, 
   DollarSign, 
-  Calendar,
-  CreditCard,
-  Users,
-  Briefcase
+  Mail, 
+  MapPin,
+  Phone,
+  User,
+  Users
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import type { PropostaClienteData } from '../types/PropostaClienteData';
@@ -24,7 +24,7 @@ interface PropostaViewProps {
   isPF: boolean;
   isPJ: boolean;
   isEditMode?: boolean;
-  onFieldChange?: (field: string, value: any) => void;
+  onFieldChange?: (field: string, value: unknown) => void;
 }
 
 export const PropostaView: React.FC<PropostaViewProps> = ({ 
@@ -85,7 +85,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
                )}
                {clientData.data_emissao_rg && (
                  <div className="flex justify-between">
-                   <span className="font-medium">Data Emissão RG:</span>
+                   <span className="font-medium">Data Emissï¿½o RG:</span>
                    <span>{new Date(clientData.data_emissao_rg).toLocaleDateString('pt-BR')}</span>
                  </div>
                )}
@@ -109,7 +109,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
                )}
                {clientData.nome_mae && (
                  <div className="flex justify-between">
-                   <span className="font-medium">Nome da Mãe:</span>
+                   <span className="font-medium">Nome da Mï¿½e:</span>
                    <span>{clientData.nome_mae}</span>
                  </div>
                )}
@@ -121,7 +121,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
                )}
                {clientData.profissao && (
                  <div className="flex justify-between">
-                   <span className="font-medium">Profissão:</span>
+                   <span className="font-medium">Profissï¿½o:</span>
                    <span>{clientData.profissao}</span>
                  </div>
                )}
@@ -132,12 +132,12 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
             <>
               {(clientData.razao_social || isEditMode) && (
                 <div className="flex justify-between">
-                  <span className="font-medium">Razão Social:</span>
+                  <span className="font-medium">Razï¿½o Social:</span>
                   {isEditMode ? (
                     <Input
                       value={clientData.razao_social || ''}
                       onChange={(e) => onFieldChange?.('razao_social', e.target.value)}
-                      placeholder="Razão social da empresa"
+                      placeholder="Razï¿½o social da empresa"
                       className="max-w-xs"
                     />
                   ) : (
@@ -162,7 +162,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
               )}
               {clientData.inscricao_estadual && (
                 <div className="flex justify-between">
-                  <span className="font-medium">Inscrição Estadual:</span>
+                  <span className="font-medium">Inscriï¿½ï¿½o Estadual:</span>
                   <span>{clientData.inscricao_estadual}</span>
                 </div>
               )}
@@ -171,7 +171,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
         </CardContent>
       </Card>
 
-      {/* Informações de Contato */}
+      {/* Informaï¿½ï¿½es de Contato */}
       <Card>
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
@@ -247,13 +247,13 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
         </CardContent>
       </Card>
 
-      {/* Endereço Residencial */}
+      {/* Endereï¿½o Residencial */}
       {(clientData.endereco || clientData.cep || clientData.cidade) && (
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <MapPin className="h-5 w-5" />
-              Endereço Residencial
+              Endereï¿½o Residencial
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -265,7 +265,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
             )}
             {clientData.endereco && (
               <div className="flex justify-between">
-                <span className="font-medium">Endereço:</span>
+                <span className="font-medium">Endereï¿½o:</span>
                 <span>{clientData.endereco}</span>
               </div>
             )}
@@ -321,7 +321,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
             )}
             {clientData.agencia && (
               <div className="flex justify-between">
-                <span className="font-medium">Agência:</span>
+                <span className="font-medium">Agï¿½ncia:</span>
                 <span>{clientData.agencia}</span>
               </div>
             )}
@@ -335,13 +335,13 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
         </Card>
       )}
 
-      {/* Dados do Cônjuge (se PF) */}
+      {/* Dados do Cï¿½njuge (se PF) */}
       {isPF && (clientData.nome_conjuge || clientData.cpf_conjuge) && (
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <Users className="h-5 w-5" />
-              Dados do Cônjuge
+              Dados do Cï¿½njuge
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -361,20 +361,20 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
         </Card>
       )}
 
-      {/* Dados dos Sócios (se PJ) */}
+      {/* Dados dos Sï¿½cios (se PJ) */}
       {isPJ && clientData.socios && (
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <Users className="h-5 w-5" />
-              Sócios
+              Sï¿½cios
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {Array.isArray(clientData.socios) ? (
-              clientData.socios.map((socio: any, index: number) => (
+              clientData.socios.map((socio: unknown, index: number) => (
                 <div key={index} className="border-l-4 border-blue-200 pl-4">
-                  <h4 className="font-medium text-sm text-foreground dark:text-foreground mb-2">Sócio {index + 1}</h4>
+                  <h4 className="font-medium text-sm text-foreground dark:text-foreground mb-2">Sï¿½cio {index + 1}</h4>
                   <div className="space-y-2 text-sm">
                     {socio.nome && (
                       <div className="flex justify-between">
@@ -390,7 +390,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
                     )}
                     {socio.participacao && (
                       <div className="flex justify-between">
-                        <span className="font-medium">Participação:</span>
+                        <span className="font-medium">Participaï¿½ï¿½o:</span>
                         <span>{socio.participacao}</span>
                       </div>
                     )}
@@ -398,29 +398,29 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
                 </div>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground">Dados dos sócios não disponíveis</p>
+              <p className="text-sm text-muted-foreground">Dados dos sï¿½cios nï¿½o disponï¿½veis</p>
             )}
           </CardContent>
         </Card>
       )}
 
-      {/* Informações do Sistema */}
+      {/* Informaï¿½ï¿½es do Sistema */}
       <Card className="lg:col-span-2">
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
             <Calendar className="h-5 w-5" />
-            Informações do Sistema
+            Informaï¿½ï¿½es do Sistema
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex justify-between">
             <span className="font-medium">Data de Cadastro:</span>
-            <span>{new Date(clientData.created_at!).toLocaleDateString('pt-BR')} às {new Date(clientData.created_at!).toLocaleTimeString('pt-BR')}</span>
+            <span>{new Date(clientData.created_at!).toLocaleDateString('pt-BR')} ï¿½s {new Date(clientData.created_at!).toLocaleTimeString('pt-BR')}</span>
           </div>
           {clientData.updated_at && (
             <div className="flex justify-between">
-              <span className="font-medium">Última Atualização:</span>
-              <span>{new Date(clientData.updated_at).toLocaleDateString('pt-BR')} às {new Date(clientData.updated_at).toLocaleTimeString('pt-BR')}</span>
+              <span className="font-medium">ï¿½ltima Atualizaï¿½ï¿½o:</span>
+              <span>{new Date(clientData.updated_at).toLocaleDateString('pt-BR')} ï¿½s {new Date(clientData.updated_at).toLocaleTimeString('pt-BR')}</span>
             </div>
           )}
           {clientData.ultima_saida_consultor && (

@@ -5,7 +5,7 @@ export class MessageValidator {
   /**
    * Validar uma mensagem individual
    */
-  static validateMessage(message: any): boolean {
+  static validateMessage(message: unknown): boolean {
     if (!message) return false;
     
     // Campos obrigatórios
@@ -41,7 +41,7 @@ export class MessageValidator {
   /**
    * Validar array de mensagens
    */
-  static validateMessages(messages: any[]): any[] {
+  static validateMessages(messages: unknown[]): unknown[] {
     if (!Array.isArray(messages)) {
       console.warn('⚠️ Dados não são um array de mensagens');
       return [];
@@ -53,10 +53,10 @@ export class MessageValidator {
   /**
    * Detectar mensagens duplicadas
    */
-  static detectDuplicates(messages: any[]): { duplicates: any[], unique: any[] } {
+  static detectDuplicates(messages: unknown[]): { duplicates: unknown[], unique: unknown[] } {
     const seen = new Set();
-    const duplicates: any[] = [];
-    const unique: any[] = [];
+    const duplicates: unknown[] = [];
+    const unique: unknown[] = [];
     
     for (const message of messages) {
       if (seen.has(message.id)) {
@@ -78,11 +78,11 @@ export class MessageValidator {
    * Detectar conflitos de dados entre fontes
    */
   static detectConflicts(
-    localMessages: any[],
-    evolutionMessages: any[],
-    supabaseMessages: any[]
-  ): Array<{ id: string; sources: any[]; conflict: string }> {
-    const conflicts: Array<{ id: string; sources: any[]; conflict: string }> = [];
+    localMessages: unknown[],
+    evolutionMessages: unknown[],
+    supabaseMessages: unknown[]
+  ): Array<{ id: string; sources: unknown[]; conflict: string }> {
+    const conflicts: Array<{ id: string; sources: unknown[]; conflict: string }> = [];
     const allMessages = [...localMessages, ...evolutionMessages, ...supabaseMessages];
     const messageMap = new Map();
     
@@ -114,7 +114,7 @@ export class MessageValidator {
   /**
    * Analisar tipo de conflito
    */
-  private static analyzeConflict(messages: any[]): string | null {
+  private static analyzeConflict(messages: unknown[]): string | null {
     const first = messages[0];
     
     for (let i = 1; i < messages.length; i++) {
@@ -147,8 +147,8 @@ export class MessageValidator {
   /**
    * Resolver conflitos usando estratégia de prioridade
    */
-  static resolveConflicts(conflicts: Array<{ id: string; sources: any[]; conflict: string }>): any[] {
-    const resolved: any[] = [];
+  static resolveConflicts(conflicts: Array<{ id: string; sources: unknown[]; conflict: string }>): unknown[] {
+    const resolved: unknown[] = [];
     
     for (const conflict of conflicts) {
       const { id, sources, conflict: conflictType } = conflict;
@@ -197,7 +197,7 @@ export class MessageValidator {
   /**
    * Limpar dados antes de salvar
    */
-  static sanitizeMessage(message: any): any {
+  static sanitizeMessage(message: unknown): unknown {
     const sanitized = { ...message };
     
     // Remover campos desnecessários

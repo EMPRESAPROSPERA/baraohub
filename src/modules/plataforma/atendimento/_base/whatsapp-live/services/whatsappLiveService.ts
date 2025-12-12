@@ -7,32 +7,32 @@
 
 import { evo } from '@/integrations/api/base';
 import type {
+  CreateInstanceRequest,
   EvolutionResponse,
+  InstanceSettings,
   InstanceStatus,
+  InstanceWebhook,
   MessageType,
   PresenceType,
   ReactionType,
-  SendTextRequest,
-  SendMediaRequest,
   SendAudioRequest,
-  SendStickerRequest,
-  SendLocationRequest,
-  SendContactRequest,
-  SendReactionRequest,
-  SendPollRequest,
-  SendListRequest,
   SendButtonsRequest,
-  CreateInstanceRequest,
-  InstanceSettings,
-  InstanceWebhook
+  SendContactRequest,
+  SendListRequest,
+  SendLocationRequest,
+  SendMediaRequest,
+  SendPollRequest,
+  SendReactionRequest,
+  SendStickerRequest,
+  SendTextRequest
 } from '@/integrations/evolution/types/evolution-v2';
 
 import type {
-  WhatsAppInstance,
   EvolutionConfig,
   LiveAPIResponse,
+  LiveStats,
   MessageFilter,
-  LiveStats
+  WhatsAppInstance
 } from '../types';
 
 export class WhatsAppLiveService {
@@ -60,7 +60,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -72,7 +72,7 @@ export class WhatsAppLiveService {
   /**
    * Obtém informações da instância
    */
-  async getInstanceInfo(): Promise<LiveAPIResponse<any>> {
+  async getInstanceInfo(): Promise<LiveAPIResponse<unknown>> {
     try {
       const response = await evo.get(`/instance/fetchInstances`, {
         params: { instanceName: this.instanceName }
@@ -83,7 +83,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -95,7 +95,7 @@ export class WhatsAppLiveService {
   /**
    * Conecta a instância
    */
-  async connectInstance(): Promise<LiveAPIResponse<any>> {
+  async connectInstance(): Promise<LiveAPIResponse<unknown>> {
     try {
       const response = await evo.post(`/instance/connect`, {
         instanceName: this.instanceName
@@ -106,7 +106,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -120,7 +120,7 @@ export class WhatsAppLiveService {
   /**
    * Envia mensagem de texto
    */
-  async sendTextMessage(number: string, text: string, delay: number = 1200): Promise<LiveAPIResponse<any>> {
+  async sendTextMessage(number: string, text: string, delay: number = 1200): Promise<LiveAPIResponse<unknown>> {
     try {
       const payload: SendTextRequest = {
         instanceName: this.instanceName,
@@ -135,7 +135,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -147,7 +147,7 @@ export class WhatsAppLiveService {
   /**
    * Envia mensagem com mídia
    */
-  async sendMediaMessage(number: string, media: string, caption?: string, fileName?: string): Promise<LiveAPIResponse<any>> {
+  async sendMediaMessage(number: string, media: string, caption?: string, fileName?: string): Promise<LiveAPIResponse<unknown>> {
     try {
       const payload: SendMediaRequest = {
         instanceName: this.instanceName,
@@ -164,7 +164,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -176,7 +176,7 @@ export class WhatsAppLiveService {
   /**
    * Envia áudio
    */
-  async sendAudioMessage(number: string, audio: string, fileName?: string): Promise<LiveAPIResponse<any>> {
+  async sendAudioMessage(number: string, audio: string, fileName?: string): Promise<LiveAPIResponse<unknown>> {
     try {
       const payload: SendAudioRequest = {
         instanceName: this.instanceName,
@@ -192,7 +192,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -204,7 +204,7 @@ export class WhatsAppLiveService {
   /**
    * Envia sticker
    */
-  async sendStickerMessage(number: string, sticker: string): Promise<LiveAPIResponse<any>> {
+  async sendStickerMessage(number: string, sticker: string): Promise<LiveAPIResponse<unknown>> {
     try {
       const payload: SendStickerRequest = {
         instanceName: this.instanceName,
@@ -219,7 +219,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -231,7 +231,7 @@ export class WhatsAppLiveService {
   /**
    * Envia localização
    */
-  async sendLocationMessage(number: string, latitude: number, longitude: number, description?: string): Promise<LiveAPIResponse<any>> {
+  async sendLocationMessage(number: string, latitude: number, longitude: number, description?: string): Promise<LiveAPIResponse<unknown>> {
     try {
       const payload: SendLocationRequest = {
         instanceName: this.instanceName,
@@ -248,7 +248,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -260,7 +260,7 @@ export class WhatsAppLiveService {
   /**
    * Envia contato
    */
-  async sendContactMessage(number: string, contacts: Array<{ name: string; number: string; organization?: string }>): Promise<LiveAPIResponse<any>> {
+  async sendContactMessage(number: string, contacts: Array<{ name: string; number: string; organization?: string }>): Promise<LiveAPIResponse<unknown>> {
     try {
       const payload: SendContactRequest = {
         instanceName: this.instanceName,
@@ -275,7 +275,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -287,7 +287,7 @@ export class WhatsAppLiveService {
   /**
    * Envia reação
    */
-  async sendReactionMessage(number: string, messageId: string, reaction: ReactionType): Promise<LiveAPIResponse<any>> {
+  async sendReactionMessage(number: string, messageId: string, reaction: ReactionType): Promise<LiveAPIResponse<unknown>> {
     try {
       const payload: SendReactionRequest = {
         instanceName: this.instanceName,
@@ -303,7 +303,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -315,7 +315,7 @@ export class WhatsAppLiveService {
   /**
    * Envia enquete
    */
-  async sendPollMessage(number: string, question: string, options: Array<{ name: string }>): Promise<LiveAPIResponse<any>> {
+  async sendPollMessage(number: string, question: string, options: Array<{ name: string }>): Promise<LiveAPIResponse<unknown>> {
     try {
       const payload: SendPollRequest = {
         instanceName: this.instanceName,
@@ -331,7 +331,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -349,7 +349,7 @@ export class WhatsAppLiveService {
     description: string, 
     buttonText: string, 
     sections: Array<{ title: string; rows: Array<{ title: string; description?: string; rowId: string }> }>
-  ): Promise<LiveAPIResponse<any>> {
+  ): Promise<LiveAPIResponse<unknown>> {
     try {
       const payload: SendListRequest = {
         instanceName: this.instanceName,
@@ -367,7 +367,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -384,7 +384,7 @@ export class WhatsAppLiveService {
     title: string, 
     description: string, 
     buttons: Array<{ id: string; body: string }>
-  ): Promise<LiveAPIResponse<any>> {
+  ): Promise<LiveAPIResponse<unknown>> {
     try {
       const payload: SendButtonsRequest = {
         instanceName: this.instanceName,
@@ -401,7 +401,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -427,7 +427,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -451,7 +451,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -475,7 +475,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -499,7 +499,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -513,7 +513,7 @@ export class WhatsAppLiveService {
   /**
    * Define configurações da instância
    */
-  async setInstanceSettings(settings: InstanceSettings): Promise<LiveAPIResponse<any>> {
+  async setInstanceSettings(settings: InstanceSettings): Promise<LiveAPIResponse<unknown>> {
     try {
       const response = await evo.post(`/settings/set`, {
         instanceName: this.instanceName,
@@ -525,7 +525,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -548,7 +548,7 @@ export class WhatsAppLiveService {
         data: response.data.settings,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -560,7 +560,7 @@ export class WhatsAppLiveService {
   /**
    * Define webhook
    */
-  async setWebhook(webhook: InstanceWebhook): Promise<LiveAPIResponse<any>> {
+  async setWebhook(webhook: InstanceWebhook): Promise<LiveAPIResponse<unknown>> {
     try {
       const response = await evo.post(`/webhook/set`, {
         instanceName: this.instanceName,
@@ -572,7 +572,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -595,7 +595,7 @@ export class WhatsAppLiveService {
         data: response.data.webhook,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,

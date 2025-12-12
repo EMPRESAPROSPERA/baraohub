@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { ConversationSelection, LiveConversationState } from "../types";
 import { LiveConversationService, MediaDecryptionService } from "../services";
@@ -6,18 +6,18 @@ import { scheduleIdle } from "../utils/idle";
 import { metricsFirstPaint, metricsRecordCacheHit, metricsRecordNetworkFetch, metricsStartSelection } from "../utils/metrics";
 import { subscribeLive } from "../services/liveClient";
 import { putMany } from "../services/idb";
-import { compareIdentifiers, getBestIdentifier, generateLID, debugIdentifiers } from "../utils/identifierUtils";
+import { compareIdentifiers, debugIdentifiers, generateLID, getBestIdentifier } from "../utils/identifierUtils";
 import { debug } from '@/core/modules/debug-control';
 import { staticClient as supabase } from '@/integrations/supabase/staticClient';
 import { 
-  MESSAGES_PAGE_SIZE, 
-  POLLING_INTERVAL, 
-  POLLING_THRESHOLD,
-  AUTO_SCROLL_DELAY,
+  AUTO_SCROLL_DELAY, 
+  AUTO_SYNC_INTERVAL, 
   DUPLICATE_MESSAGE_THRESHOLD,
-  AUTO_SYNC_INTERVAL
+  MESSAGES_PAGE_SIZE,
+  POLLING_INTERVAL,
+  POLLING_THRESHOLD
 } from "../constants/pagination";
-import { getMessageTimestampMs, MessageTimestamp } from "../types/message";
+import { MessageTimestamp, getMessageTimestampMs } from "../types/message";
 
 /**
  * Retorno do hook useLiveConversation

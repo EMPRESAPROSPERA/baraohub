@@ -1,13 +1,13 @@
 ﻿import React from "react";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Users, User } from "lucide-react";
+import { User, Users } from "lucide-react";
 import { ConversationListItem, ConversationSelection } from "../../types";
 import { 
-  getDisplayName, 
+  formatMessageTime, 
   getAvatarInitials, 
-  isGroupJid, 
-  formatMessageTime,
+  getDisplayName, 
+  isGroupJid,
   truncateText 
 } from "../../utils";
 import { SafeImage } from "@/core/ui/library/SafeImage";

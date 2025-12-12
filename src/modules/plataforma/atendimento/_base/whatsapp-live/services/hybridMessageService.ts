@@ -13,7 +13,7 @@ interface EvolutionMessage {
     remoteJid: string;
     fromMe: boolean;
   };
-  message: any;
+  message: unknown;
   messageTimestamp: number;
   pushName?: string;
   messageType: string;
@@ -60,7 +60,7 @@ export interface WhatsAppMessage {
   
   // Campos de controle
   message_type: string | null;
-  attachments: any;
+  attachments: unknown;
   from_agent: boolean | null;
   sent_via: string | null;
   is_read: boolean | null;
@@ -68,12 +68,12 @@ export interface WhatsAppMessage {
   message_status: string | null;
   
   // Campos extras
-  contact_info: any;
-  location: any;
-  mentions: any;
-  reactions: any;
-  reply_context: any;
-  crypto_metadata: any;
+  contact_info: unknown;
+  location: unknown;
+  mentions: unknown;
+  reactions: unknown;
+  reply_context: unknown;
+  crypto_metadata: unknown;
   
   // Campos de sincronização
   _last_sync?: string;
@@ -91,7 +91,7 @@ export class HybridMessageService {
 
   // Cache de configuração da instância
   private static instanceConfigCache = new Map<string, {
-    data: any;
+    data: unknown;
     timestamp: number;
     ttl: number;
   }>();
@@ -99,7 +99,7 @@ export class HybridMessageService {
   /**
    * Buscar configuração da instância com cache e fallback
    */
-  private static async getInstanceConfig(instanceName: string): Promise<any> {
+  private static async getInstanceConfig(instanceName: string): Promise<unknown> {
     const cacheKey = instanceName;
     const cached = this.instanceConfigCache.get(cacheKey);
     
@@ -160,7 +160,7 @@ export class HybridMessageService {
   /**
    * Inicializar IndexedDB com fallback para localStorage
    */
-  private static async initDB(): Promise<IDBDatabase | any> {
+  private static async initDB(): Promise<IDBDatabase | unknown> {
     try {
       return await this.initIndexedDB();
     } catch (error) {
@@ -207,13 +207,13 @@ export class HybridMessageService {
   /**
    * Fallback para localStorage quando IndexedDB falha
    */
-  private static initLocalStorageFallback(): any {
+  private static initLocalStorageFallback(): unknown {
     debug.liveConversation('🔄 Inicializando fallback localStorage');
     
     return {
       transaction: (stores: string[]) => ({
         objectStore: (store: string) => ({
-          put: (data: any) => {
+          put: (data: unknown) => {
             const key = `${this.DB_NAME}_${store}_${data.id}`;
             try {
               localStorage.setItem(key, JSON.stringify(data));
@@ -229,7 +229,7 @@ export class HybridMessageService {
           getAll: (conversationId?: string) => {
             const keys = Object.keys(localStorage);
             const storeKeys = keys.filter(key => key.startsWith(`${this.DB_NAME}_messages_`));
-            const messages: any[] = [];
+            const messages: unknown[] = [];
             
             for (const key of storeKeys) {
               try {
@@ -292,7 +292,7 @@ export class HybridMessageService {
         
         if (!error && messages) {
           hasMoreFromSupabase = messages.length > limit;
-          supabaseMessages = messages.slice(0, limit).map((msg: any) => ({
+          supabaseMessages = messages.slice(0, limit).map((msg: unknown) => ({
             ...msg,
             wa_timestamp: msg.wa_timestamp,
             wa_message_id: msg.wa_message_id,
@@ -550,7 +550,7 @@ export class HybridMessageService {
       // Retornar apenas o limite solicitado (não o +1)
       const resultMessages = (messages || []).slice(0, limit);
 
-      return resultMessages.map((msg: any) => ({
+      return resultMessages.map((msg: unknown) => ({
         ...msg,
         wa_timestamp: msg.wa_timestamp,
         wa_message_id: msg.wa_message_id,
@@ -820,7 +820,7 @@ export class HybridMessageService {
   /**
    * Extrair conteúdo da mensagem
    */
-  private static extractMessageContent(message: any): string {
+  private static extractMessageContent(message: unknown): string {
     if (message.textMessage) return message.textMessage.text || '';
     if (message.imageMessage) return '[Imagem]';
     if (message.videoMessage) return '[Vídeo]';
@@ -835,7 +835,7 @@ export class HybridMessageService {
   /**
    * Extrair dados de mídia
    */
-  private static extractMediaData(message: any): {
+  private static extractMediaData(message: unknown): {
     url?: string;
     type?: string;
     filename?: string;
@@ -1199,7 +1199,7 @@ export class HybridMessageService {
       const messageRequest = messageIndex.count(conversationId);
       
       return new Promise((resolve, reject) => {
-        let syncResult: any = null;
+        let syncResult: unknown = null;
         let localCount = 0;
         let completed = 0;
         

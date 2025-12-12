@@ -1,20 +1,20 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { Send, Paperclip, X, Image, FileText, Music, Video, Mic } from "lucide-react";
+import { FileText, Image, Mic, Music, Paperclip, Send, Video, X } from "lucide-react";
 import { useMessageSender } from "../../hooks";
 import { MessageSendData } from "../../types";
 import { SafeImage } from "@/core/ui/library/SafeImage";
 import { toast } from "sonner";
 import { debug } from '@/core/modules/debug-control';
-import { convertAudioForWhatsApp, isWhatsAppCompatible, getRecommendedExtension, getBestRecordingFormat } from "../../utils/audio-converter";
+import { convertAudioForWhatsApp, getBestRecordingFormat, getRecommendedExtension, isWhatsAppCompatible } from "../../utils/audio-converter";
 
 interface MessageSenderProps {
   selectedJid: string;
   instance: string;
   instanceId?: string; // 🆕 ID da instância para N8N
   onMessageSent?: () => void;
-  onMessageSuccess?: (messageData: any, success: boolean) => void;
+  onMessageSuccess?: (messageData: unknown, success: boolean) => void;
   disabled?: boolean;
   className?: string;
 }
@@ -85,7 +85,7 @@ export function MessageSender({
 
   const startLevelMeter = (stream: MediaStream) => {
     try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const ctx = new (window.AudioContext || (window as unknown).webkitAudioContext)();
       audioCtxRef.current = ctx as AudioContext;
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
@@ -151,7 +151,7 @@ export function MessageSender({
       const startAt = Date.now();
       recordingTimerRef.current = window.setInterval(() => setRecordingMs(Date.now() - startAt), 200) as unknown as number;
       startLevelMeter(stream);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setMicError(e?.message || 'Falha ao acessar microfone');
       setIsRecording(false);
     }

@@ -74,7 +74,7 @@ export class NetworkUtils {
   /**
    * Verificar se é erro de rede (retryável)
    */
-  static isRetryableError(error: any): boolean {
+  static isRetryableError(error: unknown): boolean {
     if (!error) return false;
     
     const retryableErrors = [

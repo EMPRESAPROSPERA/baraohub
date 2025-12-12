@@ -43,7 +43,7 @@ export interface N8nWebhookPayload {
 
 export interface N8nWebhookResponse {
   success: boolean;
-  data?: any;
+  data?: unknown;
   error?: string;
   message?: string;
 }
@@ -105,7 +105,7 @@ export async function createSetupProcess(
 
   // Inserir com ambos os campos para compatibilidade até a migração ser aplicada
   // Após a migração, company_id será nullable e podemos remover
-  const insertData: any = {
+  const insertData: unknown = {
     instance_id: instanceId,
     hub_company_id: companyId, // ✅ Padrão multi-tenant (principal)
     company_id: companyId, // ⚠️ Temporário: manter até migração ser aplicada
@@ -180,7 +180,7 @@ export async function updateStepStatus(
   };
 
   const stepPrefix = stepFieldMap[step];
-  const updateData: any = {
+  const updateData: unknown = {
     [`${stepPrefix}_status`]: status,
     [`${stepPrefix}_completed_at`]: status === 'completed' ? new Date().toISOString() : null,
     [`${stepPrefix}_error`]: error || null,
@@ -215,13 +215,13 @@ async function processAndSaveContacts(
   setupId: string,
   instanceId: string,
   companyId: string,
-  contactsData: any
+  contactsData: unknown
 ): Promise<void> {
   try {
     console.log('[n8nSetupService] 📥 Processando contatos recebidos do N8N...');
     
     // Verificar se contactsData é um array
-    let contacts: any[] = [];
+    let contacts: unknown[] = [];
     if (Array.isArray(contactsData)) {
       contacts = contactsData;
     } else if (contactsData.contacts && Array.isArray(contactsData.contacts)) {
@@ -241,7 +241,7 @@ async function processAndSaveContacts(
     console.log(`[n8nSetupService] 📊 Processando ${contacts.length} contatos...`);
 
     // Preparar contatos para inserção
-    const contactsToInsert = contacts.map((contact: any) => {
+    const contactsToInsert = contacts.map((contact: unknown) => {
       // Extrair remoteJid e limpar formato WhatsApp
       const remoteJid = contact.remoteJid || contact.remote_jid || contact.jid || '';
       const phone = remoteJid.replace('@s.whatsapp.net', '').replace('@g.us', '');
@@ -273,7 +273,7 @@ async function processAndSaveContacts(
           imported_at: new Date().toISOString(),
         },
       };
-    }).filter((contact: any) => contact.ev_remote_jid); // Filtrar contatos sem remoteJid
+    }).filter((contact: unknown) => contact.ev_remote_jid); // Filtrar contatos sem remoteJid
 
     if (contactsToInsert.length === 0) {
       console.warn('[n8nSetupService] ⚠️ Nenhum contato válido após processamento');
@@ -373,7 +373,7 @@ async function processAndSaveContacts(
     if (errors > 0 && errors / contacts.length > 0.1) {
       console.warn(`[n8nSetupService] ⚠️ Taxa de erro alta: ${((errors / contacts.length) * 100).toFixed(1)}% dos contatos falharam`);
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[n8nSetupService] ❌ Erro ao processar contatos:', error);
     // Não lançar erro para não quebrar o fluxo principal
   }
@@ -396,7 +396,7 @@ export async function updateOverallStatus(setupId: string) {
       import_messages: 'step_messages_status',
       find_contacts: 'step_contacts_status',
     };
-    return (setup as any)[stepFieldMap[step]] as StepStatus;
+    return (setup as unknown)[stepFieldMap[step]] as StepStatus;
   });
 
   const allCompleted = statuses.every(s => s === 'completed');
@@ -429,9 +429,9 @@ export async function updateOverallStatus(setupId: string) {
  * Substitui variáveis dinâmicas no template do payload
  */
 function replaceVariables(
-  template: any,
-  variables: Record<string, any>
-): any {
+  template: unknown,
+  variables: Record<string, unknown>
+): unknown {
   if (typeof template === 'string') {
     // Substituir variáveis no formato {{variable}} ou {{table.column}}
     return template.replace(/\{\{([^}]+)\}\}/g, (match, variable) => {
@@ -454,7 +454,7 @@ function replaceVariables(
   } else if (Array.isArray(template)) {
     return template.map(item => replaceVariables(item, variables));
   } else if (template && typeof template === 'object') {
-    const result: any = {};
+    const result: unknown = {};
     for (const [key, value] of Object.entries(template)) {
       result[key] = replaceVariables(value, variables);
     }
@@ -466,7 +466,7 @@ function replaceVariables(
 /**
  * Busca configuração de payload salva para uma ação específica
  */
-async function getPayloadConfig(actionType: string): Promise<any | null> {
+async function getPayloadConfig(actionType: string): Promise<unknown | null> {
   try {
     console.log('[n8nSetupService] 🔍 Buscando configuração de payload para:', actionType);
     
@@ -561,7 +561,7 @@ async function formatPayloadForN8n(
         .maybeSingle();
       
       if (settingsData?.value) {
-        const config = settingsData.value as any;
+        const config = settingsData.value as unknown;
         if (config.enabled && config.api_url && config.api_key) {
           evolutionServerUrl = config.api_url;
           evolutionApiKey = config.api_key;
@@ -619,7 +619,7 @@ async function formatPayloadForN8n(
   const savedConfig = await getPayloadConfig(actionType);
   
   // Preparar variáveis para substituição
-  const variables: Record<string, any> = {
+  const variables: Record<string, unknown> = {
     // Variáveis especiais
     instance_id: payload.instance_id,
     instance_name: payload.instance_name,
@@ -639,7 +639,7 @@ async function formatPayloadForN8n(
   };
 
   // Se houver configuração salva, usar ela como base
-  let basePayload: any;
+  let basePayload: unknown;
   if (savedConfig) {
     console.log('[n8nSetupService] ✅ Usando configuração salva para ação:', actionType);
     // Substituir variáveis no template salvo
@@ -787,7 +787,7 @@ async function sendToN8n(
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
-    } catch (fetchError: any) {
+    } catch (fetchError: unknown) {
       clearTimeout(timeoutId);
       
       // Tratar diferentes tipos de erros de fetch
@@ -844,10 +844,10 @@ async function sendToN8n(
     }
 
     // Tentar fazer parse JSON
-    let rawData: any;
+    let rawData: unknown;
     try {
       rawData = JSON.parse(responseText);
-    } catch (parseError: any) {
+    } catch (parseError: unknown) {
       console.error('[n8nSetupService] ❌ Erro ao fazer parse JSON:', {
         error: parseError.message,
         responseText: responseText.substring(0, 200),
@@ -857,8 +857,8 @@ async function sendToN8n(
     }
     console.log('[n8nSetupService] ✅ Resposta JSON recebida (raw):', {
       isArray: Array.isArray(rawData),
-      hasSuccess: !!(rawData as any).success,
-      hasData: !!(rawData as any).data,
+      hasSuccess: !!(rawData as unknown).success,
+      hasData: !!(rawData as unknown).data,
       type: typeof rawData,
       keys: Array.isArray(rawData) ? `Array[${rawData.length}]` : Object.keys(rawData || {}),
       action: payload.action
@@ -934,7 +934,7 @@ async function sendToN8n(
     }
 
     return formattedResponse;
-  } catch (error: any) {
+  } catch (error: unknown) {
     const errorMessage = error.message || 'Erro desconhecido ao enviar requisição ao N8N';
     const errorDetails = {
       error: errorMessage,
@@ -960,8 +960,8 @@ async function sendToN8n(
     }
 
     const enhancedError = new Error(userFriendlyMessage);
-    (enhancedError as any).originalError = error;
-    (enhancedError as any).details = errorDetails;
+    (enhancedError as unknown).originalError = error;
+    (enhancedError as unknown).details = errorDetails;
     throw enhancedError;
   }
 }
@@ -1151,7 +1151,7 @@ export async function executeSetupStep(
     }
 
     return response;
-  } catch (error: any) {
+  } catch (error: unknown) {
     const duration = Date.now() - startTime;
     const errorMessage = error.message || 'Erro desconhecido';
 
@@ -1191,7 +1191,7 @@ export async function areAllStepsCompleted(setupId: string): Promise<boolean> {
       import_messages: 'step_messages_status',
       find_contacts: 'step_contacts_status',
     };
-    return (setup as any)[stepFieldMap[step]] === 'completed';
+    return (setup as unknown)[stepFieldMap[step]] === 'completed';
   });
 }
 
@@ -1212,7 +1212,7 @@ export async function calculateSetupProgress(setupId: string): Promise<number> {
       import_messages: 'step_messages_status',
       find_contacts: 'step_contacts_status',
     };
-    return (setup as any)[stepFieldMap[step]] === 'completed';
+    return (setup as unknown)[stepFieldMap[step]] === 'completed';
   }).length;
 
   return Math.round((completedCount / steps.length) * 100);
@@ -1236,7 +1236,7 @@ export async function getNextPendingStep(setupId: string): Promise<SetupStep | n
       find_contacts: 'step_contacts_status',
     };
     
-    const status = (setup as any)[stepFieldMap[step]] as StepStatus;
+    const status = (setup as unknown)[stepFieldMap[step]] as StepStatus;
     if (status === 'pending' || status === 'failed') {
       return step;
     }
@@ -1337,7 +1337,7 @@ export async function triggerConversationImport(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'apikey': payload.data.supabase.key // Caso o N8N valide
+        // 'apikey': payload.data.supabase.key // REMOVIDO: Evitar bloqueio CORS
       },
       body: JSON.stringify(payload)
     });
@@ -1366,13 +1366,16 @@ export async function sendMessageViaN8N(
   remoteJid: string,
   payload: {
     type: string;
-    content: string; // Texto ou URL
+    content: string; // Texto, URL ou Base64
     caption?: string;
     ptt?: boolean;
     filename?: string;
+    is_base64?: boolean;
   }
 ): Promise<boolean> {
-  console.log('[n8nSetupService] Sending message via N8N:', { instanceId, remoteJid, type: payload.type });
+  // Log resumido para não poluir console com Base64 gigante
+  const logContent = payload.content.length > 200 ? payload.content.substring(0, 50) + '...[Base64 Truncado]' : payload.content;
+  console.log('[n8nSetupService] Sending message via N8N:', { instanceId, remoteJid, type: payload.type, content: logContent });
 
   try {
     // 1. Buscar URL do webhook (com fallback)
@@ -1401,8 +1404,6 @@ export async function sendMessageViaN8N(
         n8nConfig = fallbackConfig;
       }
     }
-
-
 
     // 🆕 Priorizar Webhook de Envio específico (Por Instância > Global Send > Default)
     const instanceWebhookUrl = n8nConfig?.config_data?.sendMessageWebhooks?.[instanceId];
@@ -1442,13 +1443,23 @@ export async function sendMessageViaN8N(
         caption: payload.caption,
         is_ptt: payload.ptt,
         filename: payload.filename,
+        is_base64: payload.is_base64, // 🆕 Passar flag
         // Helper connection
         supabase: await getAllSupabaseCredentials()
       }
     };
 
     // 4. Enviar webhook
-    console.log('[n8nSetupService] Sending message webhook directly:', n8nPayload);
+    // Log truncado do payload antes de enviar (DEEP COPY para evitar modificar o original por referência)
+    const logPayload = { 
+      ...n8nPayload,
+      data: { ...n8nPayload.data } 
+    };
+    
+    if (logPayload.data.content && typeof logPayload.data.content === 'string' && logPayload.data.content.length > 200) {
+      logPayload.data.content = logPayload.data.content.substring(0, 50) + '...[Base64 Truncado]';
+    }
+    console.log('[n8nSetupService] Sending message webhook directly:', logPayload);
 
     const response = await fetch(webhookUrl, {
       method: 'POST',

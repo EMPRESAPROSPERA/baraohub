@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { HybridMessageService, WhatsAppMessage } from '../services/hybridMessageService';
 import { debug } from '@/core/modules/debug-control';
 import { HybridCircuitBreakers } from '../services/CircuitBreaker';
@@ -98,7 +98,7 @@ export function useHybridMessages(
         newOffset: offsetRef.current
       });
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       debug.liveConversation('❌ Erro ao carregar mensagens híbridas', err);
       setError(err.msg_content || 'Erro ao carregar mensagens');
     } finally {
@@ -158,7 +158,7 @@ export function useHybridMessages(
         hasMore: olderMessages.length === limit
       });
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       debug.liveConversation('❌ Erro ao carregar mensagens anteriores', err);
       setError(err.msg_content || 'Erro ao carregar mensagens anteriores');
     } finally {
@@ -203,7 +203,7 @@ export function useHybridMessages(
       debug.liveConversation('✅ Sincronização concluída', {
         syncedCount: syncedMessages.length
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       debug.liveConversation('❌ Erro na sincronização', err);
       setError(err.msg_content || 'Erro na sincronização');
     } finally {
@@ -224,7 +224,7 @@ export function useHybridMessages(
         messageId: message.id,
         conversationId: message.conversation_id
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       debug.liveConversation('❌ Erro ao adicionar mensagem', err);
       setError(err.msg_content || 'Erro ao adicionar mensagem');
     }
@@ -267,7 +267,7 @@ export function useHybridMessages(
       }
 
       debug.liveConversation('✅ Mensagem marcada como lida', { messageId });
-    } catch (err: any) {
+    } catch (err: unknown) {
       debug.liveConversation('❌ Erro ao marcar mensagem como lida', err);
       setError(err.msg_content || 'Erro ao marcar mensagem como lida');
     }
@@ -290,7 +290,7 @@ export function useHybridMessages(
       };
       
       setStats(messageStats);
-    } catch (err: any) {
+    } catch (err: unknown) {
       debug.liveConversation('❌ Erro ao carregar estatísticas', err);
     }
   }, [conversationId, instanceName, messages]);

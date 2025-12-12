@@ -44,7 +44,7 @@ export class CircuitBreaker {
     console.log(`✅ Circuit Breaker sucesso em ${operationName} - estado CLOSED`);
   }
 
-  private onFailure(operationName: string, error: any): void {
+  private onFailure(operationName: string, error: unknown): void {
     this.failures++;
     this.lastFailureTime = Date.now();
     
@@ -82,7 +82,7 @@ export class HybridCircuitBreakers {
   static readonly supabase = new CircuitBreaker(5, 60000);     // 5 falhas, 60s timeout
   static readonly indexedDB = new CircuitBreaker(2, 10000);    // 2 falhas, 10s timeout
 
-  static getStatus(): Record<string, any> {
+  static getStatus(): Record<string, unknown> {
     return {
       evolutionAPI: {
         state: this.evolutionAPI.getState(),

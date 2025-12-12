@@ -12,8 +12,8 @@ import { LiveConversationService } from '../services/liveConversationService';
 export interface AuditResult {
   step: string;
   success: boolean;
-  data?: any;
-  error?: any;
+  data?: unknown;
+  error?: unknown;
   timestamp: string;
 }
 
@@ -79,7 +79,7 @@ export async function auditMessageLoading(
     } else if (!conversation.whatsapp_id) {
       warnings.push('Conversa existe mas não tem whatsapp_id');
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     results.push({
       step: '1. Verificar conversa no banco',
       success: false,
@@ -160,7 +160,7 @@ export async function auditMessageLoading(
     } else {
       console.log(`✅ [AUDITORIA] Encontradas ${count} mensagens na tabela`);
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     results.push({
       step: '2. Contar mensagens na tabela',
       success: false,
@@ -202,7 +202,7 @@ export async function auditMessageLoading(
     } else if (!messages || messages.length === 0) {
       warnings.push('Query simples retornou 0 mensagens');
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     results.push({
       step: '3. Buscar mensagens (query simples)',
       success: false,
@@ -236,7 +236,7 @@ export async function auditMessageLoading(
     if (messages.length === 0) {
       warnings.push('findMessages retornou 0 mensagens');
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     results.push({
       step: '4. Testar findMessages com UUID',
       success: false,
@@ -270,7 +270,7 @@ export async function auditMessageLoading(
     if (messages.length === 0) {
       warnings.push('findMessages com JID retornou 0 mensagens');
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     results.push({
       step: '5. Testar findMessages com JID',
       success: false,
@@ -304,7 +304,7 @@ export async function auditMessageLoading(
     if (liveMsgs.length === 0) {
       warnings.push('LiveConversationService retornou 0 mensagens');
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     results.push({
       step: '6. Testar LiveConversationService.loadConversation',
       success: false,
@@ -354,7 +354,7 @@ export async function auditMessageLoading(
       });
       warnings.push('Não foi possível verificar estrutura: nenhuma mensagem encontrada');
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     results.push({
       step: '7. Verificar estrutura da mensagem',
       success: false,

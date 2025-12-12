@@ -3,10 +3,10 @@ import { useLiveConversation } from '../../hooks/useLiveConversation';
 import { LiveConversationService } from '../../services';
 
 interface DebugInfo {
-  conversationState: any;
-  apiTest: any;
-  cacheTest: any;
-  selectedConversation: any;
+  conversationState: unknown;
+  apiTest: unknown;
+  cacheTest: unknown;
+  selectedConversation: unknown;
 }
 
 export function MessageLoadingDebug() {
@@ -45,7 +45,7 @@ export function MessageLoadingDebug() {
               type: m.messageType
             }))
           };
-        } catch (error: any) {
+        } catch (error: unknown) {
           apiTest = {
             success: false,
             error: error.message
@@ -69,7 +69,7 @@ export function MessageLoadingDebug() {
               type: m.messageType
             }))
           };
-        } catch (error: any) {
+        } catch (error: unknown) {
           cacheTest = {
             success: false,
             error: error.message

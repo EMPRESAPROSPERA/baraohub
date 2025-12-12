@@ -2,7 +2,7 @@ import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/ty
 import { getByJidDesc, putMany } from "../services/idb";
 import { findMessages, findMessagesByConversationId, mapToLiveMsgs } from "../services/bootstrap";
 import { ConversationSelection, LiveConversationState } from "../types";
-import { sortMessagesChronologically, filterMessagesByJid } from "../utils";
+import { filterMessagesByJid, sortMessagesChronologically } from "../utils";
 import { debug } from '@/core/modules/debug-control';
 import { mediaCache } from "../utils/mediaCache";
 
@@ -57,7 +57,7 @@ export class LiveConversationService {
       const cachedMessages = await this.loadFromCache(cacheKey, limit);
       const cachedLatestTs = this.getLatestTimestampMs(cachedMessages);
       const chatsLastTs = await this.getChatsListLastMessageTimeMs(instance, jidOrConversationId);
-      const isUpToDate = cachedMessages.length > 0 && (!!chatsLastTs ? cachedLatestTs >= chatsLastTs : false);
+      const isUpToDate = cachedMessages.length > 0 && (chatsLastTs ? cachedLatestTs >= chatsLastTs : false);
       
       const key = this.getConversationId(instance, jidOrConversationId);
       const lastFetch = this.lastFetchMsByKey.get(key) || 0;
@@ -158,7 +158,7 @@ export class LiveConversationService {
       
       // Filtrar apenas mensagens que pertencem a esta instância
       return messages.filter(msg => {
-        const msgId = (msg as any).msgId || (msg as any).id;
+        const msgId = (msg as unknown).msgId || (msg as unknown).id;
         return !msgId || validMessageIds.has(msgId);
       });
     } catch (error) {
@@ -177,7 +177,7 @@ export class LiveConversationService {
       const metadata = existingMetadata ? JSON.parse(existingMetadata) : { messageIds: [] };
       
       // Adicionar IDs das novas mensagens
-      const newMessageIds = messages.map(msg => (msg as any).msgId || (msg as any).id).filter(Boolean);
+      const newMessageIds = messages.map(msg => (msg as unknown).msgId || (msg as unknown).id).filter(Boolean);
       const allMessageIds = [...new Set([...metadata.messageIds, ...newMessageIds])];
       
       // Limitar a 10000 IDs para evitar crescimento excessivo
@@ -509,7 +509,7 @@ export class LiveConversationService {
       const cached = await getByJidDesc(jid, 2000);
       const chronological = sortMessagesChronologically(cached as LiveMsg[]);
       const older = chronological.filter(m => {
-        const ts = (m as any)?.waTs || (m as any)?.timestamp || 0;
+        const ts = (m as unknown)?.waTs || (m as unknown)?.timestamp || 0;
         const ms = typeof ts === 'number' ? ts : new Date(ts || 0).getTime();
         return ms < beforeTimestampMs;
       });
@@ -544,7 +544,7 @@ export class LiveConversationService {
       const cached = await getByJidDesc(jid, 1000);
       const chronological = sortMessagesChronologically(cached as LiveMsg[]);
       const newer = chronological.filter(m => {
-        const ts = (m as any)?.waTs || (m as any)?.timestamp || 0;
+        const ts = (m as unknown)?.waTs || (m as unknown)?.timestamp || 0;
         const ms = typeof ts === 'number' ? ts : new Date(ts || 0).getTime();
         return ms > afterTimestampMs;
       });
@@ -571,7 +571,7 @@ export class LiveConversationService {
   private static getLatestTimestampMs(messages: LiveMsg[]): number {
     if (!messages || messages.length === 0) return 0;
     const last = messages[messages.length - 1];
-    const ts = (last as any)?.waTs || (last as any)?.timestamp || 0;
+    const ts = (last as unknown)?.waTs || (last as unknown)?.timestamp || 0;
     const ms = typeof ts === 'number' ? ts : new Date(ts || 0).getTime();
     return Number.isFinite(ms) ? ms : 0;
   }
@@ -586,9 +586,9 @@ export class LiveConversationService {
       const key = `wa:chats:${instance}`;
       const raw = localStorage.getItem(key);
       if (raw) {
-        const list = JSON.parse(raw) as any[];
+        const list = JSON.parse(raw) as unknown[];
         if (Array.isArray(list)) {
-          const item = list.find((c: any) => c?.remoteJid === jid || c?.jid === jid);
+          const item = list.find((c: unknown) => c?.remoteJid === jid || c?.jid === jid);
           if (item?.lastMessageTime) {
             const t = item.lastMessageTime;
             if (typeof t === 'number') return t;
@@ -634,8 +634,8 @@ export class LiveConversationService {
     const getMessageId = (msg: LiveMsg): string => {
       if (msg.msgId) return msg.msgId;
       // Fallback: criar ID baseado em timestamp + remoteJid + texto
-      const ts = (msg as any)?.waTs || (msg as any)?.timestamp || Date.now();
-      const text = (msg as any)?.text || '';
+      const ts = (msg as unknown)?.waTs || (msg as unknown)?.timestamp || Date.now();
+      const text = (msg as unknown)?.text || '';
       return `${msg.remoteJid || 'unknown'}-${ts}-${text.substring(0, 20)}`;
     };
     

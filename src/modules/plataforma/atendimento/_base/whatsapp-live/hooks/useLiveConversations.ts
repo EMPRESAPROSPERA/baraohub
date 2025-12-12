@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { ConversationListItem } from '../types';
 import { debug } from '@/core/modules/debug-control';
 
-interface RowAny { [key: string]: any }
+interface RowAny { [key: string]: unknown }
 
 export function useLiveConversations(instance: string) {
   const [chats, setChats] = useState<ConversationListItem[]>([]);
@@ -34,7 +34,7 @@ export function useLiveConversations(instance: string) {
 
         while (hasMore && isMounted) {
           // Construir query base
-          let query = (supabase as any)
+          let query = (supabase as unknown)
             .from('mod_comercial_atendimento_chat_conversations')
             .select('*');
           
@@ -133,7 +133,7 @@ export function useLiveConversations(instance: string) {
         });
 
         if (isMounted) setChats(mapped);
-      } catch (e: any) {
+      } catch (e: unknown) {
         if (isMounted) {
           setError(e?.msg_content || 'Erro ao carregar conversas');
           setChats([]);
@@ -146,7 +146,7 @@ export function useLiveConversations(instance: string) {
     fetchRows();
 
     // Função para atualizar incrementalmente em vez de recarregar tudo
-    const updateConversation = (payload: any) => {
+    const updateConversation = (payload: unknown) => {
       if (!isMounted) return;
       
       const { eventType, new: newRecord, old: oldRecord } = payload;

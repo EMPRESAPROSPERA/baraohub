@@ -73,7 +73,7 @@ export interface MediaDecryptionResult {
   mimeType?: string;
   metadata?: {
     source?: string;
-    [key: string]: any;
+    [key: string]: unknown;
   };
   fallbackUsed?: boolean;
 }
@@ -163,7 +163,7 @@ export interface EvolutionConfig {
 
 // ===== TIPOS DE RESPOSTA =====
 
-export interface LiveAPIResponse<T = any> extends EvolutionResponse<T> {
+export interface LiveAPIResponse<T = unknown> extends EvolutionResponse<T> {
   timestamp: number;
   requestId?: string;
 }
@@ -172,7 +172,7 @@ export interface LiveAPIResponse<T = any> extends EvolutionResponse<T> {
 
 export interface LiveEvent {
   type: 'message' | 'status' | 'presence' | 'reaction' | 'typing' | 'online';
-  data: any;
+  data: unknown;
   timestamp: number;
   instance: string;
 }
