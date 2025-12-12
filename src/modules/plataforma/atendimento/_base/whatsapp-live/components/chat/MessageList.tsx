@@ -1,6 +1,8 @@
 import React, { forwardRef, useMemo, useEffect, useRef, useCallback, useState } from "react";
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { Badge } from "@/core/ui/library/badge";
+import { Button } from "@/core/ui/library/button";
+import { Loader2, Download } from "lucide-react";
 import { MediaRenderer } from "../media";
 import { 
   formatMessageTime, 
@@ -33,10 +35,15 @@ interface MessageListProps {
   onLoadMore?: () => Promise<void> | void;
   /** Se está carregando mais mensagens (botão) */
   loadingMore?: boolean;
-  /** Se há mais mensagens disponíveis para carregar */
   hasMoreMessages?: boolean;
   /** Se deve exibir IDs de debug */
   showDebugIds?: boolean;
+  /** Se uma conversa está selecionada */
+  isConversationSelected?: boolean;
+  /** Callback para importar histórico da conversa */
+  onImportHistory?: () => void;
+  /** Se está importando histórico */
+  isImportingHistory?: boolean;
 }
 
 // Usando forwardRef para permitir ref no componente
@@ -51,7 +58,10 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
     onLoadMore,
     loadingMore = false,
     hasMoreMessages = false,
-    showDebugIds = false
+    showDebugIds = false,
+    isConversationSelected = false,
+    onImportHistory,
+    isImportingHistory = false
   }, ref) => {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const endRef = useRef<HTMLDivElement | null>(null);
@@ -249,19 +259,50 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
     }
 
     if (messages.length === 0) {
+      const emptyTitle = isConversationSelected 
+        ? "Nenhuma mensagem encontrada" 
+        : "Bem-vindo ao WhatsApp Live";
+      
+      const emptyDescription = isConversationSelected
+        ? "Esta conversa não possui mensagens sincronizadas ou é uma nova conversa."
+        : "Selecione uma conversa para começar a visualizar mensagens";
+
       return (
         <div className={`message-list ${className}`} ref={containerRef}>
           <div className="message-list__empty">
             <div className="message-list__empty-content">
               <div className="message-list__empty-icon">👋</div>
-              <p className="message-list__empty-title">Bem-vindo ao WhatsApp Live</p>
+              <p className="message-list__empty-title">{emptyTitle}</p>
               <p className="message-list__empty-description">
-                Selecione uma conversa para começar a visualizar mensagens
+                {emptyDescription}
               </p>
+              
+              {isConversationSelected && onImportHistory && (
+                <div className="mt-6 flex flex-col items-center gap-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={onImportHistory}
+                    disabled={isImportingHistory}
+                    className="gap-2"
+                  >
+                    {isImportingHistory ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="h-4 w-4" />
+                    )}
+                    {isImportingHistory ? 'Solicitando Importação...' : 'Importar Conversa (N8N)'}
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    Isso solicitará as últimas 50 mensagens ao N8N
+                  </span>
+                </div>
+              )}
+
               {process.env.NODE_ENV === 'development' && (
                 <div className="message-list__empty-debug">
                   <p className="font-mono text-muted-foreground dark:text-muted-foreground/80">Debug Info:</p>
                   <p>Loading: {loading ? 'Sim' : 'Não'}</p>
+                  <p>Selected: {isConversationSelected ? 'Sim' : 'Não'}</p>
                   <p>Messages Count: {messages?.length || 0}</p>
                   <p>Messages Array: {Array.isArray(messages) ? 'Array válido' : 'Não é array'}</p>
                   <p>Messages Type: {typeof messages}</p>

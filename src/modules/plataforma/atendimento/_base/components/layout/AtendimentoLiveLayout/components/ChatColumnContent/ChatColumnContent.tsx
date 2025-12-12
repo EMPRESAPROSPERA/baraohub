@@ -7,6 +7,9 @@ import {
 import { AssignmentControls } from '../AssignmentControls';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import { auditFromConversationState } from '@/modules/plataforma/atendimento/_base/whatsapp-live/debug/auditMessageLoading';
+import { useToast } from '@/core/ui/hooks/useToast';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { triggerConversationImport } from '@/modules/plataforma/atendimento/_base/services/n8nSetupService';
 
 export interface ChatColumnContentProps {
   liveSelection: any;
@@ -61,6 +64,9 @@ export const ChatColumnContent: React.FC<ChatColumnContentProps> = ({
 }) => {
   // Estado para controlar exibição de IDs de debug
   const [showDebugIds, setShowDebugIds] = useState(false);
+  const [isImportingHistory, setIsImportingHistory] = useState(false);
+  const { toast } = useToast();
+  const { data: companyScope } = useCompanyScope();
 
   // Log de aviso se não tiver leadConversation, mas CONTINUA renderizando
   if (!leadConversation) {
@@ -165,6 +171,60 @@ export const ChatColumnContent: React.FC<ChatColumnContentProps> = ({
     }
   }, [liveSelection]);
 
+  // Handler para importar histórico
+  const handleImportHistory = async () => {
+    if (!liveSelection?.jid || !companyScope?.companyId) {
+      toast({ 
+        title: "Erro ao importar", 
+        description: "Dados insuficientes (JID ou Empresa).", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    // Precisamos do ID da instância. Tentar obter de leadConversation
+    const instanceId = leadConversation?.instance_id;
+    
+    if (!instanceId) {
+      toast({ 
+        title: "Erro ao importar", 
+        description: "ID da instância não encontrado na conversa.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    try {
+      setIsImportingHistory(true);
+      await triggerConversationImport(
+        instanceId,
+        companyScope.companyId,
+        liveSelection.jid,
+        userId || 'system'
+      );
+      
+      toast({ 
+        title: "Importação solicitada", 
+        description: "O N8N está processando o histórico. As mensagens devem aparecer em breve." 
+      });
+      
+      // Opcional: Recarregar mensagens após delay?
+      setTimeout(() => {
+        onRefresh();
+      }, 3000);
+
+    } catch (error: any) {
+      console.error('Erro ao importar histórico:', error);
+      toast({ 
+        title: "Falha na solicitação", 
+        description: error.message || "Erro desconhecido ao contatar N8N", 
+        variant: "destructive" 
+      });
+    } finally {
+      setIsImportingHistory(false);
+    }
+  };
+
   return (
     <>
       <ChatHeader
@@ -193,6 +253,11 @@ export const ChatColumnContent: React.FC<ChatColumnContentProps> = ({
           onViewMedia={onViewMedia}
           showDebugIds={showDebugIds}
           className="h-full overflow-y-auto"
+          
+          // 🆕 Props de Importação
+          isConversationSelected={!!liveSelection}
+          onImportHistory={handleImportHistory}
+          isImportingHistory={isImportingHistory}
         />
       </div>
 
@@ -214,6 +279,7 @@ export const ChatColumnContent: React.FC<ChatColumnContentProps> = ({
               <MessageSender
                 selectedJid={liveSelection.jid}
                 instance={liveSelection.instance}
+                instanceId={leadConversation?.instance_id || undefined}
                 onMessageSent={onMessageSent}
                 className="p-0"
               />

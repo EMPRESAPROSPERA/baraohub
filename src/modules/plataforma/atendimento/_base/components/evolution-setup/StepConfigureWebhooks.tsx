@@ -43,6 +43,7 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
   const companyId = companyScope?.companyId;
   
   const [webhookUrl, setWebhookUrl] = useState('');
+  const [sendMessageWebhookUrl, setSendMessageWebhookUrl] = useState(''); // 🆕 Novo Webhook
   const [selectedEvents, setSelectedEvents] = useState<string[]>(['MESSAGES_UPSERT']);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -51,6 +52,7 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
     if (setupData.step_webhooks_data?.webhook_config) {
       const config = setupData.step_webhooks_data.webhook_config;
       setWebhookUrl(config.webhookUrl || '');
+      //sendMessageWebhookUrl carregado pelo useEffect abaixo
       setSelectedEvents(config.events || ['MESSAGES_UPSERT']);
     } else if (setupData.step_create_data?.ev_webhook?.webhookUrl) {
       setWebhookUrl(setupData.step_create_data.ev_webhook.webhookUrl);
@@ -63,13 +65,32 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
           setWebhookUrl(n8nUrl);
         } catch (error) {
           console.error('[StepConfigureWebhooks] ❌ Erro ao obter URL do N8N:', error);
-          // Fallback: deixar vazio para o usuário preencher manualmente
           setWebhookUrl('');
         }
       };
       generateWebhookUrl();
     }
   }, [setupData, companyId]);
+
+  // 🆕 Carregar Webhook Específico da Instância
+  useEffect(() => {
+    const fetchInstanceWebhook = async () => {
+      if (!companyId || !setupData.instance_id) return;
+
+      const { data: n8nConfig } = await supabase
+        .from('integration_configs')
+        .select('config_data')
+        .eq('company_id', companyId)
+        .eq('integration_type', 'n8n')
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (n8nConfig?.config_data?.sendMessageWebhooks?.[setupData.instance_id]) {
+        setSendMessageWebhookUrl(n8nConfig.config_data.sendMessageWebhooks[setupData.instance_id]);
+      }
+    };
+    fetchInstanceWebhook();
+  }, [companyId, setupData.instance_id]);
 
   const handleSave = async () => {
     if (!companyId || !setupData.instance_id) {
@@ -95,8 +116,39 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
         .eq('is_active', true)
         .single();
 
+
       if (!n8nConfig?.config_data?.webhookUrl) {
         throw new Error('Webhook N8N não configurado');
+      }
+
+      // 🆕 Atualizar integration_configs com o novo webhook de envio
+      // 🆕 Atualizar integration_configs com o novo webhook de envio (Por Instância)
+      if (sendMessageWebhookUrl !== undefined && n8nConfig && setupData.instance_id) {
+        const currentWebhooks = n8nConfig.config_data.sendMessageWebhooks || {};
+        const updatedWebhooks = {
+          ...currentWebhooks,
+          [setupData.instance_id]: sendMessageWebhookUrl
+        };
+
+        const updatedConfig = {
+          ...n8nConfig.config_data,
+          sendMessageWebhooks: updatedWebhooks
+        };
+
+        const { error: updateError } = await supabase
+          .from('integration_configs')
+          .update({
+            config_data: updatedConfig,
+            updated_at: new Date().toISOString()
+          })
+          .eq('company_id', companyId)
+          .eq('integration_type', 'n8n');
+
+        if (updateError) {
+          console.error('[StepConfigureWebhooks] ❌ Erro ao salvar webhook de envio:', updateError);
+        } else {
+          console.log('[StepConfigureWebhooks] ✅ Webhook de envio (instância) salvo com sucesso');
+        }
       }
 
       const instanceName = setupData.step_create_data?.instance_name || '';
@@ -185,6 +237,21 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
           />
           <p className="text-xs text-muted-foreground">
             URL onde a Evolution API enviará os eventos
+          </p>
+        </div>
+
+        {/* 🆕 Input do Webhook de Envio */}
+        <div className="space-y-2">
+          <Label htmlFor="send_message_webhook_url">URL do Webhook para Envio de Mensagens (Opcional)</Label>
+          <Input
+            id="send_message_webhook_url"
+            value={sendMessageWebhookUrl}
+            onChange={(e) => setSendMessageWebhookUrl(e.target.value)}
+            placeholder="https://sua-api.com/webhook/enviar-mensagem"
+            disabled={isCompleted || !canProceed}
+          />
+          <p className="text-xs text-muted-foreground">
+            URL específica para disparar envios de mensagens (Deixe vazio para usar a principal)
           </p>
         </div>
 

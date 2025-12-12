@@ -1245,3 +1245,231 @@ export async function getNextPendingStep(setupId: string): Promise<SetupStep | n
   return null;
 }
 
+/**
+ * Dispara o webhook para importar histórico de uma conversa específica (Single Chat Import)
+ */
+export async function triggerConversationImport(
+  instanceId: string,
+  hubCompanyId: string,
+  remoteJid: string,
+  userId: string
+): Promise<boolean> {
+  console.log('[n8nSetupService] Triggering conversation import:', { instanceId, remoteJid });
+
+  try {
+    // 1. Buscar URL do webhook
+    // Tentativa 1: Buscar com is_active=true
+    let { data: n8nConfig } = await supabase
+      .from('integration_configs')
+      .select('*')
+      .eq('integration_type', 'n8n')
+      .eq('company_id', hubCompanyId) // Corrigido de hub_company_id para company_id
+      .eq('is_active', true)
+      .maybeSingle();
+
+    // Tentativa 2: Se não encontrar ativo, buscar o mais recente (qualquer status)
+    if (!n8nConfig) {
+      console.warn('[n8nSetupService] Webhook ativo não encontrado, tentando buscar qualquer config com URL...');
+      const { data: fallbackConfig } = await supabase
+        .from('integration_configs')
+        .select('*')
+        .eq('integration_type', 'n8n')
+        .eq('company_id', hubCompanyId)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+        
+      if (fallbackConfig?.config_data?.webhookUrl) {
+        n8nConfig = fallbackConfig;
+      }
+    }
+
+    const webhookUrl = n8nConfig?.config_data?.webhookUrl;
+
+    if (!webhookUrl) {
+      throw new Error('Webhook N8N não configurado para esta empresa');
+    }
+
+    // 2. Buscar dados da instância para enriquecer payload
+    const { data: instance } = await supabase
+      .from('mod_comercial_atendimento_whatsapp_instances')
+      .select('instance_name')
+      .eq('id', instanceId)
+      .single();
+
+    // 3. Montar payload específico
+    
+    // Sanitizar JID (pode vir como "UUID|JID" do frontend)
+    const cleanJid = remoteJid.includes('|') ? remoteJid.split('|')[1] : remoteJid;
+    const numberOnly = cleanJid.includes('@') ? cleanJid.split('@')[0] : cleanJid;
+
+    // 🆕 Buscar ID da conversa no banco
+    const { data: conversation } = await supabase
+      .from('mod_comercial_atendimento_chat_conversations')
+      .select('id')
+      .eq('instance_id', instanceId)
+      .eq('wa_remote_jid', cleanJid)
+      .maybeSingle();
+
+    const payload: N8nWebhookPayloadFormatted = {
+      data: {
+        action_type: 'import_conversation', // Ação específica
+        ev_instance_name: instance?.instance_name || 'unknown',
+        instance_id: instanceId,
+        conversation_id: conversation?.id, // 🆕 ID da conversa
+        hub_company_id: hubCompanyId,
+        company_id: hubCompanyId, // Legado / Compatibilidade
+        assigned_to: userId,
+        remote_jid: cleanJid, // JID Limpo
+        remoteJid: cleanJid,  // Alias camelCase
+        jid: cleanJid,        // Alias simples
+        number: numberOnly,   // Apenas números
+        limit: 50, // Default limit
+        // Dados de conexão do Supabase para o N8N usar se precisar
+        supabase: await getAllSupabaseCredentials()
+      }
+    };
+
+    // 4. Enviar webhook
+    console.log('[n8nSetupService] Sending specific webhook:', payload);
+
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': payload.data.supabase.key // Caso o N8N valide
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      console.error('[n8nSetupService] Webhook error:', text);
+      throw new Error(`Erro ao enviar webhook: ${response.statusText}`);
+    }
+
+    return true;
+
+  } catch (error) {
+    console.error('[n8nSetupService] Error triggering conversation import:', error);
+    throw error;
+  }
+}
+
+/**
+ * Envia uma mensagem via N8N Webhook
+ */
+export async function sendMessageViaN8N(
+  companyId: string,
+  instanceId: string,
+  instanceName: string,
+  remoteJid: string,
+  payload: {
+    type: string;
+    content: string; // Texto ou URL
+    caption?: string;
+    ptt?: boolean;
+    filename?: string;
+  }
+): Promise<boolean> {
+  console.log('[n8nSetupService] Sending message via N8N:', { instanceId, remoteJid, type: payload.type });
+
+  try {
+    // 1. Buscar URL do webhook (com fallback)
+    // Tentativa 1: Buscar com is_active=true
+    let { data: n8nConfig } = await supabase
+      .from('integration_configs')
+      .select('*')
+      .eq('integration_type', 'n8n')
+      .eq('company_id', companyId)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    // Tentativa 2: Fallback
+    if (!n8nConfig) {
+      console.warn('[n8nSetupService] Webhook ativo não encontrado, tentando buscar qualquer config com URL...');
+      const { data: fallbackConfig } = await supabase
+        .from('integration_configs')
+        .select('*')
+        .eq('integration_type', 'n8n')
+        .eq('company_id', companyId)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+        
+      if (fallbackConfig?.config_data?.webhookUrl) {
+        n8nConfig = fallbackConfig;
+      }
+    }
+
+
+
+    // 🆕 Priorizar Webhook de Envio específico (Por Instância > Global Send > Default)
+    const instanceWebhookUrl = n8nConfig?.config_data?.sendMessageWebhooks?.[instanceId];
+    const globalSendWebhookUrl = n8nConfig?.config_data?.sendMessageWebhookUrl;
+    const defaultWebhookUrl = n8nConfig?.config_data?.webhookUrl;
+
+    const webhookUrl = instanceWebhookUrl || globalSendWebhookUrl || defaultWebhookUrl;
+
+    console.log('[n8nSetupService] Using Webhook URL:', 
+      instanceWebhookUrl ? 'Instance Specific' : 
+      globalSendWebhookUrl ? 'Global Send' : 'Default'
+    );
+
+    if (!webhookUrl) {
+      throw new Error('Webhook N8N não configurado para esta empresa');
+    }
+
+    // 2. Sanitizar JID
+    const cleanJid = remoteJid.includes('|') ? remoteJid.split('|')[1] : remoteJid;
+    const numberOnly = cleanJid.includes('@') ? cleanJid.split('@')[0] : cleanJid;
+
+    // 3. Montar payload
+    // Estrutura deve ser compatível com o que o N8N espera para envio
+    const n8nPayload: N8nWebhookPayloadFormatted = {
+      data: {
+        action_type: 'send_message',
+        hub_company_id: companyId,
+        company_id: companyId, // Compatibilidade
+        instance_id: instanceId,
+        ev_instance_name: instanceName,
+        remote_jid: cleanJid,
+        remoteJid: cleanJid,
+        number: numberOnly,
+        // Dados da mensagem
+        message_type: payload.type,
+        content: payload.content,
+        caption: payload.caption,
+        is_ptt: payload.ptt,
+        filename: payload.filename,
+        // Helper connection
+        supabase: await getAllSupabaseCredentials()
+      }
+    };
+
+    // 4. Enviar webhook
+    console.log('[n8nSetupService] Sending message webhook:', n8nPayload);
+
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': n8nPayload.data.supabase.key
+      },
+      body: JSON.stringify(n8nPayload)
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      console.error('[n8nSetupService] Webhook error:', text);
+      throw new Error(`Erro ao enviar mensagem via N8N: ${response.statusText}`);
+    }
+
+    return true;
+
+  } catch (error) {
+    console.error('[n8nSetupService] Error in sendMessageViaN8N:', error);
+    throw error;
+  }
+}
+

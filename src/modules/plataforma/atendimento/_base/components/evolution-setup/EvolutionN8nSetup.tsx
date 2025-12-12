@@ -5,9 +5,10 @@
  * através de 6 etapas sequenciais.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/core/ui/library/card';
+import { useToast } from '@/core/ui/hooks/useToast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Progress } from '@/core/ui/library/progress';
 import { Badge } from '@/core/ui/library/badge';
@@ -88,6 +89,10 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
   const [availableSetups, setAvailableSetups] = useState<SetupData[]>([]); // Lista de setups não concluídos
   const [webhookError, setWebhookError] = useState<string | null>(null); // Erro de webhook não configurado
   const [instanceName, setInstanceName] = useState<string | null>(null); // Nome da instância
+  const { toast } = useToast();
+  
+  // Ref para controlar se já está criando um setup para evitar condições de corrida (React Strict Mode)
+  const isCreatingRef = useRef(false);
 
   // Função para verificar configuração N8N (extraída para reutilização)
   const checkN8nConfig = async (): Promise<{ config: any; error: string | null }> => {
@@ -217,6 +222,14 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       setWebhookError('Empresa não identificada');
       return;
     }
+
+    // Evitar múltiplas chamadas simultâneas (race condition)
+    if (isCreatingRef.current) {
+      console.log('[EvolutionN8nSetup] ⚠️ Tentativa de criar setup enquanto outro está sendo criado. Ignorando.');
+      return;
+    }
+
+    isCreatingRef.current = true; // Bloquear novas chamadas
 
     try {
       setWebhookError(null);
@@ -362,9 +375,130 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       setActiveTab('create');
       setProgress(0);
       onSetupCreated?.(setupId);
+      onSetupCreated?.(setupId);
     } catch (error: any) {
       console.error('Erro ao criar novo setup:', error);
       throw error;
+    } finally {
+      // Pequeno delay antes de liberar para garantir que estado foi atualizado
+      setTimeout(() => {
+        isCreatingRef.current = false;
+      }, 1000);
+    }
+  };
+
+  // ✅ NOVA LÓGICA: Sincronizar instância importada
+  // Se a instância existe mas não tem setup, criar um setup "backfilled"
+  const syncImportedInstance = async (targetInstanceId: string) => {
+    // Evitar race conditions
+    if (isCreatingRef.current) return;
+    isCreatingRef.current = true;
+
+    console.log('[EvolutionN8nSetup] 🔄 Tentando sincronizar instância importada:', targetInstanceId);
+
+    try {
+      // 1. Buscar dados da instância
+      const { data: instance, error: instanceError } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_instances')
+        .select('*')
+        .eq('id', targetInstanceId)
+        .single();
+
+      if (instanceError || !instance) {
+        console.error('[EvolutionN8nSetup] ❌ Erro ao buscar instância para sync:', instanceError);
+        return;
+      }
+
+      // 2. Buscar config do N8N (necessário para o setup)
+      const { data: n8nConfig } = await supabase
+        .from('integration_configs')
+        .select('*')
+        .eq('integration_type', 'n8n')
+        .eq('hub_company_id', companyId)
+        .eq('is_active', true)
+        .maybeSingle();
+
+      const webhookUrl = n8nConfig?.config_data?.webhookUrl || '';
+      const userId = (await supabase.auth.getUser()).data.user?.id;
+
+      if (!userId) {
+        console.error('[EvolutionN8nSetup] ❌ Usuário não autenticado para sync');
+        return;
+      }
+
+      // 3. Criar setup com status preenchido
+      const isConnected = instance.status === 'connected' || instance.status === 'open';
+      
+      const insertData = {
+        instance_id: instance.id,
+        hub_company_id: instance.hub_company_id,
+        company_id: instance.hub_company_id, // Compatibilidade
+        n8n_webhook_url: webhookUrl,
+        created_by: userId,
+        
+        // Status Geral
+        overall_status: 'in_progress', // Em progresso para concluir importação
+        
+        // Etapa 1: Criar (Já existe)
+        step_create_status: 'completed',
+        step_create_data: {
+          instance_name: instance.instance_name,
+          instance_id: instance.id,
+          imported_via: 'sync'
+        },
+        step_create_completed_at: new Date().toISOString(),
+
+        // Etapa 2: Conectar
+        step_connect_status: isConnected ? 'completed' : 'pending',
+        step_connect_data: isConnected ? { status: instance.status } : null,
+        step_connect_completed_at: isConnected ? new Date().toISOString() : null,
+
+        // Outras etapas
+        step_settings_status: 'pending',
+        step_webhooks_status: 'pending',
+        step_contacts_status: 'pending',
+        step_messages_status: 'pending',
+      };
+
+      console.log('[EvolutionN8nSetup] 💾 Criando setup sincronizado:', insertData);
+
+      const { data: newSetup, error: createError } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .insert(insertData)
+        .select('*, instance:mod_comercial_atendimento_whatsapp_instances!instance_id(id, instance_name, status, is_active)') // Já carregar com join
+        .single();
+
+      if (createError) {
+        console.error('[EvolutionN8nSetup] ❌ Erro ao criar setup sincronizado:', createError);
+        toast({
+          title: 'Erro ao sincronizar',
+          description: 'Falha ao sincronizar dados da instância.',
+          variant: 'destructive',
+        });
+      } else if (newSetup) {
+        // Carregar o setup recém-criado
+         console.log('[EvolutionN8nSetup] ✅ Setup sincronizado criado com sucesso:', newSetup.id);
+         
+         if (!forceNew) {
+           setSetupData(newSetup as any);
+           const progressValue = await calculateSetupProgress(newSetup.id);
+           setProgress(progressValue);
+           
+           const nextStep = await getNextPendingStep(newSetup.id);
+           setNextPendingStep(nextStep);
+           if (nextStep) setActiveTab(nextStep);
+           
+           toast({
+             title: 'Sincronização concluída',
+             description: 'Os dados da instância foram carregados corretamente.',
+           });
+         }
+      }
+
+    } catch (error) {
+      console.error('[EvolutionN8nSetup] ❌ Erro fatal no sync:', error);
+    } finally {
+      setTimeout(() => { isCreatingRef.current = false; }, 1000);
     }
   };
 
@@ -437,27 +571,74 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
           // Se forceNew, não carregar automaticamente (usuário escolhe ou cria novo)
           // Se não forceNew, carregar setup específico (se fornecido) ou o mais recente
           if (!forceNew) {
-            const targetSetup = setupToLoad || incompleteSetups[0];
-            const setupData = {
-              ...targetSetup,
-              instance_name: targetSetup.instance?.instance_name || 'Sem nome',
-            } as SetupData;
+            // ⚠️ CORREÇÃO CRÍTICA: Se instanceId foi fornecido mas não encontrou setup,
+            // NÃO carregar o setup mais recente de outra instância!
+            // Isso causava o bug onde contatos de uma instância apareciam em outra
+            let targetSetup = null;
             
-            setSetupData(setupData);
-            
-            // Calcular progresso
-            const progressValue = await calculateSetupProgress(setupData.id);
-            setProgress(progressValue);
-
-            // Encontrar próxima etapa pendente
-            const nextStep = await getNextPendingStep(setupData.id);
-            setNextPendingStep(nextStep);
-
-            // Definir tab ativa baseado na próxima etapa pendente
-            if (nextStep) {
-              setActiveTab(nextStep);
+            if (instanceId) {
+              // Se instanceId foi especificado, APENAS usar setup dessa instância
+              targetSetup = setupToLoad;
+              
+              if (!targetSetup) {
+                console.warn('[EvolutionN8nSetup] ⚠️ instanceId fornecido mas nenhum setup encontrado:', {
+                  instanceId,
+                  availableSetups: incompleteSetups.map((s: any) => ({
+                    id: s.id,
+                    instance_id: s.instance_id,
+                    instance_name: s.instance?.instance_name
+                  }))
+                });
+                // NÃO carregar nenhum setup - deixar vazio para criar novo
+              }
             } else {
-              setActiveTab('create');
+              // Se não foi especificado instanceId, pode usar o mais recente
+              targetSetup = incompleteSetups[0];
+            }
+            
+            // Só carregar se encontrou um setup válido
+            if (targetSetup) {
+              console.log('[EvolutionN8nSetup] 📊 Carregando setup:', {
+                setup_id: targetSetup.id,
+                instance_id: targetSetup.instance_id,
+                instance_name: targetSetup.instance?.instance_name,
+                hub_company_id: targetSetup.hub_company_id,
+                overall_status: targetSetup.overall_status,
+                step_contacts_status: targetSetup.step_contacts_status,
+                step_contacts_imported: targetSetup.step_contacts_imported,
+                step_contacts_total: targetSetup.step_contacts_total,
+                step_create_data: targetSetup.step_create_data,
+                was_instanceId_provided: !!instanceId,
+                matched_instanceId: instanceId === targetSetup.instance_id
+              });
+              
+              const setupData = {
+                ...targetSetup,
+                instance_name: targetSetup.instance?.instance_name || 'Sem nome',
+              } as SetupData;
+              
+              setSetupData(setupData);
+              
+              // Calcular progresso
+              const progressValue = await calculateSetupProgress(setupData.id);
+              setProgress(progressValue);
+
+              // Encontrar próxima etapa pendente
+              const nextStep = await getNextPendingStep(setupData.id);
+              setNextPendingStep(nextStep);
+
+              // Definir tab ativa baseado na próxima etapa pendente
+              if (nextStep) {
+                setActiveTab(nextStep);
+              } else {
+                setActiveTab('create');
+              }
+            } else {
+              console.log('[EvolutionN8nSetup] ℹ️ Nenhum setup válido encontrado para carregar:', {
+                instanceId_provided: instanceId,
+                total_incomplete_setups: incompleteSetups.length
+              });
+              // Não fazer nada - deixar o componente mostrar a tela de criar novo setup
             }
           }
           // Se forceNew, não carregar nenhum setup - deixar usuário escolher ou criar novo
@@ -465,12 +646,21 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
           // Não há setups não concluídos
           // Se forceNew, não criar automaticamente (usuário deve clicar em "Criar Nova Instância")
           // Se não forceNew, tentar criar novo automaticamente
+          // Se não forceNew, tentar criar novo automaticamente
           if (!forceNew) {
-            try {
-              await createNewSetup();
-            } catch (error: any) {
-              // Erro já foi tratado em createNewSetup (setWebhookError)
-              console.error('Erro ao criar novo setup:', error);
+            // ⚠️ CORREÇÃO IMPORTANTE: Só criar automaticamente se NÃO foi pedido uma instância específica
+            // Se instanceId foi fornecido e não achou setup, NÃO criar um novo setup aleatório!
+            if (!instanceId) {
+              try {
+                await createNewSetup();
+              } catch (error: any) {
+                // Erro já foi tratado em createNewSetup (setWebhookError)
+                console.error('Erro ao criar novo setup:', error);
+              }
+            } else {
+              // ✅ NOVA LÓGICA: Sincronizar instância importada
+              // Chamar a função de sincronização definida anteriormente
+              await syncImportedInstance(instanceId);
             }
           }
         }

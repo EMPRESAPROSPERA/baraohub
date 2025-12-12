@@ -39,6 +39,17 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
       }
 
       try {
+        console.log('[StepImportContacts] 🔍 DEBUG COMPLETO:', {
+          setupData_id: setupData.id,
+          setupData_instance_id: setupData.instance_id,
+          setupData_hub_company_id: setupData.hub_company_id,
+          companyId_from_scope: companyId,
+          step_contacts_status: setupData.step_contacts_status,
+          step_contacts_imported: setupData.step_contacts_imported,
+          step_contacts_total: setupData.step_contacts_total,
+          instance_name: setupData.step_create_data?.instance_name
+        });
+
         console.log('[StepImportContacts] 🔍 Buscando contatos para instância:', {
           instance_id: setupData.instance_id,
           instance_name: setupData.step_create_data?.instance_name,
@@ -174,6 +185,95 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
     }
   };
 
+  // ✅ Função para revalidar contatos manualmente
+  const handleRevalidateContacts = async () => {
+    if (!companyId || !setupData.instance_id) {
+      toast({
+        title: 'Erro',
+        description: 'Dados insuficientes para revalidar contatos.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      const { count, error } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_contacts')
+        .select('*', { count: 'exact', head: true })
+        .eq('instance_id', setupData.instance_id)
+        .eq('hub_company_id', companyId);
+
+      if (error) throw error;
+
+      setActualContactsCount(count || 0);
+      
+      console.log('[StepImportContacts] ✅ Contatos revalidados:', {
+        instance_id: setupData.instance_id,
+        instance_name: setupData.step_create_data?.instance_name,
+        contatos_encontrados: count || 0
+      });
+
+      toast({
+        title: 'Contatos revalidados',
+        description: `${count || 0} contato(s) encontrado(s) para esta instância.`,
+      });
+    } catch (error: any) {
+      console.error('[StepImportContacts] ❌ Erro ao revalidar contatos:', error);
+      toast({
+        title: 'Erro',
+        description: error.message || 'Erro ao revalidar contatos',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  // ✅ Função para resetar status de importação
+  const handleResetContactsStatus = async () => {
+    if (!setupData.id) {
+      toast({
+        title: 'Erro',
+        description: 'ID do setup não encontrado.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      console.log('[StepImportContacts] 🔄 Resetando status de importação:', {
+        setup_id: setupData.id,
+        instance_id: setupData.instance_id
+      });
+
+      const { error } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .update({
+          step_contacts_status: 'pending',
+          step_contacts_imported: null,
+          step_contacts_total: null,
+          step_contacts_data: null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', setupData.id);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Status resetado',
+        description: 'O status de importação de contatos foi resetado com sucesso.',
+      });
+
+      // Recarregar dados do setup
+      onComplete();
+    } catch (error: any) {
+      console.error('[StepImportContacts] ❌ Erro ao resetar status:', error);
+      toast({
+        title: 'Erro',
+        description: error.message || 'Erro ao resetar status',
+        variant: 'destructive',
+      });
+    }
+  };
+
   // ✅ Validar conclusão: só considerar concluído se:
   // 1. O status do setup é 'completed' E
   // 2. Há contatos reais para esta instância E
@@ -255,13 +355,32 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
       )}
 
       {setupStatusCompleted && !hasRealContacts && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            <strong>Atenção:</strong> O setup está marcado como concluído, mas não há contatos importados para esta instância. 
-            Clique em "Importar Contatos" para realizar a importação.
-          </AlertDescription>
-        </Alert>
+        <div className="space-y-2">
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Atenção:</strong> O setup está marcado como concluído, mas não há contatos importados para esta instância. 
+              Clique em "Importar Contatos" para realizar a importação ou use o botão "Resetar Status" abaixo.
+            </AlertDescription>
+          </Alert>
+          <div className="flex gap-2">
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleResetContactsStatus}
+            >
+              <AlertCircle className="mr-2 h-4 w-4" />
+              Resetar Status de Importação
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRevalidateContacts}
+            >
+              Revalidar Contatos
+            </Button>
+          </div>
+        </div>
       )}
 
       {(total > 0 || isImporting) && (
@@ -274,28 +393,40 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
         </div>
       )}
 
-      <Button
-        onClick={handleImport}
-        disabled={(isCompleted && hasRealContacts) || !canProceed || isImporting}
-        className="w-full"
-      >
-        {isImporting ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Importando...
-          </>
-        ) : isCompleted ? (
-          <>
-            <CheckCircle className="mr-2 h-4 w-4" />
-            Importação Concluída
-          </>
-        ) : (
-          <>
-            <Download className="mr-2 h-4 w-4" />
-            Importar Contatos
-          </>
-        )}
-      </Button>
+      <div className="space-y-2">
+        <Button
+          onClick={handleImport}
+          disabled={(isCompleted && hasRealContacts) || !canProceed || isImporting}
+          className="w-full"
+        >
+          {isImporting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Importando...
+            </>
+          ) : isCompleted ? (
+            <>
+              <CheckCircle className="mr-2 h-4 w-4" />
+              Importação Concluída
+            </>
+          ) : (
+            <>
+              <Download className="mr-2 h-4 w-4" />
+              Importar Contatos
+            </>
+          )}
+        </Button>
+        
+        {/* Botão de revalidação sempre disponível para diagnóstico */}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleRevalidateContacts}
+          className="w-full"
+        >
+          🔄 Revalidar Contagem de Contatos
+        </Button>
+      </div>
     </div>
   );
 };

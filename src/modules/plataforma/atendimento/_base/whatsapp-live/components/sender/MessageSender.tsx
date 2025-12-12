@@ -12,6 +12,7 @@ import { convertAudioForWhatsApp, isWhatsAppCompatible, getRecommendedExtension,
 interface MessageSenderProps {
   selectedJid: string;
   instance: string;
+  instanceId?: string; // 🆕 ID da instância para N8N
   onMessageSent?: () => void;
   onMessageSuccess?: (messageData: any, success: boolean) => void;
   disabled?: boolean;
@@ -21,6 +22,7 @@ interface MessageSenderProps {
 export function MessageSender({ 
   selectedJid, 
   instance, 
+  instanceId, // 🆕
   onMessageSent, 
   onMessageSuccess,
   disabled = false,
@@ -341,7 +343,7 @@ export function MessageSender({
       ptt: selectedFile && selectedFile.type.startsWith('audio/') ? isPTT : undefined
     };
 
-    const success = await sendMessage(sendData, selectedJid, instance);
+    const success = await sendMessage(sendData, selectedJid, instance, instanceId);
     
     if (success) {
       // ?? CALLBACK PARA ATUALIZA��O OTIMISTA
