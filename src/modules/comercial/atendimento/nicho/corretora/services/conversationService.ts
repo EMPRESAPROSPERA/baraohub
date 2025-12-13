@@ -46,7 +46,7 @@ export class ConversationService {
    */
   static async getConversation(id: string, companyId?: string): Promise<ChatConversation | null> {
     let query = supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select(`
         *,
         assigned_to_profile:core_profiles!chat_conversations_conv_assigned_to_fkey (
@@ -77,7 +77,7 @@ export class ConversationService {
    */
   static async getConversationsByStatus(status: string, companyId?: string): Promise<ChatConversation[]> {
     let query = supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select(`
         *,
         assigned_to_profile:core_profiles!chat_conversations_conv_assigned_to_fkey (
@@ -108,7 +108,7 @@ export class ConversationService {
    */
   static async getQueueConversations(companyId?: string): Promise<ChatConversation[]> {
     let query = supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select(`
         *,
         assigned_to_profile:core_profiles!chat_conversations_conv_assigned_to_fkey (
@@ -140,7 +140,7 @@ export class ConversationService {
    */
   static async getActiveConversations(companyId?: string): Promise<ChatConversation[]> {
     let query = supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .select(`
         *,
         assigned_to_profile:core_profiles!chat_conversations_conv_assigned_to_fkey (
@@ -172,7 +172,7 @@ export class ConversationService {
    */
   static async assignConversation(conversationId: string, userId: string): Promise<boolean> {
     const { error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update({ 
         conv_assigned_to: userId,
         conv_status: 'assigned',
@@ -204,7 +204,7 @@ export class ConversationService {
    */
   static async transferConversation(conversationId: string, newUserId: string): Promise<boolean> {
     const { error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update({ 
         conv_assigned_to: newUserId,
         conv_updated_at: new Date().toISOString()
@@ -235,7 +235,7 @@ export class ConversationService {
    */
   static async closeConversation(conversationId: string, reason?: string): Promise<boolean> {
     const { error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update({
         conv_status: 'closed',
         conv_updated_at: new Date().toISOString()
@@ -269,7 +269,7 @@ export class ConversationService {
    */
   static async updateLastContact(conversationId: string): Promise<boolean> {
     const { error } = await supabase
-      .from('chat_conversations')
+      .from('mod_comercial_atendimento_chat_conversations')
       .update({ 
         conv_last_contact_at: new Date().toISOString(),
         conv_updated_at: new Date().toISOString()

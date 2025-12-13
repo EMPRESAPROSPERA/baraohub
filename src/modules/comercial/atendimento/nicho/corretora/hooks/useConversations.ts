@@ -10,6 +10,43 @@ import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { ConversationService, ChatConversation } from '../services/conversationService';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
 
+/**
+ * Mapeia os dados da tabela do banco para a interface ChatConversation
+ */
+function mapConversationData(row: any): ChatConversation {
+  return {
+    id: row.id,
+    client_name: row.contact_name || '',
+    client_phone: row.contact_phone || '',
+    client_email: null,
+    conv_status: (row.status || 'pending') as ChatConversation['conv_status'],
+    conv_assigned_to: row.assigned_to || null,
+    conv_channel: 'whatsapp',
+    conv_tags: row.tags || null,
+    conv_last_message: row.last_message || null,
+    conv_last_contact_at: row.last_message_at || row.created_at || new Date().toISOString(),
+    conv_last_message_at: row.last_message_at || null,
+    conv_owner_id: row.assigned_to || '',
+    conv_created_at: row.created_at || new Date().toISOString(),
+    conv_updated_at: row.updated_at || new Date().toISOString(),
+    conv_is_waiting: (row.status === 'pending' || row.status === 'open') && !row.assigned_to,
+    conv_priority: 0,
+    conv_queue_position: null,
+    conv_origin_number: row.contact_phone || null,
+    client_id: null,
+    crm_deal_id: row.negocio_id || null,
+    wa_instance_name: null,
+    wa_remote_jid: null,
+    crm_moved: false,
+    crm_moved_at: null,
+    conv_type: 'direct',
+    hub_company_id: row.hub_company_id,
+    integration_id: row.instance_id || null,
+    auto_assigned_seller_id: null,
+    seller_tag: null,
+  };
+}
+
 export const useConversations = () => {
   const queryClient = useQueryClient();
   const { data: companyData } = useCompanyScope();
@@ -33,9 +70,9 @@ export const useConversations = () => {
       console.log('🔍 [useConversations] Buscando conversas para empresa:', companyId);
 
       let query = supabase
-        .from('chat_conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('*')
-        .order('conv_last_message_at', { ascending: false });
+        .order('last_message_at', { ascending: false });
 
       // Aplicar filtro de empresa se disponível
       if (companyId) {
@@ -43,9 +80,13 @@ export const useConversations = () => {
       }
 
       // Aplicar filtros baseados nas instâncias do WhatsApp
+      // Nota: As instâncias são filtradas através do instance_id que referencia mod_comercial_atendimento_whatsapp_instances
+      // Para filtrar por nome da instância, precisaríamos fazer um join, mas por enquanto vamos buscar todas as conversas da empresa
+      // O filtro de instância pode ser feito no frontend se necessário
       if (allInstances.length > 0) {
-        query = query.or(`wa_instance_name.in.(${allInstances.join(',')}),wa_instance_name.is.null`);
-        console.log('🔍 [useConversations] Filtrando conversas por instâncias:', allInstances);
+        // Buscar IDs das instâncias pelo nome para filtrar corretamente
+        // Por enquanto, vamos buscar todas as conversas da empresa e filtrar depois se necessário
+        console.log('🔍 [useConversations] Instâncias disponíveis:', allInstances);
       }
 
       const { data, error } = await query;
@@ -57,13 +98,17 @@ export const useConversations = () => {
 
       console.log(`✅ [useConversations] Dados recebidos: ${data?.length || 0} conversas`);
       
-      // Ordenar conversas por data da última mensagem ou criação
-      const sortedData = data?.sort((a, b) => 
-        new Date(b.conv_last_message_at || b.conv_created_at).getTime() - 
-        new Date(a.conv_last_message_at || a.conv_created_at).getTime()
-      ) || [];
+      // Mapear dados da tabela para a interface ChatConversation
+      const mappedData = data?.map(mapConversationData) || [];
 
-      return sortedData as ChatConversation[];
+      // Ordenar conversas por data da última mensagem ou criação
+      const sortedData = mappedData.sort((a, b) => {
+        const dateA = new Date(a.conv_last_message_at || a.conv_created_at || 0).getTime();
+        const dateB = new Date(b.conv_last_message_at || b.conv_created_at || 0).getTime();
+        return dateB - dateA;
+      });
+
+      return sortedData;
     },
     enabled: !!companyId,
   });
@@ -72,7 +117,7 @@ export const useConversations = () => {
    * Separar conversas por status
    */
   const activeConversations = query.data?.filter(conv => {
-    const isActive = (conv.conv_status === 'atribuida' || conv.conv_status === 'ativa' || conv.conv_status === 'assigned') && conv.conv_assigned_to;
+    const isActive = (conv.conv_status === 'atribuida' || conv.conv_status === 'ativa' || conv.conv_status === 'assigned' || conv.conv_status === 'active') && conv.conv_assigned_to;
     return isActive;
   }) || [];
 
@@ -81,9 +126,9 @@ export const useConversations = () => {
     return isInQueue;
   }) || [];
 
-  const closedConversations = query.data?.filter(conv => 
-    conv.conv_status === 'fechada' || conv.conv_status === 'finalizada' || conv.conv_status === 'closed'
-  ) || [];
+  const closedConversations = query.data?.filter(conv => {
+    return conv.conv_status === 'fechada' || conv.conv_status === 'finalizada' || conv.conv_status === 'closed' || conv.conv_status === 'resolved' || conv.conv_status === 'archived';
+  }) || [];
 
   console.log('📊 [useConversations] Distribuição:');
   console.log('   - Total:', query.data?.length || 0);
@@ -92,33 +137,136 @@ export const useConversations = () => {
   console.log('   - Fechadas:', closedConversations.length);
 
   /**
-   * Real-time subscriptions
+   * Real-time subscriptions para conversas
    */
   useEffect(() => {
     if (!companyId) return;
+
+    console.log('📡 [useConversations] Iniciando subscription para empresa:', companyId);
 
     const channel = supabase
       .channel(`conversations-realtime-${companyId}`)
       .on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'INSERT',
           schema: 'public',
-          table: 'chat_conversations',
-          filter: companyId ? `hub_company_id=eq.${companyId}` : undefined
+          table: 'mod_comercial_atendimento_chat_conversations',
+          filter: `hub_company_id=eq.${companyId}`
         },
         (payload) => {
-          console.log('🔄 [useConversations] Conversation updated:', payload);
-          queryClient.invalidateQueries({ queryKey: ['conversations-grouped', companyId] });
-          queryClient.invalidateQueries({ queryKey: ['conversations'] });
+          console.log('🆕 [useConversations] Nova conversa criada:', payload.new);
+          
+          // Atualizar cache diretamente com nova conversa
+          queryClient.setQueryData<ChatConversation[]>(
+            ['conversations-grouped', companyId, allInstances, connectedInstances],
+            (oldConversations = []) => {
+              const newConversation = mapConversationData(payload.new);
+              
+              // Verificar se já existe (evitar duplicatas)
+              if (oldConversations.find(c => c.id === newConversation.id)) {
+                console.log('⚠️ [useConversations] Conversa já existe no cache, ignorando duplicata:', newConversation.id);
+                return oldConversations;
+              }
+              
+              // Adicionar no início (conversas mais recentes primeiro)
+              const updated = [newConversation, ...oldConversations];
+              
+              // Reordenar por data da última mensagem (mais recentes primeiro)
+              return updated.sort((a, b) => {
+                const dateA = new Date(a.conv_last_message_at || a.conv_created_at || 0).getTime();
+                const dateB = new Date(b.conv_last_message_at || b.conv_created_at || 0).getTime();
+                return dateB - dateA;
+              });
+            }
+          );
         }
       )
-      .subscribe();
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'mod_comercial_atendimento_chat_conversations',
+          filter: `hub_company_id=eq.${companyId}`
+        },
+        (payload) => {
+          console.log('🔄 [useConversations] Conversa atualizada:', payload.new);
+          
+          // Atualizar conversa diretamente no cache
+          queryClient.setQueryData<ChatConversation[]>(
+            ['conversations-grouped', companyId, allInstances, connectedInstances],
+            (oldConversations = []) => {
+              const updatedConversation = mapConversationData(payload.new);
+              
+              // Atualizar conversa existente ou adicionar se não existir
+              const index = oldConversations.findIndex(c => c.id === updatedConversation.id);
+              if (index >= 0) {
+                const updated = [...oldConversations];
+                updated[index] = updatedConversation;
+                
+                // Reordenar por data da última mensagem (mais recentes primeiro)
+                return updated.sort((a, b) => {
+                  const dateA = new Date(a.conv_last_message_at || a.conv_created_at || 0).getTime();
+                  const dateB = new Date(b.conv_last_message_at || b.conv_created_at || 0).getTime();
+                  return dateB - dateA;
+                });
+              } else {
+                // Se não existir, adicionar no início e reordenar
+                const updated = [updatedConversation, ...oldConversations];
+                return updated.sort((a, b) => {
+                  const dateA = new Date(a.conv_last_message_at || a.conv_created_at || 0).getTime();
+                  const dateB = new Date(b.conv_last_message_at || b.conv_created_at || 0).getTime();
+                  return dateB - dateA;
+                });
+              }
+            }
+          );
+
+          // Também invalidar queries genéricas de conversas para garantir consistência
+          queryClient.invalidateQueries({ 
+            queryKey: ['conversations'] 
+          });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'mod_comercial_atendimento_chat_conversations',
+          filter: `hub_company_id=eq.${companyId}`
+        },
+        (payload) => {
+          console.log('🗑️ [useConversations] Conversa deletada:', payload.old);
+          
+          // Remover conversa do cache diretamente
+          queryClient.setQueryData<ChatConversation[]>(
+            ['conversations-grouped', companyId, allInstances, connectedInstances],
+            (oldConversations = []) => {
+              return oldConversations.filter(c => c.id !== payload.old.id);
+            }
+          );
+        }
+      )
+      .subscribe((status) => {
+        console.log('📡 [useConversations] Status subscription:', status);
+        if (status === 'SUBSCRIBED') {
+          console.log('✅ [useConversations] Subscription ativa para empresa:', companyId);
+        } else if (status === 'CHANNEL_ERROR') {
+          console.error('❌ [useConversations] Erro na subscription:', companyId);
+        } else if (status === 'TIMED_OUT') {
+          console.warn('⏱️ [useConversations] Subscription timeout, tentando reconectar...');
+        } else if (status === 'CLOSED') {
+          console.log('🔌 [useConversations] Subscription fechada para empresa:', companyId);
+        }
+      });
 
     return () => {
+      console.log('🔌 [useConversations] Removendo subscription para empresa:', companyId);
       supabase.removeChannel(channel);
     };
-  }, [companyId, queryClient]);
+  }, [companyId, queryClient, allInstances, connectedInstances]);
 
   return {
     ...query,
