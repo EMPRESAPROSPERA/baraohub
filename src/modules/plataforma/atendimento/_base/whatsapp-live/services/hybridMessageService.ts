@@ -158,6 +158,126 @@ export class HybridMessageService {
   }
 
   /**
+   * 🔧 Resolver conversation_id (UUID) a partir de diferentes formatos
+   * 
+   * Aceita:
+   * - UUID válido: retorna diretamente
+   * - whatsapp_id (formato: instance|jid): busca no banco
+   * - id da conversa: busca no banco
+   * 
+   * @param conversationIdentifier - Pode ser UUID, whatsapp_id, ou id da conversa
+   * @returns UUID da conversa ou null se não encontrado
+   */
+  private static async resolveConversationId(conversationIdentifier: string): Promise<string | null> {
+    // Verificar se já é um UUID válido
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (uuidRegex.test(conversationIdentifier)) {
+      debug.liveConversation('✅ conversationId já é UUID válido', { conversationIdentifier });
+      return conversationIdentifier;
+    }
+
+    try {
+      debug.liveConversation('🔍 Resolvendo conversationId do banco', { conversationIdentifier });
+      
+      // Tentar buscar por whatsapp_id primeiro (formato mais comum: instance|jid)
+      const { data: conversationByWhatsappId, error: errorWhatsappId } = await supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('id')
+        .eq('whatsapp_id', conversationIdentifier)
+        .maybeSingle();
+
+      if (!errorWhatsappId && conversationByWhatsappId?.id) {
+        debug.liveConversation('✅ conversationId resolvido por whatsapp_id', {
+          conversationIdentifier,
+          resolvedId: conversationByWhatsappId.id
+        });
+        return conversationByWhatsappId.id;
+      }
+
+      // Tentar buscar por id (caso seja um id diferente)
+      const { data: conversationById, error: errorById } = await supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('id')
+        .eq('id', conversationIdentifier)
+        .maybeSingle();
+
+      if (!errorById && conversationById?.id) {
+        debug.liveConversation('✅ conversationId encontrado por id', {
+          conversationIdentifier,
+          resolvedId: conversationById.id
+        });
+        return conversationById.id;
+      }
+
+      // Tentar buscar por contact_phone (caso seja um número de telefone)
+      if (/^\d+$/.test(conversationIdentifier)) {
+        const { data: conversationByPhone, error: errorByPhone } = await supabase
+          .from('mod_comercial_atendimento_chat_conversations')
+          .select('id')
+          .eq('contact_phone', conversationIdentifier)
+          .order('last_message_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (!errorByPhone && conversationByPhone?.id) {
+          debug.liveConversation('✅ conversationId resolvido por contact_phone', {
+            conversationIdentifier,
+            resolvedId: conversationByPhone.id
+          });
+          return conversationByPhone.id;
+        }
+      }
+
+      debug.liveConversation('⚠️ conversationId não encontrado no banco', { conversationIdentifier });
+      return null;
+    } catch (error) {
+      debug.liveConversation('❌ Erro ao resolver conversationId', { conversationIdentifier, error });
+      return null;
+    }
+  }
+
+  /**
+   * 🔧 Obter whatsapp_id (JID) da conversa a partir do UUID
+   * 
+   * A Evolution API precisa do JID, não do UUID
+   * 
+   * @param conversationId - UUID da conversa
+   * @returns whatsapp_id (JID) ou null se não encontrado
+   */
+  private static async getWhatsappIdFromConversationId(conversationId: string): Promise<string | null> {
+    // Se já é um JID (contém @), retornar diretamente
+    if (conversationId.includes('@')) {
+      return conversationId;
+    }
+
+    try {
+      const { data: conversation, error } = await supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('whatsapp_id')
+        .eq('id', conversationId)
+        .maybeSingle();
+
+      if (error || !conversation?.whatsapp_id) {
+        debug.liveConversation('⚠️ whatsapp_id não encontrado para conversationId', { conversationId, error });
+        return null;
+      }
+
+      // Extrair apenas o JID do formato instance|jid
+      const whatsappId = conversation.whatsapp_id;
+      if (whatsappId.includes('|')) {
+        const jid = whatsappId.split('|')[1];
+        debug.liveConversation('✅ whatsapp_id extraído', { conversationId, whatsappId, jid });
+        return jid;
+      }
+
+      return whatsappId;
+    } catch (error) {
+      debug.liveConversation('❌ Erro ao obter whatsapp_id', { conversationId, error });
+      return null;
+    }
+  }
+
+  /**
    * Inicializar IndexedDB com fallback para localStorage
    */
   private static async initDB(): Promise<IDBDatabase | unknown> {
@@ -275,6 +395,18 @@ export class HybridMessageService {
         offset
       });
 
+      // 🔧 Resolver conversation_id (UUID) a partir do identificador fornecido
+      const resolvedConversationId = await this.resolveConversationId(conversationId);
+      if (!resolvedConversationId) {
+        debug.liveConversation('❌ Não foi possível resolver conversationId', { conversationId });
+        return { messages: [], hasMore: false };
+      }
+
+      debug.liveConversation('✅ conversationId resolvido', {
+        original: conversationId,
+        resolved: resolvedConversationId
+      });
+
       // 1. Sempre buscar do Supabase primeiro (fonte mais confiável)
       let supabaseMessages: WhatsAppMessage[] = [];
       let hasMoreFromSupabase = false;
@@ -282,16 +414,18 @@ export class HybridMessageService {
       try {
         debug.liveConversation('📡 Buscando mensagens do Supabase', { offset, limit });
         
-        // Buscar limit + 1 para verificar se há mais
+        // Buscar limit + 1 para verificar se há mais mensagens
         const { data: messages, error } = await supabase
           .from('mod_comercial_atendimento_chat_conversations_messages')
           .select('*')
-          .eq('conversation_id', conversationId)
+          .eq('conversation_id', resolvedConversationId)
           .order('wa_timestamp', { ascending: false, nullsFirst: false })
-          .range(offset, offset + limit); // +1 para verificar hasMore
+          .range(offset, offset + limit); // range é inclusivo, então retorna limit + 1 itens
         
         if (!error && messages) {
+          // Verificar se há mais mensagens (se retornou mais que o limite)
           hasMoreFromSupabase = messages.length > limit;
+          // Pegar apenas as primeiras 'limit' mensagens
           supabaseMessages = messages.slice(0, limit).map((msg: unknown) => ({
             ...msg,
             wa_timestamp: msg.wa_timestamp,
@@ -320,16 +454,27 @@ export class HybridMessageService {
       // 2. Se Supabase não retornou nada, tentar IndexedDB
       let localMessages: WhatsAppMessage[] = [];
       if (supabaseMessages.length === 0) {
-        localMessages = await this.getMessagesFromIndexedDB(conversationId, limit, offset);
+        localMessages = await this.getMessagesFromIndexedDB(resolvedConversationId, limit, offset);
         debug.liveConversation('📦 IndexedDB', { count: localMessages.length });
       }
-      
+
       // 3. Se nenhuma das fontes retornou, tentar Evolution API
       let evolutionMessages: WhatsAppMessage[] = [];
       if (supabaseMessages.length === 0 && localMessages.length === 0) {
         try {
           debug.liveConversation('📡 Buscando da Evolution API como fallback');
-          evolutionMessages = await this.getMessagesFromEvolutionAPI(conversationId, instanceName, limit, offset);
+          // Evolution API precisa do JID, não do UUID
+          const whatsappId = await this.getWhatsappIdFromConversationId(resolvedConversationId);
+          if (whatsappId) {
+            const evolutionMsgs = await this.getMessagesFromEvolutionAPI(whatsappId, instanceName, limit, offset);
+            // Converter conversation_id para UUID antes de retornar
+            evolutionMessages = evolutionMsgs.map(msg => ({
+              ...msg,
+              conversation_id: resolvedConversationId
+            }));
+          } else {
+            debug.liveConversation('⚠️ Não foi possível obter whatsapp_id para Evolution API', { resolvedConversationId });
+          }
           debug.liveConversation('✅ Evolution API bem-sucedida', { count: evolutionMessages.length });
         } catch (evolutionError) {
           debug.liveConversation('⚠️ Evolution API falhou', evolutionError);
@@ -339,12 +484,15 @@ export class HybridMessageService {
       // 4. Mesclar todas as fontes (prioridade: Supabase > Evolution > Local)
       const mergedMessages = await this.mergeAllSources(localMessages, supabaseMessages, evolutionMessages);
       
-      // 5. Salvar no IndexedDB para cache futuro (se veio do Supabase ou Evolution)
+      // 5. Aplicar limite após mesclagem para garantir que retornamos apenas 'limit' mensagens
+      const limitedMessages = mergedMessages.slice(0, limit);
+      
+      // 6. Salvar no IndexedDB para cache futuro (se veio do Supabase ou Evolution)
       if (supabaseMessages.length > 0 || evolutionMessages.length > 0) {
-        await this.saveMessagesToIndexedDB(mergedMessages);
+        await this.saveMessagesToIndexedDB(limitedMessages);
       }
       
-      // 6. Salvar no Supabase para persistência (se veio da Evolution API)
+      // 7. Salvar no Supabase para persistência (se veio da Evolution API)
       if (evolutionMessages.length > 0) {
         try {
           await this.saveMessagesToSupabase(evolutionMessages);
@@ -354,19 +502,22 @@ export class HybridMessageService {
         }
       }
       
-      // 7. Determinar se há mais mensagens para carregar
-      const hasMore = hasMoreFromSupabase || mergedMessages.length === limit;
+      // 8. Determinar se há mais mensagens para carregar
+      // Se mesclamos mais mensagens do que o limite, significa que há mais disponíveis
+      const hasMore = hasMoreFromSupabase || mergedMessages.length > limit;
       
       debug.liveConversation('✅ Mensagens híbridas completas carregadas', {
-        total: mergedMessages.length,
+        total: limitedMessages.length,
+        mergedTotal: mergedMessages.length,
         fromLocal: localMessages.length,
         fromSupabase: supabaseMessages.length,
         fromEvolution: evolutionMessages.length,
         offset,
-        hasMore
+        hasMore,
+        conversationId: resolvedConversationId
       });
       
-      return { messages: mergedMessages, hasMore };
+      return { messages: limitedMessages, hasMore };
       
     } catch (error) {
       debug.liveConversation('❌ Erro ao carregar mensagens híbridas', error);
@@ -391,8 +542,20 @@ export class HybridMessageService {
         limit
       });
 
+      // 🔧 Resolver conversation_id (UUID) a partir do identificador fornecido
+      const resolvedConversationId = await this.resolveConversationId(conversationId);
+      if (!resolvedConversationId) {
+        debug.liveConversation('❌ Não foi possível resolver conversationId', { conversationId });
+        return [];
+      }
+
+      debug.liveConversation('✅ conversationId resolvido para mensagens anteriores', {
+        original: conversationId,
+        resolved: resolvedConversationId
+      });
+
       // 1. Buscar mensagens anteriores do IndexedDB primeiro
-      const localOlderMessages = await this.getOlderMessagesFromIndexedDB(conversationId, beforeTimestamp, limit);
+      const localOlderMessages = await this.getOlderMessagesFromIndexedDB(resolvedConversationId, beforeTimestamp, limit);
       
       // 2. Se não tem mensagens locais suficientes, buscar de múltiplas fontes
       if (localOlderMessages.length < limit) {
@@ -404,7 +567,7 @@ export class HybridMessageService {
         // 2a. Tentar Supabase primeiro (mais confiável)
         let supabaseOlderMessages: WhatsAppMessage[] = [];
         try {
-          supabaseOlderMessages = await this.getOlderMessagesFromSupabase(conversationId, beforeTimestamp, limit);
+          supabaseOlderMessages = await this.getOlderMessagesFromSupabase(resolvedConversationId, beforeTimestamp, limit);
           debug.liveConversation('✅ Supabase (anteriores) bem-sucedido', { count: supabaseOlderMessages.length });
         } catch (supabaseError) {
           debug.liveConversation('⚠️ Supabase (anteriores) falhou, tentando Evolution API', supabaseError);
@@ -414,7 +577,18 @@ export class HybridMessageService {
         let evolutionOlderMessages: WhatsAppMessage[] = [];
         if (supabaseOlderMessages.length < limit) {
           try {
-            evolutionOlderMessages = await this.getOlderMessagesFromEvolutionAPI(conversationId, instanceName, beforeTimestamp, limit);
+            // Evolution API precisa do JID, não do UUID
+            const whatsappId = await this.getWhatsappIdFromConversationId(resolvedConversationId);
+            if (whatsappId) {
+              const evolutionMsgs = await this.getOlderMessagesFromEvolutionAPI(whatsappId, instanceName, beforeTimestamp, limit);
+              // Converter conversation_id para UUID antes de retornar
+              evolutionOlderMessages = evolutionMsgs.map(msg => ({
+                ...msg,
+                conversation_id: resolvedConversationId
+              }));
+            } else {
+              debug.liveConversation('⚠️ Não foi possível obter whatsapp_id para Evolution API (anteriores)', { resolvedConversationId });
+            }
             debug.liveConversation('✅ Evolution API (anteriores) bem-sucedida', { count: evolutionOlderMessages.length });
           } catch (evolutionError) {
             debug.liveConversation('⚠️ Evolution API (anteriores) falhou', evolutionError);
@@ -441,7 +615,10 @@ export class HybridMessageService {
       }
       
       // Se tem mensagens locais suficientes, retornar diretamente
-      debug.liveConversation('✅ Usando mensagens anteriores locais', { count: localOlderMessages.length });
+      debug.liveConversation('✅ Usando mensagens anteriores locais', { 
+        count: localOlderMessages.length,
+        conversationId: resolvedConversationId
+      });
       return localOlderMessages;
       
     } catch (error) {
@@ -659,6 +836,8 @@ export class HybridMessageService {
       const evolutionData: EvolutionApiResponse = await response.json();
       
       // Converter mensagens da Evolution API para formato WhatsAppMessage
+      // Nota: conversationId aqui é o JID usado para buscar na Evolution API
+      // Mas precisamos do UUID para salvar no banco. Isso será tratado pelo método que chama esta função.
       const whatsappMessages = evolutionData.data.map(evolutionMsg => 
         this.convertEvolutionMessageToWhatsApp(evolutionMsg, conversationId)
       );

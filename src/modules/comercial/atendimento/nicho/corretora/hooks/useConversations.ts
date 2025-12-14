@@ -62,17 +62,20 @@ export const useConversations = () => {
   console.log('🔍 [useConversations] Instâncias conectadas:', connectedInstances);
 
   /**
-   * Query principal para buscar conversas no Supabase
+   * Query principal para buscar conversas no Supabase com paginação
    */
   const query = useQuery({
     queryKey: ['conversations-grouped', companyId, allInstances, connectedInstances],
     queryFn: async () => {
       console.log('🔍 [useConversations] Buscando conversas para empresa:', companyId);
 
+      const limit = 50; // Carregar apenas 50 conversas inicialmente
+
       let query = supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*')
-        .order('last_message_at', { ascending: false });
+        .order('last_message_at', { ascending: false })
+        .limit(limit);
 
       // Aplicar filtro de empresa se disponível
       if (companyId) {
@@ -112,6 +115,109 @@ export const useConversations = () => {
     },
     enabled: !!companyId,
   });
+
+  /**
+   * Carregar mais conversas
+   */
+  const loadMore = async () => {
+    if (!companyId) return;
+
+    const currentConversations = queryClient.getQueryData<ChatConversation[]>(
+      ['conversations-grouped', companyId, allInstances, connectedInstances]
+    ) || [];
+
+    const limit = 50;
+    const offset = currentConversations.length;
+
+    console.log(`📥 [useConversations] Carregando mais conversas: offset=${offset}, limit=${limit}`);
+
+    let query = supabase
+      .from('mod_comercial_atendimento_chat_conversations')
+      .select('*')
+      .order('last_message_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (companyId) {
+      query = query.eq('hub_company_id', companyId);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      console.error('❌ [useConversations] Erro ao carregar mais conversas:', error);
+      return;
+    }
+
+    if (data && data.length > 0) {
+      const mappedData = data.map(mapConversationData);
+      
+      // Adicionar novas conversas ao cache
+      queryClient.setQueryData<ChatConversation[]>(
+        ['conversations-grouped', companyId, allInstances, connectedInstances],
+        (oldConversations = []) => {
+          // Combinar e remover duplicatas
+          const combined = [...oldConversations, ...mappedData];
+          const unique = combined.filter((conv, index, self) =>
+            index === self.findIndex(c => c.id === conv.id)
+          );
+          
+          // Reordenar por data
+          return unique.sort((a, b) => {
+            const dateA = new Date(a.conv_last_message_at || a.conv_created_at || 0).getTime();
+            const dateB = new Date(b.conv_last_message_at || b.conv_created_at || 0).getTime();
+            return dateB - dateA;
+          });
+        }
+      );
+
+      console.log(`✅ [useConversations] Mais ${mappedData.length} conversas carregadas`);
+      return mappedData.length;
+    }
+
+    return 0;
+  };
+
+  /**
+   * Verificar se há mais conversas para carregar
+   */
+  const hasMore = async (): Promise<boolean> => {
+    if (!companyId) return false;
+
+    const currentConversations = queryClient.getQueryData<ChatConversation[]>(
+      ['conversations-grouped', companyId, allInstances, connectedInstances]
+    ) || [];
+
+    // Se carregou menos que 50, provavelmente não há mais
+    if (currentConversations.length < 50) {
+      return false;
+    }
+
+    // Se carregou exatamente 50, provavelmente há mais (heurística simples)
+    // Verificar tentando buscar uma conversa além do limite atual
+    const offset = currentConversations.length;
+
+    let query = supabase
+      .from('mod_comercial_atendimento_chat_conversations')
+      .select('id', { count: 'exact', head: false })
+      .order('last_message_at', { ascending: false })
+      .range(offset, offset);
+
+    if (companyId) {
+      query = query.eq('hub_company_id', companyId);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      console.error('❌ [useConversations] Erro ao verificar se há mais conversas:', error);
+      // Fallback: se carregou 50, assumir que pode haver mais
+      return currentConversations.length === 50;
+    }
+
+    const hasMoreResult = (data?.length || 0) > 0;
+    console.log(`🔍 [useConversations] Verificando se há mais: ${currentConversations.length} carregadas, há mais: ${hasMoreResult}`);
+    return hasMoreResult;
+  };
 
   /**
    * Separar conversas por status
@@ -273,7 +379,9 @@ export const useConversations = () => {
     data: query.data || [],
     activeConversations,
     queueConversations,
-    closedConversations
+    closedConversations,
+    loadMore,
+    hasMore
   };
 };
 

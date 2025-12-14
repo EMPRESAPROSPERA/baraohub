@@ -14,8 +14,8 @@ import { ChatConversation } from '../services/conversationService';
 
 export const AtendimentoLive = () => {
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
-  const { data: allConversations = [], isLoading, activeConversations, queueConversations } = useConversations();
-  const { data: messages = [] } = useConversationMessages(selectedConversationId || '');
+  const { data: allConversations = [], isLoading, activeConversations, queueConversations, loadMore: loadMoreConversations, hasMore: hasMoreConversations } = useConversations();
+  const { data: messages = [], loadMore, hasMore } = useConversationMessages(selectedConversationId || '');
   const assumeConversation = useAssumeConversation();
 
   const handleSelectConversation = (conversation: ChatConversation) => {
@@ -65,6 +65,8 @@ export const AtendimentoLive = () => {
               selectedConversationId={selectedConversationId || undefined}
               onSelectConversation={handleSelectConversation}
               showAssumeButton={true}
+              onLoadMore={loadMoreConversations}
+              hasMore={hasMoreConversations}
             />
           </div>
         </div>
@@ -101,6 +103,8 @@ export const AtendimentoLive = () => {
                 <MessageList
                   messages={messages}
                   conversationId={selectedConversationId}
+                  onLoadMore={loadMore}
+                  hasMore={hasMore}
                 />
               </div>
 

@@ -35,57 +35,29 @@ export function useConversations() {
       console.log('🔍 [useConversations] Buscando conversas...');
       console.log('📋 [useConversations] Instâncias disponíveis:', allInstances);
       
-      // Buscar TODAS as conversas usando paginação (Supabase limita a 1000 por query)
-      const pageSize = 1000;
-      let allData: any[] = [];
-      let page = 0;
-      let hasMore = true;
+      // Carregar apenas 50 conversas inicialmente
+      const limit = 50;
+      
+      const { data, error } = await supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('*')
+        .order('last_message_at', { ascending: false })
+        .limit(limit);
 
-      while (hasMore) {
-        const from = page * pageSize;
-        const to = (page + 1) * pageSize - 1;
-        
-        const { data, error } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations')
-          .select('*')
-          .range(from, to);
-
-        if (error) {
-          console.error('❌ [useConversations] Erro ao buscar conversas:', error);
-          // Tentar buscar sem ordenação para debug
-          const { data: allData, error: allError } = await supabase
-            .from('mod_comercial_atendimento_chat_conversations')
-            .select('*')
-            .limit(5);
-          
-          if (!allError && allData) {
-            console.log('📊 [useConversations] Amostra de dados (primeiras 5 conversas):', allData);
-            console.log('📋 [useConversations] Campos disponíveis:', allData.length > 0 ? Object.keys(allData[0]) : []);
-          }
-          throw error;
-        }
-
-        if (!data || data.length === 0) {
-          hasMore = false;
-          break;
-        }
-
-        allData = [...allData, ...data];
-        hasMore = data.length === pageSize;
-        page++;
-
-        console.log(`📄 [useConversations] Página ${page}: ${data.length} conversas (Total acumulado: ${allData.length})`);
+      if (error) {
+        console.error('❌ [useConversations] Erro ao buscar conversas:', error);
+        throw error;
       }
+
+      console.log(`✅ [useConversations] Dados recebidos: ${data?.length || 0} conversas`);
       
-      console.log('✅ [useConversations] Total de conversas encontradas:', allData.length);
-      
-      if (allData.length > 0) {
-        console.log('📋 [useConversations] Primeira conversa (amostra):', allData[0]);
-        console.log('📋 [useConversations] Campos da primeira conversa:', Object.keys(allData[0]));
+      if (data && data.length > 0) {
+        console.log('📋 [useConversations] Primeira conversa (amostra):', data[0]);
+        console.log('📋 [useConversations] Campos da primeira conversa:', Object.keys(data[0]));
       }
       
       // Filtrar por instâncias no código (se necessário)
-      let filteredData = allData;
+      let filteredData = data || [];
       if (allInstances.length > 0 && filteredData.length > 0) {
         filteredData = filteredData.filter((conv: any) => {
           const instanceName = conv.wa_instance_name || conv.whatsapp_instance_name;
@@ -105,6 +77,97 @@ export function useConversations() {
     },
     enabled: true,
   });
+
+  /**
+   * Carregar mais conversas
+   */
+  const loadMore = async () => {
+    const currentConversations = queryClient.getQueryData<ChatConversation[]>(
+      ['conversations-grouped', allInstances, connectedInstances]
+    ) || [];
+
+    const limit = 50;
+    const offset = currentConversations.length;
+
+    console.log(`📥 [useConversations] Carregando mais conversas: offset=${offset}, limit=${limit}`);
+
+    const { data, error } = await supabase
+      .from('mod_comercial_atendimento_chat_conversations')
+      .select('*')
+      .order('last_message_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (error) {
+      console.error('❌ [useConversations] Erro ao carregar mais conversas:', error);
+      return 0;
+    }
+
+    if (data && data.length > 0) {
+      // Filtrar por instâncias
+      let filteredData = data;
+      if (allInstances.length > 0) {
+        filteredData = filteredData.filter((conv: any) => {
+          const instanceName = conv.wa_instance_name || conv.whatsapp_instance_name;
+          return !instanceName || allInstances.includes(instanceName);
+        });
+      }
+
+      // Adicionar novas conversas ao cache
+      queryClient.setQueryData<ChatConversation[]>(
+        ['conversations-grouped', allInstances, connectedInstances],
+        (oldConversations = []) => {
+          // Combinar e remover duplicatas
+          const combined = [...oldConversations, ...filteredData];
+          const unique = combined.filter((conv, index, self) =>
+            index === self.findIndex(c => c.id === conv.id)
+          );
+          
+          // Reordenar por data
+          return unique.sort((a: any, b: any) => {
+            const dateA = new Date(a.conv_last_message_at || a.last_message_at || a.conv_created_at || a.created_at || 0).getTime();
+            const dateB = new Date(b.conv_last_message_at || b.last_message_at || b.conv_created_at || b.created_at || 0).getTime();
+            return dateB - dateA;
+          }) as ChatConversation[];
+        }
+      );
+
+      console.log(`✅ [useConversations] Mais ${filteredData.length} conversas carregadas`);
+      return filteredData.length;
+    }
+
+    return 0;
+  };
+
+  /**
+   * Verificar se há mais conversas para carregar
+   */
+  const hasMore = async (): Promise<boolean> => {
+    const currentConversations = queryClient.getQueryData<ChatConversation[]>(
+      ['conversations-grouped', allInstances, connectedInstances]
+    ) || [];
+
+    // Se carregou menos que 50, provavelmente não há mais
+    if (currentConversations.length < 50) {
+      return false;
+    }
+
+    // Verificar se há mais tentando carregar uma conversa além do limite atual
+    const limit = 50;
+    const offset = currentConversations.length;
+
+    const { data, error } = await supabase
+      .from('mod_comercial_atendimento_chat_conversations')
+      .select('id', { count: 'exact', head: false })
+      .order('last_message_at', { ascending: false })
+      .range(offset, offset);
+
+    if (error) {
+      console.error('❌ [useConversations] Erro ao verificar se há mais conversas:', error);
+      return false;
+    }
+
+    return (data?.length || 0) > 0;
+  };
 
   // Separar conversas por status
   const activeConversations = query.data?.filter(conv => {
@@ -162,6 +225,8 @@ export function useConversations() {
     activeConversations,
     queueConversations,
     refetch: query.refetch,
+    loadMore,
+    hasMore
   };
 }
 

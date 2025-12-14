@@ -15,10 +15,21 @@ import { MessageService, ConversationMessage } from '../services/messageService'
  * Mantém consistência com MessageService.mapMessageData
  */
 function mapMessageFromPayload(payload: any): ConversationMessage {
+  // Tratar content null, undefined ou string vazia
+  let msgContent = payload.content;
+  if (msgContent === null || msgContent === undefined || msgContent === '') {
+    // Para mensagens de mídia sem texto, usar um placeholder ou o tipo de mídia
+    if (payload.message_type && payload.message_type !== 'text') {
+      msgContent = `[${payload.message_type}]`;
+    } else {
+      msgContent = '';
+    }
+  }
+
   return {
     sys_id: payload.id,
     sys_conversation_id: payload.conversation_id,
-    msg_content: payload.content || '',
+    msg_content: msgContent,
     sender_type: (payload.sender_type || (payload.is_from_me ? 'agent' : 'client')) as 'client' | 'agent',
     sender_name: payload.sender_name || null,
     sender_is_agent: payload.sender_is_agent !== undefined 
@@ -30,7 +41,7 @@ function mapMessageFromPayload(payload: any): ConversationMessage {
     delivery_channel: 'whatsapp',
     msg_type: payload.message_type || 'text',
     msg_attachments: payload.metadata?.attachments || payload.msg_attachments || null,
-    wa_timestamp: payload.wa_timestamp || null,
+    wa_timestamp: payload.wa_timestamp ? Number(payload.wa_timestamp) : null,
     wa_message_id: payload.whatsapp_message_id || null,
   };
 }
@@ -38,19 +49,84 @@ function mapMessageFromPayload(payload: any): ConversationMessage {
 export const useConversationMessages = (conversationId: string) => {
   const queryClient = useQueryClient();
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const loadedCountRef = useRef<number>(0);
 
   const query = useQuery({
     queryKey: ['conversation-messages', conversationId],
     queryFn: async () => {
       console.log('🔍 [useConversationMessages] Carregando mensagens para conversa:', conversationId);
       
-      const messages = await MessageService.getConversationMessages(conversationId);
+      // Carregar apenas as 50 últimas mensagens inicialmente
+      const limit = 50;
+      const messages = await MessageService.getConversationMessages(conversationId, limit);
       
+      loadedCountRef.current = messages.length;
       console.log(`✅ [useConversationMessages] Mensagens carregadas: ${messages.length}`);
       return messages;
     },
     enabled: !!conversationId,
   });
+
+  /**
+   * Carregar mais mensagens (as anteriores)
+   */
+  const loadMore = async () => {
+    if (!conversationId) return;
+
+    const currentMessages = queryClient.getQueryData<ConversationMessage[]>(
+      ['conversation-messages', conversationId]
+    ) || [];
+
+    if (currentMessages.length === 0) return 0;
+
+    // Pegar o timestamp da mensagem mais antiga já carregada
+    const oldestMessage = currentMessages[0];
+    const beforeTimestamp = oldestMessage.ts_message || oldestMessage.ts_created;
+
+    const limit = 50;
+
+    console.log(`📥 [useConversationMessages] Carregando mais mensagens antes de: ${beforeTimestamp}, limit=${limit}`);
+
+    const moreMessages = await MessageService.getConversationMessages(
+      conversationId,
+      limit,
+      beforeTimestamp
+    );
+
+    if (moreMessages.length > 0) {
+      // Adicionar as novas mensagens no início da lista (mensagens mais antigas)
+      queryClient.setQueryData<ConversationMessage[]>(
+        ['conversation-messages', conversationId],
+        (oldMessages = []) => {
+          // Combinar mensagens antigas com novas, mantendo ordem cronológica
+          const combined = [...moreMessages, ...oldMessages];
+          // Remover duplicatas baseado em sys_id
+          const unique = combined.filter((msg, index, self) =>
+            index === self.findIndex(m => m.sys_id === msg.sys_id)
+          );
+          loadedCountRef.current = unique.length;
+          console.log(`✅ [useConversationMessages] Total de mensagens após carregar mais: ${unique.length}`);
+          return unique;
+        }
+      );
+    }
+
+    return moreMessages.length;
+  };
+
+  /**
+   * Verificar se há mais mensagens para carregar
+   */
+  const hasMore = async (): Promise<boolean> => {
+    if (!conversationId) return false;
+
+    const currentMessages = queryClient.getQueryData<ConversationMessage[]>(
+      ['conversation-messages', conversationId]
+    ) || [];
+
+    const totalCount = await MessageService.getConversationMessageCount(conversationId);
+    return currentMessages.length < totalCount;
+  };
 
   // Real-time subscriptions para mensagens
   useEffect(() => {
@@ -180,6 +256,10 @@ export const useConversationMessages = (conversationId: string) => {
     };
   }, [conversationId, queryClient]);
 
-  return query;
+  return {
+    ...query,
+    loadMore,
+    hasMore,
+  };
 };
 

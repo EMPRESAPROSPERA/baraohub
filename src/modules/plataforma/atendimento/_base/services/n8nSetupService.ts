@@ -1293,40 +1293,99 @@ export async function triggerConversationImport(
     // 2. Buscar dados da instância para enriquecer payload
     const { data: instance } = await supabase
       .from('mod_comercial_atendimento_whatsapp_instances')
-      .select('instance_name')
+      .select('instance_name, instance_id')
       .eq('id', instanceId)
       .single();
 
-    // 3. Montar payload específico
+    // ev_instance_id está no campo instance_id da tabela de instâncias
+    const evInstanceId = instance?.instance_id || null;
+
+    // 4. Buscar credenciais do Supabase
+    const supabaseCreds = await getAllSupabaseCredentials();
+
+    // 5. Buscar configuração da Evolution API
+    let evolutionServerUrl = 'https://evo.chatprospero.com.br';
+    let evolutionApiKey = '';
     
+    try {
+      const { data: evolutionConfig } = await supabase
+        .from('integration_configs')
+        .select('config_data')
+        .eq('integration_type', 'evolution')
+        .eq('hub_company_id', hubCompanyId)
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (evolutionConfig?.config_data) {
+        evolutionServerUrl = evolutionConfig.config_data.server_url 
+          || evolutionConfig.config_data.api_url 
+          || evolutionServerUrl;
+        evolutionApiKey = evolutionConfig.config_data.api_key_global
+          || evolutionConfig.config_data.api_key 
+          || evolutionApiKey;
+      }
+    } catch (error) {
+      console.warn('[n8nSetupService] Erro ao buscar config Evolution API:', error);
+    }
+
+    // 6. Montar payload no formato especificado
     // Sanitizar JID (pode vir como "UUID|JID" do frontend)
     const cleanJid = remoteJid.includes('|') ? remoteJid.split('|')[1] : remoteJid;
     const numberOnly = cleanJid.includes('@') ? cleanJid.split('@')[0] : cleanJid;
 
-    // 🆕 Buscar ID da conversa no banco
-    const { data: conversation } = await supabase
-      .from('mod_comercial_atendimento_chat_conversations')
-      .select('id')
-      .eq('instance_id', instanceId)
-      .eq('wa_remote_jid', cleanJid)
-      .maybeSingle();
+    // Gerar request_id único
+    const requestId = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}-${Math.random().toString(36).substring(2, 15)}`;
+    const sentAt = new Date().toISOString();
 
-    const payload: N8nWebhookPayloadFormatted = {
-      data: {
-        action_type: 'import_conversation', // Ação específica
-        ev_instance_name: instance?.instance_name || 'unknown',
-        instance_id: instanceId,
-        conversation_id: conversation?.id, // 🆕 ID da conversa
-        hub_company_id: hubCompanyId,
-        company_id: hubCompanyId, // Legado / Compatibilidade
-        assigned_to: userId,
-        remote_jid: cleanJid, // JID Limpo
-        remoteJid: cleanJid,  // Alias camelCase
-        jid: cleanJid,        // Alias simples
-        number: numberOnly,   // Apenas números
-        limit: 50, // Default limit
-        // Dados de conexão do Supabase para o N8N usar se precisar
-        supabase: await getAllSupabaseCredentials()
+    const payload = {
+      schema_version: "1.0",
+      request: {
+        req_action: "import_conversation",
+        req_source: "frontend",
+        req_execution_mode: "production"
+      },
+      context: {
+        sys_company_id: hubCompanyId,
+        sys_hub_company_id: hubCompanyId,
+        sys_assigned_to: userId,
+        sys_instance_id: instanceId
+      },
+      integrations: {
+        supabase: {
+          sb_environment: supabaseCreds.environment || "production",
+          sb_enabled: true,
+          sb_project_ref: supabaseCreds.project_ref,
+          sb_project_id: supabaseCreds.project_id || supabaseCreds.project_ref,
+          sb_url: supabaseCreds.url,
+          sb_api_url: supabaseCreds.api_url,
+          sb_rest_url: supabaseCreds.rest_url,
+          sb_meta_url: supabaseCreds.meta_url,
+          sb_auth_url: supabaseCreds.auth_url,
+          sb_storage_url: supabaseCreds.storage_url,
+          sb_functions_url: supabaseCreds.functions_url,
+          sb_realtime_url: supabaseCreds.realtime_url,
+          sb_publishable_key: supabaseCreds.publishable_key || null,
+          sb_anon_key: supabaseCreds.anon_key,
+          sb_service_role_key: supabaseCreds.service_role_key || null,
+          sb_secret_key: supabaseCreds.secret_key || null
+        },
+        evolution: {
+          ev_instance_name: instance?.instance_name || 'unknown',
+          ev_instance_id: evInstanceId || null
+        }
+      },
+      target: {
+        whatsapp: {
+          wp_remote_jid: cleanJid,
+          wp_number: numberOnly
+        }
+      },
+      options: {
+        opt_limit: 50
+      },
+      meta: {
+        request_id: requestId,
+        sent_at: sentAt
       }
     };
 
