@@ -39,13 +39,19 @@ export const PlanoAcaoTab = () => {
   const [selectedPlano, setSelectedPlano] = useState<PlanoAcao | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  // Helper para obter data mínima (hoje)
+  const getMinDate = () => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  };
+
   const [formData, setFormData] = useState({
     titulo: '',
     reuniao_id: '',
     what_o_que: '',
     why_por_que: '',
     where_onde: '',
-    when_quando: '',
+    when_quando: getMinDate(),
     who_quem: '',
     how_como: '',
     how_much_quanto: '',
@@ -234,6 +240,21 @@ export const PlanoAcaoTab = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validação: data não pode ser anterior a hoje
+    const selectedDate = new Date(formData.when_quando);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    if (selectedDate < today) {
+      toast({
+        title: "Data inválida",
+        description: "A data do plano não pode ser anterior à data atual.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     if (selectedPlano) {
       updatePlano.mutate({ id: selectedPlano.id, data: formData });
     } else {
@@ -408,8 +429,10 @@ export const PlanoAcaoTab = () => {
                         type="date"
                         value={formData.when_quando}
                         onChange={(e) => setFormData({ ...formData, when_quando: e.target.value })}
+                        min={getMinDate()}
                         required
                       />
+                      <p className="text-xs text-muted-foreground">A data não pode ser anterior a hoje.</p>
                     </div>
 
                     <div className="space-y-2">
