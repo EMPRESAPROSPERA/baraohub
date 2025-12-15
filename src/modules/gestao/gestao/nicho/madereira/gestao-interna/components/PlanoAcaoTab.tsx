@@ -53,9 +53,9 @@ export const PlanoAcaoTab = () => {
   });
 
   const { data: reunioes } = useQuery({
-    queryKey: ['reunioes-para-plano', companyScopeData.companyId],
+    queryKey: ['reunioes-para-plano', companyScopeData?.companyId],
     queryFn: async () => {
-      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
+      if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('mod_gestao_reunioes')
@@ -66,15 +66,15 @@ export const PlanoAcaoTab = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!companyScopeData.companyId,
+    enabled: !!companyScopeData?.companyId,
   });
 
   const { data: planos, isLoading } = useQuery({
-    queryKey: ['planos-acao', companyScopeData.companyId],
+    queryKey: ['planos-acao', companyScopeData?.companyId],
     queryFn: async () => {
-      console.log('[PlanoAcaoTab] 🔍 Buscando planos para company:', companyScopeData.companyId);
+      console.log('[PlanoAcaoTab] 🔍 Buscando planos para company:', companyScopeData?.companyId);
       
-      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
+      if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('mod_gestao_planos_acao')
@@ -96,7 +96,7 @@ export const PlanoAcaoTab = () => {
       
       return data as PlanoAcao[];
     },
-    enabled: !!companyScopeData.companyId,
+    enabled: !!companyScopeData?.companyId,
   });
 
   console.log('[PlanoAcaoTab] 📦 Estado:', { 
@@ -109,7 +109,7 @@ export const PlanoAcaoTab = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Não autenticado');
 
-      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
+      if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('mod_gestao_planos_acao')
