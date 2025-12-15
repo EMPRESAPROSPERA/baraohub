@@ -5,7 +5,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Progress } from "@/core/ui/library/progress";
 import { Target, TrendingUp, Calendar, Flag } from 'lucide-react';
-import { useStrategicGoals, StrategicGoal } from '@/modules/gestao/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
+import { useStrategicGoals, StrategicGoal } from '@/modules/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
 import { CreateGoalModal } from './CreateGoalModal';
 import { UpdateProgressModal } from './UpdateProgressModal';
 
