@@ -60,10 +60,10 @@ const Producao = () => {
       
       console.log('[Producao] 🔍 Buscando quality_control para company:', companyId);
       
-      // ✅ CORRIGIDO: quality_control usa company_id (não migrada)
+      // ✅ CORRIGIDO: quality_control usa company_id (sem join com production_orders)
       const { data, error } = await supabase
         .from('quality_control')
-        .select('*, production_orders(*)')
+        .select('*')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false });
 
@@ -86,10 +86,10 @@ const Producao = () => {
       
       console.log('[Producao] 📜 Buscando histórico para company:', companyId);
       
-      // ✅ CORRIGIDO: production_history usa company_id (não migrada)
+      // ✅ CORRIGIDO: production_history sem join com production_orders (tabela não existe)
       const { data, error } = await supabase
         .from('production_history')
-        .select('*, production_orders(product_name)')
+        .select('*')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false })
         .limit(50);
@@ -492,11 +492,16 @@ const Producao = () => {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {productionHistory.map((entry: any) => (
+                  {productionHistory.map((entry: any) => {
+                    // Buscar o nome do produto da ordem de produção correspondente
+                    const order = productionOrders?.find((o: any) => o.id === entry.production_order_id);
+                    const productName = order?.product_name || 'Produto removido';
+                    
+                    return (
                     <div key={entry.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
                       <div className="flex-1">
                         <p className="font-medium">
-                          {entry.production_orders?.product_name || 'Produto removido'}
+                          {productName}
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {entry.previous_status || 'Início'} → {entry.new_status}
@@ -509,7 +514,8 @@ const Producao = () => {
                         {new Date(entry.created_at).toLocaleString('pt-BR')}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
