@@ -19,6 +19,8 @@ interface QuotationPDFData {
   customer_phone?: string;
   customer_email?: string;
   customer_address?: string;
+  customer_document?: string; // CPF/CNPJ do cliente
+  company_cnpj?: string; // CNPJ da empresa Barão dos Móveis
   quote_items: QuoteItem[];
   total: number;
   payment_terms?: string;
@@ -60,6 +62,11 @@ export const generateQuotationPDF = async (
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
   doc.text('ORÇAMENTO', pageWidth - 47.5, yPosition + 7, { align: 'center' });
+  
+  // Número da proposta (sem #)
+  doc.setFontSize(10);
+  const proposalNumber = quotation.number || 'N/A';
+  doc.text(proposalNumber, pageWidth - 47.5, yPosition + 18, { align: 'center' });
 
   // Informações da empresa à direita
   doc.setFontSize(9);
@@ -67,7 +74,9 @@ export const generateQuotationPDF = async (
   doc.setFont('helvetica', 'bold');
   doc.text('Barão dos Móveis Rústicos', pageWidth - 80, yPosition + 17);
   doc.setFont('helvetica', 'normal');
-  doc.text('CNPJ: 18.960.884/0001-91', pageWidth - 80, yPosition + 22);
+  // Usar CNPJ da empresa se fornecido, senão usar o padrão
+  const companyCnpj = quotation.company_cnpj || '18.960.884/0001-91';
+  doc.text(`CNPJ: ${companyCnpj}`, pageWidth - 80, yPosition + 22);
   doc.text('Telefone: (15)3232.9014', pageWidth - 80, yPosition + 27);
   doc.text('E-mail: contato.baraodosmoveis@gmail.com', pageWidth - 80, yPosition + 32);
 
@@ -130,16 +139,26 @@ export const generateQuotationPDF = async (
   // Datas
   const createdDate = new Date(quotation.created_at).toLocaleDateString('pt-BR');
   doc.setFont('helvetica', 'bold');
-  doc.text('Data:', 20, yPosition);
+  doc.text('Data Emissão:', 20, yPosition);
   doc.setFont('helvetica', 'normal');
-  doc.text(createdDate, 32, yPosition);
+  doc.text(createdDate, 50, yPosition);
   
   if (quotation.valid_until) {
     const validDate = new Date(quotation.valid_until).toLocaleDateString('pt-BR');
     doc.setFont('helvetica', 'bold');
-    doc.text('Válido até:', 90, yPosition);
+    doc.text('Validade:', 90, yPosition);
     doc.setFont('helvetica', 'normal');
-    doc.text(validDate, 112, yPosition);
+    doc.text(validDate, 110, yPosition);
+  }
+  
+  yPosition += 6;
+  
+  // CPF/CNPJ do cliente abaixo da data de emissão
+  if (quotation.customer_document) {
+    doc.setFont('helvetica', 'bold');
+    doc.text('CPF/CNPJ:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(quotation.customer_document, 50, yPosition);
   }
 
   yPosition += 12;

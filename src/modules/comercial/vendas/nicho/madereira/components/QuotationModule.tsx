@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -38,6 +38,7 @@ import { cn } from "@/core/ui/utils";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { PaymentTermsSelect } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PaymentTermsSelect';
 import { generateQuotationPDF } from './QuotationPDFGenerator';
+import { formatCPF, formatCNPJ } from '@/core/utils/formatUtils';
 import { QuotationViewDialog } from './QuotationViewDialog';
 import { useFinancialIntegration } from "@/modules/financeiro/financeiro/hooks/useFinancialIntegration";
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
@@ -1045,8 +1046,25 @@ const QuotationModule: React.FC = () => {
       return;
     }
 
-    // Buscar dados completos do cliente se tiver customer_id
+    // Buscar dados completos do cliente e empresa
     let customerAddress = '';
+    let customerDocument = '';
+    let companyCnpj = '18.960.884/0001-91'; // CNPJ padrão da Barão dos Móveis
+    
+    // Buscar CNPJ da empresa
+    if (userCompany) {
+      const { data: company } = await supabase
+        .from('core_hub_companies')
+        .select('cnpj')
+        .eq('id', userCompany)
+        .maybeSingle();
+      
+      if (company?.cnpj) {
+        companyCnpj = formatCNPJ(company.cnpj);
+      }
+    }
+    
+    // Buscar dados do cliente
     if (quotation.customer_id) {
       const { data: customer } = await supabase
         .from(TABLES.CLIENTES)
@@ -1068,6 +1086,14 @@ const QuotationModule: React.FC = () => {
         if (customer.neighborhood) parts.push(customer.neighborhood);
         if (customer.city) parts.push(customer.city);
         customerAddress = parts.join(', ');
+        
+        // Formatar CPF/CNPJ do cliente
+        if (customer.document) {
+          const cleanedDoc = customer.document.replace(/\D/g, '');
+          customerDocument = cleanedDoc.length === 11 
+            ? formatCPF(customer.document) 
+            : formatCNPJ(customer.document);
+        }
       }
     }
 
@@ -1079,6 +1105,8 @@ const QuotationModule: React.FC = () => {
       customer_phone: quotation.customer_phone,
       customer_email: quotation.customer_email,
       customer_address: customerAddress,
+      customer_document: customerDocument,
+      company_cnpj: companyCnpj,
       quote_items: quotation.quote_items,
       total: quotation.total,
       payment_terms: quotation.payment_terms,
@@ -1096,8 +1124,25 @@ const QuotationModule: React.FC = () => {
       return;
     }
 
-    // Buscar dados completos do cliente
+    // Buscar dados completos do cliente e empresa
     let customerAddress = '';
+    let customerDocument = '';
+    let companyCnpj = '18.960.884/0001-91'; // CNPJ padrão da Barão dos Móveis
+    
+    // Buscar CNPJ da empresa
+    if (userCompany) {
+      const { data: company } = await supabase
+        .from('core_hub_companies')
+        .select('cnpj')
+        .eq('id', userCompany)
+        .maybeSingle();
+      
+      if (company?.cnpj) {
+        companyCnpj = formatCNPJ(company.cnpj);
+      }
+    }
+    
+    // Buscar dados do cliente
     if (quotation.customer_id) {
       const { data: customer } = await supabase
         .from(TABLES.CLIENTES)
@@ -1118,6 +1163,14 @@ const QuotationModule: React.FC = () => {
         if (customer.neighborhood) parts.push(customer.neighborhood);
         if (customer.city) parts.push(customer.city);
         customerAddress = parts.join(', ');
+        
+        // Formatar CPF/CNPJ do cliente
+        if (customer.document) {
+          const cleanedDoc = customer.document.replace(/\D/g, '');
+          customerDocument = cleanedDoc.length === 11 
+            ? formatCPF(customer.document) 
+            : formatCNPJ(customer.document);
+        }
       }
     }
 
@@ -1130,6 +1183,8 @@ const QuotationModule: React.FC = () => {
       customer_phone: quotation.customer_phone,
       customer_email: quotation.customer_email,
       customer_address: customerAddress,
+      customer_document: customerDocument,
+      company_cnpj: companyCnpj,
       quote_items: quotation.quote_items,
       total: quotation.total,
       payment_terms: quotation.payment_terms,
