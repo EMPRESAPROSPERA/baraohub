@@ -52,34 +52,24 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
         return;
       }
 
-      // Heurística simples: se tem 50 ou mais conversas, provavelmente há mais
-      if (conversations.length >= 50) {
-        if (hasMore) {
-          try {
-            const hasMoreConversations = await hasMore();
-            setShowLoadMore(hasMoreConversations);
-          } catch (error) {
-            console.error('❌ [ConversationsList] Erro ao verificar se há mais conversas:', error);
-            // Fallback: se tem 50 ou mais, mostrar botão
-            setShowLoadMore(true);
-          }
-        } else {
-          // Se não tem função hasMore, usar heurística: 50+ = mostrar botão
-          setShowLoadMore(true);
+      console.log(`🔍 [ConversationsList] Verificando se há mais: conversas=${conversations.length}, hasMore=${!!hasMore}`);
+
+      // Sempre verificar se há mais usando a função hasMore se disponível
+      if (hasMore) {
+        try {
+          const hasMoreConversations = await hasMore();
+          console.log(`📊 [ConversationsList] hasMore=${hasMoreConversations}`);
+          setShowLoadMore(hasMoreConversations);
+        } catch (error) {
+          console.error('❌ [ConversationsList] Erro ao verificar se há mais conversas:', error);
+          // Fallback: se tem 50 ou mais, mostrar botão
+          setShowLoadMore(conversations.length >= 50);
         }
       } else {
-        // Menos de 50 conversas, verificar se há mais
-        if (hasMore) {
-          try {
-            const hasMoreConversations = await hasMore();
-            setShowLoadMore(hasMoreConversations);
-          } catch (error) {
-            console.error('❌ [ConversationsList] Erro ao verificar se há mais conversas:', error);
-            setShowLoadMore(false);
-          }
-        } else {
-          setShowLoadMore(false);
-        }
+        // Se não tem função hasMore, usar heurística: 50+ = mostrar botão
+        const shouldShow = conversations.length >= 50;
+        console.log(`📊 [ConversationsList] Heurística: ${shouldShow} (${conversations.length} conversas)`);
+        setShowLoadMore(shouldShow);
       }
     };
     
@@ -87,25 +77,59 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
   }, [conversations.length, hasMore, onLoadMore]);
 
   const handleLoadMore = async () => {
-    if (!onLoadMore || isLoadingMore) return;
+    if (!onLoadMore || isLoadingMore) {
+      console.log('⚠️ [ConversationsList] handleLoadMore bloqueado:', { hasOnLoadMore: !!onLoadMore, isLoadingMore });
+      return;
+    }
 
+    console.log('📥 [ConversationsList] Iniciando carregamento de mais conversas...');
     setIsLoadingMore(true);
     try {
-      await onLoadMore();
+      const loadedCount = await onLoadMore();
+      console.log(`✅ [ConversationsList] Carregou ${loadedCount} conversas adicionais`);
+      
+      // Aguardar um pouco para garantir que o estado foi atualizado
+      await new Promise(resolve => setTimeout(resolve, 100));
       
       // Verificar se ainda há mais conversas
       if (hasMore) {
         const hasMoreConversations = await hasMore();
+        console.log(`📊 [ConversationsList] Ainda há mais conversas: ${hasMoreConversations}`);
         setShowLoadMore(hasMoreConversations);
       } else {
+        console.log('⚠️ [ConversationsList] Função hasMore não disponível');
         setShowLoadMore(false);
       }
     } catch (error) {
       console.error('❌ [ConversationsList] Erro ao carregar mais conversas:', error);
+      setShowLoadMore(false);
     } finally {
       setIsLoadingMore(false);
     }
   };
+
+  // Debug: log das conversas recebidas
+  React.useEffect(() => {
+    console.log('🔍 [ConversationsList] Estado atual:', {
+      conversationsCount: conversations.length,
+      loading,
+      hasOnLoadMore: !!onLoadMore,
+      hasHasMore: !!hasMore,
+      firstConversation: conversations[0] || null,
+      allConversations: conversations.map(c => ({
+        id: c.id,
+        name: c.name,
+        remoteJid: c.remoteJid,
+        lid: c.lid
+      }))
+    });
+    
+    // Se não há conversas mas não está carregando, pode ser um problema de filtragem
+    if (conversations.length === 0 && !loading) {
+      console.warn('⚠️ [ConversationsList] Nenhuma conversa recebida e não está carregando!');
+    }
+  }, [conversations.length, loading, onLoadMore, hasMore, conversations]);
+
   if (loading && conversations.length === 0) {
     return (
       <div className={`conversation-list ${className}`}>
@@ -170,25 +194,39 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
     </div>
   );
 }, (prevProps, nextProps) => {
+  // Se o número de conversas mudou, deve re-renderizar
+  if (prevProps.conversations.length !== nextProps.conversations.length) {
+    return false;
+  }
+  
+  // Se as conversas são diferentes, deve re-renderizar
+  const conversationsEqual = prevProps.conversations.every((conv, index) => {
+    const nextConv = nextProps.conversations[index];
+    if (!nextConv) return false;
+    return (
+      conv.id === nextConv.id &&
+      conv.remoteJid === nextConv.remoteJid &&
+      conv.lastMessage === nextConv.lastMessage &&
+      conv.unreadCount === nextConv.unreadCount &&
+      conv.lastMessageTime?.getTime() === nextConv.lastMessageTime?.getTime() &&
+      (Array.isArray(conv.tags) ? conv.tags.join('|') : '') === (Array.isArray(nextConv.tags) ? nextConv.tags.join('|') : '') &&
+      (conv.status || '') === (nextConv.status || '')
+    );
+  });
+  
+  if (!conversationsEqual) {
+    return false;
+  }
+  
+  // Comparar outras props (não comparar funções, pois são recriadas a cada render)
   return (
     prevProps.loading === nextProps.loading &&
     prevProps.instance === nextProps.instance &&
     prevProps.className === nextProps.className &&
-    prevProps.conversations.length === nextProps.conversations.length &&
     prevProps.selected?.jid === nextProps.selected?.jid &&
-    prevProps.selected?.lid === nextProps.selected?.lid &&
-    prevProps.conversations.every((conv, index) => {
-      const nextConv = nextProps.conversations[index];
-      return nextConv && (
-        conv.id === nextConv.id &&
-        conv.remoteJid === nextConv.remoteJid &&
-        conv.lastMessage === nextConv.lastMessage &&
-        conv.unreadCount === nextConv.unreadCount &&
-        conv.lastMessageTime?.getTime() === nextConv.lastMessageTime?.getTime() &&
-        (Array.isArray(conv.tags) ? conv.tags.join('|') : '') === (Array.isArray(nextConv.tags) ? nextConv.tags.join('|') : '') &&
-        (conv.status || '') === (nextConv.status || '')
-      );
-    })
+    prevProps.selected?.lid === nextProps.selected?.lid
+    // Removido: prevProps.onLoadMore === nextProps.onLoadMore && prevProps.hasMore === nextProps.hasMore
+    // Funções não devem ser comparadas no memo pois são recriadas a cada render
   );
 });
 

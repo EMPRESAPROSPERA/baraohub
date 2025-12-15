@@ -122,6 +122,34 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
     instances,
   });
 
+  // Debug: log das conversas filtradas
+  React.useEffect(() => {
+    console.log('🔍 [AtendimentoLiveSidebar] Estado das conversas:', {
+      filteredCount: filtered.length,
+      allConversationsCount: allConversations.length,
+      chatsCount: chats.length,
+      filter,
+      search,
+      selectedInstance,
+      hasOnLoadMore: !!onLoadMore,
+      hasHasMore: !!hasMore,
+      firstFiltered: filtered[0] || null,
+      firstAllConversation: allConversations[0] || null,
+      firstChat: chats[0] || null
+    });
+    
+    // Se há conversas no banco mas não há filtradas, pode ser um problema de filtragem
+    if (allConversations.length > 0 && filtered.length === 0 && !loading) {
+      console.warn('⚠️ [AtendimentoLiveSidebar] Há conversas no banco mas nenhuma foi filtrada!', {
+        allConversationsCount: allConversations.length,
+        filter,
+        search,
+        selectedInstance,
+        chatsCount: chats.length
+      });
+    }
+  }, [filtered.length, allConversations.length, chats.length, filter, search, selectedInstance, onLoadMore, hasMore, filtered, allConversations, chats, loading]);
+
   // ===== HANDLERS =====
   const memoizedSelectConversation = useCallback((selection: ConversationSelection) => {
     onSelectConversation(selection);

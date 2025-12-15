@@ -44,8 +44,9 @@ export const ConversationItem = React.memo<ConversationItemProps>(({
   instance,
   conversationsByIdentifier
 }) => {
-  const selectedId = selected?.lid || selected?.jid;
-  const conversationId = conversation.lid || conversation.remoteJid;
+  // Usar id como fallback quando lid e remoteJid não estão disponíveis
+  const selectedId = selected?.lid || selected?.jid || selected?.conversationId;
+  const conversationId = conversation.lid || conversation.remoteJid || conversation.id;
   const isSelected = selectedId === conversationId;
   const isGroup = conversation.isGroup ?? isGroupJid(conversation.remoteJid || undefined);
   const displayName = getDisplayName(conversation.remoteJid || '', conversation.name);

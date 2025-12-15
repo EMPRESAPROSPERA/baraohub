@@ -89,7 +89,7 @@ export function useConversations() {
     const limit = 50;
     const offset = currentConversations.length;
 
-    console.log(`📥 [useConversations] Carregando mais conversas: offset=${offset}, limit=${limit}`);
+    console.log(`📥 [useConversations] Carregando mais conversas: offset=${offset}, limit=${limit}, atual=${currentConversations.length}`);
 
     const { data, error } = await supabase
       .from('mod_comercial_atendimento_chat_conversations')
@@ -113,7 +113,7 @@ export function useConversations() {
       }
 
       // Adicionar novas conversas ao cache
-      queryClient.setQueryData<ChatConversation[]>(
+      const updatedConversations = queryClient.setQueryData<ChatConversation[]>(
         ['conversations-grouped', allInstances, connectedInstances],
         (oldConversations = []) => {
           // Combinar e remover duplicatas
@@ -123,18 +123,23 @@ export function useConversations() {
           );
           
           // Reordenar por data
-          return unique.sort((a: any, b: any) => {
+          const sorted = unique.sort((a: any, b: any) => {
             const dateA = new Date(a.conv_last_message_at || a.last_message_at || a.conv_created_at || a.created_at || 0).getTime();
             const dateB = new Date(b.conv_last_message_at || b.last_message_at || b.conv_created_at || b.created_at || 0).getTime();
             return dateB - dateA;
           }) as ChatConversation[];
+          
+          console.log(`✅ [useConversations] Cache atualizado: ${oldConversations.length} → ${sorted.length} conversas`);
+          return sorted;
         }
       );
 
-      console.log(`✅ [useConversations] Mais ${filteredData.length} conversas carregadas`);
+      // O React Query notifica automaticamente os componentes quando setQueryData é chamado
+      console.log(`✅ [useConversations] Mais ${filteredData.length} conversas carregadas (total: ${updatedConversations?.length || 0})`);
       return filteredData.length;
     }
 
+    console.log('⚠️ [useConversations] Nenhuma conversa adicional encontrada');
     return 0;
   };
 
@@ -146,27 +151,36 @@ export function useConversations() {
       ['conversations-grouped', allInstances, connectedInstances]
     ) || [];
 
+    const currentCount = currentConversations.length;
+    console.log(`🔍 [useConversations] Verificando se há mais conversas: atual=${currentCount}`);
+
     // Se carregou menos que 50, provavelmente não há mais
-    if (currentConversations.length < 50) {
+    if (currentCount < 50) {
+      console.log('⚠️ [useConversations] Menos de 50 conversas, não há mais');
       return false;
     }
 
     // Verificar se há mais tentando carregar uma conversa além do limite atual
-    const limit = 50;
-    const offset = currentConversations.length;
+    const offset = currentCount;
 
+    // Tentar carregar apenas 1 item na posição do offset para verificar se existe
     const { data, error } = await supabase
       .from('mod_comercial_atendimento_chat_conversations')
-      .select('id', { count: 'exact', head: false })
+      .select('id')
       .order('last_message_at', { ascending: false })
-      .range(offset, offset);
+      .range(offset, offset)
+      .limit(1);
 
     if (error) {
       console.error('❌ [useConversations] Erro ao verificar se há mais conversas:', error);
       return false;
     }
 
-    return (data?.length || 0) > 0;
+    const hasMoreConversations = (data?.length || 0) > 0;
+    
+    console.log(`📊 [useConversations] Verificação: offset=${offset}, encontrado=${data?.length || 0}, hasMore=${hasMoreConversations}`);
+    
+    return hasMoreConversations;
   };
 
   // Separar conversas por status

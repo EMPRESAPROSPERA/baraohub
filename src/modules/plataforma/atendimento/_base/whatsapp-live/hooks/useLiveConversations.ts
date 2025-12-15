@@ -97,7 +97,10 @@ export function useLiveConversations(instance: string) {
           const lastAt = r.conv_last_message_at
             ? new Date(r.conv_last_message_at)
             : (r.wa_last_activity_at ? new Date(r.wa_last_activity_at) : undefined);
-          const remoteJid = r.wa_remote_jid || '';
+          // Garantir que remoteJid não seja string vazia (usar undefined se vazio)
+          const remoteJid = (r.wa_remote_jid && String(r.wa_remote_jid).trim() !== '') 
+            ? String(r.wa_remote_jid) 
+            : '';
           const clientName: string | undefined = r.client_name && String(r.client_name).trim() !== '' ? r.client_name : undefined;
           const waPushName: string | undefined = r.wa_push_name && String(r.wa_push_name).trim() !== '' ? r.wa_push_name : undefined;
           const profilePic = r.wa_profile_pic_url || r.avatar_url || null;
@@ -174,7 +177,10 @@ export function useLiveConversations(instance: string) {
           const lastAt = newRecord.conv_last_message_at
             ? new Date(newRecord.conv_last_message_at)
             : (newRecord.wa_last_activity_at ? new Date(newRecord.wa_last_activity_at) : undefined);
-          const remoteJid = newRecord.wa_remote_jid || '';
+          // Garantir que remoteJid não seja string vazia
+          const remoteJid = (newRecord.wa_remote_jid && String(newRecord.wa_remote_jid).trim() !== '') 
+            ? String(newRecord.wa_remote_jid) 
+            : '';
           const clientName: string | undefined = newRecord.client_name && String(newRecord.client_name).trim() !== '' ? newRecord.client_name : undefined;
           const waPushName: string | undefined = newRecord.wa_push_name && String(newRecord.wa_push_name).trim() !== '' ? newRecord.wa_push_name : undefined;
           const profilePic = newRecord.wa_profile_pic_url || newRecord.avatar_url || null;
