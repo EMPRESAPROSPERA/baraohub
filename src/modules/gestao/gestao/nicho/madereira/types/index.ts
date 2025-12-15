@@ -3,4 +3,4 @@
  */
 
 export * from './PropostaClienteData';
-export type { Negocio, Stage } from "@/core/types";
+export type { Negocio, Stage } from "@/modules/comercial/crm/nicho/madereira/types";

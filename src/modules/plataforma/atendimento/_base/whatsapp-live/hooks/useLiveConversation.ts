@@ -359,19 +359,22 @@ export function useLiveConversation(): UseLiveConversationReturn {
       
       // ✅ MELHORIA: Detectar conversationId do identifier se for UUID
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
-      const detectedConversationId = isUuid ? identifier : conversationId;
+      // ✅ CORREÇÃO CRÍTICA: Priorizar conversationId passado como parâmetro
+      const detectedConversationId = conversationId || (isUuid ? identifier : null);
       
       debug.liveConversation('🔍 Tentando carregar mensagens da API:', {
         instance,
         apiKey,
         identifier,
-        identifierType: identifier.includes('@') ? 'JID' : 'LID',
+        identifierType: identifier.includes('@') ? 'JID' : (isUuid ? 'UUID' : 'LID'),
         isUuid,
         hasConversationId: !!detectedConversationId,
-        conversationId: detectedConversationId
+        conversationId: detectedConversationId,
+        passedConversationId: conversationId
       });
       
       // ✅ MELHORIA: Usar conversationId diretamente quando disponível (mais eficiente)
+      // Se o identifier é um UUID (conversationId), passar ele como conversationId
       const messages = await LiveConversationService.loadConversation(
         instance, 
         apiKey, 
@@ -672,17 +675,22 @@ export function useLiveConversation(): UseLiveConversationReturn {
     debug.liveConversation('🔑 Identificadores para carregamento:', {
       primaryId,
       jid,
+      conversationId: selection.conversationId,
       willUsePrimaryId: !!primaryId,
       willUseJid: !!jid,
+      willUseConversationId: !!selection.conversationId,
       instance: selection.instance
     });
 
-    // Usar JID como chave principal se disponível, LID como fallback
-    const keyForSelection = jid || primaryId || '';
+    // ✅ CORREÇÃO CRÍTICA: Priorizar conversationId se disponível
+    // Usar conversationId como identificador principal se disponível, senão usar JID ou LID
+    const conversationId = selection.conversationId;
+    const keyForSelection = conversationId || jid || primaryId || '';
     const normalizedSelection = { 
       ...selection, 
       lid: primaryId,
-      jid: jid
+      jid: jid,
+      conversationId: conversationId // ✅ Garantir que conversationId seja preservado
     } as ConversationSelection;
     
     const selectionKey = `${normalizedSelection.instance}:${keyForSelection}`;
@@ -699,15 +707,17 @@ export function useLiveConversation(): UseLiveConversationReturn {
     }));
 
     // Carregar nova conversa usando a mesma chave para consistência
-    const identifierForAPI = keyForSelection; // Usar mesma chave que selectionKey
-    const conversationIdForLoad = normalizedSelection.conversationId || normalizedSelection.lid; // ✅ Usar conversationId quando disponível
+    // ✅ CORREÇÃO: Se temos conversationId, usar ele diretamente como identifier
+    const identifierForAPI = conversationId || keyForSelection; // Priorizar conversationId
+    const conversationIdForLoad = conversationId || normalizedSelection.lid; // ✅ Usar conversationId quando disponível
     debug.api('🚀 [selectConversation] Iniciando carregamento:', {
       keyForSelection,
       jid_available: jid,
       primaryId_available: primaryId,
+      conversationId_available: conversationId,
       identifierForAPI,
       conversationIdForLoad,
-      willUseJID: !!jid,
+      willUseJID: !!jid && !conversationId,
       willUseConversationId: !!conversationIdForLoad,
       selectionKey,
       normalizedSelection: {
