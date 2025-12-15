@@ -2,7 +2,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Shield, AlertTriangle, Database, Users, Activity, Eye, CheckCircle } from 'lucide-react';
-import { useSecurityMetrics, useSecurityAuditSummary } from '@/modules/gestao/gestao/nicho/madereira/hooks/useSecurityMetrics';
+import { useSecurityMetrics, useSecurityAuditSummary } from '@/modules/gestao/gestao/gestao/nicho/madereira/hooks/useSecurityMetrics';
 import { Skeleton } from "@/core/ui/library/skeleton";
 
 export const SecurityAudit = () => {

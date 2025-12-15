@@ -3,11 +3,11 @@ import { useBusinessType } from "@/core/feature-flags/hooks/useBusinessType";
 import { BusinessType } from "@/core/feature-flags/types";
 
 // Lazy load
-const LumberGestao = React.lazy(() => import('@/modules/gestao/gestao/nicho/madereira').then(module => ({ default: module.GestaoModule })));
-const BrokerGestao = React.lazy(() => import('@/modules/gestao/gestao/nicho/corretora').then(module => ({ default: module.GestaoModule })));
+const LumberGestao = React.lazy(() => import('@/modules/gestao/gestao/gestao/nicho/madereira').then(module => ({ default: module.GestaoModule })));
+const BrokerGestao = React.lazy(() => import('@/modules/gestao/gestao/gestao/nicho/corretora').then(module => ({ default: module.GestaoModule })));
 
-const LumberGestaoInterna = React.lazy(() => import('@/modules/gestao/gestao/nicho/madereira').then(module => ({ default: module.GestaoInternaModule })));
-const BrokerGestaoInterna = React.lazy(() => import('@/modules/gestao/gestao/nicho/corretora').then(module => ({ default: module.GestaoInternaModule })));
+const LumberGestaoInterna = React.lazy(() => import('@/modules/gestao/gestao/gestao/nicho/madereira').then(module => ({ default: module.GestaoInternaModule })));
+const BrokerGestaoInterna = React.lazy(() => import('@/modules/gestao/gestao/gestao/nicho/corretora').then(module => ({ default: module.GestaoInternaModule })));
 
 export const GestaoModule: React.FC = () => {
   const { businessType } = useBusinessType();

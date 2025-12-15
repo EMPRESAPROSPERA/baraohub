@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { BarChart3, TrendingUp, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
-import { useBIReports, useManagementIndicators } from '@/modules/gestao/gestao/nicho/madereira/hooks/useManagement';
+import { useBIReports, useManagementIndicators } from '@/modules/gestao/gestao/gestao/nicho/madereira/hooks/useManagement';
 
 const reportTypeLabels = {
   financial: 'Financeiro',

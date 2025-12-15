@@ -6,7 +6,7 @@ import { Progress } from "@/core/ui/library/progress";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/core/ui/library/tooltip";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Calendar, Flag, Plus, Info } from 'lucide-react';
-import { useStrategicGoals, useMilestones } from '@/modules/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
+import { useStrategicGoals, useMilestones } from '@/modules/gestao/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
 import { CreateMilestoneModal } from './CreateMilestoneModal';
 
 const statusLabels = {
