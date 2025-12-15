@@ -4809,6 +4809,7 @@ export type Database = {
           hub_company_id: string
           id: string
           import_source: string | null
+          instance_id: string | null
           instance_key: string
           instance_name: string
           is_active: boolean | null
@@ -4828,6 +4829,7 @@ export type Database = {
           hub_company_id: string
           id?: string
           import_source?: string | null
+          instance_id?: string | null
           instance_key: string
           instance_name: string
           is_active?: boolean | null
@@ -4847,6 +4849,7 @@ export type Database = {
           hub_company_id?: string
           id?: string
           import_source?: string | null
+          instance_id?: string | null
           instance_key?: string
           instance_name?: string
           is_active?: boolean | null
