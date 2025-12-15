@@ -55,7 +55,7 @@ export const useEvolutionMessages = () => {
       console.log('✅ Integração encontrada:', {
         instanceName: params.instanceName,
         hasApiUrl: !!integrations.api_url,
-        hasApiKey: !!integrations.api_key
+        hasInstanceKey: !!integrations.instance_key
       });
 
       // Formatar número do telefone para o formato do WhatsApp
@@ -66,7 +66,7 @@ export const useEvolutionMessages = () => {
       // Criar cliente Evolution API
       const config: EvolutionAPIConfig = {
         baseURL: integrations.api_url,
-        apiKey: (integrations as any).api_key || (integrations as any).instance_key || '',
+        apiKey: integrations.instance_key || '',
         timeout: 15000
       };
 

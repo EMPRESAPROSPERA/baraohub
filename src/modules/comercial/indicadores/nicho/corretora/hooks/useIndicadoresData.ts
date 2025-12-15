@@ -71,7 +71,8 @@ export interface IndicadoresData {
 }
 
 export const useIndicadoresData = (filters: IndicadoresFilters) => {
-  const { currentCompanyId } = useCompanyScope();
+  const { data: companyScopeData } = useCompanyScope();
+  const currentCompanyId = companyScopeData?.companyId;
 
   return useQuery({
     queryKey: ['indicadores-data', currentCompanyId, filters],

@@ -11,7 +11,7 @@ import { useUpdateNegocio } from '@/modules/comercial/crm/nicho/madereira/hooks/
 import { useUpdatePropostaCliente } from './hooks/useUpdatePropostaCliente';
 import { toast } from 'sonner';
 import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/hooks/useNegocios';
-import type { PropostaClienteData } from '../types/PropostaClienteData';
+import type { PropostaClienteData } from '@/modules/comercial/indicacoes/_base/types/PropostaClienteData';
 
 export interface UnifiedClientDetailsModalProps {
   open: boolean;

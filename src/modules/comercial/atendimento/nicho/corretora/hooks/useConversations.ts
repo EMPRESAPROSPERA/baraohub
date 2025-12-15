@@ -223,7 +223,7 @@ export const useConversations = () => {
    * Separar conversas por status
    */
   const activeConversations = query.data?.filter(conv => {
-    const isActive = (conv.conv_status === 'atribuida' || conv.conv_status === 'ativa' || conv.conv_status === 'assigned' || conv.conv_status === 'active') && conv.conv_assigned_to;
+    const isActive = (conv.conv_status === 'atribuida' || conv.conv_status === 'ativa' || conv.conv_status === 'assigned') && conv.conv_assigned_to;
     return isActive;
   }) || [];
 
@@ -233,7 +233,7 @@ export const useConversations = () => {
   }) || [];
 
   const closedConversations = query.data?.filter(conv => {
-    return conv.conv_status === 'fechada' || conv.conv_status === 'finalizada' || conv.conv_status === 'closed' || conv.conv_status === 'resolved' || conv.conv_status === 'archived';
+    return conv.conv_status === 'fechada' || conv.conv_status === 'finalizada' || conv.conv_status === 'closed' || conv.conv_status === 'archived';
   }) || [];
 
   console.log('📊 [useConversations] Distribuição:');

@@ -3,15 +3,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-
-export interface Stage {
-  id: string;
-  name: string;
-  order: number;
-  funnel_id: string;
-  color?: string;
-  created_at?: string;
-}
+import type { Stage } from '../types';
 
 export const useFunnelStages = (funnelId?: string) => {
   return useQuery({

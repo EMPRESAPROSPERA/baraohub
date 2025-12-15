@@ -12,11 +12,11 @@ import {
   Clock,
   Target
 } from 'lucide-react';
-import { DealActionsPanel } from '../../deal/DealActionsPanel';
+import { DealActionsPanel } from '@/modules/comercial/crm/nicho/madereira/components/deal/DealActionsPanel';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { formatCurrency } from '../utils/formatters';
-import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/hooks/useNegocios';
+import { formatCurrency } from '@/modules/comercial/indicacoes/_base/utils/formatters';
+import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/types';
 
 interface NegocioViewProps {
   negocio: Negocio;
@@ -70,7 +70,7 @@ export const NegocioView: React.FC<NegocioViewProps> = ({
                 variant="secondary" 
                 className="text-sm px-3 py-1"
               >
-                {negocio.stage || 'Lead'}
+                {typeof negocio.stage === 'string' ? negocio.stage : negocio.stage?.name || 'Lead'}
               </Badge>
               
               {(negocio.value || isEditMode) && (

@@ -1,5 +1,5 @@
 import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/hooks/useNegocios';
-import type { PropostaClienteData } from '../types/PropostaClienteData';
+import type { PropostaClienteData } from '@/modules/comercial/indicacoes/_base/types/PropostaClienteData';
 
 /**
  * Interface unificada para todos os tipos de dados

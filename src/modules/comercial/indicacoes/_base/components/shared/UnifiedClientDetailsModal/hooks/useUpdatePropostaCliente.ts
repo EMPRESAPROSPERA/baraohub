@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import type { PropostaClienteData } from '../types/PropostaClienteData';
+import type { PropostaClienteData } from '@/modules/comercial/indicacoes/_base/types/PropostaClienteData';
 
 export const useUpdatePropostaCliente = () => {
   const queryClient = useQueryClient();

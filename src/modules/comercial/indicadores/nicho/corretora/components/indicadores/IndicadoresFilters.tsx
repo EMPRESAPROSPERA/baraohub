@@ -27,7 +27,8 @@ interface IndicadoresFiltersProps {
 }
 
 export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFiltersProps) {
-  const { currentCompanyId } = useCompanyScope();
+  const { data: companyScopeData } = useCompanyScope();
+  const currentCompanyId = companyScopeData?.companyId;
 
   // Buscar usuários disponíveis
   const { data: users = [] } = useQuery({

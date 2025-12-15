@@ -23,12 +23,13 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency } from '@/modules/comercial/indicacoes/_base/utils/formatters';
 import { DealActionsPanel } from '@/modules/comercial/crm/nicho/madereira/components/deal/DealActionsPanel';
 import type { UnifiedClientData } from '../utils/dataUnifier';
 import { useFunnelStages } from '@/modules/comercial/crm/nicho/madereira/hooks/useFunnelStages';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/types';
 
 interface UnifiedCardViewProps {
   clientData: UnifiedClientData;
@@ -118,7 +119,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
   const isFromNegocio = clientData._originalType === 'negocio';
 
   // Dados do neg�cio original para funcionalidades espec�ficas
-  const originalNegocio: import('@/types').Negocio | null = isFromNegocio ? (clientData._originalData as import('@/types').Negocio) : null;
+  const originalNegocio: Negocio | null = isFromNegocio ? (clientData._originalData as Negocio) : null;
 
   // Buscar stages do funil (apenas para neg�cios)
   const { data: stages } = useFunnelStages(originalNegocio?.funnel_id);

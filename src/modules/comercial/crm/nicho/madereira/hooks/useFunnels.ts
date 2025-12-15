@@ -2,14 +2,7 @@
  * Hook para gerenciamento de funis
  */
 import { useQuery } from '@tanstack/react-query';
-
-export interface Funnel {
-  id: string;
-  name: string;
-  description?: string;
-  company_id?: string;
-  created_at?: string;
-}
+import type { Funnel } from '../types';
 
 export const useFunnels = (companyId?: string) => {
   return useQuery({

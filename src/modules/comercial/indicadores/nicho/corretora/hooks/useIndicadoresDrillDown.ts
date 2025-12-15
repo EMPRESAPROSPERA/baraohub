@@ -42,7 +42,8 @@ export function useIndicadoresDrillDown({
   page,
   pageSize
 }: DrillDownFilters): DrillDownResult {
-  const { currentCompanyId } = useCompanyScope();
+  const { data: companyScopeData } = useCompanyScope();
+  const currentCompanyId = companyScopeData?.companyId;
   const [exporting, setExporting] = useState(false);
 
   const queryKey = [

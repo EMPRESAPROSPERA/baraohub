@@ -14,7 +14,7 @@
  * - Programático: debug.status(), debug.toggle.*
  */
 
-import type { LogControlState, DebugCategory } from '../types/logControl';
+import type { LogControlState, DebugCategory } from '@/core/modules/debug-control/types/logControl';
 
 // 🔑 Interface com o sistema de controle de logs
 let logControlState: LogControlState | null = null;

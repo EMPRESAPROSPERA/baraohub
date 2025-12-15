@@ -70,8 +70,6 @@ const AtendimentoModule: React.FC = () => {
           activeConversations={activeConversations}
           isLoading={isLoading}
           onRefreshQueue={refetch}
-          onLoadMore={loadMore}
-          hasMore={hasMore}
         />
       </div>
     </StandardPage>

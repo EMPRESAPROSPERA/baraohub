@@ -1,5 +1,5 @@
 import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/hooks/useNegocios';
-import type { PropostaClienteData } from '../types/PropostaClienteData';
+import type { PropostaClienteData } from '@/modules/comercial/indicacoes/_base/types/PropostaClienteData';
 
 /**
  * Interface unificada para todos os tipos de dados
@@ -10,7 +10,7 @@ export interface UnifiedClientData {
   description?: string;
   value?: number;
   priority?: string;
-  stage?: string;
+  stage?: string | { id: string; name: string; color?: string };
   assigned_to?: string;
   
   // Dados pessoais/empresariais
@@ -86,7 +86,7 @@ export function unifyData(data: Negocio | PropostaClienteData): UnifiedClientDat
       description: negocio.description,
       value: negocio.value,
       priority: negocio.priority,
-      stage: negocio.stage,
+      stage: typeof negocio.stage === 'string' ? negocio.stage : negocio.stage?.name || '',
       assigned_to: negocio.assigned_to,
       
       // Mapear dados da empresa se existir

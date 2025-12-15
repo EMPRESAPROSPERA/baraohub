@@ -3,7 +3,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/core/ui/hooks/useToast';
-import { debug } from '../lib/debug';
+import { debug } from '../../debug';
 
 interface AuthContextType {
   user: User | null;
