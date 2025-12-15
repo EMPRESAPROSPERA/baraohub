@@ -562,7 +562,10 @@ export const PlanoAcaoTab = () => {
                           <span className="font-medium text-muted-foreground">Quando:</span>
                           <p className="mt-1 flex items-center gap-1">
                             <Calendar className="h-4 w-4" />
-                            {new Date(plano.when_quando).toLocaleDateString('pt-BR')}
+                            {plano.when_quando ? (() => {
+                              const [year, month, day] = plano.when_quando.split('-');
+                              return `${day}/${month}/${year}`;
+                            })() : '-'}
                           </p>
                         </div>
                         <div>
@@ -633,7 +636,10 @@ export const PlanoAcaoTab = () => {
                     <Label className="text-sm font-medium">When (Quando?)</Label>
                     <p className="mt-1 text-sm flex items-center gap-1">
                       <Calendar className="h-4 w-4" />
-                      {new Date(selectedPlano.when_quando).toLocaleDateString('pt-BR')}
+                      {selectedPlano.when_quando ? (() => {
+                        const [year, month, day] = selectedPlano.when_quando.split('-');
+                        return `${day}/${month}/${year}`;
+                      })() : '-'}
                     </p>
                   </div>
                 </div>
