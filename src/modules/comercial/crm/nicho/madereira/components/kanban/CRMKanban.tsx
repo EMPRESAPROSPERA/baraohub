@@ -4,7 +4,7 @@
 
 import React, { useMemo, useCallback, useEffect, useState } from 'react';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { useContacts, useUpdateContactStatus, type Contact, type ContactStatus } from '@/modules/comercial/_base/hooks';
+import { useContacts, useUpdateContactStatus, useDeleteContact, type Contact, type ContactStatus } from '@/modules/comercial/_base/hooks';
 import { KanbanBoard } from '@/core/modules/kanban/components/KanbanBoard';
 import { KanbanColumn, KanbanItem, KanbanConfig } from '@/core/modules/kanban/types';
 import { Skeleton } from '@/core/ui/library/skeleton';
@@ -52,6 +52,7 @@ export const CRMKanban = () => {
     status: ['prospect', 'lead', 'qualified', 'opportunity', 'proposal', 'negotiation', 'customer', 'lost'],
   });
   const updateContactStatus = useUpdateContactStatus();
+  const deleteContact = useDeleteContact();
 
   // Converter contatos para itens do kanban
   const kanbanItems: KanbanItem[] = useMemo(() => {
@@ -100,9 +101,12 @@ export const CRMKanban = () => {
       // TODO: Abrir modal de detalhes do lead
     },
     onItemEdit: handleEditLead,
-    onItemDelete: (itemId: string) => {
-      console.log('Deletar lead:', itemId);
-      // TODO: Implementar deleção
+    onItemDelete: async (itemId: string) => {
+      try {
+        await deleteContact.mutateAsync(itemId);
+      } catch (error) {
+        console.error('Erro ao deletar contato:', error);
+      }
     },
     onItemCreate: (columnId: string, columnName: string) => {
       setCreateColumnId(columnId);
