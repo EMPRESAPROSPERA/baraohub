@@ -9,6 +9,8 @@ interface WoodQuoteItem {
   quantity: number;
   unit_price: number;
   total_price: number;
+  dof_number?: string | null;
+  dof_color_tag?: string | null;
 }
 
 interface WoodQuotationPDFData {
@@ -19,6 +21,8 @@ interface WoodQuotationPDFData {
   customer_phone?: string;
   customer_email?: string;
   customer_address?: string;
+  customer_document?: string; // CPF/CNPJ do cliente
+  company_cnpj?: string; // CNPJ da empresa Barão das Madeiras
   quote_items: WoodQuoteItem[];
   total: number;
   payment_terms?: string;
@@ -62,17 +66,25 @@ export const generateWoodQuotationPDF = async (
   doc.text('Madeiras de Qualidade para sua Obra', 70, yPosition + 19);
   doc.text('www.baraodasmadeiras.com.br', 70, yPosition + 24);
   doc.text('Telefone: (15) 99856-4609', 70, yPosition + 29);
+  if (quotation.company_cnpj) {
+    doc.text(`CNPJ: ${quotation.company_cnpj}`, 70, yPosition + 34);
+  }
 
-  // Número do orçamento (destaque direita)
+  // Número do orçamento (destaque direita - mais discreto)
+  const proposalBoxWidth = 40;
+  const proposalBoxHeight = 20;
+  const proposalBoxX = pageWidth - 15 - proposalBoxWidth;
+  
   doc.setFillColor(primaryGreen[0], primaryGreen[1], primaryGreen[2]);
-  doc.rect(pageWidth - 70, yPosition, 55, 28, 'F');
+  doc.rect(proposalBoxX, yPosition, proposalBoxWidth, proposalBoxHeight, 'F');
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(10);
+  doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.text('PROPOSTA', pageWidth - 42.5, yPosition + 9, { align: 'center' });
-  doc.text('COMERCIAL', pageWidth - 42.5, yPosition + 15, { align: 'center' });
-  doc.setFontSize(13);
-  doc.text(`#${quotation.number}`, pageWidth - 42.5, yPosition + 23, { align: 'center' });
+  doc.text('PROPOSTA', proposalBoxX + proposalBoxWidth / 2, yPosition + 6, { align: 'center' });
+  doc.text('COMERCIAL', proposalBoxX + proposalBoxWidth / 2, yPosition + 11, { align: 'center' });
+  doc.setFontSize(9);
+  const proposalNumber = quotation.number || 'N/A';
+  doc.text(proposalNumber, proposalBoxX + proposalBoxWidth / 2, yPosition + 17, { align: 'center' });
 
   yPosition = 70;
 
@@ -142,17 +154,103 @@ export const generateWoodQuotationPDF = async (
     doc.setFont('helvetica', 'normal');
     doc.text(validDate, 117, yPosition);
   }
+  
+  yPosition += 6;
+  
+  // CPF/CNPJ do cliente (logo após data de emissão)
+  if (quotation.customer_document) {
+    doc.setFont('helvetica', 'bold');
+    doc.text('CPF/CNPJ:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(quotation.customer_document, 50, yPosition);
+    yPosition += 6;
+  }
 
-  yPosition += 12;
+  yPosition += 6;
 
   // ==================== TABELA DE PRODUTOS ====================
   doc.setFillColor(lightGreen[0], lightGreen[1], lightGreen[2]);
   doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
   
+  // Buscar dados DOF dos itens (primeiro item com DOF encontrado)
+  let dofColor = '';
+  let dofNumber = '';
+  let totalVolume = 0; // Volume total em m³
+  
+  // Inicializar valores vazios (campos sempre aparecerão)
+  if (quotation.quote_items && quotation.quote_items.length > 0) {
+    // Buscar primeiro item com DOF (verificar tanto dof_number quanto dof_color_tag)
+    for (const item of quotation.quote_items) {
+      // Verificar se tem dof_number
+      if (item.dof_number && typeof item.dof_number === 'string' && item.dof_number.trim() !== '') {
+        dofNumber = item.dof_number.trim();
+      }
+      // Verificar se tem dof_color_tag
+      if (item.dof_color_tag && typeof item.dof_color_tag === 'string' && item.dof_color_tag.trim() !== '') {
+        dofColor = item.dof_color_tag.trim();
+      }
+      // Se encontrou ambos, pode parar
+      if (dofNumber && dofColor) break;
+    }
+    
+    // Calcular volume total (somar quantidades - assumindo que já está em m³ ou unidade apropriada)
+    totalVolume = quotation.quote_items.reduce((sum: number, item: WoodQuoteItem) => {
+      return sum + (item.quantity || 0);
+    }, 0);
+  }
+  
+  // Dados DOF preparados para exibição
+
+  // Título "ESPECIFICAÇÃO DE MADEIRAS"
   doc.setTextColor(primaryGreen[0], primaryGreen[1], primaryGreen[2]);
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.text('ESPECIFICAÇÃO DE MADEIRAS', 20, yPosition + 5.5);
+  const titleText = 'ESPECIFICAÇÃO DE MADEIRAS';
+  doc.text(titleText, 20, yPosition + 5.5);
+
+  // Calcular largura do título usando a fonte atual (11pt bold)
+  const titleWidth = doc.getTextWidth(titleText);
+  
+  // Adicionar campos DOF e m³ ao lado do título na mesma linha
+  // Usar fonte menor (7pt) para economizar espaço
+  doc.setFontSize(7);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
+  
+  // Posição inicial após o título (20mm início + largura do título + 5mm espaçamento)
+  let dofXPosition = 20 + titleWidth + 5;
+  
+  // Verificar se há espaço suficiente (se não houver, usar posição fixa menor)
+  if (dofXPosition > pageWidth - 100) {
+    dofXPosition = 120; // Posição fixa se o cálculo der muito grande
+  }
+  
+  // Campo "cor do dof:" - SEMPRE aparece
+  doc.setFont('helvetica', 'bold');
+  const colorLabel = 'cor do dof:';
+  doc.text(colorLabel, dofXPosition, yPosition + 5.5);
+  doc.setFont('helvetica', 'normal');
+  const colorValue = dofColor && dofColor.trim() !== '' ? dofColor : '_____';
+  const colorLabelWidth = doc.getTextWidth(colorLabel);
+  doc.text(colorValue, dofXPosition + colorLabelWidth + 2, yPosition + 5.5);
+  
+  // Atualizar posição para próximo campo
+  const colorFieldWidth = doc.getTextWidth(colorValue);
+  dofXPosition += colorLabelWidth + colorFieldWidth + 6; // Espaço entre campos (6mm)
+  
+  // Campo "numero dof:" - SEMPRE aparece
+  doc.setFont('helvetica', 'bold');
+  const numberLabel = 'numero dof:';
+  doc.text(numberLabel, dofXPosition, yPosition + 5.5);
+  doc.setFont('helvetica', 'normal');
+  const numberValue = dofNumber && dofNumber.trim() !== '' ? dofNumber : '_____';
+  const numberLabelWidth = doc.getTextWidth(numberLabel);
+  doc.text(numberValue, dofXPosition + numberLabelWidth + 2, yPosition + 5.5);
+  
+  // Adicionar m³ (volume total formatado) no canto direito - SEMPRE aparece
+  const volumeText = totalVolume > 0 ? totalVolume.toFixed(2) : '_____';
+  doc.setFont('helvetica', 'bold');
+  doc.text(`${volumeText} m³`, pageWidth - 15, yPosition + 5.5, { align: 'right' });
 
   yPosition += 12;
 

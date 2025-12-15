@@ -28,6 +28,7 @@ import { DofLoteSelector } from "@/modules/operacional/estoque/nicho/madereira/c
 import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofIntegrationBadge";
 import { checkProductRequiresDof } from "@/modules/operacional/estoque/nicho/madereira/hooks/useDofIntegrationQuotes";
 import type { DofLote } from "@/modules/operacional/estoque/nicho/madereira/types/dof.types";
+import { formatCPF, formatCNPJ } from "@/core/utils/formatUtils";
 
 interface WoodItem {
   id?: string;
@@ -429,14 +430,74 @@ export function WoodQuotationModule() {
         }
       }
 
+      // Buscar CNPJ da empresa (ou usar fixo da Barão)
+      let companyCnpj = '00.661.616/0001-03'; // CNPJ fixo da Barão das Madeiras
+      if (userCompany) {
+        const { data: companyData } = await supabase
+          .from('core_hub_companies')
+          .select('cnpj')
+          .eq('id', userCompany)
+          .single();
+        if (companyData?.cnpj) {
+          companyCnpj = companyData.cnpj;
+        }
+      }
+
+      // Buscar dados completos do cliente (documento e endereço)
+      let customerDocument = '';
+      let customerAddress = '';
+      if (selectedCustomerId) {
+        const { data: customerData } = await supabase
+          .from(TABLES.CLIENTES)
+          .select('document, street_type, street_name, number, block, lot, neighborhood, condominium, km, city')
+          .eq('id', selectedCustomerId)
+          .single();
+        
+        if (customerData) {
+          customerDocument = customerData.document || '';
+          
+          // Montar endereço completo
+          const addressParts = [];
+          if (customerData.street_type && customerData.street_name) {
+            addressParts.push(`${customerData.street_type} ${customerData.street_name}`);
+          }
+          if (customerData.number) addressParts.push(`nº ${customerData.number}`);
+          if (customerData.block) addressParts.push(`Quadra ${customerData.block}`);
+          if (customerData.lot) addressParts.push(`Lote ${customerData.lot}`);
+          if (customerData.km) addressParts.push(`KM ${customerData.km}`);
+          if (customerData.condominium) addressParts.push(`Cond. ${customerData.condominium}`);
+          if (customerData.neighborhood) addressParts.push(customerData.neighborhood);
+          if (customerData.city) addressParts.push(customerData.city);
+          customerAddress = addressParts.join(', ');
+        }
+      }
+
+      // Gerar número de proposta temporário para preview (apenas números)
+      const previewNumber = Date.now().toString().slice(-8); // Últimos 8 dígitos do timestamp
+
+      // Formatar CPF/CNPJ do cliente
+      let formattedDocument = customerDocument;
+      if (customerDocument) {
+        const cleaned = customerDocument.replace(/\D/g, '');
+        if (cleaned.length === 11) {
+          formattedDocument = formatCPF(customerDocument);
+        } else if (cleaned.length === 14) {
+          formattedDocument = formatCNPJ(customerDocument);
+        }
+      }
+
       // Preparar dados do orçamento para preview
       const quoteData = {
+        number: previewNumber,
         id: 'PREVIEW',
         customer_name: quotationForm.customer_name,
         customer_phone: quotationForm.customer_phone,
+        customer_document: formattedDocument,
+        customer_address: customerAddress,
         valid_until: quotationForm.valid_until,
         payment_terms: paymentTermsDescription,
         notes: quotationForm.notes,
+        company_cnpj: companyCnpj,
         created_at: new Date().toISOString(),
         status: 'draft',
         total: items.reduce((sum, item) => sum + item.total, 0),
@@ -445,6 +506,8 @@ export function WoodQuotationModule() {
           quantity: item.quantity,
           unit_price: item.price,
           total_price: item.total,
+          dof_number: item.dof_lote?.dof_number || null,
+          dof_color_tag: item.dof_lote?.color_tag || null,
           observations: item.requestedLength 
             ? `Tamanho: ${item.requestedLength}m${item.selectedLength ? ` (usando ${item.selectedLength}m)` : ''}` 
             : undefined
@@ -632,9 +695,76 @@ export function WoodQuotationModule() {
     setPendingApprovalQuoteId(quoteId);
 
     try {
+      // Buscar CNPJ da empresa (ou usar fixo da Barão)
+      let companyCnpj = '00.661.616/0001-03'; // CNPJ fixo da Barão das Madeiras
+      if (userCompany) {
+        const { data: companyData } = await supabase
+          .from('core_hub_companies')
+          .select('cnpj')
+          .eq('id', userCompany)
+          .single();
+        if (companyData?.cnpj) {
+          companyCnpj = companyData.cnpj;
+        }
+      }
+
+      // Buscar dados completos do cliente (documento e endereço)
+      let customerDocument = '';
+      let customerAddress = '';
+      if (quote.customer_id) {
+        const { data: customerData } = await supabase
+          .from(TABLES.CLIENTES)
+          .select('document, street_type, street_name, number, block, lot, neighborhood, condominium, km, city')
+          .eq('id', quote.customer_id)
+          .single();
+        
+        if (customerData) {
+          customerDocument = customerData.document || '';
+          
+          // Formatar CPF/CNPJ
+          if (customerDocument) {
+            const cleaned = customerDocument.replace(/\D/g, '');
+            if (cleaned.length === 11) {
+              customerDocument = formatCPF(customerDocument);
+            } else if (cleaned.length === 14) {
+              customerDocument = formatCNPJ(customerDocument);
+            }
+          }
+          
+          // Montar endereço completo
+          const addressParts = [];
+          if (customerData.street_type && customerData.street_name) {
+            addressParts.push(`${customerData.street_type} ${customerData.street_name}`);
+          }
+          if (customerData.number) addressParts.push(`nº ${customerData.number}`);
+          if (customerData.block) addressParts.push(`Quadra ${customerData.block}`);
+          if (customerData.lot) addressParts.push(`Lote ${customerData.lot}`);
+          if (customerData.km) addressParts.push(`KM ${customerData.km}`);
+          if (customerData.condominium) addressParts.push(`Cond. ${customerData.condominium}`);
+          if (customerData.neighborhood) addressParts.push(customerData.neighborhood);
+          if (customerData.city) addressParts.push(customerData.city);
+          customerAddress = addressParts.join(', ');
+        }
+      }
+
+      // Gerar número da proposta (apenas números, primeiros 8 caracteres do ID)
+      const proposalNumber = quote.id ? quote.id.replace(/-/g, '').slice(0, 8) : 'N/A';
+
+      // Mapear itens garantindo que dados DOF sejam incluídos
+      const mappedItems = (quote.quote_items || []).map((item: any) => ({
+        ...item,
+        dof_number: item.dof_number || null,
+        dof_color_tag: item.dof_color_tag || null,
+      }));
+
       const quoteWithDescription = {
         ...quote,
-        payment_terms: paymentTermsDescription
+        number: proposalNumber,
+        customer_document: customerDocument,
+        customer_address: customerAddress || quote.customer_address,
+        company_cnpj: companyCnpj,
+        payment_terms: paymentTermsDescription,
+        quote_items: mappedItems
       };
 
       const pdfBlob = await generateWoodQuotationPDF(quoteWithDescription, 'download');
@@ -818,11 +948,14 @@ export function WoodQuotationModule() {
           console.log('[WoodQuotationModule] 📋 Criando ordens de produção para empresa:', userCompany);
           console.log('[WoodQuotationModule] 📊 Itens a processar:', quote.quote_items?.length);
 
+          // Usar mod_customer_id (tabela modular) em vez de customer_id (tabela legada)
+          // O customer_id do orçamento está em mod_comercial_clientes, não em customers
           const productionItems = quote.quote_items.map((item: any) => ({
             company_id: userCompany,
             hub_company_id: userCompany, // ✅ Campo obrigatório para RLS
             mod_quote_id: quoteId, // ✅ Vincular ao orçamento para evitar duplicação
-            customer_id: quote.customer_id || null, // ✅ Propagar customer_id para exibição na OS
+            mod_customer_id: quote.customer_id || null, // ✅ Usar mod_customer_id (referencia mod_comercial_clientes)
+            // Não passar customer_id (referencia customers legado) para evitar erro de FK
             product_name: item.product_name,
             quantity: item.quantity,
             status: "aguardando",
@@ -960,8 +1093,22 @@ export function WoodQuotationModule() {
 
   const handleExportPDF = async (quote: any) => {
     try {
+      // Buscar CNPJ da empresa (ou usar fixo da Barão)
+      let companyCnpj = '00.661.616/0001-03'; // CNPJ fixo da Barão das Madeiras
+      if (userCompany) {
+        const { data: companyData } = await supabase
+          .from('core_hub_companies')
+          .select('cnpj')
+          .eq('id', userCompany)
+          .single();
+        if (companyData?.cnpj) {
+          companyCnpj = companyData.cnpj;
+        }
+      }
+
       // Buscar dados completos do cliente
       let customerAddress = '';
+      let customerDocument = '';
       if (quote.customer_id) {
         const { data: customer } = await supabase
           .from(TABLES.CLIENTES)
@@ -970,6 +1117,18 @@ export function WoodQuotationModule() {
           .single();
 
         if (customer) {
+          customerDocument = customer.document || '';
+          
+          // Formatar CPF/CNPJ
+          if (customerDocument) {
+            const cleaned = customerDocument.replace(/\D/g, '');
+            if (cleaned.length === 11) {
+              customerDocument = formatCPF(customerDocument);
+            } else if (cleaned.length === 14) {
+              customerDocument = formatCNPJ(customerDocument);
+            }
+          }
+          
           const parts = [];
           if (customer.street_type && customer.street_name) {
             parts.push(`${customer.street_type} ${customer.street_name}`);
@@ -1000,15 +1159,27 @@ export function WoodQuotationModule() {
         }
       }
 
+      // Gerar número da proposta (apenas números, primeiros 8 caracteres do ID sem hífens)
+      const proposalNumber = quote.id ? quote.id.replace(/-/g, '').slice(0, 8) : 'N/A';
+
+      // Mapear itens garantindo que dados DOF sejam incluídos
+      const mappedItems = (quote.quote_items || []).map((item: any) => ({
+        ...item,
+        dof_number: item.dof_number || null,
+        dof_color_tag: item.dof_color_tag || null,
+      }));
+
       const pdfData = {
-        number: quote.id.slice(0, 8).toUpperCase(),
+        number: proposalNumber,
         created_at: quote.created_at,
         valid_until: quote.valid_until,
         customer_name: quote.customer_name,
         customer_phone: quote.customer_phone,
         customer_email: quote.customer_email,
+        customer_document: customerDocument,
         customer_address: customerAddress,
-        quote_items: quote.quote_items || [],
+        company_cnpj: companyCnpj,
+        quote_items: mappedItems,
         total: quote.total || quote.total_value || 0,
         payment_terms: paymentTermsDescription,
         observations: quote.notes,
@@ -2121,20 +2292,22 @@ export function WoodQuotationModule() {
           cancelPreview();
         }
       }}>
-        <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Eye className="h-5 w-5" />
-              Preview do Orçamento
-            </DialogTitle>
-            <DialogDescription>
-              Revise os dados antes de confirmar a criação
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent className="max-w-5xl max-h-[95vh] flex flex-col p-0">
+          <div className="p-6 pb-4">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Eye className="h-5 w-5" />
+                Preview do Orçamento
+              </DialogTitle>
+              <DialogDescription>
+                Revise os dados antes de confirmar a criação
+              </DialogDescription>
+            </DialogHeader>
+          </div>
           
-          <div className="flex-1 overflow-hidden border rounded-lg bg-muted min-h-[70vh]">
+          <div className="flex-1 overflow-auto border-x bg-muted min-h-0" style={{ maxHeight: 'calc(95vh - 280px)' }}>
             {!previewPdfUrl ? (
-              <div className="flex flex-col items-center justify-center h-full gap-4">
+              <div className="flex flex-col items-center justify-center h-full gap-4 min-h-[400px]">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
                 <p className="text-muted-foreground">Gerando preview do PDF...</p>
               </div>
@@ -2143,7 +2316,7 @@ export function WoodQuotationModule() {
                 src={previewPdfUrl}
                 className="w-full h-full"
                 title="Preview do Orçamento"
-                style={{ minHeight: '70vh' }}
+                style={{ minHeight: '400px' }}
                 onError={(e) => {
                   console.error('Erro ao carregar iframe:', e);
                   toast({
@@ -2156,37 +2329,43 @@ export function WoodQuotationModule() {
             )}
           </div>
 
-          {previewPdfUrl && (
-            <>
-              <Alert className="mt-4">
-                <Info className="h-4 w-4" />
-                <AlertTitle>Revise os dados antes de confirmar</AlertTitle>
-                <AlertDescription>
-                  Verifique se todas as informações estão corretas no preview acima. Após confirmar, o orçamento será criado no sistema.
-                </AlertDescription>
-              </Alert>
+          <div className="p-6 pt-4 border-t flex-shrink-0">
+            {previewPdfUrl ? (
+              <>
+                <Alert className="mb-4">
+                  <Info className="h-4 w-4" />
+                  <AlertTitle>Revise os dados antes de confirmar</AlertTitle>
+                  <AlertDescription>
+                    Verifique se todas as informações estão corretas no preview acima. Após confirmar, o orçamento será criado no sistema.
+                  </AlertDescription>
+                </Alert>
 
-              <div className="flex gap-3 mt-4">
-                <Button
-                  variant="outline"
-                  onClick={cancelPreview}
-                  className="flex-1"
-                  disabled={createQuoteMutation.isPending}
-                >
-                  <Edit2 className="mr-2 h-4 w-4" />
-                  Voltar para Editar
-                </Button>
-                <Button
-                  onClick={handleConfirmCreate}
-                  disabled={createQuoteMutation.isPending || isCreating}
-                  className="flex-1 bg-green-600 hover:bg-green-700"
-                >
-                  <ThumbsUp className="mr-2 h-4 w-4" />
-                  {(createQuoteMutation.isPending || isCreating) ? "Criando..." : "Confirmar e Criar Orçamento"}
-                </Button>
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={cancelPreview}
+                    className="flex-1"
+                    disabled={createQuoteMutation.isPending || isCreating}
+                  >
+                    <Edit2 className="mr-2 h-4 w-4" />
+                    Voltar para Editar
+                  </Button>
+                  <Button
+                    onClick={handleConfirmCreate}
+                    disabled={createQuoteMutation.isPending || isCreating}
+                    className="flex-1 bg-green-600 hover:bg-green-700"
+                  >
+                    <ThumbsUp className="mr-2 h-4 w-4" />
+                    {(createQuoteMutation.isPending || isCreating) ? "Criando..." : "Confirmar e Criar Orçamento"}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="text-center text-sm text-muted-foreground">
+                Aguardando geração do preview...
               </div>
-            </>
-          )}
+            )}
+          </div>
         </DialogContent>
       </Dialog>
 
