@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { formatDateDisplay } from "@/core/utils/formatUtils";
 
 interface PlanoAcao {
   id: string;
@@ -539,7 +540,7 @@ export const PlanoAcaoTab = () => {
                           <span className="font-medium text-muted-foreground">Quando:</span>
                           <p className="mt-1 flex items-center gap-1">
                             <Calendar className="h-4 w-4" />
-                            {new Date(plano.when_quando).toLocaleDateString('pt-BR')}
+                            {formatDateDisplay(plano.when_quando)}
                           </p>
                         </div>
                         <div>
@@ -610,7 +611,7 @@ export const PlanoAcaoTab = () => {
                     <Label className="text-sm font-medium">When (Quando?)</Label>
                     <p className="mt-1 text-sm flex items-center gap-1">
                       <Calendar className="h-4 w-4" />
-                      {new Date(selectedPlano.when_quando).toLocaleDateString('pt-BR')}
+                      {formatDateDisplay(selectedPlano.when_quando)}
                     </p>
                   </div>
                 </div>

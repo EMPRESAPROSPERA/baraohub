@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { formatCurrency } from '@/modules/comercial/marketing/nicho/madereira/utils/formatters';
+import { formatCurrency, formatDateTime } from '@/modules/comercial/marketing/nicho/madereira/utils/formatters';
+import { formatDateDisplay } from '@/core/utils/formatUtils';
 import { DealActionsPanel } from '@/modules/comercial/crm/nicho/madereira/components/deal/DealActionsPanel';
 import type { UnifiedClientData } from '../utils/dataUnifier';
 import { useFunnelStages } from '@/modules/comercial/crm/nicho/madereira/hooks/useFunnelStages';
@@ -36,7 +37,7 @@ interface UnifiedCardViewProps {
   onFieldChange?: (field: string, value: any) => void;
 }
 
-// Componente de campo edit�vel inline com salvamento autom�tico
+// Componente de campo editável inline com salvamento automático
 interface EditableFieldProps {
   value: string | number | null;
   onSave: (value: string) => void;
@@ -79,7 +80,7 @@ const EditableField: React.FC<EditableFieldProps> = ({
     }
   };
 
-  // Se estiver em modo de edi��o, mostrar input com borda destacada
+  // Se estiver em modo de edição, mostrar input com borda destacada
   if (isEditMode) {
     return (
       <Input
@@ -95,7 +96,7 @@ const EditableField: React.FC<EditableFieldProps> = ({
     );
   }
 
-  // Se n�o estiver em modo de edi��o, apenas mostrar o valor (sem edi��o inline)
+  // Se não estiver em modo de edição, apenas mostrar o valor (sem edição inline)
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       {children || (
@@ -117,13 +118,13 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
   const isFromProposta = clientData._originalType === 'proposta';
   const isFromNegocio = clientData._originalType === 'negocio';
 
-  // Dados do neg�cio original para funcionalidades espec�ficas
+  // Dados do negócio original para funcionalidades específicas
   const originalNegocio: import('@/types').Negocio | null = isFromNegocio ? (clientData._originalData as import('@/types').Negocio) : null;
 
-  // Buscar stages do funil (apenas para neg�cios)
+  // Buscar stages do funil (apenas para negócios)
   const { data: stages } = useFunnelStages(originalNegocio?.funnel_id);
 
-  // Buscar usu�rios dispon�veis
+  // Buscar usuários disponíveis
   const { data: users } = useQuery({
     queryKey: ['users'],
     queryFn: async () => {
@@ -140,7 +141,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Card �nico com Todas as Informa��es */}
+      {/* Card único com Todas as Informações */}
       <Card>
         <CardHeader>
           <div className="flex items-start justify-between">
@@ -152,7 +153,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                     value={clientData.title}
                     onChange={(e) => onFieldChange?.('title', e.target.value)}
                     className="text-2xl font-bold border-0 p-0 h-auto bg-transparent focus-visible:ring-0"
-                    placeholder="Nome/T�tulo"
+                    placeholder="Nome/Título"
                   />
                 ) : (
                   clientData.title
@@ -164,7 +165,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                 <div className="flex gap-2">
                   {isFromProposta && (
                     <Badge variant={isPF ? "secondary" : "default"}>
-                      {isPF ? "Pessoa F�sica" : "Pessoa Jur�dica"}
+                      {isPF ? "Pessoa Física" : "Pessoa Jurídica"}
                     </Badge>
                   )}
                   
@@ -215,7 +216,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                       </SelectTrigger>
                       <SelectContent className="z-[60]">
                         <SelectItem value="low">Baixa</SelectItem>
-                        <SelectItem value="medium">M�dia</SelectItem>
+                        <SelectItem value="medium">Média</SelectItem>
                         <SelectItem value="high">Alta</SelectItem>
                         <SelectItem value="urgent">Urgente</SelectItem>
                       </SelectContent>
@@ -228,9 +229,9 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                     </Badge>
                     <Badge variant="outline" className="text-xs px-2 py-1">
                       {clientData.priority === 'low' ? 'Baixa' :
-                       clientData.priority === 'medium' ? 'M�dia' :
+                       clientData.priority === 'medium' ? 'Média' :
                        clientData.priority === 'high' ? 'Alta' :
-                       clientData.priority === 'urgent' ? 'Urgente' : 'M�dia'}
+                       clientData.priority === 'urgent' ? 'Urgente' : 'Média'}
                     </Badge>
                   </div>
                 )}
@@ -257,11 +258,11 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
         </CardHeader>
 
         <CardContent>
-          {/* SE��O 1: INFORMA��ES PRINCIPAIS - Grid Responsivo */}
+          {/* SEÇÃO 1: INFORMAÇÕES PRINCIPAIS - Grid Responsivo */}
           <div className="mb-8">
             <h2 className="text-xl font-bold text-foreground dark:text-foreground mb-6 flex items-center gap-3">
               <User className="h-6 w-6 text-blue-600" />
-              Informa��es Principais
+              Informações Principais
             </h2>
             
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -274,9 +275,9 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {/* Nome - Sempre dispon�vel */}
+                  {/* Nome - Sempre disponível */}
                   <div className="flex flex-col">
-                    <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Nome/T�tulo</span>
+                    <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Nome/Título</span>
                     {isEditMode ? (
                       <Input
                         value={clientData.nome || clientData.razao_social || clientData.title || ''}
@@ -285,7 +286,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                           else if (isPJ) onFieldChange?.('razao_social', e.target.value);
                           else onFieldChange?.('title', e.target.value);
                         }}
-                        placeholder="Nome completo / Raz�o social / T�tulo"
+                        placeholder="Nome completo / Razão social / Título"
                         className="text-sm font-medium"
                       />
                     ) : (
@@ -296,7 +297,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                           else if (isPJ) onFieldChange?.('razao_social', value);
                           else onFieldChange?.('title', value);
                         }}
-                        placeholder="Nome completo / Raz�o social / T�tulo"
+                        placeholder="Nome completo / Razão social / Título"
                         isEditMode={isEditMode}
                       >
                         <span className="font-semibold text-lg text-foreground dark:text-foreground">
@@ -336,7 +337,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                     )}
                   </div>
 
-                  {/* RG/Inscri��o Estadual */}
+                  {/* RG/Inscrição Estadual */}
                   <div className="flex flex-col">
                     <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">RG/Insc. Estadual</span>
                     <EditableField
@@ -345,7 +346,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                         if (isPF) onFieldChange?.('rg', value);
                         else onFieldChange?.('inscricao_estadual', value);
                       }}
-                      placeholder="RG ou Inscri��o Estadual"
+                      placeholder="RG ou Inscrição Estadual"
                       isEditMode={isEditMode}
                     >
                       <span className="text-sm font-medium text-foreground dark:text-foreground">
@@ -355,25 +356,25 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                     </EditableField>
                   </div>
 
-                  {/* Dados adicionais espec�ficos */}
+                  {/* Dados adicionais específicos */}
                   {isFromProposta && (
                     <>
                       {(clientData._originalData as any)?.data_nascimento && (
                         <div className="flex flex-col">
                           <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Data Nascimento</span>
                           <span className="text-sm font-medium text-foreground dark:text-foreground">
-                            {new Date((clientData._originalData as any).data_nascimento).toLocaleDateString('pt-BR')}
+                            {formatDateDisplay((clientData._originalData as any).data_nascimento)}
                           </span>
                         </div>
                       )}
                       
                       {(clientData._originalData as any)?.profissao && (
                         <div className="flex flex-col">
-                          <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Profiss�o</span>
+                          <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Profissão</span>
                           <EditableField
                             value={(clientData._originalData as any)?.profissao}
                             onSave={(value) => onFieldChange?.('profissao', value)}
-                            placeholder="Profiss�o"
+                            placeholder="Profissão"
                             isEditMode={isEditMode}
                           >
                             <span className="text-sm font-medium text-foreground dark:text-foreground">
@@ -477,12 +478,12 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                 </CardContent>
               </Card>
 
-              {/* Card: Localiza��o */}
+              {/* Card: Localização */}
               <Card className="border-l-4 border-l-orange-500">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2 text-orange-700">
                     <MapPin className="h-5 w-5" />
-                    Localiza��o
+                    Localização
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -505,11 +506,11 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                       
                       {clientData.endereco && (
                         <div className="flex flex-col">
-                          <span className="text-xs font-medium text-orange-600 uppercase tracking-wide">Endere�o</span>
+                          <span className="text-xs font-medium text-orange-600 uppercase tracking-wide">Endereço</span>
                           <EditableField
                             value={clientData.endereco}
                             onSave={(value) => onFieldChange?.('endereco', value)}
-                            placeholder="Endere�o completo"
+                            placeholder="Endereço completo"
                             isEditMode={isEditMode}
                           >
                             <span className="text-sm font-medium text-foreground dark:text-foreground">{clientData.endereco}</span>
@@ -550,7 +551,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                   ) : (
                     <div className="text-center py-4 text-gray-400">
                       <MapPin className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm">Endere�o n�o informado</p>
+                      <p className="text-sm">Endereço não informado</p>
                     </div>
                   )}
                 </CardContent>
@@ -558,11 +559,11 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
             </div>
           </div>
 
-          {/* SE��O 2: INFORMA��ES FINANCEIRAS E NEG�CIO */}
+          {/* SEÇÃO 2: INFORMAÇÕES FINANCEIRAS E NEGÓCIO */}
           <div className="mb-8">
             <h2 className="text-xl font-bold text-foreground dark:text-foreground mb-6 flex items-center gap-3">
               <DollarSign className="h-6 w-6 text-green-600" />
-              Informa��es Financeiras e Neg�cio
+              Informações Financeiras e Negócio
             </h2>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -595,20 +596,20 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                       <span className="text-2xl font-bold text-green-800">
                         {clientData.renda_mensal ? formatCurrency(clientData.renda_mensal) :
                          clientData.receita_mensal ? formatCurrency(clientData.receita_mensal) :
-                         clientData.value ? formatCurrency(clientData.value) : 'N�o informado'}
+                         clientData.value ? formatCurrency(clientData.value) : 'Não informado'}
                       </span>
                     )}
                     <span className="text-xs text-green-600 block">
                       {clientData.renda_mensal ? 'Renda Mensal' :
                        clientData.receita_mensal ? 'Receita Mensal' :
-                       clientData.value ? 'Valor do Neg�cio' : ''}
+                       clientData.value ? 'Valor do Negócio' : ''}
                     </span>
                   </div>
 
-                  {/* Dados Banc�rios */}
+                  {/* Dados Bancários */}
                   {(clientData.banco || clientData.agencia || clientData.conta) && (
                     <div className="space-y-2">
-                      <span className="text-sm font-semibold text-purple-700 border-b border-purple-200 pb-1 block">Dados Banc�rios</span>
+                      <span className="text-sm font-semibold text-purple-700 border-b border-purple-200 pb-1 block">Dados Bancários</span>
                       {clientData.banco && (
                         <div className="flex justify-between">
                           <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">Banco:</span>
@@ -624,11 +625,11 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                       )}
                       {clientData.agencia && (
                         <div className="flex justify-between">
-                          <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">Ag�ncia:</span>
+                          <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">Agência:</span>
                           <EditableField
                             value={clientData.agencia}
                             onSave={(value) => onFieldChange?.('agencia', value)}
-                            placeholder="N�mero da ag�ncia"
+                            placeholder="Número da agência"
                             isEditMode={isEditMode}
                           >
                             <span className="text-sm font-medium">{clientData.agencia}</span>
@@ -641,7 +642,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                           <EditableField
                             value={clientData.conta}
                             onSave={(value) => onFieldChange?.('conta', value)}
-                            placeholder="N�mero da conta"
+                            placeholder="Número da conta"
                             isEditMode={isEditMode}
                           >
                             <span className="text-sm font-medium bg-muted/50 dark:bg-muted/30 px-2 py-1 rounded">{clientData.conta}</span>
@@ -653,12 +654,12 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                 </CardContent>
               </Card>
 
-              {/* Card: Dados do Neg�cio - QUADRADO AZUL */}
+              {/* Card: Dados do Negócio - QUADRADO AZUL */}
               <Card className="border-l-4 border-l-blue-500">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2 text-blue-700">
                     <Briefcase className="h-5 w-5" />
-                    Informa��es do Neg�cio
+                    Informações do Negócio
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -672,7 +673,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                       isEditMode={isEditMode}
                     >
                       <span className="text-sm font-medium text-foreground dark:text-foreground">
-                        {(clientData._originalData as any)?.tipo_produto || 'N�o informado'}
+                        {(clientData._originalData as any)?.tipo_produto || 'Não informado'}
                       </span>
                     </EditableField>
                   </div>
@@ -689,14 +690,14 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                       <span className="text-sm font-medium text-foreground dark:text-foreground">
                         {(clientData._originalData as any)?.valor_bem ? 
                          formatCurrency(Number((clientData._originalData as any).valor_bem)) : 
-                         'N�o informado'}
+                         'Não informado'}
                       </span>
                     </EditableField>
                   </div>
 
-                  {/* Respons�vel/Consultor */}
+                  {/* Responsável/Consultor */}
                   <div className="bg-blue-50 p-3 rounded-lg">
-                    <span className="text-xs font-medium text-blue-700 uppercase tracking-wide block mb-1">Respons�vel/Consultor</span>
+                    <span className="text-xs font-medium text-blue-700 uppercase tracking-wide block mb-1">Responsável/Consultor</span>
                     {isEditMode && isFromNegocio ? (
                       <Select
                         value={originalNegocio?.assigned_to || 'none'}
@@ -706,7 +707,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                           <SelectValue placeholder="Selecionar consultor" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="none">Nenhum respons�vel</SelectItem>
+                          <SelectItem value="none">Nenhum responsável</SelectItem>
                           {users?.map((user) => (
                             <SelectItem key={user.id} value={user.id}>
                               {user.first_name} {user.last_name}
@@ -719,11 +720,11 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                       <EditableField
                         value={`${originalNegocio.assigned_user.first_name} ${originalNegocio.assigned_user.last_name}`}
                         onSave={(value) => {
-                          // Aqui voc� pode implementar a l�gica para atualizar o respons�vel
+                          // Aqui você pode implementar a lógica para atualizar o responsável
                           // Por enquanto, apenas mostra o valor editado
-                          console.log('Novo respons�vel:', value);
+                          console.log('Novo responsável:', value);
                         }}
-                        placeholder="Nome do respons�vel"
+                        placeholder="Nome do responsável"
                         isEditMode={isEditMode}
                       >
                         <>
@@ -739,18 +740,18 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                       <EditableField
                         value=""
                         onSave={(value) => {
-                          // Aqui voc� pode implementar a l�gica para definir um respons�vel
-                          console.log('Definir respons�vel:', value);
+                          // Aqui você pode implementar a lógica para definir um responsável
+                          console.log('Definir responsável:', value);
                         }}
-                        placeholder="Definir respons�vel"
+                        placeholder="Definir responsável"
                         isEditMode={isEditMode}
                       >
-                        <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Respons�vel n�o definido</span>
+                        <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Responsável não definido</span>
                       </EditableField>
                     )}
                   </div>
 
-                  {/* Grupo, Situa��o e N� do Grupo */}
+                  {/* Grupo, Situação e Número do Grupo */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {/* Grupo */}
                     <div className="flex flex-col">
@@ -769,14 +770,14 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                           placeholder="Grupo"
                           isEditMode={isEditMode}
                         >
-                          <span className="text-sm font-medium text-foreground dark:text-foreground">{(clientData as any).grupo || 'N�o informado'}</span>
+                          <span className="text-sm font-medium text-foreground dark:text-foreground">{(clientData as any).grupo || 'Não informado'}</span>
                         </EditableField>
                       )}
                     </div>
 
-                    {/* Situa��o do Grupo */}
+                    {/* Situação do Grupo */}
                     <div className="flex flex-col">
-                      <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Situa��o do Grupo</span>
+                      <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Situação do Grupo</span>
                       {isEditMode ? (
                         <Select
                           value={(clientData as any).situacao_grupo || ''}
@@ -786,7 +787,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                             <SelectValue placeholder="Selecione" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="em_formacao">Em forma��o</SelectItem>
+                            <SelectItem value="em_formacao">Em formação</SelectItem>
                             <SelectItem value="em_andamento">Em andamento</SelectItem>
                           </SelectContent>
                         </Select>
@@ -794,20 +795,20 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                         <EditableField
                           value={(clientData as any).situacao_grupo || ''}
                           onSave={(value) => onFieldChange?.('situacao_grupo', value)}
-                          placeholder="Situa��o do Grupo"
+                          placeholder="Situação do Grupo"
                           isEditMode={isEditMode}
                         >
                           <span className="text-sm font-medium text-foreground dark:text-foreground">
-                            {((clientData as any).situacao_grupo === 'em_formacao') ? 'Em forma��o' :
-                             ((clientData as any).situacao_grupo === 'em_andamento') ? 'Em andamento' : 'N�o informado'}
+                            {((clientData as any).situacao_grupo === 'em_formacao') ? 'Em formação' :
+                             ((clientData as any).situacao_grupo === 'em_andamento') ? 'Em andamento' : 'Não informado'}
                           </span>
                         </EditableField>
                       )}
                     </div>
 
-                    {/* N� Grupo */}
+                    {/* Número do Grupo */}
                     <div className="flex flex-col">
-                      <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">N� Grupo</span>
+                      <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Nº Grupo</span>
                       {isEditMode ? (
                         <Input
                           value={(clientData as any).numero_grupo || ''}
@@ -819,7 +820,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                         <EditableField
                           value={(clientData as any).numero_grupo || ''}
                           onSave={(value) => onFieldChange?.('numero_grupo', value)}
-                          placeholder="N� Grupo"
+                          placeholder="Nº Grupo"
                           isEditMode={isEditMode}
                         >
                           <span className="text-sm font-medium text-foreground dark:text-foreground">{(clientData as any).numero_grupo || '-'}</span>
@@ -828,7 +829,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Seguro: Sim/N�o */}
+                  {/* Seguro: Sim/Não */}
                   <div className="flex flex-col">
                     <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Seguro</span>
                     {isEditMode ? (
@@ -841,7 +842,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="sim">Sim</SelectItem>
-                          <SelectItem value="nao">N�o</SelectItem>
+                          <SelectItem value="nao">Não</SelectItem>
                         </SelectContent>
                       </Select>
                     ) : (
@@ -852,7 +853,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                         isEditMode={isEditMode}
                       >
                         <Badge variant="outline" className="w-fit">
-                          {((clientData as any).seguro === 'sim') ? 'Sim' : ((clientData as any).seguro === 'nao') ? 'N�o' : 'N�o informado'}
+                          {((clientData as any).seguro === 'sim') ? 'Sim' : ((clientData as any).seguro === 'nao') ? 'Não' : 'Não informado'}
                         </Badge>
                       </EditableField>
                     )}
@@ -862,13 +863,13 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                     <div className="flex flex-col">
                       <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Empresa/Cliente</span>
                       <EditableField
-                        value={originalNegocio?.companies?.name || clientData.nome || clientData.razao_social || 'N�o informado'}
+                        value={originalNegocio?.companies?.name || clientData.nome || clientData.razao_social || 'Não informado'}
                         onSave={(value) => onFieldChange?.('companies.name', value)}
                         placeholder="Nome da empresa"
                         isEditMode={isEditMode}
                       >
                         <span className="text-sm font-medium text-foreground dark:text-foreground">
-                          {originalNegocio?.companies?.name || clientData.nome || clientData.razao_social || 'N�o informado'}
+                          {originalNegocio?.companies?.name || clientData.nome || clientData.razao_social || 'Não informado'}
                         </span>
                       </EditableField>
                     </div>
@@ -876,7 +877,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
 
                   {originalNegocio?.estimated_close_date && (
                     <div className="flex flex-col">
-                      <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Previs�o de Fechamento</span>
+                      <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Previsão de Fechamento</span>
                       <span className="text-sm font-medium text-foreground dark:text-foreground flex items-center gap-1">
                         <Target className="h-3 w-3 text-blue-500" />
                         {format(new Date(originalNegocio.estimated_close_date), 'dd/MM/yyyy', { locale: ptBR })}
@@ -888,11 +889,11 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
             </div>
           </div>
 
-          {/* SE��O 3: INFORMA��ES COMPLEMENTARES */}
+          {/* SEÇÃO 3: INFORMAÇÕES COMPLEMENTARES */}
           <div className="mb-8">
             <h2 className="text-xl font-bold text-foreground dark:text-foreground mb-6 flex items-center gap-3">
               <Users className="h-6 w-6 text-muted-foreground dark:text-muted-foreground/80" />
-              Informa��es Complementares
+              Informações Complementares
             </h2>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -907,11 +908,11 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                 <CardContent className="space-y-3">
                   {(clientData._originalData as any)?.nome_conjuge ? (
                     <div className="bg-muted/30 dark:bg-muted/20 p-3 rounded-lg">
-                      <span className="text-xs font-medium text-foreground dark:text-foreground uppercase tracking-wide block mb-1">C�njuge</span>
+                      <span className="text-xs font-medium text-foreground dark:text-foreground uppercase tracking-wide block mb-1">Cônjuge</span>
                       <EditableField
                         value={(clientData._originalData as any).nome_conjuge}
                         onSave={(value) => onFieldChange?.('nome_conjuge', value)}
-                        placeholder="Nome do c�njuge"
+                        placeholder="Nome do cônjuge"
                         isEditMode={isEditMode}
                       >
                         <span className="font-semibold text-foreground dark:text-foreground block">{(clientData._originalData as any).nome_conjuge}</span>
@@ -920,7 +921,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                         <EditableField
                           value={(clientData._originalData as any).cpf_conjuge}
                           onSave={(value) => onFieldChange?.('cpf_conjuge', value)}
-                          placeholder="CPF do c�njuge"
+                          placeholder="CPF do cônjuge"
                           isEditMode={isEditMode}
                         >
                           <span className="text-xs font-mono text-muted-foreground dark:text-muted-foreground/80">{(clientData._originalData as any).cpf_conjuge}</span>
@@ -929,7 +930,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                     </div>
                   ) : (
                     <div className="bg-muted/30 dark:bg-muted/20 p-3 rounded-lg text-center">
-                      <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Dados do c�njuge n�o informados</span>
+                      <span className="text-sm text-muted-foreground dark:text-muted-foreground/70">Dados do cônjuge não informados</span>
                     </div>
                   )}
 
@@ -949,11 +950,11 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
 
                   {(clientData._originalData as any)?.nome_mae && (
                     <div className="flex flex-col">
-                      <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80 uppercase tracking-wide">Nome da M�e</span>
+                      <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80 uppercase tracking-wide">Nome da Mãe</span>
                       <EditableField
                         value={(clientData._originalData as any).nome_mae}
                         onSave={(value) => onFieldChange?.('nome_mae', value)}
-                        placeholder="Nome da m�e"
+                        placeholder="Nome da mãe"
                         isEditMode={isEditMode}
                       >
                         <span className="text-sm font-medium text-foreground dark:text-foreground">{(clientData._originalData as any).nome_mae}</span>
@@ -968,25 +969,25 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2 text-foreground dark:text-foreground">
                     <Calendar className="h-5 w-5" />
-                    Informa��es do Sistema
+                    Informações do Sistema
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="bg-muted/30 dark:bg-muted/20 p-3 rounded-lg">
-                    <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80 uppercase tracking-wide block mb-1">Cadastrado em</span>
+                    <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80 uppercase tracking-wide block mb-1">Cadastrado em (Geração da OS)</span>
                     <span className="font-semibold text-foreground dark:text-foreground block">
-                      {new Date(clientData.created_at).toLocaleDateString('pt-BR')}
+                      {clientData.created_at ? formatDateTime(clientData.created_at) : '-'}
                     </span>
                     <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">
-                      �s {new Date(clientData.created_at).toLocaleTimeString('pt-BR')}
+                      às {new Date(clientData.created_at).toLocaleTimeString('pt-BR')}
                     </span>
                   </div>
 
                   {clientData.updated_at && (
                     <div className="flex flex-col">
-                      <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80 uppercase tracking-wide">�ltima Atualiza��o</span>
+                      <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80 uppercase tracking-wide">Ultima Atualização</span>
                       <span className="text-sm font-medium text-foreground dark:text-foreground">
-                        {new Date(clientData.updated_at).toLocaleDateString('pt-BR')} �s {new Date(clientData.updated_at).toLocaleTimeString('pt-BR')}
+                        {new Date(clientData.updated_at).toLocaleDateString('pt-BR')} às {new Date(clientData.updated_at).toLocaleTimeString('pt-BR')}
                       </span>
                     </div>
                   )}
@@ -994,7 +995,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                   <div className="flex flex-col">
                     <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80 uppercase tracking-wide">Tipo</span>
                     <Badge variant={isPF ? "secondary" : isPJ ? "default" : "outline"} className="w-fit">
-                      {isPF ? 'Pessoa F�sica' : isPJ ? 'Pessoa Jur�dica' : 'Neg�cio'}
+                      {isPF ? 'Pessoa Física' : isPJ ? 'Pessoa Jurídica' : 'Negócio'}
                     </Badge>
                   </div>
 
@@ -1011,13 +1012,13 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
             </div>
           </div>
 
-          {/* SE��O 4: S�CIOS DA EMPRESA (se aplic�vel) */}
+          {/* SEÇÃO 4: Sócios da Empresa (se aplicável) */}
           {isPJ && clientData._originalData && (clientData._originalData as any).socios && 
            Array.isArray((clientData._originalData as any).socios) && (clientData._originalData as any).socios.length > 0 && (
             <div className="mb-8">
               <h2 className="text-xl font-bold text-foreground dark:text-foreground mb-6 flex items-center gap-3">
                 <Users className="h-6 w-6 text-cyan-600" />
-                S�cios da Empresa
+                Sócios da Empresa
               </h2>
               
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -1025,13 +1026,13 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                   <Card key={index} className="border-l-4 border-l-cyan-500">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-base text-cyan-700">
-                        S�cio {index + 1}
+                        Sócio {index + 1}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="bg-cyan-50 p-3 rounded-lg">
                         <span className="text-xs font-medium text-cyan-700 uppercase tracking-wide block mb-1">Nome</span>
-                        <span className="font-semibold text-cyan-900 block">{socio.nome || 'N�o informado'}</span>
+                        <span className="font-semibold text-cyan-900 block">{socio.nome || 'Não informado'}</span>
                       </div>
                       
                       {socio.cpf && (
@@ -1043,7 +1044,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                       
                       {socio.participacao && (
                         <div className="flex flex-col">
-                          <span className="text-xs font-medium text-cyan-600 uppercase tracking-wide">Participa��o</span>
+                          <span className="text-xs font-medium text-cyan-600 uppercase tracking-wide">Participação</span>
                           <Badge variant="secondary" className="w-fit">
                             {socio.participacao}
                           </Badge>
@@ -1056,28 +1057,28 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
             </div>
           )}
 
-          {/* SE��O 5: DESCRI��O E OBSERVA��ES */}
+          {/* SEÇÃO 5: DESCRIÇÃO E OBSERVAÇÕES */}
           <div className="mb-8">
             <h2 className="text-xl font-bold text-foreground dark:text-foreground mb-6 flex items-center gap-3">
               <FileText className="h-6 w-6 text-purple-600" />
-              Descri��o e Observa��es
+              Descrição e Observações
             </h2>
             
             <Card className="border-l-4 border-l-purple-500">
               <CardContent className="pt-6">
                 {isEditMode ? (
                   <div className="space-y-3">
-                    <span className="text-xs font-medium text-purple-600 uppercase tracking-wide block">Descri��o do Cliente/Neg�cio</span>
+                    <span className="text-xs font-medium text-purple-600 uppercase tracking-wide block">Descrição do Cliente/Negócio</span>
                     <Textarea
                       value={clientData.description || ''}
                       onChange={(e) => onFieldChange?.('description', e.target.value)}
-                      placeholder="Adicione observa��es, coment�rios ou informa��es importantes sobre este cliente/neg�cio..."
+                      placeholder="Adicione observações, comentários ou informações importantes sobre este cliente/negócio..."
                       className="min-h-[120px] text-sm"
                     />
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <span className="text-xs font-medium text-purple-600 uppercase tracking-wide block">Descri��o do Cliente/Neg�cio</span>
+                    <span className="text-xs font-medium text-purple-600 uppercase tracking-wide block">Descrição do Cliente/Negócio</span>
                     {clientData.description ? (
                       <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
                         <p className="text-sm leading-relaxed text-foreground dark:text-foreground">
@@ -1087,8 +1088,8 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                     ) : (
                       <div className="bg-muted/30 dark:bg-muted/20 p-6 rounded-lg text-center">
                         <FileText className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                        <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">Nenhuma descri��o informada</p>
-                        <p className="text-xs text-gray-400 mt-1">Clique em "Editar" para adicionar observa��es</p>
+                        <p className="text-sm text-muted-foreground dark:text-muted-foreground/70">Nenhuma descrição informada</p>
+                        <p className="text-xs text-gray-400 mt-1">Clique em "Editar" para adicionar observações</p>
                       </div>
                     )}
                   </div>
@@ -1097,11 +1098,11 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
             </Card>
           </div>
 
-          {/* SE��O 6: A��ES E FERRAMENTAS DO NEG�CIO */}
+          {/* SEÇÃO 6: AÇÕES E FERRAMENTAS DO NEGÓCIO */}
           <div className="mb-0">
             <h2 className="text-xl font-bold text-foreground dark:text-foreground mb-6 flex items-center gap-3">
               <Briefcase className="h-6 w-6 text-indigo-600" />
-              A��es e Ferramentas do Neg�cio
+              Ações e Ferramentas do Negócio
             </h2>
             
             <Card className="border-l-4 border-l-indigo-500">
