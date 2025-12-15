@@ -57,16 +57,6 @@ export const ReunioesTab = () => {
   const [selectedParticipantes, setSelectedParticipantes] = useState<string[]>([]);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [reuniaoToDelete, setReuniaoToDelete] = useState<string | null>(null);
-  // Helper para obter data/hora mínima (hoje)
-  const getMinDateTime = () => {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    return now.toISOString().slice(0, 16);
-  };
-
-  // Helper para obter data/hora padrão (agora)
-  const getDefaultDateTime = () => getMinDateTime();
-
   const [formData, setFormData] = useState<{
     titulo: string;
     tipo: 'missao' | 'one-on-one' | 'setor' | 'daily';
@@ -79,7 +69,7 @@ export const ReunioesTab = () => {
     titulo: '',
     tipo: 'setor',
     setor: '',
-    data_hora: getDefaultDateTime(),
+    data_hora: '',
     duracao_minutos: 60,
     local: '',
     pauta: ''
@@ -316,20 +306,6 @@ export const ReunioesTab = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validação: data não pode ser anterior a hoje
-    const selectedDate = new Date(formData.data_hora);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    if (selectedDate < today) {
-      toast({
-        title: "Data inválida",
-        description: "A data da reunião não pode ser anterior à data atual.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
     if (editingReuniao) {
       updateReuniao.mutate({
         id: editingReuniao.id,
@@ -363,7 +339,7 @@ export const ReunioesTab = () => {
       titulo: '',
       tipo: 'setor',
       setor: '',
-      data_hora: getDefaultDateTime(),
+      data_hora: '',
       duracao_minutos: 60,
       local: '',
       pauta: ''
@@ -531,10 +507,8 @@ export const ReunioesTab = () => {
                         type="datetime-local"
                         value={formData.data_hora}
                         onChange={(e) => setFormData({ ...formData, data_hora: e.target.value })}
-                        min={getMinDateTime()}
                         required
                       />
-                      <p className="text-xs text-muted-foreground">A data não pode ser anterior a hoje.</p>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="duracao">Duração (minutos)</Label>

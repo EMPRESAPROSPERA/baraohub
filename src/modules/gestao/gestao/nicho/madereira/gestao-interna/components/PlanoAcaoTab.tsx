@@ -39,19 +39,13 @@ export const PlanoAcaoTab = () => {
   const [selectedPlano, setSelectedPlano] = useState<PlanoAcao | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  // Helper para obter data mínima (hoje)
-  const getMinDate = () => {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
-  };
-
   const [formData, setFormData] = useState({
     titulo: '',
     reuniao_id: '',
     what_o_que: '',
     why_por_que: '',
     where_onde: '',
-    when_quando: getMinDate(),
+    when_quando: '',
     who_quem: '',
     how_como: '',
     how_much_quanto: '',
@@ -59,9 +53,9 @@ export const PlanoAcaoTab = () => {
   });
 
   const { data: reunioes } = useQuery({
-    queryKey: ['reunioes-para-plano', companyScopeData.companyId],
+    queryKey: ['reunioes-para-plano', companyScopeData?.companyId],
     queryFn: async () => {
-      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
+      if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('mod_gestao_reunioes')
@@ -72,15 +66,15 @@ export const PlanoAcaoTab = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!companyScopeData.companyId,
+    enabled: !!companyScopeData?.companyId,
   });
 
   const { data: planos, isLoading } = useQuery({
-    queryKey: ['planos-acao', companyScopeData.companyId],
+    queryKey: ['planos-acao', companyScopeData?.companyId],
     queryFn: async () => {
-      console.log('[PlanoAcaoTab] 🔍 Buscando planos para company:', companyScopeData.companyId);
+      console.log('[PlanoAcaoTab] 🔍 Buscando planos para company:', companyScopeData?.companyId);
       
-      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
+      if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('mod_gestao_planos_acao')
@@ -102,7 +96,7 @@ export const PlanoAcaoTab = () => {
       
       return data as PlanoAcao[];
     },
-    enabled: !!companyScopeData.companyId,
+    enabled: !!companyScopeData?.companyId,
   });
 
   console.log('[PlanoAcaoTab] 📦 Estado:', { 
@@ -115,7 +109,7 @@ export const PlanoAcaoTab = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Não autenticado');
 
-      if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
+      if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
         .from('mod_gestao_planos_acao')
@@ -240,21 +234,6 @@ export const PlanoAcaoTab = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Validação: data não pode ser anterior a hoje
-    const selectedDate = new Date(formData.when_quando);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    if (selectedDate < today) {
-      toast({
-        title: "Data inválida",
-        description: "A data do plano não pode ser anterior à data atual.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
     if (selectedPlano) {
       updatePlano.mutate({ id: selectedPlano.id, data: formData });
     } else {
@@ -429,10 +408,8 @@ export const PlanoAcaoTab = () => {
                         type="date"
                         value={formData.when_quando}
                         onChange={(e) => setFormData({ ...formData, when_quando: e.target.value })}
-                        min={getMinDate()}
                         required
                       />
-                      <p className="text-xs text-muted-foreground">A data não pode ser anterior a hoje.</p>
                     </div>
 
                     <div className="space-y-2">
