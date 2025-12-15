@@ -2,7 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
-import { useLogAuditAction } from '@/modules/gestao/gestao/gestao/nicho/madereira/hooks/useAuditLogs';
+import { useLogAuditAction } from '@/modules/gestao/gestao/nicho/madereira/hooks/useAuditLogs';
 
 export interface ImportedLead {
   id: string;

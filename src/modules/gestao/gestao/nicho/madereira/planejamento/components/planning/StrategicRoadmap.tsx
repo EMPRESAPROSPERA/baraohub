@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Badge } from "@/core/ui/library/badge";
 import { Progress } from "@/core/ui/library/progress";
 import { Map, Calendar, Target, Flag } from 'lucide-react';
-import { useStrategicGoals, useMilestones } from '@/modules/gestao/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
+import { useStrategicGoals, useMilestones } from '@/modules/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
 
 const categoryColors = {
   financial: 'bg-green-500',

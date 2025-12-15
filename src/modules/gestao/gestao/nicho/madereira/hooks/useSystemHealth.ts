@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { systemMonitor, type SystemHealth } from '../utils/monitoring';
+import { systemMonitor, type SystemHealth } from '@/core/utils/monitoring';
 import { useToast } from "@/core/ui/hooks/useToast";
 
 /**

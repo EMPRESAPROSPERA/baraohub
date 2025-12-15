@@ -6,7 +6,7 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useForm } from 'react-hook-form';
-import { useCreateStrategicGoal } from '@/modules/gestao/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
+import { useCreateStrategicGoal } from '@/modules/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
 
 interface CreateGoalModalProps {
   isOpen: boolean;

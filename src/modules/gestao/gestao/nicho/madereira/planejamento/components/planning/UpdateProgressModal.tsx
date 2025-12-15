@@ -5,7 +5,7 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { useForm } from 'react-hook-form';
-import { useUpdateGoalProgress, StrategicGoal } from '@/modules/gestao/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
+import { useUpdateGoalProgress, StrategicGoal } from '@/modules/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
 
 interface UpdateProgressModalProps {
   isOpen: boolean;

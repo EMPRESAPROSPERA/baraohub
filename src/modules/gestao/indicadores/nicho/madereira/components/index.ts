@@ -2,7 +2,7 @@
  * Exportações de componentes do módulo Indicadores - Nicho Madereira
  */
 
-export { CommercialIndicators } from './CommercialIndicators';
+export { default as CommercialIndicators } from './CommercialIndicators';
 export { IndicadoresFilters } from './indicadores/IndicadoresFilters';
 export { KpiCard } from './indicadores/KpiCard';
 export { ValueCard } from './indicadores/ValueCard';

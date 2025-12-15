@@ -2,7 +2,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Progress } from "@/core/ui/library/progress";
 import { TrendingUp, Target, CheckCircle, AlertTriangle, Calendar } from 'lucide-react';
-import { useStrategicGoals } from '@/modules/gestao/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
+import { useStrategicGoals } from '@/modules/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
 
 export const ProgressReport = () => {
   const { data: goals } = useStrategicGoals();

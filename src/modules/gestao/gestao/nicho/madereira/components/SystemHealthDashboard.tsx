@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Progress } from "@/core/ui/library/progress";
-import { useSystemHealth } from '@/modules/gestao/gestao/gestao/nicho/madereira/hooks/useSystemHealth';
+import { useSystemHealth } from '@/modules/gestao/gestao/nicho/madereira/hooks/useSystemHealth';
 import { 
   Activity, 
   AlertTriangle, 
