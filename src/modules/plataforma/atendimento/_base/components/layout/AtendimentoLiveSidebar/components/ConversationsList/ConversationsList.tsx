@@ -1,8 +1,9 @@
-﻿import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
 import type { ConversationSelection } from '../../../../../whatsapp-live/types';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import { ConversationItem } from '../ConversationItem';
+import { Button } from '@/core/ui/library/button';
 
 interface LiveConversation {
   id?: string;
@@ -24,6 +25,8 @@ export interface ConversationsListProps {
   loading?: boolean;
   conversationsByIdentifier: Map<string, ChatConversation>;
   className?: string;
+  onLoadMore?: () => Promise<number | void>;
+  hasMore?: () => Promise<boolean>;
 }
 
 export const ConversationsList = React.memo<ConversationsListProps>(({
@@ -33,8 +36,76 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
   instance,
   loading = false,
   conversationsByIdentifier,
-  className = ""
+  className = "",
+  onLoadMore,
+  hasMore
 }) => {
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [showLoadMore, setShowLoadMore] = useState(false);
+
+  // Verificar se há mais conversas para carregar
+  useEffect(() => {
+    const checkHasMore = async () => {
+      // Se não tem função onLoadMore, não mostrar botão
+      if (!onLoadMore) {
+        setShowLoadMore(false);
+        return;
+      }
+
+      // Heurística simples: se tem 50 ou mais conversas, provavelmente há mais
+      if (conversations.length >= 50) {
+        if (hasMore) {
+          try {
+            const hasMoreConversations = await hasMore();
+            setShowLoadMore(hasMoreConversations);
+          } catch (error) {
+            console.error('❌ [ConversationsList] Erro ao verificar se há mais conversas:', error);
+            // Fallback: se tem 50 ou mais, mostrar botão
+            setShowLoadMore(true);
+          }
+        } else {
+          // Se não tem função hasMore, usar heurística: 50+ = mostrar botão
+          setShowLoadMore(true);
+        }
+      } else {
+        // Menos de 50 conversas, verificar se há mais
+        if (hasMore) {
+          try {
+            const hasMoreConversations = await hasMore();
+            setShowLoadMore(hasMoreConversations);
+          } catch (error) {
+            console.error('❌ [ConversationsList] Erro ao verificar se há mais conversas:', error);
+            setShowLoadMore(false);
+          }
+        } else {
+          setShowLoadMore(false);
+        }
+      }
+    };
+    
+    checkHasMore();
+  }, [conversations.length, hasMore, onLoadMore]);
+
+  const handleLoadMore = async () => {
+    if (!onLoadMore || isLoadingMore) return;
+
+    setIsLoadingMore(true);
+    try {
+      await onLoadMore();
+      
+      // Verificar se ainda há mais conversas
+      if (hasMore) {
+        const hasMoreConversations = await hasMore();
+        setShowLoadMore(hasMoreConversations);
+      } else {
+        setShowLoadMore(false);
+      }
+    } catch (error) {
+      console.error('❌ [ConversationsList] Erro ao carregar mais conversas:', error);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
   if (loading && conversations.length === 0) {
     return (
       <div className={`conversation-list ${className}`}>
@@ -81,6 +152,21 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
           />
         ))}
       </div>
+      
+      {/* Botão para carregar mais conversas */}
+      {showLoadMore && (
+        <div className="flex-shrink-0 flex justify-center py-2 px-2 border-t border-border bg-card">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleLoadMore}
+            disabled={isLoadingMore}
+            className="text-sm w-full max-w-[calc(100%-1rem)]"
+          >
+            {isLoadingMore ? 'Carregando...' : 'Carregar mais conversas'}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }, (prevProps, nextProps) => {

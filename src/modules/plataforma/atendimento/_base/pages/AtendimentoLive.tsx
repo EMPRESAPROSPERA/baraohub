@@ -14,7 +14,7 @@ import { useLogControl } from '@/core/modules/debug-control/hooks/useLogControl'
  * 3. Chat Column - Área de chat
  */
 export default function AtendimentoLive() {
-  const { data: allConversations = [], isLoading, refetch } = useConversations();
+  const { data: allConversations = [], isLoading, refetch, loadMore, hasMore } = useConversations();
   const queueConversations = allConversations.filter(c => {
     const status = c.conv_status || c.status;
     // ✅ Status permitidos pela constraint: 'pending', 'active', 'resolved', 'archived'
@@ -81,6 +81,8 @@ export default function AtendimentoLive() {
               refetchQueue();
               refetchActive();
             }}
+            onLoadMore={loadMore}
+            hasMore={hasMore}
           />
         )}
       </div>

@@ -27,7 +27,7 @@ import { ContactsSubMenu } from '../components/ContactsSubMenu';
 
 // Componente separado para Atendimento (usa hooks próprios e StandardPage)
 const AtendimentoModule: React.FC = () => {
-  const { data: allConversations = [], isLoading, refetch } = useConversations();
+  const { data: allConversations = [], isLoading, refetch, loadMore, hasMore } = useConversations();
   
   const queueConversations = React.useMemo(() => 
     allConversations.filter(c => {
@@ -70,6 +70,8 @@ const AtendimentoModule: React.FC = () => {
           activeConversations={activeConversations}
           isLoading={isLoading}
           onRefreshQueue={refetch}
+          onLoadMore={loadMore}
+          hasMore={hasMore}
         />
       </div>
     </StandardPage>

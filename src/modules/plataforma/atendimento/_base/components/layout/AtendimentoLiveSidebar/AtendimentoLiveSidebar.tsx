@@ -46,6 +46,8 @@ export interface AtendimentoLiveSidebarProps {
   selected: ConversationSelection | null;
   onSelectConversation: (selection: ConversationSelection) => void;
   onRefreshQueue?: () => void;
+  onLoadMore?: () => Promise<number | void>;
+  hasMore?: () => Promise<boolean>;
 }
 
 /**
@@ -60,6 +62,8 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
   selected,
   onSelectConversation,
   onRefreshQueue,
+  onLoadMore,
+  hasMore,
 }) => {
   // ===== HOOKS =====
   const { isAdmin } = useUserRole();
@@ -213,6 +217,8 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
           loading={loading}
           conversationsByIdentifier={conversationsByIdentifier}
           className={styles.conversationsList}
+          onLoadMore={onLoadMore}
+          hasMore={hasMore}
         />
       </div>
     </div>

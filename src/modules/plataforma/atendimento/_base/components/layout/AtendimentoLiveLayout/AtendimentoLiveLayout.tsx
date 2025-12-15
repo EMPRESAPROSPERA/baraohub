@@ -64,6 +64,8 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
   activeConversations,
   isLoading,
   onRefreshQueue,
+  onLoadMore,
+  hasMore,
 }) => {
   // ===== ESTADO DO SIDEMENU =====
   const [isLeadPanelOpen, setIsLeadPanelOpen] = React.useState(false);
@@ -153,6 +155,8 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
               console.error('Erro ao selecionar conversa:', err);
             });
           }}
+          onLoadMore={onLoadMore}
+          hasMore={hasMore}
         />
       </div>
 

@@ -14,6 +14,8 @@ export interface SidebarAreaProps {
   activeConversations: ChatConversation[];
   selected: any;
   onSelectConversation: (conversation: any) => void;
+  onLoadMore?: () => Promise<number | void>;
+  hasMore?: () => Promise<boolean>;
 }
 
 /**
@@ -26,7 +28,9 @@ export const SidebarArea: React.FC<SidebarAreaProps> = ({
   queueConversations,
   activeConversations,
   selected,
-  onSelectConversation
+  onSelectConversation,
+  onLoadMore,
+  hasMore
 }) => {
   return (
     <div className="sidebar-area flex flex-col h-full w-full overflow-hidden bg-background border-r border-border">
@@ -37,6 +41,8 @@ export const SidebarArea: React.FC<SidebarAreaProps> = ({
         activeConversations={activeConversations}
         selected={selected}
         onSelectConversation={onSelectConversation}
+        onLoadMore={onLoadMore}
+        hasMore={hasMore}
       />
     </div>
   );
