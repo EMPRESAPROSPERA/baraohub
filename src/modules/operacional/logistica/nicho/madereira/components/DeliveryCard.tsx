@@ -23,27 +23,7 @@ import {
 import { SignaturePad } from "./SignaturePad";
 import { WorkOrderDialog } from "@/modules/operacional/producao/nicho/madereira/components/WorkOrderDialog";
 import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofIntegrationBadge";
-
-/**
- * Formata uma data no formato YYYY-MM-DD para DD/MM/YYYY
- * Evita problemas de fuso horário ao parsear como data local
- */
-function formatDateLocal(dateString: string | null | undefined): string {
-  if (!dateString) return '';
-  
-  // Se já está no formato YYYY-MM-DD, parsear como local
-  if (typeof dateString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
-    const [year, month, day] = dateString.split('-');
-    // Criar data local (não UTC) para evitar problemas de fuso horário
-    const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-    return date.toLocaleDateString('pt-BR');
-  }
-  
-  // Fallback para outras formatos
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('pt-BR');
-}
+import { formatDateLocal } from "@/core/utils/formatters";
 
 interface DeliveryCardProps {
   delivery: any;

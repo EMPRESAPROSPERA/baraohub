@@ -26,6 +26,28 @@ export const formatDate = (dateString: string | Date): string => {
   });
 };
 
+/**
+ * Formata uma data no formato YYYY-MM-DD para DD/MM/YYYY
+ * Evita problemas de fuso horário ao parsear como data local
+ * Use esta função para datas do tipo DATE (sem hora) do banco de dados
+ */
+export const formatDateLocal = (dateString: string | null | undefined): string => {
+  if (!dateString) return '';
+  
+  // Se já está no formato YYYY-MM-DD, parsear como local
+  if (typeof dateString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    const [year, month, day] = dateString.split('-');
+    // Criar data local (não UTC) para evitar problemas de fuso horário
+    const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+    return date.toLocaleDateString('pt-BR');
+  }
+  
+  // Fallback para outras formatos (timestamps com hora)
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('pt-BR');
+};
+
 export const formatDateTime = (dateString: string | Date): string => {
   const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
   

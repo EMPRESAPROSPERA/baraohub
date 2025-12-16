@@ -18,6 +18,7 @@ import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft, 
 import { SupplierDetailsDialog } from "@/modules/operacional/fornecedores/nicho/madereira/components/SupplierDetailsDialog";
 import { PurchaseOrderForm } from "@/modules/operacional/fornecedores/nicho/madereira/components/PurchaseOrderForm";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { formatDateLocal } from "@/core/utils/formatters";
 
 interface SupplierForm {
   name: string;
@@ -655,11 +656,11 @@ const Fornecedores = () => {
                       </div>
                       <div>
                         <Label className="text-muted-foreground">Previsão Entrega</Label>
-                        <p>{order.expected_delivery_date ? new Date(order.expected_delivery_date).toLocaleDateString('pt-BR') : '-'}</p>
+                        <p>{order.expected_delivery_date ? formatDateLocal(order.expected_delivery_date) : '-'}</p>
                       </div>
                       <div>
                         <Label className="text-muted-foreground">Data Entrega</Label>
-                        <p>{order.delivery_date ? new Date(order.delivery_date).toLocaleDateString('pt-BR') : '-'}</p>
+                        <p>{order.delivery_date ? formatDateLocal(order.delivery_date) : '-'}</p>
                       </div>
                       <div>
                         <Label className="text-muted-foreground">Valor Total</Label>
