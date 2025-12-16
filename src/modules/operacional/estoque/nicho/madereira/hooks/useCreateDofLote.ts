@@ -76,97 +76,171 @@ export function useCreateDofLote(companyId: string) {
       }
 
       // Resolver species_id para a tabela mod_estoque_especies_catalogo
-      // Pode vir de duas fontes:
-      // 1. ID da tabela mod_estoque_produto_madeira (nova estrutura)
-      // 2. ID da tabela mod_estoque_especies_catalogo (estrutura antiga)
-      // 3. ID temporário começando com "wood_essence_" (fallback)
+      // PRIORIDADE: Sempre usar ID diretamente quando possível para evitar erros de escrita
+      // 1. Primeiro verificar se é ID direto de mod_estoque_especies_catalogo
+      // 2. Se não, verificar se é ID de mod_estoque_produto_madeira e buscar correspondente
+      // 3. Fallback para IDs temporários (estrutura antiga)
       let finalSpeciesId = data.species_id;
       let finalScientificName = data.scientific_name;
+      let originalMadeiraId: string | null = null; // Armazenar ID original da madeira para validação de produtos
 
       if (data.species_id) {
-        // Verificar se é ID da tabela mod_estoque_produto_madeira
-        // Não filtramos por hub_company_id aqui porque o ID é único e a madeira
-        // pode ter sido criada em uma empresa diferente mas estar disponível para uso
-        const { data: madeira } = await supabase
-          .from('mod_estoque_produto_madeira')
-          .select('id, nome_popular, nome_cientifico')
+        // 1. PRIMEIRO: Verificar se é ID direto de mod_estoque_especies_catalogo (usa ID diretamente)
+        const { data: directSpecies, error: directSpeciesError } = await supabase
+          .from('mod_estoque_especies_catalogo')
+          .select('id, popular_name, scientific_name, is_global')
           .eq('id', data.species_id)
           .maybeSingle();
 
-        if (madeira) {
-          // Buscar ou criar espécie correspondente em mod_estoque_especies_catalogo
-          const { data: existingSpecies } = await supabase
-            .from('mod_estoque_especies_catalogo')
-            .select('id, scientific_name')
-            .eq('hub_company_id', companyId)
-            .eq('popular_name', madeira.nome_popular)
-            .maybeSingle();
+        if (directSpeciesError) {
+          console.error('[useCreateDofLote] ❌ Erro ao buscar espécie por ID direto:', directSpeciesError);
+        }
 
-          if (existingSpecies) {
-            finalSpeciesId = existingSpecies.id;
-            finalScientificName = existingSpecies.scientific_name || madeira.nome_cientifico;
-          } else {
-            // Criar nova espécie no mod_estoque_especies_catalogo
-            const { data: newSpecies, error: speciesError } = await supabase
-              .from('mod_estoque_especies_catalogo')
-              .insert({
-                hub_company_id: companyId,
-                popular_name: madeira.nome_popular,
-                scientific_name: madeira.nome_cientifico,
-                is_global: false,
-              })
-              .select()
-              .single();
-
-            if (speciesError) {
-              console.error('Erro ao criar espécie:', speciesError);
-              // Mensagem mais detalhada baseada no tipo de erro
-              let errorMessage = `Erro ao cadastrar espécie ${madeira.nome_popular}`;
-              if (speciesError.code === '42501') {
-                errorMessage = `Sem permissão para criar espécie ${madeira.nome_popular}. Entre em contato com o administrador.`;
-              } else if (speciesError.message) {
-                errorMessage = `${errorMessage}: ${speciesError.message}`;
-              }
-              throw new Error(errorMessage);
-            }
-
-            finalSpeciesId = newSpecies.id;
-            finalScientificName = newSpecies.scientific_name;
-          }
+        if (directSpecies) {
+          // É ID direto do catálogo - usar diretamente (sem busca por nome!)
+          finalSpeciesId = directSpecies.id;
+          finalScientificName = directSpecies.scientific_name || data.scientific_name || null;
+          console.log('[useCreateDofLote] ✅ Espécie encontrada por ID direto:', {
+            id: finalSpeciesId,
+            popular_name: directSpecies.popular_name,
+            scientific_name: finalScientificName,
+          });
         } else if (data.species_id?.startsWith('wood_essence_')) {
-          // Fallback para IDs temporários (estrutura antiga)
+          // 3. FALLBACK: IDs temporários começando com "wood_essence_" (estrutura antiga)
           const essenceName = data.species_id.replace('wood_essence_', '').replace(/_/g, ' ');
           
           const { data: existingSpecies } = await supabase
             .from('mod_estoque_especies_catalogo')
-            .select('id')
-            .eq('hub_company_id', companyId)
+            .select('id, popular_name, scientific_name')
+            .or(`hub_company_id.eq.${companyId},is_global.eq.true`)
             .ilike('popular_name', essenceName)
             .maybeSingle();
 
           if (existingSpecies) {
             finalSpeciesId = existingSpecies.id;
+            finalScientificName = existingSpecies.scientific_name || data.scientific_name || null;
+            console.log('[useCreateDofLote] ✅ Espécie encontrada por fallback (wood_essence):', {
+              id: finalSpeciesId,
+              popular_name: existingSpecies.popular_name,
+            });
           } else {
-            const { data: newSpecies, error: speciesError } = await supabase
-              .from('mod_estoque_especies_catalogo')
-              .insert({
-                hub_company_id: companyId,
-                popular_name: essenceName,
-                scientific_name: null,
-                is_global: false,
-              })
-              .select()
-              .single();
+            // Não criar automaticamente - informar ao usuário
+            throw new Error(
+              `A espécie "${essenceName}" (ID temporário: ${data.species_id}) não está cadastrada no catálogo de espécies. ` +
+              `Por favor, cadastre a espécie no catálogo antes de criar o DOF, ou entre em contato com o administrador.`
+            );
+          }
+        } else {
+          // 2. SEGUNDO: Verificar se é ID da tabela mod_estoque_produto_madeira
+          // Não filtramos por hub_company_id aqui porque o ID é único e a madeira
+          // pode ter sido criada em uma empresa diferente mas estar disponível para uso
+          const { data: madeira, error: madeiraError } = await supabase
+            .from('mod_estoque_produto_madeira')
+            .select('id, nome_popular, nome_cientifico')
+            .eq('id', data.species_id)
+            .maybeSingle();
 
-            if (speciesError) {
-              console.error('Erro ao criar espécie:', speciesError);
-              throw new Error(`Erro ao cadastrar espécie ${essenceName}. Tente novamente.`);
+          if (madeiraError) {
+            console.error('[useCreateDofLote] ❌ Erro ao buscar madeira por ID:', madeiraError);
+          }
+
+          if (madeira) {
+            // Armazenar ID original da madeira para validação de produtos
+            originalMadeiraId = madeira.id;
+            
+            // Buscar espécie existente em mod_estoque_especies_catalogo usando o nome da madeira
+            // NOTA: Ainda usa nome porque não há FK direta, mas podemos melhorar isso futuramente
+            // Incluir espécies da empresa e espécies globais
+            // Usar ilike para busca case-insensitive e permitir variações de espaços
+            const { data: existingSpecies, error: speciesSearchError } = await supabase
+              .from('mod_estoque_especies_catalogo')
+              .select('id, popular_name, scientific_name, is_global')
+              .or(`hub_company_id.eq.${companyId},is_global.eq.true`)
+              .ilike('popular_name', madeira.nome_popular.trim())
+              .maybeSingle();
+
+            if (speciesSearchError) {
+              console.error('[useCreateDofLote] ❌ Erro ao buscar espécie no catálogo pelo nome:', {
+                error: speciesSearchError,
+                nome_popular: madeira.nome_popular,
+                madeira_id: madeira.id,
+                companyId,
+              });
             }
 
-            finalSpeciesId = newSpecies.id;
+          // Se não encontrou com busca exata, tentar busca mais flexível (sem case sensitive)
+          // Também incluir espécies globais (is_global = true)
+          let foundSpecies = existingSpecies;
+          if (!foundSpecies) {
+            // Buscar todas as espécies disponíveis (da empresa + globais)
+            const { data: allSpecies, error: allSpeciesError } = await supabase
+              .from('mod_estoque_especies_catalogo')
+              .select('id, popular_name, scientific_name, is_global, hub_company_id')
+              .or(`hub_company_id.eq.${companyId},is_global.eq.true`);
+
+            if (allSpeciesError) {
+              console.error('[useCreateDofLote] ❌ Erro ao buscar todas as espécies:', allSpeciesError);
+            }
+
+            // Buscar por correspondência case-insensitive
+            foundSpecies = allSpecies?.find(s => 
+              s.popular_name?.toLowerCase().trim() === madeira.nome_popular.toLowerCase().trim()
+            ) || null;
+
+            if (foundSpecies) {
+              console.log('[useCreateDofLote] ✅ Espécie encontrada com busca flexível:', {
+                buscado: madeira.nome_popular,
+                encontrado: foundSpecies.popular_name,
+                is_global: foundSpecies.is_global,
+              });
+            } else if (allSpecies && allSpecies.length > 0) {
+              // Log detalhado para debug - mostrar todas as espécies encontradas
+              console.warn('[useCreateDofLote] ⚠️ Espécies disponíveis no catálogo:', {
+                total: allSpecies.length,
+                especies: allSpecies.map(s => ({
+                  id: s.id,
+                  popular_name: s.popular_name,
+                  is_global: s.is_global,
+                })),
+                buscando: madeira.nome_popular,
+              });
+            }
           }
+
+          if (foundSpecies) {
+            // Usar espécie existente do catálogo
+            finalSpeciesId = foundSpecies.id;
+            finalScientificName = foundSpecies.scientific_name || madeira.nome_cientifico;
+            console.log('[useCreateDofLote] ✅ Espécie encontrada no catálogo:', {
+              id: finalSpeciesId,
+              popular_name: foundSpecies.popular_name,
+              scientific_name: finalScientificName,
+            });
+          } else {
+            // Log detalhado para debug
+            console.error('[useCreateDofLote] ❌ Espécie não encontrada no catálogo:', {
+              nome_popular_buscado: madeira.nome_popular,
+              nome_cientifico: madeira.nome_cientifico,
+              companyId,
+              madeira_id: madeira.id,
+            });
+
+            // Se não existir no catálogo, informar ao usuário que precisa cadastrar primeiro
+            // Não podemos criar automaticamente devido a restrições de RLS
+            throw new Error(
+              `A espécie "${madeira.nome_popular}" (ID da madeira: ${madeira.id}) não está cadastrada no catálogo de espécies. ` +
+              `Por favor, cadastre a espécie no catálogo antes de criar o DOF, ou entre em contato com o administrador.`
+            );
+          }
+        } else {
+          // Se não encontrou madeira, assumir que species_id é um ID direto de espécie (última tentativa)
+          console.warn('[useCreateDofLote] ⚠️ species_id não corresponde a madeira conhecida, usando como ID direto de espécie:', {
+            species_id: data.species_id,
+          });
+          // Tentar usar como ID direto de espécie (última tentativa)
+          finalSpeciesId = data.species_id;
         }
-        // Se não for nenhum dos casos acima, assume que já é um ID válido de mod_estoque_especies_catalogo
+        }
       }
 
       // Calcular volume total da distribuição se fornecida
@@ -280,6 +354,42 @@ export function useCreateDofLote(companyId: string) {
 
       // 2. Processar distribuição em estoque se fornecida
       if (stockDistribution && stockDistribution.length > 0) {
+        // Validar que todos os produtos pertencem à espécie/madeira selecionada
+        // IMPORTANTE: Usar originalMadeiraId se disponível (quando species_id era ID de madeira)
+        // Se originalMadeiraId for null mas data.species_id existir, assumir que data.species_id é um ID de madeira
+        // (isso pode acontecer se species_id já for um ID de madeira mas não passou pela conversão acima)
+        const productIds = stockDistribution.map(p => p.product_id).filter(Boolean);
+        // Se não encontramos originalMadeiraId, usar data.species_id como fallback (assumindo que é ID de madeira)
+        const madeiraIdForValidation = originalMadeiraId || data.species_id;
+        
+        if (productIds.length > 0 && madeiraIdForValidation && !madeiraIdForValidation.startsWith('wood_essence_')) {
+          const { data: products, error: productsError } = await supabase
+            .from('mod_estoque_produto')
+            .select('id, name, madeira_id')
+            .in('id', productIds)
+            .eq('hub_company_id', companyId);
+
+          if (productsError) {
+            console.error('[useCreateDofLote] ❌ Erro ao validar produtos:', productsError);
+            throw new Error('Erro ao validar produtos selecionados. Tente novamente.');
+          }
+
+          // Verificar se todos os produtos pertencem à madeira selecionada (usar ID da madeira, não da espécie)
+          const invalidProducts = products?.filter(p => p.madeira_id !== madeiraIdForValidation) || [];
+          if (invalidProducts.length > 0) {
+            const productNames = invalidProducts.map(p => p.name).join(', ');
+            throw new Error(
+              `Os seguintes produtos não pertencem à espécie selecionada (madeira_id: ${madeiraIdForValidation}): ${productNames}. ` +
+              `Por favor, selecione apenas produtos da espécie escolhida.`
+            );
+          }
+          
+          console.log('[useCreateDofLote] ✅ Validação de produtos: todos pertencem à madeira selecionada', {
+            madeira_id: madeiraIdForValidation,
+            produtos_validados: products?.length || 0,
+          });
+        }
+
         const { data: user } = await supabase.auth.getUser();
         
         // Buscar perfil de forma mais segura

@@ -66,6 +66,7 @@ export function CreateDofLoteDialogRefactored({
   const [selectedSpeciesId, setSelectedSpeciesId] = useState<string>('');
   const [selectedProcessingType, setSelectedProcessingType] = useState<string>('');
   const [stockDistribution, setStockDistribution] = useState<StockPieceDistribution[]>([]);
+  const [isDistributionValid, setIsDistributionValid] = useState(false);
   
   const isControlled = typeof open === 'boolean';
   const effectiveOpen = isControlled ? open! : internalOpen;
@@ -181,6 +182,7 @@ export function CreateDofLoteDialogRefactored({
     try {
       // Validar distribuição de estoque antes de enviar
       if (stockDistribution && stockDistribution.length > 0) {
+        // 1. Validar dimensões das peças
         const invalidPieces = stockDistribution.filter(piece => {
           const hasInvalidLength = !piece.length || piece.length <= 0;
           const hasInvalidWidth = !piece.width || piece.width <= 0;
@@ -208,6 +210,42 @@ export function CreateDofLoteDialogRefactored({
           }
           
           toast.error(errorMessage.trim(), { duration: 5000 });
+          return; // Não enviar o formulário
+        }
+
+        // 2. Validar volume total com tolerância de 10%
+        const maxVolume = data.initial_quantity || 0;
+        const tolerance = 0.1; // 10%
+        const minVolume = maxVolume * (1 - tolerance); // 90%
+        const maxVolumeWithTolerance = maxVolume * (1 + tolerance); // 110%
+
+        const calculateTotalVolume = (pieces: StockPieceDistribution[]): number => {
+          return pieces.reduce((sum, piece) => {
+            const lengthM = piece.length;
+            const widthM = piece.width / 100; // cm para metros
+            const thicknessM = piece.thickness / 100; // cm para metros
+            const volume = lengthM * widthM * thicknessM * piece.quantity;
+            return sum + volume;
+          }, 0);
+        };
+
+        const totalVolume = calculateTotalVolume(stockDistribution);
+
+        if (totalVolume < minVolume) {
+          toast.error(
+            `Volume total (${totalVolume.toFixed(3)} m³) está abaixo do mínimo permitido (${minVolume.toFixed(3)} m³). ` +
+            `Faltam ${(minVolume - totalVolume).toFixed(3)} m³.`,
+            { duration: 5000 }
+          );
+          return; // Não enviar o formulário
+        }
+
+        if (totalVolume > maxVolumeWithTolerance) {
+          toast.error(
+            `Volume total (${totalVolume.toFixed(3)} m³) excede o máximo permitido (${maxVolumeWithTolerance.toFixed(3)} m³). ` +
+            `Excesso de ${(totalVolume - maxVolumeWithTolerance).toFixed(3)} m³.`,
+            { duration: 5000 }
+          );
           return; // Não enviar o formulário
         }
       }
@@ -290,6 +328,17 @@ export function CreateDofLoteDialogRefactored({
 
   // Verificar se todos os campos obrigatórios estão preenchidos
   const watchedValues = form.watch();
+  // Calcular volume total da distribuição para validação
+  const calculateTotalVolume = (pieces: StockPieceDistribution[]): number => {
+    return pieces.reduce((sum, piece) => {
+      const lengthM = piece.length;
+      const widthM = piece.width / 100; // cm para metros
+      const thicknessM = piece.thickness / 100; // cm para metros
+      const volume = lengthM * widthM * thicknessM * piece.quantity;
+      return sum + volume;
+    }, 0);
+  };
+
   const isFormValid = useMemo(() => {
     const hasDofNumber = !!watchedValues.dof_number?.trim();
     const hasColorTag = !!watchedValues.color_tag;
@@ -303,9 +352,35 @@ export function CreateDofLoteDialogRefactored({
     const hasNotaFiscal = !!watchedValues.nota_fiscal_url?.trim();
     const hasRomaneio = !!watchedValues.romaneio_url?.trim();
 
+    // Validar distribuição de estoque se houver
+    let isDistributionVolumeValid = true;
+    if (stockDistribution && stockDistribution.length > 0) {
+      const maxVolume = watchedValues.initial_quantity || 0;
+      if (maxVolume > 0) {
+        const tolerance = 0.1; // 10%
+        const minVolume = maxVolume * (1 - tolerance); // 90%
+        const maxVolumeWithTolerance = maxVolume * (1 + tolerance); // 110%
+        const totalVolume = calculateTotalVolume(stockDistribution);
+        
+        // Verificar se todas as peças têm dimensões válidas
+        const allPiecesValid = stockDistribution.every(piece => 
+          piece.product_id && 
+          piece.length > 0 && 
+          piece.width > 0 && 
+          piece.thickness > 0 && 
+          piece.quantity > 0
+        );
+        
+        isDistributionVolumeValid = allPiecesValid && 
+          totalVolume >= minVolume && 
+          totalVolume <= maxVolumeWithTolerance;
+      }
+    }
+
     const isValid = hasDofNumber && hasColorTag && hasSpeciesId && hasProcessingType &&
            hasQuantity && hasUnitPrice && hasTotalPrice && hasEntryDate &&
-           hasDofFile && hasNotaFiscal && hasRomaneio;
+           hasDofFile && hasNotaFiscal && hasRomaneio &&
+           isDistributionVolumeValid; // Incluir validação de volume da distribuição
 
     // Debug: logar campos faltando
     if (!isValid) {
@@ -339,17 +414,8 @@ export function CreateDofLoteDialogRefactored({
 
     return isValid;
   }, [
-    watchedValues.dof_number,
-    watchedValues.color_tag,
-    watchedValues.species_id,
-    watchedValues.product_processing_type,
-    watchedValues.initial_quantity,
-    watchedValues.unit_price,
-    watchedValues.total_price,
-    watchedValues.entry_date,
-    watchedValues.dof_file_url,
-    watchedValues.nota_fiscal_url,
-    watchedValues.romaneio_url
+    watchedValues,
+    stockDistribution,
   ]);
 
   const selectedSpecies = speciesList.find(s => s.id === selectedSpeciesId);
@@ -719,6 +785,7 @@ export function CreateDofLoteDialogRefactored({
               maxVolume={form.watch('initial_quantity') || 0}
               madeiraId={form.watch('species_id')}
               onDistributionChange={setStockDistribution}
+              onValidationChange={setIsDistributionValid}
             />
 
             {/* SEÇÃO 7: Observações */}
@@ -744,24 +811,62 @@ export function CreateDofLoteDialogRefactored({
 
             {/* BOTÕES */}
             <div className="space-y-2">
-              {!isFormValid && (
-                <div className="text-xs text-muted-foreground p-2 bg-muted rounded">
-                  <p className="font-medium mb-1">Campos obrigatórios faltando:</p>
-                  <ul className="list-disc list-inside space-y-0.5">
-                    {!watchedValues.dof_number?.trim() && <li>Número do DOF</li>}
-                    {!watchedValues.color_tag && <li>Cor de Identificação</li>}
-                    {!watchedValues.species_id && <li>Espécie (Nome Popular)</li>}
-                    {!watchedValues.product_processing_type && <li>Tipo de Processamento</li>}
-                    {!(watchedValues.initial_quantity || 0) > 0 && <li>Quantidade (m³)</li>}
-                    {!(watchedValues.unit_price || 0) > 0 && <li>Preço Unitário</li>}
-                    {!(watchedValues.total_price || 0) > 0 && <li>Preço Total</li>}
-                    {!watchedValues.entry_date && <li>Data de Entrada</li>}
-                    {!watchedValues.dof_file_url?.trim() && <li>Arquivo DOF</li>}
-                    {!watchedValues.nota_fiscal_url?.trim() && <li>Nota Fiscal</li>}
-                    {!watchedValues.romaneio_url?.trim() && <li>Romaneio</li>}
-                  </ul>
-                </div>
-              )}
+              {!isFormValid && (() => {
+                const missingFields = [];
+                if (!watchedValues.dof_number?.trim()) missingFields.push('Número do DOF');
+                if (!watchedValues.color_tag) missingFields.push('Cor de Identificação');
+                if (!watchedValues.species_id) missingFields.push('Espécie (Nome Popular)');
+                if (!watchedValues.product_processing_type) missingFields.push('Tipo de Processamento');
+                if (!(watchedValues.initial_quantity || 0) > 0) missingFields.push('Quantidade (m³)');
+                if (!(watchedValues.unit_price || 0) > 0) missingFields.push('Preço Unitário');
+                if (!(watchedValues.total_price || 0) > 0) missingFields.push('Preço Total');
+                if (!watchedValues.entry_date) missingFields.push('Data de Entrada');
+                if (!watchedValues.dof_file_url?.trim()) missingFields.push('Arquivo DOF');
+                if (!watchedValues.nota_fiscal_url?.trim()) missingFields.push('Nota Fiscal');
+                if (!watchedValues.romaneio_url?.trim()) missingFields.push('Romaneio');
+                
+                // Validar distribuição de estoque
+                if (stockDistribution && stockDistribution.length > 0) {
+                  const maxVolume = watchedValues.initial_quantity || 0;
+                  if (maxVolume > 0) {
+                    const tolerance = 0.1;
+                    const minVolume = maxVolume * (1 - tolerance);
+                    const maxVolumeWithTolerance = maxVolume * (1 + tolerance);
+                    const totalVolume = calculateTotalVolume(stockDistribution);
+                    const allPiecesValid = stockDistribution.every(piece => 
+                      piece.product_id && 
+                      piece.length > 0 && 
+                      piece.width > 0 && 
+                      piece.thickness > 0 && 
+                      piece.quantity > 0
+                    );
+                    const isVolumeValid = totalVolume >= minVolume && totalVolume <= maxVolumeWithTolerance;
+                    
+                    if (!allPiecesValid) {
+                      missingFields.push('Distribuição de estoque: algumas peças têm dimensões inválidas');
+                    } else if (!isVolumeValid) {
+                      if (totalVolume < minVolume) {
+                        missingFields.push(`Distribuição de estoque: volume abaixo do mínimo (faltam ${(minVolume - totalVolume).toFixed(3)} m³)`);
+                      } else {
+                        missingFields.push(`Distribuição de estoque: volume acima do máximo (excesso de ${(totalVolume - maxVolumeWithTolerance).toFixed(3)} m³)`);
+                      }
+                    }
+                  }
+                }
+                
+                return missingFields.length > 0 ? (
+                  <div className="text-xs text-muted-foreground p-2 bg-muted rounded">
+                    <p className="font-medium mb-1">Campos obrigatórios faltando:</p>
+                    <ul className="list-disc list-inside space-y-0.5">
+                      {missingFields.map((field, index) => (
+                        <li key={index} className={field.includes('Distribuição') ? 'text-destructive font-medium' : ''}>
+                          {field}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null;
+              })()}
               <div className="flex justify-end gap-3">
                 <Button 
                   type="button" 

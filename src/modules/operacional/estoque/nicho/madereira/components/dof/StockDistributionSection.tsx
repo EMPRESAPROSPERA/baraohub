@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
@@ -24,13 +24,15 @@ interface StockDistributionSectionProps {
   maxVolume: number;
   madeiraId?: string; // ID da madeira (mod_estoque_produto_madeira) - MAIS DIRETO E EFICIENTE!
   onDistributionChange: (distribution: StockPieceDistribution[]) => void;
+  onValidationChange?: (isValid: boolean) => void; // Callback para informar se a distribuição está válida
 }
 
 export function StockDistributionSection({ 
   companyId, 
   maxVolume,
   madeiraId,
-  onDistributionChange 
+  onDistributionChange,
+  onValidationChange
 }: StockDistributionSectionProps) {
   const [pieces, setPieces] = useState<StockPieceDistribution[]>([]);
 
@@ -105,7 +107,26 @@ export function StockDistributionSection({
   };
 
   const totalVolume = calculateTotalVolume(pieces);
-  const volumeExceeded = totalVolume > maxVolume;
+  
+  // Calcular margem de tolerância de 10% (para cima e para baixo)
+  const tolerance = 0.1; // 10%
+  const minVolume = maxVolume * (1 - tolerance); // 90% do volume máximo
+  const maxVolumeWithTolerance = maxVolume * (1 + tolerance); // 110% do volume máximo
+  
+  // Verificar se está dentro da margem de tolerância
+  const isWithinTolerance = totalVolume >= minVolume && totalVolume <= maxVolumeWithTolerance;
+  const isBelowMinimum = totalVolume < minVolume;
+  const isAboveMaximum = totalVolume > maxVolumeWithTolerance;
+  
+  // Notificar o componente pai sobre o status de validação
+  useEffect(() => {
+    if (onValidationChange) {
+      const allPiecesValid = pieces.length > 0 && pieces.every(p => 
+        p.product_id && p.length > 0 && p.width > 0 && p.thickness > 0 && p.quantity > 0
+      );
+      onValidationChange(isWithinTolerance && allPiecesValid);
+    }
+  }, [isWithinTolerance, pieces, onValidationChange, maxVolume, totalVolume]);
 
   const addPiece = () => {
     const newPiece: StockPieceDistribution = {
@@ -142,7 +163,46 @@ export function StockDistributionSection({
     return { width: 0, thickness: 0 };
   };
 
-  const updatePiece = (index: number, field: keyof StockPieceDistribution, value: any) => {
+  // Função para formatar as dimensões do produto para exibição
+  const formatProductDimensions = (product: { wood_length?: number | null; wood_caliber?: string | null }): { 
+    comprimento: string; 
+    largura: string; 
+    espessura: string; 
+    formatted: string;
+  } => {
+    let comprimento = '';
+    let largura = '';
+    let espessura = '';
+    
+    if (product.wood_length && product.wood_length > 0) {
+      comprimento = `${product.wood_length}m`;
+    }
+    
+    if (product.wood_caliber) {
+      const { width, thickness } = parseCaliber(product.wood_caliber);
+      if (width > 0) {
+        largura = `${width}cm`;
+      }
+      if (thickness > 0) {
+        espessura = `${thickness}cm`;
+      }
+    }
+    
+    // Formatar para exibição: "Comp: 2.5m | Larg: 10cm | Esp: 5cm"
+    const parts: string[] = [];
+    if (comprimento) parts.push(`Comp: ${comprimento}`);
+    if (largura) parts.push(`Larg: ${largura}`);
+    if (espessura) parts.push(`Esp: ${espessura}`);
+    
+    return {
+      comprimento,
+      largura,
+      espessura,
+      formatted: parts.length > 0 ? parts.join(' | ') : ''
+    };
+  };
+
+  const updatePiece = (index: number, field: keyof StockPieceDistribution, value: string | number) => {
     const updated = [...pieces];
     updated[index] = { ...updated[index], [field]: value };
     
@@ -261,7 +321,7 @@ export function StockDistributionSection({
 
       {/* Mensagem de erro ou aviso quando não há produtos */}
       {hasRequiredFilters && !isLoadingProducts && products.length === 0 && (
-        <Alert variant="warning">
+        <Alert variant="default">
           <AlertDescription>
             <p className="text-sm">
               ⚠️ <strong>Nenhum produto encontrado</strong> para a espécie selecionada.
@@ -291,36 +351,82 @@ export function StockDistributionSection({
         <>
           <div className="space-y-3">
             {pieces.map((piece, index) => (
-              <Card key={index} className="p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Produto {index + 1}</span>
+              <Card key={index} className="p-4 space-y-4 border-2">
+                <div className="flex items-center justify-between pb-2 border-b">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-foreground">Produto {index + 1}</span>
+                    {piece.product_id && (
+                      <Badge variant="secondary" className="text-xs">
+                        Vinculado
+                      </Badge>
+                    )}
+                  </div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     onClick={() => removePiece(index)}
+                    className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                   >
-                    <Trash2 className="h-4 w-4 text-destructive" />
+                    <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="space-y-4">
                   <div>
-                    <Label>Produto do Estoque</Label>
+                    <Label className="text-sm font-semibold mb-2 block">Produto do Estoque</Label>
                     <Select
                       value={piece.product_id}
                       onValueChange={(value) => updatePiece(index, 'product_id', value)}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione o produto" />
+                      <SelectTrigger className="h-auto min-h-[60px] py-2.5">
+                        {piece.product_id ? (() => {
+                          const selectedProduct = products.find(p => p.id === piece.product_id);
+                          if (selectedProduct) {
+                            const dimensions = formatProductDimensions(selectedProduct);
+                            return (
+                              <div className="flex flex-col items-start w-full gap-1">
+                                <span className="font-semibold text-sm text-foreground">
+                                  {selectedProduct.name}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                  SKU: {selectedProduct.sku}
+                                </span>
+                                {dimensions.formatted && (
+                                  <span className="text-xs font-medium text-primary mt-1">
+                                    {dimensions.formatted}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          }
+                          return <SelectValue placeholder="Selecione o produto" />;
+                        })() : (
+                          <SelectValue placeholder="Selecione o produto" />
+                        )}
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="max-h-[300px]">
                         {products.length > 0 ? (
-                          products.map((product) => (
-                            <SelectItem key={product.id} value={product.id}>
-                              {product.name} ({product.sku})
-                            </SelectItem>
-                          ))
+                          products.map((product) => {
+                            const dimensions = formatProductDimensions(product);
+                            return (
+                              <SelectItem key={product.id} value={product.id} className="py-3">
+                                <div className="flex flex-col w-full gap-1">
+                                  <div className="flex items-center justify-between">
+                                    <span className="font-semibold text-sm">{product.name}</span>
+                                    <span className="text-xs text-muted-foreground ml-2">
+                                      {product.sku}
+                                    </span>
+                                  </div>
+                                  {dimensions.formatted && (
+                                    <span className="text-xs text-muted-foreground mt-1 font-medium">
+                                      {dimensions.formatted}
+                                    </span>
+                                  )}
+                                </div>
+                              </SelectItem>
+                            );
+                          })
                         ) : (
                           <SelectItem value="no-products" disabled>
                             Nenhum produto encontrado para esta espécie
@@ -330,102 +436,129 @@ export function StockDistributionSection({
                     </Select>
                   </div>
 
-                  <div>
-                    <Label>Quantidade (peças)</Label>
-                    <Input
-                      type="number"
-                      min="0"
-                      value={piece.quantity || ''}
-                      onChange={(e) => updatePiece(index, 'quantity', parseInt(e.target.value) || 0)}
-                    />
-                  </div>
-                </div>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                      <Label className="text-sm font-medium flex items-center gap-1">
+                        Comprimento (m) <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        value={piece.length && piece.length > 0 ? piece.length : ''}
+                        onChange={(e) => {
+                          const val = parseFloat(e.target.value);
+                          updatePiece(index, 'length', val > 0 ? val : 0);
+                        }}
+                        placeholder="Ex: 2.5"
+                        required
+                        disabled={!!piece.product_id}
+                        className={piece.product_id ? 'bg-muted/50 cursor-not-allowed text-muted-foreground' : ''}
+                      />
+                      {piece.product_id && (
+                        <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>
+                          Do produto cadastrado
+                        </p>
+                      )}
+                    </div>
 
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <Label>Comprimento (m) *</Label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      value={piece.length && piece.length > 0 ? piece.length : ''}
-                      onChange={(e) => {
-                        const val = parseFloat(e.target.value);
-                        updatePiece(index, 'length', val > 0 ? val : 0);
-                      }}
-                      placeholder="Ex: 2.5"
-                      required
-                    />
-                    {(!piece.length || piece.length === 0) && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {piece.product_id 
-                          ? '⚠️ Produto selecionado não tem comprimento cadastrado. Preencha manualmente.'
-                          : 'Selecione um produto ou preencha manualmente'}
-                      </p>
-                    )}
-                  </div>
+                    <div>
+                      <Label className="text-sm font-medium flex items-center gap-1">
+                        Largura (cm) <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        type="number"
+                        step="0.1"
+                        min="0.1"
+                        value={piece.width && piece.width > 0 ? piece.width : ''}
+                        onChange={(e) => {
+                          const val = parseFloat(e.target.value);
+                          updatePiece(index, 'width', val > 0 ? val : 0);
+                        }}
+                        placeholder="Ex: 10"
+                        required
+                        disabled={!!piece.product_id}
+                        className={piece.product_id ? 'bg-muted/50 cursor-not-allowed text-muted-foreground' : ''}
+                      />
+                      {piece.product_id && (
+                        <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>
+                          Do produto cadastrado
+                        </p>
+                      )}
+                    </div>
 
-                  <div>
-                    <Label>Largura (cm) *</Label>
-                    <Input
-                      type="number"
-                      step="0.1"
-                      min="0.1"
-                      value={piece.width && piece.width > 0 ? piece.width : ''}
-                      onChange={(e) => {
-                        const val = parseFloat(e.target.value);
-                        updatePiece(index, 'width', val > 0 ? val : 0);
-                      }}
-                      placeholder="Ex: 10"
-                      required
-                    />
-                    {(!piece.width || piece.width === 0) && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {piece.product_id 
-                          ? '⚠️ Produto selecionado não tem largura cadastrada. Preencha manualmente.'
-                          : 'Selecione um produto ou preencha manualmente'}
-                      </p>
-                    )}
-                  </div>
+                    <div>
+                      <Label className="text-sm font-medium flex items-center gap-1">
+                        Espessura (cm) <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        type="number"
+                        step="0.1"
+                        min="0.1"
+                        value={piece.thickness && piece.thickness > 0 ? piece.thickness : ''}
+                        onChange={(e) => {
+                          const val = parseFloat(e.target.value);
+                          updatePiece(index, 'thickness', val > 0 ? val : 0);
+                        }}
+                        placeholder="Ex: 5"
+                        required
+                        disabled={!!piece.product_id}
+                        className={piece.product_id ? 'bg-muted/50 cursor-not-allowed text-muted-foreground' : ''}
+                      />
+                      {piece.product_id && (
+                        <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>
+                          Do produto cadastrado
+                        </p>
+                      )}
+                    </div>
 
-                  <div>
-                    <Label>Espessura (cm) *</Label>
-                    <Input
-                      type="number"
-                      step="0.1"
-                      min="0.1"
-                      value={piece.thickness && piece.thickness > 0 ? piece.thickness : ''}
-                      onChange={(e) => {
-                        const val = parseFloat(e.target.value);
-                        updatePiece(index, 'thickness', val > 0 ? val : 0);
-                      }}
-                      placeholder="Ex: 5"
-                      required
-                    />
-                    {(!piece.thickness || piece.thickness === 0) && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {piece.product_id 
-                          ? '⚠️ Produto selecionado não tem espessura cadastrada. Preencha manualmente.'
-                          : 'Selecione um produto ou preencha manualmente'}
-                      </p>
-                    )}
+                    <div>
+                      <Label className="text-sm font-medium">Quantidade (peças)</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={piece.quantity || ''}
+                        onChange={(e) => updatePiece(index, 'quantity', parseInt(e.target.value) || 0)}
+                        className="font-medium"
+                      />
+                    </div>
                   </div>
                 </div>
               </Card>
             ))}
           </div>
 
-          <Alert variant={volumeExceeded ? 'destructive' : 'default'}>
+          <Alert variant={
+            isAboveMaximum ? 'destructive' : 
+            isBelowMinimum ? 'default' : 
+            isWithinTolerance ? 'default' : 'default'
+          }>
             <AlertDescription>
-              <div className="flex items-center justify-between">
-                <span>Volume total das peças: <strong>{totalVolume.toFixed(3)} m³</strong></span>
-                <span>Volume máximo disponível: <strong>{maxVolume.toFixed(3)} m³</strong></span>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span>Volume total das peças: <strong>{totalVolume.toFixed(3)} m³</strong></span>
+                  <span>Volume do DOF: <strong>{maxVolume.toFixed(3)} m³</strong></span>
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Margem de tolerância: <strong>{minVolume.toFixed(3)} m³</strong> a <strong>{maxVolumeWithTolerance.toFixed(3)} m³</strong> (±10%)
+                </div>
+                {isWithinTolerance ? (
+                  <p className="mt-2 text-sm text-green-600 dark:text-green-400">
+                    ✅ Volume dentro da margem de tolerância permitida
+                  </p>
+                ) : isBelowMinimum ? (
+                  <p className="mt-2 text-sm text-amber-600 dark:text-amber-400">
+                    ⚠️ Volume abaixo do mínimo permitido ({minVolume.toFixed(3)} m³). Faltam <strong>{(minVolume - totalVolume).toFixed(3)} m³</strong>
+                  </p>
+                ) : isAboveMaximum ? (
+                  <p className="mt-2 text-sm text-destructive">
+                    ❌ Volume excede o máximo permitido ({maxVolumeWithTolerance.toFixed(3)} m³). Excesso de <strong>{(totalVolume - maxVolumeWithTolerance).toFixed(3)} m³</strong>
+                  </p>
+                ) : null}
               </div>
-              {volumeExceeded && (
-                <p className="mt-2 text-sm">
-                  ⚠️ O volume total das peças excede o volume do DOF!
-                </p>
-              )}
             </AlertDescription>
           </Alert>
         </>
