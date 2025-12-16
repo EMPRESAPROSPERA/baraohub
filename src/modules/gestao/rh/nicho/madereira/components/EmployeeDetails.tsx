@@ -40,6 +40,14 @@ export const EmployeeDetails = ({
   const formatDate = (date: string | null) => {
     if (!date) return '-';
     try {
+      // Se está no formato YYYY-MM-DD (sem hora), parsear como local para evitar fuso horário
+      if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        const [year, month, day] = date.split('-');
+        // Criar data local (não UTC) para evitar problemas de fuso horário
+        const localDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+        return format(localDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
+      }
+      // Para timestamps com hora, usar normalmente
       return format(new Date(date), "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
     } catch {
       return '-';
