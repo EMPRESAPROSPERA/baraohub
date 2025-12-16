@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -15,7 +14,16 @@ import { ptBR } from 'date-fns/locale';
 import type { DofLote } from '../../types/dof.types';
 import { COLOR_TAGS, DOF_STATUS_LABELS, MOVEMENT_REASON_LABELS } from '../../types/dof.types';
 import { useStockMovements } from '../../hooks/useStockMovements';
-import { AddStockPiecesDialog } from './AddStockPiecesDialog';
+import { useDofProducts } from '../../hooks/useDofProducts';
+import { Card } from '@/core/ui/library/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/core/ui/library/table';
 
 interface DofLoteDetailsDialogProps {
   lote: DofLote;
@@ -24,8 +32,8 @@ interface DofLoteDetailsDialogProps {
 }
 
 export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetailsDialogProps) {
-  const { data: movements, isLoading } = useStockMovements(lote.id);
-  const [showAddPieces, setShowAddPieces] = useState(false);
+  const { data: movements, isLoading: isLoadingMovements } = useStockMovements(lote.id);
+  const { data: products, isLoading: isLoadingProducts } = useDofProducts(lote.id);
 
   const getColorHex = (colorTag: string) => {
     return COLOR_TAGS.find(c => c.value === colorTag)?.color || '#6b7280';
@@ -44,7 +52,6 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
     }
   };
 
-  const canAddPieces = lote?.status === 'ativo' && (lote?.current_quantity ?? 0) > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -152,15 +159,91 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
 
           <Separator />
 
-          {/* Ação de Lançamento */}
-          {canAddPieces && (
-            <div className="flex justify-end">
-              <Button onClick={() => setShowAddPieces(true)}>
-                <Package className="h-4 w-4 mr-2" />
-                Lançar Peças no Estoque
-              </Button>
-            </div>
-          )}
+          {/* Produtos Vinculados */}
+          <div>
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <Package className="h-5 w-5" />
+              Produtos Vinculados
+            </h3>
+
+            {isLoadingProducts ? (
+              <div className="text-center py-8 text-muted-foreground">
+                Carregando produtos...
+              </div>
+            ) : products && products.length > 0 ? (
+              <Card className="p-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Produto</TableHead>
+                      <TableHead>SKU</TableHead>
+                      <TableHead>Estoque</TableHead>
+                      {products.some(p => p.carga) && (
+                        <>
+                          <TableHead>Quantidade (Carga)</TableHead>
+                          <TableHead>Volume (m³)</TableHead>
+                          <TableHead>Saldo Restante</TableHead>
+                        </>
+                      )}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {products.map((product) => (
+                      <TableRow key={product.id}>
+                        <TableCell className="font-medium">{product.name}</TableCell>
+                        <TableCell className="text-muted-foreground">{product.sku || '-'}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">
+                            {product.stock_quantity.toFixed(2)} un
+                          </Badge>
+                        </TableCell>
+                        {products.some(p => p.carga) && (
+                          <>
+                            <TableCell>
+                              {product.carga ? (
+                                <span>{product.carga.quantity.toFixed(2)}</span>
+                              ) : (
+                                <span className="text-muted-foreground">-</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {product.carga ? (
+                                <span>{product.carga.volume_m3.toFixed(3)} m³</span>
+                              ) : (
+                                <span className="text-muted-foreground">-</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {product.carga ? (
+                                <Badge
+                                  variant={
+                                    product.carga.remaining_quantity > 0 ? 'default' : 'secondary'
+                                  }
+                                >
+                                  {product.carga.remaining_quantity.toFixed(2)}
+                                </Badge>
+                              ) : (
+                                <span className="text-muted-foreground">-</span>
+                              )}
+                            </TableCell>
+                          </>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+            ) : (
+              <Card className="p-8 text-center">
+                <p className="text-muted-foreground">
+                  Nenhum produto vinculado a este DOF
+                </p>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Os produtos serão vinculados automaticamente ao criar a distribuição de estoque
+                </p>
+              </Card>
+            )}
+          </div>
 
           <Separator />
 
@@ -171,7 +254,7 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
               Histórico de Movimentações
             </h3>
 
-            {isLoading ? (
+            {isLoadingMovements ? (
               <div className="text-center py-8 text-muted-foreground">
                 Carregando histórico...
               </div>
@@ -230,13 +313,6 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
           </div>
         </div>
       </DialogContent>
-
-      {/* Dialog de Lançamento de Peças */}
-      <AddStockPiecesDialog
-        lote={lote}
-        open={showAddPieces}
-        onOpenChange={setShowAddPieces}
-      />
     </Dialog>
   );
 }

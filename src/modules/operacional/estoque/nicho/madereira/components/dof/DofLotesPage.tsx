@@ -16,7 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/core/ui/library/dropdown-menu';
-import { Search, Filter, Download, Plus, TreePine, MoreVertical, List, LayoutGrid, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Filter, Download, Plus, TreePine, MoreVertical, List, LayoutGrid, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import { Collapsible, CollapsibleContent } from '@/core/ui/library/collapsible';
 import { Label } from '@/core/ui/library/label';
 import { DofLotesTable } from './DofLotesTable';
@@ -54,10 +54,16 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
       }
     });
   } else if (!isLoading) {
-    console.log('[DofLotesPage] ⚠️ Nenhum lote encontrado:', {
+    console.warn('[DofLotesPage] ⚠️ Nenhum lote encontrado:', {
       companyId,
+      companyScope,
       filters,
-      error
+      error: error ? {
+        message: error.message,
+        code: (error as any)?.code,
+        details: (error as any)?.details,
+        hint: (error as any)?.hint
+      } : null
     });
   }
 
@@ -321,6 +327,19 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
         <TreePine className="w-16 h-16 mx-auto text-muted-foreground mb-4 animate-pulse" />
         <p className="text-muted-foreground">Carregando lotes DOF...</p>
       </div>
+    ) : error ? (
+      <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
+        <div className="text-center py-12">
+          <AlertTriangle className="w-16 h-16 mx-auto text-destructive mb-4" />
+          <h3 className="text-lg font-semibold mb-2 text-destructive">Erro ao carregar lotes DOF</h3>
+          <p className="text-muted-foreground mb-2">
+            {error instanceof Error ? error.message : 'Erro desconhecido'}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Verifique o console do navegador para mais detalhes
+          </p>
+        </div>
+      </Card>
     ) : (
       <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
         <div className="overflow-x-auto">

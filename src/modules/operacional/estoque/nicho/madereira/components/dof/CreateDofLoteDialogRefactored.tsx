@@ -84,10 +84,10 @@ export function CreateDofLoteDialogRefactored({
     resolver: zodResolver(createDofLoteSchema),
     defaultValues: {
       dof_number: '',
-      color_tag: undefined,
+      color_tag: '', // String vazia em vez de undefined para evitar warning de controlled/uncontrolled
       species_id: '',
-      product_processing_type: undefined,
-      supplier_id: undefined,
+      product_processing_type: '', // String vazia em vez de undefined
+      supplier_id: '', // String vazia em vez de undefined
       unit: 'm3',
       initial_quantity: 0,
       unit_price: 0,
@@ -179,6 +179,39 @@ export function CreateDofLoteDialogRefactored({
     console.log('Distribuição de estoque:', stockDistribution);
     
     try {
+      // Validar distribuição de estoque antes de enviar
+      if (stockDistribution && stockDistribution.length > 0) {
+        const invalidPieces = stockDistribution.filter(piece => {
+          const hasInvalidLength = !piece.length || piece.length <= 0;
+          const hasInvalidWidth = !piece.width || piece.width <= 0;
+          const hasInvalidThickness = !piece.thickness || piece.thickness <= 0;
+          const hasInvalidQuantity = !piece.quantity || piece.quantity <= 0;
+          
+          return hasInvalidLength || hasInvalidWidth || hasInvalidThickness || hasInvalidQuantity;
+        });
+        
+        if (invalidPieces.length > 0) {
+          const invalidPiece = invalidPieces[0];
+          let errorMessage = `Produto "${invalidPiece.product_name}" tem dimensões inválidas:\n`;
+          
+          if (!invalidPiece.length || invalidPiece.length <= 0) {
+            errorMessage += `- Comprimento deve ser maior que zero (valor: ${invalidPiece.length}m)\n`;
+          }
+          if (!invalidPiece.width || invalidPiece.width <= 0) {
+            errorMessage += `- Largura deve ser maior que zero (valor: ${invalidPiece.width}cm)\n`;
+          }
+          if (!invalidPiece.thickness || invalidPiece.thickness <= 0) {
+            errorMessage += `- Espessura deve ser maior que zero (valor: ${invalidPiece.thickness}cm)\n`;
+          }
+          if (!invalidPiece.quantity || invalidPiece.quantity <= 0) {
+            errorMessage += `- Quantidade deve ser maior que zero (valor: ${invalidPiece.quantity})\n`;
+          }
+          
+          toast.error(errorMessage.trim(), { duration: 5000 });
+          return; // Não enviar o formulário
+        }
+      }
+      
       // Formatar data para string no formato esperado pelo backend
       const formattedData = {
         ...data,

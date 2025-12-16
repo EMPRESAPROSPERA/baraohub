@@ -158,13 +158,21 @@ export function StockDistributionSection({
       
       updated[index].product_name = product?.name || '';
       
-      // Preencher comprimento se disponível (mesmo que seja 0, para limpar campo anterior)
-      if (product?.wood_length !== null && product?.wood_length !== undefined) {
+      // Preencher comprimento APENAS se disponível E maior que zero
+      // Isso evita preencher com 0, que causaria erro na validação
+      if (product?.wood_length && product.wood_length > 0) {
         updated[index].length = product.wood_length;
-        console.log('[StockDistributionSection] ✅ Comprimento preenchido:', product.wood_length);
+        console.log('[StockDistributionSection] ✅ Comprimento preenchido automaticamente:', product.wood_length);
+      } else {
+        // Se não tiver comprimento, manter o valor atual ou deixar vazio
+        // Não definir como 0 para evitar erro de validação
+        if (!updated[index].length || updated[index].length === 0) {
+          updated[index].length = 0; // Será tratado como vazio no input
+        }
+        console.log('[StockDistributionSection] ⚠️ Produto sem comprimento definido, usuário deve preencher manualmente');
       }
       
-      // Preencher largura e espessura do wood_caliber
+      // Preencher largura e espessura do wood_caliber APENAS se válidos
       if (product?.wood_caliber) {
         const { width, thickness } = parseCaliber(product.wood_caliber);
         console.log('[StockDistributionSection] 🔍 Parsing caliber:', {
@@ -173,13 +181,28 @@ export function StockDistributionSection({
           thickness
         });
         
-        // Atualizar mesmo se for 0, para limpar valores anteriores
-        updated[index].width = width;
-        updated[index].thickness = thickness;
-        
-        if (width > 0 || thickness > 0) {
-          console.log('[StockDistributionSection] ✅ Dimensões preenchidas:', { width, thickness });
+        // Preencher apenas se os valores forem válidos (> 0)
+        if (width > 0) {
+          updated[index].width = width;
+          console.log('[StockDistributionSection] ✅ Largura preenchida automaticamente:', width);
+        } else {
+          // Manter valor atual se não houver largura válida
+          if (!updated[index].width || updated[index].width === 0) {
+            updated[index].width = 0; // Será tratado como vazio no input
+          }
         }
+        
+        if (thickness > 0) {
+          updated[index].thickness = thickness;
+          console.log('[StockDistributionSection] ✅ Espessura preenchida automaticamente:', thickness);
+        } else {
+          // Manter valor atual se não houver espessura válida
+          if (!updated[index].thickness || updated[index].thickness === 0) {
+            updated[index].thickness = 0; // Será tratado como vazio no input
+          }
+        }
+      } else {
+        console.log('[StockDistributionSection] ⚠️ Produto sem caliber definido');
       }
       
       console.log('[StockDistributionSection] 📝 Peça atualizada:', updated[index]);
@@ -320,39 +343,72 @@ export function StockDistributionSection({
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <Label>Comprimento (m)</Label>
+                    <Label>Comprimento (m) *</Label>
                     <Input
                       type="number"
                       step="0.01"
-                      min="0"
+                      min="0.01"
                       value={piece.length && piece.length > 0 ? piece.length : ''}
-                      onChange={(e) => updatePiece(index, 'length', parseFloat(e.target.value) || 0)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        updatePiece(index, 'length', val > 0 ? val : 0);
+                      }}
                       placeholder="Ex: 2.5"
+                      required
                     />
+                    {(!piece.length || piece.length === 0) && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {piece.product_id 
+                          ? '⚠️ Produto selecionado não tem comprimento cadastrado. Preencha manualmente.'
+                          : 'Selecione um produto ou preencha manualmente'}
+                      </p>
+                    )}
                   </div>
 
                   <div>
-                    <Label>Largura (cm)</Label>
+                    <Label>Largura (cm) *</Label>
                     <Input
                       type="number"
                       step="0.1"
-                      min="0"
+                      min="0.1"
                       value={piece.width && piece.width > 0 ? piece.width : ''}
-                      onChange={(e) => updatePiece(index, 'width', parseFloat(e.target.value) || 0)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        updatePiece(index, 'width', val > 0 ? val : 0);
+                      }}
                       placeholder="Ex: 10"
+                      required
                     />
+                    {(!piece.width || piece.width === 0) && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {piece.product_id 
+                          ? '⚠️ Produto selecionado não tem largura cadastrada. Preencha manualmente.'
+                          : 'Selecione um produto ou preencha manualmente'}
+                      </p>
+                    )}
                   </div>
 
                   <div>
-                    <Label>Espessura (cm)</Label>
+                    <Label>Espessura (cm) *</Label>
                     <Input
                       type="number"
                       step="0.1"
-                      min="0"
+                      min="0.1"
                       value={piece.thickness && piece.thickness > 0 ? piece.thickness : ''}
-                      onChange={(e) => updatePiece(index, 'thickness', parseFloat(e.target.value) || 0)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        updatePiece(index, 'thickness', val > 0 ? val : 0);
+                      }}
                       placeholder="Ex: 5"
+                      required
                     />
+                    {(!piece.thickness || piece.thickness === 0) && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {piece.product_id 
+                          ? '⚠️ Produto selecionado não tem espessura cadastrada. Preencha manualmente.'
+                          : 'Selecione um produto ou preencha manualmente'}
+                      </p>
+                    )}
                   </div>
                 </div>
               </Card>

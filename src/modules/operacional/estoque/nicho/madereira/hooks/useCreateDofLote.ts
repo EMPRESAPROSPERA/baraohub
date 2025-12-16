@@ -85,11 +85,12 @@ export function useCreateDofLote(companyId: string) {
 
       if (data.species_id) {
         // Verificar se é ID da tabela mod_estoque_produto_madeira
+        // Não filtramos por hub_company_id aqui porque o ID é único e a madeira
+        // pode ter sido criada em uma empresa diferente mas estar disponível para uso
         const { data: madeira } = await supabase
           .from('mod_estoque_produto_madeira')
           .select('id, nome_popular, nome_cientifico')
           .eq('id', data.species_id)
-          .eq('hub_company_id', companyId)
           .maybeSingle();
 
         if (madeira) {
@@ -119,7 +120,14 @@ export function useCreateDofLote(companyId: string) {
 
             if (speciesError) {
               console.error('Erro ao criar espécie:', speciesError);
-              throw new Error(`Erro ao cadastrar espécie ${madeira.nome_popular}. Tente novamente.`);
+              // Mensagem mais detalhada baseada no tipo de erro
+              let errorMessage = `Erro ao cadastrar espécie ${madeira.nome_popular}`;
+              if (speciesError.code === '42501') {
+                errorMessage = `Sem permissão para criar espécie ${madeira.nome_popular}. Entre em contato com o administrador.`;
+              } else if (speciesError.message) {
+                errorMessage = `${errorMessage}: ${speciesError.message}`;
+              }
+              throw new Error(errorMessage);
             }
 
             finalSpeciesId = newSpecies.id;
@@ -275,11 +283,12 @@ export function useCreateDofLote(companyId: string) {
         const { data: user } = await supabase.auth.getUser();
         
         // Buscar perfil de forma mais segura
+        // Nota: core_profiles usa user_id como chave primária, não id
         let profile = null;
         if (user?.user?.id) {
           const { data: profileData, error: profileError } = await supabase
             .from('core_profiles')
-            .select('id')
+            .select('user_id')
             .eq('user_id', user.user.id)
             .maybeSingle();
           
@@ -291,11 +300,40 @@ export function useCreateDofLote(companyId: string) {
         }
 
         for (const piece of stockDistribution) {
+          // Validar dimensões antes de calcular volume
+          if (!piece.length || piece.length <= 0) {
+            throw new Error(
+              `Comprimento inválido para ${piece.product_name}. ` +
+              `O comprimento deve ser maior que zero. Valor informado: ${piece.length}m`
+            );
+          }
+          
+          if (!piece.width || piece.width <= 0) {
+            throw new Error(
+              `Largura inválida para ${piece.product_name}. ` +
+              `A largura deve ser maior que zero. Valor informado: ${piece.width}cm`
+            );
+          }
+          
+          if (!piece.thickness || piece.thickness <= 0) {
+            throw new Error(
+              `Espessura inválida para ${piece.product_name}. ` +
+              `A espessura deve ser maior que zero. Valor informado: ${piece.thickness}cm`
+            );
+          }
+          
+          if (!piece.quantity || piece.quantity <= 0) {
+            throw new Error(
+              `Quantidade inválida para ${piece.product_name}. ` +
+              `A quantidade deve ser maior que zero. Valor informado: ${piece.quantity}`
+            );
+          }
+          
           // Calcular volume por peça
-          const lengthM = piece.length || 0;
-          const widthM = (piece.width || 0) / 100;
-          const thicknessM = (piece.thickness || 0) / 100;
-          const quantity = piece.quantity || 0;
+          const lengthM = piece.length;
+          const widthM = piece.width / 100;
+          const thicknessM = piece.thickness / 100;
+          const quantity = piece.quantity;
           
           const pieceVolume = lengthM * widthM * thicknessM * quantity;
           
@@ -309,7 +347,7 @@ export function useCreateDofLote(companyId: string) {
             calculation: `${lengthM} * ${widthM} * ${thicknessM} * ${quantity} = ${pieceVolume}`
           });
           
-          // Validar volume antes de inserir
+          // Validar volume calculado (dupla verificação)
           if (pieceVolume <= 0) {
             throw new Error(
               `Volume inválido para ${piece.product_name}: ${pieceVolume.toFixed(4)}m³. ` +
@@ -329,14 +367,16 @@ export function useCreateDofLote(companyId: string) {
             remaining_quantity: quantity, // Inicialmente, toda quantidade está disponível
             entry_date: data.entry_date,
             hub_company_id: companyId,
-            created_by: user?.user?.id || null,
+            created_by: profile?.user_id || user?.user?.id || null,
           };
           
           console.log('[useCreateDofLote] 📤 Inserindo carga DOF:', cargaData);
           
-          const { error: cargaError } = await supabase
+          const { data: newCarga, error: cargaError } = await supabase
             .from('mod_erp_stock_dof_cargas')
-            .insert(cargaData);
+            .insert(cargaData)
+            .select()
+            .single();
 
           if (cargaError) {
             console.error('[useCreateDofLote] ❌ Erro ao criar carga DOF:', {
@@ -356,6 +396,10 @@ export function useCreateDofLote(companyId: string) {
             }
             
             throw new Error(errorMessage);
+          }
+
+          if (!newCarga) {
+            throw new Error(`Falha ao criar carga DOF para ${piece.product_name}: nenhum registro retornado`);
           }
 
           // 2.2. Agrupar por comprimento para mod_estoque_produto_comprimento
@@ -385,36 +429,92 @@ export function useCreateDofLote(companyId: string) {
               });
           }
 
-          // 2.3. Atualizar stock_quantity do produto
+          // 2.3. Vincular produto ao DOF (atualizar campos dof_lote_id, dof_number, dof_color_tag)
+          // NOTA: Estes campos na tabela mod_estoque_produto referenciam o DOF principal do produto.
+          // A relação completa entre produtos e DOFs é mantida em mod_erp_stock_dof_cargas.
+          // Se o produto já estiver vinculado a outro DOF, este vínculo será sobrescrito.
           const { data: product } = await supabase
             .from('mod_estoque_produto')
-            .select('stock_quantity')
+            .select('stock_quantity, dof_lote_id, dof_number, dof_color_tag')
             .eq('id', piece.product_id)
             .single();
 
           if (product) {
-            await supabase
+            // Verificar se produto já está vinculado a outro DOF
+            if (product.dof_lote_id && product.dof_lote_id !== newLote.id) {
+              console.warn('[useCreateDofLote] ⚠️ Produto já vinculado a outro DOF:', {
+                product_id: piece.product_id,
+                product_name: piece.product_name,
+                dof_lote_id_anterior: product.dof_lote_id,
+                dof_number_anterior: product.dof_number,
+                novo_dof_lote_id: newLote.id,
+                novo_dof_number: data.dof_number,
+              });
+            }
+
+            // Atualizar stock_quantity e vincular ao DOF
+            const updateData: any = {
+              stock_quantity: product.stock_quantity + piece.quantity,
+              dof_lote_id: newLote.id,
+              dof_number: data.dof_number,
+              dof_color_tag: data.color_tag,
+            };
+
+            console.log('[useCreateDofLote] 🔗 Vinculando produto ao DOF:', {
+              product_id: piece.product_id,
+              product_name: piece.product_name,
+              dof_lote_id: newLote.id,
+              dof_number: data.dof_number,
+              dof_color_tag: data.color_tag,
+            });
+
+            const { error: productUpdateError } = await supabase
               .from('mod_estoque_produto')
-              .update({ stock_quantity: product.stock_quantity + piece.quantity })
+              .update(updateData)
               .eq('id', piece.product_id);
+
+            if (productUpdateError) {
+              console.error('[useCreateDofLote] ❌ Erro ao vincular produto ao DOF:', {
+                error: productUpdateError,
+                product_id: piece.product_id,
+                dof_lote_id: newLote.id,
+              });
+              // Não lançar erro aqui para não interromper o processo, mas logar
+              console.warn(`⚠️ Produto ${piece.product_name} não foi vinculado ao DOF, mas a carga foi registrada.`);
+            } else {
+              console.log('[useCreateDofLote] ✅ Produto vinculado ao DOF com sucesso:', {
+                product_id: piece.product_id,
+                dof_lote_id: newLote.id,
+              });
+            }
           }
 
           // 2.4. Registrar movimentação
-          await supabase
+          const { error: movementError } = await supabase
             .from('mod_estoque_produto_movimentacoes')
             .insert({
               hub_company_id: companyId,
               product_id: piece.product_id,
+              user_id: user?.user?.id || null,
               movement_type: 'entrada',
-              type: 'entrada',
               quantity: piece.quantity,
-              unit: 'peças',
-              unit_price: data.unit_price,
-              total_amount: (data.unit_price || 0) * piece.quantity,
+              unit_price: data.unit_price || null,
+              total_amount: (data.unit_price || 0) * piece.quantity || null,
               reason: 'entrada_dof',
-              notes: `Entrada de estoque via DOF ${data.dof_number}: ${piece.quantity} peças de ${piece.product_name}`,
-              created_by: profile?.id,
+              dof_carga_id: newCarga.id, // Vincular à carga criada
             });
+
+          if (movementError) {
+            console.error('[useCreateDofLote] ❌ Erro ao criar movimentação:', {
+              error: movementError,
+              code: movementError.code,
+              message: movementError.message,
+              details: movementError.details,
+              hint: movementError.hint,
+            });
+            // Não lançar erro aqui para não interromper o processo, mas logar
+            console.warn(`⚠️ Movimentação não foi criada para ${piece.product_name}, mas a carga foi registrada.`);
+          }
         }
       }
 

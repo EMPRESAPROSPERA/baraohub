@@ -1,0 +1,164 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+
+export interface DofProduct {
+  id: string;
+  name: string;
+  sku: string;
+  stock_quantity: number;
+  dof_number: string | null;
+  dof_color_tag: string | null;
+  // Dados da carga DOF
+  carga?: {
+    id: string;
+    quantity: number;
+    volume_m3: number;
+    remaining_quantity: number;
+    entry_date: string;
+    unit_price: number | null;
+    total_price: number | null;
+  };
+}
+
+/**
+ * Hook para buscar produtos vinculados a um DOF
+ * Busca produtos que têm dof_lote_id = dofId OU que têm cargas vinculadas ao DOF
+ */
+export function useDofProducts(dofId: string) {
+  const { data: companyScope } = useCompanyScope();
+  const companyId = companyScope?.companyId;
+
+  return useQuery({
+    queryKey: ['dof-products', dofId, companyId],
+    queryFn: async () => {
+      if (!companyId || !dofId) {
+        throw new Error('Company ID ou DOF ID não encontrado');
+      }
+
+      console.log('[useDofProducts] 🔍 Buscando produtos vinculados ao DOF:', { dofId, companyId });
+
+      // Buscar produtos diretamente vinculados (dof_lote_id)
+      const { data: directProducts, error: directError } = await supabase
+        .from('mod_estoque_produto')
+        .select(`
+          id,
+          name,
+          sku,
+          stock_quantity,
+          dof_number,
+          dof_color_tag
+        `)
+        .eq('hub_company_id', companyId)
+        .eq('dof_lote_id', dofId)
+        .eq('is_active', true)
+        .order('name');
+
+      if (directError) {
+        console.error('[useDofProducts] ❌ Erro ao buscar produtos diretos:', directError);
+        throw directError;
+      }
+
+      // Buscar produtos através de cargas DOF
+      const { data: cargaProducts, error: cargaError } = await supabase
+        .from('mod_erp_stock_dof_cargas')
+        .select(`
+          id,
+          quantity,
+          volume_m3,
+          remaining_quantity,
+          entry_date,
+          unit_price,
+          total_price,
+          product_id,
+          product:mod_estoque_produto!product_id(
+            id,
+            name,
+            sku,
+            stock_quantity,
+            dof_number,
+            dof_color_tag
+          )
+        `)
+        .eq('hub_company_id', companyId)
+        .eq('dof_lote_id', dofId)
+        .order('entry_date', { ascending: false });
+
+      if (cargaError) {
+        console.error('[useDofProducts] ❌ Erro ao buscar produtos via cargas:', cargaError);
+        throw cargaError;
+      }
+
+      // Combinar resultados
+      const productsMap = new Map<string, DofProduct>();
+
+      // Adicionar produtos diretos
+      (directProducts || []).forEach((product: any) => {
+        productsMap.set(product.id, {
+          id: product.id,
+          name: product.name,
+          sku: product.sku,
+          stock_quantity: product.stock_quantity,
+          dof_number: product.dof_number,
+          dof_color_tag: product.dof_color_tag,
+        });
+      });
+
+      // Adicionar/atualizar produtos via cargas
+      (cargaProducts || []).forEach((carga: any) => {
+        if (carga.product) {
+          const existing = productsMap.get(carga.product.id);
+          if (existing) {
+            // Se já existe, adicionar a carga à lista (pode ter múltiplas cargas)
+            if (!existing.carga) {
+              existing.carga = {
+                id: carga.id,
+                quantity: carga.quantity,
+                volume_m3: carga.volume_m3,
+                remaining_quantity: carga.remaining_quantity,
+                entry_date: carga.entry_date,
+                unit_price: carga.unit_price,
+                total_price: carga.total_price,
+              };
+            }
+          } else {
+            // Novo produto via carga
+            productsMap.set(carga.product.id, {
+              id: carga.product.id,
+              name: carga.product.name,
+              sku: carga.product.sku,
+              stock_quantity: carga.product.stock_quantity,
+              dof_number: carga.product.dof_number,
+              dof_color_tag: carga.product.dof_color_tag,
+              carga: {
+                id: carga.id,
+                quantity: carga.quantity,
+                volume_m3: carga.volume_m3,
+                remaining_quantity: carga.remaining_quantity,
+                entry_date: carga.entry_date,
+                unit_price: carga.unit_price,
+                total_price: carga.total_price,
+              },
+            });
+          }
+        }
+      });
+
+      const products = Array.from(productsMap.values());
+
+      console.log('[useDofProducts] ✅ Produtos encontrados:', {
+        dofId,
+        total: products.length,
+        produtos: products.map(p => ({
+          id: p.id,
+          name: p.name,
+          temCarga: !!p.carga,
+        })),
+      });
+
+      return products;
+    },
+    enabled: !!companyId && !!dofId,
+  });
+}
+

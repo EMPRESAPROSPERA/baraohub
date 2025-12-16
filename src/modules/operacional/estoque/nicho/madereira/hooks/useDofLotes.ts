@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { toast } from 'sonner';
@@ -7,16 +8,36 @@ import type { DofLote, CreateDofLoteInput, DofLoteFilters } from '../types/dof.t
 export function useDofLotes(filters?: DofLoteFilters) {
   const { data: companyScope } = useCompanyScope();
   const companyId = companyScope?.companyId;
+  const queryClient = useQueryClient();
 
-  return useQuery({
+  const query = useQuery({
     queryKey: ['dof-lotes', companyId, filters],
     queryFn: async () => {
-      if (!companyId) throw new Error('Company ID não encontrado');
+      if (!companyId) {
+        console.error('[useDofLotes] ❌ Company ID não encontrado:', {
+          companyScope,
+          companyId
+        });
+        throw new Error('Company ID não encontrado');
+      }
 
-      // Primeiro, tentar query simples sem joins para verificar se os dados aparecem
+      console.log('[useDofLotes] 🔍 Buscando lotes DOF:', {
+        companyId,
+        filters
+      });
+
+      // Query com joins para supplier e espécie
+      // Nota: product_id foi removido de mod_erp_stock_dof_lotes
+      // A relação com produtos é feita através de mod_erp_stock_dof_cargas
+      // A tabela correta de fornecedores é mod_supply_fornecedores (não suppliers)
+      // Usar sintaxe do Supabase com nome explícito da FK quando necessário
       let query = supabase
         .from('mod_erp_stock_dof_lotes')
-        .select('*')
+        .select(`
+          *,
+          supplier:mod_supply_fornecedores!fk_dof_lotes_supplier(id, name),
+          especie:mod_estoque_especies_catalogo!fk_dof_lotes_species(id, popular_name, scientific_name)
+        `)
         .eq('hub_company_id', companyId)
         .order('entry_date', { ascending: false });
 
@@ -27,12 +48,15 @@ export function useDofLotes(filters?: DofLoteFilters) {
       if (filters?.status) {
         query = query.eq('status', filters.status);
       }
+      // Filtro por wood_species através do join com mod_estoque_especies_catalogo
       if (filters?.wood_species) {
-        query = query.eq('wood_species', filters.wood_species);
+        // Filtrar pela coluna popular_name da tabela de espécies
+        // Nota: Supabase não suporta filtros diretos em joins, então precisamos
+        // filtrar após o fetch ou usar uma subquery
+        // Por enquanto, vamos filtrar após o mapeamento
       }
-      if (filters?.product_id) {
-        query = query.eq('product_id', filters.product_id);
-      }
+      // product_id foi removido de mod_erp_stock_dof_lotes
+      // A relação com produtos é feita através de mod_erp_stock_dof_cargas
       if (filters?.supplier_id) {
         query = query.eq('supplier_id', filters.supplier_id);
       }
@@ -43,7 +67,8 @@ export function useDofLotes(filters?: DofLoteFilters) {
         query = query.lte('entry_date', filters.date_to);
       }
       if (filters?.search) {
-        query = query.or(`dof_number.ilike.%${filters.search}%,wood_species.ilike.%${filters.search}%,notes.ilike.%${filters.search}%`);
+        // Remover wood_species da busca direta, pois não existe na tabela
+        query = query.or(`dof_number.ilike.%${filters.search}%,notes.ilike.%${filters.search}%`);
       }
 
       const { data, error } = await query;
@@ -55,8 +80,35 @@ export function useDofLotes(filters?: DofLoteFilters) {
           message: error.message,
           details: error.details,
           hint: error.hint,
-          companyId
+          companyId,
+          errorString: JSON.stringify(error, null, 2)
         });
+        
+        // Se o erro for relacionado a RLS ou joins, tentar query sem joins
+        if (error.message?.includes('permission') || error.message?.includes('policy') || error.code === 'PGRST301') {
+          console.warn('[useDofLotes] ⚠️ Erro de permissão/RLS detectado, tentando query sem joins...');
+          
+          // Fallback: buscar sem joins e fazer queries separadas
+          const { data: simpleData, error: simpleError } = await supabase
+            .from('mod_erp_stock_dof_lotes')
+            .select('*')
+            .eq('hub_company_id', companyId)
+            .order('entry_date', { ascending: false });
+          
+          if (simpleError) {
+            console.error('[useDofLotes] ❌ Erro mesmo sem joins:', simpleError);
+            throw simpleError;
+          }
+          
+          // Se conseguiu buscar sem joins, retornar dados básicos
+          return (simpleData || []).map((lote: any) => ({
+            ...lote,
+            wood_species: null,
+            scientific_name: lote.scientific_name || null,
+            supplier: undefined
+          })) as DofLote[];
+        }
+        
         throw error;
       }
 
@@ -70,10 +122,97 @@ export function useDofLotes(filters?: DofLoteFilters) {
         } : null
       });
 
-      return data as DofLote[];
+      // Mapear os dados para incluir wood_species do join
+      let mappedData = (data || []).map((lote: any) => ({
+        ...lote,
+        wood_species: lote.especie?.popular_name || null,
+        scientific_name: lote.especie?.scientific_name || lote.scientific_name || null,
+        // Garantir que supplier está no formato correto
+        supplier: lote.supplier ? {
+          id: lote.supplier.id,
+          name: lote.supplier.name
+        } : undefined
+      }));
+
+      // Aplicar filtro de wood_species após o mapeamento (já que não podemos filtrar diretamente no join)
+      if (filters?.wood_species) {
+        mappedData = mappedData.filter((lote: DofLote) => 
+          lote.wood_species?.toLowerCase() === filters.wood_species?.toLowerCase()
+        );
+      }
+
+      return mappedData as DofLote[];
     },
     enabled: !!companyId,
   });
+
+  // Subscription Realtime para atualizar automaticamente quando houver mudanças
+  useEffect(() => {
+    if (!companyId) return;
+
+    console.log('[useDofLotes] 🔄 Configurando subscription Realtime para companyId:', companyId);
+
+    const channel = supabase
+      .channel(`dof-lotes-changes-${companyId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*', // INSERT, UPDATE, DELETE
+          schema: 'public',
+          table: 'mod_erp_stock_dof_lotes',
+          filter: `hub_company_id=eq.${companyId}`
+        },
+        (payload) => {
+          console.log('[useDofLotes] 📡 Mudança detectada na tabela DOF:', {
+            event: payload.eventType,
+            new: payload.new,
+            old: payload.old,
+            companyId
+          });
+
+          // Verificar se a mudança é para a empresa correta (dupla verificação)
+          const changedCompanyId = payload.new?.hub_company_id || payload.old?.hub_company_id;
+          if (changedCompanyId !== companyId) {
+            console.log('[useDofLotes] ⚠️ Mudança ignorada - empresa diferente:', {
+              changedCompanyId,
+              currentCompanyId: companyId
+            });
+            return;
+          }
+
+          // Invalidar a query para forçar refetch
+          queryClient.invalidateQueries({ 
+            queryKey: ['dof-lotes', companyId] 
+          });
+
+          // Mostrar notificação para mudanças importantes
+          if (payload.eventType === 'INSERT') {
+            toast.success('Novo DOF cadastrado', { duration: 3000 });
+          } else if (payload.eventType === 'UPDATE') {
+            // Não mostrar toast para updates, pode ser muito frequente
+            console.log('[useDofLotes] ✅ DOF atualizado');
+          } else if (payload.eventType === 'DELETE') {
+            toast.info('DOF excluído', { duration: 3000 });
+          }
+        }
+      )
+      .subscribe((status) => {
+        console.log('[useDofLotes] 📡 Status subscription Realtime:', status);
+        if (status === 'SUBSCRIBED') {
+          console.log('[useDofLotes] ✅ Subscription Realtime ativa para DOFs');
+        } else if (status === 'CHANNEL_ERROR') {
+          console.error('[useDofLotes] ❌ Erro na subscription Realtime');
+        }
+      });
+
+    // Cleanup: remover subscription ao desmontar ou mudar companyId
+    return () => {
+      console.log('[useDofLotes] 🧹 Removendo subscription Realtime');
+      supabase.removeChannel(channel);
+    };
+  }, [companyId, filters, queryClient]);
+
+  return query;
 }
 
 export function useDofLote(id: string) {
@@ -89,16 +228,28 @@ export function useDofLote(id: string) {
         .from('mod_erp_stock_dof_lotes')
         .select(`
           *,
-          supplier:suppliers(id, name),
-          product:mod_estoque_produto(id, name, sku),
-          mod_erp_wood_species:mod_estoque_especies_catalogo(id, popular_name, scientific_name)
+          supplier:mod_supply_fornecedores!fk_dof_lotes_supplier(id, name),
+          especie:mod_estoque_especies_catalogo!fk_dof_lotes_species(id, popular_name, scientific_name)
         `)
         .eq('id', id)
         .eq('hub_company_id', companyId)
         .single();
 
       if (error) throw error;
-      return data as DofLote;
+
+      // Mapear os dados para incluir wood_species do join
+      const mappedData = {
+        ...data,
+        wood_species: (data as any).especie?.popular_name || null,
+        scientific_name: (data as any).especie?.scientific_name || (data as any).scientific_name || null,
+        // Garantir que supplier está no formato correto
+        supplier: (data as any).supplier ? {
+          id: (data as any).supplier.id,
+          name: (data as any).supplier.name
+        } : undefined
+      };
+
+      return mappedData as DofLote;
     },
     enabled: !!companyId && !!id,
   });
@@ -139,11 +290,12 @@ export function useCreateDofLote() {
     mutationFn: async (input: CreateDofLoteInput) => {
       if (!companyId) throw new Error('Company ID não encontrado');
 
+      const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .from('core_profiles')
-        .select('id')
-        .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
-        .single();
+        .select('user_id')
+        .eq('user_id', user?.user?.id)
+        .maybeSingle();
 
       // 1. Criar o lote DOF
       const { data: lote, error: loteError } = await supabase
@@ -152,29 +304,33 @@ export function useCreateDofLote() {
           hub_company_id: companyId,
           ...input,
           current_quantity: input.initial_quantity,
-          created_by: profile?.id,
+          created_by: profile?.user_id || user?.user?.id || null,
         })
         .select()
         .single();
 
       if (loteError) throw loteError;
 
-      // 2. Criar movimento de entrada
-      const { error: movementError } = await supabase
-        .from('mod_erp_stock_movements')
-        .insert({
-          hub_company_id: companyId,
-          dof_lote_id: lote.id,
-          product_id: input.product_id,
-          direction: 'entrada',
-          quantity: input.initial_quantity,
-          unit: input.unit,
-          reason: 'compra',
-          notes: `Entrada inicial do lote DOF ${input.dof_number}`,
-          created_by: profile?.id,
-        });
+      // 2. Criar movimento de entrada (se houver product_id)
+      // Nota: A tabela mod_estoque_produto_movimentacoes requer product_id
+      if (input.product_id) {
+        const { error: movementError } = await supabase
+          .from('mod_estoque_produto_movimentacoes')
+          .insert({
+            hub_company_id: companyId,
+            product_id: input.product_id,
+            user_id: user?.user?.id || null,
+            movement_type: 'entrada',
+            quantity: Math.round(input.initial_quantity),
+            reason: `Entrada inicial do lote DOF ${input.dof_number}`,
+            dof_carga_id: null, // Será preenchido quando as cargas forem criadas
+          });
 
-      if (movementError) throw movementError;
+        if (movementError) {
+          console.warn('[useDofLotes] ⚠️ Erro ao criar movimentação inicial (não crítico):', movementError);
+          // Não lançar erro, pois o lote já foi criado
+        }
+      }
 
       return lote;
     },

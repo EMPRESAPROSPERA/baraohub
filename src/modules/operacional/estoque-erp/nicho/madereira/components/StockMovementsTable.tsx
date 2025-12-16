@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { ArrowUp, ArrowDown, RotateCw, ChevronLeft, ChevronRight, Filter, Download, MoreVertical, List, LayoutGrid } from 'lucide-react';
+import { ArrowUp, ArrowDown, RotateCw, ChevronLeft, ChevronRight, Filter, Download, MoreVertical, List, LayoutGrid, AlertTriangle } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import {
   DropdownMenu,
@@ -124,10 +124,15 @@ export const StockMovementsTable = ({
   });
 
   // Buscar movimentações
-  const { data: movementsResult = { items: [], count: 0 }, isLoading } = useQuery({
+  const { data: movementsResult = { items: [], count: 0 }, isLoading, error: queryError } = useQuery({
     queryKey: ['stock-movements', companyId, page, pageSize, debouncedProductFilter, typeFilter, dateFrom, dateTo, debouncedReferenceFilter],
     queryFn: async () => {
-      if (!companyId) return { items: [], count: 0 };
+      if (!companyId) {
+        console.warn('[StockMovementsTable] No companyId provided');
+        return { items: [], count: 0 };
+      }
+
+      console.log('[StockMovementsTable] Fetching movements for companyId:', companyId);
 
       let query = supabase
         .from('mod_estoque_produto_movimentacoes')
@@ -176,7 +181,16 @@ export const StockMovementsTable = ({
 
       const { data, error, count } = await query;
 
-      if (error) throw error;
+      if (error) {
+        console.error('[StockMovementsTable] Query error:', error);
+        throw error;
+      }
+
+      console.log('[StockMovementsTable] Query result:', { 
+        itemsCount: data?.length || 0, 
+        totalCount: count || 0,
+        sampleItem: data?.[0] 
+      });
 
       return { items: data || [], count: count || 0 };
     },
@@ -238,7 +252,18 @@ export const StockMovementsTable = ({
   const tableContent = (
     <>
       {/* Tabela */}
-      {isLoading ? (
+      {queryError ? (
+        <div className="text-center py-12">
+          <AlertTriangle className="w-8 h-8 mx-auto text-destructive mb-4" />
+          <h3 className="text-lg font-semibold mb-2 text-destructive">Erro ao carregar movimentações</h3>
+          <p className="text-muted-foreground mb-2">
+            {queryError instanceof Error ? queryError.message : 'Erro desconhecido'}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Verifique o console do navegador para mais detalhes
+          </p>
+        </div>
+      ) : isLoading ? (
         <div className="text-center py-12">
           <RotateCw className="w-8 h-8 mx-auto text-muted-foreground mb-4 animate-spin" />
           <p className="text-muted-foreground">Carregando movimentações...</p>
@@ -584,7 +609,18 @@ export const StockMovementsTable = ({
       {/* Tabela em Card separado */}
       <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
         <div className="overflow-x-auto">
-          {isLoading ? (
+          {queryError ? (
+            <div className="text-center py-12">
+              <AlertTriangle className="w-8 h-8 mx-auto text-destructive mb-4" />
+              <h3 className="text-lg font-semibold mb-2 text-destructive">Erro ao carregar movimentações</h3>
+              <p className="text-muted-foreground mb-2">
+                {queryError instanceof Error ? queryError.message : 'Erro desconhecido'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Verifique o console do navegador para mais detalhes
+              </p>
+            </div>
+          ) : isLoading ? (
             <div className="text-center py-12">
               <RotateCw className="w-8 h-8 mx-auto text-muted-foreground mb-4 animate-spin" />
               <p className="text-muted-foreground">Carregando movimentações...</p>

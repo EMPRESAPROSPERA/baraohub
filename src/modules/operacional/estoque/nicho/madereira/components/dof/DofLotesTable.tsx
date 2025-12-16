@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -9,7 +8,7 @@ import {
 } from '@/core/ui/library/table';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { FileText, Lock, MoreHorizontal, Package } from 'lucide-react';
+import { FileText, Lock, MoreHorizontal } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +20,6 @@ import { ptBR } from 'date-fns/locale';
 import type { DofLote } from '../../types/dof.types';
 import { COLOR_TAGS, DOF_STATUS_LABELS } from '../../types/dof.types';
 import { useBlockDofLote } from '../../hooks/useDofLotes';
-import { AddStockPiecesDialog } from './AddStockPiecesDialog';
 
 interface DofLotesTableProps {
   lotes: DofLote[];
@@ -31,14 +29,6 @@ interface DofLotesTableProps {
 
 export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTableProps) {
   const blockLote = useBlockDofLote();
-  const [showAddPieces, setShowAddPieces] = useState(false);
-  const [selectedLoteForPieces, setSelectedLoteForPieces] = useState<DofLote | null>(null);
-
-  const handleOpenAddPieces = (lote: DofLote, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setSelectedLoteForPieces(lote);
-    setShowAddPieces(true);
-  };
 
   const getColorHex = (colorTag: string) => {
     return COLOR_TAGS.find(c => c.value === colorTag)?.color || '#6b7280';
@@ -67,16 +57,13 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
       <TableHeader>
         <TableRow className="bg-gradient-to-r from-slate-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 border-b-2 border-gray-200 dark:border-gray-700 hover:bg-gradient-to-r hover:from-slate-50 hover:to-gray-50 dark:hover:from-gray-800 dark:hover:to-gray-900">
           <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 rounded-tl-lg">
-            <span className="text-xs">Cor</span>
+            <span className="text-xs ml-[15px]">Cor</span>
           </TableHead>
           <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2">
             <span className="text-xs">Nº DOF</span>
           </TableHead>
           <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2">
             <span className="text-xs">Espécie</span>
-          </TableHead>
-          <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2">
-            <span className="text-xs">Produto</span>
           </TableHead>
           <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2">
             <span className="text-xs">Fornecedor</span>
@@ -101,7 +88,7 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
       <TableBody>
         {lotes.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={10} className="text-center py-12 text-muted-foreground">
+            <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
               Nenhum lote DOF encontrado
             </TableCell>
           </TableRow>
@@ -137,9 +124,6 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
                 {lote.wood_species || '-'}
               </TableCell>
               <TableCell onClick={() => onViewDetails?.(lote)}>
-                {lote.product?.name || '-'}
-              </TableCell>
-              <TableCell onClick={() => onViewDetails?.(lote)}>
                 {lote.supplier?.name || '-'}
               </TableCell>
               <TableCell className="text-right" onClick={() => onViewDetails?.(lote)}>
@@ -160,17 +144,6 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
               </TableCell>
               <TableCell onClick={(e) => e.stopPropagation()} className="w-[100px]">
                 <div className="flex items-center gap-1">
-                  {lote.status === 'ativo' && (lote.current_quantity ?? 0) > 0 && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={(e) => handleOpenAddPieces(lote, e)}
-                      className="gap-1 h-7 text-xs"
-                    >
-                      <Package className="h-3 w-3" />
-                      Lançar Peças
-                    </Button>
-                  )}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
@@ -202,15 +175,6 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
         )}
       </TableBody>
       </Table>
-
-      {/* Dialog de Lançamento de Peças */}
-      {selectedLoteForPieces && (
-        <AddStockPiecesDialog
-          lote={selectedLoteForPieces}
-          open={showAddPieces}
-          onOpenChange={setShowAddPieces}
-        />
-      )}
     </>
   );
 }

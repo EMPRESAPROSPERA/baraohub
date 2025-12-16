@@ -14,11 +14,12 @@ export function useUpdateDofLote(companyId: string) {
 
       if (data.species_id) {
         // Verificar se é ID da tabela mod_estoque_produto_madeira
+        // Não filtramos por hub_company_id aqui porque o ID é único e a madeira
+        // pode ter sido criada em uma empresa diferente mas estar disponível para uso
         const { data: madeira } = await supabase
           .from('mod_estoque_produto_madeira')
           .select('id, nome_popular, nome_cientifico')
           .eq('id', data.species_id)
-          .eq('hub_company_id', companyId)
           .maybeSingle();
 
         if (madeira) {

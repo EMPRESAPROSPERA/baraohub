@@ -13,24 +13,70 @@ export function useStockMovements(dofLoteId?: string) {
     queryFn: async () => {
       if (!companyId) throw new Error('Company ID não encontrado');
 
+      // Tabela correta: mod_estoque_produto_movimentacoes (não mod_erp_stock_movements)
+      // A relação com DOF é através de mod_erp_stock_dof_cargas (dof_carga_id)
       let query = supabase
-        .from('mod_erp_stock_movements')
+        .from('mod_estoque_produto_movimentacoes')
         .select(`
           *,
-          dof_lote:mod_erp_stock_dof_lotes(*),
-          product:mod_estoque_produto(id, name, sku)
+          product:mod_estoque_produto(id, name, sku),
+          carga:mod_erp_stock_dof_cargas!dof_carga_id(
+            id,
+            dof_lote_id,
+            dof_lote:mod_erp_stock_dof_lotes(id, dof_number, color_tag)
+          )
         `)
         .eq('hub_company_id', companyId)
-        .order('movement_date', { ascending: false });
+        .order('created_at', { ascending: false });
 
+      // Se dofLoteId foi fornecido, filtrar através do join com cargas
       if (dofLoteId) {
-        query = query.eq('dof_lote_id', dofLoteId);
+        // Filtrar movimentações que têm carga vinculada ao DOF
+        // Isso requer um filtro mais complexo, então vamos buscar todas e filtrar depois
+        // ou usar uma subquery
       }
 
       const { data, error } = await query;
 
-      if (error) throw error;
-      return data as StockMovement[];
+      if (error) {
+        console.error('[useStockMovements] ❌ Erro ao buscar movimentações:', error);
+        throw error;
+      }
+
+      // Mapear dados da tabela real para o tipo StockMovement esperado
+      const mappedData = (data || []).map((mov: any) => {
+        // Se dofLoteId foi fornecido, filtrar apenas movimentações desse DOF
+        if (dofLoteId && mov.carga?.dof_lote_id !== dofLoteId) {
+          return null;
+        }
+
+        return {
+          id: mov.id,
+          hub_company_id: mov.hub_company_id,
+          dof_lote_id: mov.carga?.dof_lote_id || null,
+          product_id: mov.product_id,
+          direction: mov.movement_type === 'entrada' ? 'entrada' : 'saida' as 'entrada' | 'saida',
+          quantity: mov.quantity,
+          unit: 'm3', // A tabela não tem unit, usar padrão
+          movement_date: mov.created_at,
+          reason: mov.reason as StockMovement['reason'] || 'ajuste',
+          notes: mov.reason, // Usar reason como notes já que não há campo notes
+          created_at: mov.created_at,
+          created_by: mov.user_id,
+          dof_lote: mov.carga?.dof_lote ? {
+            id: mov.carga.dof_lote.id,
+            dof_number: mov.carga.dof_lote.dof_number,
+            color_tag: mov.carga.dof_lote.color_tag,
+          } : undefined,
+          product: mov.product ? {
+            id: mov.product.id,
+            name: mov.product.name,
+            sku: mov.product.sku,
+          } : undefined,
+        } as StockMovement;
+      }).filter((mov): mov is StockMovement => mov !== null);
+
+      return mappedData;
     },
     enabled: !!companyId,
   });
@@ -45,19 +91,25 @@ export function useCreateStockMovement() {
     mutationFn: async (input: CreateStockMovementInput) => {
       if (!companyId) throw new Error('Company ID não encontrado');
 
+      const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .from('core_profiles')
-        .select('id')
-        .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
-        .single();
+        .select('user_id')
+        .eq('user_id', user?.user?.id)
+        .maybeSingle();
 
       // 1. Criar movimento
+      // Tabela correta: mod_estoque_produto_movimentacoes
       const { data: movement, error: movementError } = await supabase
-        .from('mod_erp_stock_movements')
+        .from('mod_estoque_produto_movimentacoes')
         .insert({
           hub_company_id: companyId,
-          ...input,
-          created_by: profile?.id,
+          product_id: input.product_id,
+          user_id: user?.user?.id || null,
+          movement_type: input.direction === 'entrada' ? 'entrada' : 'saida',
+          quantity: input.quantity,
+          reason: input.reason || null,
+          dof_carga_id: null, // Será preenchido se houver relação com carga através de dof_lote_id
         })
         .select()
         .single();
