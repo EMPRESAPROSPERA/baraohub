@@ -3,16 +3,33 @@
  * 
  * Registra módulos de forma síncrona ANTES do React renderizar.
  * Isso garante que os módulos estarão disponíveis no primeiro render.
+ * 
+ * NOTA: Esta função NÃO é executada automaticamente mais.
+ * Use initializeApp() do initializeApp.ts que gerencia o registro de forma centralizada.
  */
 
 import { registerModule, initializeModuleSystem } from '../module-loader';
 
 /**
+ * Flag para evitar execução múltipla
+ */
+let hasEarlyInitialized = false;
+
+/**
  * Inicializa e registra módulos de forma síncrona
  * Deve ser chamado ANTES do React renderizar (no nível do módulo)
+ * 
+ * @deprecated Use initializeApp() do initializeApp.ts em vez disso
  */
 export function earlyInitializeModules(): void {
+  // Evitar execução múltipla
+  if (hasEarlyInitialized) {
+    console.log('[EarlyInit] ⚠️ Já foi inicializado anteriormente. Ignorando...');
+    return;
+  }
+
   console.log('[EarlyInit] 🚀 Inicializando módulos de forma síncrona...');
+  hasEarlyInitialized = true;
   
   // Inicializar sistema
   initializeModuleSystem();
@@ -51,6 +68,6 @@ export function earlyInitializeModules(): void {
   }
 }
 
-// Executar imediatamente ao importar este módulo
-earlyInitializeModules();
+// ❌ REMOVIDO: Não executar automaticamente mais
+// A inicialização deve ser feita via initializeApp() para evitar duplicação
 

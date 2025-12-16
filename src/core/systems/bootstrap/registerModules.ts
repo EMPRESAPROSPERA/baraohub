@@ -13,8 +13,20 @@ import { registerModule, initializeModuleSystem } from '../module-loader';
  * Busca todos os arquivos module.config.ts dentro de src/modules/
  * e registra automaticamente no sistema.
  */
+/**
+ * Flag para evitar registro múltiplo
+ */
+let hasAutoRegistered = false;
+
 export async function autoRegisterModules(): Promise<void> {
+  // Evitar registro múltiplo
+  if (hasAutoRegistered) {
+    console.log('[Bootstrap] ⚠️ Módulos já foram registrados automaticamente. Ignorando...');
+    return;
+  }
+
   console.log('[Bootstrap] 🔍 Buscando módulos...');
+  hasAutoRegistered = true;
   
   try {
     // Vite's import.meta.glob para descobrir módulos automaticamente
@@ -41,7 +53,9 @@ export async function autoRegisterModules(): Promise<void> {
           continue;
         }
 
-        console.log(`[Bootstrap] ✅ Registrando módulo: ${config.name} (${config.id})`);
+        if (import.meta.env.DEV) {
+          console.log(`[Bootstrap] ✅ Registrando módulo: ${config.name} (${config.id})`);
+        }
         registerModule(config);
       } catch (error) {
         console.error(`[Bootstrap] ❌ Erro ao registrar módulo em ${path}:`, error);
@@ -51,6 +65,7 @@ export async function autoRegisterModules(): Promise<void> {
     console.log('[Bootstrap] 🎉 Todos os módulos registrados!');
   } catch (error) {
     console.error('[Bootstrap] ❌ Erro no auto-discovery:', error);
+    hasAutoRegistered = false; // Resetar flag em caso de erro para permitir retry
   }
 }
 

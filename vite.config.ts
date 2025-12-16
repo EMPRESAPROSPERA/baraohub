@@ -48,8 +48,17 @@ export default defineConfig(({ mode }) => ({
       '@supabase/supabase-js',
       'react-markdown',
       'remark-gfm',
+      // Adicionar pacotes do Radix UI que podem causar problemas de carregamento dinâmico
+      '@radix-ui/react-radio-group',
+      '@radix-ui/react-dialog',
+      '@radix-ui/react-dropdown-menu',
+      '@radix-ui/react-select',
+      '@radix-ui/react-tabs',
+      '@radix-ui/react-label',
     ],
     exclude: ['@tanstack/react-virtual'],
+    // Forçar re-otimização quando necessário
+    force: false,
   },
   plugins: [
     react(), 

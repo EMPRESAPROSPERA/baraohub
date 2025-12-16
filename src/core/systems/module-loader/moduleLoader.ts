@@ -26,10 +26,16 @@ class ModuleRegistry {
    */
   register(config: ModuleConfig): void {
     if (this.modules.has(config.id)) {
-      console.warn(`[ModuleLoader] Módulo ${config.id} já está registrado. Sobrescrevendo...`);
+      // Em desenvolvimento, apenas avisar sem sobrescrever para evitar logs excessivos
+      if (import.meta.env.DEV) {
+        console.warn(`[ModuleLoader] ⚠️ Módulo ${config.id} já está registrado. Ignorando registro duplicado.`);
+      }
+      return; // Não sobrescrever módulos já registrados
     }
     
-    console.log(`[ModuleLoader] Registrando módulo: ${config.name} (${config.id})`);
+    if (import.meta.env.DEV) {
+      console.log(`[ModuleLoader] ✅ Registrando módulo: ${config.name} (${config.id})`);
+    }
     this.modules.set(config.id, config);
   }
 
