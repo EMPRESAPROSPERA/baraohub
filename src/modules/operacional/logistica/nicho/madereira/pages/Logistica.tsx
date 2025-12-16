@@ -38,26 +38,69 @@ const Logistica = () => {
         throw error;
       }
 
+      // ✅ DEDUPLICAÇÃO: Remover duplicatas por ID antes de enriquecer
+      const uniqueDeliveries = Array.from(
+        new Map((deliveriesData || []).map(d => [d.id, d])).values()
+      );
+      
+      console.log(`[Logística] 📦 ${deliveriesData?.length || 0} entregas encontradas, ${uniqueDeliveries.length} únicas após deduplicação`);
+
       // Enriquecer com dados completos
       const enrichedDeliveries = await Promise.all(
-        (deliveriesData || []).map(async (delivery) => {
+        uniqueDeliveries.map(async (delivery) => {
           let enrichedDelivery: any = { ...delivery };
 
           // Buscar dados do cliente (priorizar mod_customer_id, depois customer_id legado)
           const customerId = delivery.mod_customer_id || delivery.customer_id;
           if (customerId) {
             console.log('[Logística] 🔍 Buscando cliente:', customerId);
-            const { data: customer, error } = await supabase
+            
+            // Buscar de mod_comercial_clientes
+            let { data: customer, error } = await supabase
               .from(TABLES.CLIENTES)
               .select('*')
               .eq('id', customerId)
               .maybeSingle();
             
-            if (error) {
-              console.error('[Logística] ❌ Erro ao buscar cliente:', error);
-            } else {
+            // Buscar também de mod_comercial_contacts para mesclar dados (especialmente endereço)
+            const { data: contact, error: contactError } = await supabase
+              .from('mod_comercial_contacts')
+              .select('*')
+              .eq('id', customerId)
+              .maybeSingle();
+            
+            // Mesclar dados: usar customer como base, mas preencher campos vazios com contact
+            if (customer && contact) {
+              customer = {
+                ...customer,
+                // Preencher campos vazios com dados do contact
+                address: customer.address || contact.address || null,
+                phone: customer.phone || contact.phone || null,
+                email: customer.email || contact.email || null,
+              };
+              console.log('[Logística] ✅ Cliente mesclado de ambas as tabelas:', customer?.name);
+            } else if (contact && !customer) {
+              customer = contact;
+              console.log('[Logística] ✅ Cliente encontrado apenas em mod_comercial_contacts:', customer?.name);
+            } else if (customer) {
+              console.log('[Logística] ✅ Cliente encontrado em mod_comercial_clientes:', customer?.name);
+            }
+            
+            if (error && contactError) {
+              console.error('[Logística] ❌ Erro ao buscar cliente:', error || contactError);
+            } else if (customer) {
               enrichedDelivery.customer = customer;
-              console.log('[Logística] ✅ Cliente carregado:', customer?.name);
+              console.log('[Logística] ✅ Cliente carregado:', customer?.name, 'Endereço:', customer?.address);
+              
+              // ✅ Usar endereço do cliente se delivery_address estiver vazio ou com "Endereço a definir"
+              if (customer.address && 
+                  (!delivery.delivery_address || 
+                   delivery.delivery_address === "Endereço a definir" ||
+                   delivery.delivery_address === "Endereço a ser definido" ||
+                   delivery.delivery_address === customer.name)) {
+                enrichedDelivery.delivery_address = customer.address;
+                console.log('[Logística] 📍 Usando endereço do cliente:', customer.address);
+              }
             }
           }
 
@@ -77,15 +120,21 @@ const Logistica = () => {
         })
       );
       
-      console.log('✅ Entregas enriquecidas:', enrichedDeliveries, 'para', companyData?.companyCode);
+      console.log('✅ Entregas enriquecidas:', enrichedDeliveries.length, 'para', companyData?.companyCode);
       return enrichedDeliveries;
     },
     enabled: !!companyId
   });
 
-  const filteredDeliveries = deliveries?.filter(delivery => 
-    selectedStatus === "all" || delivery.status === selectedStatus
-  );
+  // ✅ DEDUPLICAÇÃO ADICIONAL: Garantir que não há duplicatas mesmo após filtro
+  const filteredDeliveries = deliveries
+    ?.filter(delivery => 
+      selectedStatus === "all" || delivery.status === selectedStatus
+    )
+    // Deduplicar por ID para garantir que não há duplicatas
+    ?.filter((delivery, index, self) => 
+      index === self.findIndex(d => d.id === delivery.id)
+    );
 
   return (
     <div className="min-h-screen bg-background p-6">

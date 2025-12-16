@@ -297,6 +297,17 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
                 />
               )}
             </div>
+            {/* Mostrar endereço específico da entrega apenas se for válido */}
+            {delivery.delivery_address && 
+             delivery.delivery_address !== delivery.customer?.name && 
+             delivery.delivery_address !== "Endereço a definir" && (
+              <div className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                <MapPin className="w-3 h-3" />
+                <span className="font-medium text-foreground">
+                  {delivery.delivery_address}
+                </span>
+              </div>
+            )}
             {delivery.tracking_code && (
               <div className="text-sm text-green-700 font-medium mb-1">
                 📦 Rastreio: {delivery.tracking_code}
@@ -311,7 +322,8 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
               <User className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
               <div className="flex-1">
                 <p className="font-semibold text-green-900">{delivery.customer.name}</p>
-                {delivery.customer.phone && (
+                {/* Mostrar telefone do cliente apenas se não houver telefone específico da entrega */}
+                {!delivery.customer_phone && delivery.customer.phone && (
                   <p className="text-xs text-green-700">{delivery.customer.phone}</p>
                 )}
               </div>
@@ -325,14 +337,38 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
             </div>
           )}
 
-          <div className="flex items-start gap-2">
-            <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-            <span>{delivery.delivery_address}</span>
-          </div>
-          {customerPhone && (
+          {/* Endereço de entrega - só mostrar se for um endereço válido (não o nome do cliente) */}
+          {delivery.delivery_address && 
+           delivery.delivery_address !== delivery.customer?.name && 
+           delivery.delivery_address !== "Endereço a definir" && (
+            <div className="flex items-start gap-2">
+              <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+              <span>{delivery.delivery_address}</span>
+            </div>
+          )}
+          
+          {/* Mostrar aviso se endereço não foi definido */}
+          {(!delivery.delivery_address || 
+            delivery.delivery_address === "Endereço a definir" || 
+            delivery.delivery_address === delivery.customer?.name) && (
+            <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/30 rounded border border-amber-200 dark:border-amber-800">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+              <span className="text-xs text-amber-800 dark:text-amber-200">
+                {delivery.delivery_address === delivery.customer?.name 
+                  ? "⚠️ Endereço não informado (mostrando nome do cliente)" 
+                  : "⚠️ Endereço a definir"}
+              </span>
+            </div>
+          )}
+
+          {/* Telefone específico da entrega (se diferente do cliente) */}
+          {delivery.customer_phone && (
             <div className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-muted-foreground" />
-              <span>{customerPhone}</span>
+              <span>{delivery.customer_phone}</span>
+              {delivery.customer_phone !== delivery.customer?.phone && (
+                <span className="text-xs text-muted-foreground">(contato da entrega)</span>
+              )}
             </div>
           )}
           {delivery.scheduled_date && (
