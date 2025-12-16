@@ -24,6 +24,27 @@ import { SignaturePad } from "./SignaturePad";
 import { WorkOrderDialog } from "@/modules/operacional/producao/nicho/madereira/components/WorkOrderDialog";
 import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofIntegrationBadge";
 
+/**
+ * Formata uma data no formato YYYY-MM-DD para DD/MM/YYYY
+ * Evita problemas de fuso horário ao parsear como data local
+ */
+function formatDateLocal(dateString: string | null | undefined): string {
+  if (!dateString) return '';
+  
+  // Se já está no formato YYYY-MM-DD, parsear como local
+  if (typeof dateString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    const [year, month, day] = dateString.split('-');
+    // Criar data local (não UTC) para evitar problemas de fuso horário
+    const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+    return date.toLocaleDateString('pt-BR');
+  }
+  
+  // Fallback para outras formatos
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('pt-BR');
+}
+
 interface DeliveryCardProps {
   delivery: any;
 }
@@ -374,7 +395,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
           {delivery.scheduled_date && (
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-muted-foreground" />
-              <span>Agendado: {new Date(delivery.scheduled_date).toLocaleDateString('pt-BR')}</span>
+              <span>Agendado: {formatDateLocal(delivery.scheduled_date)}</span>
             </div>
           )}
         </div>
@@ -566,7 +587,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
                     <Label className="text-xs text-muted-foreground flex items-center gap-1">
                       <Calendar className="w-3 h-3" /> Data Agendada
                     </Label>
-                    <p className="font-medium">{new Date(delivery.scheduled_date).toLocaleDateString('pt-BR')}</p>
+                    <p className="font-medium">{formatDateLocal(delivery.scheduled_date)}</p>
                   </div>
                 )}
                 {delivery.payment_terms && (
