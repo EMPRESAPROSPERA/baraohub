@@ -47,6 +47,9 @@ import { useMadeirasWithProductCount } from '@/modules/operacional/estoque-erp/n
 import { DofFileUploadInline } from './DofFileUploadInline';
 import { StockDistributionSection, type StockPieceDistribution } from './StockDistributionSection';
 import { toast } from 'sonner';
+import { useDebounce } from '@/core/hooks/useDebounce';
+import { useCheckDofExists } from '../../hooks/useCheckDofExists';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 export type CreateDofLoteDialogRefactoredProps = {
   open?: boolean;
@@ -97,7 +100,11 @@ export function CreateDofLoteDialogRefactored({
     },
   });
 
-  const { data: suppliers = [] } = useSuppliers(companyId);
+  // Obter companyId do contexto se não foi fornecido como prop
+  const { data: companyScopeData } = useCompanyScope();
+  const effectiveCompanyId = companyId || companyScopeData?.companyId || '';
+
+  const { data: suppliers = [] } = useSuppliers(effectiveCompanyId);
   // Buscar madeiras da tabela mod_estoque_produto_madeira com mostrar_no_dof = true
   const { data: madeirasParaDof = [] } = useMadeirasParaDof();
   const { data: productCountMap = new Map() } = useMadeirasWithProductCount();
@@ -115,7 +122,45 @@ export function CreateDofLoteDialogRefactored({
     }).sort((a, b) => a.popular_name.localeCompare(b.popular_name));
   }, [madeirasParaDof, productCountMap]);
   
-  const createMutation = useCreateDofLote(companyId || '');
+  const createMutation = useCreateDofLote(effectiveCompanyId);
+
+  // Validação em tempo real do número do DOF
+  const dofNumber = form.watch('dof_number');
+  const debouncedDofNumber = useDebounce(dofNumber, 500); // Aguardar 500ms após parar de digitar
+  const { data: dofCheckResult, isLoading: isCheckingDof } = useCheckDofExists(
+    debouncedDofNumber,
+    effectiveCompanyId,
+    !!debouncedDofNumber?.trim() && debouncedDofNumber.length >= 3 && !!effectiveCompanyId // Só verificar se tiver pelo menos 3 caracteres e companyId válido
+  );
+
+  // Efeito para atualizar erro do formulário quando DOF duplicado for detectado
+  useEffect(() => {
+    const trimmedDof = debouncedDofNumber?.trim();
+    
+    // Não processar se estiver verificando ou não tiver número suficiente
+    if (isCheckingDof || !trimmedDof || trimmedDof.length < 3) {
+      // Limpar erro se o campo estiver vazio ou muito curto
+      if (!trimmedDof && form.formState.errors.dof_number?.type === 'manual') {
+        form.clearErrors('dof_number');
+      }
+      return;
+    }
+    
+    // Processar resultado da verificação
+    if (dofCheckResult !== undefined) {
+      if (dofCheckResult?.exists) {
+        form.setError('dof_number', {
+          type: 'manual',
+          message: 'Já existe uma carga cadastrada com este número de DOF'
+        });
+      } else if (dofCheckResult?.exists === false) {
+        // Limpar erro manual se o DOF não existir
+        if (form.formState.errors.dof_number?.type === 'manual') {
+          form.clearErrors('dof_number');
+        }
+      }
+    }
+  }, [dofCheckResult, debouncedDofNumber, isCheckingDof, form]);
 
   // Auto-calcular total_price
   const quantity = form.watch('initial_quantity');
@@ -309,8 +354,31 @@ export function CreateDofLoteDialogRefactored({
                     <FormItem>
                       <FormLabel>Número do DOF *</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: DOF-2024-001" {...field} />
+                        <Input 
+                          placeholder="Ex: DOF-2024-001" 
+                          {...field}
+                          onChange={(e) => {
+                            field.onChange(e);
+                            // Limpar erro manual quando o usuário começar a digitar novamente
+                            // Mas só se não estiver verificando no momento
+                            if (!isCheckingDof && form.formState.errors.dof_number?.type === 'manual') {
+                              form.clearErrors('dof_number');
+                            }
+                          }}
+                          onBlur={field.onBlur}
+                          className={
+                            form.formState.errors.dof_number?.type === 'manual' 
+                              ? 'border-destructive focus-visible:ring-destructive' 
+                              : ''
+                          }
+                        />
                       </FormControl>
+                      {isCheckingDof && debouncedDofNumber?.trim() && debouncedDofNumber.length >= 3 && (
+                        <FormDescription className="text-xs text-muted-foreground flex items-center gap-1">
+                          <span className="animate-pulse">●</span>
+                          Verificando disponibilidade...
+                        </FormDescription>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -614,7 +682,7 @@ export function CreateDofLoteDialogRefactored({
 
             {/* SEÇÃO 6: Distribuição em Estoque */}
             <StockDistributionSection
-              companyId={companyId || ''}
+              companyId={effectiveCompanyId}
               maxVolume={form.watch('initial_quantity') || 0}
               madeiraId={form.watch('species_id')}
               onDistributionChange={setStockDistribution}

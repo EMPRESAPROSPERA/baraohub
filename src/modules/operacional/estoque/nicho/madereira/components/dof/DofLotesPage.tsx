@@ -41,7 +41,25 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
 
   const { data: companyScope } = useCompanyScope();
   const companyId = companyScope?.companyId;
-  const { data: lotes = [], isLoading } = useDofLotes(filters);
+  const { data: lotes = [], isLoading, error } = useDofLotes(filters);
+
+  // Debug: logar dados recebidos
+  if (lotes.length > 0) {
+    console.log('[DofLotesPage] ✅ Lotes recebidos:', {
+      count: lotes.length,
+      firstLote: {
+        id: lotes[0].id,
+        dof_number: lotes[0].dof_number,
+        color_tag: lotes[0].color_tag
+      }
+    });
+  } else if (!isLoading) {
+    console.log('[DofLotesPage] ⚠️ Nenhum lote encontrado:', {
+      companyId,
+      filters,
+      error
+    });
+  }
 
   const handleFilterChange = (key: keyof DofLoteFilters, value: string) => {
     setFilters(prev => ({

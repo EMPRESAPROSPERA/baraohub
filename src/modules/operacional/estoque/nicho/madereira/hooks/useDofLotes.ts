@@ -13,14 +13,10 @@ export function useDofLotes(filters?: DofLoteFilters) {
     queryFn: async () => {
       if (!companyId) throw new Error('Company ID não encontrado');
 
+      // Primeiro, tentar query simples sem joins para verificar se os dados aparecem
       let query = supabase
         .from('mod_erp_stock_dof_lotes')
-        .select(`
-          *,
-          supplier:suppliers(id, name),
-          product:mod_estoque_produto(id, name, sku),
-          mod_erp_wood_species:mod_estoque_especies_catalogo(id, popular_name, scientific_name)
-        `)
+        .select('*')
         .eq('hub_company_id', companyId)
         .order('entry_date', { ascending: false });
 
@@ -52,7 +48,28 @@ export function useDofLotes(filters?: DofLoteFilters) {
 
       const { data, error } = await query;
 
-      if (error) throw error;
+      if (error) {
+        console.error('[useDofLotes] ❌ Erro ao buscar lotes DOF:', {
+          error,
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          companyId
+        });
+        throw error;
+      }
+
+      console.log('[useDofLotes] ✅ Lotes DOF encontrados:', {
+        count: data?.length || 0,
+        companyId,
+        firstLote: data?.[0] ? {
+          id: data[0].id,
+          dof_number: data[0].dof_number,
+          color_tag: data[0].color_tag
+        } : null
+      });
+
       return data as DofLote[];
     },
     enabled: !!companyId,
