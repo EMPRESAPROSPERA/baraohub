@@ -490,19 +490,30 @@ export function useCreateDofLote(companyId: string) {
           }
 
           // 2.4. Registrar movimentação
-          const { error: movementError } = await supabase
+          // Nota: quantity deve ser um número inteiro (quantidade de peças)
+          const movementData = {
+            hub_company_id: companyId,
+            product_id: piece.product_id,
+            user_id: user?.user?.id || null, // Pode ser NULL se não houver usuário
+            movement_type: 'entrada',
+            quantity: Math.round(piece.quantity), // Garantir que é inteiro
+            unit_price: data.unit_price || null,
+            total_amount: data.unit_price ? (data.unit_price * Math.round(piece.quantity)) : null,
+            reason: 'entrada_dof',
+            dof_carga_id: newCarga.id, // Vincular à carga criada
+          };
+
+          console.log('[useCreateDofLote] 📝 Criando movimentação:', {
+            product_name: piece.product_name,
+            movementData,
+            companyId,
+          });
+
+          const { data: newMovement, error: movementError } = await supabase
             .from('mod_estoque_produto_movimentacoes')
-            .insert({
-              hub_company_id: companyId,
-              product_id: piece.product_id,
-              user_id: user?.user?.id || null,
-              movement_type: 'entrada',
-              quantity: piece.quantity,
-              unit_price: data.unit_price || null,
-              total_amount: (data.unit_price || 0) * piece.quantity || null,
-              reason: 'entrada_dof',
-              dof_carga_id: newCarga.id, // Vincular à carga criada
-            });
+            .insert(movementData)
+            .select()
+            .single();
 
           if (movementError) {
             console.error('[useCreateDofLote] ❌ Erro ao criar movimentação:', {
@@ -511,9 +522,16 @@ export function useCreateDofLote(companyId: string) {
               message: movementError.message,
               details: movementError.details,
               hint: movementError.hint,
+              movementData,
             });
             // Não lançar erro aqui para não interromper o processo, mas logar
             console.warn(`⚠️ Movimentação não foi criada para ${piece.product_name}, mas a carga foi registrada.`);
+          } else {
+            console.log('[useCreateDofLote] ✅ Movimentação criada com sucesso:', {
+              movement_id: newMovement?.id,
+              product_name: piece.product_name,
+              quantity: piece.quantity,
+            });
           }
         }
       }
@@ -523,6 +541,9 @@ export function useCreateDofLote(companyId: string) {
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['dof-lotes', companyId] });
       queryClient.invalidateQueries({ queryKey: ['dof-volumes', companyId] });
+      // Invalidar também as queries de movimentações para atualizar a tabela
+      queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
+      queryClient.invalidateQueries({ queryKey: ['dof-products'] });
       queryClient.invalidateQueries({ queryKey: ['dof-cargas', companyId] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['wood-stock-by-length'] });

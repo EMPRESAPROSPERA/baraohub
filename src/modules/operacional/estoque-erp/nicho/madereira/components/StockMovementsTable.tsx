@@ -134,6 +134,8 @@ export const StockMovementsTable = ({
 
       console.log('[StockMovementsTable] Fetching movements for companyId:', companyId);
 
+      // Query básica primeiro - garantir que as movimentações apareçam
+      // Join com DOF será adicionado depois se necessário
       let query = supabase
         .from('mod_estoque_produto_movimentacoes')
         .select(`
@@ -182,15 +184,63 @@ export const StockMovementsTable = ({
       const { data, error, count } = await query;
 
       if (error) {
-        console.error('[StockMovementsTable] Query error:', error);
+        console.error('[StockMovementsTable] ❌ Query error:', {
+          error,
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          companyId,
+        });
         throw error;
       }
 
-      console.log('[StockMovementsTable] Query result:', { 
+      console.log('[StockMovementsTable] 📊 Query result:', { 
         itemsCount: data?.length || 0, 
         totalCount: count || 0,
-        sampleItem: data?.[0] 
+        companyId,
+        sampleItem: data?.[0],
       });
+
+      // Se não há dados, verificar se há movimentações na tabela (debug)
+      if (!data || data.length === 0) {
+        console.warn('[StockMovementsTable] ⚠️ Nenhuma movimentação encontrada. Verificando se há movimentações na tabela...');
+        
+        // Query simples para verificar se há movimentações (sem filtros)
+        const { data: allMovements, error: checkError } = await supabase
+          .from('mod_estoque_produto_movimentacoes')
+          .select('id, hub_company_id, movement_type, created_at', { count: 'exact' })
+          .limit(5);
+        
+        if (checkError) {
+          console.error('[StockMovementsTable] ❌ Erro ao verificar movimentações:', checkError);
+        } else {
+          console.log('[StockMovementsTable] 🔍 Movimentações na tabela (primeiras 5):', {
+            total: allMovements?.length || 0,
+            movements: allMovements?.map(m => ({
+              id: m.id,
+              hub_company_id: m.hub_company_id,
+              movement_type: m.movement_type,
+              created_at: m.created_at,
+              matchesCompany: m.hub_company_id === companyId,
+            })),
+          });
+        }
+      }
+
+      // Log detalhado para debug
+      if (data && data.length > 0) {
+        console.log('[StockMovementsTable] ✅ Primeira movimentação detalhada:', {
+          id: data[0].id,
+          movement_type: data[0].movement_type,
+          product_id: data[0].product_id,
+          product_name: data[0].product?.name,
+          dof_carga_id: data[0].dof_carga_id,
+          hub_company_id: data[0].hub_company_id,
+          quantity: data[0].quantity,
+          reason: data[0].reason,
+        });
+      }
 
       return { items: data || [], count: count || 0 };
     },
