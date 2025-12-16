@@ -8,14 +8,14 @@ import {
   MessageSquare, 
   Users, 
   Target, 
-  Send,
+  // Send, // Desativado - removido do Disparo em Massa
   Settings,
   Contact
 } from 'lucide-react';
 import { CRMKanban } from '@/modules/comercial/crm/nicho/madereira/components/kanban/CRMKanban';
 import CommercialIndicators from '@/modules/gestao/indicadores/nicho/madereira/components/CommercialIndicators';
 import { SalesModule } from '@/modules/comercial/vendas';
-import BulkSendInterface from '@/modules/comercial/disparo/_base/components/BulkSendInterface';
+// import BulkSendInterface from '@/modules/comercial/disparo/_base/components/BulkSendInterface'; // Desativado
 import { AtendimentoLiveLayout } from '@/modules/plataforma/atendimento/_base/components/layout/AtendimentoLiveLayout';
 import { useConversations } from '@/modules/plataforma/atendimento/_base/hooks/useConversations';
 import { StandardPage } from '@/core/ui/library/StandardPage';
@@ -83,7 +83,7 @@ const TAB_TO_ROUTE: Record<string, string> = {
   'contacts': 'contatos',
   'crm': 'crm',
   'quotations': 'orcamentos',
-  'bulk-send': 'disparo-em-massa',
+  // 'bulk-send': 'disparo-em-massa', // Desativado
 };
 
 // Mapeamento de rotas URL para valores de tabs
@@ -95,7 +95,7 @@ const ROUTE_TO_TAB: Record<string, string> = {
   'crm': 'crm',
   'clientes': 'contacts', // Redirecionar clientes para contatos
   'orcamentos': 'quotations',
-  'disparo-em-massa': 'bulk-send',
+  // 'disparo-em-massa': 'bulk-send', // Desativado
 };
 
 const Comercial: React.FC = () => {
@@ -273,14 +273,15 @@ const Comercial: React.FC = () => {
                 <Target className="h-4 w-4 flex-shrink-0" />
                 <span>Orçamentos</span>
               </TabsTrigger>
-              <TabsTrigger 
+              {/* TabsTrigger "Disparo em Massa" desativado e oculto */}
+              {/* <TabsTrigger 
                 value="bulk-send" 
                 className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
                 onClick={() => navigate('/comercial/disparo-em-massa')}
               >
                 <Send className="h-4 w-4 flex-shrink-0" />
                 <span>Disparo em Massa</span>
-              </TabsTrigger>
+              </TabsTrigger> */}
             </TabsList>
           </div>
 
@@ -316,11 +317,12 @@ const Comercial: React.FC = () => {
             </div>
           )}
 
-          {activeTab === 'bulk-send' && (
+          {/* Conteúdo "Disparo em Massa" desativado e oculto */}
+          {/* {activeTab === 'bulk-send' && (
             <div className="h-full">
               <BulkSendInterface />
             </div>
-          )}
+          )} */}
         </div>
       </Tabs>
       </div>
