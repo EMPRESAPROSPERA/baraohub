@@ -28,7 +28,11 @@ import { DofLoteSelector } from "@/modules/operacional/estoque/nicho/madereira/c
 import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofIntegrationBadge";
 import { checkProductRequiresDof } from "@/modules/operacional/estoque/nicho/madereira/hooks/useDofIntegrationQuotes";
 import type { DofLote } from "@/modules/operacional/estoque/nicho/madereira/types/dof.types";
-import { formatCPF, formatCNPJ } from "@/core/utils/formatUtils";
+import { formatCPF, formatCNPJ, stringToDate, dateToString } from "@/core/utils/formatUtils";
+import { Calendar } from "@/core/ui/library/calendar";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Calendar as CalendarIcon } from "lucide-react";
 
 interface WoodItem {
   id?: string;
@@ -1828,13 +1832,39 @@ export function WoodQuotationModule() {
 
                   <div className="space-y-2">
                     <Label>Válido até</Label>
-                    <Input
-                      type="date"
-                      value={quotationForm.valid_until}
-                      onChange={(e) =>
-                        setQuotationForm({ ...quotationForm, valid_until: e.target.value })
-                      }
-                    />
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !quotationForm.valid_until && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {quotationForm.valid_until ? (
+                            format(stringToDate(quotationForm.valid_until) || new Date(), "dd/MM/yyyy", { locale: ptBR })
+                          ) : (
+                            <span>Selecione uma data</span>
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={stringToDate(quotationForm.valid_until || '')}
+                          onSelect={(date) => {
+                            // Converter Date para YYYY-MM-DD
+                            const isoDate = dateToString(date);
+                            setQuotationForm({ ...quotationForm, valid_until: isoDate });
+                          }}
+                          disabled={(date) => date < new Date("1900-01-01")}
+                          initialFocus
+                          className="p-3 pointer-events-auto"
+                          locale={ptBR}
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
 
                   <div className="space-y-2">

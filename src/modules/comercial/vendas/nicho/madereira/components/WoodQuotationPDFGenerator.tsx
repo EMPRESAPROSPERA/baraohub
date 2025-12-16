@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import baraoMadeirasLogo from '@/assets/barao-madeiras-logo.jpg';
+import { formatDateLocal } from '@/core/utils/formatters';
 
 interface WoodQuoteItem {
   id?: string;
@@ -148,7 +149,7 @@ export const generateWoodQuotationPDF = async (
   doc.text(createdDate, 47, yPosition);
   
   if (quotation.valid_until) {
-    const validDate = new Date(quotation.valid_until).toLocaleDateString('pt-BR');
+    const validDate = formatDateLocal(quotation.valid_until);
     doc.setFont('helvetica', 'bold');
     doc.text('Validade:', 95, yPosition);
     doc.setFont('helvetica', 'normal');
@@ -172,85 +173,11 @@ export const generateWoodQuotationPDF = async (
   doc.setFillColor(lightGreen[0], lightGreen[1], lightGreen[2]);
   doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
   
-  // Buscar dados DOF dos itens (primeiro item com DOF encontrado)
-  let dofColor = '';
-  let dofNumber = '';
-  let totalVolume = 0; // Volume total em m³
-  
-  // Inicializar valores vazios (campos sempre aparecerão)
-  if (quotation.quote_items && quotation.quote_items.length > 0) {
-    // Buscar primeiro item com DOF (verificar tanto dof_number quanto dof_color_tag)
-    for (const item of quotation.quote_items) {
-      // Verificar se tem dof_number
-      if (item.dof_number && typeof item.dof_number === 'string' && item.dof_number.trim() !== '') {
-        dofNumber = item.dof_number.trim();
-      }
-      // Verificar se tem dof_color_tag
-      if (item.dof_color_tag && typeof item.dof_color_tag === 'string' && item.dof_color_tag.trim() !== '') {
-        dofColor = item.dof_color_tag.trim();
-      }
-      // Se encontrou ambos, pode parar
-      if (dofNumber && dofColor) break;
-    }
-    
-    // Calcular volume total (somar quantidades - assumindo que já está em m³ ou unidade apropriada)
-    totalVolume = quotation.quote_items.reduce((sum: number, item: WoodQuoteItem) => {
-      return sum + (item.quantity || 0);
-    }, 0);
-  }
-  
-  // Dados DOF preparados para exibição
-
-  // Título "ESPECIFICAÇÃO DE MADEIRAS"
+  // Título "Itens do Orçamento"
   doc.setTextColor(primaryGreen[0], primaryGreen[1], primaryGreen[2]);
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  const titleText = 'ESPECIFICAÇÃO DE MADEIRAS';
-  doc.text(titleText, 20, yPosition + 5.5);
-
-  // Calcular largura do título usando a fonte atual (11pt bold)
-  const titleWidth = doc.getTextWidth(titleText);
-  
-  // Adicionar campos DOF e m³ ao lado do título na mesma linha
-  // Usar fonte menor (7pt) para economizar espaço
-  doc.setFontSize(7);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-  
-  // Posição inicial após o título (20mm início + largura do título + 5mm espaçamento)
-  let dofXPosition = 20 + titleWidth + 5;
-  
-  // Verificar se há espaço suficiente (se não houver, usar posição fixa menor)
-  if (dofXPosition > pageWidth - 100) {
-    dofXPosition = 120; // Posição fixa se o cálculo der muito grande
-  }
-  
-  // Campo "cor do dof:" - SEMPRE aparece
-  doc.setFont('helvetica', 'bold');
-  const colorLabel = 'cor do dof:';
-  doc.text(colorLabel, dofXPosition, yPosition + 5.5);
-  doc.setFont('helvetica', 'normal');
-  const colorValue = dofColor && dofColor.trim() !== '' ? dofColor : '_____';
-  const colorLabelWidth = doc.getTextWidth(colorLabel);
-  doc.text(colorValue, dofXPosition + colorLabelWidth + 2, yPosition + 5.5);
-  
-  // Atualizar posição para próximo campo
-  const colorFieldWidth = doc.getTextWidth(colorValue);
-  dofXPosition += colorLabelWidth + colorFieldWidth + 6; // Espaço entre campos (6mm)
-  
-  // Campo "numero dof:" - SEMPRE aparece
-  doc.setFont('helvetica', 'bold');
-  const numberLabel = 'numero dof:';
-  doc.text(numberLabel, dofXPosition, yPosition + 5.5);
-  doc.setFont('helvetica', 'normal');
-  const numberValue = dofNumber && dofNumber.trim() !== '' ? dofNumber : '_____';
-  const numberLabelWidth = doc.getTextWidth(numberLabel);
-  doc.text(numberValue, dofXPosition + numberLabelWidth + 2, yPosition + 5.5);
-  
-  // Adicionar m³ (volume total formatado) no canto direito - SEMPRE aparece
-  const volumeText = totalVolume > 0 ? totalVolume.toFixed(2) : '_____';
-  doc.setFont('helvetica', 'bold');
-  doc.text(`${volumeText} m³`, pageWidth - 15, yPosition + 5.5, { align: 'right' });
+  doc.text('Itens do Orçamento', 20, yPosition + 5.5);
 
   yPosition += 12;
 
@@ -260,7 +187,7 @@ export const generateWoodQuotationPDF = async (
     throw new Error('Não é possível gerar PDF: orçamento sem itens');
   }
 
-  // Preparar dados da tabela (reordenado: Qtd, Código/Detalhes, Especificação, Valor Unit., Total)
+  // Preparar dados da tabela com colunas: Qtd, Código/Detalhes, Especificação, Cor DOF, Nº DOF, m³, Valor Unit., Total
   const tableData = quotation.quote_items.map(item => {
     // Extrair código legível do campo description (pode conter JSON)
     let codeDisplay = '-';
@@ -274,37 +201,70 @@ export const generateWoodQuotationPDF = async (
       }
     }
     
+    // Valores DOF e m³ para este item específico
+    const dofColor = item.dof_color_tag && typeof item.dof_color_tag === 'string' && item.dof_color_tag.trim() !== '' 
+      ? item.dof_color_tag.trim() 
+      : '_____';
+    const dofNumber = item.dof_number && typeof item.dof_number === 'string' && item.dof_number.trim() !== '' 
+      ? item.dof_number.trim() 
+      : '_____';
+    const volume = (item.quantity || 0) > 0 ? (item.quantity || 0).toFixed(2) : '_____';
+    
     return [
       `${(item.quantity || 0).toString()} ${(item as any).unit || 'un'}`, // Quantidade com unidade
       codeDisplay, // Código do produto (extraído do JSON)
       item.product_name || '-', // Nome/especificação do produto
+      dofColor, // Cor DOF
+      dofNumber, // Nº DOF
+      `${volume} m³`, // Volume em m³
       `R$ ${(item.unit_price || 0).toFixed(2)}`,
       `R$ ${(item.total_price || 0).toFixed(2)}`
     ];
   });
 
+  // Calcular largura exata da tabela (mesma do retângulo verde)
+  const tableWidth = pageWidth - 30;
+  
+  // Larguras das colunas (soma deve ser igual a tableWidth)
+  const columnWidths = {
+    0: 16,  // Qtd
+    1: 30,  // Código/Detalhes
+    2: 35,  // Especificação
+    3: 16,  // Cor DOF
+    4: 20,  // Nº DOF
+    5: 16,  // m³
+    6: 24,  // Valor Unit.
+    7: 23   // Total
+  };
+  // Total: 16 + 30 + 35 + 16 + 20 + 16 + 24 + 23 = 180mm (pageWidth - 30 para A4)
+
   autoTable(doc, {
     startY: yPosition,
-    head: [['Qtd', 'Código/Detalhes', 'Especificação', 'Valor Unit.', 'Total']],
+    margin: { left: 15, right: 15 },
+    tableWidth: tableWidth,
+    head: [['Qtd', 'Código/Detalhes', 'Especificação', 'Cor DOF', 'Nº DOF', 'm³', 'Valor Unit.', 'Total']],
     body: tableData,
     theme: 'striped',
     headStyles: {
       fillColor: [primaryGreen[0], primaryGreen[1], primaryGreen[2]],
       textColor: [255, 255, 255],
-      fontSize: 10,
+      fontSize: 9,
       fontStyle: 'bold',
       halign: 'center'
     },
     bodyStyles: {
-      fontSize: 9,
+      fontSize: 8,
       textColor: [darkGray[0], darkGray[1], darkGray[2]]
     },
     columnStyles: {
-      0: { cellWidth: 20, halign: 'center' },
-      1: { cellWidth: 50 },
-      2: { cellWidth: 55 },
-      3: { cellWidth: 30, halign: 'right' },
-      4: { cellWidth: 30, halign: 'right', fontStyle: 'bold' }
+      0: { cellWidth: columnWidths[0], halign: 'center' }, // Qtd
+      1: { cellWidth: columnWidths[1] }, // Código/Detalhes
+      2: { cellWidth: columnWidths[2] }, // Especificação
+      3: { cellWidth: columnWidths[3], halign: 'center' }, // Cor DOF
+      4: { cellWidth: columnWidths[4], halign: 'center' }, // Nº DOF
+      5: { cellWidth: columnWidths[5], halign: 'center' }, // m³
+      6: { cellWidth: columnWidths[6], halign: 'right' }, // Valor Unit.
+      7: { cellWidth: columnWidths[7], halign: 'right', fontStyle: 'bold' } // Total
     },
     alternateRowStyles: {
       fillColor: [245, 250, 245]

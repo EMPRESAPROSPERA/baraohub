@@ -14,6 +14,7 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useModal } from "@/core/ui/hooks/useModal";
 import { useMarketing } from "@/modules/comercial/marketing/nicho/madereira/context/MarketingContext";
+import { formatDateLocal } from "@/core/utils/formatters";
 
 const PostCalendar = () => {
   const { toast } = useToast();
@@ -207,7 +208,7 @@ const PostCalendar = () => {
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-muted-foreground" />
                       <span className="text-sm font-medium">
-                        {new Date(post.scheduled_date).toLocaleDateString('pt-BR')} às {post.scheduled_time}
+                        {formatDateLocal(post.scheduled_date)} às {post.scheduled_time}
                       </span>
                       <Badge variant="outline">{post.platform}</Badge>
                       <Badge variant="secondary">{post.post_type}</Badge>
