@@ -11,6 +11,7 @@ import { Separator } from '@/core/ui/library/separator';
 import { FileText, Package, TrendingDown, TrendingUp } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { formatNumber } from '@/core/utils/formatters';
 import type { DofLote } from '../../types/dof.types';
 import { COLOR_TAGS, DOF_STATUS_LABELS, MOVEMENT_REASON_LABELS } from '../../types/dof.types';
 import { useStockMovements } from '../../hooks/useStockMovements';
@@ -125,24 +126,24 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
             <div className="text-center">
               <div className="text-sm text-muted-foreground">Quantidade Inicial</div>
               <div className="text-2xl font-bold mt-1">
-                {lote.initial_quantity.toFixed(2)}
+                {formatNumber(lote.initial_quantity, 2)}
               </div>
               <div className="text-xs text-muted-foreground">{lote.unit}</div>
             </div>
             <div className="text-center">
               <div className="text-sm text-muted-foreground">Saldo Atual</div>
               <div className="text-2xl font-bold mt-1 text-primary">
-                {lote.current_quantity.toFixed(2)}
+                {formatNumber(Math.max(0, lote.current_quantity), 2)}
               </div>
               <div className="text-xs text-muted-foreground">{lote.unit}</div>
             </div>
             <div className="text-center">
               <div className="text-sm text-muted-foreground">Utilizado</div>
               <div className="text-2xl font-bold mt-1">
-                {(lote.initial_quantity - lote.current_quantity).toFixed(2)}
+                {formatNumber(Math.max(0, lote.initial_quantity - lote.current_quantity), 2)}
               </div>
               <div className="text-xs text-muted-foreground">
-                {((1 - lote.current_quantity / lote.initial_quantity) * 100).toFixed(1)}%
+                {formatNumber(Math.max(0, (1 - lote.current_quantity / lote.initial_quantity) * 100), 1)}%
               </div>
             </div>
           </div>
@@ -194,21 +195,21 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
                         <TableCell className="text-muted-foreground">{product.sku || '-'}</TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {product.stock_quantity.toFixed(2)} un
+                            {formatNumber(Math.max(0, product.stock_quantity), 2)} un
                           </Badge>
                         </TableCell>
                         {products.some(p => p.carga) && (
                           <>
                             <TableCell>
                               {product.carga ? (
-                                <span>{product.carga.quantity.toFixed(2)}</span>
+                                <span>{formatNumber(Math.max(0, product.carga.quantity), 2)}</span>
                               ) : (
                                 <span className="text-muted-foreground">-</span>
                               )}
                             </TableCell>
                             <TableCell>
                               {product.carga ? (
-                                <span>{product.carga.volume_m3.toFixed(3)} m³</span>
+                                <span>{formatNumber(Math.max(0, product.carga.volume_m3), 3)} m³</span>
                               ) : (
                                 <span className="text-muted-foreground">-</span>
                               )}
@@ -220,7 +221,7 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
                                     product.carga.remaining_quantity > 0 ? 'default' : 'secondary'
                                   }
                                 >
-                                  {product.carga.remaining_quantity.toFixed(2)}
+                                  {formatNumber(Math.max(0, product.carga.remaining_quantity), 2)}
                                 </Badge>
                               ) : (
                                 <span className="text-muted-foreground">-</span>
@@ -289,7 +290,7 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
                         </div>
                       </div>
                       <div className="text-sm text-muted-foreground mt-1">
-                        Quantidade: {movement.quantity.toFixed(2)} {movement.unit}
+                        Quantidade: {formatNumber(Math.max(0, movement.quantity), 2)} {movement.unit}
                       </div>
                       {movement.notes && (
                         <div className="text-sm text-muted-foreground mt-1">

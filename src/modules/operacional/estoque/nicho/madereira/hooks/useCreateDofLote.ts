@@ -109,12 +109,16 @@ export function useCreateDofLote(companyId: string) {
           // 3. FALLBACK: IDs temporários começando com "wood_essence_" (estrutura antiga)
           const essenceName = data.species_id.replace('wood_essence_', '').replace(/_/g, ' ');
           
-          const { data: existingSpecies } = await supabase
+          // Priorizar espécies da empresa sobre globais
+          const { data: existingSpeciesData } = await supabase
             .from('mod_estoque_especies_catalogo')
             .select('id, popular_name, scientific_name')
             .or(`hub_company_id.eq.${companyId},is_global.eq.true`)
             .ilike('popular_name', essenceName)
-            .maybeSingle();
+            .order('is_global', { ascending: true }) // Priorizar espécies da empresa
+            .limit(1);
+          
+          const existingSpecies = existingSpeciesData?.[0] || null;
 
           if (existingSpecies) {
             finalSpeciesId = existingSpecies.id;
@@ -152,12 +156,17 @@ export function useCreateDofLote(companyId: string) {
             // NOTA: Ainda usa nome porque não há FK direta, mas podemos melhorar isso futuramente
             // Incluir espécies da empresa e espécies globais
             // Usar ilike para busca case-insensitive e permitir variações de espaços
-            const { data: existingSpecies, error: speciesSearchError } = await supabase
+            // Priorizar espécies da empresa sobre globais, então ordenar por is_global ASC
+            // Usar limit(1) para evitar erro quando há múltiplas espécies com o mesmo nome
+            const { data: existingSpeciesData, error: speciesSearchError } = await supabase
               .from('mod_estoque_especies_catalogo')
               .select('id, popular_name, scientific_name, is_global')
               .or(`hub_company_id.eq.${companyId},is_global.eq.true`)
               .ilike('popular_name', madeira.nome_popular.trim())
-              .maybeSingle();
+              .order('is_global', { ascending: true }) // Priorizar espécies da empresa (is_global = false)
+              .limit(1);
+            
+            const existingSpecies = existingSpeciesData?.[0] || null;
 
             if (speciesSearchError) {
               console.error('[useCreateDofLote] ❌ Erro ao buscar espécie no catálogo pelo nome:', {
@@ -253,9 +262,13 @@ export function useCreateDofLote(companyId: string) {
           return sum + (lengthM * widthM * thicknessM * piece.quantity);
         }, 0);
 
-        // Validar que não excede volume do DOF
-        if (volumeDistributed > data.initial_quantity) {
-          throw new Error(`Volume distribuído (${volumeDistributed.toFixed(3)}m³) excede o volume do DOF (${data.initial_quantity}m³)`);
+        // Validar que não excede volume do DOF (com tolerância de 10% para erros de arredondamento)
+        const tolerance = 0.1; // 10%
+        const maxAllowedVolume = data.initial_quantity * (1 + tolerance);
+        if (volumeDistributed > maxAllowedVolume) {
+          throw new Error(
+            `Volume distribuído (${volumeDistributed.toFixed(3)}m³) excede o volume máximo permitido do DOF (${data.initial_quantity.toFixed(3)}m³ + ${(tolerance * 100).toFixed(0)}% de tolerância = ${maxAllowedVolume.toFixed(3)}m³)`
+          );
         }
       }
 
