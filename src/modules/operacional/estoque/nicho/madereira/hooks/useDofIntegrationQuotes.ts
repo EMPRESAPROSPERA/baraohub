@@ -31,14 +31,17 @@ export async function validateQuoteDofRequirements(
     if (!item.product_id) continue;
 
     // Verificar se produto exige DOF
-    const { data: product } = await supabase
-      .from('mod_estoque_produto')
-      .select('require_dof, name')
-      .eq('id', item.product_id)
-      .single();
-
-    if (product?.require_dof && !item.dof_lote_id) {
-      missingDofItems.push(product.name);
+    const requiresDof = await checkProductRequiresDof(item.product_id);
+    
+    if (requiresDof && !item.dof_lote_id) {
+      // Buscar nome do produto para mensagem de erro
+      const { data: product } = await supabase
+        .from('mod_estoque_produto')
+        .select('name')
+        .eq('id', item.product_id)
+        .single();
+      
+      missingDofItems.push(product?.name || `Produto ${item.product_id}`);
     }
   }
 
@@ -66,7 +69,7 @@ export function useProcessQuoteConversionWithDof() {
       // 1. Buscar itens do orçamento
       const { data: quoteItems, error: itemsError } = await supabase
         .from('mod_comercial_orcamentos_itens')
-        .select('*, product:mod_estoque_produto(id, require_dof, name, unit_of_measure)')
+        .select('*, product:mod_estoque_produto(id, name, unit_of_measure)')
         .eq('quote_id', quoteId);
 
       if (itemsError) throw itemsError;
@@ -144,18 +147,44 @@ export function useProcessQuoteConversionWithDof() {
 
 /**
  * Verifica se um produto requer DOF
+ * Um produto requer DOF se:
+ * 1. Tem dof_lote_id vinculado, OU
+ * 2. É uma madeira nativa (tipo_origem = 'nativa')
  */
 export async function checkProductRequiresDof(productId: string): Promise<boolean> {
   const { data, error } = await supabase
     .from('mod_estoque_produto')
-    .select('require_dof')
+    .select(`
+      id,
+      dof_lote_id,
+      madeira_id,
+      madeira:mod_estoque_produto_madeira(
+        id,
+        tipo_origem
+      )
+    `)
     .eq('id', productId)
     .single();
 
   if (error) {
-    console.error('Erro ao verificar require_dof:', error);
+    console.error('Erro ao verificar se produto requer DOF:', error);
     return false;
   }
 
-  return data?.require_dof || false;
+  if (!data) {
+    return false;
+  }
+
+  // Se tem dof_lote_id vinculado, requer DOF
+  if (data.dof_lote_id) {
+    return true;
+  }
+
+  // Se é madeira nativa, requer DOF
+  const madeira = (data as any).madeira;
+  if (madeira && madeira.tipo_origem === 'nativa') {
+    return true;
+  }
+
+  return false;
 }
