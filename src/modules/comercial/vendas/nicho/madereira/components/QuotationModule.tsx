@@ -696,12 +696,21 @@ const QuotationModule: React.FC = () => {
       
       return quoteId;
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['quotations', companyData?.companyId] });
-      toast({
-        title: "Status atualizado",
-        description: "O status do orçamento foi atualizado com sucesso",
-      });
+      // Toast específico para status 'won' com orientação clara
+      if (variables.status === 'won') {
+        toast({
+          title: "✅ Orçamento marcado como GANHO!",
+          description: "Clique no botão 🔧 para enviar à produção.",
+          duration: 6000,
+        });
+      } else {
+        toast({
+          title: "Status atualizado",
+          description: "O status do orçamento foi atualizado com sucesso",
+        });
+      }
     },
     onError: (error: unknown) => {
       toast({
