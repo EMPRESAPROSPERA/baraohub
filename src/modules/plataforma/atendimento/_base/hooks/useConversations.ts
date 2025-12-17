@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect } from 'react';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import type { ChatConversation } from '../types';
 
 // Hook placeholder para useSellerAssignments
@@ -24,32 +25,73 @@ export function useConversations() {
   const queryClient = useQueryClient();
   const { integrations } = useWhatsAppIntegration();
   const { myAssignment, canSeeAllInstances, getMyInstances } = useSellerAssignments();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
 
   // Determinar quais instâncias o usuário pode ver
   const allInstances = integrations?.map(i => i.instance_name) || [];
   const connectedInstances = integrations?.filter(i => i.is_connected).map(i => i.instance_name) || [];
 
   const query = useQuery({
-    queryKey: ['conversations-grouped', allInstances, connectedInstances],
+    queryKey: ['conversations-grouped', companyId, allInstances, connectedInstances],
     queryFn: async () => {
-      console.log('🔍 [useConversations] Buscando conversas...');
+      console.log('🔍 [useConversations] ========== INÍCIO DA BUSCA ==========');
+      console.log('🔍 [useConversations] Buscando conversas para empresa:', companyId);
+      console.log('🔍 [useConversations] CompanyData completa:', companyData);
       console.log('📋 [useConversations] Instâncias disponíveis:', allInstances);
+      
+      if (!companyId) {
+        console.warn('⚠️ [useConversations] companyId é null/undefined! Query será desabilitada.');
+        return [];
+      }
       
       // Carregar apenas 50 conversas inicialmente
       const limit = 50;
       
-      const { data, error } = await supabase
+      let queryBuilder = supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*')
         .order('last_message_at', { ascending: false })
         .limit(limit);
 
+      // Aplicar filtro de empresa se disponível
+      console.log('🔍 [useConversations] Aplicando filtro hub_company_id =', companyId);
+      queryBuilder = queryBuilder.eq('hub_company_id', companyId);
+      
+      console.log('🔍 [useConversations] Executando query...');
+      const { data, error } = await queryBuilder;
+
       if (error) {
         console.error('❌ [useConversations] Erro ao buscar conversas:', error);
+        console.error('❌ [useConversations] Detalhes do erro:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
         throw error;
       }
 
       console.log(`✅ [useConversations] Dados recebidos: ${data?.length || 0} conversas`);
+      
+      // Debug: verificar hub_company_id das conversas retornadas
+      if (data && data.length > 0) {
+        const companyIds = [...new Set(data.map((conv: any) => conv.hub_company_id))];
+        console.log('🔍 [useConversations] hub_company_id encontrados nas conversas:', companyIds);
+        console.log('🔍 [useConversations] Esperado:', companyId);
+        
+        // Verificar se há conversas com hub_company_id diferente
+        const wrongCompany = data.filter((conv: any) => conv.hub_company_id !== companyId);
+        if (wrongCompany.length > 0) {
+          console.warn('⚠️ [useConversations] ATENÇÃO: Encontradas conversas com hub_company_id diferente!', {
+            esperado: companyId,
+            encontrados: wrongCompany.map((c: any) => ({ id: c.id, hub_company_id: c.hub_company_id }))
+          });
+        }
+      } else {
+        console.warn('⚠️ [useConversations] Nenhuma conversa retornada para empresa:', companyId);
+        console.warn('⚠️ [useConversations] Verifique se existem conversas com hub_company_id =', companyId);
+      }
       
       if (data && data.length > 0) {
         console.log('📋 [useConversations] Primeira conversa (amostra):', data[0]);
@@ -73,17 +115,23 @@ export function useConversations() {
         return dateB - dateA;
       });
 
+      console.log('✅ [useConversations] ========== FIM DA BUSCA ==========');
       return sortedData as unknown as ChatConversation[];
     },
-    enabled: true,
+    enabled: !!companyId,
+    // Refetch quando companyId mudar
+    refetchOnMount: true,
+    refetchOnWindowFocus: false,
   });
 
   /**
    * Carregar mais conversas
    */
   const loadMore = async () => {
+    if (!companyId) return 0;
+
     const currentConversations = queryClient.getQueryData<ChatConversation[]>(
-      ['conversations-grouped', allInstances, connectedInstances]
+      ['conversations-grouped', companyId, allInstances, connectedInstances]
     ) || [];
 
     const limit = 50;
@@ -91,11 +139,18 @@ export function useConversations() {
 
     console.log(`📥 [useConversations] Carregando mais conversas: offset=${offset}, limit=${limit}, atual=${currentConversations.length}`);
 
-    const { data, error } = await supabase
+    let queryBuilder = supabase
       .from('mod_comercial_atendimento_chat_conversations')
       .select('*')
       .order('last_message_at', { ascending: false })
       .range(offset, offset + limit - 1);
+
+    // Aplicar filtro de empresa
+    if (companyId) {
+      queryBuilder = queryBuilder.eq('hub_company_id', companyId);
+    }
+
+    const { data, error } = await queryBuilder;
 
     if (error) {
       console.error('❌ [useConversations] Erro ao carregar mais conversas:', error);
@@ -114,7 +169,7 @@ export function useConversations() {
 
       // Adicionar novas conversas ao cache
       const updatedConversations = queryClient.setQueryData<ChatConversation[]>(
-        ['conversations-grouped', allInstances, connectedInstances],
+        ['conversations-grouped', companyId, allInstances, connectedInstances],
         (oldConversations = []) => {
           // Combinar e remover duplicatas
           const combined = [...oldConversations, ...filteredData];
@@ -147,8 +202,10 @@ export function useConversations() {
    * Verificar se há mais conversas para carregar
    */
   const hasMore = async (): Promise<boolean> => {
+    if (!companyId) return false;
+
     const currentConversations = queryClient.getQueryData<ChatConversation[]>(
-      ['conversations-grouped', allInstances, connectedInstances]
+      ['conversations-grouped', companyId, allInstances, connectedInstances]
     ) || [];
 
     const currentCount = currentConversations.length;
@@ -164,12 +221,19 @@ export function useConversations() {
     const offset = currentCount;
 
     // Tentar carregar apenas 1 item na posição do offset para verificar se existe
-    const { data, error } = await supabase
+    let queryBuilder = supabase
       .from('mod_comercial_atendimento_chat_conversations')
       .select('id')
       .order('last_message_at', { ascending: false })
       .range(offset, offset)
       .limit(1);
+
+    // Aplicar filtro de empresa
+    if (companyId) {
+      queryBuilder = queryBuilder.eq('hub_company_id', companyId);
+    }
+
+    const { data, error } = await queryBuilder;
 
     if (error) {
       console.error('❌ [useConversations] Erro ao verificar se há mais conversas:', error);
@@ -200,38 +264,86 @@ export function useConversations() {
 
   // Real-time subscription para atualizar conversas automaticamente
   useEffect(() => {
+    if (!companyId) return;
+
+    console.log('📡 [useConversations] Iniciando subscription para empresa:', companyId);
+
     const channel = supabase
-      .channel('conversations-realtime-grouped')
+      .channel(`conversations-realtime-${companyId}`)
       .on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'INSERT',
           schema: 'public',
-          table: 'mod_comercial_atendimento_chat_conversations'
+          table: 'mod_comercial_atendimento_chat_conversations',
+          filter: `hub_company_id=eq.${companyId}`
         },
         (payload) => {
-          console.log('📡 [useConversations] Realtime update recebido:', {
-            eventType: payload.eventType,
-            id: payload.new?.id || payload.old?.id
-          });
+          console.log('🆕 [useConversations] Nova conversa criada:', payload.new);
           // Invalidar queries para forçar refetch
-          queryClient.invalidateQueries({ queryKey: ['conversations'] });
-          queryClient.invalidateQueries({ queryKey: ['conversations-grouped'] });
+          queryClient.invalidateQueries({ queryKey: ['conversations-grouped', companyId] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'mod_comercial_atendimento_chat_conversations',
+          filter: `hub_company_id=eq.${companyId}`
+        },
+        (payload) => {
+          console.log('🔄 [useConversations] Conversa atualizada:', payload.new);
+          // Invalidar queries para forçar refetch
+          queryClient.invalidateQueries({ queryKey: ['conversations-grouped', companyId] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'mod_comercial_atendimento_chat_conversations',
+          filter: `hub_company_id=eq.${companyId}`
+        },
+        (payload) => {
+          console.log('🗑️ [useConversations] Conversa deletada:', payload.old);
+          // Invalidar queries para forçar refetch
+          queryClient.invalidateQueries({ queryKey: ['conversations-grouped', companyId] });
         }
       )
       .subscribe((status) => {
         console.log('📡 [useConversations] Subscription status:', status);
         if (status === 'SUBSCRIBED') {
-          console.log('✅ [useConversations] Subscrição realtime ativa');
+          console.log('✅ [useConversations] Subscrição realtime ativa para empresa:', companyId);
         } else if (status === 'CHANNEL_ERROR') {
           console.error('❌ [useConversations] Erro na subscrição realtime');
         }
       });
 
     return () => {
+      console.log('🔌 [useConversations] Removendo subscription para empresa:', companyId);
       supabase.removeChannel(channel);
     };
-  }, [queryClient]);
+  }, [queryClient, companyId]);
+
+  // Invalidar queries quando a empresa mudar
+  useEffect(() => {
+    console.log('🔄 [useConversations] useEffect empresa mudou:', {
+      companyId,
+      companyCode: companyData?.companyCode,
+      hasCompanyId: !!companyId
+    });
+    
+    if (companyId) {
+      console.log('🔄 [useConversations] Empresa mudou, invalidando queries:', companyId);
+      queryClient.invalidateQueries({ queryKey: ['conversations-grouped'] });
+      // Forçar refetch imediato
+      query.refetch();
+    } else {
+      console.warn('⚠️ [useConversations] companyId é null, não invalidando queries');
+    }
+  }, [companyId, companyData?.companyCode, queryClient, query]);
 
   return {
     ...query,

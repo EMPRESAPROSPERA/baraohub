@@ -12,6 +12,7 @@ interface WoodQuoteItem {
   total_price: number;
   dof_number?: string | null;
   dof_color_tag?: string | null;
+  unit?: string; // Unidade de medida (m³, un, kg, etc)
 }
 
 interface WoodQuotationPDFData {
@@ -201,22 +202,28 @@ export const generateWoodQuotationPDF = async (
       }
     }
     
-    // Valores DOF e m³ para este item específico
+    // Valores DOF e unidade para este item específico
     const dofColor = item.dof_color_tag && typeof item.dof_color_tag === 'string' && item.dof_color_tag.trim() !== '' 
       ? item.dof_color_tag.trim() 
       : '_____';
     const dofNumber = item.dof_number && typeof item.dof_number === 'string' && item.dof_number.trim() !== '' 
       ? item.dof_number.trim() 
       : '_____';
-    const volume = (item.quantity || 0) > 0 ? (item.quantity || 0).toFixed(2) : '_____';
+    
+    // Unidade de medida (padrão m³ se não informado)
+    const unit = item.unit || 'm³';
+    const quantityDisplay = (item.quantity || 0).toString();
+    const volumeDisplay = unit === 'm³' 
+      ? `${(item.quantity || 0).toFixed(2)} m³`
+      : `${(item.quantity || 0).toString()} ${unit}`;
     
     return [
-      `${(item.quantity || 0).toString()} ${(item as any).unit || 'un'}`, // Quantidade com unidade
+      `${quantityDisplay} ${unit}`, // Quantidade com unidade
       codeDisplay, // Código do produto (extraído do JSON)
       item.product_name || '-', // Nome/especificação do produto
       dofColor, // Cor DOF
       dofNumber, // Nº DOF
-      `${volume} m³`, // Volume em m³
+      volumeDisplay, // Volume/Quantidade com unidade (m³ ou outra)
       `R$ ${(item.unit_price || 0).toFixed(2)}`,
       `R$ ${(item.total_price || 0).toFixed(2)}`
     ];
@@ -242,7 +249,7 @@ export const generateWoodQuotationPDF = async (
     startY: yPosition,
     margin: { left: 15, right: 15 },
     tableWidth: tableWidth,
-    head: [['Qtd', 'Código/Detalhes', 'Especificação', 'Cor DOF', 'Nº DOF', 'm³', 'Valor Unit.', 'Total']],
+    head: [['Qtd', 'Código/Detalhes', 'Especificação', 'Cor DOF', 'Nº DOF', 'Qtd/Vol', 'Valor Unit.', 'Total']],
     body: tableData,
     theme: 'striped',
     headStyles: {

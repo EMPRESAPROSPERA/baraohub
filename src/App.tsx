@@ -52,6 +52,7 @@ const Logistica = lazy(() => import("@/modules/operacional/logistica/nicho/mader
 const Relatorios = lazy(() => import("@/modules/plataforma/sistema/_base/relatorios/pages/Relatorios.tsx"));
 const GestaoInterna = lazy(() => import("@/modules/gestao/gestao").then(m => ({ default: m.GestaoInternaModule })));
 const Configuracoes = lazy(() => import("@/modules/plataforma/configuracoes/_base/pages/Configuracoes.tsx"));
+const DynamicSettingsPage = lazy(() => import("@/core/modules/settings-system/pages/DynamicSettingsPage").then(m => ({ default: m.DynamicSettingsPage })));
 const Precificacao = lazy(() => import("@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/pages/Precificacao.tsx"));
 const PrecificacaoMoveis = lazy(() => import("@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/pages/PrecificacaoMoveis.tsx"));
 const NotFound = lazy(() => import("@/core/systems/routing/pages/NotFound.tsx"));
@@ -301,6 +302,13 @@ const App = () => {
                       <ProtectedRoute>
                         <ModularLayout>
                           <Configuracoes />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/configuracoes/integracoes" element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <DynamicSettingsPage />
                         </ModularLayout>
                       </ProtectedRoute>
                     } />

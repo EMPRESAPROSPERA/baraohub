@@ -512,6 +512,7 @@ export function WoodQuotationModule() {
           total_price: item.total,
           dof_number: item.dof_lote?.dof_number || null,
           dof_color_tag: item.dof_lote?.color_tag || null,
+          unit: item.unit || 'm³',
           observations: item.requestedLength 
             ? `Tamanho: ${item.requestedLength}m${item.selectedLength ? ` (usando ${item.selectedLength}m)` : ''}` 
             : undefined
@@ -754,11 +755,29 @@ export function WoodQuotationModule() {
       // Gerar número da proposta (apenas números, primeiros 8 caracteres do ID)
       const proposalNumber = quote.id ? quote.id.replace(/-/g, '').slice(0, 8) : 'N/A';
 
+      // ✅ BUSCAR ITENS ATUALIZADOS DO BANCO (importante para DOF após ganhar orçamento)
+      const { data: updatedItems, error: itemsError } = await supabase
+        .from(TABLES.ORCAMENTOS_ITENS)
+        .select('*')
+        .eq('quote_id', quote.id)
+        .order('created_at', { ascending: true });
+
+      if (itemsError) {
+        console.error('[WoodQuotationModule] Erro ao buscar itens atualizados no preview:', itemsError);
+        // Fallback para itens do estado local se houver erro
+      }
+
       // Mapear itens garantindo que dados DOF sejam incluídos
-      const mappedItems = (quote.quote_items || []).map((item: any) => ({
+      // Usar itens atualizados do banco se disponível, senão usar do estado local
+      const itemsToUse = updatedItems && updatedItems.length > 0 
+        ? updatedItems 
+        : (quote.quote_items || []);
+      
+      const mappedItems = itemsToUse.map((item: any) => ({
         ...item,
         dof_number: item.dof_number || null,
         dof_color_tag: item.dof_color_tag || null,
+        unit: item.unit || 'm³', // Unidade de medida (padrão m³ se não informado)
       }));
 
       const quoteWithDescription = {
@@ -847,6 +866,8 @@ export function WoodQuotationModule() {
           dof_lote_id: item.dof_lote_id || null,
           dof_number: item.dof_lote?.dof_number || null,
           dof_color_tag: item.dof_lote?.color_tag || null,
+          // ✅ Campo unit (unidade de medida)
+          unit: item.unit || 'm³',
         };
       });
 
@@ -1166,11 +1187,29 @@ export function WoodQuotationModule() {
       // Gerar número da proposta (apenas números, primeiros 8 caracteres do ID sem hífens)
       const proposalNumber = quote.id ? quote.id.replace(/-/g, '').slice(0, 8) : 'N/A';
 
-      // Mapear itens garantindo que dados DOF sejam incluídos
-      const mappedItems = (quote.quote_items || []).map((item: any) => ({
+      // ✅ BUSCAR ITENS ATUALIZADOS DO BANCO (importante para DOF após ganhar orçamento)
+      const { data: updatedItems, error: itemsError } = await supabase
+        .from(TABLES.ORCAMENTOS_ITENS)
+        .select('*')
+        .eq('quote_id', quote.id)
+        .order('created_at', { ascending: true });
+
+      if (itemsError) {
+        console.error('[WoodQuotationModule] Erro ao buscar itens atualizados:', itemsError);
+        // Fallback para itens do estado local se houver erro
+      }
+
+      // Mapear itens garantindo que dados DOF e unit sejam incluídos
+      // Usar itens atualizados do banco se disponível, senão usar do estado local
+      const itemsToUse = updatedItems && updatedItems.length > 0 
+        ? updatedItems 
+        : (quote.quote_items || quote.mod_comercial_orcamentos_itens || []);
+      
+      const mappedItems = itemsToUse.map((item: any) => ({
         ...item,
         dof_number: item.dof_number || null,
         dof_color_tag: item.dof_color_tag || null,
+        unit: item.unit || 'm³', // Unidade de medida (padrão m³ se não informado)
       }));
 
       const pdfData = {

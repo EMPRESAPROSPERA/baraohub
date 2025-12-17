@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { MessageCircle, Settings, Phone, CheckCircle, AlertCircle, Activity, Trash2, Copy, Building2, Users, Webhook, MessageSquare, Loader2, RefreshCw, AlertTriangle, Info, Calendar, Clock, Tag, FileText, Search, Filter, X, Plus } from 'lucide-react';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/core/ui/library/dialog";
 import { supabase } from '@/integrations/supabase/client';
 import { executeSetupStep, createSetupProcess } from '@/modules/plataforma/atendimento/_base/services/n8nSetupService';
@@ -228,12 +229,14 @@ export const WhatsAppIntegrationConfig = () => {
     business_hours_end: '18:00',
     is_connected: false,
     // Sistema Novo de Multi-Tenancy
+    hub_company_id: null as string | null,
     scope_set_id: null as string | null,
     is_global: true,
     effective_scope: 'global' as 'global' | 'per_company' | 'per_unit' | 'hybrid',
   });
   
   const [groups, setGroups] = useState<any[]>([]); // Scope Sets disponíveis
+  const { companies } = useCompanyScope(); // Empresas disponíveis
   const [connectionStatus, setConnectionStatus] = useState<'idle' | 'testing' | 'connected' | 'error'>('idle');
   
   // Estados para Settings e Webhooks
@@ -287,6 +290,7 @@ export const WhatsAppIntegrationConfig = () => {
   const { data: companyData } = useCompanyScope();
   const userId = companyData?.userId;
   const companyId = companyData?.companyId;
+  const queryClient = useQueryClient();
 
   // Carregar Scope Sets disponíveis
   useEffect(() => {
@@ -375,22 +379,32 @@ export const WhatsAppIntegrationConfig = () => {
   useEffect(() => {
     const integration = integrations?.find(i => i.id === selectedId);
     if (integration) {
-      setConfig({
-        instance_name: integration.instance_name || '',
-        api_key: (integration as any).instance_key || '', // Instance Key (hash) retornada pela Evolution API
-        api_url: integration.api_url || 'https://api.chatprospero.com.br',
-        webhook_url: '', // Será preenchido dinamicamente quando necessário
-        auto_reply: integration.auto_reply || false,
-        auto_reply_message: integration.auto_reply_message || 'Olá! Recebemos sua mensagem e retornaremos em breve.',
-        business_hours_enabled: integration.business_hours_enabled || false,
-        business_hours_start: integration.business_hours_start || '09:00',
-        business_hours_end: integration.business_hours_end || '18:00',
-        // Sistema Novo de Multi-Tenancy
-        scope_set_id: (integration as any).scope_set_id || null,
+      console.log('🔄 Sincronizando config com integração:', {
+        id: integration.id,
+        hub_company_id: (integration as any).hub_company_id,
+        scope_set_id: (integration as any).scope_set_id,
+        is_global: (integration as any).is_global,
+        effective_scope: (integration as any).effective_scope,
+      });
+      
+      setConfig(prev => ({
+        ...prev,
+        instance_name: integration.instance_name || prev.instance_name,
+        api_key: (integration as any).instance_key || prev.api_key,
+        api_url: integration.api_url || prev.api_url || 'https://api.chatprospero.com.br',
+        webhook_url: prev.webhook_url || '',
+        auto_reply: integration.auto_reply ?? prev.auto_reply,
+        auto_reply_message: integration.auto_reply_message || prev.auto_reply_message,
+        business_hours_enabled: integration.business_hours_enabled ?? prev.business_hours_enabled,
+        business_hours_start: integration.business_hours_start || prev.business_hours_start,
+        business_hours_end: integration.business_hours_end || prev.business_hours_end,
+        // Sistema Novo de Multi-Tenancy - sempre atualizar do banco
+        hub_company_id: (integration as any).hub_company_id ?? null,
+        scope_set_id: (integration as any).scope_set_id ?? null,
         is_global: (integration as any).is_global !== undefined ? (integration as any).is_global : true,
         effective_scope: (integration as any).effective_scope || 'global',
-        is_connected: integration.is_connected || false,
-      });
+        is_connected: integration.is_connected ?? prev.is_connected,
+      }));
     }
   }, [selectedId, integrations]);
 
@@ -626,6 +640,87 @@ export const WhatsAppIntegrationConfig = () => {
       toast.success('URL do webhook copiada para a área de transferência!');
     } catch (error) {
       toast.error('Erro ao copiar URL do webhook');
+    }
+  };
+
+  // Função para salvar apenas configurações de escopo
+  const handleSaveScope = async () => {
+    if (!selectedId || selectedId === 'new') {
+      toast.error('Selecione uma instância primeiro');
+      return;
+    }
+
+    try {
+      // Preparar dados de escopo (sem o id, que será usado no .eq())
+      const scopeConfig: any = {
+        is_global: config.is_global,
+        effective_scope: config.effective_scope,
+        updated_at: new Date().toISOString(), // Atualizar timestamp manualmente
+      };
+
+      // Se is_global é true, limpar os outros campos
+      if (scopeConfig.is_global) {
+        scopeConfig.hub_company_id = null; // Agora pode ser NULL
+        scopeConfig.scope_set_id = null;
+        scopeConfig.effective_scope = 'global';
+      } else {
+        // Quando não é global, incluir hub_company_id e scope_set_id conforme selecionado
+        scopeConfig.hub_company_id = config.hub_company_id || null;
+        scopeConfig.scope_set_id = config.scope_set_id || null;
+      }
+
+      console.log('💾 Salvando escopo:', { selectedId, scopeConfig });
+
+      // Atualizar diretamente no banco
+      const { data, error } = await supabase
+        .from('mod_comercial_atendimento_whatsapp_instances')
+        .update(scopeConfig)
+        .eq('id', selectedId)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('❌ Erro ao salvar escopo:', error);
+        throw error;
+      }
+
+      console.log('✅ Escopo salvo com sucesso:', data);
+
+      // Atualizar estado local IMEDIATAMENTE com os dados retornados do banco
+      // Isso evita que o useEffect sobrescreva com dados antigos
+      setConfig(prev => ({
+        ...prev,
+        hub_company_id: data.hub_company_id || null,
+        scope_set_id: data.scope_set_id || null,
+        is_global: data.is_global ?? true,
+        effective_scope: data.effective_scope || 'global',
+      }));
+
+      console.log('🔄 Estado atualizado IMEDIATAMENTE:', {
+        hub_company_id: data.hub_company_id,
+        scope_set_id: data.scope_set_id,
+        is_global: data.is_global,
+        effective_scope: data.effective_scope,
+      });
+
+      // Atualizar cache do React Query com os dados retornados
+      queryClient.setQueryData(['whatsapp-instances'], (oldData: any) => {
+        if (!oldData) return oldData;
+        return oldData.map((item: any) => 
+          item.id === selectedId 
+            ? { ...item, ...data }
+            : item
+        );
+      });
+
+      // Invalidar e refetch em background (não aguardar)
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-instances'] });
+
+      toast.success('Configurações de escopo salvas com sucesso!');
+    } catch (error: any) {
+      console.error('❌ Erro ao salvar escopo:', error);
+      const errorMessage = error?.message || error?.details || 'Erro ao salvar configurações de escopo';
+      toast.error(errorMessage);
     }
   };
 
@@ -2610,7 +2705,7 @@ export const WhatsAppIntegrationConfig = () => {
                           <p className="text-xs text-muted-foreground">
                             {config.is_global 
                               ? "Disponível para todas as empresas do sistema" 
-                              : "Restrita ao Scope Set selecionado"}
+                              : "Restrita à empresa ou Scope Set selecionado"}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -2620,6 +2715,7 @@ export const WhatsAppIntegrationConfig = () => {
                             onChange={(e) => {
                               updateConfig('is_global', e.target.checked);
                               if (e.target.checked) {
+                                updateConfig('hub_company_id', null);
                                 updateConfig('scope_set_id', null);
                                 updateConfig('effective_scope', 'global');
                               }
@@ -2629,8 +2725,58 @@ export const WhatsAppIntegrationConfig = () => {
                         </div>
                       </div>
 
-                      {/* Scope Set Selection (quando não é global) */}
+                      {/* Seleção de Empresa (quando não é global) */}
                       {!config.is_global && (
+                        <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-medium">Empresa</Label>
+                            <Badge variant="outline" className="text-xs">
+                              {config.effective_scope === 'per_company' ? 'Por Empresa' : 'Scope Set'}
+                            </Badge>
+                          </div>
+                          
+                          <Select
+                            value={config.hub_company_id || ''}
+                            onValueChange={(value) => {
+                              updateConfig('hub_company_id', value);
+                              updateConfig('scope_set_id', null); // Limpar scope_set quando selecionar empresa
+                              updateConfig('effective_scope', 'per_company');
+                              updateConfig('is_global', false);
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione uma empresa" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {companies && companies.length > 0 ? (
+                                companies.map((company) => (
+                                  <SelectItem key={company.id} value={company.id}>
+                                    <div className="flex items-center gap-2">
+                                      <span>{company.name}</span>
+                                      {company.code && (
+                                        <Badge variant="outline" className="text-xs">
+                                          {company.code}
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  </SelectItem>
+                                ))
+                              ) : (
+                                <SelectItem value="" disabled>
+                                  Nenhuma empresa disponível
+                                </SelectItem>
+                              )}
+                            </SelectContent>
+                          </Select>
+                          
+                          <p className="text-xs text-muted-foreground">
+                            Selecione uma empresa específica para restringir o acesso a esta instância.
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Scope Set Selection (quando não é global e não tem empresa selecionada) */}
+                      {!config.is_global && !config.hub_company_id && (
                         <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
                           <div className="flex items-center justify-between">
                             <Label className="text-sm font-medium">Scope Set</Label>
@@ -2643,6 +2789,7 @@ export const WhatsAppIntegrationConfig = () => {
                             value={config.scope_set_id || ''}
                             onValueChange={(value) => {
                               updateConfig('scope_set_id', value);
+                              updateConfig('hub_company_id', null); // Limpar empresa quando selecionar scope_set
                               if (value) {
                                 updateConfig('effective_scope', 'hybrid');
                               }
@@ -2692,11 +2839,38 @@ export const WhatsAppIntegrationConfig = () => {
                             </>
                           ) : (
                             <>
-                              <strong className="text-blue-700 dark:text-blue-400">Modo Restrito:</strong> Apenas usuários das empresas/unidades do Scope Set <strong>"{groups.find(g => g.id === config.scope_set_id)?.name || 'não selecionado'}"</strong> terão acesso.
+                              <strong className="text-blue-700 dark:text-blue-400">Modo Restrito:</strong> {
+                                config.hub_company_id 
+                                  ? `Apenas usuários da empresa "${companies.find(c => c.id === config.hub_company_id)?.name || 'selecionada'}" terão acesso.`
+                                  : config.scope_set_id
+                                    ? `Apenas usuários das empresas/unidades do Scope Set "${groups.find(g => g.id === config.scope_set_id)?.name || 'não selecionado'}" terão acesso.`
+                                    : 'Selecione uma empresa ou Scope Set para restringir o acesso.'
+                              }
                             </>
                           )}
                         </AlertDescription>
                       </Alert>
+
+                      {/* Botão Salvar */}
+                      <div className="flex justify-end pt-2">
+                        <Button
+                          onClick={handleSaveScope}
+                          disabled={saveIntegration.isPending || selectedId === 'new' || !selectedId}
+                          className="min-w-[120px]"
+                        >
+                          {saveIntegration.isPending ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Salvando...
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle className="h-4 w-4 mr-2" />
+                              Salvar Escopo
+                            </>
+                          )}
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 </div>
