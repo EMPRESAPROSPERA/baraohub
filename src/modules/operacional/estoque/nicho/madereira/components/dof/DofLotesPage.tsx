@@ -16,7 +16,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/core/ui/library/dropdown-menu';
-import { Search, Filter, Download, Plus, TreePine, MoreVertical, List, LayoutGrid, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
+import { Search, Filter, Download, Plus, TreePine, MoreVertical, List, LayoutGrid, ChevronLeft, ChevronRight, AlertTriangle, RefreshCw } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import { Collapsible, CollapsibleContent } from '@/core/ui/library/collapsible';
 import { Label } from '@/core/ui/library/label';
 import { DofLotesTable } from './DofLotesTable';
@@ -41,7 +44,29 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
 
   const { data: companyScope } = useCompanyScope();
   const companyId = companyScope?.companyId;
-  const { data: lotes = [], isLoading, error } = useDofLotes(filters);
+  const { data: lotes = [], isLoading, error, refetch } = useDofLotes(filters);
+  const queryClient = useQueryClient();
+
+  // Função para recalcular todos os saldos
+  const recalculateMutation = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('recalculate_all_dof_saldos');
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      const updated = data?.length || 0;
+      toast.success(`${updated} lote(s) recalculado(s) com sucesso!`);
+      // Invalidar cache para forçar reload
+      queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
+      queryClient.invalidateQueries({ queryKey: ['dof-products'] });
+      refetch();
+    },
+    onError: (error: Error) => {
+      console.error('Erro ao recalcular saldos:', error);
+      toast.error('Erro ao recalcular saldos: ' + error.message);
+    },
+  });
 
   // Debug: logar dados recebidos
   if (lotes.length > 0) {
@@ -220,6 +245,19 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
                 <LayoutGrid className="h-3.5 w-3.5" />
               </Button>
             </div>
+
+            {/* Botão de recalcular saldos */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => recalculateMutation.mutate()}
+              disabled={recalculateMutation.isPending}
+              className="h-7"
+              title="Recalcular todos os saldos DOF"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${recalculateMutation.isPending ? 'animate-spin' : ''}`} />
+              Recalcular Saldos
+            </Button>
 
             {/* Separador visual */}
             <div className="h-6 w-px bg-border" />

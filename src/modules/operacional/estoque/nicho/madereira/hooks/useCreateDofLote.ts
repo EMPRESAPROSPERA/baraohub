@@ -284,12 +284,12 @@ export function useCreateDofLote(companyId: string) {
         supplier_id: data.supplier_id && data.supplier_id.trim() !== '' ? data.supplier_id : null,
         unit: data.unit,
         initial_quantity: data.initial_quantity,
-        current_quantity: data.initial_quantity - volumeDistributed, // Deduzir volume distribuído
+        current_quantity: 0, // Será calculado automaticamente pelo trigger após criar as cargas (soma dos volumes das cargas - soma das saídas)
         unit_price: data.unit_price,
         total_price: data.total_price,
         entry_date: data.entry_date,
         notes: data.notes && data.notes.trim() !== '' ? data.notes : null,
-        status: volumeDistributed >= data.initial_quantity ? 'encerrado' : 'ativo',
+        status: 'ativo', // Status será atualizado automaticamente pelo trigger baseado no current_quantity
       };
 
       console.log('[useCreateDofLote] 📤 Dados para inserção:', insertData);
@@ -422,6 +422,10 @@ export function useCreateDofLote(companyId: string) {
           }
         }
 
+        // Calcular volume total de todas as peças antes de inserir
+        let totalVolumeToAdd = 0;
+        const volumesByPiece: Array<{ product_name: string; volume: number }> = [];
+        
         for (const piece of stockDistribution) {
           // Validar dimensões antes de calcular volume
           if (!piece.length || piece.length <= 0) {
@@ -453,6 +457,57 @@ export function useCreateDofLote(companyId: string) {
           }
           
           // Calcular volume por peça
+          const lengthM = piece.length;
+          const widthM = piece.width / 100;
+          const thicknessM = piece.thickness / 100;
+          const quantity = piece.quantity;
+          
+          const pieceVolume = lengthM * widthM * thicknessM * quantity;
+          
+          volumesByPiece.push({ product_name: piece.product_name, volume: pieceVolume });
+          totalVolumeToAdd += pieceVolume;
+        }
+        
+        // Validar se o volume total não excede a quantidade inicial do lote
+        // Tolerância de 0.01 m³ ou 0.5% para permitir pequenas diferenças de arredondamento
+        const tolerance = Math.max(0.01, data.initial_quantity * 0.005);
+        const maxAllowedVolume = data.initial_quantity + tolerance;
+        
+        if (totalVolumeToAdd > maxAllowedVolume) {
+          const excess = totalVolumeToAdd - data.initial_quantity;
+          const adjustmentFactor = data.initial_quantity / totalVolumeToAdd;
+          const reductionPercent = ((1 - adjustmentFactor) * 100).toFixed(1);
+          
+          // Criar mensagem principal (título)
+          const mainMessage = `Volume excede a quantidade inicial do lote`;
+          
+          // Criar detalhes (descrição)
+          const details = [
+            `Volume total: ${totalVolumeToAdd.toFixed(4)} m³`,
+            `Quantidade inicial: ${data.initial_quantity.toFixed(4)} m³`,
+            `Excesso: ${excess.toFixed(4)} m³`,
+            ``,
+            `Sugestão: Reduza a quantidade em ${reductionPercent}% ou ajuste as dimensões.`
+          ].join('\n');
+          
+          // Criar objeto de erro com título e detalhes separados
+          const error = new Error(mainMessage) as Error & { 
+            title: string; 
+            details: string;
+            excess: number;
+            adjustmentFactor: number;
+          };
+          error.title = mainMessage;
+          error.details = details;
+          error.excess = excess;
+          error.adjustmentFactor = adjustmentFactor;
+          
+          throw error;
+        }
+        
+        // Agora criar as cargas
+        for (const piece of stockDistribution) {
+          // Calcular volume por peça (repetir cálculo para garantir consistência)
           const lengthM = piece.length;
           const widthM = piece.width / 100;
           const thicknessM = piece.thickness / 100;
@@ -556,11 +611,18 @@ export function useCreateDofLote(companyId: string) {
           // NOTA: Estes campos na tabela mod_estoque_produto referenciam o DOF principal do produto.
           // A relação completa entre produtos e DOFs é mantida em mod_erp_stock_dof_cargas.
           // Se o produto já estiver vinculado a outro DOF, este vínculo será sobrescrito.
-          const { data: product } = await supabase
+          const { data: product, error: productFetchError } = await supabase
             .from('mod_estoque_produto')
-            .select('stock_quantity, dof_lote_id, dof_number, dof_color_tag')
+            .select('stock_quantity, dof_lote_id, dof_number, dof_color_tag, name, sku')
             .eq('id', piece.product_id)
-            .single();
+            .maybeSingle();
+
+          if (productFetchError && productFetchError.code !== 'PGRST116') {
+            console.error('[useCreateDofLote] ❌ Erro ao buscar produto:', {
+              error: productFetchError,
+              product_id: piece.product_id,
+            });
+          }
 
           if (product) {
             // Verificar se produto já está vinculado a outro DOF
@@ -610,6 +672,42 @@ export function useCreateDofLote(companyId: string) {
                 dof_lote_id: newLote.id,
               });
             }
+          } else {
+            // Produto não existe - criar produto básico para permitir movimentação
+            console.warn('[useCreateDofLote] ⚠️ Produto não encontrado em mod_estoque_produto - criando produto básico:', {
+              product_id: piece.product_id,
+              product_name: piece.product_name,
+            });
+            
+            // Criar produto básico se não existir
+            const { error: createProductError } = await supabase
+              .from('mod_estoque_produto')
+              .insert({
+                id: piece.product_id,
+                hub_company_id: companyId,
+                name: piece.product_name,
+                stock_quantity: 0,
+                is_active: true,
+                dof_lote_id: newLote.id,
+                dof_number: data.dof_number,
+                dof_color_tag: data.color_tag,
+              })
+              .select()
+              .single();
+            
+            if (createProductError) {
+              console.error('[useCreateDofLote] ❌ Erro ao criar produto:', {
+                error: createProductError,
+                product_id: piece.product_id,
+                product_name: piece.product_name,
+              });
+              console.warn(`⚠️ Produto ${piece.product_name} não foi criado. A movimentação pode falhar.`);
+            } else {
+              console.log('[useCreateDofLote] ✅ Produto criado com sucesso:', {
+                product_id: piece.product_id,
+                product_name: piece.product_name,
+              });
+            }
           }
 
           // 2.4. Registrar movimentação
@@ -646,7 +744,48 @@ export function useCreateDofLote(companyId: string) {
               details: movementError.details,
               hint: movementError.hint,
               movementData,
+              product_id: piece.product_id,
+              product_exists: !!product,
             });
+            
+            // Se o erro for de foreign key (produto não existe), criar o produto primeiro
+            if (movementError.code === '23503' && movementError.message?.includes('product_id')) {
+              console.warn('[useCreateDofLote] ⚠️ Produto não existe - tentando criar produto básico:', {
+                product_id: piece.product_id,
+                product_name: piece.product_name,
+              });
+              
+              // Criar produto básico se não existir
+              const { error: createProductError } = await supabase
+                .from('mod_estoque_produto')
+                .insert({
+                  id: piece.product_id,
+                  hub_company_id: companyId,
+                  name: piece.product_name,
+                  stock_quantity: 0,
+                  is_active: true,
+                })
+                .select()
+                .single();
+              
+              if (createProductError) {
+                console.error('[useCreateDofLote] ❌ Erro ao criar produto:', createProductError);
+              } else {
+                // Tentar criar movimentação novamente
+                const { data: retryMovement, error: retryError } = await supabase
+                  .from('mod_estoque_produto_movimentacoes')
+                  .insert(movementData)
+                  .select()
+                  .single();
+                
+                if (retryError) {
+                  console.error('[useCreateDofLote] ❌ Erro ao criar movimentação após criar produto:', retryError);
+                } else {
+                  console.log('[useCreateDofLote] ✅ Movimentação criada após criar produto:', retryMovement?.id);
+                }
+              }
+            }
+            
             // Não lançar erro aqui para não interromper o processo, mas logar
             console.warn(`⚠️ Movimentação não foi criada para ${piece.product_name}, mas a carga foi registrada.`);
           } else {
@@ -654,6 +793,52 @@ export function useCreateDofLote(companyId: string) {
               movement_id: newMovement?.id,
               product_name: piece.product_name,
               quantity: piece.quantity,
+            });
+          }
+        }
+
+        // 3. Recalcular saldo do lote após criar todas as cargas
+        // Isso garante que o saldo esteja correto mesmo se o trigger não executar
+        console.log('[useCreateDofLote] 🔄 Recalculando saldo do lote DOF:', newLote.id);
+        
+        // Buscar todas as cargas criadas para calcular o total
+        const { data: cargasData, error: cargasFetchError } = await supabase
+          .from('mod_erp_stock_dof_cargas')
+          .select('volume_m3')
+          .eq('dof_lote_id', newLote.id);
+        
+        if (cargasFetchError) {
+          console.error('[useCreateDofLote] ❌ Erro ao buscar cargas para cálculo:', cargasFetchError);
+        } else {
+          const totalCargas = cargasData?.reduce((sum, c) => sum + (c.volume_m3 || 0), 0) || 0;
+          console.log('[useCreateDofLote] 📊 Total de cargas encontradas:', {
+            quantidade: cargasData?.length || 0,
+            volume_total: totalCargas,
+          });
+          
+          // Atualizar saldo diretamente (mais confiável que RPC)
+          const { error: updateError } = await supabase
+            .from('mod_erp_stock_dof_lotes')
+            .update({ 
+              current_quantity: totalCargas,
+              status: totalCargas > 0 ? 'ativo' : 'encerrado'
+            })
+            .eq('id', newLote.id);
+          
+          if (updateError) {
+            console.error('[useCreateDofLote] ❌ Erro ao atualizar saldo:', updateError);
+            // Tentar via RPC como fallback
+            const { error: recalcError } = await supabase.rpc('fn_recalculate_dof_lote_current_quantity', {
+              p_dof_lote_id: newLote.id
+            });
+            if (recalcError) {
+              console.error('[useCreateDofLote] ❌ Erro também no RPC:', recalcError);
+            }
+          } else {
+            console.log('[useCreateDofLote] ✅ Saldo atualizado com sucesso:', {
+              lote_id: newLote.id,
+              current_quantity: totalCargas,
+              cargas_count: cargasData?.length || 0,
             });
           }
         }

@@ -18,6 +18,13 @@ export interface DofProduct {
     entry_date: string;
     unit_price: number | null;
     total_price: number | null;
+    saidas?: Array<{
+      id: string;
+      quantity: number;
+      volume_m3: number;
+      exit_type: string;
+      exit_date: string;
+    }>;
   };
 }
 
@@ -59,7 +66,7 @@ export function useDofProducts(dofId: string) {
         throw directError;
       }
 
-      // Buscar produtos através de cargas DOF
+      // Buscar produtos através de cargas DOF (incluindo saídas)
       const { data: cargaProducts, error: cargaError } = await supabase
         .from('mod_erp_stock_dof_cargas')
         .select(`
@@ -78,6 +85,13 @@ export function useDofProducts(dofId: string) {
             stock_quantity,
             dof_number,
             dof_color_tag
+          ),
+          saidas:mod_erp_stock_dof_saidas(
+            id,
+            quantity,
+            volume_m3,
+            exit_type,
+            exit_date
           )
         `)
         .eq('hub_company_id', companyId)
@@ -119,6 +133,7 @@ export function useDofProducts(dofId: string) {
                 entry_date: carga.entry_date,
                 unit_price: carga.unit_price,
                 total_price: carga.total_price,
+                saidas: carga.saidas || [],
               };
             }
           } else {
@@ -138,6 +153,7 @@ export function useDofProducts(dofId: string) {
                 entry_date: carga.entry_date,
                 unit_price: carga.unit_price,
                 total_price: carga.total_price,
+                saidas: carga.saidas || [],
               },
             });
           }

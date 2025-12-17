@@ -109,19 +109,18 @@ export function useAddStockPieces() {
 
       if (updateProductError) throw updateProductError;
 
-      // 7. Deduzir current_quantity do lote DOF
-      const newQuantity = Math.max(0, dofLote.current_quantity - totalVolume);
-      const newStatus = newQuantity <= 0 ? 'encerrado' : 'ativo';
-
-      const { error: updateLoteError } = await supabase
-        .from('mod_erp_stock_dof_lotes')
-        .update({
-          current_quantity: newQuantity,
-          status: newStatus,
-        })
-        .eq('id', input.dof_lote_id);
-
-      if (updateLoteError) throw updateLoteError;
+      // 7. Recalcular saldo do lote DOF usando a função (não deduzir manualmente)
+      // A lógica correta é: saldo = soma das cargas - soma das saídas
+      // Como estamos adicionando peças ao estoque (não criando cargas), não precisamos atualizar o saldo
+      // O saldo só muda quando criamos/deletamos cargas ou saídas
+      // Mas vamos recalcular para garantir consistência
+      const { error: recalcError } = await supabase.rpc('fn_recalculate_dof_lote_current_quantity', {
+        p_dof_lote_id: input.dof_lote_id
+      });
+      
+      if (recalcError) {
+        console.warn('[useAddStockPieces] ⚠️ Erro ao recalcular saldo (não crítico):', recalcError);
+      }
 
       // 8. Registrar movimentação de saída do lote DOF
       // Tabela correta: mod_estoque_produto_movimentacoes
@@ -147,6 +146,7 @@ export function useAddStockPieces() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
       queryClient.invalidateQueries({ queryKey: ['dof-lote'] });
+      queryClient.invalidateQueries({ queryKey: ['dof-products'] });
       queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['wood-stock-by-length'] });

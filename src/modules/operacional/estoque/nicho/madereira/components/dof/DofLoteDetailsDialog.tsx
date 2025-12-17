@@ -1,3 +1,4 @@
+import React, { useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -35,6 +36,60 @@ interface DofLoteDetailsDialogProps {
 export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetailsDialogProps) {
   const { data: movements, isLoading: isLoadingMovements } = useStockMovements(lote.id);
   const { data: products, isLoading: isLoadingProducts } = useDofProducts(lote.id);
+
+  // Debug: Log das movimentações recebidas
+  useEffect(() => {
+    if (movements !== undefined) {
+      console.log('[DofLoteDetailsDialog] 📦 Movimentações recebidas:', {
+        total: movements?.length || 0,
+        lote_id: lote.id,
+        movements: movements?.map(m => ({
+          id: m.id,
+          product: m.product?.name,
+          direction: m.direction,
+          reason: m.reason,
+          quantity: m.quantity,
+        })),
+      });
+    }
+  }, [movements, lote.id]);
+
+  // Debug: Log dos valores para verificar cálculo
+  useEffect(() => {
+    if (lote && products) {
+      const totalVolumeCargas = products
+        .filter(p => p.carga)
+        .reduce((sum, p) => sum + (p.carga?.volume_m3 || 0), 0);
+      
+      const totalVolumeSaidas = products
+        .filter(p => p.carga?.saidas && p.carga.saidas.length > 0)
+        .reduce((sum, p) => {
+          const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0);
+          return sum + saidasVolume;
+        }, 0);
+      
+      const saldoCalculado = totalVolumeCargas - totalVolumeSaidas;
+      
+      console.log('[DofLoteDetailsDialog] 📊 Valores do lote:', {
+        dof_number: lote.dof_number,
+        initial_quantity: lote.initial_quantity, // Apenas referência/limite
+        current_quantity: lote.current_quantity, // Saldo atual do banco
+        total_volume_cargas: totalVolumeCargas, // Produtos creditados
+        total_volume_saidas: totalVolumeSaidas, // Produtos debitados
+        saldo_calculado: saldoCalculado, // Cargas - Saídas
+        produtos_com_carga: products.filter(p => p.carga).length,
+        detalhes_cargas: products
+          .filter(p => p.carga)
+          .map(p => ({
+            product_name: p.name,
+            volume_m3: p.carga?.volume_m3,
+            quantity: p.carga?.quantity,
+            saidas_count: p.carga?.saidas?.length || 0,
+            saidas_volume: (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0)
+          }))
+      });
+    }
+  }, [lote, products]);
 
   const getColorHex = (colorTag: string) => {
     return COLOR_TAGS.find(c => c.value === colorTag)?.color || '#6b7280';
@@ -140,10 +195,37 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
             <div className="text-center">
               <div className="text-sm text-muted-foreground">Utilizado</div>
               <div className="text-2xl font-bold mt-1">
-                {formatNumber(Math.max(0, lote.initial_quantity - lote.current_quantity), 2)}
+                {(() => {
+                  // Calcular volume total das saídas (produtos debitados)
+                  const totalSaidas = products
+                    ?.filter(p => p.carga?.saidas && p.carga.saidas.length > 0)
+                    .reduce((sum, p) => {
+                      const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0);
+                      return sum + saidasVolume;
+                    }, 0) || 0;
+                  
+                  return formatNumber(Math.max(0, totalSaidas), 2);
+                })()}
               </div>
               <div className="text-xs text-muted-foreground">
-                {formatNumber(Math.max(0, (1 - lote.current_quantity / lote.initial_quantity) * 100), 1)}%
+                {(() => {
+                  // Calcular percentual utilizado baseado no volume total das cargas
+                  const totalCargas = products
+                    ?.filter(p => p.carga)
+                    .reduce((sum, p) => sum + (p.carga?.volume_m3 || 0), 0) || 0;
+                  
+                  const totalSaidas = products
+                    ?.filter(p => p.carga?.saidas && p.carga.saidas.length > 0)
+                    .reduce((sum, p) => {
+                      const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0);
+                      return sum + saidasVolume;
+                    }, 0) || 0;
+                  
+                  if (totalCargas > 0) {
+                    return formatNumber(Math.max(0, Math.min(100, (totalSaidas / totalCargas) * 100)), 1) + '%';
+                  }
+                  return '0%';
+                })()}
               </div>
             </div>
           </div>
@@ -260,51 +342,73 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
                 Carregando histórico...
               </div>
             ) : movements && movements.length > 0 ? (
-              <div className="space-y-3">
-                {movements.map((movement) => (
-                  <div
-                    key={movement.id}
-                    className="flex items-start gap-3 p-3 border rounded-lg"
-                  >
-                    <div
-                      className={`p-2 rounded-full ${
-                        movement.direction === 'entrada'
-                          ? 'bg-green-500/10 text-green-600'
-                          : 'bg-red-500/10 text-red-600'
-                      }`}
-                    >
-                      {movement.direction === 'entrada' ? (
-                        <TrendingUp className="h-4 w-4" />
-                      ) : (
-                        <TrendingDown className="h-4 w-4" />
-                      )}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                        <div className="font-medium">
-                          {movement.direction === 'entrada' ? 'Entrada' : 'Saída'} -{' '}
-                          {MOVEMENT_REASON_LABELS[movement.reason]}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          {format(new Date(movement.movement_date), 'dd/MM/yyyy HH:mm')}
-                        </div>
+              <div className="space-y-4">
+                {/* Agrupar movimentações por produto */}
+                {(() => {
+                  const movementsByProduct = movements.reduce((acc, movement) => {
+                    const productId = movement.product_id || 'sem-produto';
+                    const productName = movement.product?.name || 'Produto não identificado';
+                    
+                    if (!acc[productId]) {
+                      acc[productId] = {
+                        productId,
+                        productName,
+                        movements: [],
+                      };
+                    }
+                    acc[productId].movements.push(movement);
+                    return acc;
+                  }, {} as Record<string, { productId: string; productName: string; movements: typeof movements }>);
+
+                  return Object.values(movementsByProduct).map((group) => (
+                    <Card key={group.productId} className="p-4">
+                      <h4 className="font-semibold mb-3 text-primary">
+                        {group.productName}
+                      </h4>
+                      <div className="space-y-2">
+                        {group.movements.map((movement) => (
+                          <div
+                            key={movement.id}
+                            className="flex items-start gap-3 p-3 border rounded-lg bg-muted/30"
+                          >
+                            <div
+                              className={`p-2 rounded-full ${
+                                movement.direction === 'entrada'
+                                  ? 'bg-green-500/10 text-green-600'
+                                  : 'bg-red-500/10 text-red-600'
+                              }`}
+                            >
+                              {movement.direction === 'entrada' ? (
+                                <TrendingUp className="h-4 w-4" />
+                              ) : (
+                                <TrendingDown className="h-4 w-4" />
+                              )}
+                            </div>
+                            <div className="flex-1">
+                              <div className="flex items-center justify-between">
+                                <div className="font-medium">
+                                  {movement.direction === 'entrada' ? 'Entrada' : 'Saída'} -{' '}
+                                  {MOVEMENT_REASON_LABELS[movement.reason] || movement.reason}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {format(new Date(movement.movement_date), 'dd/MM/yyyy HH:mm')}
+                                </div>
+                              </div>
+                              <div className="text-sm text-muted-foreground mt-1">
+                                Quantidade: {formatNumber(Math.max(0, movement.quantity), 2)} {movement.unit}
+                              </div>
+                              {movement.notes && (
+                                <div className="text-sm text-muted-foreground mt-1">
+                                  {movement.notes}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                      <div className="text-sm text-muted-foreground mt-1">
-                        Quantidade: {formatNumber(Math.max(0, movement.quantity), 2)} {movement.unit}
-                      </div>
-                      {movement.notes && (
-                        <div className="text-sm text-muted-foreground mt-1">
-                          {movement.notes}
-                        </div>
-                      )}
-                      {movement.product && (
-                        <div className="text-sm text-muted-foreground mt-1">
-                          Produto: {movement.product.name}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                    </Card>
+                  ));
+                })()}
               </div>
             ) : (
               <div className="text-center py-8 text-muted-foreground">

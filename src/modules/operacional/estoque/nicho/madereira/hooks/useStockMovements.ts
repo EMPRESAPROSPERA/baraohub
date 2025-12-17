@@ -23,6 +23,9 @@ export function useStockMovements(dofLoteId?: string) {
           carga:mod_erp_stock_dof_cargas!dof_carga_id(
             id,
             dof_lote_id,
+            product_id,
+            volume_m3,
+            quantity,
             dof_lote:mod_erp_stock_dof_lotes(id, dof_number, color_tag)
           )
         `)
@@ -31,9 +34,35 @@ export function useStockMovements(dofLoteId?: string) {
 
       // Se dofLoteId foi fornecido, filtrar através do join com cargas
       if (dofLoteId) {
-        // Filtrar movimentações que têm carga vinculada ao DOF
-        // Isso requer um filtro mais complexo, então vamos buscar todas e filtrar depois
-        // ou usar uma subquery
+        // Buscar IDs das cargas deste DOF primeiro
+        const { data: cargas, error: cargasError } = await supabase
+          .from('mod_erp_stock_dof_cargas')
+          .select('id, product_id, volume_m3')
+          .eq('dof_lote_id', dofLoteId)
+          .eq('hub_company_id', companyId);
+        
+        if (cargasError) {
+          console.error('[useStockMovements] ❌ Erro ao buscar cargas:', cargasError);
+        }
+        
+        const cargaIds = cargas?.map(c => c.id) || [];
+        
+        console.log('[useStockMovements] 🔍 Cargas encontradas:', {
+          dofLoteId,
+          companyId,
+          cargas_count: cargas?.length || 0,
+          cargaIds,
+          cargas: cargas?.map(c => ({ id: c.id, product_id: c.product_id, volume: c.volume_m3 })),
+        });
+        
+        if (cargaIds.length > 0) {
+          // Filtrar movimentações que têm dof_carga_id nas cargas deste DOF
+          query = query.in('dof_carga_id', cargaIds);
+        } else {
+          // Se não há cargas, retornar array vazio
+          console.warn('[useStockMovements] ⚠️ Nenhuma carga encontrada para o DOF:', dofLoteId);
+          return [];
+        }
       }
 
       const { data, error } = await query;
@@ -44,8 +73,35 @@ export function useStockMovements(dofLoteId?: string) {
       }
 
       // Mapear dados da tabela real para o tipo StockMovement esperado
+      console.log('[useStockMovements] 📊 Dados recebidos do banco:', {
+        total: data?.length || 0,
+        dofLoteId,
+        companyId,
+        query_has_filter: !!dofLoteId,
+        sample: data?.[0] ? {
+          id: data[0].id,
+          movement_type: data[0].movement_type,
+          reason: data[0].reason,
+          dof_carga_id: data[0].dof_carga_id,
+          product_id: data[0].product_id,
+          quantity: data[0].quantity,
+          carga: data[0].carga ? {
+            id: data[0].carga.id,
+            dof_lote_id: data[0].carga.dof_lote_id,
+          } : null,
+        } : null,
+        all_movements: data?.map(m => ({
+          id: m.id,
+          movement_type: m.movement_type,
+          reason: m.reason,
+          dof_carga_id: m.dof_carga_id,
+          product_id: m.product_id,
+        })),
+      });
+
+      // Mapear dados da tabela real para o tipo StockMovement esperado
       const mappedData = (data || []).map((mov: any) => {
-        // Se dofLoteId foi fornecido, filtrar apenas movimentações desse DOF
+        // Se dofLoteId foi fornecido, já filtramos no banco, mas verificar novamente por segurança
         if (dofLoteId && mov.carga?.dof_lote_id !== dofLoteId) {
           return null;
         }
@@ -57,10 +113,10 @@ export function useStockMovements(dofLoteId?: string) {
           product_id: mov.product_id,
           direction: mov.movement_type === 'entrada' ? 'entrada' : 'saida' as 'entrada' | 'saida',
           quantity: mov.quantity,
-          unit: 'm3', // A tabela não tem unit, usar padrão
+          unit: mov.unit || 'un', // Usar unit do produto se disponível, senão 'un'
           movement_date: mov.created_at,
           reason: mov.reason as StockMovement['reason'] || 'ajuste',
-          notes: mov.reason, // Usar reason como notes já que não há campo notes
+          notes: mov.notes || mov.reason, // Usar notes se disponível, senão reason
           created_at: mov.created_at,
           created_by: mov.user_id,
           dof_lote: mov.carga?.dof_lote ? {
@@ -72,9 +128,26 @@ export function useStockMovements(dofLoteId?: string) {
             id: mov.product.id,
             name: mov.product.name,
             sku: mov.product.sku,
+          } : mov.product_id ? {
+            id: mov.product_id,
+            name: `Produto ${mov.product_id.substring(0, 8)}`,
+            sku: null,
           } : undefined,
         } as StockMovement;
       }).filter((mov): mov is StockMovement => mov !== null);
+
+      console.log('[useStockMovements] ✅ Movimentações mapeadas:', {
+        total: mappedData.length,
+        dofLoteId,
+        movements: mappedData.map(m => ({
+          id: m.id,
+          product: m.product?.name,
+          direction: m.direction,
+          reason: m.reason,
+          quantity: m.quantity,
+          dof_carga_id: m.dof_lote_id,
+        })),
+      });
 
       return mappedData;
     },

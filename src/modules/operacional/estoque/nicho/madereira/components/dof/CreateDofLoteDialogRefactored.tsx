@@ -273,46 +273,74 @@ export function CreateDofLoteDialogRefactored({
       console.error('Erro ao criar DOF:', error);
       
       // Extrair mensagem de erro mais detalhada
-      let errorMessage = 'Erro ao cadastrar DOF';
+      let errorTitle = 'Erro ao cadastrar DOF';
+      let errorDescription = '';
       
-      if (error?.message) {
-        errorMessage = error.message;
+      // Verificar se o erro tem título e detalhes customizados (erro de validação de volume)
+      if ((error as any)?.title && (error as any)?.details) {
+        errorTitle = (error as any).title;
+        errorDescription = (error as any).details;
+      } else if (error?.message) {
+        // Extrair título e detalhes se a mensagem tiver múltiplas linhas
+        const lines = error.message.split('\n').filter(line => line.trim());
+        if (lines.length > 1) {
+          errorTitle = lines[0];
+          errorDescription = lines.slice(1).join('\n').trim();
+        } else {
+          errorTitle = error.message;
+        }
       } else if (error?.error?.message) {
-        errorMessage = error.error.message;
+        errorTitle = error.error.message;
       } else if (typeof error === 'string') {
-        errorMessage = error;
+        errorTitle = error;
       } else if (error?.code) {
-        errorMessage = `Erro ${error.code}: ${error.message || 'Erro desconhecido'}`;
+        errorTitle = `Erro ${error.code}`;
+        errorDescription = error.message || 'Erro desconhecido';
       } else if (error?.details) {
-        errorMessage = `Erro: ${error.details}`;
+        errorTitle = 'Erro';
+        errorDescription = error.details;
       } else if (error?.hint) {
-        errorMessage = `Erro: ${error.hint}`;
+        errorTitle = 'Erro';
+        errorDescription = error.hint;
       }
       
-      // Log detalhado do erro
-      console.error('=== DETALHES COMPLETOS DO ERRO ===');
-      console.error('Erro completo:', error);
-      console.error('Tipo do erro:', typeof error);
-      console.error('É instância de Error?', error instanceof Error);
-      console.error('Keys do objeto erro:', Object.keys(error || {}));
-      console.error('Mensagem:', errorMessage);
-      console.error('Code:', error?.code);
-      console.error('Details:', error?.details);
-      console.error('Hint:', error?.hint);
-      console.error('Message:', error?.message);
-      console.error('Error object:', error?.error);
-      console.error('Response:', error?.response);
-      console.error('Data:', error?.data);
-      console.error('Stack:', error?.stack);
-      
-      // Tentar stringify para ver tudo
-      try {
-        console.error('Erro como JSON:', JSON.stringify(error, null, 2));
-      } catch (e) {
-        console.error('Não foi possível serializar o erro:', e);
+      // Log detalhado do erro (apenas em desenvolvimento)
+      if (process.env.NODE_ENV === 'development') {
+        console.error('=== DETALHES COMPLETOS DO ERRO ===');
+        console.error('Erro completo:', error);
+        console.error('Tipo do erro:', typeof error);
+        console.error('É instância de Error?', error instanceof Error);
+        console.error('Keys do objeto erro:', Object.keys(error || {}));
+        console.error('Título:', errorTitle);
+        console.error('Descrição:', errorDescription);
+        console.error('Code:', error?.code);
+        console.error('Details:', error?.details);
+        console.error('Hint:', error?.hint);
+        console.error('Message:', error?.message);
+        console.error('Error object:', error?.error);
+        console.error('Response:', error?.response);
+        console.error('Data:', error?.data);
+        console.error('Stack:', error?.stack);
+        
+        // Tentar stringify para ver tudo
+        try {
+          console.error('Erro como JSON:', JSON.stringify(error, null, 2));
+        } catch (e) {
+          console.error('Não foi possível serializar o erro:', e);
+        }
       }
       
-      toast.error(errorMessage);
+      // Exibir toast com título e descrição se disponível
+      if (errorDescription) {
+        toast.error(errorTitle, {
+          description: errorDescription,
+          duration: 10000, // 10 segundos para mensagens longas
+        });
+      } else {
+        toast.error(errorTitle, {
+          duration: 5000,
+        });
+      }
     }
   };
 
@@ -651,41 +679,93 @@ export function CreateDofLoteDialogRefactored({
                 <FormField
                   control={form.control}
                   name="initial_quantity"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Quantidade (m³) *</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          step="0.01"
-                          placeholder="0.00" 
-                          {...field}
-                          onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                  render={({ field }) => {
+                    // Converter valor numérico para string com vírgula para exibição
+                    const displayValue = field.value 
+                      ? String(field.value).replace('.', ',')
+                      : '';
+                    
+                    return (
+                      <FormItem>
+                        <FormLabel>Quantidade (m³) *</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="text"
+                            inputMode="decimal"
+                            placeholder="0,00" 
+                            value={displayValue}
+                            onChange={(e) => {
+                              // Aceitar vírgula ou ponto, converter para ponto internamente
+                              const inputValue = e.target.value
+                                .replace(/[^\d,.-]/g, '') // Remove caracteres inválidos
+                                .replace(',', '.'); // Converte vírgula para ponto
+                              
+                              // Permitir múltiplos pontos, mas manter apenas o primeiro
+                              const parts = inputValue.split('.');
+                              const normalizedValue = parts.length > 2 
+                                ? parts[0] + '.' + parts.slice(1).join('')
+                                : inputValue;
+                              
+                              const numValue = parseFloat(normalizedValue);
+                              field.onChange(isNaN(numValue) ? 0 : numValue);
+                            }}
+                            onBlur={field.onBlur}
+                            onFocus={(e) => {
+                              // Ao focar, selecionar todo o texto para facilitar edição
+                              e.target.select();
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
 
                 <FormField
                   control={form.control}
                   name="unit_price"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Preço Unitário (R$/m³) *</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          step="0.01"
-                          placeholder="0.00" 
-                          {...field}
-                          onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                  render={({ field }) => {
+                    // Converter valor numérico para string com vírgula para exibição
+                    const displayValue = field.value 
+                      ? String(field.value).replace('.', ',')
+                      : '';
+                    
+                    return (
+                      <FormItem>
+                        <FormLabel>Preço Unitário (R$/m³) *</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="text"
+                            inputMode="decimal"
+                            placeholder="0,00" 
+                            value={displayValue}
+                            onChange={(e) => {
+                              // Aceitar vírgula ou ponto, converter para ponto internamente
+                              const inputValue = e.target.value
+                                .replace(/[^\d,.-]/g, '') // Remove caracteres inválidos
+                                .replace(',', '.'); // Converte vírgula para ponto
+                              
+                              // Permitir múltiplos pontos, mas manter apenas o primeiro
+                              const parts = inputValue.split('.');
+                              const normalizedValue = parts.length > 2 
+                                ? parts[0] + '.' + parts.slice(1).join('')
+                                : inputValue;
+                              
+                              const numValue = parseFloat(normalizedValue);
+                              field.onChange(isNaN(numValue) ? 0 : numValue);
+                            }}
+                            onBlur={field.onBlur}
+                            onFocus={(e) => {
+                              // Ao focar, selecionar todo o texto para facilitar edição
+                              e.target.select();
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
 
                 <FormField

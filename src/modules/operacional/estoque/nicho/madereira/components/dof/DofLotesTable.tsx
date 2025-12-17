@@ -8,18 +8,30 @@ import {
 } from '@/core/ui/library/table';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { FileText, Lock, MoreHorizontal } from 'lucide-react';
+import { FileText, Lock, MoreHorizontal, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/core/ui/library/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/core/ui/library/alert-dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import type { DofLote } from '../../types/dof.types';
-import { COLOR_TAGS, DOF_STATUS_LABELS } from '../../types/dof.types';
+import { useState } from 'react';
+import { COLOR_TAGS, DOF_STATUS_LABELS, type DofLote } from '../../types/dof.types';
 import { useBlockDofLote } from '../../hooks/useDofLotes';
+import { useDeleteDofLote } from '../../hooks/useDeleteDofLote';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 interface DofLotesTableProps {
   lotes: DofLote[];
@@ -29,6 +41,27 @@ interface DofLotesTableProps {
 
 export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTableProps) {
   const blockLote = useBlockDofLote();
+  const { data: companyScope } = useCompanyScope();
+  const companyId = companyScope?.companyId || '';
+  const deleteLote = useDeleteDofLote(companyId);
+  const [loteToDelete, setLoteToDelete] = useState<DofLote | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
+  const handleDeleteClick = (lote: DofLote) => {
+    setLoteToDelete(lote);
+    setShowDeleteDialog(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (loteToDelete) {
+      deleteLote.mutate(loteToDelete.id, {
+        onSuccess: () => {
+          setShowDeleteDialog(false);
+          setLoteToDelete(null);
+        },
+      });
+    }
+  };
 
   const getColorHex = (colorTag: string) => {
     return COLOR_TAGS.find(c => c.value === colorTag)?.color || '#6b7280';
@@ -131,7 +164,7 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
               </TableCell>
               <TableCell className="text-right" onClick={() => onViewDetails?.(lote)}>
                 <span className={lote.current_quantity <= 0 ? 'text-muted-foreground' : 'font-medium'}>
-                  {formatQuantity(lote.current_quantity, lote.unit)}
+                  {formatQuantity(Math.max(0, lote.current_quantity), lote.unit)}
                 </span>
               </TableCell>
               <TableCell onClick={() => onViewDetails?.(lote)}>
@@ -166,6 +199,13 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
                         Bloquear Lote
                       </DropdownMenuItem>
                       )}
+                      <DropdownMenuItem
+                        onClick={() => handleDeleteClick(lote)}
+                        className="text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Deletar
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
@@ -175,6 +215,44 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
         )}
       </TableBody>
       </Table>
+
+      {/* Dialog de confirmação de exclusão */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir o lote DOF <strong>{loteToDelete?.dof_number}</strong>?
+              <br />
+              <br />
+              Esta ação irá excluir <strong>permanentemente</strong>:
+              <ul className="list-disc list-inside mt-2 space-y-1">
+                <li>O lote DOF e todas as suas informações</li>
+                <li>Todas as cargas vinculadas (em cascata)</li>
+                <li>Todas as saídas relacionadas (em cascata)</li>
+                <li>Todos os arquivos anexados (em cascata)</li>
+              </ul>
+              <br />
+              Os produtos vinculados terão seus campos DOF limpos automaticamente.
+              <br />
+              <br />
+              <strong className="text-destructive">Esta ação não pode ser desfeita.</strong>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteLote.isPending}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              disabled={deleteLote.isPending}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteLote.isPending ? 'Excluindo...' : 'Excluir Permanentemente'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
