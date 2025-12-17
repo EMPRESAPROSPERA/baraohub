@@ -4806,7 +4806,7 @@ export type Database = {
           created_at: string | null
           created_by: string
           effective_scope: Database["public"]["Enums"]["hub_tenant_scope"]
-          hub_company_id: string
+          hub_company_id: string | null
           id: string
           import_source: string | null
           instance_id: string | null
@@ -4826,7 +4826,7 @@ export type Database = {
           created_at?: string | null
           created_by: string
           effective_scope?: Database["public"]["Enums"]["hub_tenant_scope"]
-          hub_company_id: string
+          hub_company_id?: string | null
           id?: string
           import_source?: string | null
           instance_id?: string | null
@@ -4846,7 +4846,7 @@ export type Database = {
           created_at?: string | null
           created_by?: string
           effective_scope?: Database["public"]["Enums"]["hub_tenant_scope"]
-          hub_company_id?: string
+          hub_company_id?: string | null
           id?: string
           import_source?: string | null
           instance_id?: string | null
@@ -6902,11 +6902,13 @@ export type Database = {
           dof_lote_id: string | null
           dof_number: string | null
           id: string
+          observations: string | null
           product_code: string | null
           product_name: string | null
           quantity: number
           quote_id: string
           total_price: number
+          unit: string | null
           unit_price: number
           updated_at: string | null
         }
@@ -6918,11 +6920,13 @@ export type Database = {
           dof_lote_id?: string | null
           dof_number?: string | null
           id?: string
+          observations?: string | null
           product_code?: string | null
           product_name?: string | null
           quantity?: number
           quote_id: string
           total_price?: number
+          unit?: string | null
           unit_price?: number
           updated_at?: string | null
         }
@@ -6934,11 +6938,13 @@ export type Database = {
           dof_lote_id?: string | null
           dof_number?: string | null
           id?: string
+          observations?: string | null
           product_code?: string | null
           product_name?: string | null
           quantity?: number
           quote_id?: string
           total_price?: number
+          unit?: string | null
           unit_price?: number
           updated_at?: string | null
         }
@@ -12993,6 +12999,22 @@ export type Database = {
       fn_attach_snapshot_to_quote_item: {
         Args: { p_quote_item: string; p_snapshot: Json }
         Returns: undefined
+      }
+      fn_calculate_dof_allocation_fifo: {
+        Args: {
+          p_hub_company_id: string
+          p_product_id: string
+          p_quantity_needed: number
+        }
+        Returns: {
+          allocated_quantity: number
+          available_quantity: number
+          carga_id: string
+          color_tag: string
+          dof_lote_id: string
+          dof_number: string
+          entry_date: string
+        }[]
       }
       fn_get_next_dof_carga_fifo: {
         Args: {
