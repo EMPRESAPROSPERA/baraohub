@@ -740,7 +740,7 @@ const QuotationModule: React.FC = () => {
         hub_company_id: companyData.companyId, // ✅ Campo obrigatório para RLS e filtros
         company_id: companyData.companyId,
         mod_quote_id: quoteId, // ✅ CORREÇÃO: Usar mod_quote_id para consistência com WoodQuotationModule
-        customer_id: quote.customer_id,
+        mod_customer_id: quote.customer_id, // ✅ CORREÇÃO: Usar mod_customer_id (FK para mod_comercial_clientes)
         product_name: item.product_name,
         quantity: item.quantity,
         status: 'aguardando',
