@@ -357,29 +357,34 @@ export function useLiveConversation(): UseLiveConversationReturn {
       // Para compatibilidade, usar JID para busca na API (serviço ainda espera JID)
       const apiKey = identifier.includes('@') ? identifier : identifier; // TODO: adaptar serviço para LID
       
-      // ✅ MELHORIA: Detectar conversationId do identifier se for UUID
+      // ✅ FORMA CORRETA: Priorizar conversationId (ID da tabela) quando disponível
+      // conversationId é o ID da tabela mod_comercial_atendimento_chat_conversations.id (PK)
+      // Será usado para buscar mensagens via FK conversation_id na tabela de mensagens
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
-      // ✅ CORREÇÃO CRÍTICA: Priorizar conversationId passado como parâmetro
+      // ✅ Priorizar conversationId passado como parâmetro (ID da tabela)
       const detectedConversationId = conversationId || (isUuid ? identifier : null);
       
-      debug.liveConversation('🔍 Tentando carregar mensagens da API:', {
+      debug.liveConversation('🔍 Carregando mensagens usando ID da tabela e FK:', {
         instance,
         apiKey,
         identifier,
-        identifierType: identifier.includes('@') ? 'JID' : (isUuid ? 'UUID' : 'LID'),
+        identifierType: identifier.includes('@') ? 'JID' : (isUuid ? 'UUID (ID da tabela)' : 'LID'),
         isUuid,
         hasConversationId: !!detectedConversationId,
-        conversationId: detectedConversationId,
-        passedConversationId: conversationId
+        conversationId: detectedConversationId, // ✅ ID da tabela mod_comercial_atendimento_chat_conversations.id
+        passedConversationId: conversationId,
+        metodo: detectedConversationId ? 'findMessagesByConversationId usando FK conversation_id' : 'busca por JID/LID',
+        relacionamento: detectedConversationId ? 'PK id -> FK conversation_id' : 'N/A'
       });
       
-      // ✅ MELHORIA: Usar conversationId diretamente quando disponível (mais eficiente)
-      // Se o identifier é um UUID (conversationId), passar ele como conversationId
+      // ✅ FORMA CORRETA: Usar ID da tabela para buscar mensagens via FK
+      // Se temos conversationId (ID da tabela), o serviço usará findMessagesByConversationId
+      // que busca mensagens usando conversation_id (FK) que referencia mod_comercial_atendimento_chat_conversations.id
       const messages = await LiveConversationService.loadConversation(
         instance, 
         apiKey, 
         MESSAGES_PAGE_SIZE,
-        detectedConversationId ? { conversationId: detectedConversationId } : undefined
+        detectedConversationId ? { conversationId: detectedConversationId } : undefined // ✅ ID da tabela (PK)
       );
       metricsRecordNetworkFetch();
       
@@ -389,16 +394,36 @@ export function useLiveConversation(): UseLiveConversationReturn {
         instance,
         apiKey,
         identifier,
+        conversationId,
         sampleMessages: messages.slice(0, 3).map(m => ({
           id: m.msgId?.slice(-6),
-          text: m.text?.substring(0, 30),
+          hasText: !!m.text,
+          textPreview: m.text?.substring(0, 30),
           type: m.messageType,
+          direction: m.direction,
           time: m.waTs
-        }))
+        })),
+        allMessagesHaveText: messages.every(m => !!m.text),
+        messagesWithText: messages.filter(m => !!m.text).length
       });
       
       // 🔍 DEBUG: Se não há mensagens, logar detalhes
       if (messages.length === 0) {
+        console.warn('⚠️ [loadConversation] NENHUMA MENSAGEM RETORNADA DA API!', {
+          instance,
+          apiKey,
+          identifier,
+          identifierType: identifier.includes('@') ? 'JID' : (isUuid ? 'UUID (ID da tabela)' : 'LID'),
+          hasConversationId: !!detectedConversationId,
+          conversationId: detectedConversationId,
+          loadKey,
+          currentSelectionKey: currentSelectionKeyRef.current,
+          currentLoadKey: currentLoadKeyRef.current,
+          metodoUsado: detectedConversationId ? 'findMessagesByConversationId (FK)' : 'busca por JID/LID',
+          acaoRecomendada: detectedConversationId 
+            ? 'Verificar se há mensagens com conversation_id correspondente no banco'
+            : 'Verificar se há mensagens para este JID/LID no banco'
+        });
         debug.liveConversation('⚠️ NENHUMA MENSAGEM RETORNADA:', {
           instance,
           apiKey,
@@ -589,14 +614,25 @@ export function useLiveConversation(): UseLiveConversationReturn {
    * Selecionar conversa (com limpeza de estado)
    */
   const selectConversation = useCallback(async (selection: ConversationSelection) => {
+    console.log('🚀 [selectConversation] ===== INICIANDO SELEÇÃO DE CONVERSA =====', {
+      conversationId: selection.conversationId,
+      jid: selection.jid,
+      lid: selection.lid,
+      instance: selection.instance,
+      name: selection.name,
+      fullSelection: selection
+    });
+    
     debug.selection('Selecionando conversa', selection);
     debug.selection('Debug seleção', {
       hasJid: !!selection.jid,
       hasLid: !!selection.lid,
       hasInstance: !!selection.instance,
+      hasConversationId: !!selection.conversationId,
       jidValue: selection.jid,
       lidValue: selection.lid,
-      instanceValue: selection.instance
+      instanceValue: selection.instance,
+      conversationIdValue: selection.conversationId
     });
     
     // ✅ NOVA LÓGICA: usar LID como principal, gerar se necessário
@@ -657,18 +693,33 @@ export function useLiveConversation(): UseLiveConversationReturn {
       }
     }
 
-    // Validação: precisamos de pelo menos um identificador
-    if (!primaryId && !jid) {
-      debug.warn('Nenhum identificador válido para seleção, abortando carregamento', {
+    // ✅ CORREÇÃO: Se temos conversationId (ID da tabela), podemos buscar mensagens diretamente por ele
+    // Não precisamos de JID ou LID quando temos conversationId, pois usaremos FK conversation_id
+    const conversationId = selection.conversationId;
+    
+    // Validação: precisamos de pelo menos um identificador (conversationId, JID ou LID)
+    if (!conversationId && !primaryId && !jid) {
+      console.error('❌ [selectConversation] Nenhum identificador válido para seleção, abortando carregamento', {
         selection,
+        conversationId,
         primaryId,
         jid,
+        hasConversationId: !!selection.conversationId,
         hasLid: !!selection.lid,
         hasJid: !!selection.jid,
-        hasInstance: !!selection.instance
+        hasInstance: !!selection.instance,
+        problema: 'Sem conversationId, JID ou LID - impossível buscar mensagens'
       });
       setConversationState(prev => ({ ...prev, messages: [], selected: selection, loading: false, error: null }));
       return;
+    }
+    
+    // ✅ Se temos conversationId mas não temos JID/LID, ainda podemos buscar mensagens usando conversationId diretamente
+    if (conversationId && !jid && !primaryId) {
+      console.log('✅ [selectConversation] Temos conversationId mas não JID/LID - usaremos conversationId para buscar mensagens diretamente via FK', {
+        conversationId,
+        metodo: 'findMessagesByConversationId usando conversation_id (FK)'
+      });
     }
 
     // ✅ CORREÇÃO: Log detalhado dos identificadores que serão usados
@@ -684,7 +735,7 @@ export function useLiveConversation(): UseLiveConversationReturn {
 
     // ✅ CORREÇÃO CRÍTICA: Priorizar conversationId se disponível
     // Usar conversationId como identificador principal se disponível, senão usar JID ou LID
-    const conversationId = selection.conversationId;
+    // conversationId já foi extraído acima, então apenas usar ele
     const keyForSelection = conversationId || jid || primaryId || '';
     const normalizedSelection = { 
       ...selection, 
@@ -707,30 +758,38 @@ export function useLiveConversation(): UseLiveConversationReturn {
     }));
 
     // Carregar nova conversa usando a mesma chave para consistência
-    // ✅ CORREÇÃO: Se temos conversationId, usar ele diretamente como identifier
-    const identifierForAPI = conversationId || keyForSelection; // Priorizar conversationId
-    const conversationIdForLoad = conversationId || normalizedSelection.lid; // ✅ Usar conversationId quando disponível
-    debug.api('🚀 [selectConversation] Iniciando carregamento:', {
+    // ✅ FORMA CORRETA: Priorizar conversationId (ID da tabela mod_comercial_atendimento_chat_conversations.id)
+    // Quando temos conversationId, usar findMessagesByConversationId que busca por conversation_id (FK)
+    // Esta é a forma correta de trabalhar com relacionamentos: usar ID da tabela (PK) e FK da tabela relacionada
+    const identifierForAPI = jid || primaryId || conversationId || keyForSelection; // Usar JID/LID se disponível, fallback para conversationId
+    const conversationIdForLoad = conversationId || undefined; // ✅ ID da tabela mod_comercial_atendimento_chat_conversations.id (PK)
+    
+    debug.api('🚀 [selectConversation] Iniciando carregamento usando ID da tabela e FK:', {
       keyForSelection,
       jid_available: jid,
       primaryId_available: primaryId,
-      conversationId_available: conversationId,
+      conversationId_available: conversationId, // ✅ ID da tabela (PK)
+      conversationIdType: conversationId ? 'ID da tabela (UUID)' : 'não disponível',
       identifierForAPI,
       conversationIdForLoad,
-      willUseJID: !!jid && !conversationId,
-      willUseConversationId: !!conversationIdForLoad,
+      metodo: conversationIdForLoad ? 'Usará findMessagesByConversationId com FK conversation_id' : 'Buscará por JID/LID',
+      relacionamento: conversationIdForLoad ? 'mod_comercial_atendimento_chat_conversations.id -> mod_comercial_atendimento_chat_conversations_messages.conversation_id' : 'N/A',
+      willUseJID: !!jid && !conversationIdForLoad,
+      willUseLID: !!primaryId && !jid && !conversationIdForLoad,
+      willUseConversationId: !!conversationIdForLoad, // ✅ Priorizar ID da tabela
       selectionKey,
       normalizedSelection: {
         instance: normalizedSelection.instance,
         jid: normalizedSelection.jid,
         lid: normalizedSelection.lid,
-        conversationId: normalizedSelection.conversationId
+        conversationId: normalizedSelection.conversationId // ✅ ID da tabela (PK)
       }
     });
     
-    // 🔧 CORREÇÃO: Aguardar loadConversation para garantir que seja executado
-    // ✅ MELHORIA: Passar conversationId para busca mais eficiente
+    // ✅ FORMA CORRETA: Passar conversationId (ID da tabela) para busca usando FK
+    // O serviço usará findMessagesByConversationId que busca por conversation_id (FK)
     try {
+      // Passar conversationId (ID da tabela) como parâmetro para busca eficiente usando FK
       await loadConversation(normalizedSelection.instance, identifierForAPI, conversationIdForLoad);
       
       // 🔍 DEBUG: Verificar estado após carregamento

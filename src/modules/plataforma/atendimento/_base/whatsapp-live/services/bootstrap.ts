@@ -122,15 +122,26 @@ export async function findLastMessage(instance: string, remoteJid: string, limit
 }
 
 /**
- * ✅ NOVA FUNÇÃO: Buscar mensagens diretamente por conversation_id
- * Esta é a forma correta e mais eficiente de buscar mensagens quando temos o ID da conversa
- * Retorna no formato esperado pelo mapToLiveMsgs (compatível com Evolution API)
+ * ✅ FUNÇÃO CORRETA: Buscar mensagens usando ID da tabela e FK
+ * 
+ * Esta função usa o relacionamento correto do banco de dados:
+ * - conversationId: ID da tabela mod_comercial_atendimento_chat_conversations (PK: id)
+ * - Busca mensagens usando conversation_id (FK) na tabela mod_comercial_atendimento_chat_conversations_messages
+ * 
+ * Esta é a forma CORRETA de trabalhar com relacionamentos: usar ID da tabela (PK) e FK da tabela relacionada
+ * 
+ * @param conversationId - ID da tabela mod_comercial_atendimento_chat_conversations.id (UUID)
+ * @param opts - Opções de paginação
+ * @returns Array de mensagens no formato esperado pelo mapToLiveMsgs
  */
 export async function findMessagesByConversationId(
   conversationId: string,
   opts?: { limit?: number; cursor?: string | null; page?: number }
 ) {
-  console.log(`🔍 [findMessagesByConversationId] Buscando mensagens diretamente por conversation_id: ${conversationId}`);
+  console.log(`🔍 [findMessagesByConversationId] Usando ID da tabela e FK para buscar mensagens:`, {
+    conversationId,
+    relacionamento: 'mod_comercial_atendimento_chat_conversations.id -> mod_comercial_atendimento_chat_conversations_messages.conversation_id'
+  });
   
   try {
     const limit = opts?.limit ?? 200;
@@ -156,23 +167,88 @@ export async function findMessagesByConversationId(
       console.warn(`⚠️ [findMessagesByConversationId] Conversa não encontrada ou sem whatsapp_id para conversation_id: ${conversationId}`);
     }
     
-    // 2. Buscar mensagens diretamente por conversation_id (forma mais eficiente)
+    // 2. Buscar mensagens usando FK conversation_id (referencia mod_comercial_atendimento_chat_conversations.id)
+    // ✅ FORMA CORRETA: Usar FK conversation_id para buscar mensagens relacionadas
+    console.log(`🔍 [findMessagesByConversationId] Executando query usando FK conversation_id:`, {
+      conversationId,
+      tabela: 'mod_comercial_atendimento_chat_conversations_messages',
+      campoFK: 'conversation_id',
+      referencia: 'mod_comercial_atendimento_chat_conversations.id'
+    });
     const query = supabase
       .from('mod_comercial_atendimento_chat_conversations_messages')
       .select('*')
-      .eq('conversation_id', conversationId)
+      .eq('conversation_id', conversationId) // ✅ FK que referencia mod_comercial_atendimento_chat_conversations.id
       .order('created_at', { ascending: false })
       .limit(limit);
 
     const result = await query;
     
     if (result.error) {
-      console.error('❌ [findMessagesByConversationId] Erro ao buscar mensagens:', result.error);
+      console.error('❌ [findMessagesByConversationId] Erro ao buscar mensagens:', {
+        error: result.error,
+        conversationId,
+        errorMessage: result.error.message,
+        errorDetails: result.error.details,
+        errorHint: result.error.hint
+      });
       throw result.error;
     }
     
     const dbMessages = result.data || [];
-    console.log(`✅ [findMessagesByConversationId] ${dbMessages.length} mensagens encontradas para conversation_id: ${conversationId}`);
+    console.log(`✅ [findMessagesByConversationId] ${dbMessages.length} mensagens encontradas usando relacionamento correto (ID da tabela -> FK):`, {
+      conversationId,
+      mensagensEncontradas: dbMessages.length,
+      metodo: 'FK conversation_id referenciando mod_comercial_atendimento_chat_conversations.id',
+      sampleMessages: dbMessages.slice(0, 3).map(m => ({
+        id: m.id,
+        conversation_id: m.conversation_id,
+        content_preview: m.content?.substring(0, 50),
+        hasContent: !!m.content,
+        message_type: m.message_type,
+        created_at: m.created_at
+      }))
+    });
+    
+    // 🔍 DEBUG: Se não há mensagens, verificar se a conversa existe (usando ID da tabela)
+    if (dbMessages.length === 0) {
+      console.warn('⚠️ [findMessagesByConversationId] NENHUMA mensagem encontrada! Verificando se conversa existe usando ID da tabela...', {
+        conversationId,
+        metodo: 'Busca por mod_comercial_atendimento_chat_conversations.id (PK)'
+      });
+      const { data: convCheck, error: convError } = await supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('id, whatsapp_id, wa_remote_jid')
+        .eq('id', conversationId) // ✅ Busca usando ID da tabela (PK)
+        .maybeSingle();
+      
+      if (convError) {
+        console.error('❌ [findMessagesByConversationId] Erro ao verificar conversa:', convError);
+      } else if (convCheck) {
+        console.log('✅ [findMessagesByConversationId] Conversa existe:', {
+          id: convCheck.id,
+          whatsapp_id: convCheck.whatsapp_id,
+          wa_remote_jid: convCheck.wa_remote_jid
+        });
+        
+        // Verificar se há mensagens usando outro campo (caso conversation_id não esteja populado)
+        const { data: altMessages, error: altError } = await supabase
+          .from('mod_comercial_atendimento_chat_conversations_messages')
+          .select('id, conversation_id, content, created_at')
+          .limit(5);
+        
+        if (!altError && altMessages && altMessages.length > 0) {
+          console.log('📋 [findMessagesByConversationId] Amostra de mensagens na tabela:', altMessages.map(m => ({
+            id: m.id,
+            conversation_id: m.conversation_id,
+            hasContent: !!m.content,
+            created_at: m.created_at
+          })));
+        }
+      } else {
+        console.warn('⚠️ [findMessagesByConversationId] Conversa NÃO existe no banco para conversation_id:', conversationId);
+      }
+    }
     
     // 3. Transformar para o formato esperado pelo mapToLiveMsgs (compatível com Evolution API)
     const messages = dbMessages.map((msg, index) => {
@@ -221,7 +297,15 @@ export async function findMessagesByConversationId(
         hasConversation: !!messages[0].message?.conversation,
         hasExtendedText: !!messages[0].message?.extendedTextMessage,
         conversationContent: messages[0].message?.conversation?.substring(0, 50),
-        extendedTextContent: messages[0].message?.extendedTextMessage?.text?.substring(0, 50)
+        extendedTextContent: messages[0].message?.extendedTextMessage?.text?.substring(0, 50),
+        totalTransformed: messages.length,
+        willBeMappedToLiveMsg: true
+      });
+    } else {
+      console.warn('⚠️ [findMessagesByConversationId] NENHUMA mensagem transformada para retornar!', {
+        conversationId,
+        dbMessagesCount: dbMessages.length,
+        hasDbMessages: dbMessages.length > 0
       });
     }
     
@@ -564,7 +648,10 @@ export function mapToLiveMsgs(instance: string, requestedJid: string, items: unk
       hasKey: !!items[0].key,
       hasMessage: !!items[0].message,
       keyStructure: items[0].key ? Object.keys(items[0].key) : null,
-      messageStructure: items[0].message ? Object.keys(items[0].message) : null
+      messageStructure: items[0].message ? Object.keys(items[0].message) : null,
+      messageContent: items[0].message?.conversation?.substring(0, 50) || items[0].message?.extendedTextMessage?.text?.substring(0, 50) || 'sem conteúdo',
+      hasConversation: !!items[0].message?.conversation,
+      hasExtendedText: !!items[0].message?.extendedTextMessage
     } : null
   });
   
@@ -585,7 +672,7 @@ export function mapToLiveMsgs(instance: string, requestedJid: string, items: unk
       });
     }
     
-    return {
+    const mappedMsg = {
       instance,
       msgId,
       remoteJid: rawRemoteJid,
@@ -596,6 +683,20 @@ export function mapToLiveMsgs(instance: string, requestedJid: string, items: unk
       waTs: new Date(Number(tsSec) * 1000).toISOString(),
       raw: m 
     } as LiveMsg;
+    
+    // 🔍 DEBUG: Log da primeira mensagem mapeada
+    if (index === 0) {
+      console.log('🔍 [mapToLiveMsgs] Primeira mensagem mapeada:', {
+        msgId: mappedMsg.msgId?.slice(-6),
+        remoteJid: mappedMsg.remoteJid?.substring(0, 20),
+        messageType: mappedMsg.messageType,
+        hasText: !!mappedMsg.text,
+        textPreview: mappedMsg.text?.substring(0, 50),
+        waTs: mappedMsg.waTs
+      });
+    }
+    
+    return mappedMsg;
   });
 }
 

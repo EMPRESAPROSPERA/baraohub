@@ -5,7 +5,6 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useLiveConversations } from '../../../../whatsapp-live/hooks/useLiveConversations';
-import { useConversationCount } from '../../../../whatsapp-live/hooks/useConversationCount';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import { getConversationIdentifier } from '../utils/formatters';
 
@@ -29,11 +28,6 @@ export const useConversationData = ({
 }: UseConversationDataProps) => {
   // Carregar conversas do WhatsApp
   const { chats: allChats, loading } = useLiveConversations('');
-  
-  // Contador otimizado
-  const { count: todasCount } = useConversationCount(instance, {
-    hasLastMessage: true
-  });
 
   // Buscar instâncias disponíveis com ID e nome (PRIMEIRO, antes de usar em outros hooks)
   const { data: instances = [] } = useQuery<InstanceInfo[]>({
@@ -132,6 +126,47 @@ export const useConversationData = ({
       console.warn('⚠️ [useConversationData] Nenhuma instância encontrada em nenhuma fonte');
       return [];
     }
+  });
+
+  // Contador otimizado - buscar total baseado na instância selecionada
+  // Se selectedInstance for 'all', buscar total de todas as instâncias
+  // Se for uma instância específica, buscar apenas dessa instância
+  const { data: todasCount, isLoading: isLoadingCount } = useQuery({
+    queryKey: ['conversation-count-for-filter', selectedInstance, instances.length, instances.map(i => i.id).join(',')],
+    queryFn: async () => {
+      // Calcular o nome da instância dentro da função
+      const selectedInstanceName = selectedInstance === 'all' 
+        ? null // null indica que não deve filtrar
+        : (instances.find(inst => inst.id === selectedInstance)?.name || null);
+      
+      console.log(`🔍 [useConversationData] Buscando count do banco para instância: "${selectedInstanceName || 'all'}"`);
+      
+      // Contar TODAS as conversas (sem filtro de mensagem, para mostrar o total real)
+      let query = supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('*', { count: 'exact', head: true });
+      
+      // Se há uma instância específica selecionada, filtrar por ela
+      if (selectedInstanceName) {
+        query = query.eq('wa_instance_name', selectedInstanceName);
+        console.log(`🔍 [useConversationData] Filtrando por instância: "${selectedInstanceName}"`);
+      } else {
+        console.log(`🔍 [useConversationData] Contando TODAS as conversas (sem filtro de instância)`);
+      }
+      
+      const { count, error } = await query;
+      
+      if (error) {
+        console.error('❌ [useConversationData] Erro ao contar conversas:', error);
+        throw error; // Não usar fallback, deixar o erro ser tratado pelo React Query
+      }
+      
+      const finalCount = count ?? 0;
+      console.log(`✅ [useConversationData] Count do banco para instância "${selectedInstanceName || 'all'}": ${finalCount}`);
+      return finalCount;
+    },
+    enabled: true, // Sempre habilitado - a query já trata o caso de instâncias dentro da função
+    staleTime: 30000, // Cache por 30 segundos
   });
 
   // Filtrar chats por instância selecionada (agora usa ID)

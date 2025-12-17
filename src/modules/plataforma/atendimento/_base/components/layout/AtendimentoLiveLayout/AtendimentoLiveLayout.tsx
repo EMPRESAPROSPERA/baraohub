@@ -52,6 +52,8 @@ export interface AtendimentoLiveLayoutProps {
   activeConversations: ChatConversation[];
   isLoading: boolean;
   onRefreshQueue?: () => void;
+  onLoadMore?: () => Promise<number | void>;
+  hasMore?: () => Promise<boolean>;
 }
 
 /**
@@ -144,15 +146,27 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
           activeConversations={activeConversations}
           selected={liveSelection}
           onSelectConversation={(sel) => {
-            console.log('🎯 [AtendimentoLiveLayout] Conversa selecionada:', {
+            console.log('🎯 [AtendimentoLiveLayout] Conversa selecionada (ANTES de selectConversation):', {
               conversationId: sel.conversationId,
               lid: sel.lid,
               jid: sel.jid,
               instance: sel.instance,
-              name: sel.name
+              name: sel.name,
+              fullSelection: sel,
+              hasConversationId: !!sel.conversationId,
+              hasJid: !!sel.jid,
+              hasLid: !!sel.lid
             });
+            
+            if (!sel.conversationId && !sel.jid && !sel.lid) {
+              console.error('❌ [AtendimentoLiveLayout] ERRO: Seleção sem identificadores válidos!', {
+                selection: sel,
+                problema: 'Sem conversationId, jid ou lid'
+              });
+            }
+            
             selectConversation(sel).catch(err => {
-              console.error('Erro ao selecionar conversa:', err);
+              console.error('❌ [AtendimentoLiveLayout] Erro ao selecionar conversa:', err);
             });
           }}
           onLoadMore={onLoadMore}

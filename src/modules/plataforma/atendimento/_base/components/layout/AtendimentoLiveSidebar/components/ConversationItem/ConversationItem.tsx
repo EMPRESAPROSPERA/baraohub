@@ -100,6 +100,17 @@ export const ConversationItem = React.memo<ConversationItemProps>(({
 
   const handleClick = () => {
     const selectedInstance = conversation.instanceName || instance;
+    
+    console.log('🖱️ [ConversationItem] ===== CLIQUE EM CONVERSA =====', {
+      conversationId: conversation.id,
+      conversationName: conversation.name,
+      jid: conversation.remoteJid,
+      lid: conversation.lid,
+      instanceName: conversation.instanceName,
+      selectedInstance,
+      willCallOnSelectConversation: true
+    });
+    
     debug.selection('Selecionando conversa na sidebar', {
       conversationInstanceName: conversation.instanceName,
       fallbackInstance: instance,
@@ -110,7 +121,9 @@ export const ConversationItem = React.memo<ConversationItemProps>(({
     
     const selection: ConversationSelection = { 
       instance: selectedInstance,
-      conversationId: conversation.id,
+      // ✅ ID da tabela mod_comercial_atendimento_chat_conversations.id (PK)
+      // Este ID será usado para buscar mensagens via FK conversation_id na tabela de mensagens
+      conversationId: conversation.id, // ID da tabela (UUID - PK)
       lid: conversation.lid,
       jid: conversation.remoteJid,
       name: conversation.name,
@@ -119,6 +132,14 @@ export const ConversationItem = React.memo<ConversationItemProps>(({
       participantCount: conversation.participantCount,
       profilePicUrl: conversation.profilePicUrl
     };
+    
+    console.log('🖱️ [ConversationItem] Chamando onSelectConversation com selection:', {
+      conversationId: selection.conversationId,
+      jid: selection.jid,
+      lid: selection.lid,
+      instance: selection.instance,
+      name: selection.name
+    });
     
     onSelectConversation(selection);
   };

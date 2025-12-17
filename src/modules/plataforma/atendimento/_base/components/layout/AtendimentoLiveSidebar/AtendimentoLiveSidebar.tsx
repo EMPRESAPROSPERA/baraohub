@@ -122,6 +122,45 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
     instances,
   });
 
+  // Implementar hasMore e onLoadMore se não fornecidos
+  // Comparar quantidade carregada do banco com total disponível
+  const hasMoreConversations = React.useCallback(async () => {
+    if (hasMore) {
+      return await hasMore(); // Se fornecido, usar o fornecido
+    }
+    // Caso contrário, verificar se há mais conversas disponíveis
+    // O useLiveConversations já busca todas até 1000 por página, então:
+    // 1. Se temos 1000+ conversas carregadas, pode haver mais (limite do Supabase)
+    // 2. Se o total no banco (todasCount) é maior que as carregadas, há mais
+    const loadedCount = allConversations.length;
+    const totalInDatabase = todasCount || loadedCount;
+    
+    // Se temos exatamente 1000 ou mais, provavelmente há mais (limite do Supabase)
+    const mightHaveMore = loadedCount >= 1000;
+    // Se o total no banco é maior que o carregado, definitivamente há mais
+    const definitelyHasMore = totalInDatabase > loadedCount;
+    
+    const result = mightHaveMore || definitelyHasMore;
+    console.log(`🔍 [AtendimentoLiveSidebar] Verificando hasMore:`, {
+      loadedCount,
+      totalInDatabase,
+      filteredCount: filtered.length,
+      mightHaveMore,
+      definitelyHasMore,
+      result
+    });
+    return result;
+  }, [hasMore, allConversations.length, todasCount, filtered.length]);
+
+  const handleLoadMore = React.useMemo(() => {
+    if (onLoadMore) return onLoadMore; // Se fornecido, usar o fornecido
+    // Caso contrário, retornar função vazia (o hook useLiveConversations já busca todas as conversas)
+    return async () => {
+      console.warn('⚠️ [AtendimentoLiveSidebar] onLoadMore não implementado - useLiveConversations já busca todas as conversas');
+      return 0;
+    };
+  }, [onLoadMore]);
+
   // Debug: log das conversas filtradas
   React.useEffect(() => {
     console.log('🔍 [AtendimentoLiveSidebar] Estado das conversas:', {
@@ -172,7 +211,8 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
         <div className={styles.titleSection}>
           <h3 className={styles.title}>Conversas</h3>
           <Badge variant="default" className={styles.countBadge}>
-            {filtered.length}
+            {/* Mostrar o total real usando counts[filter] que já calcula o total correto */}
+            {counts[filter] ?? filtered.length}
           </Badge>
         </div>
         
@@ -245,8 +285,8 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
           loading={loading}
           conversationsByIdentifier={conversationsByIdentifier}
           className={styles.conversationsList}
-          onLoadMore={onLoadMore}
-          hasMore={hasMore}
+          onLoadMore={handleLoadMore}
+          hasMore={hasMoreConversations}
         />
       </div>
     </div>

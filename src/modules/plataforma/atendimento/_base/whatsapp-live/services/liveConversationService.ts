@@ -32,22 +32,41 @@ export class LiveConversationService {
     });
     
     try {
-      // ✅ NOVA LÓGICA: Se temos conversationId, buscar diretamente por ele
+      // ✅ FORMA CORRETA: Se temos conversationId (ID da tabela mod_comercial_atendimento_chat_conversations.id),
+      // usar findMessagesByConversationId que busca por conversation_id (FK) na tabela de mensagens
       if (actualConversationId) {
-        debug.liveConversationService('✅ Usando conversationId diretamente para busca mais eficiente', {
-          conversationId: actualConversationId
+        debug.liveConversationService('✅ Usando ID da tabela (conversation.id) para buscar mensagens via FK (conversation_id)', {
+          conversationId: actualConversationId,
+          note: 'Usando relacionamento correto: mod_comercial_atendimento_chat_conversations.id -> mod_comercial_atendimento_chat_conversations_messages.conversation_id'
         });
         
-        // Buscar mensagens diretamente por conversation_id
+        // Buscar mensagens diretamente por conversation_id (FK que referencia mod_comercial_atendimento_chat_conversations.id)
         const dbMessages = await findMessagesByConversationId(actualConversationId, { limit });
         
         // Mapear para LiveMsg
         const apiMessages = mapToLiveMsgs(instance, '', dbMessages);
         
-        debug.liveConversationService('✅ Mensagens carregadas diretamente por conversation_id', { 
+        debug.liveConversationService('✅ Mensagens carregadas usando ID da tabela e FK correta', { 
           messageCount: apiMessages.length, 
-          conversationId: actualConversationId
+          conversationId: actualConversationId,
+          method: 'findMessagesByConversationId usando conversation_id (FK)',
+          sampleMessages: apiMessages.slice(0, 3).map(m => ({
+            msgId: m.msgId?.slice(-6),
+            hasText: !!m.text,
+            textPreview: m.text?.substring(0, 50),
+            messageType: m.messageType,
+            direction: m.direction
+          }))
         });
+        
+        // 🔍 DEBUG CRÍTICO: Se não há mensagens retornadas, logar detalhes
+        if (apiMessages.length === 0) {
+          console.warn('⚠️ [LiveConversationService] findMessagesByConversationId retornou array vazio!', {
+            conversationId: actualConversationId,
+            instance,
+            dbMessagesWereFound: 'verificar logs de findMessagesByConversationId'
+          });
+        }
         
         return apiMessages;
       }

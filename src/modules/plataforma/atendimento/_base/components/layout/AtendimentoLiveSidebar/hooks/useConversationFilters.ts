@@ -2,6 +2,8 @@
  * Hook privado para lógica de filtros de conversas
  */
 import { useMemo, useCallback, useDeferredValue } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import type { FilterType } from './useSidebarState';
 import { getConversationIdentifier } from '../utils/formatters';
@@ -110,7 +112,105 @@ export const useConversationFilters = ({
     return false;
   }, [instances]);
   
+  // 🆕 Buscar contagens reais do banco de dados para cada categoria
+  const selectedInstanceName = selectedInstance === 'all' 
+    ? null 
+    : (instances.find(inst => inst.id === selectedInstance)?.name || null);
+  
+  // Contar FILA (conversas com mensagens não lidas)
+  const { data: filaCountFromDB = 0 } = useQuery({
+    queryKey: ['conversation-count-fila', selectedInstance, selectedInstanceName],
+    queryFn: async () => {
+      let query = supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('*', { count: 'exact', head: true })
+        .gt('conv_unread_count', 0);
+      
+      if (selectedInstanceName) {
+        query = query.eq('wa_instance_name', selectedInstanceName);
+      }
+      
+      const { count, error } = await query;
+      if (error) {
+        console.error('❌ [useConversationFilters] Erro ao contar fila:', error);
+        return 0;
+      }
+      return count ?? 0;
+    },
+    enabled: true,
+  });
+  
+  // Contar ATIVAS (conversas com status active ou assigned)
+  const { data: ativasCountFromDB = 0 } = useQuery({
+    queryKey: ['conversation-count-ativas', selectedInstance, selectedInstanceName],
+    queryFn: async () => {
+      let query = supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('*', { count: 'exact', head: true })
+        .in('conv_status', ['active', 'assigned']);
+      
+      if (selectedInstanceName) {
+        query = query.eq('wa_instance_name', selectedInstanceName);
+      }
+      
+      const { count, error } = await query;
+      if (error) {
+        console.error('❌ [useConversationFilters] Erro ao contar ativas:', error);
+        return 0;
+      }
+      return count ?? 0;
+    },
+    enabled: true,
+  });
+  
+  // Contar CRM (categoria crm ou CRM)
+  const { data: crmCountFromDB = 0 } = useQuery({
+    queryKey: ['conversation-count-crm', selectedInstance, selectedInstanceName],
+    queryFn: async () => {
+      let query = supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('*', { count: 'exact', head: true })
+        .in('conv_category', ['crm', 'CRM']);
+      
+      if (selectedInstanceName) {
+        query = query.eq('wa_instance_name', selectedInstanceName);
+      }
+      
+      const { count, error } = await query;
+      if (error) {
+        console.error('❌ [useConversationFilters] Erro ao contar CRM:', error);
+        return 0;
+      }
+      return count ?? 0;
+    },
+    enabled: true,
+  });
+  
+  // Contar PÓS (categoria pos_venda, pos ou PÓS)
+  const { data: posCountFromDB = 0 } = useQuery({
+    queryKey: ['conversation-count-pos', selectedInstance, selectedInstanceName],
+    queryFn: async () => {
+      let query = supabase
+        .from('mod_comercial_atendimento_chat_conversations')
+        .select('*', { count: 'exact', head: true })
+        .in('conv_category', ['pos_venda', 'pos', 'PÓS']);
+      
+      if (selectedInstanceName) {
+        query = query.eq('wa_instance_name', selectedInstanceName);
+      }
+      
+      const { count, error } = await query;
+      if (error) {
+        console.error('❌ [useConversationFilters] Erro ao contar Pós:', error);
+        return 0;
+      }
+      return count ?? 0;
+    },
+    enabled: true,
+  });
+  
   // Conjuntos de IDs por filtro (filtrados por instância quando necessário - usando função auxiliar)
+  // NOTA: Estes Sets são usados para filtragem, mas os counts vêm das queries acima
   const filaIds = useMemo(() => {
     let filtered = queueConversations || [];
     if (selectedInstance !== 'all') {
@@ -160,6 +260,15 @@ export const useConversationFilters = ({
     // Usar lid, remoteJid ou id como identificador (id é o fallback quando os outros não estão disponíveis)
     const conversationId = c.lid || c.remoteJid || c.id;
     if (!conversationId) {
+      // Log em desenvolvimento para identificar conversas sem identificador
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('⚠️ [applyFilter] Conversa sem identificador válido:', {
+          name: c.name,
+          id: c.id,
+          lid: c.lid,
+          remoteJid: c.remoteJid
+        });
+      }
       return false;
     }
     
@@ -190,6 +299,21 @@ export const useConversationFilters = ({
     }
     
     if (!categoryMatch) {
+      // Log detalhado quando filtro está removendo conversas (apenas para debug em dev)
+      if (process.env.NODE_ENV === 'development' && conversationsAsChats.length <= 10) {
+        console.log('❌ [applyFilter] Conversa filtrada por categoria:', {
+          name: c.name,
+          filter,
+          conversationId,
+          category,
+          status,
+          hasInFilaIds: filaIds.has(conversationId),
+          hasInAtivasIds: ativasIds.has(conversationId),
+          hasInCrmIds: crmIds.has(conversationId),
+          hasInPosIds: posIds.has(conversationId),
+          unreadCount: c.unreadCount
+        });
+      }
       return false;
     }
     
@@ -256,55 +380,33 @@ export const useConversationFilters = ({
       });
     }
     
-    if (chats.length > 0) {
-      console.log('✅ [useConversationFilters] Usando chats da API, mapeando com IDs do banco');
-      // Mapear chats da API com IDs do banco quando disponíveis
-      // Os chats já foram filtrados por instância em useConversationData
-      return chats.map((chat: LiveChat) => {
-        // Tentar encontrar a conversa correspondente no banco
-        const dbConv = chat.id 
-          ? conversationsByIdentifier.get(chat.id)
-          : (chat.lid ? conversationsByIdentifier.get(chat.lid) 
-             : (chat.remoteJid ? conversationsByIdentifier.get(chat.remoteJid) : null));
-        
-        // Se encontrou conversa no banco, enriquecer com dados do banco
-        if (dbConv) {
-          const dbConvAny = dbConv as any;
-          
-          // Priorizar dados do banco para nome e mensagem se o chat da API não tiver
-          const contactName = (dbConvAny.contact_name && String(dbConvAny.contact_name).trim() !== '') 
-            ? String(dbConvAny.contact_name) 
-            : undefined;
-          const clientName = (dbConvAny.client_name && String(dbConvAny.client_name).trim() !== '') 
-            ? String(dbConvAny.client_name) 
-            : undefined;
-          const waPushName = (dbConvAny.wa_push_name && String(dbConvAny.wa_push_name).trim() !== '') 
-            ? String(dbConvAny.wa_push_name) 
-            : undefined;
-          
-          // Nome: usar do banco se disponível, senão usar do chat da API
-          const displayName = contactName || clientName || waPushName || chat.name || chat.remoteJid || 'Sem nome';
-          
-          // Mensagem: usar do banco se disponível, senão usar do chat da API
-          const lastMessage = dbConvAny.conv_last_message || dbConvAny.last_message || chat.lastMessage;
-          
-          return {
-            ...chat,
-            id: dbConv.id, // 🆕 CRÍTICO: Incluir o ID da conversa do banco
-            name: displayName, // Usar nome do banco se disponível
-            pushName: waPushName || chat.pushName, // Incluir pushName
-            lastMessage: lastMessage, // Usar mensagem do banco se disponível
-          };
-        }
-        
-        // Se não encontrou, manter o chat original (pode ter id, lid ou remoteJid da API)
-        return chat;
-      });
-    }
+    // 🆕 CORREÇÃO: Sempre usar allConversations como base, e enriquecer com chats da API quando disponíveis
+    // Isso evita perder conversas quando há atualizações em tempo real
+    // Se há chats da API, usá-los para enriquecer as conversas do banco, não substituí-las
     
-    // Se não há chats da API, usar conversas do banco de dados
+    // 🆕 SEMPRE usar conversas do banco como base (fonte de verdade)
+    // Se há chats da API, enriquecer as conversas do banco com dados mais recentes da API
     console.log('📊 [useConversationFilters] Convertendo conversas do banco para formato LiveChat');
     console.log('📊 [useConversationFilters] Total de conversas do banco antes do filtro:', allConversations.length);
+    
+    // Criar Map de chats da API para enriquecimento (se houver)
+    const chatsMapForEnrichment = new Map<string, LiveChat>();
+    if (chats.length > 0) {
+      console.log(`✅ [useConversationFilters] Há ${chats.length} chats da API. Enriquecendo conversas do banco com dados da API.`);
+      console.log('📋 [useConversationFilters] Primeiros 3 chats da API:', chats.slice(0, 3).map(c => ({
+        id: c.id,
+        name: c.name,
+        instanceName: c.instanceName,
+        remoteJid: c.remoteJid
+      })));
+      chats.forEach(chat => {
+        // Indexar por ID, lid e remoteJid para facilitar busca
+        if (chat.id) chatsMapForEnrichment.set(chat.id, chat);
+        if (chat.lid) chatsMapForEnrichment.set(chat.lid, chat);
+        if (chat.remoteJid) chatsMapForEnrichment.set(chat.remoteJid, chat);
+      });
+      console.log(`📊 [useConversationFilters] Map de ${chatsMapForEnrichment.size} chats da API criado para enriquecimento`);
+    }
     
     // Filtrar por instância antes de converter (usando instance_id)
     let conversationsToConvert = allConversations;
@@ -360,6 +462,32 @@ export const useConversationFilters = ({
         return matches;
       });
       console.log('📊 [useConversationFilters] Conversas após filtro de instância:', conversationsToConvert.length, 'de', allConversations.length);
+      
+      // Verificar se há muito poucas conversas após o filtro (pode indicar problema no filtro)
+      if (conversationsToConvert.length < 5 && allConversations.length > conversationsToConvert.length) {
+        console.warn('⚠️ [useConversationFilters] MUITO POUCAS conversas após filtro de instância!', {
+          selectedInstance,
+          selectedInstanceName: selectedInstanceInfo?.name,
+          totalConversations: allConversations.length,
+          filteredConversations: conversationsToConvert.length,
+          distribution,
+          sampleFiltered: conversationsToConvert.slice(0, 3).map((c: any) => ({
+            id: c.id,
+            instance_id: c.instance_id || c.wa_instance_id,
+            wa_instance_name: c.wa_instance_name,
+            contact_name: c.contact_name || c.client_name
+          })),
+          sampleFilteredOut: allConversations
+            .filter((c: any) => !conversationsToConvert.includes(c))
+            .slice(0, 5)
+            .map((c: any) => ({
+              id: c.id,
+              instance_id: c.instance_id || c.wa_instance_id,
+              wa_instance_name: c.wa_instance_name,
+              contact_name: c.contact_name || c.client_name
+            }))
+        });
+      }
       
       if (conversationsToConvert.length === 0 && allConversations.length > 0) {
         console.error('❌ [useConversationFilters] NENHUMA conversa passou no filtro!', {
@@ -424,7 +552,23 @@ export const useConversationFilters = ({
       const displayName = contactName || clientName || waPushName || remoteJid || 'Sem nome';
       
       // Mapear última mensagem de todos os campos possíveis
-      const lastMessage = conv.conv_last_message || conv.last_message || undefined;
+      let lastMessage = conv.conv_last_message || conv.last_message || undefined;
+      
+      // 🆕 Enriquecer com dados da API se disponível (dados mais recentes podem estar na API)
+      const apiChat = chatsMapForEnrichment.get(conv.id) || 
+                      (conv.wa_remote_lid ? chatsMapForEnrichment.get(conv.wa_remote_lid) : null) ||
+                      (remoteJid ? chatsMapForEnrichment.get(remoteJid) : null);
+      
+      if (apiChat) {
+        // Enriquecer com dados mais recentes da API (priorizar API para dados que podem ter mudado recentemente)
+        if (apiChat.lastMessage) {
+          lastMessage = apiChat.lastMessage;
+        }
+        if (apiChat.lastMessageTime && (!conv.conv_last_message_at || 
+            new Date(apiChat.lastMessageTime) > new Date(conv.conv_last_message_at))) {
+          // Usar timestamp da API se for mais recente
+        }
+      }
       
       // Debug: verificar se nome ou mensagem estão vazios
       if (process.env.NODE_ENV === 'development' && conversationsToConvert.indexOf(conv) === 0) {
@@ -449,17 +593,34 @@ export const useConversationFilters = ({
       }
       
       return {
-        id: conv.id, // 🆕 CRÍTICO: Incluir o ID da conversa para busca precisa
+        // ✅ ID da tabela mod_comercial_atendimento_chat_conversations.id (PK)
+        // Este ID será usado para buscar mensagens via FK conversation_id na tabela de mensagens
+        // Esta é a forma correta de trabalhar com relacionamentos: usar ID da tabela (PK) e FK da tabela relacionada
+        id: conv.id, // ID da tabela mod_comercial_atendimento_chat_conversations.id (UUID - PK)
         lid: conv.wa_remote_lid || undefined, // lid deve ser apenas wa_remote_lid, não id
         remoteJid: remoteJid || undefined, // Garantir que não seja string vazia
         name: displayName,
         pushName: waPushName, // Incluir pushName para compatibilidade
         lastMessage: lastMessage,
-        lastMessageTime: conv.conv_last_message_at || conv.last_message_at || conv.created_at 
-          ? new Date(conv.conv_last_message_at || conv.last_message_at || conv.created_at) 
-          : undefined,
+        lastMessageTime: (() => {
+          // Priorizar timestamp da API se disponível e mais recente
+          let dbTime = conv.conv_last_message_at || conv.last_message_at || conv.created_at;
+          if (apiChat?.lastMessageTime) {
+            const apiTime = apiChat.lastMessageTime;
+            const dbTimeObj = dbTime ? new Date(dbTime) : null;
+            // Usar timestamp da API se for mais recente ou se não houver timestamp no banco
+            if (!dbTimeObj || apiTime > dbTimeObj) {
+              return apiTime;
+            }
+          }
+          return dbTime ? new Date(dbTime) : undefined;
+        })(),
         unreadCount: (() => {
-          const rawCount = conv.unread_count || conv.conv_unread_count || 0;
+          // Priorizar unreadCount da API se disponível (pode ser mais atualizado)
+          let rawCount = conv.unread_count || conv.conv_unread_count || 0;
+          if (apiChat?.unreadCount !== undefined && apiChat.unreadCount !== null) {
+            rawCount = apiChat.unreadCount;
+          }
           // Validar e limitar o valor para evitar números incorretos
           let validCount = 0;
           if (typeof rawCount === 'number' && Number.isFinite(rawCount) && rawCount >= 0) {
@@ -489,36 +650,72 @@ export const useConversationFilters = ({
     console.log('✅ [useConversationFilters] Conversas convertidas:', converted.length);
     if (converted.length > 0) {
       console.log('📋 [useConversationFilters] Primeira conversa convertida:', converted[0]);
+      if (converted.length <= 3) {
+        console.log('📋 [useConversationFilters] TODAS as conversas convertidas:', converted.map(c => ({
+          id: c.id,
+          name: c.name,
+          lid: c.lid,
+          remoteJid: c.remoteJid,
+          instanceId: c.instanceId,
+          instanceName: c.instanceName
+        })));
+      }
+    }
+    
+    // Resumo de diagnóstico se houver poucas conversas
+    if (converted.length < 5 && allConversations.length > converted.length) {
+      console.warn('⚠️ [useConversationFilters] DIAGNÓSTICO: Poucas conversas convertidas', {
+        converted: converted.length,
+        totalBanco: allConversations.length,
+        selectedInstance,
+        usandoChatsAPI: chats.length > 0,
+        chatsAPICount: chats.length
+      });
     }
     
     return converted;
   }, [chats, allConversations, selectedInstance, conversationsByIdentifier, matchesInstance, instances]);
 
-  // Contadores por filtro - usar o maior valor entre todasCount e conversationsAsChats.length
-  // para garantir que mostre o número real mesmo se uma das fontes estiver limitada
+  // Contadores por filtro - usar o total real do banco de dados
+  // todasCount já considera a instância selecionada (todas ou específica)
   const counts = useMemo(() => {
-    const totalTodas = Math.max(todasCount || 0, conversationsAsChats.length);
+    // Para "todas", usar todasCount do banco (sempre usar o valor do banco, não fallback)
+    // Se todasCount for undefined/null (ainda não carregou), usar 0 temporariamente
+    // NÃO usar allConversations.length como fallback pois ele é limitado
+    const totalTodas = todasCount !== undefined && todasCount !== null ? todasCount : 0;
+    
+    console.log('📊 [useConversationFilters] Calculando counts:', {
+      todasCount,
+      todasCountType: typeof todasCount,
+      todasCountIsDefined: todasCount !== undefined,
+      allConversationsLength: allConversations.length,
+      totalTodas,
+      filaIdsSize: filaIds.size,
+      ativasIdsSize: ativasIds.size,
+      crmIdsSize: crmIds.size,
+      posIdsSize: posIds.size,
+      selectedInstance
+    });
+    
+    // Para outros filtros, usar as contagens do banco de dados (countsFromDB)
+    // Esses são os totais reais do banco, não apenas os arrays carregados
+    console.log('📊 [useConversationFilters] Usando counts do banco:', {
+      filaCountFromDB,
+      ativasCountFromDB,
+      crmCountFromDB,
+      posCountFromDB,
+      filaIdsSize: filaIds.size,
+      ativasIdsSize: ativasIds.size
+    });
     
     return {
       todas: totalTodas,
-      fila: conversationsAsChats.filter(c => {
-        const id = c.lid || c.remoteJid || c.id;
-        return id && filaIds.has(id) && ((c.unreadCount || 0) > 0);
-      }).length,
-      ativas: conversationsAsChats.filter(c => {
-        const id = c.lid || c.remoteJid || c.id;
-        return id && ativasIds.has(id);
-      }).length,
-      crm: conversationsAsChats.filter(c => {
-        const id = c.lid || c.remoteJid || c.id;
-        return id && crmIds.has(id);
-      }).length,
-      pos: conversationsAsChats.filter(c => {
-        const id = c.lid || c.remoteJid || c.id;
-        return id && posIds.has(id);
-      }).length,
+      fila: filaCountFromDB,
+      ativas: ativasCountFromDB,
+      crm: crmCountFromDB,
+      pos: posCountFromDB,
     };
-  }, [todasCount, conversationsAsChats, filaIds, ativasIds, crmIds, posIds]);
+  }, [todasCount, allConversations.length, filaCountFromDB, ativasCountFromDB, crmCountFromDB, posCountFromDB, filaIds, ativasIds, selectedInstance]);
 
   // Conversas filtradas
   const filtered = useMemo(() => {
@@ -532,44 +729,60 @@ export const useConversationFilters = ({
       return [];
     }
     
-    const base = conversationsAsChats
-      .filter(c => {
-        const passed = applyFilter(c);
-        if (!passed && conversationsAsChats.length <= 10) {
-          console.log('❌ [useConversationFilters] Conversa filtrada pelo applyFilter:', {
-            name: c.name || c.remoteJid,
-            filter,
-            id: c.id,
-            lid: c.lid,
-            remoteJid: c.remoteJid
-          });
-        }
-        return passed;
-      })
-      .filter(c => {
-        if (!search.trim()) return true;
-        const term = search.trim().toLowerCase();
-        const name = (c.name || '').toLowerCase();
-        const jid = (c.remoteJid || '').toLowerCase();
-        const lid = (c.lid || '').toLowerCase();
-        return name.includes(term) || jid.includes(term) || lid.includes(term);
-      });
+    // Aplicar filtro de categoria/estado
+    const afterCategoryFilter = conversationsAsChats.filter(c => {
+      const passed = applyFilter(c);
+      if (!passed && process.env.NODE_ENV === 'development' && conversationsAsChats.length <= 20) {
+        console.log('❌ [useConversationFilters] Conversa filtrada pelo applyFilter:', {
+          name: c.name || c.remoteJid || 'Sem nome',
+          filter,
+          id: c.id,
+          lid: c.lid,
+          remoteJid: c.remoteJid,
+          status: c.status,
+          conversationCategory: c.conversationCategory
+        });
+      }
+      return passed;
+    });
+    
+    console.log(`📊 [useConversationFilters] Após filtro de categoria (${filter}): ${afterCategoryFilter.length} de ${conversationsAsChats.length}`);
+    
+    // Aplicar filtro de busca
+    const base = afterCategoryFilter.filter(c => {
+      if (!search.trim()) return true;
+      const term = search.trim().toLowerCase();
+      const name = (c.name || '').toLowerCase();
+      const jid = (c.remoteJid || '').toLowerCase();
+      const lid = (c.lid || '').toLowerCase();
+      return name.includes(term) || jid.includes(term) || lid.includes(term);
+    });
 
-    console.log('✅ [useConversationFilters] Conversas após filtros:', base.length, 'de', conversationsAsChats.length);
+    console.log(`✅ [useConversationFilters] Conversas após todos os filtros: ${base.length} de ${conversationsAsChats.length}`);
     
     if (base.length === 0 && conversationsAsChats.length > 0) {
       console.error('❌ [useConversationFilters] TODAS as conversas foram filtradas!', {
         totalConversations: conversationsAsChats.length,
+        afterCategoryFilter: afterCategoryFilter.length,
         filter,
         search,
+        selectedUserId,
+        isAdmin,
         firstConversation: conversationsAsChats[0] ? {
           id: conversationsAsChats[0].id,
           name: conversationsAsChats[0].name,
           lid: conversationsAsChats[0].lid,
           remoteJid: conversationsAsChats[0].remoteJid,
           status: conversationsAsChats[0].status,
-          conversationCategory: conversationsAsChats[0].conversationCategory
-        } : null
+          conversationCategory: conversationsAsChats[0].conversationCategory,
+          unreadCount: conversationsAsChats[0].unreadCount
+        } : null,
+        sampleConversations: conversationsAsChats.slice(0, 3).map(c => ({
+          id: c.id,
+          name: c.name,
+          status: c.status,
+          category: c.conversationCategory
+        }))
       });
     }
 

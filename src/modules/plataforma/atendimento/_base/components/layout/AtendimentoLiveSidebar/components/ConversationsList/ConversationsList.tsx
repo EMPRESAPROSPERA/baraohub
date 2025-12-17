@@ -48,27 +48,39 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
     const checkHasMore = async () => {
       // Se não tem função onLoadMore, não mostrar botão
       if (!onLoadMore) {
+        console.log(`🔍 [ConversationsList] Sem onLoadMore, ocultando botão`);
         setShowLoadMore(false);
         return;
       }
 
-      console.log(`🔍 [ConversationsList] Verificando se há mais: conversas=${conversations.length}, hasMore=${!!hasMore}`);
+      console.log(`🔍 [ConversationsList] Verificando se há mais: conversas=${conversations.length}, hasMore=${!!hasMore}, onLoadMore=${!!onLoadMore}`);
 
       // Sempre verificar se há mais usando a função hasMore se disponível
       if (hasMore) {
         try {
           const hasMoreConversations = await hasMore();
-          console.log(`📊 [ConversationsList] hasMore=${hasMoreConversations}`);
-          setShowLoadMore(hasMoreConversations);
+          console.log(`📊 [ConversationsList] hasMore() retornou: ${hasMoreConversations}`);
+          // Se hasMore retornou false mas temos 50+ conversas, mostrar botão mesmo assim
+          // (pode haver mais conversas que não foram detectadas pela função)
+          const shouldShow = hasMoreConversations || conversations.length >= 50;
+          console.log(`📊 [ConversationsList] Decisão final: ${shouldShow} (hasMore=${hasMoreConversations}, conversas=${conversations.length})`);
+          setShowLoadMore(shouldShow);
         } catch (error) {
           console.error('❌ [ConversationsList] Erro ao verificar se há mais conversas:', error);
-          // Fallback: se tem 50 ou mais, mostrar botão
-          setShowLoadMore(conversations.length >= 50);
+          // Fallback: se tem muitas conversas (50+), mostrar botão para permitir tentar carregar mais
+          const shouldShow = conversations.length >= 50;
+          console.log(`📊 [ConversationsList] Fallback após erro: ${shouldShow} (${conversations.length} conversas, mínimo 50)`);
+          setShowLoadMore(shouldShow);
         }
       } else {
-        // Se não tem função hasMore, usar heurística: 50+ = mostrar botão
+        // Se não tem função hasMore, mas tem onLoadMore, usar heurística:
+        // Como não temos como saber se há mais conversas, vamos ser mais permissivos:
+        // - Se tem 1000+ conversas, definitivamente pode haver mais (Supabase limita a 1000 por query)
+        // - Se tem 50+ conversas, provavelmente pode haver mais
+        // Como temos onLoadMore, vamos mostrar o botão se há um número razoável de conversas (50+)
+        // para dar ao usuário a opção de tentar carregar mais
         const shouldShow = conversations.length >= 50;
-        console.log(`📊 [ConversationsList] Heurística: ${shouldShow} (${conversations.length} conversas)`);
+        console.log(`📊 [ConversationsList] Heurística (sem hasMore, mas com onLoadMore): ${shouldShow} (${conversations.length} conversas, mínimo 50)`);
         setShowLoadMore(shouldShow);
       }
     };
