@@ -27,7 +27,7 @@ export const useFinancialIntegration = () => {
       const { data: cashEntry, error } = await supabase
         .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .insert([{
-          company_id: companyId,
+          hub_company_id: companyId,
           type: 'receita',
           account: 'Vendas',
           amount,
@@ -87,7 +87,7 @@ export const useFinancialIntegration = () => {
       const { data: cashEntry, error } = await supabase
         .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .insert([{
-          company_id: companyId,
+          hub_company_id: companyId,
           type: 'despesa',
           account: 'Compras',
           amount,
