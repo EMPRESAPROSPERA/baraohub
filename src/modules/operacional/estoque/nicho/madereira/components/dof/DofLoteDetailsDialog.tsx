@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -108,6 +108,29 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
     }
   };
 
+  // Calcular saldo atual baseado nos produtos (cargas - saídas)
+  const calculatedCurrentQuantity = useMemo(() => {
+    if (!products || products.length === 0) {
+      return lote.current_quantity || 0;
+    }
+
+    // Calcular volume total das cargas (entradas)
+    const totalVolumeCargas = products
+      .filter(p => p.carga)
+      .reduce((sum, p) => sum + (p.carga?.volume_m3 || 0), 0);
+    
+    // Calcular volume total das saídas
+    const totalVolumeSaidas = products
+      .filter(p => p.carga?.saidas && p.carga.saidas.length > 0)
+      .reduce((sum, p) => {
+        const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0);
+        return sum + saidasVolume;
+      }, 0);
+    
+    // Saldo = Cargas - Saídas
+    return Math.max(0, totalVolumeCargas - totalVolumeSaidas);
+  }, [products, lote.current_quantity]);
+
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -188,7 +211,7 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
             <div className="text-center">
               <div className="text-sm text-muted-foreground">Saldo Atual</div>
               <div className="text-2xl font-bold mt-1 text-primary">
-                {formatNumber(Math.max(0, lote.current_quantity), 2)}
+                {formatNumber(calculatedCurrentQuantity, 2)}
               </div>
               <div className="text-xs text-muted-foreground">{lote.unit}</div>
             </div>

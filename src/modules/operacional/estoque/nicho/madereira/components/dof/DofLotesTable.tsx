@@ -27,17 +27,153 @@ import {
 } from '@/core/ui/library/alert-dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useState } from 'react';
+import { useState, memo } from 'react';
 import { COLOR_TAGS, DOF_STATUS_LABELS, type DofLote } from '../../types/dof.types';
 import { useBlockDofLote } from '../../hooks/useDofLotes';
 import { useDeleteDofLote } from '../../hooks/useDeleteDofLote';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { useDofLoteCurrentQuantity } from '../../hooks/useDofProducts';
 
 interface DofLotesTableProps {
   lotes: DofLote[];
   onViewDetails?: (lote: DofLote) => void;
   onEdit?: (lote: DofLote) => void;
 }
+
+const formatQuantity = (qty: number, unit: string) => {
+  return `${qty.toFixed(2)} ${unit}`;
+};
+
+/**
+ * Componente para exibir o saldo atual calculado de um lote DOF
+ * Otimizado com memo para evitar re-renders desnecessários
+ */
+const DofLoteCurrentQuantity = memo(({ loteId, unit }: { loteId: string; unit: string }) => {
+  const currentQuantity = useDofLoteCurrentQuantity(loteId);
+  
+  return (
+    <span className={currentQuantity <= 0 ? 'text-muted-foreground' : 'font-medium'}>
+      {formatQuantity(Math.max(0, currentQuantity), unit)}
+    </span>
+  );
+});
+
+DofLoteCurrentQuantity.displayName = 'DofLoteCurrentQuantity';
+
+/**
+ * Componente para exibir o status calculado de um lote DOF
+ * Calcula o status baseado no saldo real (cargas - saídas)
+ * Mantém 'bloqueado' se o status manual for bloqueado
+ */
+const DofLoteStatus = memo(({ 
+  loteId, 
+  manualStatus 
+}: { 
+  loteId: string; 
+  manualStatus: DofLote['status'] 
+}) => {
+  const currentQuantity = useDofLoteCurrentQuantity(loteId);
+  
+  // Se estiver bloqueado manualmente, manter bloqueado
+  if (manualStatus === 'bloqueado') {
+    return (
+      <Badge variant="destructive">
+        {DOF_STATUS_LABELS['bloqueado']}
+      </Badge>
+    );
+  }
+  
+  // Calcular status baseado no saldo real
+  const calculatedStatus: DofLote['status'] = currentQuantity > 0 ? 'ativo' : 'encerrado';
+  
+  const getStatusColor = (status: DofLote['status']) => {
+    switch (status) {
+      case 'ativo':
+        return 'default';
+      case 'encerrado':
+        return 'secondary';
+      case 'bloqueado':
+        return 'destructive';
+      default:
+        return 'secondary';
+    }
+  };
+  
+  return (
+    <Badge variant={getStatusColor(calculatedStatus)}>
+      {DOF_STATUS_LABELS[calculatedStatus]}
+    </Badge>
+  );
+});
+
+DofLoteStatus.displayName = 'DofLoteStatus';
+
+/**
+ * Componente para o menu de ações de um lote DOF
+ * Calcula o status baseado no saldo real para mostrar/ocultar ações apropriadas
+ */
+const DofLoteActionsMenu = memo(({ 
+  lote,
+  onViewDetails,
+  onEdit,
+  onBlock,
+  onDelete,
+}: {
+  lote: DofLote;
+  onViewDetails?: (lote: DofLote) => void;
+  onEdit?: (lote: DofLote) => void;
+  onBlock: (id: string) => void;
+  onDelete: (lote: DofLote) => void;
+}) => {
+  const currentQuantity = useDofLoteCurrentQuantity(lote.id);
+  
+  // Calcular status baseado no saldo real
+  // Se estiver bloqueado manualmente, manter bloqueado
+  const calculatedStatus: DofLote['status'] = 
+    lote.status === 'bloqueado' 
+      ? 'bloqueado' 
+      : currentQuantity > 0 
+        ? 'ativo' 
+        : 'encerrado';
+  
+  return (
+    <div className="flex items-center gap-1">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+            <MoreHorizontal className="h-3.5 w-3.5" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => onViewDetails?.(lote)}>
+            Ver Detalhes
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onEdit?.(lote)}>
+            Editar
+          </DropdownMenuItem>
+          {calculatedStatus === 'ativo' && (
+            <DropdownMenuItem
+              onClick={() => onBlock(lote.id)}
+              className="text-destructive"
+            >
+              <Lock className="h-4 w-4 mr-2" />
+              Bloquear Lote
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            onClick={() => onDelete(lote)}
+            className="text-destructive"
+          >
+            <Trash2 className="h-4 w-4 mr-2" />
+            Deletar
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+});
+
+DofLoteActionsMenu.displayName = 'DofLoteActionsMenu';
 
 export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTableProps) {
   const blockLote = useBlockDofLote();
@@ -78,10 +214,6 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
       default:
         return 'secondary';
     }
-  };
-
-  const formatQuantity = (qty: number, unit: string) => {
-    return `${qty.toFixed(2)} ${unit}`;
   };
 
   return (
@@ -163,52 +295,22 @@ export function DofLotesTable({ lotes, onViewDetails, onEdit }: DofLotesTablePro
                 {formatQuantity(lote.initial_quantity, lote.unit)}
               </TableCell>
               <TableCell className="text-right" onClick={() => onViewDetails?.(lote)}>
-                <span className={lote.current_quantity <= 0 ? 'text-muted-foreground' : 'font-medium'}>
-                  {formatQuantity(Math.max(0, lote.current_quantity), lote.unit)}
-                </span>
+                <DofLoteCurrentQuantity loteId={lote.id} unit={lote.unit} />
               </TableCell>
               <TableCell onClick={() => onViewDetails?.(lote)}>
                 {format(new Date(lote.entry_date), 'dd/MM/yyyy', { locale: ptBR })}
               </TableCell>
               <TableCell onClick={() => onViewDetails?.(lote)}>
-                <Badge variant={getStatusColor(lote.status)}>
-                  {DOF_STATUS_LABELS[lote.status]}
-                </Badge>
+                <DofLoteStatus loteId={lote.id} manualStatus={lote.status} />
               </TableCell>
               <TableCell onClick={(e) => e.stopPropagation()} className="w-[100px]">
-                <div className="flex items-center gap-1">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
-                        <MoreHorizontal className="h-3.5 w-3.5" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => onViewDetails?.(lote)}>
-                        Ver Detalhes
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onEdit?.(lote)}>
-                        Editar
-                      </DropdownMenuItem>
-                      {lote.status === 'ativo' && (
-                        <DropdownMenuItem
-                        onClick={() => blockLote.mutate(lote.id)}
-                        className="text-destructive"
-                      >
-                          <Lock className="h-4 w-4 mr-2" />
-                        Bloquear Lote
-                      </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem
-                        onClick={() => handleDeleteClick(lote)}
-                        className="text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Deletar
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                <DofLoteActionsMenu
+                  lote={lote}
+                  onViewDetails={onViewDetails}
+                  onEdit={onEdit}
+                  onBlock={(id) => blockLote.mutate(id)}
+                  onDelete={handleDeleteClick}
+                />
               </TableCell>
             </TableRow>
           ))

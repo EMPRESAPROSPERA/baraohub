@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
@@ -176,5 +177,37 @@ export function useDofProducts(dofId: string) {
     },
     enabled: !!companyId && !!dofId,
   });
+}
+
+/**
+ * Hook para calcular o saldo atual de um lote DOF
+ * Calcula baseado nas cargas (entradas) menos as saídas
+ */
+export function useDofLoteCurrentQuantity(dofId: string) {
+  const { data: products } = useDofProducts(dofId);
+
+  const currentQuantity = useMemo(() => {
+    if (!products || products.length === 0) {
+      return 0;
+    }
+
+    // Calcular volume total das cargas (entradas)
+    const totalVolumeCargas = products
+      .filter(p => p.carga)
+      .reduce((sum, p) => sum + (p.carga?.volume_m3 || 0), 0);
+    
+    // Calcular volume total das saídas
+    const totalVolumeSaidas = products
+      .filter(p => p.carga?.saidas && p.carga.saidas.length > 0)
+      .reduce((sum, p) => {
+        const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0);
+        return sum + saidasVolume;
+      }, 0);
+    
+    // Saldo = Cargas - Saídas
+    return Math.max(0, totalVolumeCargas - totalVolumeSaidas);
+  }, [products]);
+
+  return currentQuantity;
 }
 
