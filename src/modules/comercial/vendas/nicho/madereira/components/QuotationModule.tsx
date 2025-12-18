@@ -697,7 +697,8 @@ const QuotationModule: React.FC = () => {
       return quoteId;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['quotations', companyData?.companyId] });
+      // ✅ CORRIGIDO: Usar queryKey consistente (userCompany = companyData?.companyId)
+      queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
       // Toast específico para status 'won' com orientação clara
       if (variables.status === 'won') {
         toast({
@@ -740,7 +741,8 @@ const QuotationModule: React.FC = () => {
         hub_company_id: companyData.companyId, // ✅ Campo obrigatório para RLS e filtros
         company_id: companyData.companyId,
         mod_quote_id: quoteId, // ✅ CORREÇÃO: Usar mod_quote_id para consistência com WoodQuotationModule
-        customer_id: quote.customer_id,
+        mod_customer_id: quote.customer_id, // ✅ CORRIGIDO: Usar campo correto (FK para mod_comercial_clientes)
+        customer_id: null, // ✅ Limpar campo antigo (FK para customers_deprecated)
         product_name: item.product_name,
         quantity: item.quantity,
         status: 'aguardando',
@@ -794,7 +796,8 @@ const QuotationModule: React.FC = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['quotations', companyData?.companyId] });
+      // ✅ CORRIGIDO: Usar queryKey consistente
+      queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
       toast({
         title: "Orçamento excluído",
         description: "O orçamento foi excluído com sucesso",

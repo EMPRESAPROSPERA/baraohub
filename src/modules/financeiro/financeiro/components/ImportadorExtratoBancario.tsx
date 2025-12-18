@@ -18,6 +18,7 @@ import {
   ArrowUpCircle, ArrowDownCircle, Info, Trash2
 } from "lucide-react";
 import * as XLSX from 'xlsx';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface ExtractRow {
   id: string;
@@ -328,10 +329,10 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
 
           // Inserir lançamento
           const { error } = await supabase
-            .from('cash_entries')
+            .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
             .insert({
+              hub_company_id: companyId, // ✅ CORRIGIDO: Campo obrigatório para RLS
               company_id: companyId,
-              hub_company_id: companyId,
               type: row.tipo === 'entrada' ? 'receita' : 'despesa',
               amount: row.valor,
               description: row.descricao,

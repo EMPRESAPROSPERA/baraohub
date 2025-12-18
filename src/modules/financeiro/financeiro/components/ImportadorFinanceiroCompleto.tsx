@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Building2, CreditCard } from "lucide-react";
 import * as XLSX from 'xlsx';
 import { ImportadorExtratoBancario } from "./ImportadorExtratoBancario";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface ImportedRow {
   data: string;
@@ -325,8 +326,9 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
 
           // Inserir lançamento com type padronizado para "despesa"
           const { error } = await supabase
-            .from('cash_entries')
+            .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
             .insert({
+              hub_company_id: companyId, // ✅ CORRIGIDO: Campo obrigatório para RLS
               company_id: companyId,
               type: 'despesa',
               chart_account_id: account.id,

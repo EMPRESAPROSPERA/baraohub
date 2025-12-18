@@ -13,6 +13,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard, DollarSign } from "lucide-react";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface ConfiguracoesFinanceirasProps {
   companyId: string;
@@ -404,7 +405,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     mutationFn: async (id: string) => {
       // Primeiro, remover referências da conta nos lançamentos
       const { error: updateError } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
         .update({ bank_account_id: null })
         .eq('bank_account_id', id);
       

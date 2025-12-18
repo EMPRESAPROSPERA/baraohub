@@ -3,6 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { TrendingUp, TrendingDown, DollarSign, Target, AlertTriangle, Calendar } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface DashboardGerencialProps {
   companyId: string;
@@ -24,7 +25,7 @@ export const DashboardGerencial = ({ companyId, companyName }: DashboardGerencia
     queryKey: ['dashboard-cash-entries', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
         .select(`
           *,
           chart_of_accounts:chart_account_id(name, category),
@@ -57,9 +58,10 @@ export const DashboardGerencial = ({ companyId, companyName }: DashboardGerencia
   const calculateTotals = (entries: typeof cashEntries) => {
     return entries.reduce((acc, entry) => {
       const amount = parseFloat(entry.amount.toString());
-      if (entry.type === 'in') {
+      // Suportar ambos os formatos: in/out e receita/despesa
+      if (entry.type === 'in' || entry.type === 'receita') {
         acc.receitas += amount;
-      } else {
+      } else if (entry.type === 'out' || entry.type === 'despesa') {
         acc.despesas += amount;
       }
       return acc;

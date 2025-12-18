@@ -194,3 +194,5 @@ updateConfig('is_global', false);
 - **Migration RLS Update:** `supabase/migrations/20251221000002_update_whatsapp_instances_rls_hub_company_id.sql`
 - **Componente:** `src/modules/plataforma/integracoes/nicho/madereira/components/whatsapp/WhatsAppIntegrationConfig.tsx`
 
+
+

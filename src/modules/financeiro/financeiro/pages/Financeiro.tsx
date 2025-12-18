@@ -216,15 +216,42 @@ const Financeiro = () => {
   const { data: cashEntries = [], isLoading: isLoadingCashEntries, error: cashEntriesError } = useQuery({
     queryKey: ['cash-entries', effectiveCompanyId],
     queryFn: async () => {
-      console.log('[Financeiro] 💰 Buscando cash_entries para company:', effectiveCompanyId);
+      console.log('[Financeiro] 💰 Buscando lançamentos de caixa para company:', effectiveCompanyId);
       console.log('[Financeiro] 📋 Tabela:', TABLES.FINANCEIRO_LANCAMENTOS_CAIXA);
       
       if (!effectiveCompanyId) {
-        console.warn('[Financeiro] ⚠️ effectiveCompanyId está vazio!');
+        console.warn('[Financeiro] ⚠️ effectiveCompanyId está vazio! Não é possível buscar lançamentos.');
         return [];
       }
-      
-      const { data, error } = await supabase
+
+      // Diagnóstico: Verificar se há dados na tabela antiga (deprecated)
+      try {
+        const { data: oldData, count: oldCount } = await supabase
+          .from('cash_entries')
+          .select('*', { count: 'exact', head: true })
+          .eq('company_id', effectiveCompanyId);
+        
+        console.log('[Financeiro] 🔍 Diagnóstico - Tabela antiga (cash_entries):', {
+          count: oldCount || 0,
+          companyId: effectiveCompanyId
+        });
+      } catch (oldError) {
+        console.warn('[Financeiro] ⚠️ Não foi possível verificar tabela antiga:', oldError);
+      }
+
+      // Diagnóstico: Verificar quantos registros existem no total (sem filtro de RLS)
+      try {
+        const { count: totalCount } = await supabase
+          .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+          .select('*', { count: 'exact', head: true });
+        
+        console.log('[Financeiro] 🔍 Diagnóstico - Total na tabela nova:', totalCount || 0);
+      } catch (totalError) {
+        console.warn('[Financeiro] ⚠️ Não foi possível contar total:', totalError);
+      }
+
+      // Query principal com todas as relações
+      const { data, error, count } = await supabase
         .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .select(`
           *,
@@ -232,47 +259,88 @@ const Financeiro = () => {
           cost_centers:cost_center_id(name),
           bank_accounts:bank_account_id(bank_name, account_number),
           payment_methods:payment_method_id(name)
-        `)
+        `, { count: 'exact' })
         .eq('hub_company_id', effectiveCompanyId)
         .order('date', { ascending: false });
       
       if (error) {
-        console.error('[Financeiro] ❌ Erro ao buscar cash_entries:', error);
+        console.error('[Financeiro] ❌ Erro ao buscar lançamentos de caixa:', error);
+        console.error('[Financeiro] ❌ Detalhes do erro:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
+        
+        // Diagnóstico adicional para erros de permissão
+        if (error.code === '42501' || error.message?.includes('permission') || error.message?.includes('policy')) {
+          console.error('[Financeiro] 🔒 ERRO DE PERMISSÃO RLS DETECTADO!');
+          console.error('[Financeiro] 🔒 Verifique se o usuário tem acesso à empresa:', effectiveCompanyId);
+          console.error('[Financeiro] 🔒 Verifique a tabela core_user_companies para este usuário');
+        }
+        
         throw error;
       }
       
-      console.log('[Financeiro] ✅ Cash entries encontrados:', data?.length || 0);
-      console.log('[Financeiro] 🔍 Primeiros 3 registros:', data?.slice(0, 3));
+      console.log('[Financeiro] ✅ Query executada com sucesso!');
+      console.log('[Financeiro] 📊 Lançamentos encontrados:', data?.length || 0);
+      console.log('[Financeiro] 📊 Total no banco (count):', count);
       
-      return data;
+      if (data && data.length > 0) {
+        console.log('[Financeiro] 🔍 Primeiros 3 registros:', data.slice(0, 3));
+        console.log('[Financeiro] 🔍 Hub company IDs encontrados:', [...new Set(data.map(e => e.hub_company_id))]);
+      } else {
+        console.warn('[Financeiro] ⚠️ Nenhum registro encontrado para hub_company_id:', effectiveCompanyId);
+        console.warn('[Financeiro] 💡 Possíveis causas:');
+        console.warn('[Financeiro]   1. Não há dados na tabela mod_financeiro_lancamentos_caixa para esta empresa');
+        console.warn('[Financeiro]   2. Dados podem estar na tabela antiga cash_entries (precisa migração)');
+        console.warn('[Financeiro]   3. Problema de RLS (política bloqueando acesso)');
+        console.warn('[Financeiro]   4. hub_company_id não corresponde a uma empresa válida');
+      }
+      
+      return data || [];
     },
     enabled: !!effectiveCompanyId,
     staleTime: 0, // Dados financeiros sempre frescos
     gcTime: 0, // Não manter em cache
     refetchInterval: 10000, // Refetch a cada 10 segundos para lançamentos
-    refetchOnWindowFocus: true
+    refetchOnWindowFocus: true,
+    retry: 2, // Tentar 2 vezes em caso de erro
+    retryDelay: 1000 // Esperar 1 segundo entre tentativas
   });
 
-  console.log('[Financeiro] 📊 Estado cash_entries:', {
+  console.log('[Financeiro] 📊 Estado atual:', {
     'cashEntries.length': cashEntries.length,
-    'effectiveCompanyId': effectiveCompanyId
+    'effectiveCompanyId': effectiveCompanyId,
+    'isLoadingCashEntries': isLoadingCashEntries,
+    'cashEntriesError': cashEntriesError ? {
+      message: cashEntriesError.message,
+      code: (cashEntriesError as any).code
+    } : null
   });
 
   // Realtime subscriptions para atualizações instantâneas
   useEffect(() => {
-    if (!effectiveCompanyId) return;
+    if (!effectiveCompanyId) {
+      console.log('[Financeiro] ⏸️ Realtime: effectiveCompanyId vazio, não criando subscription');
+      return;
+    }
+
+    console.log('[Financeiro] 📡 Criando subscription realtime para company:', effectiveCompanyId);
+    console.log('[Financeiro] 📋 Tabela:', TABLES.FINANCEIRO_LANCAMENTOS_CAIXA);
 
     const channel = supabase
-      .channel('financial-changes')
+      .channel(`financial-changes-${effectiveCompanyId}`)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
-          table: 'cash_entries',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          table: TABLES.FINANCEIRO_LANCAMENTOS_CAIXA,
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
-        () => {
+        (payload) => {
+          console.log('[Financeiro] 🔔 Realtime: Mudança detectada em cash_entries:', payload.eventType);
           queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
         }
       )
@@ -324,9 +392,17 @@ const Financeiro = () => {
           queryClient.invalidateQueries({ queryKey: ['payment-methods', effectiveCompanyId] });
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        console.log('[Financeiro] 📡 Status da subscription:', status);
+        if (status === 'SUBSCRIBED') {
+          console.log('[Financeiro] ✅ Subscription ativa!');
+        } else if (status === 'CHANNEL_ERROR') {
+          console.error('[Financeiro] ❌ Erro na subscription realtime');
+        }
+      });
 
     return () => {
+      console.log('[Financeiro] 🛑 Removendo subscription realtime');
       supabase.removeChannel(channel);
     };
   }, [effectiveCompanyId, queryClient]);
@@ -540,41 +616,6 @@ const Financeiro = () => {
     }
   });
 
-  const clearFinancialDataMutation = useMutation({
-    mutationFn: async () => {
-      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
-
-      // Deletar lançamentos financeiros
-      const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
-        .delete()
-        .eq('hub_company_id', effectiveCompanyId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast({
-        title: "Dados limpos",
-        description: "Todos os lançamentos financeiros foram removidos com sucesso.",
-      });
-      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Erro ao limpar dados",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
-  });
-
-  const handleClearFinancialData = () => {
-    if (confirm('⚠️ ATENÇÃO: Esta ação irá excluir TODOS os lançamentos financeiros desta empresa. Esta ação não pode ser desfeita. Deseja continuar?')) {
-      clearFinancialDataMutation.mutate();
-    }
-  };
-
   // Helper para formatar data ISO sem conversão de timezone
   const formatISODate = (dateString: string): string => {
     if (!dateString) return 'N/A';
@@ -634,24 +675,50 @@ const Financeiro = () => {
   // Calcular totais
   const totals = cashEntries.reduce((acc, entry) => {
     const amount = parseFloat(entry.amount.toString()) || 0;
+    
     // Suportar ambos os formatos: in/out e receita/despesa
     if (entry.type === 'in' || entry.type === 'receita') {
       acc.receitas += amount;
     } else if (entry.type === 'out' || entry.type === 'despesa') {
       acc.despesas += amount;
+    } else {
+      // Log apenas tipos desconhecidos para diagnóstico
+      console.warn('[Financeiro] ⚠️ Tipo desconhecido encontrado:', {
+        type: entry.type,
+        entry_id: entry.id,
+        description: entry.description?.substring(0, 50)
+      });
     }
+    
     acc.saldo = acc.receitas - acc.despesas;
     return acc;
   }, { receitas: 0, despesas: 0, saldo: 0 });
 
-  // Log APÓS cálculo
+  // Log APÓS cálculo (apenas quando houver dados)
   if (cashEntries.length > 0) {
+    const tiposEncontrados = [...new Set(cashEntries.map(e => e.type))];
+    const tiposCount = cashEntries.reduce((acc, e) => {
+      acc[e.type] = (acc[e.type] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+    
     console.log('[Financeiro] 📊 Totais calculados:', {
-      'cashEntries.length': cashEntries.length,
+      'total_entradas': cashEntries.length,
       'receitas': totals.receitas,
       'despesas': totals.despesas,
-      'saldo': totals.saldo
+      'saldo': totals.saldo,
+      'tipos_encontrados': tiposEncontrados,
+      'distribuicao': tiposCount
     });
+    
+    // Alerta se receitas estão zeradas mas há despesas
+    if (totals.receitas === 0 && totals.despesas > 0) {
+      console.warn('[Financeiro] ⚠️ ATENÇÃO: Receitas zeradas mas há despesas!', {
+        despesas_total: totals.despesas,
+        tipos_presentes: tiposEncontrados,
+        mensagem: 'Verifique se os tipos estão corretos (deve ser "receita" ou "in")'
+      });
+    }
   }
 
   const contasVencidas = cashEntries.filter(entry => 
@@ -693,14 +760,6 @@ const Financeiro = () => {
               </SelectContent>
             </Select>
           )}
-          <Button 
-            variant="destructive" 
-            onClick={handleClearFinancialData}
-            disabled={clearFinancialDataMutation.isPending || !effectiveCompanyId}
-          >
-            <Trash2 className="h-4 w-4 mr-2" />
-            {clearFinancialDataMutation.isPending ? "Limpando..." : "Limpar Financeiro"}
-          </Button>
           <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={() => setEditingEntry(null)}>
@@ -1118,13 +1177,70 @@ const Financeiro = () => {
         </TabsContent>
 
         <TabsContent value="fluxo-caixa" className="space-y-4">
-          {cashEntries.length === 0 ? (
+          {isLoadingCashEntries ? (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+              <p className="text-muted-foreground">Carregando lançamentos...</p>
+            </div>
+          ) : cashEntriesError ? (
+            <div className="text-center py-12">
+              <AlertCircle className="w-16 h-16 mx-auto text-destructive mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Erro ao carregar lançamentos</h3>
+              <p className="text-muted-foreground mb-4">
+                {cashEntriesError.message || 'Ocorreu um erro ao buscar os dados financeiros.'}
+              </p>
+              {(cashEntriesError as any)?.code === '42501' || 
+               cashEntriesError.message?.includes('permission') || 
+               cashEntriesError.message?.includes('policy') ? (
+                <div className="mt-4 p-4 bg-destructive/10 rounded-lg max-w-md mx-auto">
+                  <p className="text-sm font-semibold mb-2">🔒 Erro de Permissão (RLS)</p>
+                  <p className="text-xs text-muted-foreground mb-2">
+                    O sistema bloqueou o acesso aos dados. Possíveis causas:
+                  </p>
+                  <ul className="text-xs text-muted-foreground text-left space-y-1 list-disc list-inside mb-2">
+                    <li>Usuário não tem acesso à empresa selecionada</li>
+                    <li>Política RLS bloqueando o acesso</li>
+                    <li>Empresa não vinculada ao usuário em core_user_companies</li>
+                  </ul>
+                  <p className="text-xs text-muted-foreground">
+                    Verifique o console do navegador para mais detalhes.
+                  </p>
+                </div>
+              ) : null}
+              <div className="mt-4 p-3 bg-muted/30 rounded-lg max-w-md mx-auto">
+                <p className="text-xs text-muted-foreground mb-1">
+                  <strong>Company ID:</strong> {effectiveCompanyId || 'Não definido'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  <strong>Empresa:</strong> {currentCompany?.name || 'Não encontrada'}
+                </p>
+              </div>
+            </div>
+          ) : cashEntries.length === 0 ? (
             <div className="text-center py-12">
               <DollarSign className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
               <h3 className="text-lg font-semibold mb-2">Nenhum lançamento registrado</h3>
-              <p className="text-muted-foreground mb-6">
-                Comece registrando seu primeiro lançamento financeiro para {currentCompany?.name || 'sua empresa'}
+              <p className="text-muted-foreground mb-4">
+                Não há lançamentos financeiros cadastrados para <strong>{currentCompany?.name || 'esta empresa'}</strong>.
               </p>
+              <p className="text-sm text-muted-foreground mb-6">
+                Comece registrando seu primeiro lançamento financeiro usando o botão "Novo Lançamento" acima.
+              </p>
+              {isAdmin && effectiveCompanyId && (
+                <div className="mt-4 p-4 bg-muted/30 rounded-lg max-w-md mx-auto">
+                  <p className="text-xs text-muted-foreground mb-2">
+                    💡 <strong>Dica para Admin:</strong> Se você esperava ver dados aqui, verifique:
+                  </p>
+                  <ul className="text-xs text-muted-foreground text-left space-y-1 list-disc list-inside">
+                    <li>Se os dados estão associados à empresa correta</li>
+                    <li>Se a empresa selecionada corresponde à empresa dos lançamentos</li>
+                    <li>Se houve migração de dados da tabela antiga para a nova estrutura</li>
+                  </ul>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Company ID atual: <code className="text-xs bg-background px-1 py-0.5 rounded">{effectiveCompanyId}</code>
+                  </p>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-3">

@@ -78,3 +78,5 @@ WHERE is_global = true
 --    OR c.code = 'MOVEIS'  -- ou 'MADEIRAS'
 -- ORDER BY i.updated_at DESC;
 
+
+

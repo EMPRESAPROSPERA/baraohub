@@ -11,6 +11,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { TrendingUp, Calendar, Target, Save, Plus } from "lucide-react";
 import { format, addMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface ProjecaoMensal {
   mes: Date;
@@ -43,7 +44,7 @@ export const DREProjetada = () => {
       threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
 
       const { data: receitas } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
         .select('amount, date')
         .eq('hub_company_id', effectiveCompanyId)
         .in('type', ['in', 'receita'])
@@ -51,7 +52,7 @@ export const DREProjetada = () => {
         .gte('date', threeMonthsAgo.toISOString());
 
       const { data: despesas } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
         .select('amount, date')
         .eq('hub_company_id', effectiveCompanyId)
         .in('type', ['out', 'despesa'])

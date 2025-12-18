@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { TrendingUp, TrendingDown, Calendar, Download, Droplet } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, subMonths, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -33,14 +34,21 @@ export const FluxoCaixaVisualizado = () => {
 
       const saldoInicial = bankAccounts?.reduce((sum, acc) => sum + parseFloat(acc.current_balance.toString()), 0) || 0;
 
-      // Buscar todas as entradas do mês
-      const { data: entries } = await supabase
-        .from('cash_entries')
+      // Buscar todas as entradas do mês - ✅ CORRIGIDO: usa tabela modular
+      const { data: entries, error: entriesError } = await supabase
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
         .select('*')
         .eq('hub_company_id', effectiveCompanyId)
         .gte('date', monthStart.toISOString())
         .lte('date', monthEnd.toISOString())
         .order('date', { ascending: true });
+
+      if (entriesError) {
+        console.error('[FluxoCaixaVisualizado] ❌ Erro ao buscar entradas:', entriesError);
+        throw entriesError;
+      }
+
+      console.log('[FluxoCaixaVisualizado] ✅ Entradas encontradas:', entries?.length || 0);
 
       // Organizar por dia
       const days = eachDayOfInterval({ start: monthStart, end: monthEnd });

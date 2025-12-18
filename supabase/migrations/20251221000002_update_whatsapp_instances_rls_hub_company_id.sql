@@ -111,3 +111,5 @@ CREATE POLICY "whatsapp_instances_select_policy"
 COMMENT ON POLICY "whatsapp_instances_select_policy" ON mod_comercial_atendimento_whatsapp_instances IS 
   'Permite acesso se: instância é global, usuário é superadmin, hub_company_id corresponde à empresa do usuário, ou usuário tem acesso via scope_set.';
 
+
+

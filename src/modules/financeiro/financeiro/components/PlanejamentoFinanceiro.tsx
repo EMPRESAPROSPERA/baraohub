@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, Area, AreaChart } from 'recharts';
 import { Brain, TrendingUp, TrendingDown, Target, FileText, Download, Calendar, Zap } from "lucide-react";
 import { AssistenteFinanceiro } from './AssistenteFinanceiro';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface PlanejamentoFinanceiroProps {
   companyId: string;
@@ -36,7 +37,7 @@ export const PlanejamentoFinanceiro = ({ companyId, companyName }: PlanejamentoF
     queryKey: ['planning-cash-entries', companyId, selectedYear],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('cash_entries')
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
         .select(`
           *,
           chart_of_accounts:chart_account_id(name, category),
