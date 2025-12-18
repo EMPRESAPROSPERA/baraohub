@@ -522,7 +522,7 @@ async function formatPayloadForN8n(
     // Buscar configuração da Evolution API no banco
     // Tentar primeiro com hub_company_id
     let { data: evolutionConfig } = await supabase
-      .from('integration_configs')
+      .from('mod_comercial_atendimento_integracao_configs')
       .select('config_data')
       .eq('integration_type', 'evolution')
       .eq('hub_company_id', payload.hub_company_id)
@@ -532,7 +532,7 @@ async function formatPayloadForN8n(
     // Se não encontrar, tentar sem filtro de company (configuração global)
     if (!evolutionConfig) {
       const { data: globalConfig } = await supabase
-        .from('integration_configs')
+        .from('mod_comercial_atendimento_integracao_configs')
         .select('config_data')
         .eq('integration_type', 'evolution')
         .eq('is_active', true)
@@ -543,7 +543,7 @@ async function formatPayloadForN8n(
     // Tentar também com 'evolution_api' como tipo
     if (!evolutionConfig) {
       const { data: altConfig } = await supabase
-        .from('integration_configs')
+        .from('mod_comercial_atendimento_integracao_configs')
         .select('config_data')
         .eq('integration_type', 'evolution_api')
         .eq('hub_company_id', payload.hub_company_id)
@@ -673,7 +673,99 @@ async function formatPayloadForN8n(
     };
   }
 
-  // Garantir que sempre temos supabase e campos essenciais
+  // Para import_messages, usar o novo formato estruturado (igual ao triggerConversationImport)
+  if (actionType === 'import_messages') {
+    // Buscar dados da instância para enriquecer payload
+    const { data: instance } = await supabase
+      .from('mod_comercial_atendimento_whatsapp_instances')
+      .select('instance_name, instance_id')
+      .eq('id', payload.instance_id)
+      .maybeSingle();
+
+    const evInstanceId = instance?.instance_id || null;
+
+    // Extrair remoteJid e number do payload.data se existir
+    const remoteJid = (basePayload as any)?.wp_remote_jid || (basePayload as any)?.remote_jid || (payload.data as any)?.wp_remote_jid || (payload.data as any)?.remote_jid || '';
+    const cleanJid = remoteJid.includes('|') ? remoteJid.split('|')[1] : remoteJid;
+    const numberOnly = cleanJid.includes('@') ? cleanJid.split('@')[0] : cleanJid;
+
+    // Gerar request_id único
+    const requestId = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}-${Math.random().toString(36).substring(2, 15)}`;
+    const sentAt = new Date().toISOString();
+
+    // Retornar no novo formato estruturado
+    const structuredPayload = {
+      // action_type no nível raiz para o N8N acessar via $json.body.action_type
+      action_type: 'import_messages',
+      schema_version: "1.0",
+      request: {
+        req_action: 'import_messages',
+        req_source: "frontend",
+        req_execution_mode: "production"
+      },
+      context: {
+        sys_company_id: payload.hub_company_id,
+        sys_hub_company_id: payload.hub_company_id,
+        sys_assigned_to: payload.metadata?.user_id || null,
+        sys_instance_id: payload.instance_id
+      },
+      integrations: {
+        supabase: {
+          sb_project_id: supabaseCreds.project_id || supabaseCreds.project_ref,
+          sb_url: supabaseCreds.url,
+          sb_storage_url: supabaseCreds.storage_url,
+          sb_service_role_key: supabaseCreds.service_role_key || null,
+          sb_bucket_name: 'whatsapp-media',
+          sb_environment: supabaseCreds.environment || "production",
+          sb_enabled: true,
+          sb_project_ref: supabaseCreds.project_ref,
+          sb_api_url: supabaseCreds.api_url,
+          sb_rest_url: supabaseCreds.rest_url,
+          sb_meta_url: supabaseCreds.meta_url,
+          sb_auth_url: supabaseCreds.auth_url,
+          sb_functions_url: supabaseCreds.functions_url,
+          sb_realtime_url: supabaseCreds.realtime_url,
+          sb_publishable_key: supabaseCreds.publishable_key || null,
+          sb_anon_key: supabaseCreds.anon_key,
+          sb_secret_key: supabaseCreds.secret_key || null
+        },
+        evolution: {
+          ev_instance_name: instance?.instance_name || payload.instance_name || 'unknown',
+          ev_instance_id: evInstanceId || null,
+          ev_server_url: evolutionServerUrl,
+          ev_api_key_global: evolutionApiKey || null
+        }
+      },
+      target: remoteJid ? {
+        whatsapp: {
+          wp_remote_jid: cleanJid,
+          wp_number: numberOnly
+        }
+      } : undefined,
+      options: {
+        opt_limit: (basePayload as any)?.opt_limit || (payload.data as any)?.opt_limit || 50
+      },
+      meta: {
+        request_id: requestId,
+        sent_at: sentAt
+      }
+    };
+
+    console.log('[n8nSetupService] 📦 Payload formatado (novo formato):', {
+      action_type: structuredPayload.action_type,
+      ev_instance_name: structuredPayload.integrations.evolution.ev_instance_name,
+      has_remote_jid: !!structuredPayload.target?.whatsapp?.wp_remote_jid,
+    });
+
+    // Retornar no formato esperado, mas marcando que é o novo formato
+    // O sendToN8n vai detectar e usar corretamente
+    return { 
+      data: structuredPayload as any,
+      _isStructuredFormat: true 
+    } as any;
+  }
+
+  // Para outros steps, usar formato antigo (compatibilidade)
   const formatted: N8nWebhookPayloadFormatted = {
     data: {
       ...basePayload,
@@ -705,7 +797,7 @@ async function formatPayloadForN8n(
       ev_instance_name: basePayload.ev_instance_name || payload.instance_name,
       instance_id: basePayload.instance_id || payload.instance_id,
       hub_company_id: basePayload.hub_company_id || payload.hub_company_id,
-      assigned_to: basePayload.assigned_to || payload.metadata?.user_id || null, // ✅ Incluir assigned_to (user_id)
+      assigned_to: basePayload.assigned_to || payload.metadata?.user_id || null,
       server_url: basePayload.server_url || evolutionServerUrl,
       api_key_global: basePayload.api_key_global || evolutionApiKey,
     },
@@ -734,13 +826,18 @@ async function sendToN8n(
   // Formatar payload para o formato esperado pelo N8N
   const formattedPayload = await formatPayloadForN8n(payload);
 
+  // Para import_messages, o formato já está estruturado corretamente
+  // Enviar diretamente o objeto data (que contém o payload estruturado)
+  const bodyToSend = formattedPayload.data && typeof formattedPayload.data === 'object' && 'action_type' in formattedPayload.data && formattedPayload.data.action_type === 'import_messages'
+    ? formattedPayload.data  // Novo formato estruturado
+    : formattedPayload;      // Formato antigo (com data: {...})
+
   console.log('[n8nSetupService] 📤 Enviando requisição ao webhook N8N:', {
     webhookUrl: webhookUrl?.substring(0, 50) + '...',
     action: payload.action,
-    action_type: formattedPayload.data.action_type,
+    action_type: (bodyToSend as any).action_type || (bodyToSend as any).data?.action_type,
     instance_name: payload.instance_name,
     hasApiKey: !!apiKey,
-    hasSupabaseCreds: !!formattedPayload.data.supabase,
     timestamp: new Date().toISOString()
   });
 
@@ -772,7 +869,7 @@ async function sendToN8n(
     }
 
     console.log('[n8nSetupService] 🔄 Fazendo fetch para:', webhookUrl);
-    console.log('[n8nSetupService] 📦 Payload formatado:', JSON.stringify(formattedPayload, null, 2).substring(0, 500) + '...');
+    console.log('[n8nSetupService] 📦 Payload a enviar:', JSON.stringify(bodyToSend, null, 2).substring(0, 500) + '...');
     
     // Fazer fetch com timeout
     const controller = new AbortController();
@@ -783,7 +880,7 @@ async function sendToN8n(
       response = await fetch(webhookUrl, {
         method: 'POST',
         headers,
-        body: JSON.stringify(formattedPayload),
+        body: JSON.stringify(bodyToSend),
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
@@ -1257,37 +1354,17 @@ export async function triggerConversationImport(
   console.log('[n8nSetupService] Triggering conversation import:', { instanceId, remoteJid });
 
   try {
-    // 1. Buscar URL do webhook
-    // Tentativa 1: Buscar com is_active=true
-    let { data: n8nConfig } = await supabase
-      .from('integration_configs')
-      .select('*')
-      .eq('integration_type', 'n8n')
-      .eq('company_id', hubCompanyId) // Corrigido de hub_company_id para company_id
+    // 1. Buscar URL do webhook global da tabela company_n8n_integrations
+    const { data: n8nConfig } = await supabase
+      .from('company_n8n_integrations')
+      .select('webhook_url')
       .eq('is_active', true)
       .maybeSingle();
 
-    // Tentativa 2: Se não encontrar ativo, buscar o mais recente (qualquer status)
-    if (!n8nConfig) {
-      console.warn('[n8nSetupService] Webhook ativo não encontrado, tentando buscar qualquer config com URL...');
-      const { data: fallbackConfig } = await supabase
-        .from('integration_configs')
-        .select('*')
-        .eq('integration_type', 'n8n')
-        .eq('company_id', hubCompanyId)
-        .order('updated_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-        
-      if (fallbackConfig?.config_data?.webhookUrl) {
-        n8nConfig = fallbackConfig;
-      }
-    }
-
-    const webhookUrl = n8nConfig?.config_data?.webhookUrl;
+    const webhookUrl = n8nConfig?.webhook_url;
 
     if (!webhookUrl) {
-      throw new Error('Webhook N8N não configurado para esta empresa');
+      throw new Error('Webhook N8N não configurado. Configure em Configurações > Integrações > N8N');
     }
 
     // 2. Buscar dados da instância para enriquecer payload
@@ -1308,8 +1385,9 @@ export async function triggerConversationImport(
     let evolutionApiKey = '';
     
     try {
+      // Buscar da configuração Evolution API (tabela nova ou antiga)
       const { data: evolutionConfig } = await supabase
-        .from('integration_configs')
+        .from('mod_comercial_atendimento_integracao_configs')
         .select('config_data')
         .eq('integration_type', 'evolution')
         .eq('hub_company_id', hubCompanyId)
@@ -1323,6 +1401,11 @@ export async function triggerConversationImport(
         evolutionApiKey = evolutionConfig.config_data.api_key_global
           || evolutionConfig.config_data.api_key 
           || evolutionApiKey;
+      }
+      
+      // Se não encontrou, usar valores padrão ou de env
+      if (!evolutionApiKey) {
+        evolutionApiKey = import.meta.env.VITE_EVOLUTION_API_KEY || '';
       }
     } catch (error) {
       console.warn('[n8nSetupService] Erro ao buscar config Evolution API:', error);
@@ -1338,9 +1421,11 @@ export async function triggerConversationImport(
     const sentAt = new Date().toISOString();
 
     const payload = {
+      // action_type no nível raiz para o N8N acessar via $json.body.action_type
+      action_type: "import_conversation",
       schema_version: "1.0",
       request: {
-        req_action: "import_conversation",
+        req_action: "import_conversation", // Também disponível via $json.body.request.req_action
         req_source: "frontend",
         req_execution_mode: "production"
       },
@@ -1352,26 +1437,31 @@ export async function triggerConversationImport(
       },
       integrations: {
         supabase: {
+          sb_project_id: supabaseCreds.project_id || supabaseCreds.project_ref,
+          sb_url: supabaseCreds.url,
+          sb_storage_url: supabaseCreds.storage_url,
+          sb_service_role_key: supabaseCreds.service_role_key || null,
+          sb_bucket_name: 'whatsapp-media', // Bucket padrão para mídias do WhatsApp
+          // Campos adicionais (opcionais para o N8N)
           sb_environment: supabaseCreds.environment || "production",
           sb_enabled: true,
           sb_project_ref: supabaseCreds.project_ref,
-          sb_project_id: supabaseCreds.project_id || supabaseCreds.project_ref,
-          sb_url: supabaseCreds.url,
           sb_api_url: supabaseCreds.api_url,
           sb_rest_url: supabaseCreds.rest_url,
           sb_meta_url: supabaseCreds.meta_url,
           sb_auth_url: supabaseCreds.auth_url,
-          sb_storage_url: supabaseCreds.storage_url,
           sb_functions_url: supabaseCreds.functions_url,
           sb_realtime_url: supabaseCreds.realtime_url,
           sb_publishable_key: supabaseCreds.publishable_key || null,
           sb_anon_key: supabaseCreds.anon_key,
-          sb_service_role_key: supabaseCreds.service_role_key || null,
           sb_secret_key: supabaseCreds.secret_key || null
         },
         evolution: {
           ev_instance_name: instance?.instance_name || 'unknown',
-          ev_instance_id: evInstanceId || null
+          ev_instance_id: evInstanceId || null,
+          // Campos adicionais para Evolution API
+          ev_server_url: evolutionServerUrl,
+          ev_api_key_global: evolutionApiKey || null
         }
       },
       target: {
@@ -1437,44 +1527,17 @@ export async function sendMessageViaN8N(
   console.log('[n8nSetupService] Sending message via N8N:', { instanceId, remoteJid, type: payload.type, content: logContent });
 
   try {
-    // 1. Buscar URL do webhook (com fallback)
-    // Tentativa 1: Buscar com is_active=true
-    let { data: n8nConfig } = await supabase
-      .from('integration_configs')
-      .select('*')
-      .eq('integration_type', 'n8n')
-      .eq('company_id', companyId)
+    // 1. Buscar URL do webhook global da tabela company_n8n_integrations
+    const { data: n8nConfig } = await supabase
+      .from('company_n8n_integrations')
+      .select('webhook_url')
       .eq('is_active', true)
       .maybeSingle();
 
-    // Tentativa 2: Fallback
-    if (!n8nConfig) {
-      console.warn('[n8nSetupService] Webhook ativo não encontrado, tentando buscar qualquer config com URL...');
-      const { data: fallbackConfig } = await supabase
-        .from('integration_configs')
-        .select('*')
-        .eq('integration_type', 'n8n')
-        .eq('company_id', companyId)
-        .order('updated_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-        
-      if (fallbackConfig?.config_data?.webhookUrl) {
-        n8nConfig = fallbackConfig;
-      }
-    }
-
-    // 🆕 Priorizar Webhook de Envio específico (Por Instância > Global Send > Default)
-    const instanceWebhookUrl = n8nConfig?.config_data?.sendMessageWebhooks?.[instanceId];
-    const globalSendWebhookUrl = n8nConfig?.config_data?.sendMessageWebhookUrl;
-    const defaultWebhookUrl = n8nConfig?.config_data?.webhookUrl;
-
-    const webhookUrl = instanceWebhookUrl || globalSendWebhookUrl || defaultWebhookUrl;
-
-    console.log('[n8nSetupService] Using Webhook URL:', 
-      instanceWebhookUrl ? 'Instance Specific' : 
-      globalSendWebhookUrl ? 'Global Send' : 'Default'
-    );
+    // Usar webhook_url diretamente da tabela
+    // Nota: Se no futuro precisar de webhooks específicos por instância,
+    // isso precisaria ser armazenado em uma estrutura separada ou extensão da tabela
+    const webhookUrl = n8nConfig?.webhook_url;
 
     if (!webhookUrl) {
       throw new Error('Webhook N8N não configurado para esta empresa');

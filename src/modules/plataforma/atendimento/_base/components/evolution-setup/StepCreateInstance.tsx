@@ -121,16 +121,14 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
         throw new Error('Usuário não autenticado');
       }
 
-      // Buscar webhook URL
+      // Buscar webhook URL e API key
       const { data: n8nConfig } = await supabase
-        .from('integration_configs')
-        .select('config_data')
-        .eq('company_id', companyId)
-        .eq('integration_type', 'n8n')
+        .from('company_n8n_integrations')
+        .select('webhook_url, n8n_api_key')
         .eq('is_active', true)
-        .single();
+        .maybeSingle();
 
-      if (!n8nConfig?.config_data?.webhookUrl) {
+      if (!n8nConfig?.webhook_url) {
         throw new Error('Webhook N8N não configurado. Configure primeiro em Configurações > Integrações > N8N');
       }
 
@@ -172,14 +170,14 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
         setupId: setupData.id,
         instanceId,
         instanceName: instanceName.trim(),
-        webhookUrl: n8nConfig.config_data.webhookUrl?.substring(0, 50) + '...',
-        hasApiKey: !!n8nConfig.config_data.apiKey
+        webhookUrl: n8nConfig.webhook_url?.substring(0, 50) + '...',
+        hasApiKey: !!n8nConfig.n8n_api_key
       });
 
       const result = await executeSetupStep(
         setupData.id,
         'create',
-        n8nConfig.config_data.webhookUrl,
+        n8nConfig.webhook_url,
         {
           instance_id: instanceId,
           instance_name: instanceName.trim(),
@@ -190,7 +188,7 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
           },
         },
         userId,
-        n8nConfig.config_data.apiKey
+        n8nConfig.n8n_api_key
       );
 
       console.log('[StepCreateInstance] 📥 Resultado do N8N:', {

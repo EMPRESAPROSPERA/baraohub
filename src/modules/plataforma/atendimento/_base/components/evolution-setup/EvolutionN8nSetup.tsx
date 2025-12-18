@@ -101,105 +101,39 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     }
 
     try {
-      // Primeira tentativa: buscar com is_active=true
+      // Buscar configuração N8N da nova tabela company_n8n_integrations
       const { data: n8nConfig, error: configError } = await supabase
-        .from('integration_configs')
-        .select('id, config_data, is_active, company_id, integration_type, created_at, updated_at')
-        .eq('company_id', companyId)
-        .eq('integration_type', 'n8n')
+        .from('company_n8n_integrations')
+        .select('*')
         .eq('is_active', true)
         .maybeSingle();
 
       // Log detalhado
-      console.log('[EvolutionN8nSetup] 🔍 Verificando configuração N8N (tentativa 1 - is_active=true):', {
+      console.log('[EvolutionN8nSetup] 🔍 Verificando configuração N8N:', {
         companyId,
         found: !!n8nConfig,
         configId: n8nConfig?.id,
-        hasConfigData: !!n8nConfig?.config_data,
-        configDataType: typeof n8nConfig?.config_data,
-        configDataKeys: n8nConfig?.config_data ? Object.keys(n8nConfig.config_data) : [],
-        configDataFull: JSON.stringify(n8nConfig?.config_data, null, 2), // Log completo do config_data
-        hasWebhookUrl: !!n8nConfig?.config_data?.webhookUrl,
-        webhookUrl: n8nConfig?.config_data?.webhookUrl,
-        isActive: n8nConfig?.is_active,
+        hasWebhookUrl: !!n8nConfig?.webhook_url,
+        webhookUrl: n8nConfig?.webhook_url,
         error: configError,
         errorCode: configError?.code,
-        errorMessage: configError?.message,
-        errorDetails: configError
+        errorMessage: configError?.message
       });
 
-      // Se encontrou e tem webhookUrl, retornar
-      if (n8nConfig && n8nConfig.config_data?.webhookUrl) {
-        console.log('[EvolutionN8nSetup] ✅ Configuração encontrada com is_active=true');
-        return { config: n8nConfig, error: null };
+      // Se encontrou e tem webhookUrl, retornar (adaptar estrutura para compatibilidade)
+      if (n8nConfig && n8nConfig.webhook_url) {
+        console.log('[EvolutionN8nSetup] ✅ Configuração encontrada');
+        // Retornar configuração da nova tabela
+        return { 
+          config: n8nConfig, 
+          error: null 
+        };
       }
 
       // Se houve erro diferente de "não encontrado", logar
       if (configError && configError.code !== 'PGRST116') {
         console.error('[EvolutionN8nSetup] ❌ Erro ao buscar configuração N8N:', configError);
       }
-
-      // Segunda tentativa: buscar sem filtro is_active
-      console.log('[EvolutionN8nSetup] 🔍 Tentativa 2 - sem filtro is_active...');
-      const { data: allConfigs, error: allConfigsError } = await supabase
-        .from('integration_configs')
-        .select('id, config_data, is_active, company_id, integration_type, created_at, updated_at')
-        .eq('company_id', companyId)
-        .eq('integration_type', 'n8n')
-        .order('updated_at', { ascending: false });
-
-      console.log('[EvolutionN8nSetup] 📊 Todas as configurações N8N encontradas:', {
-        count: allConfigs?.length || 0,
-        configs: allConfigs?.map(c => ({
-          id: c.id,
-          company_id: c.company_id,
-          is_active: c.is_active,
-          hasConfigData: !!c.config_data,
-          configDataKeys: c.config_data ? Object.keys(c.config_data) : [],
-          hasWebhookUrl: !!c.config_data?.webhookUrl,
-          webhookUrl: c.config_data?.webhookUrl,
-          updated_at: c.updated_at
-        })),
-        error: allConfigsError
-      });
-
-      // Procurar a primeira configuração com webhookUrl
-      const configWithWebhook = allConfigs?.find(c => c.config_data?.webhookUrl);
-      
-      if (configWithWebhook) {
-        console.log('[EvolutionN8nSetup] ✅ Configuração encontrada sem filtro is_active:', {
-          id: configWithWebhook.id,
-          is_active: configWithWebhook.is_active,
-          webhookUrl: configWithWebhook.config_data?.webhookUrl
-        });
-        return { config: configWithWebhook, error: null };
-      }
-
-      // Terceira tentativa: buscar TODAS as configurações (sem filtro de company_id para debug)
-      console.log('[EvolutionN8nSetup] 🔍 Tentativa 3 - debug: todas as configurações N8N (sem filtro company_id)...');
-      const { data: allN8nConfigs, error: allN8nError } = await supabase
-        .from('integration_configs')
-        .select('id, config_data, is_active, company_id, integration_type, created_at, updated_at')
-        .eq('integration_type', 'n8n')
-        .order('updated_at', { ascending: false })
-        .limit(10);
-
-      console.log('[EvolutionN8nSetup] 🔍 DEBUG: Todas as configurações N8N no sistema (últimas 10):', {
-        count: allN8nConfigs?.length || 0,
-        configs: allN8nConfigs?.map(c => ({
-          id: c.id,
-          company_id: c.company_id,
-          currentCompanyId: companyId,
-          companyIdMatch: c.company_id === companyId,
-          is_active: c.is_active,
-          hasConfigData: !!c.config_data,
-          configDataKeys: c.config_data ? Object.keys(c.config_data) : [],
-          hasWebhookUrl: !!c.config_data?.webhookUrl,
-          webhookUrl: c.config_data?.webhookUrl,
-          updated_at: c.updated_at
-        })),
-        error: allN8nError
-      });
 
       // Se não encontrou nenhuma configuração válida
       return { 
@@ -242,7 +176,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
         throw new Error(configCheckError || 'Webhook N8N não configurado');
       }
 
-      if (!n8nConfig.config_data?.webhookUrl) {
+      if (!n8nConfig?.webhook_url) {
         const errorMsg = 'Webhook URL não encontrada na configuração N8N. Verifique se a configuração foi salva corretamente em Configurações > Integrações > N8N';
         setWebhookError(errorMsg);
         throw new Error(errorMsg);
@@ -250,8 +184,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
 
       console.log('[EvolutionN8nSetup] ✅ Configuração N8N válida encontrada:', {
         configId: n8nConfig.id,
-        webhookUrl: n8nConfig.config_data.webhookUrl,
-        isActive: n8nConfig.is_active
+        webhookUrl: n8nConfig.webhook_url
       });
 
       const userId = (await supabase.auth.getUser()).data.user?.id;
@@ -366,7 +299,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       const setupId = await createSetupProcess(
         tempInstance.id,
         companyId,
-        n8nConfig.config_data.webhookUrl,
+        webhookUrl,
         userId
       );
       
@@ -409,16 +342,14 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
         return;
       }
 
-      // 2. Buscar config do N8N (necessário para o setup)
+      // 2. Buscar config global do N8N (necessário para o setup)
       const { data: n8nConfig } = await supabase
-        .from('integration_configs')
-        .select('*')
-        .eq('integration_type', 'n8n')
-        .eq('hub_company_id', companyId)
+        .from('company_n8n_integrations')
+        .select('webhook_url')
         .eq('is_active', true)
         .maybeSingle();
 
-      const webhookUrl = n8nConfig?.config_data?.webhookUrl || '';
+      const webhookUrl = n8nConfig?.webhook_url || '';
       const userId = (await supabase.auth.getUser()).data.user?.id;
 
       if (!userId) {
@@ -1062,9 +993,9 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
                 onClick={async () => {
                   console.log('[EvolutionN8nSetup] 🔄 Verificando configuração manualmente...');
                   const { config, error: checkError } = await checkN8nConfig();
-                  if (config && config.config_data?.webhookUrl) {
+                  if (config && config.webhook_url) {
                     toast.success('✅ Configuração N8N encontrada!', {
-                      description: `Webhook: ${config.config_data.webhookUrl.substring(0, 50)}...`
+                      description: `Webhook: ${config.webhook_url.substring(0, 50)}...`
                     });
                     setWebhookError(null);
                     // Tentar criar setup após verificação bem-sucedida

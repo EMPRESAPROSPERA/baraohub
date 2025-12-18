@@ -118,14 +118,12 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
       if (!userId) throw new Error('Usuário não autenticado');
 
       const { data: n8nConfig } = await supabase
-        .from('integration_configs')
-        .select('config_data')
-        .eq('company_id', companyId)
-        .eq('integration_type', 'n8n')
+        .from('company_n8n_integrations')
+        .select('webhook_url, n8n_api_key')
         .eq('is_active', true)
-        .single();
+        .maybeSingle();
 
-      if (!n8nConfig?.config_data?.webhookUrl) {
+      if (!n8nConfig?.webhook_url) {
         throw new Error('Webhook N8N não configurado');
       }
 
@@ -134,7 +132,7 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
       const result = await executeSetupStep(
         setupData.id,
         'import_contacts',
-        n8nConfig.config_data.webhookUrl,
+        n8nConfig.webhook_url,
         {
           instance_id: setupData.instance_id,
           instance_name: instanceName,
@@ -144,7 +142,7 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
           },
         },
         userId,
-        n8nConfig.config_data.apiKey
+        n8nConfig.n8n_api_key
       );
 
       if (result.success) {

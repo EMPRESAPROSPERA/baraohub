@@ -85,14 +85,13 @@ export const integracoesSettingsConfig: SettingsPageConfig[] = [
           if (!profile?.company_id) return false;
           
           const { data: n8nConfig } = await supabase
-            .from('integration_configs')
-            .select('*')
-            .eq('company_id', profile.company_id)
-            .eq('integration_type', 'n8n_webhook')
+            .from('company_n8n_integrations')
+            .select('webhook_url')
+            .eq('is_active', true)
             .maybeSingle();
           
           // Só mostra se o webhook N8N estiver configurado
-          return !!n8nConfig?.config_data?.webhookUrl;
+          return !!n8nConfig?.webhook_url;
         },
         order: 4
       }

@@ -457,19 +457,31 @@ export const WhatsAppIntegrationConfig = () => {
           
           // ✅ CORREÇÃO: Verificar se a URL é do Supabase Functions e corrigir
           let webhookUrl = setupData.n8n_webhook_url;
-          if (webhookUrl && webhookUrl.includes('supabase.co/functions/v1/whatsapp-webhook')) {
-            console.warn('[loadSettingsAndWebhooks] ⚠️ URL incorreta detectada (Supabase Functions), corrigindo...');
+          
+          // Se não há URL no banco ou é uma URL incorreta (Supabase Functions), buscar/corrigir
+          if (!webhookUrl || (webhookUrl && webhookUrl.includes('supabase.co/functions/v1/whatsapp-webhook'))) {
+            if (webhookUrl && webhookUrl.includes('supabase.co/functions/v1/whatsapp-webhook')) {
+              console.warn('[loadSettingsAndWebhooks] ⚠️ URL incorreta detectada (Supabase Functions), corrigindo...');
+            } else {
+              console.warn('[loadSettingsAndWebhooks] ⚠️ URL do webhook N8N não encontrada no banco, buscando...');
+            }
+            
             // Obter URL correta do N8N
-            const correctUrl = await getWebhookUrl();
-            webhookUrl = correctUrl;
-            
-            // Atualizar no banco
-            await supabase
-              .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-              .update({ n8n_webhook_url: correctUrl })
-              .eq('id', setupData.id);
-            
-            console.log('[loadSettingsAndWebhooks] ✅ URL corrigida no banco:', correctUrl.substring(0, 100));
+            try {
+              const correctUrl = await getWebhookUrl();
+              webhookUrl = correctUrl;
+              
+              // Atualizar no banco
+              await supabase
+                .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                .update({ n8n_webhook_url: correctUrl })
+                .eq('id', setupData.id);
+              
+              console.log('[loadSettingsAndWebhooks] ✅ URL do webhook N8N obtida e salva:', correctUrl.substring(0, 100));
+            } catch (urlError) {
+              console.error('[loadSettingsAndWebhooks] ❌ Erro ao obter URL do N8N:', urlError);
+              // Continuar mesmo sem URL - o botão ficará desabilitado e mostrará mensagem apropriada
+            }
           }
           
           setN8nWebhookUrl(webhookUrl);
@@ -1698,11 +1710,11 @@ export const WhatsAppIntegrationConfig = () => {
           
           console.log('[handleTestConnection] ✅ Setup criado:', {
             setupId: newSetupId,
-            webhookUrl,
+            webhookUrl: n8nWebhookUrl,
           });
           
           finalSetupId = newSetupId;
-          finalN8nWebhookUrl = webhookUrl;
+          finalN8nWebhookUrl = n8nWebhookUrl;
           setSetupId(finalSetupId);
           setN8nWebhookUrl(finalN8nWebhookUrl);
         } catch (createError: any) {
@@ -3737,10 +3749,19 @@ export const WhatsAppIntegrationConfig = () => {
                                   </>
                                 )}
                               </Button>
-                              {(!contactsData || contactsData.status !== 'completed') && (
-                                <p className="text-xs text-muted-foreground text-center">
-                                  ⚠️ Importe os contatos primeiro antes de importar mensagens.
-                                </p>
+                              {/* Feedback sobre requisitos não atendidos */}
+                              {(!setupId || !n8nWebhookUrl || !contactsData || contactsData.status !== 'completed') && (
+                                <div className="text-xs text-muted-foreground text-center space-y-1">
+                                  {!setupId && (
+                                    <p>⚠️ Configuração da instância não encontrada. Complete o setup primeiro.</p>
+                                  )}
+                                  {!n8nWebhookUrl && (
+                                    <p>⚠️ Webhook N8N não configurado. Configure o webhook primeiro.</p>
+                                  )}
+                                  {(!contactsData || contactsData.status !== 'completed') && (
+                                    <p>⚠️ Importe os contatos primeiro antes de importar mensagens.</p>
+                                  )}
+                                </div>
                               )}
                             </div>
                           )}
@@ -3772,10 +3793,19 @@ export const WhatsAppIntegrationConfig = () => {
                             </>
                           )}
                         </Button>
-                        {(!contactsData || contactsData.status !== 'completed') && (
-                          <p className="text-xs text-muted-foreground text-center">
-                            ⚠️ Importe os contatos primeiro antes de importar mensagens.
-                          </p>
+                        {/* Feedback sobre requisitos não atendidos */}
+                        {(!setupId || !n8nWebhookUrl || !contactsData || contactsData.status !== 'completed') && (
+                          <div className="text-xs text-muted-foreground text-center space-y-1">
+                            {!setupId && (
+                              <p>⚠️ Configuração da instância não encontrada. Complete o setup primeiro.</p>
+                            )}
+                            {!n8nWebhookUrl && (
+                              <p>⚠️ Webhook N8N não configurado. Configure o webhook primeiro.</p>
+                            )}
+                            {(!contactsData || contactsData.status !== 'completed') && (
+                              <p>⚠️ Importe os contatos primeiro antes de importar mensagens.</p>
+                            )}
+                          </div>
                         )}
                       </div>
                     )}
@@ -4056,10 +4086,10 @@ export const WhatsAppIntegrationConfig = () => {
 
                     // Tentar buscar do banco
                     const { data: evolutionConfig } = await supabase
-                      .from('integration_configs')
+                      .from('mod_comercial_atendimento_integracao_configs')
                       .select('config_data')
                       .eq('integration_type', 'evolution')
-                      .eq('hub_company_id', currentCompanyId)
+                      .eq('company_id', currentCompanyId)
                       .eq('is_active', true)
                       .maybeSingle();
 

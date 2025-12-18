@@ -24,7 +24,7 @@ const TrackingSettings = () => {
 
       // ✅ CORRIGIDO: integration_configs usa company_id
       const { data } = await supabase
-        .from('integration_configs')
+        .from('mod_comercial_atendimento_integracao_configs')
         .select('*')
         .eq('company_id', companyId)
         .eq('integration_type', 'tracking')
@@ -64,7 +64,7 @@ const TrackingSettings = () => {
       if (!profile) throw new Error('Perfil não encontrado');
 
       const { data, error } = await supabase
-        .from('integration_configs')
+        .from('mod_comercial_atendimento_integracao_configs')
         .upsert({
           company_id: profile.company_id,
           integration_type: 'tracking',

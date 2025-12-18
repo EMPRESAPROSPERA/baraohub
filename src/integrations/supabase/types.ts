@@ -3376,7 +3376,7 @@ export type Database = {
           },
         ]
       }
-      integration_configs: {
+      mod_comercial_atendimento_integracao_configs: {
         Row: {
           company_id: string
           config_data: Json

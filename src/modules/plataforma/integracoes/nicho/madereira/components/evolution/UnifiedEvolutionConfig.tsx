@@ -161,8 +161,11 @@ export function UnifiedEvolutionConfig() {
   // Carregar dados iniciais
   useEffect(() => {
     loadConfig();
-    loadIntegrations();
-  }, []);
+    // Aguardar companyScope estar pronto antes de carregar integrações
+    if (companyScopeData?.isCompanyScopeReady) {
+      loadIntegrations();
+    }
+  }, [companyScopeData?.isCompanyScopeReady]);
 
   // Carregar Configurações quando trocar de integração
   useEffect(() => {
@@ -338,12 +341,9 @@ export function UnifiedEvolutionConfig() {
       setLoading(true);
       // Carregando integrações WhatsApp...
       
-      if (!companyId) {
-        throw new Error('Empresa não identificada. Por favor, selecione uma empresa.');
-      }
-      
-      // A query RLS já filtra automaticamente por hub_company_id ou is_global
+      // RLS já filtra automaticamente por hub_company_id ou is_global
       // As policies RLS permitem ver instâncias globais ou da empresa atual
+      // Não precisamos validar companyId porque o RLS cuida da segurança
       const { data, error } = await (supabase as any)
         .from('mod_comercial_atendimento_whatsapp_instances')
         .select('id, instance_name, instance_key, is_active, hub_company_id, is_global, status, webhook_url, phone_number')

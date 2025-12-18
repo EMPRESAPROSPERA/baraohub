@@ -2,6 +2,7 @@
  * Layout Header
  * 
  * Header principal do ModularLayout com brand, company selector e ações do usuário
+ * Usa cores neutras quando a rota atual é global
  */
 
 import React from 'react';
@@ -14,6 +15,7 @@ import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 import { CompanySelector } from './CompanySelector';
 import { NotificationBadge } from './NotificationBadge';
 import { useSidebarPreference } from '@/core/hooks/useSidebarPreference';
+import { useRouteScope } from '@/core/hooks/useRouteScope';
 import grupoBaraoLogo from '@/assets/grupo-barao-logo.png';
 
 interface LayoutHeaderProps {
@@ -42,6 +44,7 @@ export function LayoutHeader({
   // Hooks devem ser chamados no top level (Rules of Hooks)
   const isSuperAdmin = useIsSuperAdmin();
   const { isSidebarVisible } = useSidebarPreference();
+  const { isGlobal } = useRouteScope();
   
   // Se usuário tem apenas 1 empresa, mostrar nome dela. Caso contrário, mostrar "Barão Hub"
   const currentCompany = companies.find(c => c.id === currentCompanyId);
@@ -49,15 +52,24 @@ export function LayoutHeader({
     ? currentCompany.name 
     : 'Barão Hub';
 
+  // Classes para o header: cores neutras se for global, cores primárias se for por empresa
+  const headerBgClass = isGlobal
+    ? "bg-background border-border/30"
+    : "bg-gradient-to-r from-primary/5 via-primary/3 to-primary/5 border-border/40";
+
   return (
-    <header className="h-14 md:h-[72px] flex items-center border-b border-border/40 bg-gradient-to-r from-primary/5 via-primary/3 to-primary/5 backdrop-blur-sm mx-4 mt-2 md:mt-3 mb-2 px-3 md:px-8 rounded-xl md:rounded-2xl shadow-lg z-30">
+    <header className={`h-14 md:h-[72px] flex items-center border-b ${headerBgClass} backdrop-blur-sm mx-4 mt-2 md:mt-3 mb-2 px-3 md:px-8 rounded-xl md:rounded-2xl shadow-lg z-30`}>
       <div className="flex h-full w-full items-center justify-between gap-2 md:gap-6 min-w-0">
         
         {/* LEFT: Brand */}
         <div className="flex items-center gap-2 md:gap-4 flex-shrink-0 min-w-0">
           {isSuperAdmin && isSidebarVisible && (
             <SidebarTrigger 
-              className="p-1.5 md:p-2.5 rounded-lg transition-all text-foreground hover:text-white hover:bg-gradient-to-r hover:from-primary hover:to-primary-gradient hover:shadow-md hover:scale-105 flex-shrink-0"
+              className={`p-1.5 md:p-2.5 rounded-lg transition-all flex-shrink-0 ${
+                isGlobal
+                  ? "text-foreground hover:bg-muted hover:text-foreground"
+                  : "text-foreground hover:text-white hover:bg-gradient-to-r hover:from-primary hover:to-primary-gradient hover:shadow-md hover:scale-105"
+              }`}
               aria-label="Alternar menu lateral"
             />
           )}
@@ -67,7 +79,11 @@ export function LayoutHeader({
             alt="Grupo Barão" 
               className="w-7 h-7 md:w-10 md:h-10 logo-glow rounded-lg flex-shrink-0 group-hover:scale-105 transition-transform" 
           />
-          <h1 className="text-base md:text-2xl font-bold bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent truncate max-w-[140px] sm:max-w-[200px] lg:max-w-none">
+          <h1 className={`text-base md:text-2xl font-bold truncate max-w-[140px] sm:max-w-[200px] lg:max-w-none ${
+            isGlobal
+              ? "text-foreground"
+              : "bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent"
+          }`}>
             {displayTitle}
           </h1>
           </Link>
@@ -94,7 +110,11 @@ export function LayoutHeader({
             <Button 
               variant="ghost" 
               size="sm" 
-              className="h-8 w-8 md:h-10 md:w-10 p-0 hover:bg-primary/10 hover:text-primary transition-all hover:scale-105 flex-shrink-0 hidden min-[400px]:flex"
+              className={`h-8 w-8 md:h-10 md:w-10 p-0 transition-all flex-shrink-0 hidden min-[400px]:flex ${
+                isGlobal
+                  ? "hover:bg-muted hover:text-foreground"
+                  : "hover:bg-primary/10 hover:text-primary hover:scale-105"
+              }`}
               onClick={onSearchClick}
             >
               <Search className="w-4 h-4 md:w-5 md:h-5" />
@@ -104,7 +124,11 @@ export function LayoutHeader({
             <Button 
               variant="ghost" 
               size="sm" 
-              className="h-8 w-8 md:h-10 md:w-10 p-0 relative hover:bg-primary/10 hover:text-primary transition-all hover:scale-105 !overflow-visible flex-shrink-0" 
+              className={`h-8 w-8 md:h-10 md:w-10 p-0 relative transition-all !overflow-visible flex-shrink-0 ${
+                isGlobal
+                  ? "hover:bg-muted hover:text-foreground"
+                  : "hover:bg-primary/10 hover:text-primary hover:scale-105"
+              }`}
               onClick={onNotificationsClick}
             >
               <Bell className="w-4 h-4 md:w-5 md:h-5" />
@@ -116,7 +140,11 @@ export function LayoutHeader({
               <Button 
                 variant="ghost" 
                 size="sm" 
-                className="h-8 w-8 md:h-10 md:w-10 p-0 hover:bg-primary/10 hover:text-primary transition-all hover:scale-105 flex-shrink-0 hidden min-[400px]:flex"
+                className={`h-8 w-8 md:h-10 md:w-10 p-0 transition-all flex-shrink-0 hidden min-[400px]:flex ${
+                  isGlobal
+                    ? "hover:bg-muted hover:text-foreground"
+                    : "hover:bg-primary/10 hover:text-primary hover:scale-105"
+                }`}
               >
                 <Settings className="w-4 h-4 md:w-5 md:h-5" />
               </Button>

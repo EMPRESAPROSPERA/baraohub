@@ -77,16 +77,17 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
     const fetchInstanceWebhook = async () => {
       if (!companyId || !setupData.instance_id) return;
 
+      // Buscar configuração N8N global
       const { data: n8nConfig } = await supabase
-        .from('integration_configs')
-        .select('config_data')
-        .eq('company_id', companyId)
-        .eq('integration_type', 'n8n')
+        .from('company_n8n_integrations')
+        .select('webhook_url, n8n_api_key')
         .eq('is_active', true)
         .maybeSingle();
 
-      if (n8nConfig?.config_data?.sendMessageWebhooks?.[setupData.instance_id]) {
-        setSendMessageWebhookUrl(n8nConfig.config_data.sendMessageWebhooks[setupData.instance_id]);
+      // Por enquanto, usar o webhook_url principal
+      // TODO: Se necessário, adicionar suporte a webhooks por instância
+      if (n8nConfig?.webhook_url) {
+        setSendMessageWebhookUrl(n8nConfig.webhook_url);
       }
     };
     fetchInstanceWebhook();
@@ -108,41 +109,29 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
       const userId = (await supabase.auth.getUser()).data.user?.id;
       if (!userId) throw new Error('Usuário não autenticado');
 
+      // Buscar configuração N8N global
       const { data: n8nConfig } = await supabase
-        .from('integration_configs')
-        .select('config_data')
-        .eq('company_id', companyId)
-        .eq('integration_type', 'n8n')
+        .from('company_n8n_integrations')
+        .select('webhook_url')
         .eq('is_active', true)
-        .single();
+        .maybeSingle();
 
-
-      if (!n8nConfig?.config_data?.webhookUrl) {
+      if (!n8nConfig?.webhook_url) {
         throw new Error('Webhook N8N não configurado');
       }
 
-      // 🆕 Atualizar integration_configs com o novo webhook de envio
-      // 🆕 Atualizar integration_configs com o novo webhook de envio (Por Instância)
-      if (sendMessageWebhookUrl !== undefined && n8nConfig && setupData.instance_id) {
-        const currentWebhooks = n8nConfig.config_data.sendMessageWebhooks || {};
-        const updatedWebhooks = {
-          ...currentWebhooks,
-          [setupData.instance_id]: sendMessageWebhookUrl
-        };
+      const n8nWebhookUrl = n8nConfig.webhook_url;
 
-        const updatedConfig = {
-          ...n8nConfig.config_data,
-          sendMessageWebhooks: updatedWebhooks
-        };
-
+      // Atualizar webhook_url se fornecido (por enquanto usamos o mesmo para todas as instâncias)
+      // TODO: Se necessário adicionar suporte a webhooks por instância na nova tabela
+      if (sendMessageWebhookUrl !== undefined && sendMessageWebhookUrl && n8nConfig) {
         const { error: updateError } = await supabase
-          .from('integration_configs')
+          .from('company_n8n_integrations')
           .update({
-            config_data: updatedConfig,
+            webhook_url: sendMessageWebhookUrl,
             updated_at: new Date().toISOString()
           })
-          .eq('company_id', companyId)
-          .eq('integration_type', 'n8n');
+          .eq('is_active', true);
 
         if (updateError) {
           console.error('[StepConfigureWebhooks] ❌ Erro ao salvar webhook de envio:', updateError);
@@ -156,7 +145,7 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
       const result = await executeSetupStep(
         setupData.id,
         'webhooks',
-        n8nConfig.config_data.webhookUrl,
+        n8nWebhookUrl,
         {
           instance_id: setupData.instance_id,
           instance_name: instanceName,
@@ -167,7 +156,7 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
           },
         },
         userId,
-        n8nConfig.config_data.apiKey
+        n8nConfig.n8n_api_key
       );
 
       if (result.success) {

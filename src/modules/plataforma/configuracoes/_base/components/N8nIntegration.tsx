@@ -7,7 +7,6 @@ import { Save, TestTube, CheckCircle, AlertCircle, Loader2, Eye, EyeOff } from '
 import { useToast } from "@/core/ui/hooks/useToast";
 import { Badge } from "@/core/ui/library/badge";
 import { supabase } from '@/integrations/supabase/client';
-import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 interface N8nConfig {
   url: string;
@@ -18,17 +17,16 @@ interface N8nConfig {
 
 interface N8nConfigData {
   id?: string;
-  company_id: string;
-  integration_type: string;
-  config_data: any; // Using any to handle Json type from Supabase
-  is_active: boolean;
+  n8n_url: string;
+  n8n_api_key: string;
+  workflow_id?: string | null;
+  webhook_url: string;
+  is_active?: boolean;
   created_at?: string;
   updated_at?: string;
 }
 
 const N8nIntegration: React.FC = () => {
-  const { data: companyData } = useCompanyScope();
-  const companyId = companyData?.companyId;
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -42,17 +40,14 @@ const N8nIntegration: React.FC = () => {
     webhookUrl: '',
   });
 
-  // Carregar configuração existente
+  // Carregar configuração global existente
   useEffect(() => {
     const loadConfig = async () => {
-      if (!companyId) return;
-
       try {
         const { data, error } = await supabase
-          .from('integration_configs')
+          .from('company_n8n_integrations')
           .select('*')
-          .eq('company_id', companyId)
-          .eq('integration_type', 'n8n')
+          .eq('is_active', true)
           .maybeSingle();
 
         if (error) {
@@ -67,12 +62,11 @@ const N8nIntegration: React.FC = () => {
 
         if (data) {
           setConfig(data);
-          const configData = data.config_data as unknown as N8nConfig;
           setFormData({
-            url: configData?.url || '',
-            apiKey: configData?.apiKey || '',
-            workflowId: configData?.workflowId || '',
-            webhookUrl: configData?.webhookUrl || '',
+            url: data.n8n_url || '',
+            apiKey: data.n8n_api_key || '',
+            workflowId: data.workflow_id || '',
+            webhookUrl: data.webhook_url || '',
           });
         }
       } catch (error) {
@@ -83,7 +77,7 @@ const N8nIntegration: React.FC = () => {
     };
 
     loadConfig();
-  }, [companyId, toast]);
+  }, [toast]);
 
   const handleInputChange = (field: keyof N8nConfig) => (
     e: React.ChangeEvent<HTMLInputElement>
@@ -144,27 +138,33 @@ const N8nIntegration: React.FC = () => {
   };
 
   const handleSave = async () => {
-    if (!companyId || !validateForm()) return;
+    if (!validateForm()) return;
 
     setIsSaving(true);
     try {
-      const configToSave = {
-        ...formData,
-      };
-
       const payload = {
-        company_id: companyId,
-        integration_type: 'n8n',
-        config_data: configToSave as any,
-        is_active: true,
+        n8n_url: formData.url,
+        n8n_api_key: formData.apiKey,
+        workflow_id: formData.workflowId || null,
+        webhook_url: formData.webhookUrl,
+        is_active: true, // Sempre ativa para configuração global
       };
 
       if (config?.id) {
+        // Desativar outras configurações (deve haver apenas uma ativa)
+        await supabase
+          .from('company_n8n_integrations')
+          .update({ is_active: false })
+          .neq('id', config.id);
+
         // Update existing config
         const { data, error } = await supabase
-          .from('integration_configs')
+          .from('company_n8n_integrations')
           .update({
-            config_data: configToSave as any,
+            n8n_url: formData.url,
+            n8n_api_key: formData.apiKey,
+            workflow_id: formData.workflowId || null,
+            webhook_url: formData.webhookUrl,
             is_active: true,
             updated_at: new Date().toISOString(),
           })
@@ -175,9 +175,14 @@ const N8nIntegration: React.FC = () => {
         if (error) throw error;
         setConfig(data);
       } else {
+        // Desativar qualquer configuração existente
+        await supabase
+          .from('company_n8n_integrations')
+          .update({ is_active: false });
+
         // Create new config
         const { data, error } = await supabase
-          .from('integration_configs')
+          .from('company_n8n_integrations')
           .insert(payload)
           .select()
           .single();
@@ -188,25 +193,21 @@ const N8nIntegration: React.FC = () => {
 
       // Verificar se foi realmente salvo
       const { data: savedConfig, error: verifyError } = await supabase
-        .from('integration_configs')
+        .from('company_n8n_integrations')
         .select('*')
-        .eq('id', data.id)
-        .single();
+        .eq('is_active', true)
+        .maybeSingle();
       
       console.log('[N8nIntegration] Configuração salva e verificada:', {
         id: savedConfig?.id,
-        company_id: savedConfig?.company_id,
-        integration_type: savedConfig?.integration_type,
-        is_active: savedConfig?.is_active,
-        hasWebhookUrl: !!savedConfig?.config_data?.webhookUrl,
-        webhookUrl: savedConfig?.config_data?.webhookUrl,
-        configDataKeys: savedConfig?.config_data ? Object.keys(savedConfig.config_data) : [],
+        hasWebhookUrl: !!savedConfig?.webhook_url,
+        webhookUrl: savedConfig?.webhook_url,
         error: verifyError
       });
 
       toast({
         title: 'Configuração salva!',
-        description: 'As configurações do N8N foram salvas com sucesso.',
+        description: 'As configurações globais do N8N foram salvas com sucesso.',
       });
     } catch (error: any) {
       console.error('Error saving n8n config:', error);
@@ -317,7 +318,7 @@ const N8nIntegration: React.FC = () => {
   };
 
   const isFormValid = formData.url && formData.apiKey && formData.webhookUrl;
-  const hasExistingConfig = !!config?.config_data;
+  const hasExistingConfig = !!config?.id;
 
   if (isLoading) {
     return (
@@ -343,18 +344,9 @@ const N8nIntegration: React.FC = () => {
         <div className="flex items-center justify-between">
           <CardTitle>N8N Integration - Automação de Workflows</CardTitle>
           {hasExistingConfig && (
-            <Badge variant={config?.is_active ? "default" : "secondary"}>
-              {config?.is_active ? (
-                <>
-                  <CheckCircle className="h-3 w-3 mr-1" />
-                  Configurado
-                </>
-              ) : (
-                <>
-                  <AlertCircle className="h-3 w-3 mr-1" />
-                  Inativo
-                </>
-              )}
+            <Badge variant="default">
+              <CheckCircle className="h-3 w-3 mr-1" />
+              Configurado
             </Badge>
           )}
         </div>

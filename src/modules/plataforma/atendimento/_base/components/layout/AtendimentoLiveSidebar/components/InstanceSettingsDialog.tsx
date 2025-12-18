@@ -36,18 +36,19 @@ export const InstanceSettingsDialog: React.FC<InstanceSettingsDialogProps> = ({
   const loadConfig = async () => {
     setIsLoading(true);
     try {
+      // Buscar configuração N8N da nova tabela company_n8n_integrations
       const { data: n8nConfig, error } = await supabase
-        .from('integration_configs')
-        .select('config_data')
+        .from('company_n8n_integrations')
+        .select('webhook_url')
         .eq('company_id', companyScope?.companyId)
-        .eq('integration_type', 'n8n')
-        .eq('is_active', true)
         .maybeSingle();
 
       if (error) throw error;
 
-      if (n8nConfig?.config_data?.sendMessageWebhooks?.[instanceId]) {
-        setWebhookUrl(n8nConfig.config_data.sendMessageWebhooks[instanceId]);
+      // Por enquanto, usar o webhook_url principal
+      // TODO: Se necessário, adicionar suporte a webhooks por instância na nova tabela
+      if (n8nConfig?.webhook_url) {
+        setWebhookUrl(n8nConfig.webhook_url);
       } else {
         setWebhookUrl('');
       }
@@ -64,13 +65,11 @@ export const InstanceSettingsDialog: React.FC<InstanceSettingsDialogProps> = ({
 
     setIsSaving(true);
     try {
-      // 1. Buscar config atual
+      // Buscar configuração N8N atual
       const { data: n8nConfig, error: fetchError } = await supabase
-        .from('integration_configs')
-        .select('*')
+        .from('company_n8n_integrations')
+        .select('id, webhook_url')
         .eq('company_id', companyScope.companyId)
-        .eq('integration_type', 'n8n')
-        .eq('is_active', true)
         .maybeSingle();
 
       if (fetchError) throw fetchError;
@@ -80,25 +79,12 @@ export const InstanceSettingsDialog: React.FC<InstanceSettingsDialogProps> = ({
         return;
       }
 
-      // 2. Atualizar JSON (preservando outros dados)
-      const currentConfigData = n8nConfig.config_data || {};
-      const currentWebhooks = currentConfigData.sendMessageWebhooks || {};
-      
-      const updatedWebhooks = {
-        ...currentWebhooks,
-        [instanceId]: webhookUrl.trim() // Salvar ou atualizar URL
-      };
-
-      const updatedConfigData = {
-        ...currentConfigData,
-        sendMessageWebhooks: updatedWebhooks
-      };
-
-      // 3. Salvar no banco
+      // Por enquanto, atualizar o webhook_url principal
+      // TODO: Se necessário, adicionar suporte a webhooks por instância na nova tabela
       const { error: updateError } = await supabase
-        .from('integration_configs')
+        .from('company_n8n_integrations')
         .update({
-          config_data: updatedConfigData,
+          webhook_url: webhookUrl.trim() || n8nConfig.webhook_url,
           updated_at: new Date().toISOString()
         })
         .eq('id', n8nConfig.id);

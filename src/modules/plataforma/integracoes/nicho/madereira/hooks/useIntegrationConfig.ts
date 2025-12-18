@@ -35,9 +35,9 @@ export const useIntegrationConfig = (integrationType: string) => {
       if (!companyId) throw new Error('Company not found');
 
       const { data, error} = await supabase
-        .from('integration_configs')
+        .from('mod_comercial_atendimento_integracao_configs')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .eq('company_id', companyId)
         .eq('integration_type', integrationType)
         .maybeSingle();
 
@@ -67,7 +67,7 @@ export const useIntegrationConfig = (integrationType: string) => {
       if (config?.id) {
         // Update existing config
         const { data, error } = await supabase
-          .from('integration_configs')
+          .from('mod_comercial_atendimento_integracao_configs')
           .update({
             config_data: configData,
             is_active: true,
@@ -82,7 +82,7 @@ export const useIntegrationConfig = (integrationType: string) => {
       } else {
         // Insert new config
         const { data, error } = await supabase
-          .from('integration_configs')
+          .from('mod_comercial_atendimento_integracao_configs')
           .insert(payload)
           .select()
           .single();
