@@ -1033,6 +1033,138 @@ export function WoodQuotationModule() {
               console.log('Item sem dados de tamanho:', item.product_name);
             }
           }
+
+          // ✅ CRIAR ENTRADA FINANCEIRA
+          console.log('[WoodQuotationModule] 💰 Criando entrada financeira para orçamento ganho');
+          
+          // Verificar se já existe entrada financeira para este orçamento
+          const { data: existingFinancialEntry } = await supabase
+            .from('mod_financeiro_lancamentos_caixa')
+            .select('id')
+            .eq('source_ref', `ORÇ-${quoteId}`)
+            .limit(1);
+
+          if (!existingFinancialEntry || existingFinancialEntry.length === 0) {
+            // Buscar descrição das condições de pagamento
+            let paymentTermsDescription = quote.payment_terms || 'A combinar';
+            if (quote.payment_terms && typeof quote.payment_terms === 'string' && quote.payment_terms.length < 100) {
+              // Se payment_terms é um ID, buscar descrição
+              const { data: paymentTermData } = await supabase
+                .from('payment_terms')
+                .select('description, name')
+                .eq('id', quote.payment_terms)
+                .maybeSingle();
+              
+              if (paymentTermData) {
+                paymentTermsDescription = paymentTermData.description || paymentTermData.name || paymentTermsDescription;
+              }
+            }
+
+            // Determinar status baseado nas condições de pagamento
+            // Se for "À vista" ou similar, status pode ser 'concluída', senão 'pendente'
+            const isCashPayment = paymentTermsDescription.toLowerCase().includes('à vista') || 
+                                  paymentTermsDescription.toLowerCase().includes('a vista') ||
+                                  paymentTermsDescription.toLowerCase().includes('vista');
+            
+            const financialStatus = isCashPayment ? 'concluída' : 'pendente';
+
+            // Criar entrada financeira
+            const { data: financialEntry, error: financialError } = await supabase
+              .from('mod_financeiro_lancamentos_caixa')
+              .insert({
+                hub_company_id: userCompany,
+                company_id: userCompany,
+                date: new Date().toISOString().split('T')[0],
+                type: 'receita',
+                account: 'Vendas',
+                amount: quote.total || quote.total_value || 0,
+                description: `Receita do orçamento aprovado - ${quote.customer_name || 'Cliente'}`,
+                source_ref: `ORÇ-${quoteId}`,
+                status: financialStatus,
+                customer_supplier_id: quote.customer_id || null,
+                payment_method_id: quote.payment_method_id || null,
+              })
+              .select()
+              .single();
+
+            if (financialError) {
+              console.error('[WoodQuotationModule] ❌ Erro ao criar entrada financeira:', financialError);
+              // Não bloquear o processo, apenas registrar erro
+              toast({
+                title: 'Aviso',
+                description: 'Orçamento marcado como ganho, mas houve erro ao criar entrada financeira. Você pode criar manualmente.',
+                variant: 'default',
+              });
+            } else {
+              console.log('[WoodQuotationModule] ✅ Entrada financeira criada:', financialEntry.id);
+
+              // Atualizar orçamento com financial_entry_id
+              const { error: updateFinancialError } = await supabase
+                .from(TABLES.ORCAMENTOS_PROPOSTAS)
+                .update({ financial_entry_id: financialEntry.id })
+                .eq('id', quoteId);
+
+              if (updateFinancialError) {
+                console.error('[WoodQuotationModule] ❌ Erro ao atualizar financial_entry_id:', updateFinancialError);
+              }
+
+              // Se não for à vista, criar parcelas baseado nas condições de pagamento
+              if (!isCashPayment && paymentTermsDescription) {
+                // Tentar extrair número de parcelas da descrição (ex: "3x sem juros", "30/60/90 dias")
+                const installmentsMatch = paymentTermsDescription.match(/(\d+)\s*x/i) || 
+                                         paymentTermsDescription.match(/(\d+)\s*parcela/i);
+                
+                if (installmentsMatch) {
+                  const numInstallments = parseInt(installmentsMatch[1], 10);
+                  const totalAmount = quote.total || quote.total_value || 0;
+                  const installmentAmount = totalAmount / numInstallments;
+
+                  // Criar parcelas
+                  const installments = [];
+                  const today = new Date();
+                  
+                  for (let i = 1; i <= numInstallments; i++) {
+                    // Calcular data de vencimento (30 dias por parcela, ajustar conforme necessário)
+                    const dueDate = new Date(today);
+                    dueDate.setDate(dueDate.getDate() + (i * 30));
+                    
+                    installments.push({
+                      company_id: userCompany,
+                      mod_quote_id: quoteId, // Usar mod_quote_id para referenciar mod_comercial_orcamentos_propostas
+                      installment_number: i,
+                      due_date: dueDate.toISOString().split('T')[0],
+                      amount: i === numInstallments 
+                        ? totalAmount - (installmentAmount * (numInstallments - 1)) // Última parcela ajusta diferenças de arredondamento
+                        : installmentAmount,
+                      payment_method_id: quote.payment_method_id || null,
+                      status: 'pending',
+                    });
+                  }
+
+                  if (installments.length > 0) {
+                    // Verificar se a tabela order_installments existe e usar estrutura correta
+                    // Nota: order_installments usa company_id (legado), não hub_company_id
+                    const { error: installmentsError } = await supabase
+                      .from('order_installments')
+                      .insert(installments.map(inst => ({
+                        ...inst,
+                        // Garantir que company_id está presente (pode ser igual a hub_company_id)
+                        company_id: inst.company_id || userCompany,
+                      })));
+
+                    if (installmentsError) {
+                      console.error('[WoodQuotationModule] ❌ Erro ao criar parcelas:', installmentsError);
+                      // Não bloquear o processo se falhar criar parcelas
+                    } else {
+                      console.log('[WoodQuotationModule] ✅ Parcelas criadas:', installments.length);
+                    }
+                  }
+                }
+              }
+            }
+          } else {
+            console.log('[WoodQuotationModule] ⚠️ Entrada financeira já existe para este orçamento');
+          }
         }
       }
     },
@@ -1048,7 +1180,7 @@ export function WoodQuotationModule() {
       toast({ 
         title: `Orçamento marcado como ${statusLabel}!`,
         description: variables.status === "approved" 
-          ? `${itemCount} ${itemCount === 1 ? 'ordem' : 'ordens'} de produção ${itemCount === 1 ? 'criada' : 'criadas'} com sucesso.` 
+          ? `${itemCount} ${itemCount === 1 ? 'ordem' : 'ordens'} de produção ${itemCount === 1 ? 'criada' : 'criadas'} e entrada financeira registrada com sucesso.` 
           : undefined
       });
       
