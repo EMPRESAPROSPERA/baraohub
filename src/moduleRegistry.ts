@@ -21,6 +21,7 @@ import indicacoesConfig from '@/modules/comercial/indicacoes/_base/config';
 import planejamentoConfig from '@/modules/gestao/gestao/nicho/madereira/planejamento/config';
 import gestaoConfig from '@/modules/gestao/gestao/nicho/madereira/config';
 import configuracoesConfig from '@/modules/plataforma/configuracoes/_base/config';
+import automationsConfig from '@/modules/automations/builder/config';
 
 /**
  * Inicializa e registra todos os módulos do sistema
@@ -73,6 +74,9 @@ export function initializeModules(): void {
   
   console.log('[ModuleRegistry] Registrando módulo: Configurações');
   registerModule(configuracoesConfig);
+
+  console.log('[ModuleRegistry] Registrando módulo: Automações internas');
+  registerModule(automationsConfig);
   
   console.log('[ModuleRegistry] Todos os módulos registrados com sucesso!');
 }

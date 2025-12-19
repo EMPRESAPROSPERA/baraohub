@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
-import { Save, TestTube, CheckCircle, AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Save, TestTube, CheckCircle, AlertCircle, Loader2, Eye, EyeOff, PlayCircle, Workflow } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { Badge } from "@/core/ui/library/badge";
 import { supabase } from '@/integrations/supabase/client';
+import { AutomationEngine, AutomationFlowDefinition } from '../../../../../../packages/lib/automation-engine';
+import { IntegrationManager, BaseIntegrationAdapter } from '../../../../../../packages/lib/integrations';
 
 interface N8nConfig {
   url: string;
@@ -26,6 +28,21 @@ interface N8nConfigData {
   updated_at?: string;
 }
 
+interface AutomationFlowRow {
+  id: string;
+  name: string;
+  status: 'draft' | 'published';
+  version: number;
+  variables?: Record<string, any>;
+  definition?: Record<string, any>;
+}
+
+class PreviewIntegrationAdapter extends BaseIntegrationAdapter {
+  async sendMessage(payload: any) {
+    return { delivered: true, payload };
+  }
+}
+
 const N8nIntegration: React.FC = () => {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
@@ -33,6 +50,11 @@ const N8nIntegration: React.FC = () => {
   const [isTesting, setIsTesting] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   const [config, setConfig] = useState<N8nConfigData | null>(null);
+  const [automationFlows, setAutomationFlows] = useState<AutomationFlowRow[]>([]);
+  const [isLoadingFlows, setIsLoadingFlows] = useState(false);
+  const [previewResult, setPreviewResult] = useState('');
+  const [isRunningPreview, setIsRunningPreview] = useState(false);
+  const automationEngine = useMemo(() => new AutomationEngine(), []);
   const [formData, setFormData] = useState<N8nConfig>({
     url: '',
     apiKey: '',
@@ -79,6 +101,41 @@ const N8nIntegration: React.FC = () => {
     loadConfig();
   }, [toast]);
 
+  useEffect(() => {
+    const loadFlows = async () => {
+      setIsLoadingFlows(true);
+      const { data, error } = await supabase
+        .from('automation_flows')
+        .select('id, name, status, version, variables, definition')
+        .order('version', { ascending: false })
+        .limit(5);
+
+      if (error) {
+        console.error('[N8nIntegration] Erro ao carregar automações internas', error);
+        toast({
+          title: 'Erro ao buscar automações',
+          description: 'Não foi possível carregar os fluxos internos.',
+          variant: 'destructive',
+        });
+      } else if (data) {
+        setAutomationFlows(data as AutomationFlowRow[]);
+      }
+
+      setIsLoadingFlows(false);
+    };
+
+    loadFlows();
+  }, [toast]);
+
+  useEffect(() => {
+    try {
+      IntegrationManager.getAdapter('automation-preview');
+    } catch (error) {
+      IntegrationManager.registerAdapter('automation-preview', new PreviewIntegrationAdapter({ baseUrl: '' }));
+      console.info('[N8nIntegration] Registrado adapter local para preview de automação interna');
+    }
+  }, []);
+
   const handleInputChange = (field: keyof N8nConfig) => (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -86,6 +143,69 @@ const N8nIntegration: React.FC = () => {
       ...prev,
       [field]: e.target.value.trim(),
     }));
+  };
+
+  const buildAutomationDefinition = (row: AutomationFlowRow): AutomationFlowDefinition => {
+    const definition = row.definition as { nodes?: any[]; connections?: any[] } | undefined;
+
+    return {
+      id: row.id,
+      name: row.name,
+      status: row.status,
+      version: row.version,
+      variables: row.variables || {},
+      nodes:
+        definition?.nodes ||
+        ([
+          { id: 'trigger-local', type: 'trigger', label: 'Webhook interno', config: { event: row.name } },
+          {
+            id: 'action-local',
+            type: 'action',
+            label: 'Chamada interna',
+            integration: 'automation-preview',
+            action: 'sendMessage',
+            config: { text: 'Fluxo interno executado' },
+          },
+        ] as any),
+      connections:
+        definition?.connections ||
+        ([
+          {
+            id: 'edge-local',
+            from: 'trigger-local',
+            to: 'action-local',
+            pathLabel: 'on-receive',
+          },
+        ] as any),
+    };
+  };
+
+  const previewInternalFlow = async (flowId: string) => {
+    const flowRow = automationFlows.find(flow => flow.id === flowId);
+    if (!flowRow) return;
+
+    setIsRunningPreview(true);
+    try {
+      const definition = buildAutomationDefinition(flowRow);
+      const result = await automationEngine.executeFlow(definition, { variables: definition.variables || {} });
+      const lines = result.steps.map(step => `• ${step.nodeId} → ${step.status}${step.error ? ` (${step.error})` : ''}`);
+      setPreviewResult(lines.join('\n'));
+    } catch (error) {
+      setPreviewResult(`Erro ao executar fluxo interno: ${(error as Error).message}`);
+    }
+    setIsRunningPreview(false);
+  };
+
+  const registerInternalWebhook = (flowId: string) => {
+    const flowRow = automationFlows.find(flow => flow.id === flowId);
+    if (!flowRow) return;
+
+    const definition = buildAutomationDefinition(flowRow);
+    automationEngine.registerFlowWebhook(flowRow.name || 'internal-webhook', definition);
+    toast({
+      title: 'Webhook interno pronto',
+      description: 'Fluxo registrado na engine interna para chamadas locais.',
+    });
   };
 
   const validateForm = (): boolean => {
@@ -473,6 +593,68 @@ const N8nIntegration: React.FC = () => {
             )}
           </div>
         )}
+
+        <div className="rounded-lg border bg-muted/50 p-4 mt-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium flex items-center gap-2">
+                <Workflow className="h-4 w-4" /> Engine interna de automação
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Fluxos versionados no Supabase com execução direta pelo IntegrationManager, sem webhooks externos.
+              </p>
+            </div>
+            <Badge variant="secondary">Beta</Badge>
+          </div>
+
+          {isLoadingFlows ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Carregando fluxos...
+            </div>
+          ) : automationFlows.length > 0 ? (
+            <div className="space-y-2">
+              {automationFlows.map(flow => (
+                <div key={flow.id} className="rounded-md border bg-background p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium">{flow.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Versão v{flow.version} • {flow.status === 'published' ? 'Publicado' : 'Rascunho'}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => registerInternalWebhook(flow.id)}>
+                        <Workflow className="h-4 w-4 mr-2" /> Registrar webhook
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => previewInternalFlow(flow.id)}
+                        disabled={isRunningPreview}
+                      >
+                        {isRunningPreview ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <PlayCircle className="h-4 w-4 mr-2" />
+                        )}
+                        {isRunningPreview ? 'Executando...' : 'Preview interno'}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Nenhum fluxo interno publicado ainda. Publique um fluxo na tabela automation_flows para pré-visualizar por aqui.
+            </p>
+          )}
+
+          {previewResult && (
+            <div className="rounded-md border bg-background p-3 text-xs font-mono whitespace-pre-wrap">
+              {previewResult}
+            </div>
+          )}
+        </div>
 
         <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
           <h4 className="text-sm font-medium text-blue-900 mb-2">ℹ️ Como configurar:</h4>
