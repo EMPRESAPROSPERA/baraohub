@@ -45,7 +45,7 @@ const N8nIntegration: React.FC = () => {
     const loadConfig = async () => {
       try {
         const { data, error } = await supabase
-          .from('company_n8n_integrations')
+          .from('core_automation_flows')
           .select('*')
           .eq('is_active', true)
           .maybeSingle();
@@ -153,13 +153,13 @@ const N8nIntegration: React.FC = () => {
       if (config?.id) {
         // Desativar outras configurações (deve haver apenas uma ativa)
         await supabase
-          .from('company_n8n_integrations')
+          .from('core_automation_flows')
           .update({ is_active: false })
           .neq('id', config.id);
 
         // Update existing config
         const { data, error } = await supabase
-          .from('company_n8n_integrations')
+          .from('core_automation_flows')
           .update({
             n8n_url: formData.url,
             n8n_api_key: formData.apiKey,
@@ -177,12 +177,12 @@ const N8nIntegration: React.FC = () => {
       } else {
         // Desativar qualquer configuração existente
         await supabase
-          .from('company_n8n_integrations')
+          .from('core_automation_flows')
           .update({ is_active: false });
 
         // Create new config
         const { data, error } = await supabase
-          .from('company_n8n_integrations')
+          .from('core_automation_flows')
           .insert(payload)
           .select()
           .single();
@@ -193,7 +193,7 @@ const N8nIntegration: React.FC = () => {
 
       // Verificar se foi realmente salvo
       const { data: savedConfig, error: verifyError } = await supabase
-        .from('company_n8n_integrations')
+        .from('core_automation_flows')
         .select('*')
         .eq('is_active', true)
         .maybeSingle();

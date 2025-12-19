@@ -79,7 +79,7 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
 
       // Buscar configuração N8N global
       const { data: n8nConfig } = await supabase
-        .from('company_n8n_integrations')
+        .from('core_automation_flows')
         .select('webhook_url, n8n_api_key')
         .eq('is_active', true)
         .maybeSingle();
@@ -111,7 +111,7 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
 
       // Buscar configuração N8N global
       const { data: n8nConfig } = await supabase
-        .from('company_n8n_integrations')
+        .from('core_automation_flows')
         .select('webhook_url')
         .eq('is_active', true)
         .maybeSingle();
@@ -126,7 +126,7 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
       // TODO: Se necessário adicionar suporte a webhooks por instância na nova tabela
       if (sendMessageWebhookUrl !== undefined && sendMessageWebhookUrl && n8nConfig) {
         const { error: updateError } = await supabase
-          .from('company_n8n_integrations')
+          .from('core_automation_flows')
           .update({
             webhook_url: sendMessageWebhookUrl,
             updated_at: new Date().toISOString()

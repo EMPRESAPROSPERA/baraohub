@@ -1,7 +1,7 @@
 /**
  * Helper para obter configuração N8N global do banco de dados
  * 
- * Busca a configuração global da tabela company_n8n_integrations
+ * Busca a configuração global da tabela core_automation_flows
  * As configurações N8N são globais, não por empresa
  */
 
@@ -24,7 +24,7 @@ export interface N8nIntegration {
 export async function getN8nIntegration(): Promise<N8nIntegration | null> {
   try {
     const { data, error } = await supabase
-      .from('company_n8n_integrations')
+      .from('core_automation_flows')
       .select('*')
       .eq('is_active', true)
       .maybeSingle();
