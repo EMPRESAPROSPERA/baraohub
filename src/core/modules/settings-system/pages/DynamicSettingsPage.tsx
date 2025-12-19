@@ -247,7 +247,15 @@ export function DynamicSettingsPage() {
                       </div>
                       
                       {/* Subitems (indentados) */}
-                      {page.children!.map((child) => {
+                      {page.children!
+                        .slice()
+                        .sort((a, b) => {
+                          // Sort: active item first, then by original order
+                          if (selectedTab === a.id) return -1;
+                          if (selectedTab === b.id) return 1;
+                          return 0;
+                        })
+                        .map((child) => {
                         const ChildIcon = child.icon;
                         const isActive = selectedTab === child.id;
                         
