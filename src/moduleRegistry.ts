@@ -21,6 +21,7 @@ import indicacoesConfig from '@/modules/comercial/indicacoes/_base/config';
 import planejamentoConfig from '@/modules/gestao/gestao/nicho/madereira/planejamento/config';
 import gestaoConfig from '@/modules/gestao/gestao/nicho/madereira/config';
 import configuracoesConfig from '@/modules/plataforma/configuracoes/_base/config';
+import coreAutomationsModuleConfig from '@/core/modules/automation/config';
 
 /**
  * Inicializa e registra todos os módulos do sistema
@@ -52,6 +53,9 @@ export function initializeModules(): void {
   
   console.log('[ModuleRegistry] Registrando módulo: Integrações');
   registerModule(integracoesConfig);
+
+  console.log('[ModuleRegistry] Registrando módulo: Automações (Core)');
+  registerModule(coreAutomationsModuleConfig);
   
   // WhatsApp Live agora é submódulo de atendimento
   console.log('[ModuleRegistry] WhatsApp Live agora é submódulo de Atendimento');
