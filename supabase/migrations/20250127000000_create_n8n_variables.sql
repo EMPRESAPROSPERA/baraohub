@@ -129,3 +129,4 @@ VALUES
   ('api_key_global', 'API Key Global', 'Chave de API da Evolution', 'computed', '{"source": "evolution_config"}', true, true, 'system')
 ON CONFLICT (variable_name) DO NOTHING;
 
+
