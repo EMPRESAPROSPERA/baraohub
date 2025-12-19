@@ -27,6 +27,7 @@ export interface PDFTemplate {
   name: string;
   elements: PDFElement[];
   pageSize: 'a4' | 'letter';
+  orientation?: 'portrait' | 'landscape';
   unit: 'mm' | 'pt';
 }
 
@@ -56,7 +57,7 @@ const hexToRgb = (hex: string): [number, number, number] | null => {
 
 export const generatePDFFromTemplate = (template: PDFTemplate, data: any): jsPDF => {
   const doc = new jsPDF({
-    orientation: 'portrait',
+    orientation: template.orientation || 'portrait',
     unit: template.unit || 'mm',
     format: template.pageSize || 'a4'
   });
@@ -86,7 +87,13 @@ export const generatePDFFromTemplate = (template: PDFTemplate, data: any): jsPDF
 
       case 'image':
         if (el.src) {
-          doc.addImage(el.src, 'JPEG', el.x, el.y, el.width || 50, el.height || 50);
+          let format = 'JPEG';
+          if (el.src.startsWith('data:image/png')) {
+            format = 'PNG';
+          } else if (el.src.startsWith('data:image/webp')) {
+            format = 'WEBP';
+          }
+          doc.addImage(el.src, format, el.x, el.y, el.width || 50, el.height || 50);
         }
         break;
 
@@ -106,9 +113,18 @@ export const generatePDFFromTemplate = (template: PDFTemplate, data: any): jsPDF
             startY: el.y,
             margin: { left: el.x },
             head: [el.tableData.columns],
-            body: items.map((item: any) => el.tableData!.columns.map(col => item[col.toLowerCase().replace(/ /g, '_')] || '')),
+            body: items.map((item: any) => el.tableData!.columns.map(col => {
+              const key = col.toLowerCase()
+                .replace(/ /g, '_')
+                .replace('preço', 'price')
+                .replace('valor', 'price')
+                .replace('produto', 'product_name')
+                .replace('qtd', 'quantity')
+                .replace('total', 'total_price');
+              return item[key] || item[col] || '';
+            })),
             theme: 'striped',
-            headStyles: { fillColor: [34, 139, 34] }
+            headStyles: { fillColor: [128, 0, 32] } // Barão Burgundy
           });
         }
         break;

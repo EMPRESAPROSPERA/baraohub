@@ -38,6 +38,7 @@ import { cn } from "@/core/ui/utils";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { PaymentTermsSelect } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PaymentTermsSelect';
 import { generateQuotationPDF } from './QuotationPDFGenerator';
+import { generatePDFFromTemplate } from '../utils/PDFRendererEngine';
 import { formatCPF, formatCNPJ } from '@/core/utils/formatUtils';
 import { QuotationViewDialog } from './QuotationViewDialog';
 import { useFinancialIntegration } from "@/modules/financeiro/financeiro/hooks/useFinancialIntegration";
@@ -1109,104 +1110,66 @@ const QuotationModule: React.FC = () => {
       }
     }
 
-    generateQuotationPDF({
-      number: quotation.number,
+    const pdfData = {
+      number: quotation.number || 'N/A',
       created_at: quotation.created_at,
-      valid_until: quotation.valid_until,
+      valid_until: (quotation as any).valid_until,
       customer_name: quotation.customer_name,
       customer_phone: quotation.customer_phone,
       customer_email: quotation.customer_email,
       customer_address: customerAddress,
       customer_document: customerDocument,
       company_cnpj: companyCnpj,
-      quote_items: quotation.quote_items,
-      total: quotation.total,
-      payment_terms: quotation.payment_terms,
-      observations: quotation.notes
-    });
+      quote_items: (quotation.quote_items || []).map(item => ({
+        product_name: item.product_name,
+        description: item.description,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        total_price: item.total_price,
+        unit: (item as any).unit || 'un'
+      })),
+      total: quotation.total || 0,
+      payment_terms: (quotation as any).payment_terms_description || quotation.payment_terms,
+      observations: quotation.notes || (quotation as any).observations
+    };
+
+    // TENTAR USAR TEMPLATE DINÂMICO
+    try {
+        const { data: activeTemplate, error: templateError } = await supabase
+            .from('mod_comercial_pdf_templates')
+            .select('*')
+            .eq('hub_company_id', userCompany)
+            .eq('is_active', true)
+            .limit(1)
+            .maybeSingle();
+
+        if (activeTemplate && !templateError) {
+            console.log('📄 Usando template customizado:', activeTemplate.name);
+            const doc = generatePDFFromTemplate(activeTemplate.content as any, pdfData);
+            
+            if (action === 'print') {
+                doc.autoPrint();
+                const blobUrl = doc.output('bloburl');
+                window.open(blobUrl, '_blank');
+            } else if (action === 'open') {
+                const blobUrl = doc.output('bloburl');
+                window.open(blobUrl, '_blank');
+            } else {
+                doc.save(`Orcamento-${pdfData.number}.pdf`);
+            }
+            return;
+        }
+    } catch (e) {
+        console.error('Erro ao usar template dinâmico, usando padrão:', e);
+    }
+
+    // FALLBACK PARA PDF HARDCODE
+    await generateQuotationPDF(pdfData, action);
   };
 
   const handlePrint = async (quotation: Quotation) => {
-    if (!quotation.quote_items || quotation.quote_items.length === 0) {
-      toast({
-        title: "Não é possível imprimir",
-        description: "Este orçamento não possui itens.",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    // Buscar dados completos do cliente e empresa
-    let customerAddress = '';
-    let customerDocument = '';
-    let companyCnpj = '18.960.884/0001-91'; // CNPJ padrão da Barão dos Móveis
-    
-    // Buscar CNPJ da empresa
-    if (userCompany) {
-      const { data: company } = await supabase
-        .from('core_hub_companies')
-        .select('cnpj')
-        .eq('id', userCompany)
-        .maybeSingle();
-      
-      if (company?.cnpj) {
-        companyCnpj = formatCNPJ(company.cnpj);
-      }
-    }
-    
-    // Buscar dados do cliente
-    if (quotation.customer_id) {
-      const { data: customer } = await supabase
-        .from(TABLES.CLIENTES)
-        .select('*')
-        .eq('id', quotation.customer_id)
-        .single();
-
-      if (customer) {
-        const parts = [];
-        if (customer.street_type && customer.street_name) {
-          parts.push(`${customer.street_type} ${customer.street_name}`);
-        }
-        if (customer.number) parts.push(`nº ${customer.number}`);
-        if (customer.block) parts.push(`Quadra ${customer.block}`);
-        if (customer.lot) parts.push(`Lote ${customer.lot}`);
-        if (customer.km) parts.push(`KM ${customer.km}`);
-        if (customer.condominium) parts.push(`Cond. ${customer.condominium}`);
-        if (customer.neighborhood) parts.push(customer.neighborhood);
-        if (customer.city) parts.push(customer.city);
-        customerAddress = parts.join(', ');
-        
-        // Formatar CPF/CNPJ do cliente
-        if (customer.document) {
-          const cleanedDoc = customer.document.replace(/\D/g, '');
-          customerDocument = cleanedDoc.length === 11 
-            ? formatCPF(customer.document) 
-            : formatCNPJ(customer.document);
-        }
-      }
-    }
-
-    // Gerar o MESMO documento do PDF e enviar para impressão
-    generateQuotationPDF({
-      number: quotation.number,
-      created_at: quotation.created_at,
-      valid_until: quotation.valid_until,
-      customer_name: quotation.customer_name,
-      customer_phone: quotation.customer_phone,
-      customer_email: quotation.customer_email,
-      customer_address: customerAddress,
-      customer_document: customerDocument,
-      company_cnpj: companyCnpj,
-      quote_items: quotation.quote_items,
-      total: quotation.total,
-      payment_terms: quotation.payment_terms,
-      observations: quotation.notes
-    }, 'print');
-
-    toast({
-      title: "Enviado para impressão",
-      description: "O documento foi aberto em uma nova aba. Se o diálogo não aparecer, use Ctrl+P.",
-    });
+    await handleGeneratePDF(quotation, 'print');
+    return;
   };
 
   const getStatusBadge = (status: string) => {

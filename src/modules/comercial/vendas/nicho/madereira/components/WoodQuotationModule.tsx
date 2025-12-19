@@ -2604,6 +2604,14 @@ export function WoodQuotationModule() {
                   </Alert>
                 )}
 
+                <div className="flex flex-col gap-2 mt-4">
+                  <Label>Template do PDF</Label>
+                  <PDFTemplateSelector 
+                    selectedId={selectedTemplateId} 
+                    onSelect={setSelectedTemplateId} 
+                  />
+                </div>
+
                 <Button
                   onClick={() => {
                     setShowValidation(true);
