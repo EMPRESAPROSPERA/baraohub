@@ -85,7 +85,7 @@ export const integracoesSettingsConfig: SettingsPageConfig[] = [
           if (!profile?.company_id) return false;
           
           const { data: n8nConfig } = await supabase
-            .from('company_n8n_integrations')
+            .from('core_automation_flows')
             .select('webhook_url')
             .eq('is_active', true)
             .maybeSingle();

@@ -36,9 +36,9 @@ export const InstanceSettingsDialog: React.FC<InstanceSettingsDialogProps> = ({
   const loadConfig = async () => {
     setIsLoading(true);
     try {
-      // Buscar configuração N8N da nova tabela company_n8n_integrations
+      // Buscar configuração N8N da nova tabela core_automation_flows
       const { data: n8nConfig, error } = await supabase
-        .from('company_n8n_integrations')
+        .from('core_automation_flows')
         .select('webhook_url')
         .eq('company_id', companyScope?.companyId)
         .maybeSingle();
@@ -67,7 +67,7 @@ export const InstanceSettingsDialog: React.FC<InstanceSettingsDialogProps> = ({
     try {
       // Buscar configuração N8N atual
       const { data: n8nConfig, error: fetchError } = await supabase
-        .from('company_n8n_integrations')
+        .from('core_automation_flows')
         .select('id, webhook_url')
         .eq('company_id', companyScope.companyId)
         .maybeSingle();
@@ -82,7 +82,7 @@ export const InstanceSettingsDialog: React.FC<InstanceSettingsDialogProps> = ({
       // Por enquanto, atualizar o webhook_url principal
       // TODO: Se necessário, adicionar suporte a webhooks por instância na nova tabela
       const { error: updateError } = await supabase
-        .from('company_n8n_integrations')
+        .from('core_automation_flows')
         .update({
           webhook_url: webhookUrl.trim() || n8nConfig.webhook_url,
           updated_at: new Date().toISOString()

@@ -259,7 +259,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
 
       // Buscar configuração N8N
       const { data: n8nConfig } = await supabase
-        .from('company_n8n_integrations')
+        .from('core_automation_flows')
         .select('webhook_url, n8n_api_key')
         .eq('is_active', true)
         .maybeSingle();
@@ -358,7 +358,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
 
       // Buscar configuração N8N
       const { data: n8nConfig } = await supabase
-        .from('company_n8n_integrations')
+        .from('core_automation_flows')
         .select('webhook_url, n8n_api_key')
         .eq('is_active', true)
         .maybeSingle();
