@@ -62,6 +62,9 @@ export * from './modules/settings-system';
 export * from './modules/page-system';
 export * from './modules/page-system/hooks';
 
+// Automation
+export * from './modules/automation';
+
 // Kanban
 export * from './modules/kanban';
 
