@@ -9,6 +9,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { supabase } from '@/integrations/supabase/client';
 import { AutomationEngine, AutomationFlowDefinition } from '../../../../../../packages/lib/automation-engine';
 import { IntegrationManager, BaseIntegrationAdapter } from '../../../../../../packages/lib/integrations';
+import { AutomationIntegrationService, N8nConfigData } from '@/core/modules/automation';
 
 interface N8nConfig {
   url: string;
@@ -17,16 +18,7 @@ interface N8nConfig {
   webhookUrl: string;
 }
 
-interface N8nConfigData {
-  id?: string;
-  n8n_url: string;
-  n8n_api_key: string;
-  workflow_id?: string | null;
-  webhook_url: string;
-  is_active?: boolean;
-  created_at?: string;
-  updated_at?: string;
-}
+const automationService = AutomationIntegrationService.getInstance();
 
 interface AutomationFlowRow {
   id: string;
@@ -66,21 +58,7 @@ const N8nIntegration: React.FC = () => {
   useEffect(() => {
     const loadConfig = async () => {
       try {
-        const { data, error } = await supabase
-          .from('core_automation_flows')
-          .select('*')
-          .eq('is_active', true)
-          .maybeSingle();
-
-        if (error) {
-          console.error('Error loading n8n config:', error);
-          toast({
-            title: 'Erro ao carregar configuração',
-            description: 'Não foi possível carregar a configuração do N8N.',
-            variant: 'destructive',
-          });
-          return;
-        }
+        const data = await automationService.getActiveN8nConfig();
 
         if (data) {
           setConfig(data);
@@ -88,11 +66,21 @@ const N8nIntegration: React.FC = () => {
             url: data.n8n_url || '',
             apiKey: data.n8n_api_key || '',
             workflowId: data.workflow_id || '',
-            webhookUrl: data.webhook_url || '',
-          });
+            webhook_url: data.webhook_url || '',
+          } as any);
+          
+          // Compatibilidade com diferentes formatos de interface
+          if ('webhook_url' in data) {
+            setFormData(prev => ({ ...prev, webhookUrl: (data as any).webhook_url || '' }));
+          }
         }
       } catch (error) {
         console.error('Error loading n8n config:', error);
+        toast({
+          title: 'Erro ao carregar configuração',
+          description: 'Não foi possível carregar a configuração do N8N.',
+          variant: 'destructive',
+        });
       } finally {
         setIsLoading(false);
       }
@@ -262,68 +250,21 @@ const N8nIntegration: React.FC = () => {
 
     setIsSaving(true);
     try {
-      const payload = {
-        n8n_url: formData.url,
-        n8n_api_key: formData.apiKey,
-        workflow_id: formData.workflowId || null,
-        webhook_url: formData.webhookUrl,
-        is_active: true, // Sempre ativa para configuração global
-      };
-
-      if (config?.id) {
-        // Desativar outras configurações (deve haver apenas uma ativa)
-        await supabase
-          .from('core_automation_flows')
-          .update({ is_active: false })
-          .neq('id', config.id);
-
-        // Update existing config
-        const { data, error } = await supabase
-          .from('core_automation_flows')
-          .update({
-            n8n_url: formData.url,
-            n8n_api_key: formData.apiKey,
-            workflow_id: formData.workflowId || null,
-            webhook_url: formData.webhookUrl,
-            is_active: true,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', config.id)
-          .select()
-          .single();
-
-        if (error) throw error;
-        setConfig(data);
-      } else {
-        // Desativar qualquer configuração existente
-        await supabase
-          .from('core_automation_flows')
-          .update({ is_active: false });
-
-        // Create new config
-        const { data, error } = await supabase
-          .from('core_automation_flows')
-          .insert(payload)
-          .select()
-          .single();
-
-        if (error) throw error;
-        setConfig(data);
-      }
-
-      // Verificar se foi realmente salvo
-      const { data: savedConfig, error: verifyError } = await supabase
-        .from('core_automation_flows')
-        .select('*')
-        .eq('is_active', true)
-        .maybeSingle();
-      
-      console.log('[N8nIntegration] Configuração salva e verificada:', {
-        id: savedConfig?.id,
-        hasWebhookUrl: !!savedConfig?.webhook_url,
-        webhookUrl: savedConfig?.webhook_url,
-        error: verifyError
+      const savedConfig = await automationService.saveN8nConfig({
+        url: formData.url,
+        apiKey: formData.apiKey,
+        workflowId: formData.workflowId,
+        webhookUrl: formData.webhookUrl,
       });
+
+      setConfig(savedConfig);
+
+      const preview = automationService.buildPreviewPayload(
+        savedConfig.workflow_id || savedConfig.id,
+        { webhook_url: savedConfig.webhook_url }
+      );
+
+      console.log('[N8nIntegration] Configuração salva e registrada na AutomationEngine:', preview);
 
       toast({
         title: 'Configuração salva!',
@@ -346,87 +287,28 @@ const N8nIntegration: React.FC = () => {
 
     setIsTesting(true);
     try {
-      // Chamar a edge function para testar a conexão
-      console.log('[N8nIntegration] Testando conexão N8N:', {
+      const result = await automationService.testN8nConnection({
         url: formData.url,
-        hasApiKey: !!formData.apiKey,
-        apiKeyLength: formData.apiKey?.length || 0,
-        workflowId: formData.workflowId || 'não informado'
+        apiKey: formData.apiKey,
+        workflowId: formData.workflowId || undefined,
       });
-      
-      const { data, error } = await supabase.functions.invoke('n8n-test-connection', {
-        body: {
-          url: formData.url,
-          apiKey: formData.apiKey,
-          workflowId: formData.workflowId || undefined,
-        }
-      });
-      
-      console.log('[N8nIntegration] Resposta da edge function:', { data, error });
 
-      // Se houve erro na invocação da função
-      if (error) {
-        console.error('Edge function error:', error);
-        let errorMessage = 'Erro ao conectar com o serviço de teste.';
-        
-        // Melhorar mensagem de erro baseado no tipo de erro
-        if (error.message) {
-          if (error.message.includes('Function not found') || error.message.includes('404')) {
-            errorMessage = 'Edge function n8n-test-connection não encontrada. Verifique se a função está implantada no Supabase.';
-          } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
-            errorMessage = 'Erro de autenticação. Verifique se você está logado corretamente.';
-          } else if (error.message.includes('Network') || error.message.includes('fetch')) {
-            errorMessage = 'Erro de rede. Verifique sua conexão com a internet.';
-          } else {
-            errorMessage = `Erro: ${error.message}`;
-          }
-        }
-        
-        toast({
-          title: 'Erro no teste',
-          description: errorMessage,
-          variant: 'destructive',
-        });
-        return;
-      }
-
-      // Se a função retornou dados, verificar se foi sucesso
-      if (data && data.success) {
+      if (result.success) {
         toast({
           title: 'Teste realizado com sucesso!',
-          description: data.message + (data.workflows ? ` (${data.workflows} workflows encontrados)` : ''),
-        });
-      } else if (data && !data.success) {
-        // Erro específico do N8N
-        toast({
-          title: 'Erro na conexão com N8N',
-          description: data.error || 'Verifique suas credenciais e tente novamente.',
-          variant: 'destructive',
+          description: result.message + (result.workflows ? ` (${result.workflows} workflows encontrados)` : ''),
         });
       } else {
-        // Resposta inesperada
         toast({
-          title: 'Erro no teste',
-          description: 'Resposta inesperada do servidor.',
+          title: 'Erro na conexão com N8N',
+          description: result.error || 'Verifique suas credenciais e tente novamente.',
           variant: 'destructive',
         });
       }
     } catch (error: any) {
       console.error('Error testing n8n connection:', error);
-      let errorMessage = 'Erro interno ao testar conexão.';
-      
-      if (error?.message) {
-        if (error.message.includes('Function not found') || error.message.includes('404')) {
-          errorMessage = 'Edge function n8n-test-connection não encontrada. Verifique se a função está implantada no Supabase.';
-        } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
-          errorMessage = 'Erro de autenticação. Verifique se você está logado corretamente.';
-        } else if (error.message.includes('Network') || error.message.includes('fetch')) {
-          errorMessage = 'Erro de rede. Verifique sua conexão com a internet.';
-        } else {
-          errorMessage = `Erro: ${error.message}`;
-        }
-      }
-      
+      const errorMessage = error?.message || 'Erro interno ao testar conexão.';
+
       toast({
         title: 'Erro no teste',
         description: errorMessage,

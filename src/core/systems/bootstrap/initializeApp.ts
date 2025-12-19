@@ -6,6 +6,7 @@
  */
 
 import { initializeModules, registerModulesManually } from './registerModules';
+import { AutomationIntegrationService } from '../../modules/automation/services/automationIntegrationService';
 
 /**
  * Configurações de inicialização da aplicação
@@ -75,6 +76,10 @@ export async function initializeApp(config: AppInitConfig = {}): Promise<void> {
 
   initializationPromise = (async () => {
     try {
+      // 0. Registrar serviços core compartilhados
+      const automationIntegrationService = AutomationIntegrationService.getInstance();
+      await automationIntegrationService.bootstrap();
+
       // 1. Inicializar sistema de módulos
       if (autoDiscovery) {
         console.log('[App] 🔍 Auto-discovery habilitado');
