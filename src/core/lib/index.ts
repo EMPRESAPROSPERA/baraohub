@@ -7,4 +7,5 @@
 
 export { supabase, testSupabaseConnection } from './supabase';
 export type { SupabaseClient } from './supabase';
+export * from './automation';
 

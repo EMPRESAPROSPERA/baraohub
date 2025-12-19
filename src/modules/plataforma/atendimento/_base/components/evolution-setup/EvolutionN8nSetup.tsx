@@ -101,9 +101,9 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     }
 
     try {
-      // Buscar configuração N8N da nova tabela company_n8n_integrations
+      // Buscar configuração N8N da nova tabela core_automation_flows
       const { data: n8nConfig, error: configError } = await supabase
-        .from('company_n8n_integrations')
+        .from('core_automation_flows')
         .select('*')
         .eq('is_active', true)
         .maybeSingle();
@@ -344,7 +344,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
 
       // 2. Buscar config global do N8N (necessário para o setup)
       const { data: n8nConfig } = await supabase
-        .from('company_n8n_integrations')
+        .from('core_automation_flows')
         .select('webhook_url')
         .eq('is_active', true)
         .maybeSingle();

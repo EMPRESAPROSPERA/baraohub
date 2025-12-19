@@ -4,7 +4,8 @@
  */
 export class IntegrationManager {
   private static instance: IntegrationManager;
-  
+  private adapters = new Map<string, unknown>();
+
   static getInstance(): IntegrationManager {
     if (!IntegrationManager.instance) {
       IntegrationManager.instance = new IntegrationManager();
@@ -31,6 +32,24 @@ export class IntegrationManager {
       throw new Error(`No handler registered for service: ${service}`);
     }
     await handler(payload);
+  }
+
+  /**
+   * Registers integration adapter for automation flows
+   */
+  registerAdapter(name: string, adapter: unknown) {
+    this.adapters.set(name, adapter);
+  }
+
+  /**
+   * Retrieves a previously registered adapter
+   */
+  getAdapter<T>(name: string): T {
+    const adapter = this.adapters.get(name);
+    if (!adapter) {
+      throw new Error(`Integration adapter '${name}' not found`);
+    }
+    return adapter as T;
   }
 
   /**
