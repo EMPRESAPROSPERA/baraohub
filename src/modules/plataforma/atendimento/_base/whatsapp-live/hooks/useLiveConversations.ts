@@ -5,7 +5,7 @@ import { debug } from '@/core/modules/debug-control';
 
 interface RowAny { [key: string]: unknown }
 
-export function useLiveConversations(instance: string) {
+export function useLiveConversations(instance: string, companyId?: string | null) {
   const [chats, setChats] = useState<ConversationListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +37,11 @@ export function useLiveConversations(instance: string) {
           let query = (supabase as any)
             .from('mod_comercial_atendimento_chat_conversations')
             .select('*');
+          
+          // Aplicar filtro de empresa sempre (Multi-tenant)
+          if (companyId) {
+            query = query.eq('hub_company_id', companyId);
+          }
           
           // Aplicar filtro por instância apenas se especificada e não vazia
           if (instance && instance.trim() !== '') {
@@ -254,7 +259,8 @@ export function useLiveConversations(instance: string) {
         { 
           event: '*', 
           schema: 'public', 
-          table: 'mod_comercial_atendimento_chat_conversations' 
+          table: 'mod_comercial_atendimento_chat_conversations',
+          filter: companyId ? `hub_company_id=eq.${companyId}` : undefined
         },
         (payload) => {
           updateConversation({
@@ -280,7 +286,7 @@ export function useLiveConversations(instance: string) {
       if (channelRef.current) supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     };
-  }, [instance]);
+  }, [instance, companyId]);
 
   const value = useMemo(() => ({ chats, loading, error }), [chats, loading, error]);
   return value;

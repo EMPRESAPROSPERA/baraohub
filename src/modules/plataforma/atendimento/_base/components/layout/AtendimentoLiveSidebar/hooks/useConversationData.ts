@@ -29,7 +29,7 @@ export const useConversationData = ({
   companyId,
 }: UseConversationDataProps) => {
   // Carregar conversas do WhatsApp
-  const { chats: allChats, loading } = useLiveConversations('');
+  const { chats: allChats, loading } = useLiveConversations('', companyId);
 
   // Buscar instâncias disponíveis com ID e nome (PRIMEIRO, antes de usar em outros hooks)
   const { data: instances = [] } = useQuery<InstanceInfo[]>({
