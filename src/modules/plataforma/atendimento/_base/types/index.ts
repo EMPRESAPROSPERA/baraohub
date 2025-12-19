@@ -72,5 +72,6 @@ export interface TransferConversationParams {
   fromUserId?: string;
   reason?: string;
   clientName?: string;
+  companyId?: string;
 }
 

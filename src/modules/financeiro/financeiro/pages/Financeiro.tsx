@@ -8,6 +8,17 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle, 
+  AlertDialogTrigger 
+} from "@/core/ui/library/alert-dialog";
 import { useForm, Controller } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +34,7 @@ import { DREGerencial } from "@/modules/financeiro/financeiro/components/DREGere
 import { DREProjetada } from "@/modules/financeiro/financeiro/components/DREProjetada";
 import { FluxoCaixaVisualizado } from "@/modules/financeiro/financeiro/components/FluxoCaixaVisualizado";
 import { ImportadorFinanceiroCompleto } from "@/modules/financeiro/financeiro/components/ImportadorFinanceiroCompleto";
+import { useHasRole } from "@/modules/financeiro/financeiro/lib/users/useUserRole";
 
 interface CashEntryForm {
   type: "in" | "out";
@@ -50,10 +62,12 @@ interface BankAccountForm {
   agency?: string;
 }
 
-const Financeiro = () => {
-  const navigate = useNavigate();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
+  const Financeiro = () => {
+    const navigate = useNavigate();
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+    
+    console.log('🏗️ [Financeiro] RENDER', { timestamp: new Date().toISOString() });
   
   // Obter data atual no timezone local
   const getTodayDate = () => {
@@ -80,6 +94,10 @@ const Financeiro = () => {
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
   const [editingEntry, setEditingEntry] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const { hasRole: isSuperAdmin } = useHasRole('superadmin');
+
+  console.log('🛡️ [Financeiro] SuperAdmin Check:', { isSuperAdmin });
 
   // SEMPRE usar companyId do hook - não permitir override local
   const effectiveCompanyId = companyData.companyId;
@@ -721,6 +739,41 @@ const Financeiro = () => {
     }
   }
 
+  const resetFinancialDataMutation = useMutation({
+    mutationFn: async () => {
+      if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
+      console.log('[Financeiro] 🗑️ ZERANDO FINANCEIRO PARA:', effectiveCompanyId);
+      
+      const { error } = await supabase
+        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .delete()
+        .eq('hub_company_id', effectiveCompanyId);
+
+      if (error) {
+        console.error('[Financeiro] ❌ Erro ao zerar financeiro:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      toast({ 
+        title: "Financeiro zerado com sucesso!", 
+        description: "Todos os lançamentos foram removidos." 
+      });
+      setResetDialogOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['financial-metrics'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-totals'] });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Erro ao zerar financeiro", 
+        description: error.message, 
+        variant: "destructive" 
+      });
+    }
+  });
+
   const contasVencidas = cashEntries.filter(entry => 
     entry.status === 'pendente' && 
     entry.payment_date && 
@@ -760,6 +813,47 @@ const Financeiro = () => {
               </SelectContent>
             </Select>
           )}
+
+          {isSuperAdmin && (
+            <AlertDialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+              <AlertDialogTrigger asChild>
+                <Button 
+                  variant="destructive" 
+                  className="h-12 px-6 py-3 rounded-2xl shadow-md hover:shadow-lg transition-all duration-300"
+                  disabled={resetFinancialDataMutation.isPending}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  {resetFinancialDataMutation.isPending ? "Limpando..." : "Zerar Financeiro"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="text-destructive flex items-center gap-2">
+                    <Trash2 className="h-5 w-5" />
+                    Zerar Todos os Dados Financeiros?
+                  </AlertDialogTitle>
+                  <AlertDialogDescription className="space-y-3">
+                    <p>Esta ação é <strong>irreversível</strong>. Todos os lançamentos de caixa desta empresa serão permanentemente removidos.</p>
+                    <div className="p-3 bg-destructive/10 text-destructive text-sm rounded-lg font-medium border border-destructive/20">
+                      Você está prestes a limpar os dados da empresa: <br/>
+                      <span className="text-lg font-bold underline">{currentCompany?.name}</span>
+                    </div>
+                    <p>Tem certeza absoluta que deseja continuar?</p>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Não, manter dados</AlertDialogCancel>
+                  <AlertDialogAction 
+                    onClick={() => resetFinancialDataMutation.mutate()}
+                    className="bg-destructive hover:bg-destructive/90 text-white"
+                  >
+                    Sim, zerar agora
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+
           <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={() => setEditingEntry(null)}>
@@ -1106,7 +1200,11 @@ const Financeiro = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="dashboard" className="space-y-4">
+      <Tabs 
+        defaultValue="dashboard" 
+        className="space-y-4"
+        onValueChange={(value) => console.log('📑 [Financeiro] Tab changed to:', value)}
+      >
         <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="dashboard">
             <BarChart3 className="h-4 w-4 mr-2" />
@@ -1653,6 +1751,10 @@ const Financeiro = () => {
         </TabsContent>
 
         <TabsContent value="configuracoes" className="space-y-4">
+          {(() => {
+            console.log('🏗️ [Financeiro] Rendering TabsContent: configuracoes');
+            return null;
+          })()}
           <ConfiguracoesFinanceiras 
             companyId={effectiveCompanyId || ''} 
             companyName={currentCompany?.name}

@@ -12,8 +12,21 @@ import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard, DollarSign } from "lucide-react";
+
+import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard, DollarSign, AlertTriangle } from "lucide-react";
 import { TABLES } from "@/core/utils/supabase-tables";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/core/ui/library/alert-dialog";
+import { useHasRole } from "@/modules/financeiro/financeiro/lib/users/useUserRole";
 
 interface ConfiguracoesFinanceirasProps {
   companyId: string;
@@ -68,10 +81,18 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
   const [editingItem, setEditingItem] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  console.log('[ConfigFinanceiras] 🎯 RENDER - Props recebidas:', {
+  // Debug global
+  if (typeof window !== 'undefined') {
+    (window as any).__DEBUG_FINANCEIRO__ = {
+      companyId,
+      companyName,
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  console.log('🚀 [ConfigFinanceiras] MOUNTED', {
     companyId,
-    companyName,
-    hasCompanyId: !!companyId
+    companyName
   });
 
   // Forms
@@ -503,6 +524,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
             Configure plano de contas, centros de custo e metas para {companyName}
           </p>
         </div>
+
       </div>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>

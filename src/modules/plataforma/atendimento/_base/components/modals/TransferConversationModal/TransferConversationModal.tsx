@@ -5,7 +5,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useTransferConversation } from '@/modules/plataforma/atendimento/_base/hooks/useTransferConversation';
-import type { TransferConversationParams } from '../../types';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import type { TransferConversationParams } from '../../../../types';
 import { UserCheck, ArrowRight, User } from 'lucide-react';
 import styles from './TransferConversationModal.module.css';
 
@@ -25,6 +26,8 @@ export const TransferConversationModal: React.FC<TransferConversationModalProps>
   clientName
 }) => {
   const [selectedUserId, setSelectedUserId] = useState<string>('');
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const transferMutation = useTransferConversation();
 
   // Buscar usuário atual para exibir
@@ -100,7 +103,7 @@ export const TransferConversationModal: React.FC<TransferConversationModalProps>
       // Vamos ver quais usuários foram filtrados
       const filteredOut = allUsers?.filter(user => {
         const isInRole = ['vendedor', 'admin', 'supervisor'].includes(user.role);
-        const isApproved = user.conv_status === 'approved';
+        const isApproved = user.status === 'approved';
         const isActive = user.is_active === true;
         const isNotCurrent = user.id !== currentAssignedUserId;
         
@@ -111,11 +114,11 @@ export const TransferConversationModal: React.FC<TransferConversationModalProps>
       console.log('📝 Motivos dos filtros:', filteredOut?.map(u => ({
         nome: `${u.first_name} ${u.last_name || ''}`.trim(),
         role: u.role,
-        status: u.conv_status,
+        status: u.status,
         is_active: u.is_active,
         motivos: [
           !['vendedor', 'admin', 'supervisor'].includes(u.role) && 'role não permitido',
-          u.conv_status !== 'approved' && 'status não aprovado',
+          u.status !== 'approved' && 'status não aprovado',
           u.is_active !== true && 'inativo',
           u.id === currentAssignedUserId && 'usuário atual'
         ].filter(Boolean)
@@ -141,7 +144,8 @@ export const TransferConversationModal: React.FC<TransferConversationModalProps>
         conversationId,
         currentUserId: currentAssignedUserId,
         toUserId: selectedUserId,
-        clientName
+        clientName,
+        companyId
       } as TransferConversationParams);
       onClose();
       setSelectedUserId('');

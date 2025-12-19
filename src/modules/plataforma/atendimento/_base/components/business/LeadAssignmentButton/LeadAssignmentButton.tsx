@@ -6,6 +6,7 @@ import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { UserCheck, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import styles from './LeadAssignmentButton.module.css';
 
 export interface LeadAssignmentButtonProps {
@@ -28,7 +29,10 @@ export const LeadAssignmentButton: React.FC<LeadAssignmentButtonProps> = ({
   onLeadAssigned
 }) => {
   const { user } = useAuth();
-  const { assignLeadToSelf, isAssigning } = useLeadAssignment();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
+  const leadAssignmentMutation = useLeadAssignment();
+  const isAssigning = leadAssignmentMutation.isPending;
 
   const handleAssignLead = async () => {
     try {
@@ -51,21 +55,11 @@ export const LeadAssignmentButton: React.FC<LeadAssignmentButtonProps> = ({
       }
 
       // Primeiro, atualizar a conversa para status atribuída
-      const { error: convError } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
-        .update({
-          assigned_to: user?.id,
-          status: 'assigned',
-          tags: [sellerName],
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', conversationId);
-
-      if (convError) {
-        console.error('❌ [LeadAssignmentButton] Erro ao atualizar conversa:', convError);
-        toast.error('Erro ao assumir conversa');
-        return;
-      }
+      await leadAssignmentMutation.mutateAsync({
+        conversationId,
+        userId: user?.id,
+        companyId
+      });
 
       // Se há leadId, atribuir o lead também
       if (leadId) {

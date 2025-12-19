@@ -2,7 +2,7 @@
  * Hook para gerenciar role do usuário
  */
 
-import { useUserPermissions } from './useUserPermissions';
+import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
 
 /**
  * Hook para obter o role do usuário atual

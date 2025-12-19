@@ -18,9 +18,9 @@ export const useTransferConversation = () => {
         .eq('id', toUserId)
         .single();
         
-      if (userError) throw new Error(`Erro ao buscar usuário: ${userError.msg_content}`);
+      if (userError) throw new Error(`Erro ao buscar usuário: ${userError.message}`);
       
-      const toUserName = `${toUser.first_name} ${toUser.last_name || ''}`.trim();
+      const toUserName = `${toUser?.first_name || ''} ${toUser?.last_name || ''}`.trim();
       
       // 2. Atualizar conversa com nova atribuição e tags
       const { data, error } = await supabase
@@ -32,11 +32,12 @@ export const useTransferConversation = () => {
           updated_at: new Date().toISOString()
         })
         .eq('id', conversationId)
+        .eq('hub_company_id', params.companyId) // Adicionado para segurança multi-tenant
         .select();
 
       if (error) {
         console.error('❌ Erro ao transferir conversa:', error);
-        throw new Error(`Erro ao transferir: ${error.msg_content}`);
+        throw new Error(`Erro ao transferir: ${error.message}`);
       }
 
       // 3. Log da transferência

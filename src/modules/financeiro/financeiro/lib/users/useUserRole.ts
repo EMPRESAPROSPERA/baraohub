@@ -2,7 +2,7 @@
  * Hook para gerenciar role do usuário
  */
 
-import { useUserPermissions } from './useUserPermissions';
+import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
 
 /**
  * Hook para obter o role do usuário atual
@@ -11,8 +11,12 @@ import { useUserPermissions } from './useUserPermissions';
 export function useUserRole() {
   const { data: permissions, isLoading } = useUserPermissions();
   
+  console.log('[useUserRole] 👮 Role:', permissions?.role, 'isSuperAdmin:', permissions?.isSuperAdmin);
+  
   return {
     role: permissions?.role || 'vendedor',
+    isSuperAdmin: permissions?.isSuperAdmin || false,
+    isAdmin: permissions?.isAdmin || false,
     isLoading,
   };
 }
@@ -23,10 +27,18 @@ export function useUserRole() {
  * @returns true se usuário tem o role
  */
 export function useHasRole(requiredRole: string) {
-  const { role, isLoading } = useUserRole();
+  const { role, isSuperAdmin, isAdmin, isLoading } = useUserRole();
+  
+  let hasRole = role === requiredRole;
+  
+  // Se for superadmin, ele tem acesso a tudo
+  if (requiredRole === 'superadmin') hasRole = isSuperAdmin;
+  if (requiredRole === 'admin') hasRole = isAdmin;
+  
+  console.log(`[useHasRole] 🔍 Checking: ${requiredRole}`, { role, isSuperAdmin, isAdmin, hasRole });
   
   return {
-    hasRole: role === requiredRole,
+    hasRole,
     isLoading,
   };
 }
