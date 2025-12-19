@@ -1,19 +1,60 @@
 /**
- * Serviço para comunicação com N8N no processo de setup de instâncias WhatsApp
- * 
- * Este serviço gerencia todas as etapas do processo de criação e configuração
- * de instâncias WhatsApp via Evolution API através do N8N.
+ * n8nSetupService.ts
+ * -----------------------------------------------------------------------------
+ * Serviço para comunicação com N8N no processo de setup de instâncias WhatsApp.
+ *
+ * ✅ Objetivo desta versão
+ * - Manter TUDO que você já envia hoje (compatibilidade total)
+ * - Porém enviar de forma ESTRUTURADA em um envelope fixo (previsível no n8n)
+ * - Sem "bifurcação" de formato (um dia vai data:{...}, outro dia root:{...})
+ *
+ * -----------------------------------------------------------------------------
+ * ✅ COMO O N8N VAI RECEBER (Webhook Node)
+ * No n8n, o payload chega em: $json.body
+ *
+ * Agora SEMPRE enviamos este ENVELOPE (root):
+ *  - action_type
+ *  - schema_version
+ *  - request
+ *  - context
+ *  - integrations
+ *  - target
+ *  - options
+ *  - payload
+ *  - legacy.data  ✅ (AQUI vai o "formato antigo" completo, igual ao que você já mandava)
+ *
+ * Assim, seu node "Edit Fields" pode continuar lendo:
+ *  - $json.body.action_type
+ *  - $json.body.request.req_action
+ *  - $json.body.context.sys_instance_id
+ *  - $json.body.integrations.evolution.ev_instance_name
+ *  - $json.body.integrations.supabase.sb_project_id
+ *  - $json.body.target.whatsapp.wp_remote_jid
+ *
+ * E se você ainda tiver workflows antigos que esperam { data: {...} },
+ * você pega em:
+ *  - $json.body.legacy.data
+ *
+ * -----------------------------------------------------------------------------
+ * ⚠️ Observação sobre SEGREDOS:
+ * Você pediu "enviar tudo que já enviamos". Então esta versão CONTINUA enviando
+ * service_role_key e outras chaves, como já estava.
+ * (Recomendação futura: mover secrets para n8n Credentials / backend.)
  */
 
 import { supabase } from '@/integrations/supabase/client';
 import { getAllSupabaseCredentials } from '@/core/systems/database/helpers/getSupabaseCredentials';
 
-export type SetupStep = 
-  | 'create' 
-  | 'connect' 
-  | 'settings' 
-  | 'webhooks' 
-  | 'import_contacts' 
+/* =============================================================================
+ * Tipos do Setup (seu domínio)
+ * ========================================================================== */
+
+export type SetupStep =
+  | 'create'
+  | 'connect'
+  | 'settings'
+  | 'webhooks'
+  | 'import_contacts'
   | 'import_messages'
   | 'find_contacts';
 
@@ -28,12 +69,16 @@ export interface StepData {
   [key: string]: any;
 }
 
-export interface N8nWebhookPayload {
+/**
+ * Payload interno "do seu sistema" usado pelo serviço antes de formatar para o N8N.
+ * (isso é o que seu executeSetupStep monta)
+ */
+export interface N8nInternalPayload {
   action: SetupStep;
-  instance_id: string;
-  instance_name: string;
-  hub_company_id: string; // ✅ Usar hub_company_id em vez de company_id
-  data: StepData;
+  instance_id: string;       // id interno do seu sistema
+  instance_name: string;     // nome da instância (Evolution)
+  hub_company_id: string;    // multi-tenant
+  data: StepData;            // dados específicos de cada step
   metadata: {
     setup_id: string;
     timestamp: string;
@@ -41,6 +86,9 @@ export interface N8nWebhookPayload {
   };
 }
 
+/**
+ * Resposta padronizada do serviço após chamar o N8N
+ */
 export interface N8nWebhookResponse {
   success: boolean;
   data?: unknown;
@@ -48,43 +96,156 @@ export interface N8nWebhookResponse {
   message?: string;
 }
 
-// Payload formatado para N8N (formato esperado pelo webhook)
-// O N8N recebe o payload em $json.body, então enviamos { data: {...} }
-// que fica disponível como $json.body.data.*
-export interface N8nWebhookPayloadFormatted {
-  data: {
-    action_type: string;
-    ev_instance_name: string;
-    instance_id?: string;
-    hub_company_id?: string;
-    assigned_to?: string; // ✅ user_id para o trigger usar
-    server_url?: string;
-    api_key_global?: string;
-    supabase: {
-      url: string;
-      api_url: string;
-      rest_url: string;
-      meta_url: string;
-      auth_url: string;
-      storage_url: string;
-      functions_url: string;
-      realtime_url: string;
-      key: string;
-      anon_key: string;
-      service_role_key?: string | null;
-      publishable_key?: string | null;
-      secret_key?: string | null;
-      login?: string | null;
-      password?: string | null;
-      database_password?: string | null;
-      project_ref: string;
-      project_id: string;
-      region?: string | null;
-      environment?: string;
+/* =============================================================================
+ * Tipos do "Envelope Estruturado" que o N8N recebe
+ * ========================================================================== */
+
+export type N8nActionType =
+  | 'create_instance'
+  | 'instance_connect'
+  | 'settings'
+  | 'webhooks'
+  | 'find_contacts'
+  | 'import_messages'
+  | 'import_conversation'
+  | 'send_message'
+  | 'delete_instance'
+  | 'connection_state';
+
+/**
+ * Envelope fixo que o n8n recebe em $json.body
+ * - payload: dados específicos da ação (estruturado)
+ * - legacy.data: tudo que você já enviava (formato antigo), para compatibilidade total
+ */
+export interface N8nEnvelope<TPayload = unknown> {
+  action_type: N8nActionType;
+  schema_version: '1.0';
+
+  request: {
+    req_action: N8nActionType;
+    req_source: 'frontend' | 'system';
+    req_execution_mode: 'production' | 'test';
+  };
+
+  context: {
+    sys_instance_id: string;
+    sys_hub_company_id: string;
+    sys_company_id: string;
+    sys_assigned_to: string | null;
+    sys_setup_id?: string;
+  };
+
+  integrations: {
+    evolution: {
+      ev_server_url: string;
+      ev_api_key_global: string | null;
+      ev_instance_name: string;
+      ev_instance_id: string | null;
     };
-    [key: string]: any; // Para dados adicionais de cada etapa
+    supabase: {
+      sb_project_id: string;
+      sb_project_ref: string;
+      sb_url: string;
+      sb_api_url?: string;
+      sb_rest_url?: string;
+      sb_meta_url?: string;
+      sb_auth_url?: string;
+      sb_storage_url?: string;
+      sb_functions_url?: string;
+      sb_realtime_url?: string;
+
+      // ✅ mantendo como você já envia hoje:
+      sb_anon_key?: string;
+      sb_service_role_key?: string | null;
+      sb_publishable_key?: string | null;
+      sb_secret_key?: string | null;
+
+      sb_bucket_name: string;
+      sb_environment: string;
+      sb_enabled: boolean;
+    };
+  };
+
+  target?: {
+    whatsapp?: {
+      wp_remote_jid: string;
+      wp_number: string;
+    };
+  };
+
+  options?: {
+    opt_limit?: number;
+    [k: string]: any;
+  };
+
+  /**
+   * payload (estruturado) — dados específicos do comando atual
+   * Ex: enviar mensagem, parâmetros da importação etc.
+   */
+  payload?: TPayload;
+
+  /**
+   * legacy.data — compatibilidade total:
+   * aqui vai tudo que você já mandava no "formato antigo"
+   */
+  legacy: {
+    data: Record<string, any>;
+  };
+
+  meta: {
+    request_id: string;
+    sent_at: string;
   };
 }
+
+/* =============================================================================
+ * Helpers gerais
+ * ========================================================================== */
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function newRequestId(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Alguns lugares do frontend mandam remoteJid como "UUID|jid@..."
+ * Aqui normalizamos para:
+ * - wp_remote_jid = "jid@..."
+ * - wp_number = "5515..."
+ */
+function sanitizeRemoteJid(remoteJid: string): { cleanJid: string; numberOnly: string } {
+  const cleanJid = remoteJid.includes('|') ? remoteJid.split('|')[1] : remoteJid;
+  const numberOnly = cleanJid.includes('@') ? cleanJid.split('@')[0] : cleanJid;
+  return { cleanJid, numberOnly };
+}
+
+/** Evita logar base64 gigante e/ou secrets completos */
+function truncateForLog(value: any, max = 120): any {
+  if (typeof value !== 'string') return value;
+  if (value.length <= max) return value;
+  return value.slice(0, 40) + `...[trunc ${value.length} chars]`;
+}
+
+/* =============================================================================
+ * Mapeamento SetupStep -> action_type (N8N)
+ * ========================================================================== */
+
+const stepToActionType: Record<SetupStep, N8nActionType> = {
+  create: 'create_instance',
+  connect: 'instance_connect',
+  settings: 'settings',
+  webhooks: 'webhooks',
+  import_contacts: 'find_contacts',
+  find_contacts: 'find_contacts',
+  import_messages: 'import_messages',
+};
+
+/* =============================================================================
+ * CRUD do Setup no Supabase (mantido)
+ * ========================================================================== */
 
 /**
  * Cria um novo processo de setup no banco de dados
@@ -95,20 +256,18 @@ export async function createSetupProcess(
   webhookUrl: string,
   userId: string
 ): Promise<string> {
-  // Log para debug
   console.log('[n8nSetupService] Criando setup process:', {
     instanceId,
     companyId,
     webhookUrl: webhookUrl?.substring(0, 50) + '...',
-    userId
+    userId,
   });
 
   // Inserir com ambos os campos para compatibilidade até a migração ser aplicada
-  // Após a migração, company_id será nullable e podemos remover
-  const insertData: unknown = {
+  const insertData: Record<string, any> = {
     instance_id: instanceId,
-    hub_company_id: companyId, // ✅ Padrão multi-tenant (principal)
-    company_id: companyId, // ⚠️ Temporário: manter até migração ser aplicada
+    hub_company_id: companyId,
+    company_id: companyId, // ⚠️ temporário
     n8n_webhook_url: webhookUrl,
     created_by: userId,
     overall_status: 'not_started',
@@ -133,7 +292,7 @@ export async function createSetupProcess(
       errorCode: error.code,
       errorDetails: error.details,
       companyId,
-      instanceId
+      instanceId,
     });
     throw new Error(`Erro ao criar setup: ${error.message}`);
   }
@@ -152,15 +311,12 @@ export async function getSetupProcess(setupId: string) {
     .eq('id', setupId)
     .single();
 
-  if (error) {
-    throw new Error(`Erro ao buscar setup: ${error.message}`);
-  }
-
+  if (error) throw new Error(`Erro ao buscar setup: ${error.message}`);
   return data;
 }
 
 /**
- * Atualiza o status de uma etapa específica
+ * Atualiza o status de uma etapa específica (mantido)
  */
 export async function updateStepStatus(
   setupId: string,
@@ -176,18 +332,18 @@ export async function updateStepStatus(
     webhooks: 'step_webhooks',
     import_contacts: 'step_contacts',
     import_messages: 'step_messages',
-    find_contacts: 'step_contacts', // find_contacts usa step_contacts
+    find_contacts: 'step_contacts',
   };
 
   const stepPrefix = stepFieldMap[step];
-  const updateData: unknown = {
+
+  const updateData: Record<string, any> = {
     [`${stepPrefix}_status`]: status,
-    [`${stepPrefix}_completed_at`]: status === 'completed' ? new Date().toISOString() : null,
+    [`${stepPrefix}_completed_at`]: status === 'completed' ? nowIso() : null,
     [`${stepPrefix}_error`]: error || null,
-    updated_at: new Date().toISOString(),
+    updated_at: nowIso(),
   };
 
-  // Atualizar dados específicos da etapa
   if (data) {
     if (step === 'connect' && data.qr_code) {
       updateData.step_connect_qr_code = data.qr_code;
@@ -200,17 +356,57 @@ export async function updateStepStatus(
     .update(updateData)
     .eq('id', setupId);
 
-  if (updateError) {
-    throw new Error(`Erro ao atualizar status: ${updateError.message}`);
-  }
+  if (updateError) throw new Error(`Erro ao atualizar status: ${updateError.message}`);
 
-  // Atualizar status geral
   await updateOverallStatus(setupId);
 }
 
 /**
- * Processa e salva contatos retornados pelo N8N na tabela dedicada
+ * Atualiza o status geral do setup (mantido)
  */
+export async function updateOverallStatus(setupId: string) {
+  const setup = await getSetupProcess(setupId);
+
+  const steps: SetupStep[] = ['create', 'connect', 'settings', 'webhooks', 'import_contacts', 'import_messages'];
+
+  const statuses = steps.map((step) => {
+    const stepFieldMap: Record<SetupStep, string> = {
+      create: 'step_create_status',
+      connect: 'step_connect_status',
+      settings: 'step_settings_status',
+      webhooks: 'step_webhooks_status',
+      import_contacts: 'step_contacts_status',
+      import_messages: 'step_messages_status',
+      find_contacts: 'step_contacts_status',
+    };
+    return (setup as any)[stepFieldMap[step]] as StepStatus;
+  });
+
+  const allCompleted = statuses.every((s) => s === 'completed');
+  const hasFailed = statuses.some((s) => s === 'failed');
+  const hasProcessing = statuses.some((s) => s === 'processing');
+  const hasPending = statuses.some((s) => s === 'pending');
+
+  let overallStatus: 'not_started' | 'in_progress' | 'completed' | 'failed';
+  if (allCompleted) overallStatus = 'completed';
+  else if (hasFailed) overallStatus = 'failed';
+  else if (hasProcessing || hasPending) overallStatus = 'in_progress';
+  else overallStatus = 'not_started';
+
+  await supabase
+    .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+    .update({
+      overall_status: overallStatus,
+      completed_at: overallStatus === 'completed' ? nowIso() : null,
+      updated_at: nowIso(),
+    })
+    .eq('id', setupId);
+}
+
+/* =============================================================================
+ * Processamento de contatos (mantido)
+ * ========================================================================== */
+
 async function processAndSaveContacts(
   setupId: string,
   instanceId: string,
@@ -219,16 +415,14 @@ async function processAndSaveContacts(
 ): Promise<void> {
   try {
     console.log('[n8nSetupService] 📥 Processando contatos recebidos do N8N...');
-    
-    // Verificar se contactsData é um array
-    let contacts: unknown[] = [];
-    if (Array.isArray(contactsData)) {
-      contacts = contactsData;
-    } else if (contactsData.contacts && Array.isArray(contactsData.contacts)) {
-      contacts = contactsData.contacts;
-    } else if (contactsData.data && Array.isArray(contactsData.data)) {
-      contacts = contactsData.data;
-    } else {
+
+    let contacts: any[] = [];
+    const cd: any = contactsData as any;
+
+    if (Array.isArray(cd)) contacts = cd;
+    else if (cd?.contacts && Array.isArray(cd.contacts)) contacts = cd.contacts;
+    else if (cd?.data && Array.isArray(cd.data)) contacts = cd.data;
+    else {
       console.warn('[n8nSetupService] ⚠️ Formato de contatos não reconhecido:', typeof contactsData);
       return;
     }
@@ -240,40 +434,36 @@ async function processAndSaveContacts(
 
     console.log(`[n8nSetupService] 📊 Processando ${contacts.length} contatos...`);
 
-    // Preparar contatos para inserção
-    const contactsToInsert = contacts.map((contact: unknown) => {
-      // Extrair remoteJid e limpar formato WhatsApp
-      const remoteJid = contact.remoteJid || contact.remote_jid || contact.jid || '';
-      const phone = remoteJid.replace('@s.whatsapp.net', '').replace('@g.us', '');
+    const contactsToInsert = contacts
+      .map((contact: any) => {
+        const remoteJid = contact.remoteJid || contact.remote_jid || contact.jid || '';
+        const isGroupFromJid = typeof remoteJid === 'string' && remoteJid.endsWith('@g.us');
+        const isGroupFromField = contact.isGroup || contact.is_group || false;
+        const isGroup = !!(isGroupFromField || isGroupFromJid);
 
-      // ✅ MELHORIA: Detectar grupos também pelo formato do JID (@g.us)
-      // Se o remoteJid termina com @g.us, é um grupo, mesmo que isGroup não esteja marcado
-      const isGroupFromJid = remoteJid.endsWith('@g.us');
-      const isGroupFromField = contact.isGroup || contact.is_group || false;
-      const isGroup = isGroupFromField || isGroupFromJid;
-
-      return {
-        instance_id: instanceId,
-        hub_company_id: companyId, // ✅ CRÍTICO: Adicionar hub_company_id para multi-tenancy e RLS
-        ev_id: contact.id || contact.ev_id || null,
-        ev_remote_jid: remoteJid,
-        ev_push_name: contact.pushName || contact.push_name || contact.name || null,
-        ev_profile_pic_url: contact.profilePicUrl || contact.profile_pic_url || null,
-        ev_is_group: isGroup, // ✅ Usar detecção melhorada
-        ev_is_saved: contact.isSaved || contact.is_saved || false,
-        ev_type: contact.type || 'contact',
-        ev_instance_id: contact.instanceId || contact.instance_id || null,
-        ev_created_at: contact.createdAt || contact.created_at || null,
-        ev_updated_at: contact.updatedAt || contact.updated_at || null,
-        is_active: true,
-        last_seen_at: new Date().toISOString(),
-        import_source: 'evolution_api',
-        metadata: {
-          original_data: contact,
-          imported_at: new Date().toISOString(),
-        },
-      };
-    }).filter((contact: unknown) => contact.ev_remote_jid); // Filtrar contatos sem remoteJid
+        return {
+          instance_id: instanceId,
+          hub_company_id: companyId,
+          ev_id: contact.id || contact.ev_id || null,
+          ev_remote_jid: remoteJid,
+          ev_push_name: contact.pushName || contact.push_name || contact.name || null,
+          ev_profile_pic_url: contact.profilePicUrl || contact.profile_pic_url || null,
+          ev_is_group: isGroup,
+          ev_is_saved: contact.isSaved || contact.is_saved || false,
+          ev_type: contact.type || 'contact',
+          ev_instance_id: contact.instanceId || contact.instance_id || null,
+          ev_created_at: contact.createdAt || contact.created_at || null,
+          ev_updated_at: contact.updatedAt || contact.updated_at || null,
+          is_active: true,
+          last_seen_at: nowIso(),
+          import_source: 'evolution_api',
+          metadata: {
+            original_data: contact,
+            imported_at: nowIso(),
+          },
+        };
+      })
+      .filter((c: any) => !!c.ev_remote_jid);
 
     if (contactsToInsert.length === 0) {
       console.warn('[n8nSetupService] ⚠️ Nenhum contato válido após processamento');
@@ -282,7 +472,6 @@ async function processAndSaveContacts(
 
     console.log(`[n8nSetupService] 💾 Salvando ${contactsToInsert.length} contatos na tabela...`);
 
-    // Inserir contatos em lotes para melhor performance
     const batchSize = 100;
     let added = 0;
     let updated = 0;
@@ -290,21 +479,19 @@ async function processAndSaveContacts(
 
     for (let i = 0; i < contactsToInsert.length; i += batchSize) {
       const batch = contactsToInsert.slice(i, i + batchSize);
-      
-      // Verificar quais contatos já existem para fazer update vs insert
-      const remoteJids = batch.map(c => c.ev_remote_jid).filter(Boolean);
+
+      const remoteJids = batch.map((c) => c.ev_remote_jid).filter(Boolean);
+
       const { data: existing } = await supabase
         .from('mod_comercial_atendimento_whatsapp_contacts')
         .select('ev_remote_jid, id, instance_id')
         .eq('instance_id', instanceId)
         .in('ev_remote_jid', remoteJids);
 
-      const existingJids = new Set(existing?.map(c => c.ev_remote_jid) || []);
-      
-      const toInsert = batch.filter(c => !existingJids.has(c.ev_remote_jid));
-      const toUpdate = batch.filter(c => existingJids.has(c.ev_remote_jid));
+      const existingJids = new Set((existing || []).map((c: any) => c.ev_remote_jid));
+      const toInsert = batch.filter((c) => !existingJids.has(c.ev_remote_jid));
+      const toUpdate = batch.filter((c) => existingJids.has(c.ev_remote_jid));
 
-      // Inserir novos contatos
       if (toInsert.length > 0) {
         const { data: inserted, error: insertError } = await supabase
           .from('mod_comercial_atendimento_whatsapp_contacts')
@@ -319,9 +506,7 @@ async function processAndSaveContacts(
         }
       }
 
-      // Atualizar contatos existentes em lote (mais eficiente)
       if (toUpdate.length > 0) {
-        // Agrupar atualizações por campos comuns
         const updatePromises = toUpdate.map(async (contact) => {
           const { error: updateError } = await supabase
             .from('mod_comercial_atendimento_whatsapp_contacts')
@@ -333,7 +518,7 @@ async function processAndSaveContacts(
               ev_type: contact.ev_type,
               ev_updated_at: contact.ev_updated_at,
               is_active: true,
-              last_seen_at: new Date().toISOString(),
+              last_seen_at: nowIso(),
               metadata: contact.metadata,
             })
             .eq('instance_id', instanceId)
@@ -347,189 +532,133 @@ async function processAndSaveContacts(
         });
 
         const updateResults = await Promise.all(updatePromises);
-        updated += updateResults.filter(r => r === true).length;
-        errors += updateResults.filter(r => r === false).length;
+        updated += updateResults.filter((r) => r === true).length;
+        errors += updateResults.filter((r) => r === false).length;
       }
     }
 
-    // Atualizar contadores no setup
     const totalProcessed = added + updated;
+
     const { error: updateError } = await supabase
       .from('mod_comercial_atendimento_whatsapp_n8n_setup')
       .update({
         step_contacts_total: contacts.length,
-        step_contacts_imported: totalProcessed, // Total de contatos processados com sucesso
-        updated_at: new Date().toISOString(),
+        step_contacts_imported: totalProcessed,
+        updated_at: nowIso(),
       })
       .eq('id', setupId);
 
-    if (updateError) {
-      console.error('[n8nSetupService] ❌ Erro ao atualizar contadores:', updateError);
-    }
+    if (updateError) console.error('[n8nSetupService] ❌ Erro ao atualizar contadores:', updateError);
 
-    console.log(`[n8nSetupService] ✅ Contatos processados: ${added} adicionados, ${updated} atualizados, ${errors} erros de ${contacts.length} total`);
-    
-    // Se houver muitos erros, logar warning
+    console.log(
+      `[n8nSetupService] ✅ Contatos processados: ${added} adicionados, ${updated} atualizados, ${errors} erros de ${contacts.length} total`
+    );
+
     if (errors > 0 && errors / contacts.length > 0.1) {
-      console.warn(`[n8nSetupService] ⚠️ Taxa de erro alta: ${((errors / contacts.length) * 100).toFixed(1)}% dos contatos falharam`);
+      console.warn(
+        `[n8nSetupService] ⚠️ Taxa de erro alta: ${((errors / contacts.length) * 100).toFixed(1)}%`
+      );
     }
-  } catch (error: unknown) {
+  } catch (error: any) {
     console.error('[n8nSetupService] ❌ Erro ao processar contatos:', error);
-    // Não lançar erro para não quebrar o fluxo principal
   }
 }
 
-/**
- * Atualiza o status geral do setup
- */
-export async function updateOverallStatus(setupId: string) {
-  const setup = await getSetupProcess(setupId);
-  
-  const steps: SetupStep[] = ['create', 'connect', 'settings', 'webhooks', 'import_contacts', 'import_messages'];
-  const statuses = steps.map(step => {
-    const stepFieldMap: Record<SetupStep, string> = {
-      create: 'step_create_status',
-      connect: 'step_connect_status',
-      settings: 'step_settings_status',
-      webhooks: 'step_webhooks_status',
-      import_contacts: 'step_contacts_status',
-      import_messages: 'step_messages_status',
-      find_contacts: 'step_contacts_status',
-    };
-    return (setup as unknown)[stepFieldMap[step]] as StepStatus;
-  });
-
-  const allCompleted = statuses.every(s => s === 'completed');
-  const hasFailed = statuses.some(s => s === 'failed');
-  const hasProcessing = statuses.some(s => s === 'processing');
-  const hasPending = statuses.some(s => s === 'pending');
-
-  let overallStatus: 'not_started' | 'in_progress' | 'completed' | 'failed';
-  if (allCompleted) {
-    overallStatus = 'completed';
-  } else if (hasFailed) {
-    overallStatus = 'failed';
-  } else if (hasProcessing || hasPending) {
-    overallStatus = 'in_progress';
-  } else {
-    overallStatus = 'not_started';
-  }
-
-  await supabase
-    .from('mod_comercial_atendimento_whatsapp_n8n_setup')
-    .update({
-      overall_status: overallStatus,
-      completed_at: overallStatus === 'completed' ? new Date().toISOString() : null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', setupId);
-}
+/* =============================================================================
+ * Payload templates (mantido) — para configs custom em tabela
+ * ========================================================================== */
 
 /**
- * Substitui variáveis dinâmicas no template do payload
+ * Substitui variáveis no template usando:
+ * - {{instance_id}}, {{hub_company_id}}, {{server_url}} etc.
  */
-function replaceVariables(
-  template: unknown,
-  variables: Record<string, unknown>
-): unknown {
+function replaceVariables(template: any, variables: Record<string, any>): any {
   if (typeof template === 'string') {
-    // Substituir variáveis no formato {{variable}} ou {{table.column}}
     return template.replace(/\{\{([^}]+)\}\}/g, (match, variable) => {
-      const trimmed = variable.trim();
-      
-      // Tentar buscar no objeto de variáveis
-      if (variables[trimmed]) {
-        return variables[trimmed];
-      }
-      
-      // Tentar buscar campo do banco no formato table.column
-      const [table, column] = trimmed.split('.');
-      if (table && column && variables[`${table}_${column}`]) {
-        return variables[`${table}_${column}`];
-      }
-      
-      // Se não encontrar, retornar a variável original (será substituída depois)
+      const key = String(variable).trim();
+      if (variables[key] != null) return String(variables[key]);
+
+      const [table, column] = key.split('.');
+      if (table && column && variables[`${table}_${column}`] != null) return String(variables[`${table}_${column}`]);
+
       return match;
     });
-  } else if (Array.isArray(template)) {
-    return template.map(item => replaceVariables(item, variables));
-  } else if (template && typeof template === 'object') {
-    const result: unknown = {};
-    for (const [key, value] of Object.entries(template)) {
-      result[key] = replaceVariables(value, variables);
-    }
-    return result;
   }
+
+  if (Array.isArray(template)) return template.map((i) => replaceVariables(i, variables));
+
+  if (template && typeof template === 'object') {
+    const out: any = {};
+    for (const [k, v] of Object.entries(template)) out[k] = replaceVariables(v, variables);
+    return out;
+  }
+
   return template;
 }
 
 /**
- * Busca configuração de payload salva para uma ação específica
+ * Busca configuração de template no banco (opcional).
+ * Agora suporta tanto envelope_template (novo formato visual) quanto payload_template (formato antigo).
+ * Se não existir, usamos o formato padrão.
  */
-async function getPayloadConfig(actionType: string): Promise<unknown | null> {
+async function getEnvelopeTemplate(actionType: string): Promise<any | null> {
   try {
-    console.log('[n8nSetupService] 🔍 Buscando configuração de payload para:', actionType);
-    
     const { data: config, error } = await supabase
       .from('core_n8n_webhook_payload_configs')
-      .select('payload_template, description, is_active')
+      .select('envelope_template, payload_template, description, is_active')
       .eq('action_type', actionType)
       .eq('is_active', true)
       .maybeSingle();
 
     if (error) {
-      // Se a tabela não existir ou houver erro, retornar null (usar formato padrão)
-      if (error.code === 'PGRST116' || error.code === '42P01' || error.code === 'PGRST301') {
-        console.log('[n8nSetupService] ⚠️ Tabela de configurações não encontrada ou acesso negado, usando formato padrão');
-        return null;
-      }
+      if (error.code === 'PGRST116' || error.code === '42P01' || error.code === 'PGRST301') return null;
       console.warn('[n8nSetupService] ⚠️ Erro ao buscar configuração de payload:', error);
       return null;
     }
 
+    // Priorizar envelope_template (novo formato visual)
+    if (config?.envelope_template) {
+      return config.envelope_template;
+    }
+    
+    // Fallback para payload_template (formato antigo - compatibilidade)
     if (config?.payload_template) {
-      console.log('[n8nSetupService] ✅ Configuração encontrada:', {
-        action_type: actionType,
-        description: config.description,
-        has_template: !!config.payload_template,
-        template_keys: Object.keys(config.payload_template || {}),
-      });
       return config.payload_template;
     }
-
-    console.log('[n8nSetupService] ℹ️ Nenhuma configuração ativa encontrada para:', actionType);
+    
     return null;
-  } catch (error) {
-    console.warn('[n8nSetupService] ⚠️ Erro ao buscar configuração de payload:', error);
+  } catch (e) {
+    console.warn('[n8nSetupService] ⚠️ Erro ao buscar configuração de payload:', e);
     return null;
   }
 }
 
 /**
- * Formata payload interno para o formato esperado pelo N8N
+ * @deprecated Use getEnvelopeTemplate em vez disso
+ * Mantido para compatibilidade
  */
-async function formatPayloadForN8n(
-  payload: N8nWebhookPayload
-): Promise<N8nWebhookPayloadFormatted> {
-  // Buscar credenciais do Supabase
-  const supabaseCreds = await getAllSupabaseCredentials();
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+async function _getPayloadConfig(actionType: string): Promise<any | null> {
+  return getEnvelopeTemplate(actionType);
+}
 
-  // Buscar configuração da Evolution API (server_url e api_key_global)
-  let evolutionServerUrl = 'https://evo.chatprospero.com.br'; // Default
-  let evolutionApiKey = ''; // Default
+/* =============================================================================
+ * Configuração Evolution / Supabase (centralizado e claro)
+ * ========================================================================== */
+
+async function getEvolutionConfig(hubCompanyId: string): Promise<{ server_url: string; api_key_global: string }> {
+  let evolutionServerUrl = 'https://evo.chatprospero.com.br';
+  let evolutionApiKey = '';
 
   try {
-    // Buscar configuração da Evolution API no banco
-    // Tentar primeiro com hub_company_id
     let { data: evolutionConfig } = await supabase
       .from('mod_comercial_atendimento_integracao_configs')
       .select('config_data')
       .eq('integration_type', 'evolution')
-      .eq('hub_company_id', payload.hub_company_id)
+      .eq('hub_company_id', hubCompanyId)
       .eq('is_active', true)
       .maybeSingle();
 
-    // Se não encontrar, tentar sem filtro de company (configuração global)
     if (!evolutionConfig) {
       const { data: globalConfig } = await supabase
         .from('mod_comercial_atendimento_integracao_configs')
@@ -540,559 +669,608 @@ async function formatPayloadForN8n(
       evolutionConfig = globalConfig;
     }
 
-    // Tentar também com 'evolution_api' como tipo
     if (!evolutionConfig) {
       const { data: altConfig } = await supabase
         .from('mod_comercial_atendimento_integracao_configs')
         .select('config_data')
         .eq('integration_type', 'evolution_api')
-        .eq('hub_company_id', payload.hub_company_id)
+        .eq('hub_company_id', hubCompanyId)
         .eq('is_active', true)
         .maybeSingle();
       evolutionConfig = altConfig;
     }
 
-    // Tentar também em core_settings (sistema antigo)
     if (!evolutionConfig) {
       const { data: settingsData } = await supabase
         .from('core_settings')
         .select('value')
         .eq('key', 'evolution_api_config')
         .maybeSingle();
-      
-      if (settingsData?.value) {
-        const config = settingsData.value as unknown;
-        if (config.enabled && config.api_url && config.api_key) {
-          evolutionServerUrl = config.api_url;
-          evolutionApiKey = config.api_key;
-          console.log('[n8nSetupService] ✅ Configuração Evolution API encontrada em core_settings');
-        }
+
+      const cfg: any = settingsData?.value;
+      if (cfg?.enabled && cfg?.api_url && cfg?.api_key) {
+        evolutionServerUrl = cfg.api_url;
+        evolutionApiKey = cfg.api_key;
+        return { server_url: evolutionServerUrl, api_key_global: evolutionApiKey };
       }
     }
 
-    if (evolutionConfig?.config_data) {
-      evolutionServerUrl = evolutionConfig.config_data.server_url 
-        || evolutionConfig.config_data.api_url 
-        || evolutionConfig.config_data.url 
-        || evolutionServerUrl;
-      evolutionApiKey = evolutionConfig.config_data.api_key_global
-        || evolutionConfig.config_data.api_key 
-        || evolutionConfig.config_data.apiKey 
-        || evolutionApiKey;
-      
-      console.log('[n8nSetupService] ✅ Configuração Evolution API encontrada:', {
-        server_url: evolutionServerUrl?.substring(0, 30) + '...',
-        has_api_key: !!evolutionApiKey,
-        api_key_length: evolutionApiKey?.length || 0
-      });
+    if ((evolutionConfig as any)?.config_data) {
+      const cd = (evolutionConfig as any).config_data;
+      evolutionServerUrl = cd.server_url || cd.api_url || cd.url || evolutionServerUrl;
+      evolutionApiKey = cd.api_key_global || cd.api_key || cd.apiKey || evolutionApiKey;
     }
 
-    // Fallback para variáveis de ambiente se não encontrar no banco
+    // fallback env
     if (!evolutionServerUrl || evolutionServerUrl === 'https://evo.chatprospero.com.br') {
-      evolutionServerUrl = import.meta.env.VITE_EVOLUTION_API_URL || evolutionServerUrl;
+      evolutionServerUrl = (import.meta as any).env?.VITE_EVOLUTION_API_URL || evolutionServerUrl;
     }
     if (!evolutionApiKey) {
-      evolutionApiKey = import.meta.env.VITE_EVOLUTION_API_KEY || evolutionApiKey;
+      evolutionApiKey = (import.meta as any).env?.VITE_EVOLUTION_API_KEY || evolutionApiKey;
     }
-
-    if (!evolutionApiKey) {
-      console.warn('[n8nSetupService] ⚠️ API Key da Evolution API não encontrada! Verifique a configuração.');
-    }
-  } catch (error) {
-    console.warn('[n8nSetupService] Erro ao buscar configuração Evolution API, usando defaults:', error);
+  } catch (e) {
+    console.warn('[n8nSetupService] ⚠️ erro ao buscar config Evolution API:', e);
   }
 
-  // Mapear action para action_type (formato esperado pelo N8N)
-  const actionTypeMap: Record<SetupStep, string> = {
-    create: 'create_instance', // N8N espera 'create_instance'
-    connect: 'instance_connect', // N8N espera 'instance_connect'
-    settings: 'settings', // Manter genérico
-    webhooks: 'webhooks', // Manter genérico
-    import_contacts: 'find_contacts', // N8N usa 'find_contacts' para importar contatos
-    import_messages: 'import_messages', // N8N espera 'import_messages'
-    find_contacts: 'find_contacts', // N8N espera 'find_contacts'
+  return { server_url: evolutionServerUrl, api_key_global: evolutionApiKey };
+}
+
+/* =============================================================================
+ * Montagem do LEGACY (tudo que você já enviava)
+ * ========================================================================== */
+
+/**
+ * Monta o objeto antigo (flat) que você já enviava.
+ * Isso vai para envelope.legacy.data (compatibilidade total).
+ */
+async function buildLegacyData(internal: N8nInternalPayload, actionType: N8nActionType): Promise<Record<string, any>> {
+  const sb: any = await getAllSupabaseCredentials();
+  const evo = await getEvolutionConfig(internal.hub_company_id);
+
+  // variáveis p/ template (se existir config)
+  const variables: Record<string, any> = {
+    instance_id: internal.instance_id,
+    instance_name: internal.instance_name,
+    company_id: internal.hub_company_id,
+    hub_company_id: internal.hub_company_id,
+    user_id: internal.metadata?.user_id,
+    setup_id: internal.metadata?.setup_id,
+    timestamp: nowIso(),
+
+    server_url: evo.server_url,
+    api_key_global: evo.api_key_global,
+
+    supabase_url: sb.url,
+    supabase_project_ref: sb.project_ref,
+
+    ...internal.data,
   };
 
-  const actionType = actionTypeMap[payload.action] || payload.action;
+  const savedTemplate = await getEnvelopeTemplate(actionType);
 
-  // Tentar buscar configuração salva para esta ação
-  const savedConfig = await getPayloadConfig(actionType);
-  
-  // Preparar variáveis para substituição
-  const variables: Record<string, unknown> = {
-    // Variáveis especiais
-    instance_id: payload.instance_id,
-    instance_name: payload.instance_name,
-    company_id: payload.hub_company_id,
-    hub_company_id: payload.hub_company_id,
-    user_id: payload.metadata?.user_id,
-    setup_id: payload.metadata?.setup_id,
-    timestamp: new Date().toISOString(),
-    // Evolution API
-    server_url: evolutionServerUrl,
-    api_key_global: evolutionApiKey,
-    // Supabase (para uso em variáveis)
-    supabase_url: supabaseCreds.url,
-    supabase_project_ref: supabaseCreds.project_ref,
-    // Dados adicionais do payload
-    ...payload.data,
+  // base "antigo padrão"
+  const { action_type: _ignored, ...dataWithoutActionType } = internal.data || {};
+
+  let baseLegacy: any = {
+    action_type: actionType,
+    ev_instance_name: internal.instance_name,
+    instance_id: internal.instance_id,
+    hub_company_id: internal.hub_company_id,
+    assigned_to: internal.data?.assigned_to || internal.metadata?.user_id || null,
+    server_url: evo.server_url,
+    api_key_global: evo.api_key_global,
+    ...dataWithoutActionType,
   };
 
-  // Se houver configuração salva, usar ela como base
-  let basePayload: unknown;
-  if (savedConfig) {
-    console.log('[n8nSetupService] ✅ Usando configuração salva para ação:', actionType);
-    // Substituir variáveis no template salvo
-    basePayload = replaceVariables(savedConfig, variables);
-    
-    // Garantir que action_type está correto (não permitir sobrescrever)
-    if (!basePayload.action_type || basePayload.action_type !== actionType) {
-      basePayload.action_type = actionType;
-    }
-    
-    // Mesclar dados adicionais do payload (mas não sobrescrever campos essenciais)
-    if (payload.data && Object.keys(payload.data).length > 0) {
-      const { action_type: _, ...dataWithoutActionType } = payload.data;
-      basePayload = {
-        ...basePayload,
-        ...dataWithoutActionType, // Mesclar dados adicionais, mas não action_type
-      };
-    }
-  } else {
-    // Usar formato padrão
-    console.log('[n8nSetupService] 📝 Usando formato padrão (nenhuma configuração salva encontrada)');
-    const { action_type: _, ...dataWithoutActionType } = payload.data || {};
-    basePayload = {
-      action_type: actionType,
-      ev_instance_name: payload.instance_name,
-      instance_id: payload.instance_id,
-      hub_company_id: payload.hub_company_id,
-      server_url: evolutionServerUrl,
-      api_key_global: evolutionApiKey,
-      ...dataWithoutActionType, // Mesclar dados adicionais, mas não action_type
-    };
+  // se existir template salvo, aplica e faz merge
+  if (savedTemplate) {
+    const templated = replaceVariables(savedTemplate, variables);
+    // nunca permitir quebrar action_type
+    if (!templated.action_type) templated.action_type = actionType;
+    baseLegacy = { ...templated, ...dataWithoutActionType, action_type: actionType };
   }
 
-  // Para import_messages, usar o novo formato estruturado (igual ao triggerConversationImport)
-  if (actionType === 'import_messages') {
-    // Buscar dados da instância para enriquecer payload
-    const { data: instance } = await supabase
-      .from('mod_comercial_atendimento_whatsapp_instances')
-      .select('instance_name, instance_id')
-      .eq('id', payload.instance_id)
-      .maybeSingle();
+  // sempre incluir supabase completo, como você já fazia antes
+  baseLegacy.supabase = {
+    url: sb.url,
+    api_url: sb.api_url,
+    rest_url: sb.rest_url,
+    meta_url: sb.meta_url,
+    auth_url: sb.auth_url,
+    storage_url: sb.storage_url,
+    functions_url: sb.functions_url,
+    realtime_url: sb.realtime_url,
+    key: sb.key,
+    anon_key: sb.anon_key,
+    service_role_key: sb.service_role_key || null,
+    publishable_key: sb.publishable_key || null,
+    secret_key: sb.secret_key || null,
+    login: sb.login || null,
+    password: sb.password || null,
+    database_password: sb.database_password || null,
+    project_ref: sb.project_ref,
+    project_id: sb.project_id || sb.project_ref,
+    region: sb.region || null,
+    environment: sb.environment || 'production',
+  };
 
-    const evInstanceId = instance?.instance_id || null;
+  return baseLegacy;
+}
 
-    // Extrair remoteJid e number do payload.data se existir
-    const remoteJid = (basePayload as any)?.wp_remote_jid || (basePayload as any)?.remote_jid || (payload.data as any)?.wp_remote_jid || (payload.data as any)?.remote_jid || '';
-    const cleanJid = remoteJid.includes('|') ? remoteJid.split('|')[1] : remoteJid;
-    const numberOnly = cleanJid.includes('@') ? cleanJid.split('@')[0] : cleanJid;
+/* =============================================================================
+ * Processamento de Template Visual (envelope_template)
+ * ========================================================================== */
 
-    // Gerar request_id único
-    const requestId = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}-${Math.random().toString(36).substring(2, 15)}`;
-    const sentAt = new Date().toISOString();
+/**
+ * Busca variáveis customizadas do banco de dados
+ */
+async function getCustomVariables(hubCompanyId: string): Promise<Record<string, any>> {
+  try {
+    const { data: variables, error } = await supabase
+      .from('core_n8n_variables')
+      .select('*')
+      .eq('is_active', true)
+      .or(`is_global.eq.true,hub_company_id.eq.${hubCompanyId}`);
 
-    // Retornar no novo formato estruturado
-    const structuredPayload = {
-      // action_type no nível raiz para o N8N acessar via $json.body.action_type
-      action_type: 'import_messages',
-      schema_version: "1.0",
-      request: {
-        req_action: 'import_messages',
-        req_source: "frontend",
-        req_execution_mode: "production"
-      },
-      context: {
-        sys_company_id: payload.hub_company_id,
-        sys_hub_company_id: payload.hub_company_id,
-        sys_assigned_to: payload.metadata?.user_id || null,
-        sys_instance_id: payload.instance_id
-      },
-      integrations: {
-        supabase: {
-          sb_project_id: supabaseCreds.project_id || supabaseCreds.project_ref,
-          sb_url: supabaseCreds.url,
-          sb_storage_url: supabaseCreds.storage_url,
-          sb_service_role_key: supabaseCreds.service_role_key || null,
-          sb_bucket_name: 'whatsapp-media',
-          sb_environment: supabaseCreds.environment || "production",
-          sb_enabled: true,
-          sb_project_ref: supabaseCreds.project_ref,
-          sb_api_url: supabaseCreds.api_url,
-          sb_rest_url: supabaseCreds.rest_url,
-          sb_meta_url: supabaseCreds.meta_url,
-          sb_auth_url: supabaseCreds.auth_url,
-          sb_functions_url: supabaseCreds.functions_url,
-          sb_realtime_url: supabaseCreds.realtime_url,
-          sb_publishable_key: supabaseCreds.publishable_key || null,
-          sb_anon_key: supabaseCreds.anon_key,
-          sb_secret_key: supabaseCreds.secret_key || null
-        },
-        evolution: {
-          ev_instance_name: instance?.instance_name || payload.instance_name || 'unknown',
-          ev_instance_id: evInstanceId || null,
-          ev_server_url: evolutionServerUrl,
-          ev_api_key_global: evolutionApiKey || null
-        }
-      },
-      target: remoteJid ? {
-        whatsapp: {
-          wp_remote_jid: cleanJid,
-          wp_number: numberOnly
-        }
-      } : undefined,
-      options: {
-        opt_limit: (basePayload as any)?.opt_limit || (payload.data as any)?.opt_limit || 50
-      },
-      meta: {
-        request_id: requestId,
-        sent_at: sentAt
+    if (error) {
+      if (error.code === 'PGRST116' || error.code === '42P01' || error.code === 'PGRST301') {
+        return {};
       }
-    };
+      console.warn('[n8nSetupService] ⚠️ Erro ao buscar variáveis customizadas:', error);
+      return {};
+    }
 
-    console.log('[n8nSetupService] 📦 Payload formatado (novo formato):', {
-      action_type: structuredPayload.action_type,
-      ev_instance_name: structuredPayload.integrations.evolution.ev_instance_name,
-      has_remote_jid: !!structuredPayload.target?.whatsapp?.wp_remote_jid,
+    const resolved: Record<string, any> = {};
+    (variables || []).forEach((v: any) => {
+      try {
+        switch (v.variable_type) {
+          case 'fixed':
+            resolved[v.variable_name] = v.value_config?.value ?? null;
+            break;
+          case 'function':
+            if (v.value_config?.function === 'nowIso') {
+              resolved[v.variable_name] = nowIso();
+            } else if (v.value_config?.function === 'randomId') {
+              resolved[v.variable_name] = newRequestId();
+            } else if (v.value_config?.function === 'uuid') {
+              resolved[v.variable_name] = crypto.randomUUID();
+            }
+            break;
+          // computed e database serão resolvidos depois com contexto
+          default:
+            resolved[v.variable_name] = null;
+        }
+      } catch (e) {
+        console.warn(`[n8nSetupService] ⚠️ Erro ao resolver variável ${v.variable_name}:`, e);
+      }
     });
 
-    // Retornar no formato esperado, mas marcando que é o novo formato
-    // O sendToN8n vai detectar e usar corretamente
-    return { 
-      data: structuredPayload as any,
-      _isStructuredFormat: true 
-    } as any;
+    return resolved;
+  } catch (e) {
+    console.warn('[n8nSetupService] ⚠️ Erro ao buscar variáveis customizadas:', e);
+    return {};
   }
-
-  // Para outros steps, usar formato antigo (compatibilidade)
-  const formatted: N8nWebhookPayloadFormatted = {
-    data: {
-      ...basePayload,
-      // Sempre incluir supabase (mesmo se não estiver no template)
-      supabase: {
-        url: supabaseCreds.url,
-        api_url: supabaseCreds.api_url,
-        rest_url: supabaseCreds.rest_url,
-        meta_url: supabaseCreds.meta_url,
-        auth_url: supabaseCreds.auth_url,
-        storage_url: supabaseCreds.storage_url,
-        functions_url: supabaseCreds.functions_url,
-        realtime_url: supabaseCreds.realtime_url,
-        key: supabaseCreds.key,
-        anon_key: supabaseCreds.anon_key,
-        service_role_key: supabaseCreds.service_role_key || null,
-        publishable_key: supabaseCreds.publishable_key || null,
-        secret_key: supabaseCreds.secret_key || null,
-        login: supabaseCreds.login || null,
-        password: supabaseCreds.password || null,
-        database_password: supabaseCreds.database_password || null,
-        project_ref: supabaseCreds.project_ref,
-        project_id: supabaseCreds.project_id || supabaseCreds.project_ref,
-        region: supabaseCreds.region || null,
-        environment: supabaseCreds.environment || 'production',
-      },
-      // Garantir campos essenciais (mesmo se não estiverem no template)
-      action_type: basePayload.action_type || actionType,
-      ev_instance_name: basePayload.ev_instance_name || payload.instance_name,
-      instance_id: basePayload.instance_id || payload.instance_id,
-      hub_company_id: basePayload.hub_company_id || payload.hub_company_id,
-      assigned_to: basePayload.assigned_to || payload.metadata?.user_id || null,
-      server_url: basePayload.server_url || evolutionServerUrl,
-      api_key_global: basePayload.api_key_global || evolutionApiKey,
-    },
-  };
-
-  console.log('[n8nSetupService] 📦 Payload formatado:', {
-    action_type: formatted.data.action_type,
-    ev_instance_name: formatted.data.ev_instance_name,
-    server_url: formatted.data.server_url,
-    has_api_key_global: !!formatted.data.api_key_global,
-    api_key_global_length: formatted.data.api_key_global?.length || 0,
-    has_supabase: !!formatted.data.supabase,
-  });
-
-  return formatted;
 }
 
 /**
- * Envia requisição para o webhook N8N
+ * Processa um template visual (envelope_template) e constrói o envelope real.
+ * Resolve variáveis, campos do banco, e valores fixos.
  */
-async function sendToN8n(
-  webhookUrl: string,
-  payload: N8nWebhookPayload,
-  apiKey?: string
-): Promise<N8nWebhookResponse> {
-  // Formatar payload para o formato esperado pelo N8N
-  const formattedPayload = await formatPayloadForN8n(payload);
+async function processVisualTemplate(
+  template: any,
+  internal: N8nInternalPayload,
+  actionType: N8nActionType,
+  sb: any,
+  evo: { server_url: string; api_key_global: string },
+  evInstanceId: string | null,
+  targetWhatsapp: { wp_remote_jid: string; wp_number: string } | null,
+  _optLimit: number
+): Promise<N8nEnvelope<any>> {
+  // Buscar variáveis customizadas
+  const customVars = await getCustomVariables(internal.hub_company_id);
 
-  // Para import_messages, o formato já está estruturado corretamente
-  // Enviar diretamente o objeto data (que contém o payload estruturado)
-  const bodyToSend = formattedPayload.data && typeof formattedPayload.data === 'object' && 'action_type' in formattedPayload.data && formattedPayload.data.action_type === 'import_messages'
-    ? formattedPayload.data  // Novo formato estruturado
-    : formattedPayload;      // Formato antigo (com data: {...})
-
-  console.log('[n8nSetupService] 📤 Enviando requisição ao webhook N8N:', {
-    webhookUrl: webhookUrl?.substring(0, 50) + '...',
-    action: payload.action,
-    action_type: (bodyToSend as any).action_type || (bodyToSend as any).data?.action_type,
-    instance_name: payload.instance_name,
-    hasApiKey: !!apiKey,
-    timestamp: new Date().toISOString()
-  });
-
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
+  // Variáveis disponíveis (sistema + customizadas)
+  const variables: Record<string, any> = {
+    action_type: actionType,
+    instance_id: internal.instance_id,
+    instance_name: internal.instance_name,
+    hub_company_id: internal.hub_company_id,
+    company_id: internal.hub_company_id,
+    user_id: internal.metadata?.user_id,
+    setup_id: internal.metadata?.setup_id,
+    timestamp: nowIso(),
+    server_url: evo.server_url,
+    api_key_global: evo.api_key_global,
+    supabase_url: sb.url,
+    supabase_anon_key: sb.anon_key,
+    supabase_service_role_key: sb.service_role_key,
+    remote_jid: targetWhatsapp?.wp_remote_jid || '',
+    number: targetWhatsapp?.wp_number || '',
+    ...internal.data,
+    ...customVars, // Variáveis customizadas sobrescrevem se houver conflito
   };
 
-  if (apiKey) {
-    headers['Authorization'] = `Bearer ${apiKey}`;
+  const envelope: any = {
+    action_type: actionType,
+    schema_version: template.schema_version || '1.0',
+  };
+
+  // Processar cada seção do template
+  if (template.sections && Array.isArray(template.sections)) {
+    template.sections.forEach((section: any) => {
+      if (!section.enabled) return;
+
+      const sectionValue: any = {};
+      section.fields?.forEach((field: any) => {
+        if (!field.enabled || !field.key) return;
+
+        let value: any;
+        switch (field.valueType) {
+          case 'fixed':
+            value = field.fixedValue;
+            break;
+          case 'variable':
+            value = variables[field.variableName || field.key] ?? null;
+            break;
+          case 'database':
+            // Para campos do banco, usar valores conhecidos ou variáveis
+            if (field.databaseTable === 'mod_comercial_atendimento_whatsapp_instances' && field.databaseColumn === 'instance_id') {
+              value = evInstanceId;
+            } else if (field.databaseTable === 'core_hub_companies' && field.databaseColumn === 'id') {
+              value = internal.hub_company_id;
+            } else {
+              // Fallback: tentar encontrar em variáveis
+              value = variables[field.databaseColumn] ?? null;
+            }
+            break;
+          default:
+            value = null;
+        }
+        sectionValue[field.key] = value;
+      });
+
+      // Navegar pela estrutura aninhada (ex: "integrations.evolution")
+      const keys = section.key.split('.');
+      let current = envelope;
+      for (let i = 0; i < keys.length - 1; i++) {
+        if (!current[keys[i]]) current[keys[i]] = {};
+        current = current[keys[i]];
+      }
+      const lastKey = keys[keys.length - 1];
+      if (Object.keys(sectionValue).length > 0) {
+        current[lastKey] = { ...(current[lastKey] || {}), ...sectionValue };
+      }
+    });
   }
 
-  // Validar URL antes de fazer fetch
+  // Garantir que meta sempre existe
+  if (!envelope.meta) {
+    envelope.meta = {
+      request_id: newRequestId(),
+      sent_at: nowIso(),
+    };
+  }
+
+  // Garantir que legacy.data sempre existe (compatibilidade)
+  if (!envelope.legacy) {
+    envelope.legacy = {
+      data: await buildLegacyData(internal, actionType),
+    };
+  }
+
+  return envelope as N8nEnvelope<any>;
+}
+
+/* =============================================================================
+ * Montagem do ENVELOPE ESTRUTURADO (novo padrão fixo)
+ * ========================================================================== */
+
+/**
+ * Constrói o envelope estruturado que o N8N recebe em $json.body.
+ * ✅ Inclui legacy.data com o formato antigo completo.
+ * ✅ Inclui context/integrations/target/options/payload para o formato novo.
+ * ✅ Agora suporta templates visuais configurados na interface.
+ */
+async function buildEnvelope(internal: N8nInternalPayload): Promise<N8nEnvelope<any>> {
+  const actionType: N8nActionType = stepToActionType[internal.action] || (internal.action as any);
+
+  const sb: any = await getAllSupabaseCredentials();
+  const evo = await getEvolutionConfig(internal.hub_company_id);
+
+  // tente obter ev_instance_id de:
+  // - step_create_data (já incluído no internal.data pelo executeSetupStep)
+  // - ou campos diretos
+  const evInstanceId =
+    internal.data?.ev_instance_id ||
+    internal.data?.ev_instanceId ||
+    null;
+
+  // target (whatsapp) — só inclui se houver jid
+  const jidRaw =
+    internal.data?.wp_remote_jid ||
+    internal.data?.remote_jid ||
+    internal.data?.remoteJid ||
+    internal.data?.jid ||
+    '';
+
+  const targetWhatsapp = jidRaw
+    ? (() => {
+        const { cleanJid, numberOnly } = sanitizeRemoteJid(String(jidRaw));
+        return { wp_remote_jid: cleanJid, wp_number: numberOnly };
+      })()
+    : null;
+
+  // options.opt_limit (padrão)
+  const optLimit =
+    internal.data?.opt_limit ??
+    internal.data?.options?.opt_limit ??
+    50;
+
+  // payload (dados específicos do comando)
+  // aqui você coloca "o que varia por ação" (o n8n pode usar)
+  const payload = {
+    ...internal.data,
+  };
+
+  // Verificar se existe template visual configurado
+  const savedTemplate = await getEnvelopeTemplate(actionType);
+  
+  // Se existe template visual (envelope_template com sections), usar ele
+  if (savedTemplate && savedTemplate.sections && Array.isArray(savedTemplate.sections)) {
+    try {
+      const envelope = await processVisualTemplate(
+        savedTemplate,
+        internal,
+        actionType,
+        sb,
+        evo,
+        evInstanceId,
+        targetWhatsapp,
+        optLimit
+      );
+      
+      console.log('[n8nSetupService] 📦 Envelope construído a partir de template visual:', {
+        action_type: envelope.action_type,
+        template_sections: savedTemplate.sections.length,
+      });
+      
+      return envelope;
+    } catch (error: any) {
+      console.warn('[n8nSetupService] ⚠️ Erro ao processar template visual, usando padrão:', error);
+      // Continuar com estrutura padrão abaixo
+    }
+  }
+
+  // Estrutura padrão (fallback ou quando não há template visual)
+  const legacyData = await buildLegacyData(internal, actionType);
+
+  const envelope: N8nEnvelope<any> = {
+    action_type: actionType,
+    schema_version: '1.0',
+
+    request: {
+      req_action: actionType,
+      req_source: 'frontend',
+      req_execution_mode: 'production',
+    },
+
+    context: {
+      sys_instance_id: internal.instance_id,
+      sys_hub_company_id: internal.hub_company_id,
+      sys_company_id: internal.hub_company_id,
+      sys_assigned_to: internal.data?.assigned_to || internal.metadata?.user_id || null,
+      sys_setup_id: internal.metadata?.setup_id,
+    },
+
+    integrations: {
+      evolution: {
+        ev_server_url: evo.server_url,
+        ev_api_key_global: evo.api_key_global || null,
+        ev_instance_name: internal.instance_name,
+        ev_instance_id: evInstanceId,
+      },
+      supabase: {
+        sb_project_id: sb.project_id || sb.project_ref,
+        sb_project_ref: sb.project_ref,
+        sb_url: sb.url,
+        sb_api_url: sb.api_url,
+        sb_rest_url: sb.rest_url,
+        sb_meta_url: sb.meta_url,
+        sb_auth_url: sb.auth_url,
+        sb_storage_url: sb.storage_url,
+        sb_functions_url: sb.functions_url,
+        sb_realtime_url: sb.realtime_url,
+        sb_anon_key: sb.anon_key,
+        sb_service_role_key: sb.service_role_key || null,
+        sb_publishable_key: sb.publishable_key || null,
+        sb_secret_key: sb.secret_key || null,
+        sb_bucket_name: 'whatsapp-media',
+        sb_environment: sb.environment || 'production',
+        sb_enabled: true,
+      },
+    },
+
+    target: targetWhatsapp ? { whatsapp: targetWhatsapp } : undefined,
+
+    options: {
+      opt_limit: Number(optLimit) || 50,
+    },
+
+    payload,
+
+    legacy: {
+      data: legacyData,
+    },
+
+    meta: {
+      request_id: newRequestId(),
+      sent_at: nowIso(),
+    },
+  };
+
+  // log enxuto
+  console.log('[n8nSetupService] 📦 Envelope pronto para enviar:', {
+    action_type: envelope.action_type,
+    sys_instance_id: envelope.context.sys_instance_id,
+    sys_hub_company_id: envelope.context.sys_hub_company_id,
+    ev_instance_name: envelope.integrations.evolution.ev_instance_name,
+    has_target: !!envelope.target?.whatsapp?.wp_remote_jid,
+    opt_limit: envelope.options?.opt_limit,
+    legacy_keys: Object.keys(envelope.legacy.data || {}).slice(0, 15),
+  });
+
+  return envelope;
+}
+
+/* =============================================================================
+ * POST no Webhook N8N (agora sempre envia envelope estruturado)
+ * ========================================================================== */
+
+async function postToN8n(
+  webhookUrl: string,
+  envelope: N8nEnvelope<any>,
+  apiKey?: string
+): Promise<N8nWebhookResponse> {
   if (!webhookUrl || typeof webhookUrl !== 'string' || webhookUrl.trim() === '') {
     throw new Error('URL do webhook N8N não fornecida ou inválida');
   }
 
+  // valida URL
+  let url: URL;
   try {
-    // Validar formato da URL
-    let url: URL;
-    try {
-      url = new URL(webhookUrl);
-    } catch (urlError) {
-      throw new Error(`URL do webhook inválida: ${webhookUrl}. Erro: ${urlError instanceof Error ? urlError.message : 'URL malformada'}`);
-    }
+    url = new URL(webhookUrl);
+  } catch (e: any) {
+    throw new Error(`URL do webhook inválida: ${webhookUrl}. Erro: ${e?.message || 'URL malformada'}`);
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) {
+    throw new Error(`Protocolo inválido na URL do webhook: ${url.protocol}. Use http:// ou https://`);
+  }
 
-    // Verificar se é HTTP/HTTPS
-    if (!['http:', 'https:'].includes(url.protocol)) {
-      throw new Error(`Protocolo inválido na URL do webhook: ${url.protocol}. Use http:// ou https://`);
-    }
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+  };
+  if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
 
-    console.log('[n8nSetupService] 🔄 Fazendo fetch para:', webhookUrl);
-    console.log('[n8nSetupService] 📦 Payload a enviar:', JSON.stringify(bodyToSend, null, 2).substring(0, 500) + '...');
-    
-    // Fazer fetch com timeout
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 segundos timeout
+  // log limpo
+  console.log('[n8nSetupService] 📤 POST N8N:', {
+    url: webhookUrl.slice(0, 70) + '...',
+    action_type: envelope.action_type,
+    request_id: envelope.meta.request_id,
+    hasApiKey: !!apiKey,
+    body_preview: {
+      action_type: envelope.action_type,
+      context: envelope.context,
+      target: envelope.target,
+      options: envelope.options,
+    },
+  });
 
-    let response: Response;
-    try {
-      response = await fetch(webhookUrl, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(bodyToSend),
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-    } catch (fetchError: unknown) {
-      clearTimeout(timeoutId);
-      
-      // Tratar diferentes tipos de erros de fetch
-      if (fetchError.name === 'AbortError') {
-        throw new Error('Timeout ao conectar com o webhook N8N. O servidor pode estar demorando muito para responder.');
-      } else if (fetchError.message?.includes('Failed to fetch') || fetchError.message?.includes('NetworkError')) {
-        throw new Error(`Erro de rede ao conectar com o webhook N8N. Verifique se a URL está correta e acessível: ${webhookUrl.substring(0, 100)}. Erro: ${fetchError.message}`);
-      } else if (fetchError.message?.includes('CORS')) {
-        throw new Error('Erro de CORS ao conectar com o webhook N8N. Verifique as configurações de CORS no servidor N8N.');
-      } else {
-        throw new Error(`Erro ao conectar com o webhook N8N: ${fetchError.message || 'Erro desconhecido'}`);
-      }
-    }
+  // timeout 60s
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 60000);
 
-    console.log('[n8nSetupService] 📥 Resposta recebida:', {
-      status: response.status,
-      statusText: response.statusText,
-      ok: response.ok,
-      headers: Object.fromEntries(response.headers.entries())
+  let response: Response;
+  try {
+    response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(envelope),
+      signal: controller.signal,
     });
+  } catch (fetchError: any) {
+    if (fetchError?.name === 'AbortError') throw new Error('Timeout ao conectar com o webhook N8N.');
+    if (String(fetchError?.message || '').includes('CORS')) throw new Error('Erro de CORS ao conectar com o webhook N8N.');
+    throw new Error(`Erro ao conectar com o webhook N8N: ${fetchError?.message || 'Erro desconhecido'}`);
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => 'Erro ao ler resposta');
-      console.error('[n8nSetupService] ❌ Erro HTTP:', {
-        status: response.status,
-        statusText: response.statusText,
-        errorText: errorText.substring(0, 200)
-      });
-      throw new Error(`Erro HTTP: ${response.status} ${response.statusText}. ${errorText.substring(0, 100)}`);
-    }
+  const responseText = await response.text().catch(() => '');
 
-    // Verificar se há conteúdo na resposta antes de tentar fazer parse JSON
-    const contentType = response.headers.get('content-type') || '';
-    const contentLength = response.headers.get('content-length');
-    
-    console.log('[n8nSetupService] 📋 Headers da resposta:', {
-      contentType,
-      contentLength,
-      hasContentType: !!contentType,
-      isJson: contentType.includes('application/json')
-    });
+  console.log('[n8nSetupService] 📥 Resposta HTTP:', {
+    status: response.status,
+    ok: response.ok,
+    statusText: response.statusText,
+    bodyPreview: responseText ? responseText.slice(0, 180) : '(empty)',
+  });
 
-    // Ler o texto primeiro para verificar se está vazio
-    const responseText = await response.text().catch(() => '');
-    
-    if (!responseText || responseText.trim() === '') {
-      console.warn('[n8nSetupService] ⚠️ Resposta vazia do N8N');
-      // Resposta vazia pode ser um sucesso (alguns webhooks retornam 200 sem corpo)
+  if (!response.ok) {
+    throw new Error(`Erro HTTP: ${response.status} ${response.statusText}. ${responseText.slice(0, 180)}`);
+  }
+
+  if (!responseText || responseText.trim() === '') {
+    return { success: true, data: null, message: 'Operação realizada com sucesso (resposta vazia)' };
+  }
+
+  let rawData: any;
+  try {
+    rawData = JSON.parse(responseText);
+  } catch (e: any) {
+    throw new Error(`Resposta do N8N não é JSON válido: ${e?.message || 'parse error'}. Resposta: ${responseText.slice(0, 180)}`);
+  }
+
+  // normalização da resposta (mantida)
+  // contatos: manter array completo
+  if (Array.isArray(rawData) && rawData.length > 0) {
+    const isContactsAction =
+      envelope.action_type === 'find_contacts';
+
+    if (isContactsAction) {
       return {
         success: true,
-        data: null,
-        message: 'Operação realizada com sucesso (resposta vazia)'
-      };
-    }
-
-    // Tentar fazer parse JSON
-    let rawData: unknown;
-    try {
-      rawData = JSON.parse(responseText);
-    } catch (parseError: unknown) {
-      console.error('[n8nSetupService] ❌ Erro ao fazer parse JSON:', {
-        error: parseError.message,
-        responseText: responseText.substring(0, 200),
-        contentType
-      });
-      throw new Error(`Resposta do N8N não é JSON válido: ${parseError.message}. Resposta: ${responseText.substring(0, 100)}`);
-    }
-    console.log('[n8nSetupService] ✅ Resposta JSON recebida (raw):', {
-      isArray: Array.isArray(rawData),
-      hasSuccess: !!(rawData as unknown).success,
-      hasData: !!(rawData as unknown).data,
-      type: typeof rawData,
-      keys: Array.isArray(rawData) ? `Array[${rawData.length}]` : Object.keys(rawData || {}),
-      action: payload.action
-    });
-
-    // O N8N pode retornar:
-    // 1. Array com dados: [{ instance: {...}, hash: "...", ... }] ou [{ contact1 }, { contact2 }, ...]
-    // 2. Objeto com { success: true, data: {...} }
-    // 3. Objeto direto com os dados
-    
-    let formattedResponse: N8nWebhookResponse;
-    
-    // ✅ CORREÇÃO CRÍTICA: Para import_contacts/find_contacts, manter o array completo!
-    const isContactsAction = payload.action === 'import_contacts' || payload.action === 'find_contacts';
-    
-    if (Array.isArray(rawData) && rawData.length > 0) {
-      if (isContactsAction) {
-        // ✅ Para contatos: manter o array completo (não pegar apenas o primeiro)
-        formattedResponse = {
-          success: true,
-          data: rawData, // ✅ Array completo de contatos
-          message: `${rawData.length} contatos encontrados`
-        };
-        console.log('[n8nSetupService] ✅ Resposta formatada (array de contatos):', {
-          success: formattedResponse.success,
-          totalContacts: Array.isArray(formattedResponse.data) ? formattedResponse.data.length : 0,
-          firstContact: Array.isArray(formattedResponse.data) && formattedResponse.data.length > 0 
-            ? formattedResponse.data[0]?.remoteJid || formattedResponse.data[0]?.remote_jid 
-            : null
-        });
-      } else {
-        // Para outras ações: pegar apenas o primeiro item (comportamento original)
-        const firstItem = rawData[0];
-        formattedResponse = {
-          success: true,
-          data: firstItem,
-          message: 'Instância criada com sucesso'
-        };
-        console.log('[n8nSetupService] ✅ Resposta formatada (array - primeiro item):', {
-          success: formattedResponse.success,
-          hasInstance: !!formattedResponse.data?.instance,
-          hasHash: !!formattedResponse.data?.hash,
-          instanceName: formattedResponse.data?.instance?.instanceName
-        });
-      }
-    } else if (rawData && typeof rawData === 'object' && 'success' in rawData) {
-      // Já está no formato esperado
-      formattedResponse = rawData as N8nWebhookResponse;
-      console.log('[n8nSetupService] ✅ Resposta já formatada:', {
-        success: formattedResponse.success,
-        hasData: !!formattedResponse.data,
-        hasError: !!formattedResponse.error
-      });
-    } else if (rawData && typeof rawData === 'object') {
-      // Objeto direto com dados - tratar como sucesso
-      formattedResponse = {
-        success: true,
         data: rawData,
-        message: 'Operação realizada com sucesso'
+        message: `${rawData.length} contatos encontrados`,
       };
-      console.log('[n8nSetupService] ✅ Resposta formatada (objeto direto):', {
-        success: formattedResponse.success,
-        hasData: !!formattedResponse.data
-      });
-    } else {
-      // Formato desconhecido - tratar como erro
-      formattedResponse = {
-        success: false,
-        error: 'Formato de resposta desconhecido do N8N',
-        data: rawData
-      };
-      console.warn('[n8nSetupService] ⚠️ Formato de resposta desconhecido:', rawData);
     }
 
-    return formattedResponse;
-  } catch (error: unknown) {
-    const errorMessage = error.message || 'Erro desconhecido ao enviar requisição ao N8N';
-    const errorDetails = {
-      error: errorMessage,
-      webhookUrl: webhookUrl?.substring(0, 100) + '...',
-      action: payload.action,
-      instance_name: payload.instance_name,
-      errorType: error.name || 'Unknown',
-      stack: error.stack?.substring(0, 500),
+    return {
+      success: true,
+      data: rawData[0],
+      message: 'Operação realizada com sucesso',
     };
-
-    console.error('[n8nSetupService] ❌ Erro ao enviar requisição:', errorDetails);
-    
-    // Melhorar mensagem de erro para o usuário
-    let userFriendlyMessage = errorMessage;
-    if (errorMessage.includes('Failed to fetch') || errorMessage.includes('NetworkError')) {
-      userFriendlyMessage = `Não foi possível conectar com o webhook N8N. Verifique se a URL está correta e se o servidor está acessível. URL: ${webhookUrl?.substring(0, 80)}...`;
-    } else if (errorMessage.includes('Timeout')) {
-      userFriendlyMessage = 'O servidor N8N demorou muito para responder. Tente novamente ou verifique se o workflow está funcionando corretamente.';
-    } else if (errorMessage.includes('CORS')) {
-      userFriendlyMessage = 'Erro de CORS. Verifique as configurações de CORS no servidor N8N para permitir requisições do seu domínio.';
-    } else if (errorMessage.includes('URL')) {
-      userFriendlyMessage = `URL do webhook inválida. Verifique a configuração do webhook N8N.`;
-    }
-
-    const enhancedError = new Error(userFriendlyMessage);
-    (enhancedError as unknown).originalError = error;
-    (enhancedError as unknown).details = errorDetails;
-    throw enhancedError;
   }
+
+  if (rawData && typeof rawData === 'object' && 'success' in rawData) {
+    return rawData as N8nWebhookResponse;
+  }
+
+  if (rawData && typeof rawData === 'object') {
+    return { success: true, data: rawData, message: 'Operação realizada com sucesso' };
+  }
+
+  return { success: false, error: 'Formato de resposta desconhecido do N8N', data: rawData };
 }
 
-/**
- * Registra uma requisição ao N8N nos logs
- */
+/* =============================================================================
+ * Logs (mantido)
+ * ========================================================================== */
+
 async function logN8nRequest(
   setupId: string,
   instanceId: string,
   action: SetupStep,
-  payload: N8nWebhookPayload,
+  envelope: N8nEnvelope<any>,
   response: N8nWebhookResponse,
   duration: number,
   success: boolean,
   error?: string
 ) {
-  await supabase
-    .from('mod_comercial_atendimento_whatsapp_n8n_logs')
-    .insert({
-      setup_id: setupId,
-      instance_id: instanceId,
-      action_type: action,
-      request_payload: payload,
-      response_payload: response,
-      success,
-      error_message: error,
-      duration_ms: duration,
-    });
+  await supabase.from('mod_comercial_atendimento_whatsapp_n8n_logs').insert({
+    setup_id: setupId,
+    instance_id: instanceId,
+    action_type: action,
+    request_payload: envelope, // ✅ agora guardamos exatamente o que foi enviado
+    response_payload: response,
+    success,
+    error_message: error,
+    duration_ms: duration,
+  });
 }
 
-/**
- * Executa uma etapa do setup enviando requisição ao N8N
- */
+/* =============================================================================
+ * Execução do Setup Step (mantido externamente; internamente usa envelope)
+ * ========================================================================== */
+
 export async function executeSetupStep(
   setupId: string,
   action: SetupStep,
@@ -1100,8 +1278,8 @@ export async function executeSetupStep(
   payloadData: {
     instance_id: string;
     instance_name: string;
-    hub_company_id: string; // ✅ Usar hub_company_id
-    assigned_to?: string; // ✅ user_id opcional (será usado do metadata se não fornecido)
+    hub_company_id: string;
+    assigned_to?: string;
     data: StepData;
   },
   userId: string,
@@ -1109,22 +1287,24 @@ export async function executeSetupStep(
 ): Promise<N8nWebhookResponse> {
   const startTime = Date.now();
 
-  // Buscar setup para incluir dados anteriores
+  // buscar setup para carregar dados já existentes (ex: ev_instance_id da create)
   const setup = await getSetupProcess(setupId);
 
-  // Preparar payload completo
-  const payload: N8nWebhookPayload = {
+  // payload interno (do seu sistema) — depois será transformado em envelope estruturado
+  const internal: N8nInternalPayload = {
     action,
     instance_id: payloadData.instance_id,
     instance_name: payloadData.instance_name,
-    hub_company_id: payloadData.hub_company_id, // ✅ Usar hub_company_id
+    hub_company_id: payloadData.hub_company_id,
     data: {
       ...payloadData.data,
-      // ✅ Garantir que hub_company_id e assigned_to estão no data
+
+      // ✅ garantir contexto base também dentro de "data" (mantém compatibilidade antiga)
       hub_company_id: payloadData.hub_company_id,
-      assigned_to: payloadData.assigned_to || userId, // ✅ Usar assigned_to fornecido ou userId do metadata
-      // Incluir dados de etapas anteriores se disponíveis
-      ...(setup.step_create_data && {
+      assigned_to: payloadData.assigned_to || userId,
+
+      // ✅ incluir dados de create (para próximos steps)
+      ...(setup?.step_create_data && {
         ev_instance_id: setup.step_create_data.ev_instance_id,
         ev_hash: setup.step_create_data.ev_hash,
         ev_integration: setup.step_create_data.ev_integration,
@@ -1133,152 +1313,121 @@ export async function executeSetupStep(
     },
     metadata: {
       setup_id: setupId,
-      timestamp: new Date().toISOString(),
+      timestamp: nowIso(),
       user_id: userId,
     },
   };
 
-  // Atualizar status para processing
   await updateStepStatus(setupId, action, 'processing');
 
   try {
-    // Enviar para N8N
-    const response = await sendToN8n(webhookUrl, payload, apiKey);
+    // 1) build envelope (novo padrão)
+    const envelope = await buildEnvelope(internal);
+
+    // 2) POST no N8N
+    const response = await postToN8n(webhookUrl, envelope, apiKey);
+
     const duration = Date.now() - startTime;
 
-    // Registrar log
+    // 3) log
     await logN8nRequest(
       setupId,
       payloadData.instance_id,
       action,
-      payload,
+      envelope,
       response,
       duration,
       response.success,
       response.error
     );
 
-    // Atualizar status baseado na resposta
-    // Se a resposta foi bem-sucedida, atualizar os dados da etapa
+    // 4) atualiza status e salva step data
     if (response.success) {
-      // Processar contatos se a ação for import_contacts ou find_contacts
+      // Se for contatos, processa e salva
       if ((action === 'import_contacts' || action === 'find_contacts') && response.data) {
-        console.log('[n8nSetupService] 📥 Processando contatos da resposta N8N:', {
-          action,
-          hasData: !!response.data,
-          isArray: Array.isArray(response.data),
-          dataType: typeof response.data,
-          dataKeys: Array.isArray(response.data) ? `Array[${response.data.length}]` : Object.keys(response.data || {}),
-        });
-        
-        // A resposta pode vir em diferentes formatos:
-        // 1. Array direto: [{ remoteJid: "...", pushName: "...", ... }]
-        // 2. Objeto com contacts: { contacts: [...], total: 4009 }
-        // 3. Objeto com data: { data: [...], total: 4009 }
-        let contactsToProcess = response.data;
-        
+        let contactsToProcess: any = response.data as any;
+
         if (!Array.isArray(contactsToProcess)) {
-          // Se não é array, tentar extrair o array de dentro do objeto
-          if (contactsToProcess.contacts && Array.isArray(contactsToProcess.contacts)) {
-            contactsToProcess = contactsToProcess.contacts;
-            console.log('[n8nSetupService] 📦 Extraído array de contacts:', contactsToProcess.length);
-          } else if (contactsToProcess.data && Array.isArray(contactsToProcess.data)) {
-            contactsToProcess = contactsToProcess.data;
-            console.log('[n8nSetupService] 📦 Extraído array de data:', contactsToProcess.length);
-          } else {
-            console.warn('[n8nSetupService] ⚠️ Formato de contatos não reconhecido:', typeof contactsToProcess);
-            // Tentar processar mesmo assim (pode ser um objeto único)
-            contactsToProcess = [contactsToProcess];
-          }
+          if (contactsToProcess?.contacts && Array.isArray(contactsToProcess.contacts)) contactsToProcess = contactsToProcess.contacts;
+          else if (contactsToProcess?.data && Array.isArray(contactsToProcess.data)) contactsToProcess = contactsToProcess.data;
+          else contactsToProcess = [contactsToProcess];
         }
-        
+
         if (Array.isArray(contactsToProcess) && contactsToProcess.length > 0) {
-          console.log(`[n8nSetupService] ✅ Processando ${contactsToProcess.length} contatos...`);
-          await processAndSaveContacts(setupId, payload.instance_id, payload.hub_company_id, contactsToProcess);
-        } else {
-          console.warn('[n8nSetupService] ⚠️ Nenhum contato para processar');
+          await processAndSaveContacts(setupId, internal.instance_id, internal.hub_company_id, contactsToProcess);
         }
       }
 
-      // Extrair dados relevantes da resposta para salvar na etapa
-      let stepData: StepData = {};
-      
-      if (response.data) {
-        // Se response.data tem instance, extrair informações
-        if (response.data.instance) {
+      // monta stepData para persistir no setup
+      let stepData: StepData = { instance_name: internal.instance_name };
+
+      const rd: any = response.data as any;
+      if (rd) {
+        if (rd.instance) {
           stepData = {
-            // Incluir instance_name do nosso sistema (importante para próximas etapas)
-            instance_name: payload.instance_name,
-            ev_instance_id: response.data.instance.instanceId,
-            ev_instance_name: response.data.instance.instanceName,
-            ev_hash: response.data.hash,
-            ev_integration: response.data.instance.integration,
-            ev_status: response.data.instance.status,
-            qrcode: response.data.qrcode,
-            settings: response.data.settings,
-            webhook: response.data.webhook,
+            instance_name: internal.instance_name,
+            ev_instance_id: rd.instance.instanceId,
+            ev_instance_name: rd.instance.instanceName,
+            ev_hash: rd.hash,
+            ev_integration: rd.instance.integration,
+            ev_status: rd.instance.status,
+            qrcode: rd.qrcode,
+            settings: rd.settings,
+            webhook: rd.webhook,
           };
         } else {
-          // Dados diretos - garantir que instance_name esteja incluído
-          // Se for array de contatos, não incluir no stepData (já foram processados)
-          if (Array.isArray(response.data) && (action === 'import_contacts' || action === 'find_contacts')) {
+          if (Array.isArray(rd) && (action === 'import_contacts' || action === 'find_contacts')) {
             stepData = {
-              instance_name: payload.instance_name,
-              total: response.data.length,
-              imported: response.data.length,
-              from_api: response.data.length,
+              instance_name: internal.instance_name,
+              total: rd.length,
+              imported: rd.length,
+              from_api: rd.length,
             };
           } else {
-            stepData = {
-              instance_name: payload.instance_name,
-              ...response.data,
-            };
+            stepData = { instance_name: internal.instance_name, ...rd };
           }
         }
-      } else {
-        // Se não há dados na resposta, pelo menos salvar o instance_name
-        stepData = {
-          instance_name: payload.instance_name,
-        };
       }
-      // Salvar dados da resposta (usar stepData formatado se disponível, senão usar response.data)
-      await updateStepStatus(setupId, action, 'completed', Object.keys(stepData).length > 0 ? stepData : response.data);
+
+      await updateStepStatus(setupId, action, 'completed', stepData);
     } else {
       await updateStepStatus(setupId, action, 'failed', undefined, response.error || 'Erro desconhecido');
     }
 
     return response;
-  } catch (error: unknown) {
+  } catch (error: any) {
     const duration = Date.now() - startTime;
-    const errorMessage = error.message || 'Erro desconhecido';
+    const errorMessage = error?.message || 'Erro desconhecido';
 
-    // Registrar log de erro
-    await logN8nRequest(
-      setupId,
-      payloadData.instance_id,
-      action,
-      payload,
-      { success: false, error: errorMessage },
-      duration,
-      false,
-      errorMessage
-    );
+    // log erro
+    try {
+      const envelope = await buildEnvelope(internal);
+      await logN8nRequest(
+        setupId,
+        payloadData.instance_id,
+        action,
+        envelope,
+        { success: false, error: errorMessage },
+        duration,
+        false,
+        errorMessage
+      );
+    } catch {}
 
-    // Atualizar status para failed
     await updateStepStatus(setupId, action, 'failed', undefined, errorMessage);
-
     throw error;
   }
 }
 
-/**
- * Verifica se todas as etapas foram concluídas
- */
+/* =============================================================================
+ * Utilidades do Setup (mantidas)
+ * ========================================================================== */
+
 export async function areAllStepsCompleted(setupId: string): Promise<boolean> {
   const setup = await getSetupProcess(setupId);
   const steps: SetupStep[] = ['create', 'connect', 'settings', 'webhooks', 'import_contacts', 'import_messages'];
-  
-  return steps.every(step => {
+
+  return steps.every((step) => {
     const stepFieldMap: Record<SetupStep, string> = {
       create: 'step_create_status',
       connect: 'step_connect_status',
@@ -1288,18 +1437,15 @@ export async function areAllStepsCompleted(setupId: string): Promise<boolean> {
       import_messages: 'step_messages_status',
       find_contacts: 'step_contacts_status',
     };
-    return (setup as unknown)[stepFieldMap[step]] === 'completed';
+    return (setup as any)[stepFieldMap[step]] === 'completed';
   });
 }
 
-/**
- * Calcula o progresso do setup (0-100%)
- */
 export async function calculateSetupProgress(setupId: string): Promise<number> {
   const setup = await getSetupProcess(setupId);
   const steps: SetupStep[] = ['create', 'connect', 'settings', 'webhooks', 'import_contacts', 'import_messages'];
-  
-  const completedCount = steps.filter(step => {
+
+  const completedCount = steps.filter((step) => {
     const stepFieldMap: Record<SetupStep, string> = {
       create: 'step_create_status',
       connect: 'step_connect_status',
@@ -1309,19 +1455,16 @@ export async function calculateSetupProgress(setupId: string): Promise<number> {
       import_messages: 'step_messages_status',
       find_contacts: 'step_contacts_status',
     };
-    return (setup as unknown)[stepFieldMap[step]] === 'completed';
+    return (setup as any)[stepFieldMap[step]] === 'completed';
   }).length;
 
   return Math.round((completedCount / steps.length) * 100);
 }
 
-/**
- * Retorna a próxima etapa pendente
- */
 export async function getNextPendingStep(setupId: string): Promise<SetupStep | null> {
   const setup = await getSetupProcess(setupId);
   const steps: SetupStep[] = ['create', 'connect', 'settings', 'webhooks', 'import_contacts', 'import_messages'];
-  
+
   for (const step of steps) {
     const stepFieldMap: Record<SetupStep, string> = {
       create: 'step_create_status',
@@ -1332,19 +1475,19 @@ export async function getNextPendingStep(setupId: string): Promise<SetupStep | n
       import_messages: 'step_messages_status',
       find_contacts: 'step_contacts_status',
     };
-    
-    const status = (setup as unknown)[stepFieldMap[step]] as StepStatus;
-    if (status === 'pending' || status === 'failed') {
-      return step;
-    }
+
+    const status = (setup as any)[stepFieldMap[step]] as StepStatus;
+    if (status === 'pending' || status === 'failed') return step;
   }
 
   return null;
 }
 
-/**
- * Dispara o webhook para importar histórico de uma conversa específica (Single Chat Import)
- */
+/* =============================================================================
+ * Webhook específico: Importar conversa (Single Chat Import)
+ * Agora também usa envelope + legacy (sem perder nada)
+ * ========================================================================== */
+
 export async function triggerConversationImport(
   instanceId: string,
   hubCompanyId: string,
@@ -1353,161 +1496,78 @@ export async function triggerConversationImport(
 ): Promise<boolean> {
   console.log('[n8nSetupService] Triggering conversation import:', { instanceId, remoteJid });
 
-  try {
-    // 1. Buscar URL do webhook global da tabela company_n8n_integrations
-    const { data: n8nConfig } = await supabase
-      .from('company_n8n_integrations')
-      .select('webhook_url')
-      .eq('is_active', true)
-      .maybeSingle();
+  // 1) webhook global
+  const { data: n8nConfig } = await supabase
+    .from('company_n8n_integrations')
+    .select('webhook_url')
+    .eq('is_active', true)
+    .maybeSingle();
 
-    const webhookUrl = n8nConfig?.webhook_url;
+  const webhookUrl = n8nConfig?.webhook_url;
+  if (!webhookUrl) throw new Error('Webhook N8N não configurado. Configure em Configurações > Integrações > N8N');
 
-    if (!webhookUrl) {
-      throw new Error('Webhook N8N não configurado. Configure em Configurações > Integrações > N8N');
-    }
+  // 2) buscar instance (para ev_instance_name e ev_instance_id)
+  const { data: instance } = await supabase
+    .from('mod_comercial_atendimento_whatsapp_instances')
+    .select('instance_name, instance_id')
+    .eq('id', instanceId)
+    .single();
 
-    // 2. Buscar dados da instância para enriquecer payload
-    const { data: instance } = await supabase
-      .from('mod_comercial_atendimento_whatsapp_instances')
-      .select('instance_name, instance_id')
-      .eq('id', instanceId)
-      .single();
+  const internal: N8nInternalPayload = {
+    action: 'import_messages', // não importa aqui; vamos mandar action_type fixo no legacy e no envelope manualmente
+    instance_id: instanceId,
+    instance_name: instance?.instance_name || 'unknown',
+    hub_company_id: hubCompanyId,
+    data: {
+      // dados específicos
+      remote_jid: remoteJid,
+      opt_limit: 50,
+      assigned_to: userId,
+      ev_instance_id: instance?.instance_id || null,
+    },
+    metadata: {
+      setup_id: `conversation-import-${instanceId}`,
+      timestamp: nowIso(),
+      user_id: userId,
+    },
+  };
 
-    // ev_instance_id está no campo instance_id da tabela de instâncias
-    const evInstanceId = instance?.instance_id || null;
+  // Envelope manual (action_type = import_conversation)
+  const envelope = await buildEnvelope({
+    ...internal,
+    // forçamos o action_type via step (não existe step para import_conversation),
+    // então vamos colocar como payload e corrigir no legacy também.
+    action: 'import_messages',
+  });
 
-    // 4. Buscar credenciais do Supabase
-    const supabaseCreds = await getAllSupabaseCredentials();
+  // sobrescreve ação para o n8n
+  envelope.action_type = 'import_conversation';
+  envelope.request.req_action = 'import_conversation';
 
-    // 5. Buscar configuração da Evolution API
-    let evolutionServerUrl = 'https://evo.chatprospero.com.br';
-    let evolutionApiKey = '';
-    
-    try {
-      // Buscar da configuração Evolution API (tabela nova ou antiga)
-      const { data: evolutionConfig } = await supabase
-        .from('mod_comercial_atendimento_integracao_configs')
-        .select('config_data')
-        .eq('integration_type', 'evolution')
-        .eq('hub_company_id', hubCompanyId)
-        .eq('is_active', true)
-        .maybeSingle();
+  // target
+  const { cleanJid, numberOnly } = sanitizeRemoteJid(remoteJid);
+  envelope.target = { whatsapp: { wp_remote_jid: cleanJid, wp_number: numberOnly } };
+  envelope.options = { opt_limit: 50 };
 
-      if (evolutionConfig?.config_data) {
-        evolutionServerUrl = evolutionConfig.config_data.server_url 
-          || evolutionConfig.config_data.api_url 
-          || evolutionServerUrl;
-        evolutionApiKey = evolutionConfig.config_data.api_key_global
-          || evolutionConfig.config_data.api_key 
-          || evolutionApiKey;
-      }
-      
-      // Se não encontrou, usar valores padrão ou de env
-      if (!evolutionApiKey) {
-        evolutionApiKey = import.meta.env.VITE_EVOLUTION_API_KEY || '';
-      }
-    } catch (error) {
-      console.warn('[n8nSetupService] Erro ao buscar config Evolution API:', error);
-    }
+  // payload específico (se quiser)
+  envelope.payload = { opt_limit: 50 };
 
-    // 6. Montar payload no formato especificado
-    // Sanitizar JID (pode vir como "UUID|JID" do frontend)
-    const cleanJid = remoteJid.includes('|') ? remoteJid.split('|')[1] : remoteJid;
-    const numberOnly = cleanJid.includes('@') ? cleanJid.split('@')[0] : cleanJid;
+  // legacy também (mantém compatibilidade)
+  envelope.legacy.data.action_type = 'import_conversation';
+  envelope.legacy.data.remote_jid = cleanJid;
+  envelope.legacy.data.remoteJid = cleanJid;
+  envelope.legacy.data.number = numberOnly;
 
-    // Gerar request_id único
-    const requestId = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}-${Math.random().toString(36).substring(2, 15)}`;
-    const sentAt = new Date().toISOString();
+  const res = await postToN8n(webhookUrl, envelope);
+  if (!res.success) throw new Error(res.error || 'Erro desconhecido ao importar conversa');
 
-    const payload = {
-      // action_type no nível raiz para o N8N acessar via $json.body.action_type
-      action_type: "import_conversation",
-      schema_version: "1.0",
-      request: {
-        req_action: "import_conversation", // Também disponível via $json.body.request.req_action
-        req_source: "frontend",
-        req_execution_mode: "production"
-      },
-      context: {
-        sys_company_id: hubCompanyId,
-        sys_hub_company_id: hubCompanyId,
-        sys_assigned_to: userId,
-        sys_instance_id: instanceId
-      },
-      integrations: {
-        supabase: {
-          sb_project_id: supabaseCreds.project_id || supabaseCreds.project_ref,
-          sb_url: supabaseCreds.url,
-          sb_storage_url: supabaseCreds.storage_url,
-          sb_service_role_key: supabaseCreds.service_role_key || null,
-          sb_bucket_name: 'whatsapp-media', // Bucket padrão para mídias do WhatsApp
-          // Campos adicionais (opcionais para o N8N)
-          sb_environment: supabaseCreds.environment || "production",
-          sb_enabled: true,
-          sb_project_ref: supabaseCreds.project_ref,
-          sb_api_url: supabaseCreds.api_url,
-          sb_rest_url: supabaseCreds.rest_url,
-          sb_meta_url: supabaseCreds.meta_url,
-          sb_auth_url: supabaseCreds.auth_url,
-          sb_functions_url: supabaseCreds.functions_url,
-          sb_realtime_url: supabaseCreds.realtime_url,
-          sb_publishable_key: supabaseCreds.publishable_key || null,
-          sb_anon_key: supabaseCreds.anon_key,
-          sb_secret_key: supabaseCreds.secret_key || null
-        },
-        evolution: {
-          ev_instance_name: instance?.instance_name || 'unknown',
-          ev_instance_id: evInstanceId || null,
-          // Campos adicionais para Evolution API
-          ev_server_url: evolutionServerUrl,
-          ev_api_key_global: evolutionApiKey || null
-        }
-      },
-      target: {
-        whatsapp: {
-          wp_remote_jid: cleanJid,
-          wp_number: numberOnly
-        }
-      },
-      options: {
-        opt_limit: 50
-      },
-      meta: {
-        request_id: requestId,
-        sent_at: sentAt
-      }
-    };
-
-    // 4. Enviar webhook
-    console.log('[n8nSetupService] Sending specific webhook:', payload);
-
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        // 'apikey': payload.data.supabase.key // REMOVIDO: Evitar bloqueio CORS
-      },
-      body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      console.error('[n8nSetupService] Webhook error:', text);
-      throw new Error(`Erro ao enviar webhook: ${response.statusText}`);
-    }
-
-    return true;
-
-  } catch (error) {
-    console.error('[n8nSetupService] Error triggering conversation import:', error);
-    throw error;
-  }
+  return true;
 }
 
-/**
- * Envia uma mensagem via N8N Webhook
- */
+/* =============================================================================
+ * Envio de mensagem via N8N (agora envelope + legacy)
+ * ========================================================================== */
+
 export async function sendMessageViaN8N(
   companyId: string,
   instanceId: string,
@@ -1515,95 +1575,105 @@ export async function sendMessageViaN8N(
   remoteJid: string,
   payload: {
     type: string;
-    content: string; // Texto, URL ou Base64
+    content: string;
     caption?: string;
     ptt?: boolean;
     filename?: string;
     is_base64?: boolean;
   }
 ): Promise<boolean> {
-  // Log resumido para não poluir console com Base64 gigante
-  const logContent = payload.content.length > 200 ? payload.content.substring(0, 50) + '...[Base64 Truncado]' : payload.content;
-  console.log('[n8nSetupService] Sending message via N8N:', { instanceId, remoteJid, type: payload.type, content: logContent });
+  const logContent = truncateForLog(payload.content, 200);
+  console.log('[n8nSetupService] Sending message via N8N:', {
+    instanceId,
+    remoteJid,
+    type: payload.type,
+    content: logContent,
+  });
 
-  try {
-    // 1. Buscar URL do webhook global da tabela company_n8n_integrations
-    const { data: n8nConfig } = await supabase
-      .from('company_n8n_integrations')
-      .select('webhook_url')
-      .eq('is_active', true)
-      .maybeSingle();
+  // webhook global
+  const { data: n8nConfig } = await supabase
+    .from('company_n8n_integrations')
+    .select('webhook_url')
+    .eq('is_active', true)
+    .maybeSingle();
 
-    // Usar webhook_url diretamente da tabela
-    // Nota: Se no futuro precisar de webhooks específicos por instância,
-    // isso precisaria ser armazenado em uma estrutura separada ou extensão da tabela
-    const webhookUrl = n8nConfig?.webhook_url;
+  const webhookUrl = n8nConfig?.webhook_url;
+  if (!webhookUrl) throw new Error('Webhook N8N não configurado para esta empresa');
 
-    if (!webhookUrl) {
-      throw new Error('Webhook N8N não configurado para esta empresa');
-    }
+  const { cleanJid, numberOnly } = sanitizeRemoteJid(remoteJid);
 
-    // 2. Sanitizar JID
-    const cleanJid = remoteJid.includes('|') ? remoteJid.split('|')[1] : remoteJid;
-    const numberOnly = cleanJid.includes('@') ? cleanJid.split('@')[0] : cleanJid;
+  // Monta internal para reaproveitar buildEnvelope (legacy + integrations + context)
+  const internal: N8nInternalPayload = {
+    action: 'settings', // não importa; vamos sobrescrever action_type
+    instance_id: instanceId,
+    instance_name: instanceName,
+    hub_company_id: companyId,
+    data: {
+      assigned_to: null,
+      remote_jid: cleanJid,
+      wp_remote_jid: cleanJid,
+      number: numberOnly,
+      opt_limit: 0,
+      message_type: payload.type,
+      content: payload.content,
+      caption: payload.caption,
+      is_ptt: payload.ptt,
+      filename: payload.filename,
+      is_base64: payload.is_base64,
+    },
+    metadata: {
+      setup_id: `send-message-${instanceId}`,
+      timestamp: nowIso(),
+      user_id: 'system',
+    },
+  };
 
-    // 3. Montar payload
-    // Estrutura deve ser compatível com o que o N8N espera para envio
-    const n8nPayload: N8nWebhookPayloadFormatted = {
-      data: {
-        action_type: 'send_message',
-        hub_company_id: companyId,
-        company_id: companyId, // Compatibilidade
-        instance_id: instanceId,
-        ev_instance_name: instanceName,
-        remote_jid: cleanJid,
-        remoteJid: cleanJid,
-        number: numberOnly,
-        // Dados da mensagem
-        message_type: payload.type,
-        content: payload.content,
-        caption: payload.caption,
-        is_ptt: payload.ptt,
-        filename: payload.filename,
-        is_base64: payload.is_base64, // 🆕 Passar flag
-        // Helper connection
-        supabase: await getAllSupabaseCredentials()
-      }
-    };
+  const envelope = await buildEnvelope(internal);
 
-    // 4. Enviar webhook
-    // Log truncado do payload antes de enviar (DEEP COPY para evitar modificar o original por referência)
-    const logPayload = { 
-      ...n8nPayload,
-      data: { ...n8nPayload.data } 
-    };
-    
-    if (logPayload.data.content && typeof logPayload.data.content === 'string' && logPayload.data.content.length > 200) {
-      logPayload.data.content = logPayload.data.content.substring(0, 50) + '...[Base64 Truncado]';
-    }
-    console.log('[n8nSetupService] Sending message webhook directly:', logPayload);
+  // sobrescreve ação para o n8n
+  envelope.action_type = 'send_message';
+  envelope.request.req_action = 'send_message';
 
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        // 'apikey': n8nPayload.data.supabase.key // REMOVIDO: Evitar bloqueio CORS
-      },
-      body: JSON.stringify(n8nPayload)
-    });
+  envelope.target = { whatsapp: { wp_remote_jid: cleanJid, wp_number: numberOnly } };
 
-    if (!response.ok) {
-      const text = await response.text();
-      console.error('[n8nSetupService] Webhook error:', text);
-      // Alguns n8n retornam 500 mas processam, verifique o workflow
-      throw new Error(`Erro ao enviar mensagem via N8N (Status ${response.status}): ${text || response.statusText}`);
-    }
+  // payload novo estruturado
+  envelope.payload = {
+    message_type: payload.type,
+    content: payload.content,
+    caption: payload.caption,
+    ptt: payload.ptt,
+    filename: payload.filename,
+    is_base64: payload.is_base64,
+  };
 
-    return true;
+  // legacy.data: manter como você já mandava (formato antigo)
+  envelope.legacy.data.action_type = 'send_message';
+  envelope.legacy.data.hub_company_id = companyId;
+  envelope.legacy.data.company_id = companyId;
+  envelope.legacy.data.instance_id = instanceId;
+  envelope.legacy.data.ev_instance_name = instanceName;
+  envelope.legacy.data.remote_jid = cleanJid;
+  envelope.legacy.data.remoteJid = cleanJid;
+  envelope.legacy.data.number = numberOnly;
+  envelope.legacy.data.message_type = payload.type;
+  envelope.legacy.data.content = payload.content;
+  envelope.legacy.data.caption = payload.caption;
+  envelope.legacy.data.is_ptt = payload.ptt;
+  envelope.legacy.data.filename = payload.filename;
+  envelope.legacy.data.is_base64 = payload.is_base64;
 
-  } catch (error) {
-    console.error('[n8nSetupService] Error in sendMessageViaN8N:', error);
-    throw error;
+  // log truncado
+  console.log('[n8nSetupService] Envelope send_message (preview):', {
+    action_type: envelope.action_type,
+    target: envelope.target,
+    payload: { ...envelope.payload, content: truncateForLog((envelope.payload as any)?.content, 120) },
+  });
+
+  const res = await postToN8n(webhookUrl, envelope);
+
+  if (!res.success) {
+    throw new Error(`Erro ao enviar mensagem via N8N: ${res.error || 'desconhecido'}`);
   }
-}
 
+  return true;
+}

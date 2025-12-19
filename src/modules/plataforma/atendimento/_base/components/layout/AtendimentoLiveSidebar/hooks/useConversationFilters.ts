@@ -421,6 +421,15 @@ export const useConversationFilters = ({
         instances: instances.map(i => ({ id: i.id, name: i.name }))
       });
       
+      // Calcular distribuição de instance_ids (fora do bloco condicional para estar disponível em todo o escopo)
+      const distribution = allConversations.length > 0
+        ? allConversations.reduce((acc: any, c: any) => {
+            const id = c.instance_id || c.wa_instance_id || 'null';
+            acc[id] = (acc[id] || 0) + 1;
+            return acc;
+          }, {})
+        : {};
+      
       // Mostrar amostra de instance_ids nas conversas para debug
       if (allConversations.length > 0) {
         const sampleInstanceIds = [...new Set(
@@ -429,13 +438,6 @@ export const useConversationFilters = ({
           )
         )];
         console.log('📋 [useConversationFilters] Amostra de instance_ids nas conversas:', sampleInstanceIds);
-        
-        // Mostrar distribuição completa
-        const distribution = allConversations.reduce((acc: any, c: any) => {
-          const id = c.instance_id || c.wa_instance_id || 'null';
-          acc[id] = (acc[id] || 0) + 1;
-          return acc;
-        }, {});
         console.log('📊 [useConversationFilters] Distribuição de instance_ids:', distribution);
       }
       

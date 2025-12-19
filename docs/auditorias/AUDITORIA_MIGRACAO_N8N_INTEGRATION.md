@@ -14,6 +14,7 @@
 **Tabela:** `company_n8n_integrations`
 
 **Colunas:**
+
 - `id` (UUID, PK)
 - `created_at` (TIMESTAMPTZ)
 - `updated_at` (TIMESTAMPTZ)
@@ -131,4 +132,3 @@ Todos os arquivos relevantes foram atualizados para usar a nova tabela com campo
 - A tabela `company_n8n_integrations` não possui `company_id` porque as configurações são globais
 - A tabela antiga `mod_comercial_atendimento_integracao_configs` ainda pode conter registros legados que podem ser limpos manualmente se necessário
 - As referências a `config_data` encontradas no código são todas relacionadas a Evolution API, não N8N
-

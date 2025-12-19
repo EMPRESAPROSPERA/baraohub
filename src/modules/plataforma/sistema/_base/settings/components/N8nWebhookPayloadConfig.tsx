@@ -1,8 +1,8 @@
 /**
- * Configuração de Payloads de Webhook N8N
+ * Configuração Visual de Payloads N8N
  * 
- * Interface para configurar dinamicamente os payloads enviados ao N8N,
- * com suporte a variáveis dinâmicas do banco de dados e preview em tempo real.
+ * Interface visual completa para configurar a estrutura do envelope enviado ao N8N.
+ * Permite definir campos, mapeamentos, variáveis e estrutura completa de forma visual.
  * 
  * Acesso restrito a Super Admin apenas.
  */
@@ -23,6 +23,7 @@ import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { Badge } from '@/core/ui/library/badge';
 import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { Separator } from '@/core/ui/library/separator';
+import { Switch } from '@/core/ui/library/switch';
 import { 
   Loader2, 
   Save, 
@@ -36,101 +37,231 @@ import {
   CheckCircle2,
   AlertCircle,
   Info,
-  Lock
+  Lock,
+  ChevronDown,
+  ChevronRight,
+  Settings,
+  X,
+  Variable,
+  Edit,
+  Tag
 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/core/ui/library/alert-dialog';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/core/ui/library/collapsible';
 
-interface WebhookPayloadConfig {
+/**
+ * Tipos de valor de campo
+ */
+type FieldValueType = 'fixed' | 'variable' | 'database' | 'nested';
+
+interface FieldConfig {
+  key: string;
+  valueType: FieldValueType;
+  fixedValue?: any;
+  variableName?: string;
+  databaseTable?: string;
+  databaseColumn?: string;
+  nestedFields?: FieldConfig[];
+  enabled: boolean;
+  description?: string;
+}
+
+interface EnvelopeSection {
+  name: string;
+  key: string;
+  fields: FieldConfig[];
+  enabled: boolean;
+  description?: string;
+}
+
+interface EnvelopeTemplate {
+  action_type: string;
+  schema_version: string;
+  sections: EnvelopeSection[];
+  description?: string;
+  is_active: boolean;
+  is_base_template: boolean; // Template base que não pode ser deletado
+}
+
+interface SavedConfig {
   id?: string;
-  action_type: string; // 'create', 'connect', 'import_contacts', etc.
-  payload_template: Record<string, any>; // Template do payload
+  action_type: string;
+  envelope_template: EnvelopeTemplate;
   description?: string;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
 }
 
-interface DatabaseField {
-  table: string;
-  column: string;
-  type: string;
+interface N8nVariable {
+  id?: string;
+  variable_name: string;
+  display_name: string;
   description?: string;
+  variable_type: 'fixed' | 'computed' | 'database' | 'function';
+  value_config: Record<string, any>;
+  category?: string;
+  tags?: string[];
+  is_active: boolean;
+  is_system: boolean;
+  is_global: boolean;
+  hub_company_id?: string;
+  created_at?: string;
+  updated_at?: string;
 }
+
+// Tipos de ações disponíveis
+const actionTypes = [
+  { value: 'create_instance', label: 'Criar Instância', icon: '🚀' },
+  { value: 'instance_connect', label: 'Conectar Instância', icon: '📱' },
+  { value: 'find_contacts', label: 'Importar Contatos', icon: '👥' },
+  { value: 'import_messages', label: 'Importar Mensagens', icon: '💬' },
+  { value: 'import_conversation', label: 'Importar Conversa', icon: '💭' },
+  { value: 'settings', label: 'Configurar Settings', icon: '⚙️' },
+  { value: 'webhooks', label: 'Configurar Webhooks', icon: '🔗' },
+  { value: 'send_message', label: 'Enviar Mensagem', icon: '📤' },
+  { value: 'delete_instance', label: 'Deletar Instância', icon: '🗑️' },
+  { value: 'connection_state', label: 'Estado da Conexão', icon: '🔌' },
+];
+
+// Variáveis disponíveis
+const availableVariables = [
+  { value: 'instance_id', label: 'ID da Instância', description: 'ID interno da instância' },
+  { value: 'instance_name', label: 'Nome da Instância', description: 'Nome da instância Evolution' },
+  { value: 'hub_company_id', label: 'ID da Empresa', description: 'ID da empresa (multi-tenant)' },
+  { value: 'user_id', label: 'ID do Usuário', description: 'ID do usuário que executou a ação' },
+  { value: 'setup_id', label: 'ID do Setup', description: 'ID do processo de setup' },
+  { value: 'timestamp', label: 'Timestamp', description: 'Data/hora atual em ISO' },
+  { value: 'server_url', label: 'URL do Servidor Evolution', description: 'URL base da Evolution API' },
+  { value: 'api_key_global', label: 'API Key Global', description: 'Chave de API da Evolution' },
+];
+
+// Estrutura padrão base do envelope
+const getBaseEnvelopeStructure = (): EnvelopeTemplate => ({
+  action_type: '',
+  schema_version: '1.0',
+  sections: [
+    {
+      name: 'Request',
+      key: 'request',
+      enabled: true,
+      description: 'Informações da requisição',
+      fields: [
+        { key: 'req_action', valueType: 'variable', variableName: 'action_type', enabled: true },
+        { key: 'req_source', valueType: 'fixed', fixedValue: 'frontend', enabled: true },
+        { key: 'req_execution_mode', valueType: 'fixed', fixedValue: 'production', enabled: true },
+      ],
+    },
+    {
+      name: 'Context',
+      key: 'context',
+      enabled: true,
+      description: 'Contexto do sistema',
+      fields: [
+        { key: 'sys_instance_id', valueType: 'variable', variableName: 'instance_id', enabled: true },
+        { key: 'sys_hub_company_id', valueType: 'variable', variableName: 'hub_company_id', enabled: true },
+        { key: 'sys_company_id', valueType: 'variable', variableName: 'hub_company_id', enabled: true },
+        { key: 'sys_assigned_to', valueType: 'variable', variableName: 'user_id', enabled: true },
+        { key: 'sys_setup_id', valueType: 'variable', variableName: 'setup_id', enabled: false },
+      ],
+    },
+    {
+      name: 'Integrations - Evolution',
+      key: 'integrations.evolution',
+      enabled: true,
+      description: 'Configurações da Evolution API',
+      fields: [
+        { key: 'ev_server_url', valueType: 'variable', variableName: 'server_url', enabled: true },
+        { key: 'ev_api_key_global', valueType: 'variable', variableName: 'api_key_global', enabled: true },
+        { key: 'ev_instance_name', valueType: 'variable', variableName: 'instance_name', enabled: true },
+        { key: 'ev_instance_id', valueType: 'database', databaseTable: 'mod_comercial_atendimento_whatsapp_instances', databaseColumn: 'instance_id', enabled: false },
+      ],
+    },
+    {
+      name: 'Integrations - Supabase',
+      key: 'integrations.supabase',
+      enabled: true,
+      description: 'Configurações do Supabase',
+      fields: [
+        { key: 'sb_project_id', valueType: 'database', databaseTable: 'core_hub_companies', databaseColumn: 'id', enabled: true },
+        { key: 'sb_project_ref', valueType: 'database', databaseTable: 'core_hub_companies', databaseColumn: 'id', enabled: true },
+        { key: 'sb_url', valueType: 'fixed', fixedValue: '{{supabase_url}}', enabled: true },
+        { key: 'sb_anon_key', valueType: 'fixed', fixedValue: '{{supabase_anon_key}}', enabled: true },
+        { key: 'sb_service_role_key', valueType: 'fixed', fixedValue: '{{supabase_service_role_key}}', enabled: false },
+      ],
+    },
+    {
+      name: 'Target - WhatsApp',
+      key: 'target.whatsapp',
+      enabled: false,
+      description: 'Informações do destinatário WhatsApp',
+      fields: [
+        { key: 'wp_remote_jid', valueType: 'variable', variableName: 'remote_jid', enabled: true },
+        { key: 'wp_number', valueType: 'variable', variableName: 'number', enabled: true },
+      ],
+    },
+    {
+      name: 'Options',
+      key: 'options',
+      enabled: true,
+      description: 'Opções da requisição',
+      fields: [
+        { key: 'opt_limit', valueType: 'fixed', fixedValue: 50, enabled: true },
+      ],
+    },
+    {
+      name: 'Payload',
+      key: 'payload',
+      enabled: true,
+      description: 'Dados específicos da ação',
+      fields: [],
+    },
+    {
+      name: 'Legacy Data',
+      key: 'legacy.data',
+      enabled: true,
+      description: 'Dados no formato antigo (compatibilidade)',
+      fields: [
+        { key: 'action_type', valueType: 'variable', variableName: 'action_type', enabled: true },
+        { key: 'instance_id', valueType: 'variable', variableName: 'instance_id', enabled: true },
+        { key: 'hub_company_id', valueType: 'variable', variableName: 'hub_company_id', enabled: true },
+        { key: 'ev_instance_name', valueType: 'variable', variableName: 'instance_name', enabled: true },
+      ],
+    },
+  ],
+  is_base_template: true,
+});
 
 export const N8nWebhookPayloadConfig: React.FC = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isSuperAdmin = useIsSuperAdmin();
-  const [selectedAction, setSelectedAction] = useState<string>('create');
-  const [payloadJson, setPayloadJson] = useState<string>('{}');
+  const [selectedAction, setSelectedAction] = useState<string>('create_instance');
+  const [envelopeTemplate, setEnvelopeTemplate] = useState<EnvelopeTemplate>(getBaseEnvelopeStructure());
   const [description, setDescription] = useState<string>('');
   const [isActive, setIsActive] = useState<boolean>(true);
-  const [previewPayload, setPreviewPayload] = useState<Record<string, any> | null>(null);
-  const [availableFields, setAvailableFields] = useState<DatabaseField[]>([]);
-  const [isLoadingFields, setIsLoadingFields] = useState(false);
-  const [selectedTable, setSelectedTable] = useState<string>('');
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['request', 'context']));
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [configToDelete, setConfigToDelete] = useState<string | null>(null);
-
-  // Verificar se é super admin
-  useEffect(() => {
-    if (!isSuperAdmin) {
-      toast({
-        title: 'Acesso Negado',
-        description: 'Apenas Super Administradores podem acessar esta página.',
-        variant: 'destructive',
-      });
-    }
-  }, [isSuperAdmin, toast]);
-
-  // Tipos de ações disponíveis (mapeados para os action_types usados no N8N)
-  const actionTypes = [
-    { value: 'create_instance', label: 'Criar Instância', description: 'Payload para criar nova instância na Evolution API' },
-    { value: 'instance_connect', label: 'Conectar Instância (QR Code)', description: 'Payload para gerar QR Code e conectar instância via WhatsApp' },
-    { value: 'find_contacts', label: 'Importar Contatos', description: 'Payload para buscar e importar contatos do WhatsApp' },
-    { value: 'import_messages', label: 'Importar Mensagens', description: 'Payload para importar mensagens do WhatsApp' },
-    { value: 'settings', label: 'Configurar Settings', description: 'Payload para configurar settings da instância' },
-    { value: 'webhooks', label: 'Configurar Webhooks', description: 'Payload para configurar webhooks da instância' },
-  ];
-
-  // Templates padrão para cada tipo de ação
-  const defaultTemplates: Record<string, any> = {
-    'instance_connect': {
-      action_type: 'instance_connect',
-      ev_instance_name: '{{instance_name}}',
-      instance_id: '{{instance_id}}',
-      hub_company_id: '{{hub_company_id}}',
-      server_url: '{{server_url}}',
-      api_key_global: '{{api_key_global}}',
-    },
-    'create_instance': {
-      action_type: 'create_instance',
-      ev_instance_name: '{{instance_name}}',
-      hub_company_id: '{{hub_company_id}}',
-      server_url: '{{server_url}}',
-      api_key_global: '{{api_key_global}}',
-    },
-    'find_contacts': {
-      action_type: 'find_contacts',
-      instance_id: '{{instance_id}}',
-      ev_instance_name: '{{instance_name}}',
-      hub_company_id: '{{hub_company_id}}',
-      server_url: '{{server_url}}',
-      api_key_global: '{{api_key_global}}',
-    },
-    'import_messages': {
-      action_type: 'import_messages',
-      instance_id: '{{instance_id}}',
-      ev_instance_name: '{{instance_name}}',
-      hub_company_id: '{{hub_company_id}}',
-      server_url: '{{server_url}}',
-      api_key_global: '{{api_key_global}}',
-    },
-  };
+  const [editingField, setEditingField] = useState<{ sectionKey: string; fieldIndex: number } | null>(null);
+  
+  // Estados para variáveis
+  const [editingVariable, setEditingVariable] = useState<N8nVariable | null>(null);
+  const [variableForm, setVariableForm] = useState<Partial<N8nVariable>>({
+    variable_name: '',
+    display_name: '',
+    description: '',
+    variable_type: 'fixed',
+    value_config: {},
+    category: 'custom',
+    tags: [],
+    is_active: true,
+    is_global: false,
+  });
 
   // Carregar configurações salvas
   const { data: savedConfigs, isLoading: isLoadingConfigs } = useQuery({
-    queryKey: ['n8n-webhook-payload-configs'],
+    queryKey: ['n8n-envelope-configs'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('core_n8n_webhook_payload_configs')
@@ -138,262 +269,156 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
         .order('action_type', { ascending: true });
 
       if (error) {
-        // Se a tabela não existir ou acesso negado, retornar array vazio
-        if (error.code === 'PGRST116' || error.code === '42P01' || error.code === 'PGRST301' || error.status === 404) {
-          console.warn('[N8nPayloadConfig] Tabela não encontrada ou acesso negado:', error);
+        if (error.code === 'PGRST116' || error.code === '42P01' || error.code === 'PGRST301') {
           return [];
         }
-        console.error('[N8nPayloadConfig] Erro ao carregar configurações:', error);
         throw error;
       }
 
-      return data as WebhookPayloadConfig[];
+      return (data || []).map((config: any) => {
+        try {
+          return {
+            ...config,
+            envelope_template: typeof config.envelope_template === 'string' 
+              ? JSON.parse(config.envelope_template) 
+              : config.envelope_template,
+          };
+        } catch {
+          return config;
+        }
+      }) as SavedConfig[];
     },
     enabled: isSuperAdmin,
   });
 
-  // Carregar campos disponíveis do banco
-  const loadAvailableFields = async (tableName?: string) => {
-    setIsLoadingFields(true);
-    try {
-      // Tentar buscar via RPC primeiro
-      let tables: any[] | null = null;
-      let error: any = null;
+  // Carregar variáveis customizadas
+  const { data: customVariables, isLoading: isLoadingVariables, refetch: refetchVariables } = useQuery({
+    queryKey: ['n8n-variables'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('core_n8n_variables')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_name', { ascending: true });
 
-      try {
-        const rpcResult = await supabase.rpc('get_table_columns', { 
-          table_name: tableName || null 
-        });
-        
-        if (rpcResult.error) {
-          throw rpcResult.error;
+      if (error) {
+        if (error.code === 'PGRST116' || error.code === '42P01' || error.code === 'PGRST301') {
+          return [];
         }
-        
-        tables = rpcResult.data;
-      } catch (rpcError: any) {
-        // RPC não existe ou falhou, usar fallback
-        console.log('[N8nPayloadConfig] RPC não disponível, usando fallback');
-        
-        // Buscar campos conhecidos diretamente
-        const knownTables = [
-          'mod_comercial_atendimento_whatsapp_instances',
-          'mod_comercial_atendimento_whatsapp_n8n_setup',
-          'core_hub_companies',
-          'core_profiles',
-          'mod_comercial_atendimento_whatsapp_contacts',
-          'mod_comercial_atendimento_chat_conversations',
-        ];
-
-        const fieldsToLoad = tableName 
-          ? [tableName]
-          : knownTables;
-
-        // Usar lista de campos conhecidos como fallback
-        const knownFields: DatabaseField[] = [];
-        
-        fieldsToLoad.forEach(table => {
-          // Adicionar campos conhecidos para cada tabela
-          if (table === 'mod_comercial_atendimento_whatsapp_instances') {
-            knownFields.push(
-              { table, column: 'id', type: 'uuid' },
-              { table, column: 'instance_name', type: 'text' },
-              { table, column: 'instance_key', type: 'text' },
-              { table, column: 'status', type: 'text' },
-              { table, column: 'phone_number', type: 'text' },
-              { table, column: 'hub_company_id', type: 'uuid' },
-              { table, column: 'created_at', type: 'timestamptz' },
-            );
-          } else if (table === 'mod_comercial_atendimento_whatsapp_n8n_setup') {
-            knownFields.push(
-              { table, column: 'id', type: 'uuid' },
-              { table, column: 'instance_id', type: 'uuid' },
-              { table, column: 'step_create_data', type: 'jsonb' },
-              { table, column: 'step_connect_data', type: 'jsonb' },
-              { table, column: 'hub_company_id', type: 'uuid' },
-            );
-          } else if (table === 'core_hub_companies') {
-            knownFields.push(
-              { table, column: 'id', type: 'uuid' },
-              { table, column: 'legal_name', type: 'text' },
-              { table, column: 'trade_name', type: 'text' },
-              { table, column: 'cnpj', type: 'text' },
-            );
-          } else if (table === 'core_profiles') {
-            knownFields.push(
-              { table, column: 'user_id', type: 'uuid' },
-              { table, column: 'email', type: 'text' },
-              { table, column: 'role', type: 'text' },
-            );
-          }
-        });
-
-        setAvailableFields(knownFields);
-        return;
+        throw error;
       }
 
-      // Se chegou aqui, o RPC funcionou
-      if (tables && Array.isArray(tables)) {
-        // Processar resultados do RPC
-        const fields: DatabaseField[] = [];
-        tables.forEach((row: any) => {
-          fields.push({
-            table: row.table_name || tableName || 'unknown',
-            column: row.column_name,
-            type: row.data_type,
-          });
-        });
-        setAvailableFields(fields);
-      } else {
-        // Se não há dados, usar fallback
-        console.warn('[N8nPayloadConfig] RPC retornou dados vazios, usando fallback');
-        const knownFields: DatabaseField[] = [
-          { table: 'mod_comercial_atendimento_whatsapp_instances', column: 'id', type: 'uuid' },
-          { table: 'mod_comercial_atendimento_whatsapp_instances', column: 'instance_name', type: 'text' },
-          { table: 'mod_comercial_atendimento_whatsapp_instances', column: 'instance_key', type: 'text' },
-          { table: 'mod_comercial_atendimento_whatsapp_instances', column: 'status', type: 'text' },
-          { table: 'mod_comercial_atendimento_whatsapp_n8n_setup', column: 'id', type: 'uuid' },
-          { table: 'mod_comercial_atendimento_whatsapp_n8n_setup', column: 'step_create_data', type: 'jsonb' },
-          { table: 'core_hub_companies', column: 'id', type: 'uuid' },
-          { table: 'core_hub_companies', column: 'legal_name', type: 'text' },
-          { table: 'core_profiles', column: 'user_id', type: 'uuid' },
-          { table: 'core_profiles', column: 'role', type: 'text' },
-        ];
-        setAvailableFields(knownFields);
-      }
-    } catch (error) {
-      console.error('[N8nPayloadConfig] Erro ao carregar campos:', error);
-      toast({
-        title: 'Erro',
-        description: 'Não foi possível carregar campos do banco. Usando lista padrão.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoadingFields(false);
-    }
-  };
+      return (data || []) as N8nVariable[];
+    },
+    enabled: isSuperAdmin,
+  });
 
-  // Carregar campos ao montar e quando selecionar tabela
+  // Combinar variáveis padrão com customizadas
+  const allAvailableVariables = useMemo(() => {
+    const systemVars = availableVariables.map(v => ({
+      ...v,
+      isSystem: true,
+      isCustom: false,
+    }));
+
+    const customVars = (customVariables || []).map(v => ({
+      value: v.variable_name,
+      label: v.display_name,
+      description: v.description || '',
+      isSystem: v.is_system,
+      isCustom: true,
+      variable: v,
+    }));
+
+    return [...systemVars, ...customVars];
+  }, [customVariables]);
+
+  // Carregar template quando selecionar ação ou config salva
   useEffect(() => {
-    if (isSuperAdmin) {
-      const tableToLoad = selectedTable === '__all__' ? undefined : (selectedTable || undefined);
-      loadAvailableFields(tableToLoad);
-    }
-  }, [isSuperAdmin, selectedTable]);
+    if (!savedConfigs) return;
 
-  // Carregar configuração quando selecionar ação
-  useEffect(() => {
-    if (savedConfigs && selectedAction) {
-      const config = savedConfigs.find(c => c.action_type === selectedAction);
-      if (config) {
-        setPayloadJson(JSON.stringify(config.payload_template, null, 2));
-        setDescription(config.description || '');
-        setIsActive(config.is_active);
-      } else {
-        // Usar template padrão se disponível, senão objeto vazio
-        const defaultTemplate = defaultTemplates[selectedAction];
-        if (defaultTemplate) {
-          setPayloadJson(JSON.stringify(defaultTemplate, null, 2));
-          setDescription(`Template padrão para ${actionTypes.find(a => a.value === selectedAction)?.label || selectedAction}`);
-        } else {
-          setPayloadJson('{}');
-          setDescription('');
-        }
-        setIsActive(true);
-      }
+    const saved = savedConfigs.find(c => c.action_type === selectedAction && c.is_active);
+    
+    if (saved && saved.envelope_template) {
+      setEnvelopeTemplate(saved.envelope_template);
+      setDescription(saved.description || '');
+      setIsActive(saved.is_active);
+    } else {
+      // Usar template base
+      const base = getBaseEnvelopeStructure();
+      base.action_type = selectedAction;
+      setEnvelopeTemplate(base);
+      setDescription('');
+      setIsActive(true);
     }
   }, [selectedAction, savedConfigs]);
 
-  // Gerar preview do payload em tempo real
-  const generatePreview = useMemo(() => {
-    try {
-      const template = JSON.parse(payloadJson || '{}');
-      
-      // Substituir variáveis por valores de exemplo
-      const preview: Record<string, any> = JSON.parse(JSON.stringify(template));
-      
-      const replaceVariables = (obj: any): any => {
-        if (typeof obj === 'string') {
-          // Substituir variáveis no formato {{table.column}} ou {{variable}}
-          return obj.replace(/\{\{([^}]+)\}\}/g, (match, variable) => {
-            const [table, column] = variable.split('.');
-            
-            if (table && column) {
-              // Campo do banco: {{table.column}}
-              return `[${table}.${column}]`;
-            } else {
-              // Variável especial
-              const specialVars: Record<string, string> = {
-                'instance_id': 'f5e44ae9-1db3-47c3-8659-414043e98b55',
-                'instance_name': 'exemplo-instancia',
-                'company_id': 'ca5a72d0-55af-4367-bb99-255b2c43c580',
-                'hub_company_id': 'ca5a72d0-55af-4367-bb99-255b2c43c580',
-                'user_id': '550e8400-e29b-41d4-a716-446655440000',
-                'setup_id': '8a3f9d2e-1234-5678-9abc-def012345678',
-                'timestamp': new Date().toISOString(),
-              };
-              
-              return specialVars[variable] || `[${variable}]`;
-            }
-          });
-        } else if (Array.isArray(obj)) {
-          return obj.map(replaceVariables);
-        } else if (obj && typeof obj === 'object') {
-          const result: any = {};
-          for (const [key, value] of Object.entries(obj)) {
-            result[key] = replaceVariables(value);
-          }
-          return result;
-        }
-        return obj;
-      };
-
-      return replaceVariables(preview);
-    } catch (error) {
-      return null;
-    }
-  }, [payloadJson]);
-
-  // Atualizar preview quando payload mudar
-  useEffect(() => {
-    setPreviewPayload(generatePreview);
-  }, [generatePreview]);
-
   // Salvar configuração
   const saveMutation = useMutation({
-    mutationFn: async (config: WebhookPayloadConfig) => {
-      const payload = {
+    mutationFn: async (config: SavedConfig) => {
+      // Construir payload base
+      const payload: any = {
         action_type: config.action_type,
-        payload_template: config.payload_template,
+        payload_template: {}, // Campo obrigatório (NOT NULL) - mantido para compatibilidade
         description: config.description || null,
         is_active: config.is_active,
         updated_at: new Date().toISOString(),
       };
 
+      // Tentar incluir envelope_template apenas se a coluna existir
+      // Se a migração não foi aplicada, isso será ignorado silenciosamente
+      if (config.envelope_template) {
+        payload.envelope_template = config.envelope_template;
+      }
+
       if (config.id) {
-        // Atualizar
         const { data, error } = await supabase
           .from('core_n8n_webhook_payload_configs')
           .update(payload)
           .eq('id', config.id)
           .select()
           .single();
-
+        
+        // Se o erro for sobre coluna não encontrada, tentar sem envelope_template
+        if (error && error.message?.includes('envelope_template')) {
+          delete payload.envelope_template;
+          const { data: retryData, error: retryError } = await supabase
+            .from('core_n8n_webhook_payload_configs')
+            .update(payload)
+            .eq('id', config.id)
+            .select()
+            .single();
+          if (retryError) throw retryError;
+          return retryData;
+        }
+        
         if (error) throw error;
         return data;
       } else {
-        // Criar
         const { data, error } = await supabase
           .from('core_n8n_webhook_payload_configs')
           .insert(payload)
           .select()
           .single();
-
+        
+        // Se o erro for sobre coluna não encontrada, tentar sem envelope_template
+        if (error && error.message?.includes('envelope_template')) {
+          delete payload.envelope_template;
+          const { data: retryData, error: retryError } = await supabase
+            .from('core_n8n_webhook_payload_configs')
+            .insert(payload)
+            .select()
+            .single();
+          if (retryError) throw retryError;
+          return retryData;
+        }
+        
         if (error) throw error;
         return data;
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['n8n-webhook-payload-configs'] });
+      queryClient.invalidateQueries({ queryKey: ['n8n-envelope-configs'] });
       toast({
         title: 'Sucesso',
         description: 'Configuração salva com sucesso!',
@@ -409,38 +434,135 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
   });
 
   const handleSave = () => {
-    try {
-      const template = JSON.parse(payloadJson);
-      const existingConfig = savedConfigs?.find(c => c.action_type === selectedAction);
+    const existing = savedConfigs?.find(c => c.action_type === selectedAction);
+    saveMutation.mutate({
+      id: existing?.id,
+      action_type: selectedAction,
+      envelope_template: { ...envelopeTemplate, action_type: selectedAction },
+      description,
+      is_active: isActive,
+    });
+  };
 
-      saveMutation.mutate({
-        id: existingConfig?.id,
-        action_type: selectedAction,
-        payload_template: template,
-        description,
-        is_active: isActive,
+  // Toggle seção expandida
+  const toggleSection = (sectionKey: string) => {
+    const newExpanded = new Set(expandedSections);
+    if (newExpanded.has(sectionKey)) {
+      newExpanded.delete(sectionKey);
+    } else {
+      newExpanded.add(sectionKey);
+    }
+    setExpandedSections(newExpanded);
+  };
+
+  // Adicionar campo
+  const addField = (sectionKey: string) => {
+    const newTemplate = { ...envelopeTemplate };
+    const section = newTemplate.sections.find(s => s.key === sectionKey);
+    if (section) {
+      section.fields.push({
+        key: '',
+        valueType: 'fixed',
+        enabled: true,
       });
-    } catch (error: any) {
-      toast({
-        title: 'Erro',
-        description: `JSON inválido: ${error.message}`,
-        variant: 'destructive',
-      });
+      setEnvelopeTemplate(newTemplate);
+      setEditingField({ sectionKey, fieldIndex: section.fields.length - 1 });
     }
   };
 
+  // Remover campo
+  const removeField = (sectionKey: string, fieldIndex: number) => {
+    const newTemplate = { ...envelopeTemplate };
+    const section = newTemplate.sections.find(s => s.key === sectionKey);
+    if (section) {
+      section.fields.splice(fieldIndex, 1);
+      setEnvelopeTemplate(newTemplate);
+    }
+  };
+
+  // Atualizar campo
+  const updateField = (sectionKey: string, fieldIndex: number, updates: Partial<FieldConfig>) => {
+    const newTemplate = { ...envelopeTemplate };
+    const section = newTemplate.sections.find(s => s.key === sectionKey);
+    if (section && section.fields[fieldIndex]) {
+      section.fields[fieldIndex] = { ...section.fields[fieldIndex], ...updates };
+      setEnvelopeTemplate(newTemplate);
+    }
+  };
+
+  // Toggle seção habilitada
+  const toggleSectionEnabled = (sectionKey: string) => {
+    const newTemplate = { ...envelopeTemplate };
+    const section = newTemplate.sections.find(s => s.key === sectionKey);
+    if (section) {
+      section.enabled = !section.enabled;
+      setEnvelopeTemplate(newTemplate);
+    }
+  };
+
+  // Gerar preview do envelope
+  const generatePreview = useMemo(() => {
+    const preview: any = {
+      action_type: selectedAction,
+      schema_version: envelopeTemplate.schema_version,
+    };
+
+    envelopeTemplate.sections.forEach(section => {
+      if (!section.enabled) return;
+
+      const sectionValue: any = {};
+      section.fields.forEach(field => {
+        if (!field.enabled || !field.key) return;
+
+        let value: any;
+        switch (field.valueType) {
+          case 'fixed':
+            value = field.fixedValue;
+            break;
+          case 'variable':
+            value = `{{${field.variableName || field.key}}}`;
+            break;
+          case 'database':
+            value = `{{${field.databaseTable}.${field.databaseColumn}}}`;
+            break;
+          default:
+            value = null;
+        }
+        sectionValue[field.key] = value;
+      });
+
+      // Navegar pela estrutura aninhada
+      const keys = section.key.split('.');
+      let current = preview;
+      for (let i = 0; i < keys.length - 1; i++) {
+        if (!current[keys[i]]) current[keys[i]] = {};
+        current = current[keys[i]];
+      }
+      current[keys[keys.length - 1]] = sectionValue;
+    });
+
+    return preview;
+  }, [envelopeTemplate, selectedAction]);
+
+  // Copiar preview
+  const copyPreview = () => {
+    navigator.clipboard.writeText(JSON.stringify(generatePreview, null, 2));
+    toast({
+      title: 'Copiado!',
+      description: 'Preview copiado para a área de transferência.',
+    });
+  };
+
+  // Deletar configuração
   const handleDelete = async () => {
     if (!configToDelete) return;
-
     try {
       const { error } = await supabase
         .from('core_n8n_webhook_payload_configs')
         .delete()
         .eq('id', configToDelete);
-
       if (error) throw error;
-
-      queryClient.invalidateQueries({ queryKey: ['n8n-webhook-payload-configs'] });
+      queryClient.invalidateQueries({ queryKey: ['n8n-envelope-configs'] });
       toast({
         title: 'Sucesso',
         description: 'Configuração excluída com sucesso!',
@@ -454,26 +576,6 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
         variant: 'destructive',
       });
     }
-  };
-
-  const insertVariable = (variable: string) => {
-    const textarea = document.getElementById('payload-json') as HTMLTextAreaElement;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const text = textarea.value;
-    const before = text.substring(0, start);
-    const after = text.substring(end);
-
-    const newText = before + `{{${variable}}}` + after;
-    setPayloadJson(newText);
-
-    // Restaurar foco e posição do cursor
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(start + variable.length + 4, start + variable.length + 4);
-    }, 0);
   };
 
   if (!isSuperAdmin) {
@@ -494,102 +596,274 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
     );
   }
 
+  const selectedActionInfo = actionTypes.find(a => a.value === selectedAction);
+  const savedConfig = savedConfigs?.find(c => c.action_type === selectedAction);
+
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Configuração de Payloads N8N</h1>
         <p className="text-muted-foreground mt-2">
-          Configure dinamicamente os payloads enviados aos webhooks do N8N com suporte a variáveis do banco de dados.
+          Configure visualmente a estrutura completa do envelope enviado ao N8N para cada tipo de ação.
         </p>
       </div>
 
       <Tabs defaultValue="editor" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="editor">Editor</TabsTrigger>
+          <TabsTrigger value="editor">Editor Visual</TabsTrigger>
+          <TabsTrigger value="variables">
+            <Variable className="h-4 w-4 mr-2" />
+            Variáveis
+          </TabsTrigger>
           <TabsTrigger value="preview">Preview</TabsTrigger>
-          <TabsTrigger value="fields">Campos Disponíveis</TabsTrigger>
           <TabsTrigger value="configs">Configurações Salvas</TabsTrigger>
         </TabsList>
 
-        {/* Editor */}
+        {/* Editor Visual */}
         <TabsContent value="editor" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Configurar Payload</CardTitle>
+              <CardTitle>Configurar Envelope</CardTitle>
               <CardDescription>
-                Configure o payload para o tipo de ação selecionado. Use variáveis no formato {'{{table.column}}'} ou {'{{variable}}'}.
+                Selecione o tipo de ação e configure a estrutura do envelope enviado ao N8N.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6">
+              {/* Seletor de Ação */}
               <div className="space-y-2">
-                <Label htmlFor="action-type">Tipo de Ação</Label>
+                <Label>Tipo de Ação</Label>
                 <Select value={selectedAction} onValueChange={setSelectedAction}>
-                  <SelectTrigger id="action-type">
-                    <SelectValue placeholder="Selecione o tipo de ação" />
+                  <SelectTrigger>
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {actionTypes.map((action) => (
+                    {actionTypes.map(action => (
                       <SelectItem key={action.value} value={action.value}>
-                        <div>
-                          <div className="font-medium">{action.label}</div>
-                          <div className="text-xs text-muted-foreground">{action.description}</div>
+                        <div className="flex items-center gap-2">
+                          <span>{action.icon}</span>
+                          <span>{action.label}</span>
                         </div>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {selectedActionInfo && (
+                  <p className="text-sm text-muted-foreground">
+                    {selectedActionInfo.label}
+                  </p>
+                )}
               </div>
 
+              {/* Descrição */}
               <div className="space-y-2">
-                <Label htmlFor="description">Descrição (opcional)</Label>
+                <Label>Descrição (opcional)</Label>
                 <Input
-                  id="description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Descreva o propósito desta configuração..."
                 />
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="payload-json">Template do Payload (JSON)</Label>
-                  <Badge variant={isActive ? 'default' : 'secondary'}>
-                    {isActive ? 'Ativo' : 'Inativo'}
-                  </Badge>
+              {/* Status Ativo */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label>Configuração Ativa</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Apenas configurações ativas serão usadas pelo sistema
+                  </p>
                 </div>
-                <div className="space-y-2">
-                  <Textarea
-                    id="payload-json"
-                    value={payloadJson}
-                    onChange={(e) => setPayloadJson(e.target.value)}
-                    className="font-mono text-sm min-h-[300px]"
-                    placeholder='{\n  "action_type": "instance_connect",\n  "ev_instance_name": "{{instance_name}}",\n  "instance_id": "{{instance_id}}",\n  "hub_company_id": "{{hub_company_id}}",\n  "server_url": "{{server_url}}",\n  "api_key_global": "{{api_key_global}}"\n}'
-                  />
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs text-muted-foreground">
-                      Use variáveis no formato {'{{table.column}}'} para campos do banco ou {'{{variable}}'} para variáveis especiais.
-                    </p>
-                    {selectedAction && defaultTemplates[selectedAction] && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setPayloadJson(JSON.stringify(defaultTemplates[selectedAction], null, 2));
-                          toast({
-                            title: 'Template padrão carregado',
-                            description: 'Template padrão foi preenchido. Você pode editá-lo conforme necessário.',
-                          });
-                        }}
-                        className="text-xs h-7"
-                      >
-                        Carregar Template Padrão
-                      </Button>
-                    )}
-                  </div>
-                </div>
+                <Switch checked={isActive} onCheckedChange={setIsActive} />
               </div>
 
-              <div className="flex items-center gap-2">
+              <Separator />
+
+              {/* Seções do Envelope */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Label className="text-lg font-semibold">Estrutura do Envelope</Label>
+                  {savedConfig && (
+                    <Badge variant="outline">
+                      Configuração salva
+                    </Badge>
+                  )}
+                </div>
+
+                {envelopeTemplate.sections.map((section) => (
+                  <Collapsible
+                    key={section.key}
+                    open={expandedSections.has(section.key)}
+                    onOpenChange={() => toggleSection(section.key)}
+                  >
+                    <Card>
+                      <CollapsibleTrigger className="w-full">
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                          <div className="flex items-center gap-3 flex-1">
+                            {expandedSections.has(section.key) ? (
+                              <ChevronDown className="h-4 w-4" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4" />
+                            )}
+                            <div className="flex-1">
+                              <CardTitle className="text-base">{section.name}</CardTitle>
+                              {section.description && (
+                                <CardDescription className="text-xs mt-1">
+                                  {section.description}
+                                </CardDescription>
+                              )}
+                            </div>
+                            <Switch
+                              checked={section.enabled}
+                              onCheckedChange={() => toggleSectionEnabled(section.key)}
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                          </div>
+                        </CardHeader>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <CardContent className="pt-0">
+                          <div className="space-y-3">
+                            {section.fields.map((field, fieldIndex) => (
+                              <div
+                                key={fieldIndex}
+                                className="flex items-start gap-3 p-3 border rounded-lg bg-muted/30"
+                              >
+                                <Switch
+                                  checked={field.enabled}
+                                  onCheckedChange={(checked) =>
+                                    updateField(section.key, fieldIndex, { enabled: checked })
+                                  }
+                                  className="mt-1"
+                                />
+                                <div className="flex-1 grid grid-cols-12 gap-2">
+                                  <div className="col-span-3">
+                                    <Input
+                                      placeholder="Nome do campo"
+                                      value={field.key}
+                                      onChange={(e) =>
+                                        updateField(section.key, fieldIndex, { key: e.target.value })
+                                      }
+                                      className="h-8 text-sm"
+                                    />
+                                  </div>
+                                  <div className="col-span-3">
+                                    <Select
+                                      value={field.valueType}
+                                      onValueChange={(value: FieldValueType) =>
+                                        updateField(section.key, fieldIndex, { valueType: value })
+                                      }
+                                    >
+                                      <SelectTrigger className="h-8 text-sm">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="fixed">Valor Fixo</SelectItem>
+                                        <SelectItem value="variable">Variável</SelectItem>
+                                        <SelectItem value="database">Banco de Dados</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  <div className="col-span-5">
+                                    {field.valueType === 'fixed' && (
+                                      <Input
+                                        placeholder="Valor fixo"
+                                        value={String(field.fixedValue || '')}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          const numVal = Number(val);
+                                          updateField(section.key, fieldIndex, {
+                                            fixedValue: isNaN(numVal) ? val : numVal,
+                                          });
+                                        }}
+                                        className="h-8 text-sm"
+                                      />
+                                    )}
+                                    {field.valueType === 'variable' && (
+                                      <Select
+                                        value={field.variableName || ''}
+                                        onValueChange={(value) =>
+                                          updateField(section.key, fieldIndex, { variableName: value })
+                                        }
+                                      >
+                                        <SelectTrigger className="h-8 text-sm">
+                                          <SelectValue placeholder="Selecione variável" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+                                            Variáveis do Sistema
+                                          </div>
+                                          {allAvailableVariables.filter(v => v.isSystem).map(v => (
+                                            <SelectItem key={v.value} value={v.value}>
+                                              {v.label}
+                                            </SelectItem>
+                                          ))}
+                                          {allAvailableVariables.filter(v => v.isCustom).length > 0 && (
+                                            <>
+                                              <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2">
+                                                Variáveis Customizadas
+                                              </div>
+                                              {allAvailableVariables.filter(v => v.isCustom).map(v => (
+                                                <SelectItem key={v.value} value={v.value}>
+                                                  {v.label}
+                                                </SelectItem>
+                                              ))}
+                                            </>
+                                          )}
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                    {field.valueType === 'database' && (
+                                      <div className="flex gap-1">
+                                        <Input
+                                          placeholder="tabela"
+                                          value={field.databaseTable || ''}
+                                          onChange={(e) =>
+                                            updateField(section.key, fieldIndex, { databaseTable: e.target.value })
+                                          }
+                                          className="h-8 text-sm flex-1"
+                                        />
+                                        <Input
+                                          placeholder="coluna"
+                                          value={field.databaseColumn || ''}
+                                          onChange={(e) =>
+                                            updateField(section.key, fieldIndex, { databaseColumn: e.target.value })
+                                          }
+                                          className="h-8 text-sm flex-1"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="col-span-1">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => removeField(section.key, fieldIndex)}
+                                      className="h-8 w-8 p-0"
+                                    >
+                                      <X className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => addField(section.key)}
+                              className="w-full"
+                            >
+                              <Plus className="h-4 w-4 mr-2" />
+                              Adicionar Campo
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </CollapsibleContent>
+                    </Card>
+                  </Collapsible>
+                ))}
+              </div>
+
+              {/* Botões de Ação */}
+              <div className="flex items-center gap-2 pt-4">
                 <Button
                   onClick={handleSave}
                   disabled={saveMutation.isPending}
@@ -607,12 +881,473 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
                     </>
                   )}
                 </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Variáveis */}
+        <TabsContent value="variables" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Variable className="h-5 w-5" />
+                    Gerenciar Variáveis
+                  </CardTitle>
+                  <CardDescription>
+                    Crie e gerencie variáveis customizadas para usar nos templates de payload N8N
+                  </CardDescription>
+                </div>
                 <Button
-                  variant="outline"
-                  onClick={() => setIsActive(!isActive)}
+                  onClick={() => {
+                    setEditingVariable(null);
+                    setVariableForm({
+                      variable_name: '',
+                      display_name: '',
+                      description: '',
+                      variable_type: 'fixed',
+                      value_config: {},
+                      category: 'custom',
+                      tags: [],
+                      is_active: true,
+                      is_global: false,
+                    });
+                  }}
                 >
-                  {isActive ? 'Desativar' : 'Ativar'}
+                  <Plus className="h-4 w-4 mr-2" />
+                  Nova Variável
                 </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Formulário de Edição */}
+              {editingVariable !== undefined && (
+                <Card className="border-primary/20">
+                  <CardHeader>
+                    <CardTitle className="text-lg">
+                      {editingVariable ? 'Editar Variável' : 'Nova Variável'}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Nome da Variável (snake_case) *</Label>
+                        <Input
+                          value={variableForm.variable_name || ''}
+                          onChange={(e) => setVariableForm({ ...variableForm, variable_name: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') })}
+                          placeholder="minha_variavel"
+                          disabled={editingVariable?.is_system}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Usado como {'{{'}{variableForm.variable_name || 'nome'}{'}'} nos templates
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Nome de Exibição *</Label>
+                        <Input
+                          value={variableForm.display_name || ''}
+                          onChange={(e) => setVariableForm({ ...variableForm, display_name: e.target.value })}
+                          placeholder="Minha Variável"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Descrição</Label>
+                      <Textarea
+                        value={variableForm.description || ''}
+                        onChange={(e) => setVariableForm({ ...variableForm, description: e.target.value })}
+                        placeholder="Descreva o propósito desta variável..."
+                        rows={2}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Tipo de Variável *</Label>
+                        <Select
+                          value={variableForm.variable_type || 'fixed'}
+                          onValueChange={(value: 'fixed' | 'computed' | 'database' | 'function') =>
+                            setVariableForm({ ...variableForm, variable_type: value, value_config: {} })
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="fixed">Valor Fixo</SelectItem>
+                            <SelectItem value="computed">Calculado</SelectItem>
+                            <SelectItem value="database">Banco de Dados</SelectItem>
+                            <SelectItem value="function">Função</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Categoria</Label>
+                        <Input
+                          value={variableForm.category || 'custom'}
+                          onChange={(e) => setVariableForm({ ...variableForm, category: e.target.value })}
+                          placeholder="custom"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Configuração do Valor baseado no tipo */}
+                    {variableForm.variable_type === 'fixed' && (
+                      <div className="space-y-2">
+                        <Label>Valor Fixo</Label>
+                        <Input
+                          value={variableForm.value_config?.value || ''}
+                          onChange={(e) =>
+                            setVariableForm({
+                              ...variableForm,
+                              value_config: { value: e.target.value },
+                            })
+                          }
+                          placeholder="Valor fixo da variável"
+                        />
+                      </div>
+                    )}
+
+                    {variableForm.variable_type === 'database' && (
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Tabela</Label>
+                          <Input
+                            value={variableForm.value_config?.table || ''}
+                            onChange={(e) =>
+                              setVariableForm({
+                                ...variableForm,
+                                value_config: { ...variableForm.value_config, table: e.target.value },
+                              })
+                            }
+                            placeholder="nome_da_tabela"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Coluna</Label>
+                          <Input
+                            value={variableForm.value_config?.column || ''}
+                            onChange={(e) =>
+                              setVariableForm({
+                                ...variableForm,
+                                value_config: { ...variableForm.value_config, column: e.target.value },
+                              })
+                            }
+                            placeholder="nome_da_coluna"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {variableForm.variable_type === 'computed' && (
+                      <div className="space-y-2">
+                        <Label>Fonte</Label>
+                        <Select
+                          value={variableForm.value_config?.source || ''}
+                          onValueChange={(value) =>
+                            setVariableForm({
+                              ...variableForm,
+                              value_config: { source: value },
+                            })
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione a fonte" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="internal">Dados Internos</SelectItem>
+                            <SelectItem value="evolution_config">Configuração Evolution</SelectItem>
+                            <SelectItem value="supabase_config">Configuração Supabase</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    {variableForm.variable_type === 'function' && (
+                      <div className="space-y-2">
+                        <Label>Função</Label>
+                        <Select
+                          value={variableForm.value_config?.function || ''}
+                          onValueChange={(value) =>
+                            setVariableForm({
+                              ...variableForm,
+                              value_config: { function: value },
+                            })
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione a função" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="nowIso">Timestamp ISO Atual</SelectItem>
+                            <SelectItem value="randomId">ID Aleatório</SelectItem>
+                            <SelectItem value="uuid">UUID</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={variableForm.is_active ?? true}
+                            onCheckedChange={(checked) =>
+                              setVariableForm({ ...variableForm, is_active: checked })
+                            }
+                          />
+                          <Label>Ativa</Label>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={variableForm.is_global ?? false}
+                            onCheckedChange={(checked) =>
+                              setVariableForm({ ...variableForm, is_global: checked })
+                            }
+                          />
+                          <Label>Global (todas empresas)</Label>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setEditingVariable(null);
+                            setVariableForm({
+                              variable_name: '',
+                              display_name: '',
+                              description: '',
+                              variable_type: 'fixed',
+                              value_config: {},
+                              category: 'custom',
+                              tags: [],
+                              is_active: true,
+                              is_global: false,
+                            });
+                          }}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button
+                          onClick={async () => {
+                            if (!variableForm.variable_name || !variableForm.display_name) {
+                              toast({
+                                title: 'Erro',
+                                description: 'Preencha nome da variável e nome de exibição',
+                                variant: 'destructive',
+                              });
+                              return;
+                            }
+
+                            try {
+                              const payload: any = {
+                                variable_name: variableForm.variable_name,
+                                display_name: variableForm.display_name,
+                                description: variableForm.description || null,
+                                variable_type: variableForm.variable_type,
+                                value_config: variableForm.value_config,
+                                category: variableForm.category || 'custom',
+                                tags: variableForm.tags || [],
+                                is_active: variableForm.is_active ?? true,
+                                is_global: variableForm.is_global ?? false,
+                              };
+
+                              if (editingVariable?.id) {
+                                const { error } = await supabase
+                                  .from('core_n8n_variables')
+                                  .update(payload)
+                                  .eq('id', editingVariable.id);
+                                if (error) throw error;
+                              } else {
+                                const { error } = await supabase
+                                  .from('core_n8n_variables')
+                                  .insert(payload);
+                                if (error) throw error;
+                              }
+
+                              queryClient.invalidateQueries({ queryKey: ['n8n-variables'] });
+                              toast({
+                                title: 'Sucesso',
+                                description: 'Variável salva com sucesso!',
+                              });
+                              setEditingVariable(null);
+                              setVariableForm({
+                                variable_name: '',
+                                display_name: '',
+                                description: '',
+                                variable_type: 'fixed',
+                                value_config: {},
+                                category: 'custom',
+                                tags: [],
+                                is_active: true,
+                                is_global: false,
+                              });
+                            } catch (error: any) {
+                              toast({
+                                title: 'Erro',
+                                description: error.message || 'Erro ao salvar variável',
+                                variant: 'destructive',
+                              });
+                            }
+                          }}
+                        >
+                          <Save className="h-4 w-4 mr-2" />
+                          Salvar
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Lista de Variáveis */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Label className="text-lg font-semibold">Variáveis Disponíveis</Label>
+                  <Button variant="outline" size="sm" onClick={() => refetchVariables()}>
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Atualizar
+                  </Button>
+                </div>
+
+                {isLoadingVariables ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {/* Variáveis do Sistema */}
+                    <div>
+                      <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                        <Tag className="h-4 w-4" />
+                        Variáveis do Sistema
+                      </h4>
+                      <div className="space-y-2">
+                        {availableVariables.map((v) => (
+                          <Card key={v.value} className="p-3">
+                            <div className="flex items-center justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <Badge variant="outline">{v.value}</Badge>
+                                  <span className="font-medium">{v.label}</span>
+                                </div>
+                                {v.description && (
+                                  <p className="text-sm text-muted-foreground mt-1">{v.description}</p>
+                                )}
+                              </div>
+                              <Badge variant="secondary">Sistema</Badge>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Variáveis Customizadas */}
+                    {customVariables && customVariables.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-semibold mb-2 flex items-center gap-2 mt-4">
+                          <Variable className="h-4 w-4" />
+                          Variáveis Customizadas
+                        </h4>
+                        <div className="space-y-2">
+                          {customVariables.map((v) => (
+                            <Card key={v.id} className="p-3">
+                              <div className="flex items-center justify-between">
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="outline">{v.variable_name}</Badge>
+                                    <span className="font-medium">{v.display_name}</span>
+                                    {v.is_global && <Badge variant="secondary">Global</Badge>}
+                                  </div>
+                                  {v.description && (
+                                    <p className="text-sm text-muted-foreground mt-1">{v.description}</p>
+                                  )}
+                                  <div className="flex items-center gap-2 mt-2">
+                                    <Badge variant="outline" className="text-xs">
+                                      {v.variable_type}
+                                    </Badge>
+                                    {v.category && (
+                                      <Badge variant="outline" className="text-xs">
+                                        {v.category}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {!v.is_active && <Badge variant="secondary">Inativa</Badge>}
+                                  {!v.is_system && (
+                                    <div className="flex gap-1">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                          setEditingVariable(v);
+                                          setVariableForm({
+                                            variable_name: v.variable_name,
+                                            display_name: v.display_name,
+                                            description: v.description,
+                                            variable_type: v.variable_type,
+                                            value_config: v.value_config,
+                                            category: v.category,
+                                            tags: v.tags,
+                                            is_active: v.is_active,
+                                            is_global: v.is_global,
+                                          });
+                                        }}
+                                      >
+                                        <Edit className="h-4 w-4" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={async () => {
+                                          if (confirm('Tem certeza que deseja excluir esta variável?')) {
+                                            try {
+                                              const { error } = await supabase
+                                                .from('core_n8n_variables')
+                                                .delete()
+                                                .eq('id', v.id);
+                                              if (error) throw error;
+                                              queryClient.invalidateQueries({ queryKey: ['n8n-variables'] });
+                                              toast({
+                                                title: 'Sucesso',
+                                                description: 'Variável excluída com sucesso!',
+                                              });
+                                            } catch (error: any) {
+                                              toast({
+                                                title: 'Erro',
+                                                description: error.message || 'Erro ao excluir variável',
+                                                variant: 'destructive',
+                                              });
+                                            }
+                                          }
+                                        }}
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </Button>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </Card>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {(!customVariables || customVariables.length === 0) && (
+                      <Alert>
+                        <Info className="h-4 w-4" />
+                        <AlertDescription>
+                          Nenhuma variável customizada criada ainda. Clique em "Nova Variável" para criar uma.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -622,137 +1357,28 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
         <TabsContent value="preview" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Eye className="h-5 w-5" />
-                Preview do Payload
-              </CardTitle>
-              <CardDescription>
-                Visualização em tempo real do payload com variáveis substituídas por valores de exemplo.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {previewPayload ? (
-                <div className="space-y-4">
-                  <ScrollArea className="h-[400px] rounded-md border p-4">
-                    <pre className="text-sm font-mono">
-                      {JSON.stringify(previewPayload, null, 2)}
-                    </pre>
-                  </ScrollArea>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      navigator.clipboard.writeText(JSON.stringify(previewPayload, null, 2));
-                      toast({
-                        title: 'Copiado!',
-                        description: 'Payload copiado para a área de transferência.',
-                      });
-                    }}
-                  >
-                    <Copy className="mr-2 h-4 w-4" />
-                    Copiar Preview
-                  </Button>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Eye className="h-5 w-5" />
+                    Preview do Envelope
+                  </CardTitle>
+                  <CardDescription>
+                    Visualização em tempo real do envelope que será enviado ao N8N
+                  </CardDescription>
                 </div>
-              ) : (
-                <Alert>
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    JSON inválido. Corrija os erros no editor para ver o preview.
-                  </AlertDescription>
-                </Alert>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Campos Disponíveis */}
-        <TabsContent value="fields" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Database className="h-5 w-5" />
-                Campos Disponíveis no Banco de Dados
-              </CardTitle>
-              <CardDescription>
-                Clique em um campo para inserir no template. Use o formato {'{{table.column}}'}.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="filter-table">Filtrar por Tabela</Label>
-                <Select value={selectedTable || undefined} onValueChange={(value) => setSelectedTable(value || null)}>
-                  <SelectTrigger id="filter-table" className="w-[300px]">
-                    <SelectValue placeholder="Todas as tabelas" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all__">Todas as tabelas</SelectItem>
-                    <SelectItem value="mod_comercial_atendimento_whatsapp_instances">Instâncias WhatsApp</SelectItem>
-                    <SelectItem value="mod_comercial_atendimento_whatsapp_n8n_setup">Setup N8N</SelectItem>
-                    <SelectItem value="core_hub_companies">Empresas</SelectItem>
-                    <SelectItem value="core_profiles">Perfis</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const tableToLoad = selectedTable === '__all__' ? undefined : (selectedTable || undefined);
-                    loadAvailableFields(tableToLoad);
-                  }}
-                  disabled={isLoadingFields}
-                >
-                  <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingFields ? 'animate-spin' : ''}`} />
-                  Atualizar
+                <Button variant="outline" onClick={copyPreview}>
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copiar
                 </Button>
               </div>
-
-              {isLoadingFields ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                <ScrollArea className="h-[500px] rounded-md border p-4">
-                  <div className="space-y-4">
-                    {Object.entries(
-                      availableFields.reduce((acc, field) => {
-                        if (!acc[field.table]) acc[field.table] = [];
-                        acc[field.table].push(field);
-                        return acc;
-                      }, {} as Record<string, DatabaseField[]>)
-                    ).map(([table, fields]) => (
-                      <div key={table} className="space-y-2">
-                        <h4 className="font-semibold text-sm flex items-center gap-2">
-                          <Database className="h-4 w-4" />
-                          {table}
-                        </h4>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                          {fields.map((field) => (
-                            <Button
-                              key={`${field.table}.${field.column}`}
-                              variant="outline"
-                              size="sm"
-                              className="justify-start text-left h-auto py-2"
-                              onClick={() => insertVariable(`${field.table}.${field.column}`)}
-                            >
-                              <code className="text-xs">{field.column}</code>
-                              <Badge variant="secondary" className="ml-2 text-xs">
-                                {field.type}
-                              </Badge>
-                            </Button>
-                          ))}
-                        </div>
-                        <Separator className="my-2" />
-                      </div>
-                    ))}
-                  </div>
-                </ScrollArea>
-              )}
-
-              <Alert>
-                <Info className="h-4 w-4" />
-                <AlertDescription>
-                  <strong>Variáveis Especiais:</strong> Você também pode usar variáveis como {'{{instance_id}}'}, {'{{company_id}}'}, {'{{user_id}}'}, {'{{timestamp}}'}, etc.
-                </AlertDescription>
-              </Alert>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[600px] rounded-md border p-4">
+                <pre className="text-sm font-mono">
+                  {JSON.stringify(generatePreview, null, 2)}
+                </pre>
+              </ScrollArea>
             </CardContent>
           </Card>
         </TabsContent>
@@ -763,7 +1389,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
             <CardHeader>
               <CardTitle>Configurações Salvas</CardTitle>
               <CardDescription>
-                Gerencie as configurações de payload salvas para cada tipo de ação.
+                Gerencie as configurações de envelope salvas para cada tipo de ação.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -798,7 +1424,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
                             size="sm"
                             onClick={() => {
                               setSelectedAction(config.action_type);
-                              setPayloadJson(JSON.stringify(config.payload_template, null, 2));
+                              setEnvelopeTemplate(config.envelope_template);
                               setDescription(config.description || '');
                               setIsActive(config.is_active);
                             }}
@@ -824,7 +1450,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
                 <Alert>
                   <Info className="h-4 w-4" />
                   <AlertDescription>
-                    Nenhuma configuração salva ainda. Crie uma nova configuração na aba "Editor".
+                    Nenhuma configuração salva ainda. Crie uma nova configuração na aba "Editor Visual".
                   </AlertDescription>
                 </Alert>
               )}
@@ -853,4 +1479,3 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
     </div>
   );
 };
-

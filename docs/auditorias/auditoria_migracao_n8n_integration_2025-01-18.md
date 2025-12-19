@@ -1,4 +1,5 @@
 # Auditoria: Migração da Tabela N8N Integration
+
 **Data:** 2025-01-18  
 **Escopo:** Migração de `mod_comercial_atendimento_integracao_configs` (integration_type='n8n') para `company_n8n_integrations`
 
@@ -52,6 +53,7 @@ A migração da configuração N8N para a nova tabela dedicada `company_n8n_inte
 Este componente gerencia webhooks específicos por instância WhatsApp através de `sendMessageWebhooks`, um objeto JSONB que mapeia `instance_id` para URLs de webhook. Esta funcionalidade é diferente do webhook principal de configuração N8N.
 
 **Código atual:**
+
 ```typescript
 // Usa mod_comercial_atendimento_integracao_configs
 const currentConfigData = n8nConfig.config_data || {};
@@ -63,11 +65,13 @@ const updatedWebhooks = {
 ```
 
 **Análise:**
+
 - `sendMessageWebhooks` é um conceito diferente de `webhook_url` principal
 - `webhook_url` na nova tabela é um webhook global para a empresa
 - `sendMessageWebhooks` permite múltiplos webhooks, um por instância WhatsApp
 
 **Recomendação:**
+
 - **Opção A:** Manter `sendMessageWebhooks` na tabela genérica `mod_comercial_atendimento_integracao_configs` com `integration_type = 'whatsapp_webhooks'` (renomear)
 - **Opção B:** Criar uma nova tabela `company_whatsapp_instance_webhooks` para gerenciar webhooks por instância
 - **Opção C:** Adicionar campo JSONB `instance_webhooks` na tabela `company_n8n_integrations` (não recomendado, mistura conceitos)
@@ -81,6 +85,7 @@ const updatedWebhooks = {
 ### Banco de Dados
 
 1. **Tabela Nova**
+
    ```sql
    SELECT COUNT(*) FROM company_n8n_integrations;
    -- Resultado: 1 configuração cadastrada
@@ -117,6 +122,7 @@ const updatedWebhooks = {
 **Total:** 172 erros/warnings
 
 **Categorias:**
+
 - ✅ Nenhum erro relacionado à migração da tabela N8N
 - ⚠️ Erros pré-existentes (tipos TypeScript, console statements, etc.)
 
@@ -227,4 +233,3 @@ A migração foi realizada com sucesso para os casos de uso principais. Existe u
 
 **Auditor realizado por:** AI Assistant  
 **Data da auditoria:** 2025-01-18
-

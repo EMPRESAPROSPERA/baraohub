@@ -26,7 +26,8 @@ import {
   Webhook,
   Zap,
   CheckCircle,
-  XCircle
+  XCircle,
+  Code
 } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
@@ -42,6 +43,7 @@ const N8nWebhookConfig: React.FC = () => {
 
 // Importar componente EvolutionN8nSetup do módulo de atendimento
 import { EvolutionN8nSetup } from '@/modules/plataforma/atendimento/_base/components/evolution-setup/EvolutionN8nSetup';
+import { N8nWebhookPayloadConfig } from '@/modules/plataforma/sistema/_base/settings/components/N8nWebhookPayloadConfig';
 import { 
   evolutionAPIService
 } from '@/integrations/evolution/services/evolutionAPI';
@@ -1141,7 +1143,7 @@ export function UnifiedEvolutionConfig() {
         }} 
         className="space-y-6"
       >
-        <TabsList className="grid w-full grid-cols-4 bg-muted/70 dark:bg-muted/40 border border-border/60 dark:border-border/40 p-1 h-11 rounded-xl">
+        <TabsList className="grid w-full grid-cols-5 bg-muted/70 dark:bg-muted/40 border border-border/60 dark:border-border/40 p-1 h-11 rounded-xl">
           <TabsTrigger value="credentials" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Key className="h-4 w-4" />
             Credenciais
@@ -1157,6 +1159,10 @@ export function UnifiedEvolutionConfig() {
           <TabsTrigger value="n8n" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
             <Zap className="h-4 w-4" />
             N8N
+          </TabsTrigger>
+          <TabsTrigger value="payloads" className="flex items-center gap-2 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary-gradient data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200 text-foreground/70 dark:text-foreground/90">
+            <Code className="h-4 w-4" />
+            Payloads N8N
           </TabsTrigger>
         </TabsList>
 
@@ -2491,6 +2497,10 @@ export function UnifiedEvolutionConfig() {
                   e gerencia o wizard completo de 6 etapas */}
             </div>
           </div>
+        </TabsContent>
+
+        <TabsContent value="payloads">
+          <N8nWebhookPayloadConfig />
         </TabsContent>
       </Tabs>
 
