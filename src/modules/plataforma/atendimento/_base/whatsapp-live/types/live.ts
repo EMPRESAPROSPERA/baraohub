@@ -108,6 +108,7 @@ export interface ConversationListItem {
   tags?: string[];
   // Campo da instância para filtro
   instanceName?: string;
+  instanceId?: string;
 }
 
 // ===== TIPOS DE MENSAGEM EVOLUTION API v2 =====

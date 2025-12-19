@@ -47,6 +47,7 @@ interface UseConversationFiltersProps {
   isAdmin: boolean;
   todasCount: number;
   instances: InstanceInfo[]; // Adicionar lista de instâncias para buscar ID pelo nome
+  companyId?: string | null;
 }
 
 export const useConversationFilters = ({
@@ -63,6 +64,7 @@ export const useConversationFilters = ({
   isAdmin,
   todasCount,
   instances,
+  companyId,
 }: UseConversationFiltersProps) => {
   
   // Função auxiliar para verificar se uma conversa pertence à instância selecionada
@@ -119,15 +121,19 @@ export const useConversationFilters = ({
   
   // Contar FILA (conversas com mensagens não lidas)
   const { data: filaCountFromDB = 0 } = useQuery({
-    queryKey: ['conversation-count-fila', selectedInstance, selectedInstanceName],
+    queryKey: ['conversation-count-fila', selectedInstance, selectedInstanceName, companyId],
     queryFn: async () => {
       let query = supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*', { count: 'exact', head: true })
-        .gt('conv_unread_count', 0);
+        .gt('unread_count', 0);
       
-      if (selectedInstanceName) {
-        query = query.eq('wa_instance_name', selectedInstanceName);
+      if (companyId) {
+        query = query.eq('hub_company_id', companyId);
+      }
+
+      if (selectedInstance && selectedInstance !== 'all') {
+        query = query.eq('instance_id', selectedInstance);
       }
       
       const { count, error } = await query;
@@ -142,15 +148,19 @@ export const useConversationFilters = ({
   
   // Contar ATIVAS (conversas com status active ou assigned)
   const { data: ativasCountFromDB = 0 } = useQuery({
-    queryKey: ['conversation-count-ativas', selectedInstance, selectedInstanceName],
+    queryKey: ['conversation-count-ativas', selectedInstance, selectedInstanceName, companyId],
     queryFn: async () => {
       let query = supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*', { count: 'exact', head: true })
-        .in('conv_status', ['active', 'assigned']);
+        .in('status', ['active', 'assigned', 'atribuida', 'ativa']);
       
-      if (selectedInstanceName) {
-        query = query.eq('wa_instance_name', selectedInstanceName);
+      if (companyId) {
+        query = query.eq('hub_company_id', companyId);
+      }
+
+      if (selectedInstance && selectedInstance !== 'all') {
+        query = query.eq('instance_id', selectedInstance);
       }
       
       const { count, error } = await query;
@@ -165,15 +175,19 @@ export const useConversationFilters = ({
   
   // Contar CRM (categoria crm ou CRM)
   const { data: crmCountFromDB = 0 } = useQuery({
-    queryKey: ['conversation-count-crm', selectedInstance, selectedInstanceName],
+    queryKey: ['conversation-count-crm', selectedInstance, selectedInstanceName, companyId],
     queryFn: async () => {
       let query = supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*', { count: 'exact', head: true })
-        .in('conv_category', ['crm', 'CRM']);
+        .in('category', ['crm', 'CRM']);
       
-      if (selectedInstanceName) {
-        query = query.eq('wa_instance_name', selectedInstanceName);
+      if (companyId) {
+        query = query.eq('hub_company_id', companyId);
+      }
+
+      if (selectedInstance && selectedInstance !== 'all') {
+        query = query.eq('instance_id', selectedInstance);
       }
       
       const { count, error } = await query;
@@ -188,15 +202,19 @@ export const useConversationFilters = ({
   
   // Contar PÓS (categoria pos_venda, pos ou PÓS)
   const { data: posCountFromDB = 0 } = useQuery({
-    queryKey: ['conversation-count-pos', selectedInstance, selectedInstanceName],
+    queryKey: ['conversation-count-pos', selectedInstance, selectedInstanceName, companyId],
     queryFn: async () => {
       let query = supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*', { count: 'exact', head: true })
-        .in('conv_category', ['pos_venda', 'pos', 'PÓS']);
+        .in('category', ['pos_venda', 'pos', 'PÓS']);
       
-      if (selectedInstanceName) {
-        query = query.eq('wa_instance_name', selectedInstanceName);
+      if (companyId) {
+        query = query.eq('hub_company_id', companyId);
+      }
+
+      if (selectedInstance && selectedInstance !== 'all') {
+        query = query.eq('instance_id', selectedInstance);
       }
       
       const { count, error } = await query;
@@ -234,7 +252,7 @@ export const useConversationFilters = ({
     }
     return new Set(filtered
       .filter(c => {
-        const cat = (c as unknown as Record<string, unknown>).conv_category;
+        const cat = (c as any).category;
         return cat === 'crm' || cat === 'CRM';
       })
       .map(c => getConversationIdentifier(c as unknown as Record<string, unknown>))
@@ -248,7 +266,7 @@ export const useConversationFilters = ({
     }
     return new Set(filtered
       .filter(c => {
-        const cat = (c as unknown as Record<string, unknown>).conv_category;
+        const cat = (c as any).category;
         return cat === 'pos_venda' || cat === 'pos' || cat === 'PÓS';
       })
       .map(c => getConversationIdentifier(c as unknown as Record<string, unknown>))
@@ -272,7 +290,7 @@ export const useConversationFilters = ({
       return false;
     }
     
-    const categoryRaw: string = c.conversationCategory || '';
+    const categoryRaw: string = c.conversationCategory || (c as any).category || '';
     const statusRaw: string = c.status || '';
     const category = String(categoryRaw).toLowerCase();
     const status = String(statusRaw).toLowerCase();
@@ -328,7 +346,7 @@ export const useConversationFilters = ({
       }
       
       // Se encontrou a conversa, usar os dados dela
-      const assignedTo = conversation?.conv_assigned_to || (conversation as any)?.assigned_to;
+      const assignedTo = conversation?.assigned_to;
       
       if (selectedUserId === 'unassigned') {
         return !assignedTo;
@@ -525,9 +543,7 @@ export const useConversationFilters = ({
           client_name: conv.client_name,
           wa_push_name: conv.wa_push_name,
           wa_remote_jid: conv.wa_remote_jid,
-          conv_last_message: conv.conv_last_message,
           last_message: conv.last_message,
-          conv_last_message_at: conv.conv_last_message_at,
           last_message_at: conv.last_message_at,
           allKeys: Object.keys(conv).filter(k => 
             k.includes('name') || k.includes('message') || k.includes('jid') || k.includes('lid')
@@ -553,8 +569,8 @@ export const useConversationFilters = ({
       // Nome final: contact_name → client_name → wa_push_name → wa_remote_jid
       const displayName = contactName || clientName || waPushName || remoteJid || 'Sem nome';
       
-      // Mapear última mensagem de todos os campos possíveis
-      let lastMessage = conv.conv_last_message || conv.last_message || undefined;
+      // Mapear última mensagem
+      let lastMessage = conv.last_message || undefined;
       
       // 🆕 Enriquecer com dados da API se disponível (dados mais recentes podem estar na API)
       const apiChat = chatsMapForEnrichment.get(conv.id) || 
@@ -566,8 +582,8 @@ export const useConversationFilters = ({
         if (apiChat.lastMessage) {
           lastMessage = apiChat.lastMessage;
         }
-        if (apiChat.lastMessageTime && (!conv.conv_last_message_at || 
-            new Date(apiChat.lastMessageTime) > new Date(conv.conv_last_message_at))) {
+        if (apiChat.lastMessageTime && (!conv.last_message_at || 
+            new Date(apiChat.lastMessageTime) > new Date(conv.last_message_at))) {
           // Usar timestamp da API se for mais recente
         }
       }
@@ -606,7 +622,7 @@ export const useConversationFilters = ({
         lastMessage: lastMessage,
         lastMessageTime: (() => {
           // Priorizar timestamp da API se disponível e mais recente
-          let dbTime = conv.conv_last_message_at || conv.last_message_at || conv.created_at;
+          let dbTime = conv.last_message_at || conv.created_at;
           if (apiChat?.lastMessageTime) {
             const apiTime = apiChat.lastMessageTime;
             const dbTimeObj = dbTime ? new Date(dbTime) : null;
@@ -619,7 +635,7 @@ export const useConversationFilters = ({
         })(),
         unreadCount: (() => {
           // Priorizar unreadCount da API se disponível (pode ser mais atualizado)
-          let rawCount = conv.unread_count || conv.conv_unread_count || 0;
+          let rawCount = conv.unread_count || 0;
           if (apiChat?.unreadCount !== undefined && apiChat.unreadCount !== null) {
             rawCount = apiChat.unreadCount;
           }
@@ -633,7 +649,6 @@ export const useConversationFilters = ({
             console.log('📊 [useConversationFilters] unreadCount processado:', {
               raw: rawCount,
               unread_count: conv.unread_count,
-              conv_unread_count: conv.conv_unread_count,
               valid: validCount,
               conversationId: conv.id,
               contactName: conv.contact_name || conv.client_name
@@ -641,8 +656,8 @@ export const useConversationFilters = ({
           }
           return validCount;
         })(),
-        conversationCategory: conv.conv_category || conv.category,
-        status: conv.conv_status || conv.status,
+        conversationCategory: conv.category,
+        status: conv.status,
         instanceName: conv.wa_instance_name || conv.whatsapp_instance_name,
         instanceId: conv.instance_id, // 🆕 Incluir instance_id no objeto convertido
         metadata: conv.metadata, // Incluir metadata para fallback se necessário

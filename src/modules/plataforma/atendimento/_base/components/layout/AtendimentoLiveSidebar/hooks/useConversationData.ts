@@ -18,6 +18,7 @@ interface UseConversationDataProps {
   selectedInstance: string;
   allConversations: ChatConversation[];
   isAdmin: boolean;
+  companyId?: string | null;
 }
 
 export const useConversationData = ({
@@ -25,21 +26,30 @@ export const useConversationData = ({
   selectedInstance,
   allConversations,
   isAdmin,
+  companyId,
 }: UseConversationDataProps) => {
   // Carregar conversas do WhatsApp
   const { chats: allChats, loading } = useLiveConversations('');
 
   // Buscar instâncias disponíveis com ID e nome (PRIMEIRO, antes de usar em outros hooks)
   const { data: instances = [] } = useQuery<InstanceInfo[]>({
-    queryKey: ['instances-for-filter'],
+    queryKey: ['instances-for-filter', companyId],
     queryFn: async () => {
       console.log('🔍 [useConversationData] Buscando instâncias com ID...');
       
       // Primeiro tenta buscar da nova tabela mod_comercial_atendimento_whatsapp_instances
-      const { data: newInstances, error: newError } = await supabase
+      let query = supabase
         .from('mod_comercial_atendimento_whatsapp_instances')
-        .select('id, instance_name, is_active, status')
+        .select('id, instance_name, is_active, status, hub_company_id')
         .eq('is_active', true);
+
+      // Adicionar filtro de empresa se fornecido
+      if (companyId) {
+        query = query.eq('hub_company_id', companyId);
+        console.log(`🔍 [useConversationData] Filtrando instâncias pelo hub_company_id: "${companyId}"`);
+      }
+      
+      const { data: newInstances, error: newError } = await query;
       
       if (newError) {
         console.warn('⚠️ [useConversationData] Erro ao buscar da nova tabela:', newError.message);
@@ -146,12 +156,17 @@ export const useConversationData = ({
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*', { count: 'exact', head: true });
       
+      // Aplicar filtro de empresa sempre (para garantir multi-tenant nos contadores)
+      if (companyId) {
+        query = query.eq('hub_company_id', companyId);
+      }
+
       // Se há uma instância específica selecionada, filtrar por ela
-      if (selectedInstanceName) {
-        query = query.eq('wa_instance_name', selectedInstanceName);
-        console.log(`🔍 [useConversationData] Filtrando por instância: "${selectedInstanceName}"`);
+      if (selectedInstance && selectedInstance !== 'all') {
+        query = query.eq('instance_id', selectedInstance);
+        console.log(`🔍 [useConversationData] Filtrando por ID de instância: "${selectedInstance}"`);
       } else {
-        console.log(`🔍 [useConversationData] Contando TODAS as conversas (sem filtro de instância)`);
+        console.log(`🔍 [useConversationData] Contando conversas da empresa (sem filtro de instância específica)`);
       }
       
       const { count, error } = await query;
@@ -174,20 +189,9 @@ export const useConversationData = ({
     if (selectedInstance === 'all') {
       return allChats;
     } else {
-      // selectedInstance agora é um ID, mas os chats da API ainda usam instanceName
-      // Precisamos encontrar o nome da instância pelo ID para comparar
-      const selectedInstanceInfo = instances.find(inst => inst.id === selectedInstance);
-      const instanceNameToMatch = selectedInstanceInfo?.name || selectedInstance;
-      
-      // Normalizar para comparação case-insensitive (fallback para nome se não encontrar ID)
-      const normalizeInstance = (name: string | null | undefined): string => {
-        return (name || '').trim().toLowerCase();
-      };
-      const normalizedSelected = normalizeInstance(instanceNameToMatch);
-      
       return allChats.filter(chat => {
-        const chatInstance = normalizeInstance(chat.instanceName);
-        return chatInstance === normalizedSelected;
+        // Agora chats da API também devem ter instanceId populado
+        return chat.instanceId === selectedInstance;
       });
     }
   }, [allChats, selectedInstance, instances]);

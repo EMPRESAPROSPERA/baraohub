@@ -19,6 +19,7 @@ import { Badge } from "@/core/ui/library/badge";
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import type { ConversationSelection } from '../../../whatsapp-live/types';
 import { useUserRole } from '@/core/modules/users/hooks/useUserRole';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 // Subcomponentes PRIVADOS
 import { FilterButtons } from './components/FilterButtons';
@@ -67,6 +68,8 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
 }) => {
   // ===== HOOKS =====
   const { isAdmin } = useUserRole();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   
   // Estado local
   const {
@@ -99,6 +102,7 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
     selectedInstance,
     allConversations,
     isAdmin,
+    companyId,
   });
 
   // Encontrar a instância atual pelo nome para mostrar o badge "Ativa"
@@ -120,6 +124,7 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
     isAdmin,
     todasCount,
     instances,
+    companyId,
   });
 
   // Implementar hasMore e onLoadMore se não fornecidos

@@ -16,14 +16,14 @@ import { useLogControl } from '@/core/modules/debug-control/hooks/useLogControl'
 export default function AtendimentoLive() {
   const { data: allConversations = [], isLoading, refetch, loadMore, hasMore } = useConversations();
   const queueConversations = allConversations.filter(c => {
-    const status = c.conv_status || c.status;
-    // ✅ Status permitidos pela constraint: 'pending', 'active', 'resolved', 'archived'
-    // Fila = status 'pending' (ou valores legados) E não atribuída
-    return (status === 'pending' || status === 'active' || status === 'aberta' || status === 'aguardando' || status === 'open') && !(c.conv_assigned_to || c.assigned_to);
+    const status = c.status;
+    const unread = (c as any).unread_count || c.unreadCount || 0;
+    // Fila = (pending/active/aberta/etc) E não atribuída E (opcionalmente unread > 0 se quisermos ser rigorosos, mas o status já deve indicar)
+    return (status === 'pending' || status === 'active' || status === 'aberta' || status === 'aguardando' || status === 'open') && !c.assigned_to;
   });
   const activeConversations = allConversations.filter(c => {
-    const status = c.conv_status || c.status;
-    return (status === 'assigned' || status === 'atribuida' || status === 'ativa') && (c.conv_assigned_to || c.assigned_to);
+    const status = c.status;
+    return (status === 'assigned' || status === 'atribuida' || status === 'ativa') && c.assigned_to;
   });
   const { shouldLog } = useLogControl();
   

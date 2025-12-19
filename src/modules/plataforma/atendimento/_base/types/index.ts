@@ -7,7 +7,7 @@ export interface ChatConversation {
   client_name: string;
   client_phone: string;
   client_email: string | null;
-  status: 'open' | 'pending' | 'assigned' | 'closed' | 'archived' | 'aberta' | 'aguardando' | 'atribuida' | 'ativa' | 'fechada' | 'finalizada' | 'direcionada_crm';
+  status: 'open' | 'pending' | 'active' | 'assigned' | 'resolved' | 'closed' | 'archived' | 'aberta' | 'aguardando' | 'atribuida' | 'ativa' | 'fechada' | 'finalizada' | 'direcionada_crm';
   assigned_to: string | null;
   assigned_to_name?: string;
   channel: string;
