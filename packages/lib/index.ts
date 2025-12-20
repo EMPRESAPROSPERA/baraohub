@@ -6,3 +6,4 @@ export * from './hooks';
 export * from './utils';
 export * from './constants';
 export * from '../../src/core/lib/automation';
+export * from './automation-engine';
