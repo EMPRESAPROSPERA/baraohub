@@ -43,7 +43,7 @@ import { StepConfigureSettings } from './StepConfigureSettings';
 import { StepConfigureWebhooks } from './StepConfigureWebhooks';
 import { StepImportContacts } from './StepImportContacts';
 import { StepImportMessages } from './StepImportMessages';
-import { toast } from 'sonner';
+// import { toast } from 'sonner'; // Removido para usar useToast
 
 export interface SetupData {
   id: string;
@@ -105,6 +105,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       const { data: n8nConfig, error: configError } = await supabase
         .from('core_automation_flows')
         .select('*')
+        .eq('hub_company_id', companyId)
         .eq('is_active', true)
         .maybeSingle();
 
@@ -299,7 +300,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       const setupId = await createSetupProcess(
         tempInstance.id,
         companyId,
-        webhookUrl,
+        n8nConfig.webhook_url,
         userId
       );
       
@@ -720,7 +721,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
 
     if (position === 'bottom' && isRequired && status === 'pending') {
       return (
-        <Asterisk className="h-2.5 w-2.5 text-red-500 dark:text-red-400 flex-shrink-0" title="Obrigatório" />
+        <Asterisk className="h-2.5 w-2.5 text-red-500 dark:text-red-400 flex-shrink-0" />
       );
     }
 
@@ -753,8 +754,10 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
 
       if (error) {
         console.error('[EvolutionN8nSetup] Erro ao concluir setup:', error);
-        toast.error('Erro ao concluir setup', {
+        toast({
+          title: 'Erro ao concluir setup',
           description: error.message || 'Não foi possível marcar o setup como concluído.',
+          variant: 'destructive',
         });
         return;
       }
@@ -781,7 +784,8 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       const progressValue = await calculateSetupProgress(setupData.id);
       setProgress(progressValue);
 
-      toast.success('Setup concluído!', {
+      toast({
+        title: 'Setup concluído!',
         description: 'A configuração básica foi concluída com sucesso.',
       });
 
@@ -791,8 +795,10 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       }
     } catch (error: any) {
       console.error('[EvolutionN8nSetup] Erro ao concluir setup:', error);
-      toast.error('Erro ao concluir setup', {
+      toast({
+        title: 'Erro ao concluir setup',
         description: error.message || 'Erro desconhecido ao concluir setup.',
+        variant: 'destructive',
       });
     }
   };
@@ -994,7 +1000,8 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
                   console.log('[EvolutionN8nSetup] 🔄 Verificando configuração manualmente...');
                   const { config, error: checkError } = await checkN8nConfig();
                   if (config && config.webhook_url) {
-                    toast.success('✅ Configuração N8N encontrada!', {
+                    toast({
+                      title: '✅ Configuração N8N encontrada!',
                       description: `Webhook: ${config.webhook_url.substring(0, 50)}...`
                     });
                     setWebhookError(null);
@@ -1004,15 +1011,19 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
                       await createNewSetup();
                     } catch (error: any) {
                       console.error('Erro ao criar setup após verificação:', error);
-                      toast.error('Erro ao criar instância', {
-                        description: error.message || 'Verifique os logs do console'
+                      toast({
+                        title: 'Erro ao criar instância',
+                        description: error.message || 'Verifique os logs do console',
+                        variant: 'destructive',
                       });
                     } finally {
                       setIsLoading(false);
                     }
                   } else {
-                    toast.error('❌ Configuração N8N não encontrada', {
-                      description: checkError || 'Verifique se a configuração foi salva corretamente'
+                    toast({
+                      title: '❌ Configuração N8N não encontrada',
+                      description: checkError || 'Verifique se a configuração foi salva corretamente',
+                      variant: 'destructive',
                     });
                     setWebhookError(checkError || 'Webhook N8N não configurado');
                   }
@@ -1031,8 +1042,10 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
                   await createNewSetup();
                 } catch (error: any) {
                   console.error('Erro ao criar nova instância:', error);
-                  toast.error('Erro ao criar instância', {
-                    description: error.message || 'Verifique os logs do console para mais detalhes'
+                  toast({
+                    title: 'Erro ao criar instância',
+                    description: error.message || 'Verifique os logs do console para mais detalhes',
+                    variant: 'destructive',
                   });
                 } finally {
                   setIsLoading(false);

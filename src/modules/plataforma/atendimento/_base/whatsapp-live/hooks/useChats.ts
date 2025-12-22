@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { findChats } from "../services/bootstrap";
 import { SUPABASE_PUBLISHABLE_KEY as SUPABASE_ANON_KEY_CONST, SUPABASE_URL as SUPABASE_URL_CONST } from "@/integrations/supabase/client";
-import type { ConversationListItem } from "../types";
+import type { ConversationListItem } from "../types/index";
 import { debug } from '@/core/modules/debug-control';
 
 interface UseChatsOptions {

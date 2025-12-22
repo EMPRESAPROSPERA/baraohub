@@ -202,10 +202,10 @@ export const useConversationData = ({
     allConversations.forEach(conv => {
       if (conv.id) map.set(conv.id, conv);
       
-      const lid = (conv as unknown as Record<string, unknown>).wa_remote_lid;
+      const lid = (conv as unknown as Record<string, unknown>).wa_remote_lid || (conv as any).metadata?.wa_remote_lid;
       if (lid && typeof lid === 'string') map.set(lid, conv);
       
-      const jid = conv.wa_remote_jid;
+      const jid = conv.wa_remote_jid || (conv as any).metadata?.wa_remote_jid || (conv.whatsapp_id?.includes('|') ? conv.whatsapp_id.split('|')[1] : conv.whatsapp_id);
       if (jid) map.set(jid, conv);
     });
     return map;

@@ -20,14 +20,14 @@ import {
   ConversationListItem, 
   ConversationSelection, 
   MediaModalState 
-} from '../types';
+} from '../types/index';
 import { 
   getDisplayName, 
   getLastMessage, 
   getMediaType, 
   getUnreadCount,
   isGroupJid 
-} from '../utils';
+} from '../utils/index';
 import { MessageLoadingDebug } from "../components/debug/MessageLoadingDebug";
 
 export default function LiveView() {

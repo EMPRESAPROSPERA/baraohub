@@ -1,7 +1,7 @@
 import { Badge } from '@/core/ui/library/badge';
 import { Card, CardContent } from '@/core/ui/library/card';
 import { Progress } from '@/core/ui/library/progress';
-import { cn } from '@/core/utils/cn';
+import { cn } from '@/core/ui/utils';
 import { AlertTriangle, CheckCircle, Clock3, Loader2 } from 'lucide-react';
 
 export type RunStatus = 'success' | 'processing' | 'warning';

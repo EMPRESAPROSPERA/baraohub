@@ -1,7 +1,7 @@
 import { Badge } from '@/core/ui/library/badge';
 import { Card, CardContent } from '@/core/ui/library/card';
 import { Separator } from '@/core/ui/library/separator';
-import { cn } from '@/core/utils/cn';
+import { cn } from '@/core/ui/utils';
 import { LucideIcon } from 'lucide-react';
 
 export type AutomationStepType = 'trigger' | 'condition' | 'action';

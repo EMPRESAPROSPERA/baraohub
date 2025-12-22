@@ -561,10 +561,11 @@ export const useConversationFilters = ({
         : undefined;
       const waPushName = (conv.wa_push_name && String(conv.wa_push_name).trim() !== '') 
         ? String(conv.wa_push_name) 
-        : undefined;
+        : (conv.metadata?.wa_push_name || undefined);
+      
       const remoteJid = (conv.wa_remote_jid && String(conv.wa_remote_jid).trim() !== '') 
         ? String(conv.wa_remote_jid) 
-        : undefined;
+        : (conv.metadata?.wa_remote_jid || (conv.whatsapp_id?.includes('|') ? conv.whatsapp_id.split('|')[1] : conv.whatsapp_id) || undefined);
       
       // Nome final: contact_name → client_name → wa_push_name → wa_remote_jid
       const displayName = contactName || clientName || waPushName || remoteJid || 'Sem nome';
@@ -658,8 +659,8 @@ export const useConversationFilters = ({
         })(),
         conversationCategory: conv.category,
         status: conv.status,
-        instanceName: conv.wa_instance_name || conv.whatsapp_instance_name,
-        instanceId: conv.instance_id, // 🆕 Incluir instance_id no objeto convertido
+        instanceName: conv.wa_instance_name || conv.whatsapp_instance_name || conv.metadata?.instance_name,
+        instanceId: conv.instance_id || conv.metadata?.instance_id, // 🆕 Incluir instance_id no objeto convertido com fallback
         metadata: conv.metadata, // Incluir metadata para fallback se necessário
       };
     });

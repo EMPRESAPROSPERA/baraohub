@@ -1,7 +1,7 @@
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { getByJidDesc, putMany } from "../services/idb";
 import { findMessages, findMessagesByConversationId, mapToLiveMsgs } from "../services/bootstrap";
-import { ConversationSelection, LiveConversationState } from "../types";
+import { ConversationSelection, LiveConversationState } from "../types/index";
 import { filterMessagesByJid, sortMessagesChronologically } from "../utils";
 import { debug } from '@/core/modules/debug-control';
 import { mediaCache } from "../utils/mediaCache";

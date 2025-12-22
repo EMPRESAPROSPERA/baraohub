@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { LiveConversationService } from '../services';
 import { scheduleIdle } from '../utils/idle';
-import type { ConversationListItem } from '../types';
+import type { ConversationListItem } from '../types/index';
 
 interface UsePrefetchOptions {
   topN?: number;

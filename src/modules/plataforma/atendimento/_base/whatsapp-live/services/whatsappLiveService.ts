@@ -33,7 +33,7 @@ import type {
   LiveStats,
   MessageFilter,
   WhatsAppInstance
-} from '../types';
+} from '../types/index';
 
 export class WhatsAppLiveService {
   private baseURL: string;

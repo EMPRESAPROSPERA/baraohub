@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import type { ConversationListItem } from '../types';
+import type { ConversationListItem } from '../types/index';
 import { debug } from '@/core/modules/debug-control';
 
 interface RowAny { [key: string]: unknown }
@@ -137,8 +137,8 @@ export function useLiveConversations(instance: string, companyId?: string | null
             conversationCategory: r.category || undefined,
             status: r.status || undefined,
             // Campo da instância para filtro
-              instanceName: r.wa_instance_name || undefined,
-              instanceId: r.instance_id || undefined,
+              instanceName: r.wa_instance_name || r.whatsapp_instance_name || r.metadata?.instance_name || undefined,
+              instanceId: r.instance_id || r.metadata?.instance_id || undefined,
             };
           });
 

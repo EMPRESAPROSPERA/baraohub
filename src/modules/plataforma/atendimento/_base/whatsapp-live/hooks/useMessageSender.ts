@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { MessageSendData } from "../types";
+import { MessageSendData } from "../types/index";
 import { debug } from '@/core/modules/debug-control';
 import { convertAudioForWhatsApp, isWhatsAppCompatible } from "../utils/audio-converter";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';

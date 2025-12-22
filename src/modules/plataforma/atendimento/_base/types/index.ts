@@ -25,8 +25,13 @@ export interface ChatConversation {
   client_id: string | null;
   negocio_id: string | null;
   instance_id: string | null; // ID da instância WhatsApp (UUID)
+  whatsapp_id: string | null; // ID unificado (instance|jid)
   wa_instance_name: string | null;
+  wa_remote_id?: string | null;
   wa_remote_jid: string | null;
+  wa_remote_lid?: string | null;
+  wa_push_name?: string | null;
+  metadata?: any;
   moved_to_crm: boolean;
   moved_to_crm_at: string | null;
   conversation_type: 'individual' | 'group';

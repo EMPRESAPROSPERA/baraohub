@@ -1,8 +1,7 @@
 /**
- * Helper para obter configuração N8N global do banco de dados
+ * Helper para obter configuração N8N global ou por empresa do banco de dados
  * 
- * Busca a configuração global da tabela core_automation_flows
- * As configurações N8N são globais, não por empresa
+ * Busca a configuração da tabela core_automation_flows
  */
 
 import { supabase } from '@/integrations/supabase/client';
@@ -19,15 +18,20 @@ export interface N8nIntegration {
 }
 
 /**
- * Obtém a configuração N8N global (apenas configuração ativa)
+ * Obtém a configuração N8N global ou por empresa (apenas configuração ativa)
  */
-export async function getN8nIntegration(): Promise<N8nIntegration | null> {
+export async function getN8nIntegration(companyId?: string): Promise<N8nIntegration | null> {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('core_automation_flows')
       .select('*')
-      .eq('is_active', true)
-      .maybeSingle();
+      .eq('is_active', true);
+
+    if (companyId) {
+      query = query.eq('hub_company_id', companyId);
+    }
+
+    const { data, error } = await query.maybeSingle();
 
     if (error) {
       console.error('[getN8nIntegration] Erro ao buscar configuração:', error);
@@ -42,30 +46,29 @@ export async function getN8nIntegration(): Promise<N8nIntegration | null> {
 }
 
 /**
- * Obtém apenas a URL do webhook N8N global
+ * Obtém apenas a URL do webhook N8N global ou por empresa
  */
-export async function getN8nWebhookUrl(): Promise<string | null> {
-  const config = await getN8nIntegration();
+export async function getN8nWebhookUrl(companyId?: string): Promise<string | null> {
+  const config = await getN8nIntegration(companyId);
   return config?.webhook_url || null;
 }
 
 /**
- * @deprecated Use getN8nIntegration() instead - configurações são globais
+ * @deprecated Use getN8nIntegration(companyId)
  * Mantido para compatibilidade durante migração
  */
 export async function getCompanyN8nIntegration(
-  _companyId?: string
+  companyId?: string
 ): Promise<N8nIntegration | null> {
-  return getN8nIntegration();
+  return getN8nIntegration(companyId);
 }
 
 /**
- * @deprecated Use getN8nWebhookUrl() instead - configurações são globais
+ * @deprecated Use getN8nWebhookUrl(companyId)
  * Mantido para compatibilidade durante migração
  */
 export async function getCompanyN8nWebhookUrl(
-  _companyId?: string
+  companyId?: string
 ): Promise<string | null> {
-  return getN8nWebhookUrl();
+  return getN8nWebhookUrl(companyId);
 }
-

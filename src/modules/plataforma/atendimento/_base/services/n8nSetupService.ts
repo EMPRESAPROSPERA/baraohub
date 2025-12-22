@@ -1500,6 +1500,7 @@ export async function triggerConversationImport(
   const { data: n8nConfig } = await supabase
     .from('core_automation_flows')
     .select('webhook_url')
+    .eq('hub_company_id', hubCompanyId)
     .eq('is_active', true)
     .maybeSingle();
 
@@ -1594,6 +1595,7 @@ export async function sendMessageViaN8N(
   const { data: n8nConfig } = await supabase
     .from('core_automation_flows')
     .select('webhook_url')
+    .eq('hub_company_id', companyId)
     .eq('is_active', true)
     .maybeSingle();
 

@@ -2,7 +2,7 @@ import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/core/ui/library/tooltip';
-import { cn } from '@/core/utils/cn';
+import { cn } from '@/core/ui/utils';
 import { ArrowRight, Clock3, PauseCircle, PlayCircle, Zap } from 'lucide-react';
 
 export type AutomationStatus = 'active' | 'paused' | 'draft';

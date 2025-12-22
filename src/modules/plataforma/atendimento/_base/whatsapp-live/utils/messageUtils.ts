@@ -1,5 +1,5 @@
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
-import { ConversationListItem } from "../types";
+import { ConversationListItem } from "../types/index";
 import { formatPhone } from "./formatters";
 
 /**
