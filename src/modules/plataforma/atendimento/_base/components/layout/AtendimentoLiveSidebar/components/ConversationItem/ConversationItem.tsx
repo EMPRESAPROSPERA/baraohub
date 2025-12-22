@@ -147,7 +147,7 @@ export const ConversationItem = React.memo<ConversationItemProps>(({
   return (
     <Button
       variant="ghost"
-      className={`${styles.container} ${isSelected ? styles.containerSelected : ''} ${isAssigned ? styles.statusAssigned : styles.statusFree} group ${getCardStyle(isSelected, isAssigned)}`}
+      className={`${styles.container} ${isSelected ? styles.containerSelected : ''} ${isAssigned ? styles.statusAssigned : styles.statusFree} group ${getCardStyle(isSelected, isAssigned)} h-auto px-4 py-3`}
       onClick={handleClick}
       title={conversation.remoteJid}
     >
