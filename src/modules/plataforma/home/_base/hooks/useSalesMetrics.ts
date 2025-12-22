@@ -18,11 +18,11 @@ export const useSalesMetrics = (companyId: string) => {
 
       // Buscar orçamentos ganhos do mês atual
       const { data: wonQuotes, error } = await supabase
-        .from('quotes')
+        .from('mod_comercial_orcamentos')
         .select(`
           id,
           total,
-          quote_items (
+          mod_comercial_orcamentos_itens (
             calc_snapshot
           )
         `)
@@ -40,7 +40,7 @@ export const useSalesMetrics = (companyId: string) => {
       if (!wonQuotes || wonQuotes.length === 0) {
         // Se não houver orçamentos ganhos no mês, tentar buscar do financeiro (aceita 'receita'/'in' e 'efetivado'/'pago')
         const { data: cashEntries } = await supabase
-          .from('cash_entries')
+          .from('mod_financeiro_lancamentos_caixa')
           .select('amount')
           .eq('hub_company_id', companyId)
           .in('type', ['receita', 'in'])
@@ -79,7 +79,7 @@ export const useSalesMetrics = (companyId: string) => {
         totalRevenue += quote.total || 0;
 
         // Extrair MC% dos snapshots dos itens
-        quote.quote_items?.forEach((item: any) => {
+        quote.mod_comercial_orcamentos_itens?.forEach((item: any) => {
           if (item.calc_snapshot?.mc_percent) {
             totalMCPercent += parseFloat(item.calc_snapshot.mc_percent);
             itemsWithMC++;

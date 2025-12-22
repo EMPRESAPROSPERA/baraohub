@@ -12,7 +12,16 @@ export class WikiService {
    */
   static async getAllDocuments(): Promise<WikiDocument[]> {
     // Importar todos os .md do projeto
-    const mdFiles = import.meta.glob('/**/*.md', { query: '?raw', import: 'default', eager: false });
+    const mdFiles = import.meta.glob([
+      '/src/**/*.md', 
+      '/docs/guides/**/*.md', // Apenas guias essenciais
+      '!/docs/auditorias/**', 
+      '!/docs/migrations/**',
+      '!/docs/implementations/**',
+      '!/docs/correcoes/**',
+      '!/**/node_modules/**', 
+      '!/**/dist/**'
+    ], { query: '?raw', import: 'default', eager: false });
     const docs: WikiDocument[] = [];
     
     let index = 0;

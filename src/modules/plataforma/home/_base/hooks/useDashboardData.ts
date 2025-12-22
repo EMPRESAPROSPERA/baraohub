@@ -23,7 +23,7 @@ export const useDashboardNotifications = (userId: string | null) => {
       if (!userId) return [];
 
       const { data, error } = await supabase
-        .from('core_hub_notifications')
+        .from('notifications')
         .select('*')
         .eq('user_id', userId)
         .eq('is_read', false)
@@ -122,7 +122,7 @@ export const useUserProfile = () => {
       if (!user) return null;
 
       const { data, error } = await supabase
-        .from('core_hub_users')
+        .from('core_profiles')
         .select('*')
         .eq('id', user.id)
         .single();

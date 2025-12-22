@@ -17,7 +17,7 @@ export const useSendMessage = () => {
     mutationFn: async (payload: SendMessagePayload) => {
       // Primeiro gravar no banco
       const { data: message, error } = await supabase
-        .from('messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .insert({
           conversation_id: payload.conversation_id,
           direction: 'out',
@@ -44,8 +44,8 @@ export const useSendMessage = () => {
     },
     onSuccess: () => {
       // Invalidar queries relacionadas
-      queryClient.invalidateQueries({ queryKey: ['messages'] });
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      queryClient.invalidateQueries({ queryKey: ['mod_comercial_atendimento_chat_conversations_messages'] });
+      queryClient.invalidateQueries({ queryKey: ['mod_comercial_atendimento_chat_conversations'] });
       
       toast({
         title: "Mensagem enviada",

@@ -84,7 +84,7 @@ const CommercialIndicators: React.FC = () => {
 
       // Buscar conversas ativas
       const { data: conversations } = await supabase
-        .from('conversations')
+        .from('mod_comercial_atendimento_chat_conversations')
         .select('id, status, created_at')
         .eq('hub_company_id', companyId)
         .gte('created_at', startDate.toISOString())
@@ -92,13 +92,13 @@ const CommercialIndicators: React.FC = () => {
 
       // Buscar mensagens
       const { data: messages } = await supabase
-        .from('messages')
+        .from('mod_comercial_atendimento_chat_conversations_messages')
         .select('id, created_at, direction, conversation_id')
         .in('conversation_id', conversations?.map(c => c.id) || []);
 
       // Buscar leads
       const { data: leads } = await supabase
-        .from('commercial_leads')
+        .from('mod_comercial_clientes')
         .select('id, source, stage, value, created_at')
         .eq('hub_company_id', companyId)
         .gte('created_at', startDate.toISOString())

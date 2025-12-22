@@ -54,8 +54,8 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Buscar transações financeiras (TABELA REAL: cash_entries)
       let transactionsQuery = supabase
-        .from('cash_entries')
-        .select('id, amount, type, date, account, company_id');
+        .from('mod_financeiro_lancamentos_caixa')
+        .select('id, amount, type, date, account, hub_company_id');
       
       if (companyId) {
         transactionsQuery = transactionsQuery.eq('hub_company_id', companyId);
@@ -72,8 +72,8 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Buscar vendas/orçamentos (TABELA REAL: quotes)
       let quotesQuery = supabase
-        .from('quotes')
-        .select('id, total_value, status, created_at, company_id, sale_date');
+        .from('mod_comercial_orcamentos')
+        .select('id, total_value, status, created_at, hub_company_id, sale_date');
       
       if (companyId) {
         quotesQuery = quotesQuery.eq('hub_company_id', companyId);
@@ -128,7 +128,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Buscar leads das campanhas separadamente para evitar joins complexos
       const { data: campaignLeads } = await supabase
-        .from('campaign_leads')
+        .from('mod_marketing_leads')
         .select('campaign_id, conversion_value')
         .in('campaign_id', campaigns?.map(c => c.id) || []);
 
@@ -163,11 +163,11 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       // Calcular métricas de marketing
       const allCampaigns = campaigns || [];
       const totalLeads = allCampaigns.reduce((sum, campaign) => 
-        sum + (campaign.actual_leads || 0), 0
+        sum + (campaign.conversions || 0), 0
       );
       
       const totalInvestment = allCampaigns.reduce((sum, campaign) => 
-        sum + (Number(campaign.investment) || 0), 0
+        sum + (Number(campaign.budget) || 0), 0
       );
       
       const totalRevenue = (campaignLeads || []).reduce((sum, lead) => 
