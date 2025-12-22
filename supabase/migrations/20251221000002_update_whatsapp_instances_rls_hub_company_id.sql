@@ -117,3 +117,4 @@ COMMENT ON POLICY "whatsapp_instances_select_policy" ON mod_comercial_atendiment
 
 
 
+

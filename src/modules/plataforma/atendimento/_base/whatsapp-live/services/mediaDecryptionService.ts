@@ -1,7 +1,7 @@
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from "@/integrations/supabase/client";
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { MediaDecryptionResult } from "../types/index";
-import { isValidMediaUrl } from "../utils";
+import { isValidMediaUrl } from "../utils/index";
 // Removido import desnecessário - usando apenas Edge Function media-decrypt
 import { clearOldDecryptedMedia, getDecryptedMedia, putDecryptedMedia } from "../services/idb";
 import { mediaCircuitBreaker } from "../utils/mediaCircuitBreaker";

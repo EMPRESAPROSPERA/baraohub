@@ -244,3 +244,4 @@ const viewMode = 'grid' | 'list'; // Modo de visualização
 
 
 
+
