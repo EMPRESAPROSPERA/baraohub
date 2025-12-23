@@ -11,24 +11,33 @@ let retryTimeout: NodeJS.Timeout | null = null;
 type OnMessage = (msg: LiveMsg) => void;
 type OnStatusChange = (status: typeof connectionStatus) => void;
 
+let messageListeners: OnMessage[] = [];
 let statusListeners: OnStatusChange[] = [];
 
 export function subscribeLive(onMessage: OnMessage, onStatusChange?: OnStatusChange) {
+  // Add message listener
+  if (!messageListeners.includes(onMessage)) {
+    messageListeners.push(onMessage);
+  }
+
   // Add status listener if provided
   if (onStatusChange && !statusListeners.includes(onStatusChange)) {
     statusListeners.push(onStatusChange);
   }
 
-  // If already connected and has same message handler, reuse
+  // If already connected, just return unsubscribe function
   if (channel && connectionStatus === 'connected') {
-    return getUnsubscribeFunction();
+    debug.realtime('✅ Reusing existing live channel');
+    return getUnsubscribeFunction(onMessage, onStatusChange);
   }
 
-  // Clean up existing channel
-  if (channel) {
+  // Clean up existing channel if it's disconnected or in error
+  if (channel && connectionStatus === 'disconnected') {
     channel.unsubscribe();
     channel = null;
   }
+
+  if (channel) return getUnsubscribeFunction(onMessage, onStatusChange);
 
   debug.realtime('🔄 Setting up live WhatsApp subscription...');
   connectionStatus = 'connecting';
@@ -53,42 +62,44 @@ export function subscribeLive(onMessage: OnMessage, onStatusChange?: OnStatusCha
         msgId: msg.msgId?.slice(-6),
         timestamp: new Date().toISOString()
       });
-      onMessage(msg);
+      notifyMessageReceived(msg);
     }
   });
 
-  // ✅ NOVO: Message handler (Postgres Changes - Automatic)
+  // ✅ Postgres Changes - Automatic
   channel.on(
     'postgres_changes',
     {
-      event: 'INSERT',
+      event: '*', // Ouvir INSERT e UPDATE
       schema: 'public',
       table: 'mod_comercial_atendimento_chat_conversations_messages'
     },
     (payload) => {
-      const newMsg = payload.new;
-      if (!newMsg) return;
+      const record = (payload.new || payload.old) as any;
+      if (!record) return;
 
-      debug.realtime('📨 Live message received (DB Insert)', { 
-        id: newMsg.id,
-        conversation_id: newMsg.conversation_id
+      debug.realtime(`📨 Live message received (DB ${payload.eventType})`, { 
+        id: record.id,
+        conversation_id: record.conversation_id,
+        event: payload.eventType
       });
 
       // Mapear row do banco para LiveMsg
       const liveMsg: LiveMsg = {
-        instance: newMsg.wa_instance_name || '', // Pode não vir no row dependendo da estrutura
-        msgId: newMsg.whatsapp_message_id || newMsg.id,
-        remoteJid: newMsg.wa_remote_jid || '', // Tentar pegar JID se disponível
-        remoteLid: newMsg.conversation_id, // Usar conversation_id como LID para matching
-        direction: newMsg.is_from_me ? "out" : "in",
-        messageType: (newMsg.message_type || 'text') as LiveMsg['messageType'],
-        text: newMsg.content || '',
-        mediaUrl: newMsg.media_url,
-        waTs: newMsg.ts_message || newMsg.created_at || new Date().toISOString(),
-        raw: newMsg
+        instance: record.wa_instance_name || '',
+        msgId: record.whatsapp_message_id || record.id,
+        remoteJid: record.wa_remote_jid || '',
+        remoteLid: record.conversation_id, // Usar conversation_id como LID para matching
+        conversationId: record.conversation_id, // ✅ ID da conversa para matching robusto
+        direction: record.is_from_me ? "out" : "in",
+        messageType: (record.message_type || 'text') as LiveMsg['messageType'],
+        text: record.content || '',
+        mediaUrl: record.media_url,
+        waTs: record.ts_message || record.created_at || new Date().toISOString(),
+        raw: record
       };
 
-      onMessage(liveMsg);
+      notifyMessageReceived(liveMsg);
     }
   );
 
@@ -103,34 +114,46 @@ export function subscribeLive(onMessage: OnMessage, onStatusChange?: OnStatusCha
     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
       connectionStatus = 'disconnected';
       notifyStatusChange();
-      scheduleRetry(onMessage, onStatusChange);
+      scheduleRetry();
     }
   });
 
-  return getUnsubscribeFunction();
+  return getUnsubscribeFunction(onMessage, onStatusChange);
 }
 
-export function unsubscribeLive() {
-  if (channel) {
-    channel.unsubscribe();
-    debug.realtime('🔄 Unsubscribing from live WhatsApp...');
-    channel = null;
+export function unsubscribeLive(onMessage?: OnMessage, onStatusChange?: OnStatusChange) {
+  if (onMessage) {
+    messageListeners = messageListeners.filter(l => l !== onMessage);
   }
-  connectionStatus = 'disconnected';
-  notifyStatusChange();
+  if (onStatusChange) {
+    statusListeners = statusListeners.filter(l => l !== onStatusChange);
+  }
+
+  // Se não houver mais ouvintes, fechar o canal
+  if (messageListeners.length === 0 && statusListeners.length === 0 && channel) {
+    debug.realtime('🔄 No more listeners, unsubscribing from live WhatsApp...');
+    channel.unsubscribe();
+    channel = null;
+    connectionStatus = 'disconnected';
+    notifyStatusChange();
+  }
 }
 
-function getUnsubscribeFunction() {
+function getUnsubscribeFunction(onMessage: OnMessage, onStatusChange?: OnStatusChange) {
   return () => {
-    unsubscribeLive();
+    unsubscribeLive(onMessage, onStatusChange);
   };
+}
+
+function notifyMessageReceived(msg: LiveMsg) {
+  messageListeners.forEach(listener => listener(msg));
 }
 
 function notifyStatusChange() {
   statusListeners.forEach(listener => listener(connectionStatus));
 }
 
-function scheduleRetry(onMessage: OnMessage, onStatusChange?: OnStatusChange) {
+function scheduleRetry() {
   if (retryTimeout) {
     clearTimeout(retryTimeout);
   }
@@ -153,7 +176,11 @@ function scheduleRetry(onMessage: OnMessage, onStatusChange?: OnStatusChange) {
 
   retryTimeout = setTimeout(() => {
     debug.realtime('🔄 Retrying live WhatsApp subscription...');
-    subscribeLive(onMessage, onStatusChange);
+    // Para o retry, não passamos listeners específicos pois eles já estão no array messageListeners
+    // Precisamos apenas re-estabelecer o canal se messageListeners não estiver vazio
+    if (messageListeners.length > 0) {
+      subscribeLive(messageListeners[0]);
+    }
   }, delay);
 }
 

@@ -182,16 +182,25 @@ export function useLiveConversation(): UseLiveConversationReturn {
         timestamp: msg.waTs
       });
       
-      // ✅ NOVO FILTRO: usar LID primeiro, JID como fallback com comparação robusta
+      // ✅ NOVO FILTRO: Priorizar matching por conversationID (UUID do banco)
+      const msgConversationId = msg.conversationId;
+      const selectedConversationId = selected.conversationId;
+      
+      const isMatchById = msgConversationId && selectedConversationId && msgConversationId === selectedConversationId;
+      
+      // Se não deu match por ID, tentar por LID/JID (fallback)
       const msgIdentifier = getBestIdentifier(msg.remoteLid, msg.remoteJid);
       const selectedIdentifier = getBestIdentifier(selected.lid, selected.jid);
+      const isMatchByIdentifier = compareIdentifiers(msgIdentifier, selectedIdentifier);
       
-      if (!compareIdentifiers(msgIdentifier, selectedIdentifier)) {
+      if (!isMatchById && !isMatchByIdentifier) {
         // Debug SEMPRE para troubleshooting de filtros
         const debugInfo = debugIdentifiers(msgIdentifier, selectedIdentifier);
         debug.realtime('🚫 MENSAGEM FILTRADA (não é da conversa atual):', {
           msgId: msg.msgId?.slice(-6),
-          reason: 'Identificador não confere',
+          reason: 'Nenhum identificador confere',
+          msgConvId: msgConversationId,
+          selectedConvId: selectedConversationId,
           debugInfo,
           msgFrom: msgIdentifier?.substring(0, 20),
           expectedFor: selectedIdentifier?.substring(0, 20)
@@ -199,8 +208,9 @@ export function useLiveConversation(): UseLiveConversationReturn {
         return;
       }
 
-      debug.realtime('✅ MENSAGEM ACEITA para conversa atual:', {
+      debug.realtime('✅ MENSAGEM ACEITA por ' + (isMatchById ? 'ID de conversa' : 'Identificador') + ':', {
         msgId: msg.msgId?.slice(-6),
+        conversationId: msg.conversationId,
         remoteLid: msg.remoteLid,
         remoteJid: msg.remoteJid,
         selectedLid: selected.lid,

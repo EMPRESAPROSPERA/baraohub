@@ -22,6 +22,7 @@ export interface N8nIntegration {
  */
 export async function getN8nIntegration(companyId?: string): Promise<N8nIntegration | null> {
   try {
+    // 1. Tentar tabela nova (Core Automation)
     let query = supabase
       .from('core_automation_flows')
       .select('*')
@@ -33,12 +34,51 @@ export async function getN8nIntegration(companyId?: string): Promise<N8nIntegrat
 
     const { data, error } = await query.maybeSingle();
 
-    if (error) {
-      console.error('[getN8nIntegration] Erro ao buscar configuração:', error);
-      return null;
+    if (!error && data) {
+      return data;
     }
 
-    return data;
+    // 2. Fallback: Tabela legada (Company N8N Integrations)
+    console.log('[getN8nIntegration] Tentando fallback para tabela legada...');
+    let legacyQuery = supabase
+      .from('company_n8n_integrations')
+      .select('*')
+      .eq('is_active', true);
+
+    const { data: legacyData, error: legacyError } = await legacyQuery.maybeSingle();
+
+    if (!legacyError && legacyData) {
+      return legacyData as unknown as N8nIntegration;
+    }
+
+    // 3. Fallback: Tabela de integrações do atendimento
+    console.log('[getN8nIntegration] Tentando fallback para mod_comercial_atendimento_integracao_configs...');
+    const { data: atendimentoData, error: atendimentoError } = await supabase
+      .from('mod_comercial_atendimento_integracao_configs')
+      .select('config_data')
+      .eq('integration_type', 'n8n')
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!atendimentoError && atendimentoData?.config_data) {
+      const cd = atendimentoData.config_data as any;
+      return {
+        id: 'atendimento-config',
+        n8n_url: cd.url || '',
+        n8n_api_key: cd.apiKey || '',
+        webhook_url: cd.webhookUrl || '',
+        workflow_id: cd.workflowId || null,
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    if (error && error.code !== 'PGRST116' && error.code !== '42P01') {
+      console.error('[getN8nIntegration] Erro ao buscar configuração:', error);
+    }
+    
+    return null;
   } catch (error) {
     console.error('[getN8nIntegration] Erro:', error);
     return null;

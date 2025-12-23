@@ -3,6 +3,7 @@ export type LiveMsg = {
   msgId: string;
   remoteJid: string | null;
   remoteLid?: string | null; // ✅ NOVO: identificador LID principal
+  conversationId?: string; // ✅ UUID interno da conversa no banco
   direction: "in" | "out";
   messageType: "text" | "image" | "audio" | "video" | "document" | "unknown";
   text: string | null;

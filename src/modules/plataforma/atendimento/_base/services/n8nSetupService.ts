@@ -1496,15 +1496,10 @@ export async function triggerConversationImport(
 ): Promise<boolean> {
   console.log('[n8nSetupService] Triggering conversation import:', { instanceId, remoteJid });
 
-  // 1) webhook global
-  const { data: n8nConfig } = await supabase
-    .from('core_automation_flows')
-    .select('webhook_url')
-    .eq('hub_company_id', hubCompanyId)
-    .eq('is_active', true)
-    .maybeSingle();
-
-  const webhookUrl = n8nConfig?.webhook_url;
+  // 1) webhook global ou por empresa com fallbacks
+  const { getN8nWebhookUrl } = await import('@/core/helpers/getCompanyN8nIntegration');
+  const webhookUrl = await getN8nWebhookUrl(hubCompanyId);
+  
   if (!webhookUrl) throw new Error('Webhook N8N não configurado. Configure em Configurações > Integrações > N8N');
 
   // 2) buscar instance (para ev_instance_name e ev_instance_id)
@@ -1591,16 +1586,38 @@ export async function sendMessageViaN8N(
     content: logContent,
   });
 
-  // webhook global
-  const { data: n8nConfig } = await supabase
-    .from('core_automation_flows')
-    .select('webhook_url')
-    .eq('hub_company_id', companyId)
+  // 1) webhook com fallbacks (instância -> empresa -> global)
+  // Tentar primeiro configuração específica da instância em mod_comercial_atendimento_integracao_configs
+  const { data: instanceConfig } = await supabase
+    .from('mod_comercial_atendimento_integracao_configs')
+    .select('config_data')
+    .eq('integration_type', 'n8n')
     .eq('is_active', true)
     .maybeSingle();
 
-  const webhookUrl = n8nConfig?.webhook_url;
-  if (!webhookUrl) throw new Error('Webhook N8N não configurado para esta empresa');
+  let webhookUrl = (instanceConfig?.config_data as any)?.sendMessageWebhooks?.[instanceId] || 
+                   (instanceConfig?.config_data as any)?.webhookUrl;
+
+  if (!webhookUrl) {
+    const { getN8nWebhookUrl } = await import('@/core/helpers/getCompanyN8nIntegration');
+    webhookUrl = await getN8nWebhookUrl(companyId);
+  }
+
+  if (!webhookUrl) throw new Error('Webhook N8N não configurado para esta empresa ou instância');
+
+  // Buscar detalhes da instância (nome e ID Evolution)
+  const { data: instanceData, error: instanceError } = await supabase
+    .from('mod_comercial_atendimento_whatsapp_instances')
+    .select('instance_name, instance_id')
+    .eq('id', instanceId)
+    .single();
+
+  if (instanceError || !instanceData) {
+    console.warn('[n8nSetupService] ⚠️ Instância não encontrada no banco:', instanceId);
+  }
+
+  const effectiveInstanceName = instanceData?.instance_name || instanceName;
+  const evInstanceId = instanceData?.instance_id || null;
 
   const { cleanJid, numberOnly } = sanitizeRemoteJid(remoteJid);
 
@@ -1608,7 +1625,7 @@ export async function sendMessageViaN8N(
   const internal: N8nInternalPayload = {
     action: 'settings', // não importa; vamos sobrescrever action_type
     instance_id: instanceId,
-    instance_name: instanceName,
+    instance_name: effectiveInstanceName,
     hub_company_id: companyId,
     data: {
       assigned_to: null,
@@ -1622,6 +1639,7 @@ export async function sendMessageViaN8N(
       is_ptt: payload.ptt,
       filename: payload.filename,
       is_base64: payload.is_base64,
+      ev_instance_id: evInstanceId, // Incluir no data para buildEnvelope
     },
     metadata: {
       setup_id: `send-message-${instanceId}`,
