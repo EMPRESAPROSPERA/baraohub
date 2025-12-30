@@ -129,7 +129,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
     queryFn: async () => {
       const { data, error } = await supabase
         .from('core_profiles')
-        .select('id, first_name, last_name, email')
+        .select('user_id, first_name, last_name, email')
         .order('first_name');
 
       if (error) throw error;
@@ -708,7 +708,7 @@ export const UnifiedCardView: React.FC<UnifiedCardViewProps> = ({
                         <SelectContent>
                           <SelectItem value="none">Nenhum respons�vel</SelectItem>
                           {users?.map((user) => (
-                            <SelectItem key={user.id} value={user.id}>
+                            <SelectItem key={user.user_id} value={user.user_id}>
                               {user.first_name} {user.last_name}
                               {user.email && <span className="text-xs text-muted-foreground dark:text-muted-foreground/70 block">{user.email}</span>}
                             </SelectItem>

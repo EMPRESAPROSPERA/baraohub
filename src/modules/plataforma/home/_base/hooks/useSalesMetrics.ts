@@ -18,7 +18,7 @@ export const useSalesMetrics = (companyId: string) => {
 
       // Buscar orçamentos ganhos do mês atual
       const { data: wonQuotes, error } = await supabase
-        .from('mod_comercial_orcamentos')
+        .from('mod_comercial_orcamentos_propostas')
         .select(`
           id,
           total,

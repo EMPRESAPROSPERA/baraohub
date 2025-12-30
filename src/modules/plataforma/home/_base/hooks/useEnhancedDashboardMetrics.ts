@@ -72,7 +72,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Buscar vendas/orçamentos (TABELA REAL: quotes)
       let quotesQuery = supabase
-        .from('mod_comercial_orcamentos')
+        .from('mod_comercial_orcamentos_propostas')
         .select('id, total_value, status, created_at, hub_company_id, sale_date');
       
       if (companyId) {
@@ -104,11 +104,12 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       console.log('[Dashboard] 🎯 Funis carregados:', funnels?.length || 0);
 
-      // Contar etapas (stages é JSONB)
-      const totalFunnelStages = (funnels || []).reduce((sum, funnel) => {
-        const stages = funnel.stages as any[];
-        return sum + (Array.isArray(stages) ? stages.length : 0);
-      }, 0);
+      // Contar etapas (buscar da tabela mod_comercial_crm_funnel_stages)
+      const { data: allStages } = await supabase
+        .from('mod_comercial_crm_funnel_stages')
+        .select('id, funnel_id');
+      
+      const totalFunnelStages = allStages?.length || 0;
 
       // Buscar campanhas de marketing (query simplificada)
       let campaignsQuery = supabase
@@ -129,7 +130,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       // Buscar leads das campanhas separadamente para evitar joins complexos
       const { data: campaignLeads } = await supabase
         .from('mod_marketing_leads')
-        .select('campaign_id, conversion_value')
+        .select('campaign_id')
         .in('campaign_id', campaigns?.map(c => c.id) || []);
 
       // Calcular métricas comerciais (quotes = orçamentos/vendas)
@@ -170,14 +171,9 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
         sum + (Number(campaign.budget) || 0), 0
       );
       
-      const totalRevenue = (campaignLeads || []).reduce((sum, lead) => 
-        sum + (Number(lead.conversion_value) || 0), 0
-      );
-
+      const totalRevenue = 0; // Colunaconversion_value não existe em mod_marketing_leads
       const custoLeadMedio = totalLeads > 0 ? totalInvestment / totalLeads : 0;
-      const roiMedio = totalInvestment > 0 
-        ? ((totalRevenue - totalInvestment) / totalInvestment) * 100 
-        : 0;
+      const roiMedio = 0;
 
       // Calcular métricas financeiras baseadas nas transações (cash_entries)
       const allTransactions = transactions || [];

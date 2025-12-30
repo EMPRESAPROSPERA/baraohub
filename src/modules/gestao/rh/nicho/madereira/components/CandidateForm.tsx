@@ -46,16 +46,25 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
       const user = userResp?.data?.user;
       if (!user) throw new Error('Usuário não autenticado');
 
+      // Buscar o ID do perfil vinculado ao usuário autenticado para satisfazer a FK
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!profile) throw new Error('Perfil de usuário não encontrado');
+
       const skillsArray = formData.skills.split(',').map(skill => skill.trim()).filter(Boolean);
       
-      // ✅ CORRIGIDO: Usar companyId do hook
+      // ✅ CORRIGIDO: Usar companyId do hook e o ID do perfil correto para created_by
       const { error } = await supabase
         .from('candidates')
         .insert({
           ...formData,
           skills: skillsArray,
           company_id: companyId,
-          created_by: user.id
+          created_by: profile.id
         });
 
       if (error) throw error;

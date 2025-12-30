@@ -7,15 +7,31 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Truck, ArrowLeft, Package } from "lucide-react";
+import { Truck, ArrowLeft, Package, LayoutGrid, List, ArrowUpDown } from "lucide-react";
 import { DeliveryCard } from "@/modules/operacional/logistica/nicho/madereira/components/DeliveryCard";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { TABLES } from "@/core/utils/supabase-tables";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/core/ui/library/table";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Badge } from "@/core/ui/library/badge";
 
 const Logistica = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
+  const [viewMode, setViewMode] = useState<"card" | "table">("card");
+  const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" }>({
+    key: "created_at",
+    direction: "desc"
+  });
 
   // Usar useCompanyScope para garantir consistência com resto da aplicação
   const { data: companyData } = useCompanyScope();
@@ -126,7 +142,7 @@ const Logistica = () => {
     enabled: !!companyId
   });
 
-  // ✅ DEDUPLICAÇÃO ADICIONAL: Garantir que não há duplicatas mesmo após filtro
+  // Filtrar e Ordenar entregas
   const filteredDeliveries = deliveries
     ?.filter(delivery => 
       selectedStatus === "all" || delivery.status === selectedStatus
@@ -134,7 +150,36 @@ const Logistica = () => {
     // Deduplicar por ID para garantir que não há duplicatas
     ?.filter((delivery, index, self) => 
       index === self.findIndex(d => d.id === delivery.id)
-    );
+    )
+    // Ordenar
+    ?.sort((a, b) => {
+      const aValue = a[sortConfig.key];
+      const bValue = b[sortConfig.key];
+      
+      if (!aValue) return 1;
+      if (!bValue) return -1;
+      
+      if (sortConfig.direction === "asc") {
+        return aValue > bValue ? 1 : -1;
+      } else {
+        return aValue < bValue ? 1 : -1;
+      }
+    });
+
+  const toggleSort = (key: string) => {
+    setSortConfig(current => ({
+      key,
+      direction: current.key === key && current.direction === "asc" ? "desc" : "asc"
+    }));
+  };
+
+  const statusMap: Record<string, { label: string; color: string }> = {
+    pending: { label: "Agendar", color: "bg-yellow-500" },
+    separacao: { label: "Separação", color: "bg-blue-500" },
+    carregado: { label: "Carregado", color: "bg-purple-500" },
+    in_transit: { label: "Em Trânsito", color: "bg-orange-500" },
+    delivered: { label: "Entregue", color: "bg-green-500" },
+  };
 
   return (
     <div className="min-h-screen bg-background p-6">
@@ -157,22 +202,43 @@ const Logistica = () => {
         </p>
       </div>
 
-      {/* Filtro de Status */}
-      <div className="flex items-center gap-4 mb-6">
-        <Label>Filtrar por status:</Label>
-        <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-          <SelectTrigger className="w-48">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos</SelectItem>
-            <SelectItem value="pending">Aguardando Agendamento</SelectItem>
-            <SelectItem value="separacao">Em Separação</SelectItem>
-            <SelectItem value="carregado">Carregado</SelectItem>
-            <SelectItem value="in_transit">Em Trânsito</SelectItem>
-            <SelectItem value="delivered">Entregue</SelectItem>
-          </SelectContent>
-        </Select>
+      {/* Filtros e Controles */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div className="flex items-center gap-4">
+          <Label>Filtrar por status:</Label>
+          <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+            <SelectTrigger className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="pending">Aguardando Agendamento</SelectItem>
+              <SelectItem value="separacao">Em Separação</SelectItem>
+              <SelectItem value="carregado">Carregado</SelectItem>
+              <SelectItem value="in_transit">Em Trânsito</SelectItem>
+              <SelectItem value="delivered">Entregue</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
+          <Button 
+            variant={viewMode === "card" ? "secondary" : "ghost"} 
+            size="sm" 
+            onClick={() => setViewMode("card")}
+          >
+            <LayoutGrid className="h-4 w-4 mr-2" />
+            Cards
+          </Button>
+          <Button 
+            variant={viewMode === "table" ? "secondary" : "ghost"} 
+            size="sm" 
+            onClick={() => setViewMode("table")}
+          >
+            <List className="h-4 w-4 mr-2" />
+            Tabela
+          </Button>
+        </div>
       </div>
 
       {/* Lista de Entregas */}
@@ -192,10 +258,61 @@ const Logistica = () => {
               </p>
             </CardContent>
           </Card>
-        ) : (
+        ) : viewMode === "card" ? (
           filteredDeliveries?.map((delivery) => (
             <DeliveryCard key={delivery.id} delivery={delivery} />
           ))
+        ) : (
+          <Card>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="cursor-pointer" onClick={() => toggleSort('created_at')}>
+                      Criado em <ArrowUpDown className="h-3 w-3 inline ml-1" />
+                    </TableHead>
+                    <TableHead>Cliente</TableHead>
+                    <TableHead>Endereço</TableHead>
+                    <TableHead className="cursor-pointer" onClick={() => toggleSort('scheduled_date')}>
+                      Agendado <ArrowUpDown className="h-3 w-3 inline ml-1" />
+                    </TableHead>
+                    <TableHead className="cursor-pointer" onClick={() => toggleSort('status')}>
+                      Status <ArrowUpDown className="h-3 w-3 inline ml-1" />
+                    </TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredDeliveries?.map((delivery) => (
+                    <TableRow key={delivery.id}>
+                      <TableCell className="font-medium">
+                        {format(new Date(delivery.created_at), 'dd/MM/yy HH:mm')}
+                      </TableCell>
+                      <TableCell>{delivery.customer?.name || 'Cliente não identificado'}</TableCell>
+                      <TableCell className="max-w-[200px] truncate">{delivery.delivery_address || 'Não informado'}</TableCell>
+                      <TableCell>
+                        {delivery.scheduled_date ? format(new Date(delivery.scheduled_date), 'dd/MM/yyyy') : 'Não agendado'}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={`${statusMap[delivery.status]?.color || 'bg-gray-500'}`}>
+                          {statusMap[delivery.status]?.label || delivery.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="outline" size="sm" onClick={() => {
+                          // O DeliveryCard já tem a lógica de abrir o modal, 
+                          // poderíamos exportar essa lógica ou simplesmente simular o click
+                          // Por enquanto vamos manter simples
+                        }}>
+                          Detalhes
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
         )}
       </div>
     </div>

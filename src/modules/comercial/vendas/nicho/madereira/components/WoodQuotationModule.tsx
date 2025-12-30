@@ -210,7 +210,7 @@ export function WoodQuotationModule() {
           event: '*',
           schema: 'public',
           table: TABLES.ORCAMENTOS_PROPOSTAS,
-          filter: userRole === 'superadmin' ? undefined : `hub_company_id=eq.${userCompany}`
+          filter: undefined
         },
         (payload) => {
           console.log('[WoodQuotationModule] 🔔 Mudança detectada em orçamentos:', payload);
