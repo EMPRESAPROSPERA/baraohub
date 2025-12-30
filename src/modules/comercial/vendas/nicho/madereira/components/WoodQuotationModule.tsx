@@ -248,7 +248,7 @@ export function WoodQuotationModule() {
       // Construir query base - buscar TODOS os status
       let query = supabase
         .from(TABLES.ORCAMENTOS_PROPOSTAS)
-        .select('*, mod_comercial_clientes(*), payment_term:payment_terms(name, description)')
+        .select('*, mod_comercial_clientes(*), payment_term:mod_comercial_orcamentos_condicoes_pagamento(name, description)')
         .eq('quote_type', 'wood');
       
       // Superadmin pode ver TODOS os orçamentos (sem filtro de empresa)
@@ -277,7 +277,7 @@ export function WoodQuotationModule() {
         console.error('[WoodQuotationModule] ❌ Erro na query:', error);
         throw error;
       }
-      
+
       // Se conseguiu buscar, agora buscar itens separadamente
       if (data && data.length > 0) {
         const quoteIds = data.map((q: any) => q.id);
