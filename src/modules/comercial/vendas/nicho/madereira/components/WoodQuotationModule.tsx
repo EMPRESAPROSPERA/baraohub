@@ -37,6 +37,33 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar as CalendarIcon } from "lucide-react";
 
+interface DofLote {
+  id: string;
+  dof_number: string;
+  color_tag: string;
+  available_quantity: number;
+}
+
+interface QuoteWithDetails {
+  id: string;
+  customer_id?: string;
+  customer_name: string;
+  customer_phone?: string;
+  customer_email?: string;
+  total_price: number;
+  total?: number;
+  total_value?: number;
+  status: string;
+  created_at: string;
+  valid_until?: string;
+  payment_condition?: string;
+  payment_terms?: string;
+  payment_method_id?: string;
+  notes?: string;
+  quote_items?: any[];
+  mod_comercial_orcamentos_itens?: any[];
+}
+
 interface WoodItem {
   id?: string;
   code: string;
@@ -221,7 +248,7 @@ export function WoodQuotationModule() {
       // Construir query base - buscar TODOS os status
       let query = supabase
         .from(TABLES.ORCAMENTOS_PROPOSTAS)
-        .select('*, mod_comercial_clientes(*)')
+        .select('*, mod_comercial_clientes(*), payment_term:payment_terms(name, description)')
         .eq('quote_type', 'wood');
       
       // Superadmin pode ver TODOS os orçamentos (sem filtro de empresa)
@@ -274,6 +301,7 @@ export function WoodQuotationModule() {
         const dataWithItems = (data || []).map((quote: any) => ({
           ...quote,
           total_price: quote.total || 0, // Normalizar campo de total para o modal
+          payment_condition: quote.payment_term?.description || quote.payment_term?.name || quote.payment_terms || 'N/A', // Mapear nome da condição
           quote_items: itemsByQuoteId.get(quote.id) || [],
           mod_comercial_orcamentos_itens: (itemsByQuoteId.get(quote.id) || []).map((item: any) => ({
             ...item,
