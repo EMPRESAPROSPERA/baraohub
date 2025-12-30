@@ -110,11 +110,10 @@ export const useSellerAssignments = () => {
     queryKey: ['available-sellers'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('profiles')
         .select('id, first_name, last_name, email, role')
         .eq('status', 'approved')
-        .eq('is_active', true)
-        .in('role', ['vendedor', 'supervisor', 'admin']);
+        .in('role', ['vendedor', 'supervisor', 'admin', 'comercial', 'gerente_comercial', 'superadmin', 'admin_grupo']);
 
       if (error) {
         console.error('Erro ao buscar vendedores:', error);

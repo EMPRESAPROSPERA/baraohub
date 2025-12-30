@@ -1,0 +1,17 @@
+Inventário de Tabelas Identificadas (Schema PUBLIC e AUTH)
+Data: 2025-12-26
+
+SCHEMA: auth
+- users (15 linhas)
+- identities
+- sessions
+... e tabelas internas do sistema.
+
+SCHEMA: public
+- mod_comercial_pdf_templates (5 linhas)
+- core_hub_companies
+- whatsapp_instances
+- n8n_settings
+- [E mais 50+ tabelas detectadas no banco atual]
+
+Nota: O backup gerado pelo comando `db dump` incluirá TODAS as tabelas, funções, gatilhos (triggers) e políticas RLS de ambos os schemas.

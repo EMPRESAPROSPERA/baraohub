@@ -33,7 +33,7 @@ interface UseLiveConversationReturn {
   /** Limpa a conversa atual do estado */
   clearConversation: () => void;
   /** Seleciona uma conversa para visualização */
-  selectConversation: (selection: ConversationSelection) => void;
+  selectConversation: (selection: ConversationSelection) => Promise<void>;
   /** Carrega mensagens mais antigas (scroll infinito - compatibilidade) */
   loadOlder: () => Promise<void>;
   /** Carrega próxima página de mensagens (botão "Carregar mais") */

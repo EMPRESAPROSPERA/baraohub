@@ -15,6 +15,8 @@ interface LiveConversation {
   unreadCount?: number;
   tags?: string[];
   status?: string;
+  instanceId?: string;
+  instanceName?: string;
 }
 
 export interface ConversationsListProps {
@@ -22,6 +24,7 @@ export interface ConversationsListProps {
   selected: ConversationSelection | null;
   onSelectConversation: (selection: ConversationSelection) => void;
   instance: string;
+  instanceId?: string;
   loading?: boolean;
   conversationsByIdentifier: Map<string, ChatConversation>;
   className?: string;
@@ -34,6 +37,7 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
   selected,
   onSelectConversation,
   instance,
+  instanceId,
   loading = false,
   conversationsByIdentifier,
   className = "",
@@ -184,6 +188,7 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
             selected={selected}
             onSelectConversation={onSelectConversation}
             instance={instance}
+            instanceId={instanceId}
             conversationsByIdentifier={conversationsByIdentifier}
           />
         ))}
@@ -234,6 +239,7 @@ export const ConversationsList = React.memo<ConversationsListProps>(({
   return (
     prevProps.loading === nextProps.loading &&
     prevProps.instance === nextProps.instance &&
+    prevProps.instanceId === nextProps.instanceId &&
     prevProps.className === nextProps.className &&
     prevProps.selected?.jid === nextProps.selected?.jid &&
     prevProps.selected?.lid === nextProps.selected?.lid

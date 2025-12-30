@@ -202,7 +202,7 @@ export const EmployeeDetails = ({
             <TabsContent value="historico" className="mt-6">
               <EmployeeHistoryList 
                 employeeId={employee.id} 
-                companyId={employee.company_id} 
+                companyId={employee.hub_company_id} 
               />
             </TabsContent>
           </Tabs>

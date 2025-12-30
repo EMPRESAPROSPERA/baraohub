@@ -40,7 +40,8 @@ import { useConversationFilters } from './hooks/useConversationFilters';
 import styles from './AtendimentoLiveSidebar.module.css';
 
 export interface AtendimentoLiveSidebarProps {
-  instance: string;
+  instanceName: string;
+  instanceId?: string;
   allConversations: ChatConversation[];
   queueConversations: ChatConversation[];
   activeConversations: ChatConversation[];
@@ -56,7 +57,8 @@ export interface AtendimentoLiveSidebarProps {
  * Combina filtros, busca e lista de conversas do WhatsApp
  */
 export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
-  instance,
+  instanceName: activeInstanceName,
+  instanceId: activeInstanceId,
   allConversations,
   queueConversations,
   activeConversations,
@@ -98,16 +100,19 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
     instances,
     sellers,
   } = useConversationData({
-    instance,
+    instanceName: activeInstanceName,
     selectedInstance,
     allConversations,
     isAdmin,
     companyId,
   });
 
-  // Encontrar a instância atual pelo nome para mostrar o badge "Ativa"
-  const currentInstanceInfo = instances.find(inst => inst.name === instance);
-  const currentInstanceName = currentInstanceInfo?.name || instance;
+  // Identificar a instância ativa para mostrar o badge "Ativa" no select
+  const currentInstanceInfo = instances.find(inst => 
+    (activeInstanceId && inst.id === activeInstanceId) || 
+    (activeInstanceName && inst.name === activeInstanceName)
+  );
+  const currentInstanceName = currentInstanceInfo?.name || activeInstanceName;
 
   // Filtros e conversas filtradas
   const { counts, filtered } = useConversationFilters({
@@ -200,7 +205,7 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
   }, [onSelectConversation]);
 
   // ===== RENDER =====
-  if (!instance) {
+  if (!activeInstanceName) {
     return (
       <div className={styles.emptyState}>
         Selecione/ative uma instância do WhatsApp para visualizar as conversas.
@@ -286,7 +291,8 @@ export const AtendimentoLiveSidebar: React.FC<AtendimentoLiveSidebarProps> = ({
           conversations={filtered}
           selected={selected}
           onSelectConversation={memoizedSelectConversation}
-          instance={instance}
+          instance={activeInstanceName}
+          instanceId={activeInstanceId}
           loading={loading}
           conversationsByIdentifier={conversationsByIdentifier}
           className={styles.conversationsList}

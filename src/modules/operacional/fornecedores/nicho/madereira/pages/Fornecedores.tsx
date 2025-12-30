@@ -17,6 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft, Eye, Edit, Trash2 } from "lucide-react";
 import { SupplierDetailsDialog } from "@/modules/operacional/fornecedores/nicho/madereira/components/SupplierDetailsDialog";
 import { PurchaseOrderForm } from "@/modules/operacional/fornecedores/nicho/madereira/components/PurchaseOrderForm";
+import { PurchaseOrderDetailsDialog } from "@/modules/operacional/fornecedores/nicho/madereira/components/PurchaseOrderDetailsDialog";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { formatDateLocal } from "@/core/utils/formatters";
 
@@ -49,7 +50,9 @@ const Fornecedores = () => {
   const [isSupplierDialogOpen, setIsSupplierDialogOpen] = useState(false);
   const [isPurchaseDialogOpen, setIsPurchaseDialogOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState(null);
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
+  const [isOrderDetailsOpen, setIsOrderDetailsOpen] = useState(false);
 
   // Get current user company (with admin override support)
   const { data: userCompany, isLoading: loadingUserCompany, isAdmin, companies, setCompanyId } = useCompanyScope();
@@ -106,7 +109,7 @@ const Fornecedores = () => {
         .from('mod_supply_pedidos_compra')
         .select(`
           *,
-          suppliers:supplier_id (name)
+          mod_supply_fornecedores:supplier_id (name)
         `)
         .eq('hub_company_id', userCompany.companyId)
         .order('created_at', { ascending: false });
@@ -284,6 +287,11 @@ const Fornecedores = () => {
   const handleViewSupplier = useCallback((supplier: any) => {
     setSelectedSupplier(supplier);
     setIsDetailsDialogOpen(true);
+  }, []);
+
+  const handleViewOrder = useCallback((order: any) => {
+    setSelectedOrder(order);
+    setIsOrderDetailsOpen(true);
   }, []);
 
   // Show loading if user company is still loading
@@ -627,25 +635,33 @@ const Fornecedores = () => {
                           Fornecedor: {order.suppliers?.name} • Valor: R$ {Number(order.total_amount).toFixed(2)}
                         </CardDescription>
                       </div>
-                      <div className="flex space-x-2">
-                        {order.status === 'pending' && (
+                        <div className="flex space-x-2">
                           <Button
-                            size="sm"
-                            onClick={() => updatePurchaseStatusMutation.mutate({ id: order.id, status: 'approved' })}
-                          >
-                            Aprovar
-                          </Button>
-                        )}
-                        {order.status === 'approved' && (
-                          <Button
-                            size="sm"
                             variant="outline"
-                            onClick={() => updatePurchaseStatusMutation.mutate({ id: order.id, status: 'delivered' })}
+                            size="sm"
+                            onClick={() => handleViewOrder(order)}
                           >
-                            Marcar como Entregue
+                            <Eye className="h-4 w-4 mr-1" />
+                            Detalhes
                           </Button>
-                        )}
-                      </div>
+                          {order.status === 'pending' && (
+                            <Button
+                              size="sm"
+                              onClick={() => updatePurchaseStatusMutation.mutate({ id: order.id, status: 'approved' })}
+                            >
+                              Aprovar
+                            </Button>
+                          )}
+                          {order.status === 'approved' && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => updatePurchaseStatusMutation.mutate({ id: order.id, status: 'delivered' })}
+                            >
+                              Marcar como Entregue
+                            </Button>
+                          )}
+                        </div>
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -690,6 +706,15 @@ const Fornecedores = () => {
         onClose={() => {
           setIsDetailsDialogOpen(false);
           setSelectedSupplier(null);
+        }}
+      />
+
+      <PurchaseOrderDetailsDialog
+        order={selectedOrder}
+        isOpen={isOrderDetailsOpen}
+        onClose={() => {
+          setIsOrderDetailsOpen(false);
+          setSelectedOrder(null);
         }}
       />
     </div>

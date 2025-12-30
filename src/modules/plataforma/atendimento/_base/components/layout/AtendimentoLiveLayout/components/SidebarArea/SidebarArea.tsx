@@ -8,7 +8,8 @@ import { AtendimentoLiveSidebar } from '@/modules/plataforma/atendimento/_base/c
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 
 export interface SidebarAreaProps {
-  instance: string;
+  instanceName: string;
+  instanceId?: string;
   allConversations: ChatConversation[];
   queueConversations: ChatConversation[];
   activeConversations: ChatConversation[];
@@ -23,7 +24,8 @@ export interface SidebarAreaProps {
  * Melhora a hierarquia e organização do DOM
  */
 export const SidebarArea: React.FC<SidebarAreaProps> = ({
-  instance,
+  instanceName,
+  instanceId,
   allConversations,
   queueConversations,
   activeConversations,
@@ -35,7 +37,8 @@ export const SidebarArea: React.FC<SidebarAreaProps> = ({
   return (
     <div className="sidebar-area flex flex-col h-full w-full overflow-hidden bg-background border-r border-border">
       <AtendimentoLiveSidebar
-        instance={instance}
+        instanceName={instanceName}
+        instanceId={instanceId}
         allConversations={allConversations}
         queueConversations={queueConversations}
         activeConversations={activeConversations}

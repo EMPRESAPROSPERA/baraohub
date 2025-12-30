@@ -140,7 +140,8 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
       {/* ===== ÁREA 1: Sidebar (Inbox com filtros) ===== */}
       <div className={styles.sidebar}>
         <SidebarArea
-          instance={activeInstance?.instance_name || ''}
+          instanceName={activeInstance?.instance_name || ''}
+          instanceId={activeInstance?.id}
           allConversations={allConversations}
           queueConversations={queueConversations}
           activeConversations={activeConversations}

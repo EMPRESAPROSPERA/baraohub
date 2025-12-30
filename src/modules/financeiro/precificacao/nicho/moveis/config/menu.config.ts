@@ -5,10 +5,10 @@ import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessS
 export const precificacaoMoveisMenuConfig: MenuItemConfig[] = [
   {
     id: 'precificacao-moveis',
-    label: 'Precificação Móveis',
+    label: 'Precificação Loja de Móveis',
     path: '/precificacao-moveis',
     icon: Sofa,
-    description: 'Sistema de precificação - Móveis',
+    description: 'Sistema de precificação - Loja de Móveis',
     show: (permissions) => ModuleAccessService.canAccessSync('precificacao-moveis', permissions),
     order: 12
   }

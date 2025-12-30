@@ -14,7 +14,7 @@ export interface InstanceInfo {
 }
 
 interface UseConversationDataProps {
-  instance: string;
+  instanceName: string;
   selectedInstance: string;
   allConversations: ChatConversation[];
   isAdmin: boolean;
@@ -22,7 +22,7 @@ interface UseConversationDataProps {
 }
 
 export const useConversationData = ({
-  instance,
+  instanceName,
   selectedInstance,
   allConversations,
   isAdmin,
@@ -142,14 +142,9 @@ export const useConversationData = ({
   // Se selectedInstance for 'all', buscar total de todas as instâncias
   // Se for uma instância específica, buscar apenas dessa instância
   const { data: todasCount, isLoading: isLoadingCount } = useQuery({
-    queryKey: ['conversation-count-for-filter', selectedInstance, instances.length, instances.map(i => i.id).join(',')],
+    queryKey: ['conversation-count-for-filter', selectedInstance, companyId],
     queryFn: async () => {
-      // Calcular o nome da instância dentro da função
-      const selectedInstanceName = selectedInstance === 'all' 
-        ? null // null indica que não deve filtrar
-        : (instances.find(inst => inst.id === selectedInstance)?.name || null);
-      
-      console.log(`🔍 [useConversationData] Buscando count do banco para instância: "${selectedInstanceName || 'all'}"`);
+      console.log(`🔍 [useConversationData] Buscando count do banco para instância ID: "${selectedInstance}"`);
       
       // Contar TODAS as conversas (sem filtro de mensagem, para mostrar o total real)
       let query = supabase
@@ -164,23 +159,20 @@ export const useConversationData = ({
       // Se há uma instância específica selecionada, filtrar por ela
       if (selectedInstance && selectedInstance !== 'all') {
         query = query.eq('instance_id', selectedInstance);
-        console.log(`🔍 [useConversationData] Filtrando por ID de instância: "${selectedInstance}"`);
-      } else {
-        console.log(`🔍 [useConversationData] Contando conversas da empresa (sem filtro de instância específica)`);
       }
       
       const { count, error } = await query;
       
       if (error) {
         console.error('❌ [useConversationData] Erro ao contar conversas:', error);
-        throw error; // Não usar fallback, deixar o erro ser tratado pelo React Query
+        throw error;
       }
       
       const finalCount = count ?? 0;
-      console.log(`✅ [useConversationData] Count do banco para instância "${selectedInstanceName || 'all'}": ${finalCount}`);
+      console.log(`✅ [useConversationData] Count do banco para "${selectedInstance}": ${finalCount}`);
       return finalCount;
     },
-    enabled: true, // Sempre habilitado - a query já trata o caso de instâncias dentro da função
+    enabled: true,
     staleTime: 30000, // Cache por 30 segundos
   });
 

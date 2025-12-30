@@ -9,6 +9,7 @@ import { Plus, Trash2, Package } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ProductSearch } from "./ProductSearch";
 
 interface PurchaseItem {
   id: string;
@@ -116,7 +117,7 @@ export const PurchaseOrderForm = ({
           .eq('hub_company_id', companyId) // ✅ CORREÇÃO: Usar hub_company_id para consistência
           .order('created_at', { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
 
         // Gerar novo número sequencial
         const lastNumber = lastOrder?.order_number ? 
@@ -273,11 +274,14 @@ export const PurchaseOrderForm = ({
 
                   <div className="md:col-span-3">
                     <Label className="text-xs">Produto *</Label>
-                    <Input
-                      value={item.product_name}
-                      onChange={(e) => handleUpdateItem(item.id, 'product_name', e.target.value)}
-                      placeholder="Nome do produto"
-                      required
+                    <ProductSearch 
+                      hubCompanyId={companyId}
+                      onSelect={(product) => {
+                        handleUpdateItem(item.id, 'product_name', product.name);
+                        handleUpdateItem(item.id, 'description', `SKU: ${product.sku}${product.wood_essence ? ` - ${product.wood_essence}` : ''}`);
+                        handleUpdateItem(item.id, 'unit_price', product.cost);
+                      }}
+                      placeholder={item.product_name || "Pesquisar no estoque..."}
                     />
                   </div>
 

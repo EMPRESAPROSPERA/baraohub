@@ -27,13 +27,15 @@ interface LiveConversation {
   assignedToName?: string;
   tags?: string[];
   status?: string;
+  instanceId?: string; // ID da instância (preferencial)
 }
 
 export interface ConversationItemProps {
   conversation: LiveConversation;
   selected: ConversationSelection | null;
   onSelectConversation: (selection: ConversationSelection) => void;
-  instance: string;
+  instance: string; // Nome da instância ativa (fallback)
+  instanceId?: string; // ID da instância ativa
   conversationsByIdentifier: Map<string, ChatConversation>;
 }
 
@@ -42,6 +44,7 @@ export const ConversationItem = React.memo<ConversationItemProps>(({
   selected,
   onSelectConversation,
   instance,
+  instanceId,
   conversationsByIdentifier
 }) => {
   // Usar id como fallback quando lid e remoteJid não estão disponíveis
@@ -99,13 +102,15 @@ export const ConversationItem = React.memo<ConversationItemProps>(({
   })();
 
   const handleClick = () => {
-    const selectedInstance = conversation.instanceName || instance;
+    // Priorizar ID da instância se disponível
+    const selectedInstance = conversation.instanceId || conversation.instanceName || instanceId || instance;
     
     console.log('🖱️ [ConversationItem] ===== CLIQUE EM CONVERSA =====', {
       conversationId: conversation.id,
       conversationName: conversation.name,
       jid: conversation.remoteJid,
       lid: conversation.lid,
+      instanceId: conversation.instanceId,
       instanceName: conversation.instanceName,
       selectedInstance,
       willCallOnSelectConversation: true
@@ -265,7 +270,8 @@ export const ConversationItem = React.memo<ConversationItemProps>(({
     (prevConv.status || '') === (nextConv.status || '') &&
     prevProps.selected?.jid === nextProps.selected?.jid &&
     prevProps.selected?.lid === nextProps.selected?.lid &&
-    prevProps.instance === nextProps.instance
+    prevProps.instance === nextProps.instance &&
+    prevProps.instanceId === nextProps.instanceId
   );
 });
 

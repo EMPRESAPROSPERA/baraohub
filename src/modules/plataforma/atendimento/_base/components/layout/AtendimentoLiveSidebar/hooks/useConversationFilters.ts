@@ -68,73 +68,40 @@ export const useConversationFilters = ({
 }: UseConversationFiltersProps) => {
   
   // Função auxiliar para verificar se uma conversa pertence à instância selecionada
-  const matchesInstance = useCallback((conv: any, instanceIdOrName: string): boolean => {
-    if (instanceIdOrName === 'all') return true;
+  const matchesInstance = useCallback((conv: any, instanceId: string): boolean => {
+    if (instanceId === 'all') return true;
     
-    // 1. Tentar por instance_id primeiro (campo direto da tabela - agora populado pela migração)
+    // 1. Tentar por instance_id (padrão correto)
     const convInstanceId = conv.instance_id || conv.wa_instance_id;
-    if (convInstanceId) {
-      const matches = convInstanceId === instanceIdOrName;
-      return matches;
+    if (convInstanceId && convInstanceId === instanceId) {
+      return true;
     }
     
-    // 2. Fallback: tentar pelo nome da instância (wa_instance_name)
-    // Isso é necessário porque algumas conversas podem não ter instance_id ainda
-    const selectedInstanceInfo = instances.find(inst => inst.id === instanceIdOrName);
+    // 2. Fallback: Se o conv não tem ID mas temos a lista de instâncias, podemos tentar cruzar
+    // Mas o ideal é que o banco já tenha os IDs populados.
+    const selectedInstanceInfo = instances.find(inst => inst.id === instanceId);
     if (selectedInstanceInfo) {
-      const convInstanceName = conv.wa_instance_name || conv.whatsapp_instance_name;
+      const convInstanceName = conv.wa_instance_name || conv.whatsapp_instance_name || conv.metadata?.instance_name;
       if (convInstanceName) {
-        const normalize = (s: string | null | undefined) => (s || '').trim().toLowerCase();
-        const matches = normalize(convInstanceName) === normalize(selectedInstanceInfo.name);
-        if (matches) {
-          console.log('✅ [matchesInstance] Match encontrado por nome da instância:', {
-            convInstanceName,
-            selectedInstanceName: selectedInstanceInfo.name,
-            contactName: conv.contact_name || conv.client_name
-          });
-        }
-        return matches;
+        const normalize = (s: string) => s.trim().toLowerCase();
+        return normalize(convInstanceName) === normalize(selectedInstanceInfo.name);
       }
     }
     
-    // 3. Se não encontrou de nenhuma forma e não tem instance_id, 
-    // e selectedInstance é um ID (não 'all'), não corresponde
-    // Mas se selectedInstance parece ser um nome (não é UUID), tentar comparar diretamente
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(instanceIdOrName);
-    if (!isUUID) {
-      // selectedInstance pode ser um nome, tentar comparar diretamente
-      const convInstanceName = conv.wa_instance_name || conv.whatsapp_instance_name;
-      if (convInstanceName) {
-        const normalize = (s: string | null | undefined) => (s || '').trim().toLowerCase();
-        return normalize(convInstanceName) === normalize(instanceIdOrName);
-      }
-    }
-    
-    // 4. Se não encontrou de nenhuma forma, não corresponde
     return false;
   }, [instances]);
   
-  // 🆕 Buscar contagens reais do banco de dados para cada categoria
-  const selectedInstanceName = selectedInstance === 'all' 
-    ? null 
-    : (instances.find(inst => inst.id === selectedInstance)?.name || null);
-  
   // Contar FILA (conversas com mensagens não lidas)
   const { data: filaCountFromDB = 0 } = useQuery({
-    queryKey: ['conversation-count-fila', selectedInstance, selectedInstanceName, companyId],
+    queryKey: ['conversation-count-fila', selectedInstance, companyId],
     queryFn: async () => {
       let query = supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*', { count: 'exact', head: true })
         .gt('unread_count', 0);
       
-      if (companyId) {
-        query = query.eq('hub_company_id', companyId);
-      }
-
-      if (selectedInstance && selectedInstance !== 'all') {
-        query = query.eq('instance_id', selectedInstance);
-      }
+      if (companyId) query = query.eq('hub_company_id', companyId);
+      if (selectedInstance && selectedInstance !== 'all') query = query.eq('instance_id', selectedInstance);
       
       const { count, error } = await query;
       if (error) {
@@ -148,20 +115,15 @@ export const useConversationFilters = ({
   
   // Contar ATIVAS (conversas com status active ou assigned)
   const { data: ativasCountFromDB = 0 } = useQuery({
-    queryKey: ['conversation-count-ativas', selectedInstance, selectedInstanceName, companyId],
+    queryKey: ['conversation-count-ativas', selectedInstance, companyId],
     queryFn: async () => {
       let query = supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*', { count: 'exact', head: true })
         .in('status', ['active', 'assigned', 'atribuida', 'ativa']);
       
-      if (companyId) {
-        query = query.eq('hub_company_id', companyId);
-      }
-
-      if (selectedInstance && selectedInstance !== 'all') {
-        query = query.eq('instance_id', selectedInstance);
-      }
+      if (companyId) query = query.eq('hub_company_id', companyId);
+      if (selectedInstance && selectedInstance !== 'all') query = query.eq('instance_id', selectedInstance);
       
       const { count, error } = await query;
       if (error) {
@@ -175,20 +137,15 @@ export const useConversationFilters = ({
   
   // Contar CRM (categoria crm ou CRM)
   const { data: crmCountFromDB = 0 } = useQuery({
-    queryKey: ['conversation-count-crm', selectedInstance, selectedInstanceName, companyId],
+    queryKey: ['conversation-count-crm', selectedInstance, companyId],
     queryFn: async () => {
       let query = supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*', { count: 'exact', head: true })
         .in('category', ['crm', 'CRM']);
       
-      if (companyId) {
-        query = query.eq('hub_company_id', companyId);
-      }
-
-      if (selectedInstance && selectedInstance !== 'all') {
-        query = query.eq('instance_id', selectedInstance);
-      }
+      if (companyId) query = query.eq('hub_company_id', companyId);
+      if (selectedInstance && selectedInstance !== 'all') query = query.eq('instance_id', selectedInstance);
       
       const { count, error } = await query;
       if (error) {
@@ -202,20 +159,15 @@ export const useConversationFilters = ({
   
   // Contar PÓS (categoria pos_venda, pos ou PÓS)
   const { data: posCountFromDB = 0 } = useQuery({
-    queryKey: ['conversation-count-pos', selectedInstance, selectedInstanceName, companyId],
+    queryKey: ['conversation-count-pos', selectedInstance, companyId],
     queryFn: async () => {
       let query = supabase
         .from('mod_comercial_atendimento_chat_conversations')
         .select('*', { count: 'exact', head: true })
         .in('category', ['pos_venda', 'pos', 'PÓS']);
       
-      if (companyId) {
-        query = query.eq('hub_company_id', companyId);
-      }
-
-      if (selectedInstance && selectedInstance !== 'all') {
-        query = query.eq('instance_id', selectedInstance);
-      }
+      if (companyId) query = query.eq('hub_company_id', companyId);
+      if (selectedInstance && selectedInstance !== 'all') query = query.eq('instance_id', selectedInstance);
       
       const { count, error } = await query;
       if (error) {

@@ -7,13 +7,13 @@ import { ModuleConfig } from '@/core/systems/module-loader';
 import { precificacaoMoveisMenuConfig } from './menu.config';
 import { precificacaoMoveisSettingsConfig } from './settings.config';
 
-const PrecificacaoMoveisPage = lazy(() => import('../pages/PrecificacaoMoveisPage'));
+const PrecificacaoMoveisPage = lazy(() => import('../pages/PrecificacaoMoveis'));
 
 export const precificacaoMoveisModuleConfig: ModuleConfig = {
   id: 'precificacao-moveis',
-  name: 'Precificação Móveis',
+  name: 'Precificação Loja de Móveis',
   version: '1.0.0',
-  description: 'Sistema de precificação para Móveis',
+  description: 'Sistema de precificação para Loja de Móveis',
   
   // ═══════════════════════════════════════════════════════════
   // HIERARQUIA: Sistema → Área → Módulo
@@ -30,10 +30,8 @@ export const precificacaoMoveisModuleConfig: ModuleConfig = {
     }
   ],
 
-  
   featureFlag: 'lumber.precificacao',
 
-  
   menu: precificacaoMoveisMenuConfig,
   settings: precificacaoMoveisSettingsConfig,
   order: 12,
@@ -41,4 +39,3 @@ export const precificacaoMoveisModuleConfig: ModuleConfig = {
 };
 
 export default precificacaoMoveisModuleConfig;
-

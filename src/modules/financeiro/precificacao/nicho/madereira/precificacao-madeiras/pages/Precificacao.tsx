@@ -1,5 +1,5 @@
 import { PageLayout } from '@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/components/PageLayout';
-import { PricingCalculator } from '@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/components/PricingCalculator';
+import { PricingCalculator } from '@/modules/financeiro/precificacao/_base/components/PricingCalculator';
 import { CostProfilesManager } from '@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/components/CostProfilesManager';
 import { PriceListsManager } from '@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/components/PriceListsManager';
 import { BreakEvenAnalysis } from '@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/components/BreakEvenAnalysis';

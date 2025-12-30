@@ -59,13 +59,12 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       
       const { data, error } = await supabase
         .from('core_profiles')
-        .select('user_id, first_name, last_name, email, role')
-        .neq('role', 'colaborador');
+        .select('id, first_name, last_name, role')
+        .in('role', ['admin', 'manager', 'superadmin']);
       
       if (error) throw error;
       
       return data?.map(p => ({
-        user_id: p.user_id,
         name: `${p.first_name} ${p.last_name}`.trim() || p.email,
         role: p.role
       })) || [];
