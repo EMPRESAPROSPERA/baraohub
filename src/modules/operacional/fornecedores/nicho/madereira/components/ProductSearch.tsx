@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Check, ChevronsUpDown, Search, Package } from "lucide-react";
-import { cn } from "@/core/lib/utils";
+import { cn } from "@/core/ui/utils";
 import { Button } from "@/core/ui/library/button";
 import {
   Command,

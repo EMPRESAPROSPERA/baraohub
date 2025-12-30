@@ -54,7 +54,7 @@ const GestaoInterna = lazy(() => import("@/modules/gestao/gestao").then(m => ({ 
 const Configuracoes = lazy(() => import("@/modules/plataforma/configuracoes/_base/pages/Configuracoes.tsx"));
 const DynamicSettingsPage = lazy(() => import("@/core/modules/settings-system/pages/DynamicSettingsPage").then(m => ({ default: m.DynamicSettingsPage })));
 const Precificacao = lazy(() => import("@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/pages/Precificacao.tsx"));
-const PrecificacaoMoveis = lazy(() => import("@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/pages/PrecificacaoMoveis.tsx"));
+const PrecificacaoMoveis = lazy(() => import("@/modules/financeiro/precificacao/nicho/moveis/pages/PrecificacaoMoveis.tsx"));
 const NotFound = lazy(() => import("@/core/systems/routing/pages/NotFound.tsx"));
 
 // 🎯 Módulos do Core - Comercial
