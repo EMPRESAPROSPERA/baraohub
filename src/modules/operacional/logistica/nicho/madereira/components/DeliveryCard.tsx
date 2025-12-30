@@ -8,28 +8,35 @@ import { Badge } from "@/core/ui/library/badge";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { 
-  Truck, 
-  MapPin, 
-  Calendar, 
-  Phone, 
-  Send,
-  Camera,
+import { format } from "date-fns";
+import {
+  Truck,
+  MapPin,
+  Calendar,
+  Phone,
+  Edit,
+  Clock,
   CheckCircle,
   AlertTriangle,
   User,
-  Package
+  Package,
+  Trash2,
+  Camera,
+  ArrowUpDown
 } from "lucide-react";
 import { SignaturePad } from "./SignaturePad";
 import { WorkOrderDialog } from "@/modules/operacional/producao/nicho/madereira/components/WorkOrderDialog";
 import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofIntegrationBadge";
 import { formatDateLocal } from "@/core/utils/formatters";
+import { Card, CardContent } from "@/core/ui/library/card";
 
 interface DeliveryCardProps {
   delivery: any;
+  onDelete?: () => void;
+  triggerOnly?: boolean;
 }
 
-export function DeliveryCard({ delivery }: DeliveryCardProps) {
+export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [showDetails, setShowDetails] = useState(false);
@@ -260,339 +267,249 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
     }
   });
 
-  const getStatusBadge = () => {
-    const configs: Record<string, { label: string; color: string; icon: any }> = {
-      pending: { label: "Aguardando Agendamento", color: "bg-muted/50 dark:bg-muted/30 text-foreground dark:text-foreground", icon: AlertTriangle },
-      separacao: { label: "Em Separação", color: "bg-blue-100 text-blue-700", icon: Calendar },
-      carregado: { label: "Carregado", color: "bg-purple-100 text-purple-700", icon: Truck },
-      in_transit: { label: "Em Trânsito", color: "bg-orange-100 text-orange-700", icon: Truck },
-      delivered: { label: "Entregue", color: "bg-green-100 text-green-700", icon: CheckCircle },
-    };
-    const config = configs[delivery.status] || configs.pending;
-    const Icon = config.icon;
-    return (
-      <Badge className={config.color}>
-        <Icon className="w-3 h-3 mr-1" />
-        {config.label}
-      </Badge>
-    );
+  const statusMap: Record<string, { label: string; color: string }> = {
+    pending: { label: "Agendando", color: "bg-yellow-500" },
+    separacao: { label: "Em Separação", color: "bg-blue-500" },
+    carregado: { label: "Carregado", color: "bg-orange-500" },
+    in_transit: { label: "Em Trânsito", color: "bg-purple-500" },
+    delivered: { label: "Entregue", color: "bg-green-500" },
   };
+
+  if (triggerOnly) {
+    return (
+      <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
+        Detalhes
+      </Button>
+    );
+  }
 
   return (
     <>
-      <div 
-        className="bg-background dark:bg-background border rounded-lg p-4 hover:shadow-lg hover:border-green-500 transition-all cursor-pointer"
-        onClick={() => setShowDetails(true)}
-      >
-        <div className="flex justify-between items-start mb-3">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-semibold text-lg">Entrega #{delivery.id.slice(0, 8)}</h3>
-              {getStatusBadge()}
-              {delivery.dof_lote_id && (
-                <DofIntegrationBadge 
-                  lote={{ 
-                    dof_number: delivery.dof_number, 
-                    color_tag: delivery.dof_color_tag 
-                  }} 
-                />
+      <Card className={`overflow-hidden transition-all duration-300 hover:shadow-lg border-l-4 ${statusMap[delivery.status]?.color || 'border-gray-500'}`}>
+        <CardContent className="p-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex-1 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className={`p-2 rounded-lg ${statusMap[delivery.status]?.color || 'bg-gray-500'} text-white`}>
+                  <Truck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-lg leading-tight">
+                    {delivery.customer?.name || 'Cliente não identificado'}
+                  </h3>
+                  <div className="flex items-center gap-4 mt-1">
+                    <Badge variant="outline" className="text-xs">
+                      ID: {delivery.id.substring(0, 8)}
+                    </Badge>
+                    <Badge className={`${statusMap[delivery.status]?.color || 'bg-gray-500'}`}>
+                      {statusMap[delivery.status]?.label || delivery.status}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                <div className="flex items-start gap-2 text-muted-foreground">
+                  <MapPin className="h-4 w-4 mt-1 flex-shrink-0" />
+                  <span className="line-clamp-2">{delivery.delivery_address || 'Endereço a definir'}</span>
+                </div>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Calendar className="h-4 w-4" />
+                  <span>Agendado: {delivery.scheduled_date ? format(new Date(delivery.scheduled_date), 'dd/MM/yyyy') : 'Aguardando'}</span>
+                </div>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Phone className="h-4 w-4" />
+                  <span>{delivery.customer_phone || 'Telefone não informado'}</span>
+                </div>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Package className="h-4 w-4" />
+                  <span>Ordem: {delivery.production_order?.order_number || 'Sem OP vinculada'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap md:flex-nowrap items-center gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
+                Detalhes
+              </Button>
+              {onDelete && (
+                <Button variant="destructive" size="icon" onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               )}
             </div>
-            {/* Mostrar endereço específico da entrega apenas se for válido */}
-            {delivery.delivery_address && 
-             delivery.delivery_address !== delivery.customer?.name && 
-             delivery.delivery_address !== "Endereço a definir" && (
-              <div className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                <MapPin className="w-3 h-3" />
-                <span className="font-medium text-foreground">
-                  {delivery.delivery_address}
-                </span>
-              </div>
-            )}
-            {delivery.tracking_code && (
-              <div className="text-sm text-green-700 font-medium mb-1">
-                📦 Rastreio: {delivery.tracking_code}
-              </div>
-            )}
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        <div className="space-y-2 text-sm mb-4">
-          {delivery.customer && (
-            <div className="flex items-start gap-2 p-2 bg-green-50 rounded border border-green-200">
-              <User className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
-              <div className="flex-1">
-                <p className="font-semibold text-green-900">{delivery.customer.name}</p>
-                {/* Mostrar telefone do cliente apenas se não houver telefone específico da entrega */}
-                {!delivery.customer_phone && delivery.customer.phone && (
-                  <p className="text-xs text-green-700">{delivery.customer.phone}</p>
-                )}
-              </div>
-            </div>
-          )}
-          
-          {delivery.payment_terms && (
-            <div className="flex items-center gap-2 text-green-700">
-              <span className="text-xs font-medium">💰 Pagamento:</span>
-              <span className="text-xs">{delivery.payment_terms}</span>
-            </div>
-          )}
-
-          {/* Endereço de entrega - só mostrar se for um endereço válido (não o nome do cliente) */}
-          {delivery.delivery_address && 
-           delivery.delivery_address !== delivery.customer?.name && 
-           delivery.delivery_address !== "Endereço a definir" && (
-            <div className="flex items-start gap-2">
-              <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-              <span>{delivery.delivery_address}</span>
-            </div>
-          )}
-          
-          {/* Mostrar aviso se endereço não foi definido */}
-          {(!delivery.delivery_address || 
-            delivery.delivery_address === "Endereço a definir" || 
-            delivery.delivery_address === delivery.customer?.name) && (
-            <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/30 rounded border border-amber-200 dark:border-amber-800">
-              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
-              <span className="text-xs text-amber-800 dark:text-amber-200">
-                {delivery.delivery_address === delivery.customer?.name 
-                  ? "⚠️ Endereço não informado (mostrando nome do cliente)" 
-                  : "⚠️ Endereço a definir"}
-              </span>
-            </div>
-          )}
-
-          {/* Telefone específico da entrega (se diferente do cliente) */}
-          {delivery.customer_phone && (
-            <div className="flex items-center gap-2">
-              <Phone className="w-4 h-4 text-muted-foreground" />
-              <span>{delivery.customer_phone}</span>
-              {delivery.customer_phone !== delivery.customer?.phone && (
-                <span className="text-xs text-muted-foreground">(contato da entrega)</span>
-              )}
-            </div>
-          )}
-          {delivery.scheduled_date && (
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-muted-foreground" />
-              <span>Agendado: {formatDateLocal(delivery.scheduled_date)}</span>
-            </div>
-          )}
-        </div>
-
-        <div className="flex gap-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
-          {delivery.status === 'pending' && (
-            <Button
-              size="sm"
-              onClick={() => setShowSchedule(true)}
-              className="bg-green-500 hover:bg-green-600 text-white"
-            >
-              <Calendar className="w-4 h-4 mr-2" />
-              Agendar Entrega
-            </Button>
-          )}
-
-          {delivery.status === 'separacao' && (
-            <Button
-              size="sm"
-              onClick={() => setShowTracking(true)}
-              className="bg-green-600 hover:bg-green-700 text-white"
-            >
-              <Send className="w-4 h-4 mr-2" />
-              Gerar Rastreio
-            </Button>
-          )}
-
-          {delivery.status === 'carregado' && (
-            <Button
-              size="sm"
-              onClick={() => {
-                supabase
-                  .from('mod_logistica_entregas')
-                  .update({ status: 'in_transit' })
-                  .eq('id', delivery.id)
-                  .then(() => queryClient.invalidateQueries({ queryKey: ['deliveries'] }));
-              }}
-              className="bg-orange-600 hover:bg-orange-700"
-            >
-              <Truck className="w-4 h-4 mr-2" />
-              Iniciar Entrega
-            </Button>
-          )}
-
-          {delivery.status === 'in_transit' && (
-            <Button
-              size="sm"
-              onClick={() => setShowFinalize(true)}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              <CheckCircle className="w-4 h-4 mr-2" />
-              Finalizar Entrega
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Dialog Detalhes Completos da Entrega */}
+      {/* Modal de Detalhes Completo */}
       <Dialog open={showDetails} onOpenChange={setShowDetails}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-3">
-              <Truck className="w-6 h-6 text-pink-500" />
-              Detalhes da Entrega #{delivery.id.slice(0, 8)}
-            </DialogTitle>
-            <DialogDescription>
-              Informações completas do pedido, cliente e entrega
-            </DialogDescription>
+            <div className="flex justify-between items-center pr-8">
+              <div>
+                <DialogTitle className="text-2xl font-bold flex items-center gap-2">
+                  <Truck className="h-6 w-6 text-primary" />
+                  Detalhes da Entrega
+                </DialogTitle>
+                <DialogDescription>
+                  Visualize todas as informações e gerencie o fluxo logístico
+                </DialogDescription>
+              </div>
+              <Badge className={statusMap[delivery.status]?.color}>
+                {statusMap[delivery.status]?.label}
+              </Badge>
+            </div>
           </DialogHeader>
 
-          <div className="space-y-6">
-            {/* Status */}
-            <div className="flex items-center gap-3">
-              <Label>Status Atual:</Label>
-              {getStatusBadge()}
-            </div>
-
-            {/* Código de Rastreio */}
-            {delivery.tracking_code && (
-              <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg p-4">
-                <Label className="text-green-700 dark:text-green-300 mb-2 block">Código de Rastreio</Label>
-                <p className="font-mono font-bold text-xl text-green-900 dark:text-green-100">{delivery.tracking_code}</p>
-                {delivery.tracking_sent_at && (
-                  <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-                    Enviado em {new Date(delivery.tracking_sent_at).toLocaleString('pt-BR')}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Informações do Cliente */}
-            {delivery.customer && (
-              <div className="border rounded-lg p-4">
-                <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
-                  <User className="w-5 h-5 text-green-600" />
-                  Dados do Cliente
-                </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Nome</Label>
-                    <p className="font-medium">{delivery.customer.name}</p>
+          <div className="space-y-6 mt-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Informações Básicas */}
+              <div className="space-y-6">
+                <div className="bg-muted/30 p-4 rounded-xl space-y-4">
+                  <h3 className="font-semibold flex items-center gap-2 border-b pb-2">
+                    <MapPin className="h-4 w-4" /> Dados de Destino
+                  </h3>
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Cliente</Label>
+                      <p className="font-medium text-lg">{delivery.customer?.name}</p>
+                    </div>
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Endereço de Entrega</Label>
+                      <p className="text-sm">{delivery.delivery_address}</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Telefone</Label>
+                        <p className="text-sm flex items-center gap-2">
+                          <Phone className="h-3 w-3 text-primary" />
+                          {delivery.customer_phone || 'Não informado'}
+                        </p>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Data Agendada</Label>
+                        <p className="text-sm flex items-center gap-2">
+                          <Calendar className="h-3 w-3 text-primary" />
+                          {delivery.scheduled_date ? format(new Date(delivery.scheduled_date), 'dd/MM/yyyy') : 'Não agendado'}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  {delivery.customer.document && (
-                    <div>
-                      <Label className="text-xs text-muted-foreground">CPF/CNPJ</Label>
-                      <p className="font-medium">{delivery.customer.document}</p>
+                </div>
+
+                {/* Botões de Ação Rápida */}
+                <div className="grid grid-cols-2 gap-3">
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-auto py-3 px-4"
+                    onClick={() => setShowEdit(true)}
+                  >
+                    <div className="text-left">
+                      <p className="text-xs opacity-70">Ações</p>
+                      <p className="font-semibold">Editar Entrega</p>
                     </div>
+                  </Button>
+
+                  {delivery.status === 'pending' && (
+                    <Button 
+                      variant="default"
+                      className="w-full justify-start h-auto py-3 px-4 bg-yellow-600 hover:bg-yellow-700"
+                      onClick={() => setShowSchedule(true)}
+                    >
+                      <div className="text-left">
+                        <p className="text-xs opacity-70">Logística</p>
+                        <p className="font-semibold">Agendar Entrega</p>
+                      </div>
+                    </Button>
                   )}
-                  {delivery.customer.phone && (
-                    <div>
-                      <Label className="text-xs text-muted-foreground">Telefone</Label>
-                      <p className="font-medium">{delivery.customer.phone}</p>
-                    </div>
+
+                  {delivery.status === 'separacao' && (
+                    <Button 
+                      className="w-full justify-start h-auto py-3 px-4 bg-blue-600 hover:bg-blue-700"
+                      onClick={() => setShowEdit(true)} // No editar você muda o status
+                    >
+                      <div className="text-left">
+                        <p className="text-xs opacity-70">Fluxo</p>
+                        <p className="font-semibold">Carregado</p>
+                      </div>
+                    </Button>
                   )}
-                  {delivery.customer.email && (
-                    <div>
-                      <Label className="text-xs text-muted-foreground">Email</Label>
-                      <p className="font-medium">{delivery.customer.email}</p>
-                    </div>
+
+                  {delivery.status === 'carregado' && (
+                    <Button 
+                      className="w-full justify-start h-auto py-3 px-4 bg-orange-600 hover:bg-orange-700"
+                      onClick={() => setShowTracking(true)}
+                    >
+                      <div className="text-left">
+                        <p className="text-xs opacity-70">Cliente</p>
+                        <p className="font-semibold">Enviar Rastreio</p>
+                      </div>
+                    </Button>
+                  )}
+
+                  {delivery.status === 'in_transit' && (
+                    <Button 
+                      className="w-full justify-start h-auto py-3 px-4 bg-green-600 hover:bg-green-700"
+                      onClick={() => setShowFinalize(true)}
+                    >
+                      <div className="text-left">
+                        <p className="text-xs opacity-70">Finalização</p>
+                        <p className="font-semibold">Confirmar Entrega</p>
+                      </div>
+                    </Button>
                   )}
                 </div>
               </div>
-            )}
 
-            {/* Dados da Ordem de Produção */}
-            {delivery.production_order && (
-              <div className="border rounded-lg p-4 bg-green-50 dark:bg-green-950/30">
-                <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
-                  <Package className="w-5 h-5 text-green-600" />
-                  Ordem de Produção
-                </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Produto</Label>
-                    <p className="font-medium text-green-900 dark:text-green-100">{delivery.production_order.product_name}</p>
-                  </div>
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Quantidade</Label>
-                    <p className="font-medium">{delivery.production_order.quantity} unidades</p>
-                  </div>
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Status Produção</Label>
-                    <p className="font-medium">{delivery.production_order.status}</p>
-                  </div>
-                  {delivery.production_order.created_at && (
+              {/* Segunda Coluna - Detalhes Adicionais */}
+              <div className="space-y-6">
+                <div className="bg-muted/30 p-4 rounded-xl space-y-4">
+                  <h3 className="font-semibold flex items-center gap-2 border-b pb-2">
+                    <Truck className="h-4 w-4" /> Informações de Transporte
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label className="text-xs text-muted-foreground">Criado em</Label>
-                      <p className="font-medium">{new Date(delivery.production_order.created_at).toLocaleDateString('pt-BR')}</p>
+                      <Label className="text-xs text-muted-foreground">Motorista</Label>
+                      <p className="text-sm">{delivery.driver_name || 'Não atribuído'}</p>
+                    </div>
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Veículo</Label>
+                      <p className="text-sm">{delivery.vehicle_info || 'Não informado'}</p>
+                    </div>
+                  </div>
+                  {delivery.tracking_code && (
+                    <div className="mt-2 p-2 bg-primary/10 rounded border border-primary/20">
+                      <Label className="text-xs text-primary">Código de Rastreio</Label>
+                      <p className="font-mono text-sm tracking-widest">{delivery.tracking_code}</p>
                     </div>
                   )}
                 </div>
-                {delivery.production_order.execution_process && (
-                  <div className="mt-3 pt-3 border-t">
-                    <Label className="text-xs text-muted-foreground">Observações</Label>
-                    <p className="text-sm mt-1">{delivery.production_order.execution_process}</p>
-                  </div>
-                )}
-                <Button
-                  size="sm"
-                  onClick={() => setShowWorkOrder(true)}
-                  className="mt-3 bg-green-600 hover:bg-green-700"
-                >
-                  Ver Ordem Completa
-                </Button>
-              </div>
-            )}
 
-            {/* Informações de Entrega */}
-            <div className="border rounded-lg p-4">
-              <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-pink-500" />
-                Informações de Entrega
-              </h3>
-              <div className="space-y-3">
-                <div>
-                  <Label className="text-xs text-muted-foreground">Endereço de Entrega</Label>
-                  <p className="font-medium">{delivery.delivery_address}</p>
+                {/* Notas e Observações */}
+                <div className="bg-muted/30 p-4 rounded-xl space-y-2">
+                  <h3 className="font-semibold text-sm">Observações</h3>
+                  <div className="text-sm text-muted-foreground bg-background p-3 rounded border min-h-[60px]">
+                    {delivery.notes || 'Sem observações adicionais.'}
+                  </div>
                 </div>
-                {delivery.customer_phone && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Phone className="w-3 h-3" /> Telefone
-                    </Label>
-                    <p className="font-medium">{delivery.customer_phone}</p>
-                  </div>
-                )}
-                {delivery.scheduled_date && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Calendar className="w-3 h-3" /> Data Agendada
-                    </Label>
-                    <p className="font-medium">{formatDateLocal(delivery.scheduled_date)}</p>
-                  </div>
-                )}
-                {delivery.payment_terms && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Condições de Pagamento</Label>
-                    <p className="font-medium">{delivery.payment_terms}</p>
-                  </div>
-                )}
-                {delivery.driver_name && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Motorista</Label>
-                    <p className="font-medium">{delivery.driver_name}</p>
-                  </div>
-                )}
-                {delivery.vehicle_info && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Veículo</Label>
-                    <p className="font-medium">{delivery.vehicle_info}</p>
-                  </div>
-                )}
-                {delivery.notes && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Observações</Label>
-                    <p className="text-sm whitespace-pre-wrap">{delivery.notes}</p>
-                  </div>
+
+                {/* OP Vinculada */}
+                {delivery.production_order && (
+                  <Button 
+                    variant="outline" 
+                    className="w-full flex items-center justify-between group"
+                    onClick={() => setShowWorkOrder(true)}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Package className="h-4 w-4 text-primary" />
+                      <span>Ordem de Produção #{delivery.production_order.order_number}</span>
+                    </div>
+                    <ArrowUpDown className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </Button>
                 )}
               </div>
             </div>
@@ -662,23 +579,25 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
                 </p>
               </div>
             )}
+          </div>
 
-            {/* Botões de Ação */}
-            <div className="flex justify-end gap-2 pt-4 border-t">
-              <Button variant="outline" onClick={() => setShowDetails(false)}>
-                Fechar
-              </Button>
+          <div className="mt-6 flex justify-end gap-3 pt-4 border-t">
+            <Button variant="ghost" onClick={() => setShowDetails(false)}>
+              Fechar Documento
+            </Button>
+            {onDelete && (
               <Button 
-                onClick={(e) => {
-                  e.stopPropagation();
+                size="icon"
+                variant="destructive"
+                className="ml-auto"
+                onClick={() => {
                   setShowDetails(false);
-                  setShowEdit(true);
+                  onDelete();
                 }}
-                className="bg-green-600 hover:bg-green-700"
               >
-                Editar Entrega
+                <Trash2 className="h-4 w-4" />
               </Button>
-            </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

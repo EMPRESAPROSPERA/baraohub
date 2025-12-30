@@ -5,9 +5,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/core/ui/library/label";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Truck, ArrowLeft, Package, LayoutGrid, List, ArrowUpDown } from "lucide-react";
+import { Truck, ArrowLeft, Package, LayoutGrid, List, ArrowUpDown, Trash2 } from "lucide-react";
 import { DeliveryCard } from "@/modules/operacional/logistica/nicho/madereira/components/DeliveryCard";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -26,8 +26,9 @@ import { Badge } from "@/core/ui/library/badge";
 const Logistica = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
-  const [viewMode, setViewMode] = useState<"card" | "table">("card");
+  const [viewMode, setViewMode] = useState<"card" | "table">("table");
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" }>({
     key: "created_at",
     direction: "desc"
@@ -181,6 +182,34 @@ const Logistica = () => {
     delivered: { label: "Entregue", color: "bg-green-500" },
   };
 
+  const handleDeleteDelivery = async (id: string) => {
+    if (!window.confirm("Tem certeza que deseja excluir esta entrega? Isso não afetará a Ordem de Produção original.")) return;
+
+    try {
+      const { error } = await supabase
+        .from('mod_logistica_entregas')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Entrega excluída",
+        description: "A entrega foi removida da logística com sucesso.",
+      });
+
+      // Recarregar dados
+      queryClient.invalidateQueries({ queryKey: ['deliveries'] });
+    } catch (error: any) {
+      console.error('Erro ao excluir entrega:', error);
+      toast({
+        title: "Erro ao excluir",
+        description: error.message || "Não foi possível excluir a entrega.",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background p-6">
       {/* Header */}
@@ -223,20 +252,20 @@ const Logistica = () => {
 
         <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
           <Button 
-            variant={viewMode === "card" ? "secondary" : "ghost"} 
-            size="sm" 
-            onClick={() => setViewMode("card")}
-          >
-            <LayoutGrid className="h-4 w-4 mr-2" />
-            Cards
-          </Button>
-          <Button 
             variant={viewMode === "table" ? "secondary" : "ghost"} 
             size="sm" 
             onClick={() => setViewMode("table")}
           >
             <List className="h-4 w-4 mr-2" />
             Tabela
+          </Button>
+          <Button 
+            variant={viewMode === "card" ? "secondary" : "ghost"} 
+            size="sm" 
+            onClick={() => setViewMode("card")}
+          >
+            <LayoutGrid className="h-4 w-4 mr-2" />
+            Cards
           </Button>
         </div>
       </div>
@@ -258,11 +287,7 @@ const Logistica = () => {
               </p>
             </CardContent>
           </Card>
-        ) : viewMode === "card" ? (
-          filteredDeliveries?.map((delivery) => (
-            <DeliveryCard key={delivery.id} delivery={delivery} />
-          ))
-        ) : (
+                ) : viewMode === "table" ? (
           <Card>
             <div className="overflow-x-auto">
               <Table>
@@ -299,13 +324,19 @@ const Logistica = () => {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="outline" size="sm" onClick={() => {
-                          // O DeliveryCard já tem a lógica de abrir o modal, 
-                          // poderíamos exportar essa lógica ou simplesmente simular o click
-                          // Por enquanto vamos manter simples
-                        }}>
-                          Detalhes
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <DeliveryCard delivery={delivery} triggerOnly={true} />
+                          <Button 
+                            variant="destructive" 
+                            size="icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteDelivery(delivery.id);
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -313,6 +344,10 @@ const Logistica = () => {
               </Table>
             </div>
           </Card>
+        ) : (
+          filteredDeliveries?.map((delivery) => (
+            <DeliveryCard key={delivery.id} delivery={delivery} onDelete={() => handleDeleteDelivery(delivery.id)} />
+          ))
         )}
       </div>
     </div>
