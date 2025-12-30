@@ -221,7 +221,7 @@ export function WoodQuotationModule() {
       // Construir query base - buscar TODOS os status
       let query = supabase
         .from(TABLES.ORCAMENTOS_PROPOSTAS)
-        .select('*')
+        .select('*, mod_comercial_clientes(*)')
         .eq('quote_type', 'wood');
       
       // Superadmin pode ver TODOS os orçamentos (sem filtro de empresa)
@@ -273,8 +273,12 @@ export function WoodQuotationModule() {
         // Adicionar itens aos orçamentos
         const dataWithItems = (data || []).map((quote: any) => ({
           ...quote,
+          total_price: quote.total || 0, // Normalizar campo de total para o modal
           quote_items: itemsByQuoteId.get(quote.id) || [],
-          mod_comercial_orcamentos_itens: itemsByQuoteId.get(quote.id) || []
+          mod_comercial_orcamentos_itens: (itemsByQuoteId.get(quote.id) || []).map((item: any) => ({
+            ...item,
+            total_price: item.total_price || (item.quantity * item.unit_price) || 0 // Garantir total_price no item
+          }))
         }));
         
         console.log('[WoodQuotationModule] ✅ Orçamentos encontrados por status:');
@@ -597,7 +601,7 @@ export function WoodQuotationModule() {
       console.error('Erro ao confirmar criação:', error);
       toast({
         title: "Erro ao criar orçamento",
-        description: error instanceof Error ? error.message : "Erro desconhecido",
+        description: error.message || error.details || "Erro desconhecido",
         variant: "destructive"
       });
     } finally {
@@ -640,7 +644,7 @@ export function WoodQuotationModule() {
       console.error('Erro ao aprovar orçamento:', error);
       toast({
         title: "Erro ao aprovar orçamento",
-        description: error instanceof Error ? error.message : "Erro desconhecido",
+        description: error.message || error.details || "Erro desconhecido",
         variant: "destructive"
       });
     }
@@ -679,7 +683,7 @@ export function WoodQuotationModule() {
       console.error('Erro ao aprovar orçamento:', error);
       toast({
         title: "Erro ao aprovar orçamento",
-        description: error instanceof Error ? error.message : "Erro desconhecido",
+        description: error.message || error.details || "Erro desconhecido",
         variant: "destructive"
       });
     }
@@ -971,15 +975,22 @@ export function WoodQuotationModule() {
   // Atualizar status do orçamento
   const updateQuoteStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
+      let statusToApply = status;
+      const quote = quotes.find(q => q.id === quoteId);
+      
+      if (status === "approved" && quote && checkInsufficientStock(quote)) {
+        statusToApply = "encomendar";
+      }
+
       const { error } = await supabase
         .from(TABLES.ORCAMENTOS_PROPOSTAS)
-        .update({ status })
+        .update({ status: statusToApply })
         .eq("id", quoteId);
       if (error) throw error;
 
 
-      // Se ganho, criar itens de produção E deduzir estoque por tamanho
-      if (status === "approved") {
+      // Se ganho ou encomendar, criar itens de produção E deduzir estoque por tamanho
+      if (statusToApply === "approved" || statusToApply === "encomendar") {
         console.log('[WoodQuotationModule] 🎯 Orçamento aprovado - iniciando criação de ordens');
         
         const quote = quotes.find(q => q.id === quoteId);
@@ -1824,8 +1835,17 @@ export function WoodQuotationModule() {
       approved: { label: 'Ganho', variant: 'default' },
       rejected: { label: 'Perdido', variant: 'destructive' },
       sent: { label: 'Enviado', variant: 'outline' },
+      encomendar: { label: 'Encomendar', variant: 'destructive' },
     };
     return statusMap[status] || statusMap.pending;
+  };
+
+  const checkInsufficientStock = (quote: any) => {
+    const items = quote.quote_items || quote.mod_comercial_orcamentos_itens || [];
+    return items.some((item: any) => {
+      const product = allWoodProducts.find(p => p.id === (item.product_id || item.productId));
+      return product && (product.stock_quantity || 0) < (item.quantity || 0);
+    });
   };
 
   return (
@@ -1854,9 +1874,13 @@ export function WoodQuotationModule() {
                 </TableHeader>
                 <TableBody>
                   {quotes.map((quote: any) => {
+                    const isInsufficient = checkInsufficientStock(quote);
                     const status = getStatusBadge(quote.status);
                     return (
-                      <TableRow key={quote.id}>
+                      <TableRow 
+                        key={quote.id}
+                        className={cn(isInsufficient ? "text-red-600 font-medium" : "")}
+                      >
                         <TableCell className="font-mono text-xs">
                           {quote.id.slice(0, 8).toUpperCase()}
                         </TableCell>
@@ -2660,6 +2684,13 @@ export function WoodQuotationModule() {
                   <p className="font-medium">{quoteToApprove.payment_condition || 'N/A'}</p>
                 </div>
               </div>
+
+              {checkInsufficientStock(quoteToApprove) && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm font-medium flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4" />
+                  Este orçamento possui itens com estoque insuficiente e será marcado para encomenda.
+                </div>
+              )}
 
               <div>
                 <h4 className="font-medium mb-2">Itens do Orçamento</h4>
