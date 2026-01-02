@@ -1,7 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import type { PDFTemplate } from "../utils/PDFRendererEngine";
+import { useEffect } from "react";
+import type { PDFTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
 
 export interface DBTemplate {
     id: string;
@@ -9,10 +10,11 @@ export interface DBTemplate {
     description: string;
     content: PDFTemplate;
     is_active: boolean;
+    created_at?: string;
 }
 
 export function usePDFTemplates() {
-    const { companyData } = useCompanyScope();
+    const { data: companyData } = useCompanyScope();
     const queryClient = useQueryClient();
 
     const { data: templates = [], isLoading } = useQuery({
@@ -31,12 +33,39 @@ export function usePDFTemplates() {
         enabled: !!companyData?.companyId
     });
 
+    // Subscrição em tempo real
+    useEffect(() => {
+        if (!companyData?.companyId) return;
+
+        const channel = supabase
+            .channel('pdf-templates-changes')
+            .on(
+                'postgres_changes',
+                {
+                    event: '*',
+                    schema: 'public',
+                    table: 'mod_comercial_pdf_templates',
+                    filter: `hub_company_id=eq.${companyData.companyId}`
+                },
+                () => {
+                    queryClient.invalidateQueries({ queryKey: ["pdf-templates", companyData.companyId] });
+                }
+            )
+            .subscribe();
+
+        return () => {
+            supabase.removeChannel(channel);
+        };
+    }, [companyData?.companyId, queryClient]);
+
     const deleteTemplate = useMutation({
         mutationFn: async (id: string) => {
+            if (!companyData?.companyId) throw new Error("Empresa não identificada");
             const { error } = await supabase
                 .from('mod_comercial_pdf_templates')
                 .delete()
-                .eq('id', id);
+                .eq('id', id)
+                .eq('hub_company_id', companyData.companyId);
             if (error) throw error;
         },
         onSuccess: () => {

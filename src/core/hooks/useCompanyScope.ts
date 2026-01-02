@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/core/lib/supabase";
 import { syncUserCompany, ensureCompanySync, notifyCompanyChange } from "@/core/utils/companySync";
+import { AccessLevel, ROLE_TO_LEVEL } from "@/core/modules/users/types/accessLevels";
 
 interface CompanyOption {
   id: string;
@@ -27,7 +28,7 @@ interface CompanyScopeData {
 }
 
 export const useCompanyScope = () => {
-  console.log('[useCompanyScope] 🚀 Hook iniciado');
+
   
   const [overrideCompanyId, setOverrideCompanyId] = useState<string | null>(
     typeof window !== "undefined" ? localStorage.getItem("currentCompanyId") : null
@@ -67,11 +68,9 @@ export const useCompanyScope = () => {
       }
 
       // Buscar empresa padrão do usuário via funções RPC seguras
-      console.log('[useCompanyScope] 🔍 Buscando company_id via RPC...');
       const { data: userCompanyId, error: companyError } = await supabase
         .rpc('get_current_user_company_id');
       
-      console.log('[useCompanyScope] 🔍 Buscando company_code via RPC...');
       const { data: userCompanyCode, error: codeError } = await supabase
         .rpc('get_current_user_company_code');
 
@@ -82,18 +81,7 @@ export const useCompanyScope = () => {
         console.error('[useCompanyScope] ❌ Erro ao buscar company_code:', codeError);
       }
       
-      console.log('[useCompanyScope] 📦 RPC Resultados:', {
-        userCompanyId,
-        userCompanyCode,
-        hasError: !!(companyError || codeError)
-      });
 
-      console.log('[useCompanyScope] ✅ Dados do usuário:', {
-        userId: user.user.id,
-        companyId: userCompanyId,
-        companyCode: userCompanyCode,
-        role: profile?.role
-      });
 
       return {
         userId: user.user.id,
@@ -113,7 +101,8 @@ export const useCompanyScope = () => {
     queryFn: async () => {
       if (!userQuery.data?.userId) return [];
       
-      console.log('[useCompanyScope] 🔍 Buscando role para user:', userQuery.data.userId);
+      if (!userQuery.data?.userId) return [];
+      
       
       // Buscar role do core_profiles
       const { data, error } = await supabase
@@ -127,18 +116,14 @@ export const useCompanyScope = () => {
         throw error;
       }
       
-      console.log('[useCompanyScope] ✅ Profile encontrado:', data);
+
       
       if (!data || !data.role) {
-        console.log('[useCompanyScope] ⚠️ User não tem role definida');
         return [];
       }
       
       // Retornar role como array (pode ser string do enum ou buscar da role_id)
       const roleName = data.role;
-      
-      console.log('[useCompanyScope] 📊 Role processada:', [roleName]);
-      
       return [roleName];
     },
     enabled: !!userQuery.data?.userId,
@@ -154,17 +139,19 @@ export const useCompanyScope = () => {
         roles: userRolesQuery.data
       });
       
+      
+      // Se ainda está carregando, retornar false para evitar alternância
       // Se ainda está carregando, retornar false para evitar alternância
       if (userRolesQuery.isLoading || !userQuery.data?.userId) {
-        console.log('[useCompanyScope] ⏳ isAdmin = false (ainda carregando)');
         return false;
       }
       
       const roles = userRolesQuery.data || [];
-      // 🔑 Incluir 'admin' (core role do banco) além dos legacy roles
-      const hasAdminRole = roles.some(role => ["superadmin", "admin_grupo", "admin"].includes(role));
       
-      console.log('[useCompanyScope] 🎯 isAdmin =', hasAdminRole, '| Roles:', roles);
+      const hasAdminRole = roles.some(role => {
+        const level = ROLE_TO_LEVEL[role?.toLowerCase()] ?? 99; // 99 = sem acesso
+        return level <= AccessLevel.LEVEL_1; // 0 (SuperAdmin) ou 1 (Admin)
+      });
       
       return hasAdminRole;
     },
@@ -174,7 +161,6 @@ export const useCompanyScope = () => {
   const companiesQuery = useQuery<{ id: string; name: string; code: string | null }[]>({
     queryKey: ["companies-list"],
     queryFn: async () => {
-      console.log('[useCompanyScope] 🏢 Buscando empresas do sistema NOVO (core_hub_companies)...');
       
       const { data, error } = await supabase
         .from("core_hub_companies")
@@ -186,7 +172,7 @@ export const useCompanyScope = () => {
         throw error;
       }
       
-      console.log('[useCompanyScope] ✅ Empresas encontradas (sistema novo):', data?.length || 0);
+
       
       // Mapear para formato esperado
       const companies = (data || []).map(c => ({
@@ -194,8 +180,6 @@ export const useCompanyScope = () => {
         name: c.trade_name || c.legal_name || 'Sem nome',
         code: c.code
       }));
-      
-      console.log('[useCompanyScope] 📊 Empresas processadas:', companies);
       
       return companies;
     },
@@ -206,13 +190,15 @@ export const useCompanyScope = () => {
   });
 
   const effectiveCompanyId = useMemo(() => {
+    // Evitar verificações prematuras enquanto roles carregam
+    if (userRolesQuery.isLoading) return null;
+
     // Se admin com override, verificar se a empresa existe
     if (isAdmin && overrideCompanyId) {
       // CRÍTICO: Só validar se companies já carregou (evita limpar override prematuramente)
       if (companiesQuery.data && companiesQuery.status === 'success') {
         const companyExists = companiesQuery.data.some(c => c.id === overrideCompanyId);
         if (!companyExists) {
-          console.warn('[useCompanyScope] Override inválido detectado:', overrideCompanyId);
           setOverrideCompanyId(null);
           return userQuery.data?.companyId ?? null;
         }
@@ -223,10 +209,8 @@ export const useCompanyScope = () => {
     
     // 🔒 SEGURANÇA: Se não é admin, IGNORAR qualquer override em localStorage
     // Sempre usar a empresa padrão do RPC (proteção contra tentativas de burlar o sistema)
-    if (!isAdmin && overrideCompanyId && overrideCompanyId !== userQuery.data?.companyId) {
-      console.warn('[useCompanyScope] 🔒 SEGURANÇA: Usuário não-admin tentou acessar empresa não autorizada!');
-      console.warn('[useCompanyScope] 🔒 Override bloqueado:', overrideCompanyId);
-      console.warn('[useCompanyScope] 🔒 Empresa permitida:', userQuery.data?.companyId);
+    // Só validar se já carregou tudo (evita falsos positivos durante loading)
+    if (!isAdmin && !userRolesQuery.isLoading && overrideCompanyId && overrideCompanyId !== userQuery.data?.companyId) {
       
       // Limpar override inválido
       setOverrideCompanyId(null);
@@ -234,14 +218,13 @@ export const useCompanyScope = () => {
     }
     
     return userQuery.data?.companyId ?? null;
-  }, [isAdmin, overrideCompanyId, userQuery.data?.companyId, companiesQuery.data, companiesQuery.status]);
+  }, [isAdmin, overrideCompanyId, userQuery.data?.companyId, companiesQuery.data, companiesQuery.status, userRolesQuery.isLoading]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     
     if (overrideCompanyId) {
       localStorage.setItem("currentCompanyId", overrideCompanyId);
-      console.log('[useCompanyScope] 💾 localStorage atualizado:', overrideCompanyId);
       
       // Disparar evento customizado para sincronizar outros componentes
       window.dispatchEvent(new CustomEvent('companyChanged', { 
@@ -258,7 +241,6 @@ export const useCompanyScope = () => {
     
     const handleCompanyChange = (event: CustomEvent) => {
       const newCompanyId = event.detail.companyId;
-      console.log('[useCompanyScope] 📡 Recebeu mudança de empresa:', newCompanyId);
       
       // Só atualizar se for diferente
       if (newCompanyId !== overrideCompanyId) {
@@ -293,20 +275,12 @@ export const useCompanyScope = () => {
 
   // Get company code for effective company
   const effectiveCompanyCode = useMemo(() => {
-    console.log('[useCompanyScope] 🔧 Calculando effectiveCompanyCode:', {
-      isAdmin,
-      overrideCompanyId,
-      companiesDataLength: companiesQuery.data?.length,
-      userCompanyCode: userQuery.data?.companyCode
-    });
     
     if (isAdmin && overrideCompanyId) {
       const foundCompany = companiesQuery.data?.find(c => c.id === overrideCompanyId);
-      console.log('[useCompanyScope] ✅ Admin override - Empresa encontrada:', foundCompany);
       return foundCompany?.code ?? null;
     }
     
-    console.log('[useCompanyScope] 👤 Usuário comum - usando RPC code:', userQuery.data?.companyCode);
     return userQuery.data?.companyCode ?? null;
   }, [isAdmin, overrideCompanyId, companiesQuery.data, userQuery.data?.companyCode]);
 
@@ -321,22 +295,15 @@ export const useCompanyScope = () => {
 
   // Flag indicando se o scope está completamente carregado
   const isCompanyScopeReady = useMemo(() => {
+    // Pronto se não estiver carregando e tivermos dados do usuário
     const ready = !userQuery.isLoading 
       && !userRolesQuery.isLoading 
-      && !!userQuery.data?.userId 
-      && effectiveCompanyId !== null;
-    
-    console.log('[useCompanyScope] 🎯 isCompanyScopeReady:', ready, {
-      userQueryLoading: userQuery.isLoading,
-      userRolesQueryLoading: userRolesQuery.isLoading,
-      hasUserId: !!userQuery.data?.userId,
-      hasEffectiveCompanyId: effectiveCompanyId !== null
-    });
+      && !!userQuery.data?.userId;
     
     return ready;
   }, [userQuery.isLoading, userRolesQuery.isLoading, userQuery.data?.userId, effectiveCompanyId]);
 
-  const returnData = {
+  const returnData = useMemo(() => ({
     data: {
       userId: userQuery.data?.userId || "",
       companyId: effectiveCompanyId,
@@ -349,17 +316,18 @@ export const useCompanyScope = () => {
     isAdmin,
     companies: (companiesQuery.data || []) as CompanyOption[],
     setCompanyId,
-  };
-
-  console.log('[useCompanyScope] 📤 Retornando:', {
-    isLoading: returnData.isLoading,
-    isCompanyScopeReady: returnData.isCompanyScopeReady,
-    isAdmin: returnData.isAdmin,
-    companies: returnData.companies.length,
-    companyId: returnData.data.companyId,
-    companyCode: returnData.data.companyCode,
-    overrideCompanyId: overrideCompanyId
-  });
+  }), [
+    userQuery.data, 
+    effectiveCompanyId, 
+    effectiveCompanyCode, 
+    userQuery.isLoading, 
+    companiesQuery.isLoading, 
+    userRolesQuery.isLoading, 
+    isCompanyScopeReady, 
+    isAdmin, 
+    companiesQuery.data, 
+    setCompanyId
+  ]);
 
   return returnData;
 };

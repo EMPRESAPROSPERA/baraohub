@@ -16,19 +16,25 @@ export * from '@/modules/comercial/vendas/_base/types';
  */
 export const SalesModule: React.FC = () => {
   const { businessType } = useBusinessType();
-  const { data: companyScopeData } = useCompanyScope();
+  const { data: companyScopeData, isCompanyScopeReady } = useCompanyScope();
 
-  // Detecção de Nicho via Configuração do Sistema (Feature Flag / Local Storage)
-  const isBroker = businessType === BusinessType.BROKERAGE;
-  
-  // Log para debug
-  React.useEffect(() => {
-    console.log('[ModuleFactory] Configuration Context:', {
-      businessType,
-      companyCode: companyScopeData?.companyCode,
-      selectedModule: isBroker ? 'Broker (Seguros)' : 'Lumber (Madeiras)'
-    });
-  }, [businessType, companyScopeData, isBroker]);
+  if (!isCompanyScopeReady) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  // 🎯 Detecção Robusta de Nicho
+  // Prioriza o companyCode se disponível (MADEIRAS/MOVEIS), senão usa a feature flag
+  const isBroker = React.useMemo(() => {
+    const code = companyScopeData?.companyCode || '';
+    if (code === 'MADEIRAS' || code === 'MOVEIS') {
+      return false;
+    }
+    return businessType === BusinessType.BROKERAGE;
+  }, [businessType, companyScopeData?.companyCode]);
 
   if (isBroker) {
     return <BrokerSales />;

@@ -67,6 +67,7 @@ const IndicadoresPage = lazy(() => import("@/modules/gestao/indicadores").then(m
 // 🎯 Módulos Core - Documentação
 const WikiHomePage = lazy(() => import("@/core/modules/documentation/pages/WikiHomePage"));
 const WikiDocumentPage = lazy(() => import("@/core/modules/documentation/pages/WikiDocumentPage"));
+const PDFTemplateDesignerCore = lazy(() => import("@/core/modules/pdf-designer/components/PDFTemplateDesigner").then(m => ({ default: m.PDFTemplateDesigner })));
 
 // Loading component
 const PageLoader = () => (
@@ -241,6 +242,13 @@ const App = () => {
                         </ModularLayout>
                       </ProtectedRoute>
                     } />
+                    <Route path={`${ROUTES.COMERCIAL}/templates-pdf`} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
                     {/* CRM Configuracoes - Módulo isolado temporariamente */}
                     <Route path={ROUTES.FINANCEIRO} element={
                       <ProtectedRoute>
@@ -362,6 +370,18 @@ const App = () => {
                           <IndicadoresPage />
                         </ModularLayout>
                       </ProtectedRoute>
+                    } />
+                    
+                    {/* 🎯 Editor PDF Full Screen (Sem Layout Modular) */}
+                    <Route path="/comercial/pdf-designer" element={
+                        <ProtectedRoute>
+                           <PDFTemplateDesignerCore />
+                        </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/pdf-designer/:id" element={
+                        <ProtectedRoute>
+                           <PDFTemplateDesignerCore />
+                        </ProtectedRoute>
                     } />
                     
                     {/* 🎯 Módulos Core - Documentação (Wiki) */}

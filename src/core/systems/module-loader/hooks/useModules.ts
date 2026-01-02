@@ -19,18 +19,24 @@ export function useModules(): ModuleConfig[] {
   });
 
   useEffect(() => {
-    const handleBusinessTypeChange = () => {
-      console.log('[useModules] 🔄 Business type changed, reloading modules...');
+    const reloadModules = () => {
+      console.log('[useModules] 🔄 Modules changed, reloading...');
       const updatedModules = getModules();
       console.log('[useModules] 📦 Módulos atualizados:', updatedModules.length);
       setModules(updatedModules);
     };
 
     // Listen for business type changes
-    window.addEventListener('businessTypeChanged', handleBusinessTypeChange);
+    window.addEventListener('businessTypeChanged', reloadModules);
+    
+    // Listen for module registration events
+    window.addEventListener('modulesRegistered', reloadModules);
+    window.addEventListener('modulesInitialized', reloadModules);
 
     return () => {
-      window.removeEventListener('businessTypeChanged', handleBusinessTypeChange);
+      window.removeEventListener('businessTypeChanged', reloadModules);
+      window.removeEventListener('modulesRegistered', reloadModules);
+      window.removeEventListener('modulesInitialized', reloadModules);
     };
   }, []);
 

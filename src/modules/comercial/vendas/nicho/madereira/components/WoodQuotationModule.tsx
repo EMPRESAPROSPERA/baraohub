@@ -17,12 +17,10 @@ import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle,
 import { cn } from "@/core/ui/utils";
 import { PaymentTermsSelect } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PaymentTermsSelect";
 import { Badge } from "@/core/ui/library/badge";
-import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert";
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert"; // Restore
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
-import { generatePDFFromTemplate } from "../utils/PDFRendererEngine";
+import { generatePDFFromTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
 import { PDFTemplateSelector } from "./PDFTemplateSelector";
 import { usePDFTemplates } from "../hooks/usePDFTemplates";
 import { useWoodStockByLength, isWoodProductWithLengthStock, calculateLengthSuggestions, deductStockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
@@ -36,6 +34,8 @@ import { Calendar } from "@/core/ui/library/calendar";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar as CalendarIcon } from "lucide-react";
+import { pdf } from '@react-pdf/renderer';
+import { MadereiraOrderPDF, MadereiraProposalPDF } from "./MadereiraPDFTemplates";
 
 interface DofLote {
   id: string;
@@ -529,70 +529,71 @@ export function WoodQuotationModule() {
         }
       }
 
-      // Preparar dados do orçamento para preview
-      const quoteData = {
-        number: previewNumber,
+      // Preparar dados do orçamento para o template
+      const quoteDataForTemplate = {
+        number: previewNumber, // Consistent with designer {{number}}
         id: 'PREVIEW',
-        customer_name: quotationForm.customer_name,
-        customer_phone: quotationForm.customer_phone,
-        customer_document: formattedDocument,
-        customer_address: customerAddress,
+        customer: {
+          name: quotationForm.customer_name,
+          phone: quotationForm.customer_phone,
+          document: formattedDocument,
+          address: customerAddress,
+        },
         valid_until: quotationForm.valid_until,
         payment_terms: paymentTermsDescription,
         notes: quotationForm.notes,
-        company_cnpj: companyCnpj,
+        seller_name: companyData?.name || 'Vendedor',
         created_at: new Date().toISOString(),
-        status: 'draft',
         total: items.reduce((sum, item) => sum + item.total, 0),
-        quote_items: items.map(item => ({
+        items: items.map(item => ({
           product_name: item.productName || `${item.essence} - ${item.caliber}`,
-          quantity: item.quantity,
-          unit_price: item.price,
-          total_price: item.total,
-          dof_number: item.dof_lote?.dof_number || null,
-          dof_color_tag: item.dof_lote?.color_tag || null,
-          unit: item.unit || 'm³',
-          observations: item.requestedLength 
-            ? `Tamanho: ${item.requestedLength}m${item.selectedLength ? ` (usando ${item.selectedLength}m)` : ''}` 
-            : undefined
+          product_code: item.code || '-',
+          quantity: String(item.quantity),
+          price: String(item.price),
+          total_price: String(item.total),
+          unit: item.unit
         }))
       };
 
-      // Gerar PDF
-      let pdfBlob;
-      if (selectedTemplateId === 'default' || !selectedTemplateId) {
-        pdfBlob = await generateWoodQuotationPDF(quoteData, 'download');
-      } else {
+      // Se houver um template customizado selecionado, usar o motor de renderização dinâmico
+      if (selectedTemplateId) {
         const template = templates.find(t => t.id === selectedTemplateId);
-        if (template && template.content) {
-            const doc = generatePDFFromTemplate(template.content, quoteData);
-            pdfBlob = doc.output('blob');
-        } else {
-            pdfBlob = await generateWoodQuotationPDF(quoteData, 'download');
+        if (template) {
+          console.log('[WoodQuotationModule] 🎨 Usando template dinâmico:', template.name);
+          const pdfBytes = await generatePDFFromTemplate(template.content, quoteDataForTemplate);
+          const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+          const url = URL.createObjectURL(blob);
+          setPreviewPdfUrl(url);
+          return;
         }
       }
+
+      // Fallback para o gerador legado (MadereiraProposalPDF) if no template selected
+      // mapping back to old keys briefly for compatibility
+      const oldFormatData = {
+        ...quoteDataForTemplate,
+        order_number: quoteDataForTemplate.number,
+        total_amount: quoteDataForTemplate.total,
+        payment_method: quoteDataForTemplate.payment_terms,
+        items: quoteDataForTemplate.items.map(i => ({
+            product: { name: i.product_name, code: i.product_code },
+            quantity: Number(i.quantity),
+            unit_price: Number(i.price),
+            total_price: Number(i.total_price)
+        }))
+      };
+
+      const pdfElement = <MadereiraProposalPDF data={oldFormatData as any} logoUrl="/barao-madeiras-logo.jpg" />;
+      const pdfInstance = pdf(pdfElement);
+      const pdfBlob = await pdfInstance.toBlob();
       
-      // Converter blob para base64 data URL (compatível com Chrome/Edge)
+      const reader = new FileReader();
       await new Promise<void>((resolve, reject) => {
-        const reader = new FileReader();
-        
         reader.onloadend = () => {
-          try {
-            const base64data = reader.result as string;
-            if (!base64data || !base64data.startsWith('data:')) {
-              throw new Error('Formato de dados inválido');
-            }
-            setPreviewPdfUrl(base64data);
-            resolve();
-          } catch (err) {
-            reject(err);
-          }
+          setPreviewPdfUrl(reader.result as string);
+          resolve();
         };
-        
-        reader.onerror = () => {
-          reject(new Error('Erro ao converter PDF para visualização'));
-        };
-        
+        reader.onerror = reject;
         reader.readAsDataURL(pdfBlob);
       });
       
@@ -830,50 +831,51 @@ export function WoodQuotationModule() {
         unit: item.unit || 'm³', // Unidade de medida (padrão m³ se não informado)
       }));
 
-      const quoteWithDescription = {
-        ...quote,
-        number: proposalNumber,
-        customer_document: customerDocument,
-        customer_address: customerAddress || quote.customer_address,
-        company_cnpj: companyCnpj,
-        payment_terms: paymentTermsDescription,
-        quote_items: mappedItems
+      // Preparar dados do orçamento para preview
+      const quoteDataForTemplate = {
+        order_number: proposalNumber,
+        id: quote.id,
+        customer: {
+          name: quote.customer_name,
+          phone: quote.customer_phone,
+          document: customerDocument,
+          address: customerAddress || quote.customer_address,
+        },
+        valid_until: quote.valid_until,
+        payment_method: paymentTermsDescription,
+        notes: quote.notes,
+        seller_name: companyData?.name || 'Vendedor',
+        created_at: quote.created_at,
+        total_amount: quote.total || quote.total_value || 0,
+        items: mappedItems.map((item: any) => ({
+          product: {
+            code: item.product_code || item.product?.code || '-',
+            name: item.product_name || item.product?.name || '-',
+          },
+          quantity: item.quantity,
+          unit_price: item.unit_price,
+          total_price: item.total_price,
+          volume_m3: item.unit === 'm³' ? item.quantity : undefined
+        }))
       };
 
-      // Gerar PDF
-      let pdfBlob;
-      if (selectedTemplateId === 'default' || !selectedTemplateId) {
-        pdfBlob = await generateWoodQuotationPDF(quoteWithDescription, 'download');
-      } else {
-        const template = templates.find(t => t.id === selectedTemplateId);
-        if (template && template.content) {
-            const doc = generatePDFFromTemplate(template.content, quoteWithDescription);
-            pdfBlob = doc.output('blob');
-        } else {
-            pdfBlob = await generateWoodQuotationPDF(quoteWithDescription, 'download');
-        }
-      }
+      // Gerar PDF (usar Pedido se estiver ganho, senão Proposta)
+      const isOrder = quote.status === 'approved' || quote.status === 'won';
+      const pdfElement = isOrder 
+        ? <MadereiraOrderPDF data={quoteDataForTemplate} logoUrl="/barao-madeiras-logo.jpg" />
+        : <MadereiraProposalPDF data={quoteDataForTemplate} logoUrl="/barao-madeiras-logo.jpg" />;
       
+      const pdfInstance = pdf(pdfElement);
+      const pdfBlob = await pdfInstance.toBlob();
+      
+      // Converter blob para base64 data URL
       await new Promise<void>((resolve, reject) => {
         const reader = new FileReader();
-        
         reader.onloadend = () => {
-          try {
-            const base64data = reader.result as string;
-            if (!base64data || !base64data.startsWith('data:')) {
-              throw new Error('Formato de dados inválido');
-            }
-            setPreviewPdfUrlForApproval(base64data);
-            resolve();
-          } catch (err) {
-            reject(err);
-          }
+          setPreviewPdfUrlForApproval(reader.result as string);
+          resolve();
         };
-        
-        reader.onerror = () => {
-          reject(new Error('Erro ao converter PDF para visualização'));
-        };
-        
+        reader.onerror = reject;
         reader.readAsDataURL(pdfBlob);
       });
       
@@ -1423,45 +1425,77 @@ export function WoodQuotationModule() {
         unit: item.unit || 'm³', // Unidade de medida (padrão m³ se não informado)
       }));
 
-      const pdfData = {
-      number: proposalNumber,
-      created_at: quote.created_at,
-      valid_until: quote.valid_until,
-      customer_name: quote.customer_name,
-      customer_phone: quote.customer_phone,
-      customer_email: quote.customer_email,
-      customer_document: customerDocument,
-      customer_address: customerAddress,
-      company_cnpj: companyCnpj,
-      quote_items: mappedItems,
-      total: quote.total || quote.total_value || 0,
-      payment_terms: paymentTermsDescription,
-      observations: quote.notes,
-    };
+      // Preparar dados do orçamento para o template (Unificado)
+      const quoteDataForTemplate = {
+        number: proposalNumber,
+        id: quote.id,
+        customer: {
+          name: quote.customer_name,
+          phone: quote.customer_phone,
+          document: customerDocument,
+          address: customerAddress,
+        },
+        valid_until: quote.valid_until,
+        payment_terms: paymentTermsDescription,
+        notes: quote.notes,
+        seller_name: companyData?.name || 'Vendedor',
+        created_at: quote.created_at,
+        total: quote.total || quote.total_value || 0,
+        items: mappedItems.map((item: any) => ({
+          product_name: item.product_name || item.product?.name || '-',
+          product_code: item.product_code || item.product?.code || '-',
+          quantity: String(item.quantity),
+          price: String(item.unit_price),
+          total_price: String(item.total_price),
+          unit: item.unit
+        }))
+      };
 
-    // Gerar PDF
-    let pdfBlob;
-    if (selectedTemplateId === 'default' || !selectedTemplateId) {
-      pdfBlob = await generateWoodQuotationPDF(pdfData, 'download');
-    } else {
-      const template = templates.find(t => t.id === selectedTemplateId);
-      if (template && template.content) {
-          const doc = generatePDFFromTemplate(template.content, pdfData);
-          pdfBlob = doc.output('blob');
-      } else {
-        pdfBlob = await generateWoodQuotationPDF(pdfData, 'download');
+      // Se houver um template customizado selecionado, usar o motor de renderização dinâmico
+      if (selectedTemplateId) {
+        const template = templates.find(t => t.id === selectedTemplateId);
+        if (template) {
+          console.log('[WoodQuotationModule] 🖨️ Exportando com template:', template.name);
+          const doc = generatePDFFromTemplate(template.content, quoteDataForTemplate);
+          doc.save(`${isOrder ? 'Pedido' : 'Proposta'}-Madeiras-${proposalNumber}.pdf`);
+          
+          toast({
+            title: "PDF gerado com sucesso!",
+            description: "O documento foi baixado.",
+          });
+          return;
+        }
       }
-    }
 
-    // Fazer download do PDF
-    const url = URL.createObjectURL(pdfBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Proposta-Madeiras-${pdfData.number}.pdf`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+      // Fallback para o gerador legado (MadereiraProposalPDF)
+      const oldFormatData = {
+        ...quoteDataForTemplate,
+        order_number: quoteDataForTemplate.number,
+        total_amount: quoteDataForTemplate.total,
+        payment_method: quoteDataForTemplate.payment_terms,
+        items: quoteDataForTemplate.items.map(i => ({
+            product: { name: i.product_name, code: i.product_code },
+            quantity: Number(i.quantity),
+            unit_price: Number(i.price),
+            total_price: Number(i.total_price)
+        }))
+      };
+
+      const pdfElement = isOrder 
+        ? <MadereiraOrderPDF data={oldFormatData as any} logoUrl="/barao-madeiras-logo.jpg" />
+        : <MadereiraProposalPDF data={oldFormatData as any} logoUrl="/barao-madeiras-logo.jpg" />;
+      
+      const pdfInstance = pdf(pdfElement);
+      const pdfBlob = await pdfInstance.toBlob();
+
+      const url = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${isOrder ? 'Pedido' : 'Proposta'}-Madeiras-${proposalNumber}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     
     toast({
         title: "PDF gerado com sucesso!",

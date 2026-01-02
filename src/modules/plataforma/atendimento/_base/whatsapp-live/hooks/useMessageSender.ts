@@ -24,12 +24,6 @@ export function useMessageSender() {
     setError(null);
     setIsSending(true);
 
-    // Inicializar payload para debug
-    let payload: any = {
-      number: jid.replace('@s.whatsapp.net', '').replace('@g.us', ''),
-      instance: instance,
-    };
-
     try {
       // --- 1. PREPARAÇÃO DO ARQUIVO (Conversão + Upload) ---
       let mediaUrl = '';
@@ -52,9 +46,6 @@ export function useMessageSender() {
            }
         }
 
-        // REMOVIDO: Upload para bucket (causava erro se bucket não existisse)
-        // ...
-        
         // NOVO: Converter para Base64 para envio direto
         console.log('[useMessageSender] Convertendo arquivo para Base64...');
         const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
@@ -81,51 +72,60 @@ export function useMessageSender() {
         else type = 'document';
       }
 
-      // --- 2. DECISÃO DE ENVIO (N8N ou LEGADO) ---
-      if (instanceId && companyScope?.companyId) {
-        // >>> ENVIO VIA N8N <<<
-        debug.messagesSender('🔄 Tentando envio via N8N...', { instanceId, companyId: companyScope.companyId });
-
-        const n8nPayload = {
-          type: type,
-          content: data.file ? mediaUrl : (data.text || ''),
-          caption: data.caption,
-          ptt: data.ptt,
-          filename: fileName, // 🆕 Usar nome correto (pode ter mudado na conversão)
-          is_base64: !!data.file // 🆕 Flag para indicar que o conteúdo é Base64
-        };
-        
-        await sendMessageViaN8N(
-          companyScope.companyId,
-          instanceId,
-          instance,
-          jid,
-          n8nPayload
-        );
-        
-        debug.api('✅ Mensagem enviada via N8N com sucesso');
-        setIsSending(false);
-        return true;
+      // --- 2. VALIDAÇÃO DE DADOS MÍNIMOS ---
+      if (!companyScope?.companyId) {
+         throw new Error('ID da empresa não identificado. Recarregue a página.');
       }
 
-      // >>> ENVIO LEGADO (EDGE FUNCTION) <<<
-      // Se chegou aqui, não tem instanceId ou companyId, usa fallback
+      // Se não temos instanceId, vamos tentar buscar no banco pelo NOME da instância
+      let effectiveInstanceId = instanceId;
       
-      // Reconstruindo payload legacy...
-      if (data.file) {
-         if (data.file.type.startsWith('image/')) { payload.type = 'image'; payload.content = mediaUrl; payload.filename = data.file.name; if(data.caption) payload.caption = data.caption; }
-         else if (data.file.type.startsWith('audio/')) { payload.type = 'audio'; payload.content = mediaUrl; payload.filename = data.file.name; payload.ptt = data.ptt || false; }
-         else if (data.file.type.startsWith('video/')) { payload.type = 'video'; payload.content = mediaUrl; payload.filename = data.file.name; if(data.caption) payload.caption = data.caption; }
-         else { payload.type = 'document'; payload.content = mediaUrl; payload.filename = data.file.name; }
-      } else {
-         payload.type = 'text'; payload.content = data.text;
+      if (!effectiveInstanceId && instance) {
+        console.log(`[useMessageSender] ID da instância não fornecido. Buscando por nome: ${instance}...`);
+        const { data: instanceData, error: instanceError } = await supabase
+          .from('mod_comercial_atendimento_whatsapp_instances')
+          .select('id, instance_id')
+          .eq('instance_name', instance)
+          .eq('hub_company_id', companyScope.companyId)
+          .maybeSingle(); // Pode ter nomes duplicados? Se sim, isso pode ser um risco, mas geralmente nome é único per company
+          
+        if (instanceData) {
+           effectiveInstanceId = instanceData.id;
+           console.log(`[useMessageSender] Instância encontrada: ${effectiveInstanceId}`);
+        } else {
+           console.warn('[useMessageSender] Instância não encontrada pelo nome:', instanceError);
+        }
       }
 
-       const result = await supabase.functions.invoke('send-whatsapp-message', { body: payload });
-       if (result.error) throw new Error(result.error.message);
-       if (!result.data?.ok) throw new Error(result.data?.error || 'Unknown error');
+      if (!effectiveInstanceId) {
+         throw new Error(`Instância "${instance}" não encontrada no sistema. Verifique a conexão.`);
+      }
 
-      debug.api('✅ Mensagem enviada via Edge Function');
+      // >>> ENVIO VIA N8N (EXCLUSIVO) <<<
+      debug.messagesSender('🔄 Enviando exclusivamente via N8N...', { 
+        instanceId: effectiveInstanceId, 
+        companyId: companyScope.companyId,
+        webhook: 'Determined by Service' 
+      });
+
+      const n8nPayload = {
+        type: type,
+        content: data.file ? mediaUrl : (data.text || ''),
+        caption: data.caption,
+        ptt: data.ptt,
+        filename: fileName, // 🆕 Usar nome correto (pode ter mudado na conversão)
+        is_base64: !!data.file // 🆕 Flag para indicar que o conteúdo é Base64
+      };
+      
+      await sendMessageViaN8N(
+        companyScope.companyId,
+        effectiveInstanceId,
+        instance,
+        jid,
+        n8nPayload
+      );
+      
+      debug.api('✅ Mensagem enviada via N8N com sucesso');
       setIsSending(false);
       return true;
 

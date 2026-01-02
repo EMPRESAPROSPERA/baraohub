@@ -115,6 +115,11 @@ export const comercialModuleConfig: ModuleConfig = {
       path: '/comercial/materiais-apoio',
       component: MateriaisApoioPage,
       requiresAuth: true
+    },
+    {
+      path: '/comercial/pdf-designer/:id',
+      component: lazy(() => import('@/core/modules/pdf-designer/components/PDFTemplateDesigner').then(module => ({ default: module.PDFTemplateDesigner }))),
+      requiresAuth: true
     }
   ],
 

@@ -122,14 +122,22 @@ export const getDefaultWoodTemplate = (): PDFTemplate => {
         color: "#CCCCCC",
       },
       
-      // Tabela de itens (será renderizada dinamicamente)
+      // Tabela de itens (Nova estrutura compatível com TableBuilder)
       {
-        id: "items_table",
+        id: "items_table_group",
         type: "table",
         x: 15,
         y: 115,
+        // Estrutura de colunas para o novo TableBuilder
+        cols: [
+          { label: "ITEM", width: 60 * 3.78 }, // Aprox conversão mm->px se necessário, mas o canvas usa scale
+          { label: "QTD", width: 20 * 3.78 },
+          { label: "DESCRIÇÃO", width: 90 * 3.78 },
+          { label: "PREÇO", width: 30 * 3.78 },
+          { label: "TOTAL", width: 30 * 3.78 }
+        ],
+        // Dados de exemplo se necessário
         tableData: {
-          columns: ["Produto", "Qtd", "Unidade", "Preço Unit.", "Total"],
           dataKey: "quote_items",
         },
       },
@@ -255,9 +263,9 @@ export const getDefaultWoodTemplate = (): PDFTemplate => {
  * Template estilo "Recibo/Pedido" - Layout Compacto
  * Baseado na imagem enviada pelo usuário
  */
-export const getReceiptWoodTemplate = (): PDFTemplate => {
+export const getPedidoTemplate = (): PDFTemplate => {
   return {
-    name: "Pedido/Recibo - Barão das Madeiras",
+    name: "Modelo Pedido - Barão das Madeiras",
     pageSize: "a4",
     unit: "mm",
     elements: [
@@ -411,8 +419,8 @@ export const getReceiptWoodTemplate = (): PDFTemplate => {
         fontStyle: "bold"
       },
 
-       // === TABELA DE PRODUTOS ===
-       // Header da tabela é preto na imagem
+      // === TABELA DE PRODUTOS ===
+      // Header da tabela é preto na imagem
       {
         id: "table_header_bg",
         type: "rect",
@@ -422,6 +430,7 @@ export const getReceiptWoodTemplate = (): PDFTemplate => {
         height: 6,
         color: "#000000",
       },
+      // Items label row - can be removed if using table headers directly, but keep for now as decoration
       {
         id: "table_header_text",
         type: "text",
@@ -435,12 +444,19 @@ export const getReceiptWoodTemplate = (): PDFTemplate => {
       
       // A tabela dinâmica virá abaixo
       {
-        id: "items_table",
+        id: "items_table_group",
         type: "table",
         x: 10,
         y: 100,
+         // Estrutura de colunas conforme novo sistema
+        cols: [
+            { label: "CÓDIGO", width: 25 * 3.78 },
+            { label: "DESCRIÇÃO DO PRODUTO", width: 95 * 3.78 },
+            { label: "QTD", width: 20 * 3.78 },
+            { label: "UNITÁRIO", width: 25 * 3.78 },
+            { label: "TOTAL", width: 25 * 3.78 }
+        ],
         tableData: {
-          columns: ["Produto", "Qtd", "Preço Unit.", "Total"],
           dataKey: "quote_items",
         },
       },

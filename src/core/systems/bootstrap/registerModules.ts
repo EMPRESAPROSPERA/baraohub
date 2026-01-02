@@ -63,6 +63,9 @@ export async function autoRegisterModules(): Promise<void> {
     }
 
     console.log('[Bootstrap] 🎉 Todos os módulos registrados!');
+    
+    // 📢 Notificar sistema que os módulos estão prontos
+    window.dispatchEvent(new CustomEvent('modulesRegistered'));
   } catch (error) {
     console.error('[Bootstrap] ❌ Erro no auto-discovery:', error);
     hasAutoRegistered = false; // Resetar flag em caso de erro para permitir retry
@@ -104,6 +107,9 @@ export async function initializeModules(): Promise<void> {
   await autoRegisterModules();
   
   console.log('[Bootstrap] ✅ Sistema de módulos pronto!');
+  
+  // 📢 Notificar sistema que a inicialização completa terminou
+  window.dispatchEvent(new CustomEvent('modulesInitialized'));
 }
 
 

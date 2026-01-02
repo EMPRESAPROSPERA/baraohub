@@ -10,7 +10,8 @@ import {
   Target, 
   // Send, // Desativado - removido do Disparo em Massa
   Settings,
-  Contact
+  Contact,
+  FileText
 } from 'lucide-react';
 import { CRMKanban } from '@/modules/comercial/crm/nicho/madereira/components/kanban/CRMKanban';
 import CommercialIndicators from '@/modules/gestao/indicadores/nicho/madereira/components/CommercialIndicators';
@@ -23,6 +24,7 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { ContactsSubMenu } from '../components/ContactsSubMenu';
+import { PDFTemplatesManager } from '@/modules/comercial/vendas/nicho/madereira/components/PDFTemplatesManager';
 // CompanyProvider removido - usar useCompanyScope() diretamente
 
 // Componente separado para Atendimento (usa hooks próprios e StandardPage)
@@ -83,6 +85,7 @@ const TAB_TO_ROUTE: Record<string, string> = {
   'contacts': 'contatos',
   'crm': 'crm',
   'quotations': 'orcamentos',
+  'templates': 'templates-pdf',
   // 'bulk-send': 'disparo-em-massa', // Desativado
 };
 
@@ -95,6 +98,7 @@ const ROUTE_TO_TAB: Record<string, string> = {
   'crm': 'crm',
   'clientes': 'contacts', // Redirecionar clientes para contatos
   'orcamentos': 'quotations',
+  'templates-pdf': 'templates',
   // 'disparo-em-massa': 'bulk-send', // Desativado
 };
 
@@ -273,6 +277,14 @@ const Comercial: React.FC = () => {
                 <Target className="h-4 w-4 flex-shrink-0" />
                 <span>Orçamentos</span>
               </TabsTrigger>
+              <TabsTrigger 
+                value="templates" 
+                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
+                onClick={() => navigate('/comercial/templates-pdf')}
+              >
+                <FileText className="h-4 w-4 flex-shrink-0" />
+                <span>Templates PDF</span>
+              </TabsTrigger>
               {/* TabsTrigger "Disparo em Massa" desativado e oculto */}
               {/* <TabsTrigger 
                 value="bulk-send" 
@@ -314,6 +326,12 @@ const Comercial: React.FC = () => {
           {activeTab === 'quotations' && (
             <div className="h-full">
               <SalesModule />
+            </div>
+          )}
+
+          {activeTab === 'templates' && (
+            <div className="h-full">
+              <PDFTemplatesManager />
             </div>
           )}
 

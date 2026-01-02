@@ -29,6 +29,7 @@ export enum AccessLevel {
  */
 export const ROLE_TO_LEVEL: Record<string, AccessLevel> = {
   // Core roles (0 = mais alto)
+  'master': AccessLevel.LEVEL_0,
   'superadmin': AccessLevel.LEVEL_0,
   'admin': AccessLevel.LEVEL_1,
   'supervisor': AccessLevel.LEVEL_2,

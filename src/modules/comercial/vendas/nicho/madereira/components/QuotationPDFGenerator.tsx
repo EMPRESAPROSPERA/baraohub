@@ -1,5 +1,4 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { PDFDocument, rgb, StandardFonts, PDFFont } from 'pdf-lib';
 import movesRusticosLogo from '@/assets/barao-moveis-rusticos-logo.jpg';
 
 interface QuoteItem {
@@ -19,8 +18,8 @@ interface QuotationPDFData {
   customer_phone?: string;
   customer_email?: string;
   customer_address?: string;
-  customer_document?: string; // CPF/CNPJ do cliente
-  company_cnpj?: string; // CNPJ da empresa Barão dos Móveis
+  customer_document?: string;
+  company_cnpj?: string;
   quote_items: QuoteItem[];
   total: number;
   payment_terms?: string;
@@ -30,304 +29,248 @@ interface QuotationPDFData {
 export const generateQuotationPDF = async (
   quotation: QuotationPDFData,
   action: 'download' | 'print' | 'open' = 'download'
-) => {
-  const doc = new jsPDF();
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  
-  // Cores do Barão dos Móveis (bordô acompanhando o novo logo)
-  const primaryBordo = [128, 0, 32]; // #800020
-  const lightBordo = [242, 228, 233];
-  const darkGray = [51, 51, 51];
-  // Aliases para manter o restante do arquivo sem alterações grandes
-  const primaryBlue = primaryBordo as [number, number, number];
-  const lightBlue = lightBordo as [number, number, number];
-  
-  let yPosition = 20;
+): Promise<Uint8Array | Blob | void> => {
+  const pdfDoc = await PDFDocument.create();
+  let page = pdfDoc.addPage([595.28, 841.89]); // A4
+  const { width: pageWidth, height: pageHeight } = page.getSize();
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const fontItalic = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
 
-  // ==================== CABEÇALHO COM LOGO ====================
+  // Colors
+  const primaryBordo = rgb(128/255, 0/255, 32/255); // #800020
+  const lightBordo = rgb(242/255, 228/255, 233/255);
+  const darkGray = rgb(51/255, 51/255, 51/255);
+  const white = rgb(1, 1, 1);
+  const lightBlue = lightBordo; 
+  const primaryBlue = primaryBordo;
+
+  const topY = (y: number) => pageHeight - y;
+  let currentY = 20;
+
+  // ==================== CABEÇALHO ====================
   try {
-    // Adicionar logo
-    const logoWidth = 45;
-    const logoHeight = 35;
-    doc.addImage(movesRusticosLogo, 'JPEG', 15, yPosition, logoWidth, logoHeight);
-  } catch (error) {
-    console.error('Erro ao carregar logo:', error);
+    const logoImageBytes = await fetch(movesRusticosLogo).then((res) => res.arrayBuffer());
+    const logoImage = await pdfDoc.embedJpg(logoImageBytes);
+    const logoDims = logoImage.scale(0.25); 
+    page.drawImage(logoImage, {
+        x: 15,
+        y: topY(currentY + 35),
+        width: 45,
+        height: 35
+    });
+  } catch (err) {
+      console.error("Error loading logo", err);
   }
 
-  // Número do orçamento (destaque direita) - Título
-  doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.rect(pageWidth - 80, yPosition, 65, 10, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(14);
-  doc.setFont('helvetica', 'bold');
-  doc.text('ORÇAMENTO', pageWidth - 47.5, yPosition + 7, { align: 'center' });
+  // Title Box
+  const titleBoxWidth = 65;
+  const titleBoxX = pageWidth - 15 - titleBoxWidth;
+  page.drawRectangle({
+      x: titleBoxX,
+      y: topY(currentY + 10),
+      width: titleBoxWidth,
+      height: 10,
+      color: primaryBlue
+  });
   
-  // Número da proposta (sem #)
-  doc.setFontSize(10);
-  const proposalNumber = quotation.number || 'N/A';
-  doc.text(proposalNumber, pageWidth - 47.5, yPosition + 18, { align: 'center' });
+  const drawCenteredText = (text: string, x: number, y: number, size: number, fontToUse: PDFFont, color = white) => {
+      const textWidth = fontToUse.widthOfTextAtSize(text, size);
+      page.drawText(text, { x: x - (textWidth / 2), y: topY(y), size, font: fontToUse, color });
+  };
 
-  // Informações da empresa à direita
-  doc.setFontSize(9);
-  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Barão dos Móveis Rústicos', pageWidth - 80, yPosition + 17);
-  doc.setFont('helvetica', 'normal');
-  // Usar CNPJ da empresa se fornecido, senão usar o padrão
+  drawCenteredText('ORÇAMENTO', titleBoxX + titleBoxWidth / 2, currentY + 7, 14, fontBold);
+  drawCenteredText(quotation.number || 'N/A', titleBoxX + titleBoxWidth / 2, currentY + 18, 10, font);
+
+  // Company Info (Right aligned)
+  const drawRightText = (text: string, y: number, fontToUse: PDFFont = font) => {
+      // Just fixed x for simplicity matching old code "pageWidth - 80"
+      page.drawText(text, { x: pageWidth - 80, y: topY(y), size: 9, font: fontToUse, color: darkGray });
+  }
+
+  drawRightText('Barão dos Móveis Rústicos', currentY + 17, fontBold);
   const companyCnpj = quotation.company_cnpj || '18.960.884/0001-91';
-  doc.text(`CNPJ: ${companyCnpj}`, pageWidth - 80, yPosition + 22);
-  doc.text('Telefone: (15)3232.9014', pageWidth - 80, yPosition + 27);
-  doc.text('E-mail: contato.baraodosmoveis@gmail.com', pageWidth - 80, yPosition + 32);
+  drawRightText(`CNPJ: ${companyCnpj}`, currentY + 22);
+  drawRightText('Telefone: (15)3232.9014', currentY + 27);
+  drawRightText('E-mail: contato.baraodosmoveis@gmail.com', currentY + 32);
 
-  yPosition = 65;
+  currentY = 65;
 
-  // ==================== LINHA DIVISÓRIA ====================
-  doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.setLineWidth(0.5);
-  doc.line(15, yPosition, pageWidth - 15, yPosition);
+  // Divider
+  page.drawLine({ start: { x: 15, y: topY(currentY) }, end: { x: pageWidth - 15, y: topY(currentY) }, thickness: 0.5, color: primaryBlue });
+  currentY += 10;
 
-  yPosition += 10;
+  // Customer Data
+  page.drawRectangle({ x: 15, y: topY(currentY + 8), width: pageWidth - 30, height: 8, color: lightBlue });
+  page.drawText('DADOS DO CLIENTE', { x: 20, y: topY(currentY + 5.5), size: 11, font: fontBold, color: primaryBlue });
+  currentY += 12;
 
-  // ==================== INFORMAÇÕES DO CLIENTE ====================
-  doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
-  doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
-  
-  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.text('DADOS DO CLIENTE', 20, yPosition + 5.5);
+  const drawLabelValue = (label: string, value: string, xLabel: number, xValue: number, y: number) => {
+    page.drawText(label, { x: xLabel, y: topY(y), size: 10, font: fontBold, color: darkGray });
+    page.drawText(value, { x: xValue, y: topY(y), size: 10, font: font, color: darkGray });
+  };
 
-  yPosition += 12;
-  
-  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Cliente:', 20, yPosition);
-  doc.setFont('helvetica', 'normal');
-  doc.text(quotation.customer_name, 37, yPosition);
-  
-  yPosition += 6;
-  
+  drawLabelValue('Cliente:', quotation.customer_name, 20, 37, currentY);
+  currentY += 6;
+
   if (quotation.customer_phone) {
-    doc.setFont('helvetica', 'bold');
-    doc.text('Telefone:', 20, yPosition);
-    doc.setFont('helvetica', 'normal');
-    doc.text(quotation.customer_phone, 40, yPosition);
+      drawLabelValue('Telefone:', quotation.customer_phone, 20, 40, currentY);
   }
-  
   if (quotation.customer_email) {
-    doc.setFont('helvetica', 'bold');
-    doc.text('Email:', 90, yPosition);
-    doc.setFont('helvetica', 'normal');
-    doc.text(quotation.customer_email, 105, yPosition);
+      drawLabelValue('Email:', quotation.customer_email, 90, 105, currentY);
   }
+  currentY += 6;
   
-  yPosition += 6;
-
   if (quotation.customer_address) {
-    doc.setFont('helvetica', 'bold');
-    doc.text('Endereço:', 20, yPosition);
-    doc.setFont('helvetica', 'normal');
-    const addressLines = doc.splitTextToSize(quotation.customer_address, pageWidth - 50);
-    doc.text(addressLines, 43, yPosition);
-    yPosition += (addressLines.length * 5);
+       page.drawText('Endereço:', { x: 20, y: topY(currentY), size: 10, font: fontBold, color: darkGray });
+       // Simple wrap
+       const address = quotation.customer_address;
+       page.drawText(address.substring(0, 90), { x: 43, y: topY(currentY), size: 10, font: font, color: darkGray });
+       if (address.length > 90) {
+           currentY += 5;
+           page.drawText(address.substring(90), { x: 43, y: topY(currentY), size: 10, font: font, color: darkGray });
+       }
+       currentY += 5;
   }
-  
-  yPosition += 2;
-  
-  // Datas
+  currentY += 2;
+
   const createdDate = new Date(quotation.created_at).toLocaleDateString('pt-BR');
-  doc.setFont('helvetica', 'bold');
-  doc.text('Data Emissão:', 20, yPosition);
-  doc.setFont('helvetica', 'normal');
-  doc.text(createdDate, 50, yPosition);
-  
+  drawLabelValue('Data Emissão:', createdDate, 20, 50, currentY);
+
   if (quotation.valid_until) {
-    const validDate = new Date(quotation.valid_until).toLocaleDateString('pt-BR');
-    doc.setFont('helvetica', 'bold');
-    doc.text('Validade:', 90, yPosition);
-    doc.setFont('helvetica', 'normal');
-    doc.text(validDate, 110, yPosition);
+      const validDate = new Date(quotation.valid_until).toLocaleDateString('pt-BR');
+      drawLabelValue('Validade:', validDate, 90, 110, currentY);
   }
-  
-  yPosition += 6;
-  
-  // CPF/CNPJ do cliente abaixo da data de emissão
+  currentY += 6;
+
   if (quotation.customer_document) {
-    doc.setFont('helvetica', 'bold');
-    doc.text('CPF/CNPJ:', 20, yPosition);
-    doc.setFont('helvetica', 'normal');
-    doc.text(quotation.customer_document, 50, yPosition);
+      drawLabelValue('CPF/CNPJ:', quotation.customer_document, 20, 50, currentY);
   }
+  currentY += 12;
 
-  yPosition += 12;
+  // Table
+  page.drawRectangle({ x: 15, y: topY(currentY + 8), width: pageWidth - 30, height: 8, color: lightBlue });
+  page.drawText('PRODUTOS E SERVIÇOS', { x: 20, y: topY(currentY + 5.5), size: 11, font: fontBold, color: primaryBlue });
+  currentY += 12;
 
-  // ==================== TABELA DE PRODUTOS ====================
-  doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
-  doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
-  
-  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.text('PRODUTOS E SERVIÇOS', 20, yPosition + 5.5);
+  const headers = ['Produto/Serviço', 'Descrição', 'Qtd', 'Valor Unit.', 'Total'];
+  // mm to pt conversion needed or just approximate.
+  // 50mm, 60mm, 15mm, 30mm, 30mm = 185mm total (~524pt)
+  const mmToPt = 2.83465;
+  const colWidths = [50, 60, 15, 30, 30].map(w => w * mmToPt);
+  const marginPt = 15 * mmToPt; 
 
-  yPosition += 12;
-
-  // Validação: verificar se há itens
-  if (!quotation.quote_items || quotation.quote_items.length === 0) {
-    console.error('❌ PDF: Orçamento sem itens!', quotation);
-    throw new Error('Não é possível gerar PDF: orçamento sem itens');
-  }
-
-  // Preparar dados da tabela
-  const tableData = quotation.quote_items.map(item => [
-    item.product_name,
-    item.description || '-',
-    `${item.quantity.toString()} ${(item as any).unit || 'un'}`, // Incluir unidade
-    `R$ ${item.unit_price.toFixed(2)}`,
-    `R$ ${item.total_price.toFixed(2)}`
-  ]);
-
-  autoTable(doc, {
-    startY: yPosition,
-    head: [['Produto/Serviço', 'Descrição', 'Qtd', 'Valor Unit.', 'Total']],
-    body: tableData,
-    theme: 'striped',
-    headStyles: {
-      fillColor: [primaryBlue[0], primaryBlue[1], primaryBlue[2]],
-      textColor: [255, 255, 255],
-      fontSize: 10,
-      fontStyle: 'bold',
-      halign: 'center'
-    },
-    bodyStyles: {
-      fontSize: 9,
-      textColor: [darkGray[0], darkGray[1], darkGray[2]]
-    },
-    columnStyles: {
-      0: { cellWidth: 50 },
-      1: { cellWidth: 60 },
-      2: { cellWidth: 15, halign: 'center' },
-      3: { cellWidth: 30, halign: 'right' },
-      4: { cellWidth: 30, halign: 'right', fontStyle: 'bold' }
-    },
-    alternateRowStyles: {
-      fillColor: [245, 247, 250]
-    }
+  // Header Row
+  page.drawRectangle({
+      x: marginPt,
+      y: topY(currentY + 20 - 14), 
+      width: colWidths.reduce((a,b)=>a+b,0),
+      height: 20,
+      color: primaryBlue
   });
 
-  yPosition = (doc as any).lastAutoTable.finalY + 10;
+  let hX = marginPt;
+  headers.forEach((h, i) => {
+      const w = colWidths[i];
+      const textW = fontBold.widthOfTextAtSize(h, 9); // Size 10 in logic but let's fit
+      page.drawText(h, { x: hX + (w - textW)/2, y: topY(currentY + 6), size: 10, font: fontBold, color: white });
+      hX += w;
+  });
+  currentY += 10;
 
-  // ==================== TOTAIS ====================
-  const boxWidth = 65;
-  const boxX = pageWidth - 15 - boxWidth;
-  
-  doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
-  doc.rect(boxX, yPosition, boxWidth, 20, 'F');
-  
-  doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.setLineWidth(0.3);
-  doc.rect(boxX, yPosition, boxWidth, 20);
-  
-  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-  doc.setFontSize(12);
-  doc.setFont('helvetica', 'bold');
-  doc.text('VALOR TOTAL:', boxX + 5, yPosition + 7);
-  
-  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.setFontSize(16);
-  doc.text(`R$ ${quotation.total.toFixed(2)}`, boxX + boxWidth - 5, yPosition + 14, { align: 'right' });
+  // Items
+  quotation.quote_items.forEach((item, index) => {
+      if (currentY > pageHeight - 60) {
+          page = pdfDoc.addPage([595.28, 841.89]);
+          currentY = 40;
+      }
+      
+      const rowHeight = 20;
+      if (index % 2 === 0) {
+          page.drawRectangle({ x: marginPt, y: topY(currentY + rowHeight - 14), width: colWidths.reduce((a,b)=>a+b,0), height: rowHeight, color: rgb(245/255, 247/255, 250/255) });
+      }
 
-  yPosition += 30;
+      const rowY = topY(currentY);
+      const cols = [
+          (item.product_name || '-').substring(0, 30),
+          (item.description || '-').substring(0, 35),
+          `${item.quantity} ${(item as any).unit || 'un'}`,
+          `R$ ${item.unit_price.toFixed(2)}`,
+          `R$ ${item.total_price.toFixed(2)}`
+      ];
 
-  // ==================== CONDIÇÕES DE PAGAMENTO ====================
-  // SEMPRE mostrar, mesmo se vazio (para preencher manualmente se necessário)
-  doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
-  doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
+      let rX = marginPt;
+      cols.forEach((val, i) => {
+          const w = colWidths[i];
+          const alignRight = i >= 3;
+          const alignCenter = i === 2;
+          const textW = font.widthOfTextAtSize(val, 9);
+          let xPos = rX + 5;
+          if (alignRight) xPos = rX + w - textW - 5;
+          if (alignCenter) xPos = rX + (w - textW)/2;
+          
+          page.drawText(val, { x: xPos, y: rowY, size: 9, font, color: darkGray });
+          rX += w;
+      });
+      currentY += 15; // tighter rows
+  });
+
+  currentY += 10;
+
+  // Total Box
+  const boxWidth = 65 * mmToPt;
+  const boxX = pageWidth - marginPt - boxWidth;
   
-  doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.text('CONDIÇÕES DE PAGAMENTO', 20, yPosition + 5.5);
+  page.drawRectangle({ x: boxX, y: topY(currentY + 20), width: boxWidth, height: 20, color: lightBlue });
+  page.drawRectangle({ x: boxX, y: topY(currentY + 20), width: boxWidth, height: 20, borderColor: primaryBlue, borderWidth: 0.3 }); // Outline only? No, fill + stroke
   
-  yPosition += 12;
-  
-  doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'normal');
-  
-  // Usar payment_terms_description se disponível, senão usar payment_terms direto
+  page.drawText('VALOR TOTAL:', { x: boxX + 5, y: topY(currentY + 7), size: 12, font: fontBold, color: darkGray });
+  page.drawText(`R$ ${quotation.total.toFixed(2)}`, { x: boxX + boxWidth - font.widthOfTextAtSize(`R$ ${quotation.total.toFixed(2)}`, 16) - 5, y: topY(currentY + 14), size: 16, font, color: primaryBlue });
+
+  currentY += 30;
+
+  // Payment Terms
+  page.drawRectangle({ x: marginPt, y: topY(currentY + 8), width: pageWidth - marginPt*2, height: 8, color: lightBlue });
+  page.drawText('CONDIÇÕES DE PAGAMENTO', { x: marginPt + 5, y: topY(currentY + 5.5), size: 11, font: fontBold, color: primaryBlue });
+  currentY += 15;
   const paymentText = (quotation as any).payment_terms_description || quotation.payment_terms || 'A combinar';
-  
-  if (paymentText && paymentText.trim() && paymentText !== 'A combinar') {
-    const paymentLines = doc.splitTextToSize(paymentText, pageWidth - 40);
-    doc.text(paymentLines, 20, yPosition);
-    yPosition += (paymentLines.length * 6) + 8;
-  } else {
-    // Mostrar campo vazio para preenchimento manual
-    doc.setTextColor(150, 150, 150);
-    doc.setFont('helvetica', 'italic');
-    doc.text('A combinar', 20, yPosition);
-    yPosition += 14;
-  }
+  page.drawText(paymentText.substring(0, 100), { x: marginPt, y: topY(currentY), size: 10, font: paymentText === 'A combinar' ? fontItalic : font, color: paymentText === 'A combinar' ? rgb(0.6,0.6,0.6) : darkGray });
+  currentY += 14;
 
-  // ==================== OBSERVAÇÕES ====================
+  // Observations
   if (quotation.observations) {
-    if (yPosition > pageHeight - 60) {
-      doc.addPage();
-      yPosition = 20;
-    }
-    
-    doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
-    doc.rect(15, yPosition, pageWidth - 30, 8, 'F');
-    
-    doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.text('OBSERVAÇÕES', 20, yPosition + 5.5);
-    
-    yPosition += 12;
-    
-    doc.setTextColor(darkGray[0], darkGray[1], darkGray[2]);
-    doc.setFontSize(9);
-    doc.setFont('helvetica', 'normal');
-    const obsLines = doc.splitTextToSize(quotation.observations, pageWidth - 40);
-    doc.text(obsLines, 20, yPosition);
-    
-    yPosition += (obsLines.length * 5) + 10;
+      if (currentY > pageHeight - 60) { page = pdfDoc.addPage(); currentY = 40; }
+      page.drawRectangle({ x: marginPt, y: topY(currentY + 8), width: pageWidth - marginPt*2, height: 8, color: lightBlue });
+      page.drawText('OBSERVAÇÕES', { x: marginPt + 5, y: topY(currentY + 5.5), size: 11, font: fontBold, color: primaryBlue });
+      currentY += 15;
+      page.drawText(quotation.observations.substring(0, 150), { x: marginPt, y: topY(currentY), size: 9, font, color: darkGray });
+      currentY += 20;
   }
 
-  // ==================== RODAPÉ ====================
-  doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.setLineWidth(0.5);
-  doc.line(15, pageHeight - 25, pageWidth - 15, pageHeight - 25);
-  
-  doc.setTextColor(100, 100, 100);
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'italic');
-  doc.text('Este orçamento tem validade conforme data especificada. Valores sujeitos a alteração sem aviso prévio.', pageWidth / 2, pageHeight - 18, { align: 'center' });
-  doc.text('Barão dos Móveis - Móveis Rústicos de Qualidade', pageWidth / 2, pageHeight - 13, { align: 'center' });
+  // Footer
+  const footerY = 25;
+  page.drawLine({ start: { x: marginPt, y: footerY }, end: { x: pageWidth - marginPt, y: footerY }, thickness: 0.5, color: primaryBlue });
+  drawCenteredText('Este orçamento tem validade conforme data especificada. Valores sujeitos a alteração sem aviso prévio.', pageWidth/2, pageHeight - footerY + 8, 8, fontItalic, rgb(0.4,0.4,0.4));
+  drawCenteredText('Barão dos Móveis - Móveis Rústicos de Qualidade', pageWidth/2, pageHeight - footerY + 13, 8, fontItalic, rgb(0.4,0.4,0.4));
 
-  // Ação desejada
-  if (action === 'print') {
-    try { (doc as any).autoPrint?.(); } catch {}
-    const blobUrl = doc.output('bloburl');
-    const win = window.open(blobUrl, '_blank');
-    if (win) {
-      // Tenta abrir o diálogo de impressão quando a nova aba carregar
-      const trigger = () => { try { win.focus(); win.print(); } catch {} };
-      win.onload = trigger;
-      setTimeout(trigger, 600);
-    }
-    return;
+  const pdfBytes = await pdfDoc.save();
+
+  if (action === 'open' || action === 'print') {
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(blob);
+      const win = window.open(blobUrl, '_blank');
+      // Print logic handled by browser usually
+      return; 
   }
 
-  if (action === 'open') {
-    const blobUrl = doc.output('bloburl');
-    window.open(blobUrl, '_blank');
-    return;
+  // Download logic moved to caller or handled here?
+  if (action === 'download') {
+     const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+     const link = document.createElement('a');
+     link.href = URL.createObjectURL(blob);
+     link.download = `Orcamento-${quotation.number}.pdf`;
+     document.body.appendChild(link);
+     link.click();
+     document.body.removeChild(link);
   }
-
-  doc.save(`Orcamento-${quotation.number}.pdf`);
 };

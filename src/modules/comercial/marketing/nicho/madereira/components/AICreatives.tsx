@@ -5,7 +5,6 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2, Upload, X, Star, Package, FileText, History, RotateCcw } from "lucide-react";
 import JSZip from 'jszip';
-import jsPDF from 'jspdf';
 import { Badge } from "@/core/ui/library/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useCallback, useEffect } from "react";
@@ -510,49 +509,93 @@ const AICreatives = () => {
           description: `${favoriteCreatives.length} criativos exportados com sucesso`,
         });
       } else {
-        const pdf = new jsPDF();
-        const pageHeight = pdf.internal.pageSize.height;
-        const pageWidth = pdf.internal.pageSize.width;
-        const margin = 10;
-        
+        const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+        const pdfDoc = await PDFDocument.create();
+        const page = pdfDoc.addPage();
+        const { width: pageWidth, height: pageHeight } = page.getSize();
+        const margin = 10 * 2.83465; // ~10mm in points
+
+        // Embed font
+        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+        let currentPage = page;
+        let yPos = pageHeight - margin;
+
         for (let i = 0; i < favoriteCreatives.length; i++) {
-          if (i > 0) pdf.addPage();
-          
+          if (i > 0) {
+            currentPage = pdfDoc.addPage();
+            yPos = pageHeight - margin;
+          }
+
           const creative = favoriteCreatives[i];
-          
+
           // Adicionar título
-          pdf.setFontSize(16);
-          pdf.text(`Criativo ${i + 1}`, margin, margin + 10);
-          
+          currentPage.drawText(`Criativo ${i + 1}`, {
+            x: margin,
+            y: yPos - 16,
+            size: 16,
+            font: fontBold,
+            color: rgb(0, 0, 0)
+          });
+          yPos -= 30;
+
           // Adicionar metadados
-          pdf.setFontSize(10);
-          pdf.text(`Headline: ${creative.headline || 'N/A'}`, margin, margin + 20);
-          pdf.text(`Descrição: ${creative.description || 'N/A'}`, margin, margin + 27);
-          pdf.text(`Data: ${new Date(creative.created_at).toLocaleDateString()}`, margin, margin + 34);
-          
+          const drawMeta = (label: string, value: string, y: number) => {
+             currentPage.drawText(`${label}: ${value}`, {
+                x: margin,
+                y,
+                size: 10,
+                font,
+                color: rgb(0, 0, 0)
+             });
+          };
+
+          drawMeta('Headline', creative.headline || 'N/A', yPos);
+          yPos -= 14;
+          drawMeta('Descrição', creative.description || 'N/A', yPos);
+          yPos -= 14;
+          drawMeta('Data', new Date(creative.created_at).toLocaleDateString(), yPos);
+          yPos -= 20;
+
           // Adicionar imagem
           try {
             const response = await fetch(creative.image_url);
             const blob = await response.blob();
-            const reader = new FileReader();
+            const arrayBuffer = await blob.arrayBuffer();
             
-            await new Promise((resolve) => {
-              reader.onloadend = () => {
-                const imgData = reader.result as string;
-                const imgWidth = pageWidth - (margin * 2);
-                const imgHeight = (imgWidth * 3) / 4; // Proporção 4:3
-                
-                pdf.addImage(imgData, 'PNG', margin, margin + 40, imgWidth, imgHeight);
-                resolve(null);
-              };
-              reader.readAsDataURL(blob);
+            let image;
+            if (creative.image_url.toLowerCase().endsWith('.png')) {
+                 image = await pdfDoc.embedPng(arrayBuffer);
+            } else {
+                 image = await pdfDoc.embedJpg(arrayBuffer);
+            }
+
+            const imgWidth = pageWidth - (margin * 2);
+            const imgHeight = (imgWidth * 3) / 4; 
+            const scaledDims = image.scaleToFit(imgWidth, imgHeight);
+
+            currentPage.drawImage(image, {
+              x: margin,
+              y: yPos - scaledDims.height,
+              width: scaledDims.width,
+              height: scaledDims.height
             });
           } catch (error) {
             console.error('Erro ao adicionar imagem ao PDF:', error);
           }
         }
-        
-        pdf.save(`criativos_favoritos_${new Date().toISOString().split('T')[0]}.pdf`);
+
+        const pdfBytes = await pdfDoc.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `criativos_favoritos_${new Date().toISOString().split('T')[0]}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
         
         toast({
           title: "✅ PDF exportado!",
