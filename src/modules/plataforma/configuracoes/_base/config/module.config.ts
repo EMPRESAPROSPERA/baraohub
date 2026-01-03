@@ -29,6 +29,8 @@ const MediaDebugPage = lazy(() => import('@/core/modules/debug-control/pages/Med
 const UserManagementPage = lazy(() => import('@/core/modules/users/pages/UserManagementPage'));
 const CompanyManagementPage = lazy(() => import('@/core/modules/company-management/pages/CompanyManagementPage'));
 const ThemeCustomizer = lazy(() => import('../pages/ThemeCustomizer'));
+const RoleManager = lazy(() => import('../pages/RoleManager'));
+const SystemAssistant = lazy(() => import('../pages/SystemAssistant'));
 
 export const configuracoesModuleConfig: ModuleConfig = {
   id: 'configuracoes',
@@ -96,6 +98,20 @@ export const configuracoesModuleConfig: ModuleConfig = {
     {
       path: '/configuracoes/design-system',
       component: ThemeCustomizer,
+      requiresAuth: true
+    },
+    
+    // Configuração de Papéis (Role Manager - Divi Style)
+    {
+      path: '/configuracoes/permissoes',
+      component: RoleManager,
+      requiresAuth: true
+    },
+    
+    // System Assistant (Divi Assistant Replica)
+    {
+      path: '/configuracoes/system-assistant',
+      component: SystemAssistant,
       requiresAuth: true
     }
     // REMOVIDO: /configuracoes/permissoes (duplicado - está em /usuarios aba "Usuários")

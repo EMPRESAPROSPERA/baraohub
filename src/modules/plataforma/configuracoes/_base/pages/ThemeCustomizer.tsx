@@ -22,7 +22,8 @@ import { Textarea } from '@/core/ui/library/textarea';
 import { Switch } from '@/core/ui/library/switch';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/core/ui/library/select';
 import { useToast } from '@/core/ui/hooks/useToast';
-import { Paintbrush, Plus, Save, Eye, Moon, Sun, Sparkles } from 'lucide-react';
+import { Paintbrush, Plus, Save, Eye, Moon, Sun, Sparkles, ShieldAlert } from 'lucide-react';
+import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 
 /**
  * Página principal de customização de temas
@@ -32,6 +33,21 @@ export default function ThemeCustomizer() {
   const { systemThemes, companyThemes, isLoading: themesLoading } = useAvailableThemes();
   const { assignedColor, freeColor, pendingColor } = useSemanticColor();
   const { toast } = useToast();
+  const isSuperAdmin = useIsSuperAdmin();
+
+  if (!isSuperAdmin) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6">
+        <ShieldAlert className="w-16 h-16 text-red-500 mb-4" />
+        <h2 className="text-2xl font-bold text-gray-800 mb-2">Acesso Restrito</h2>
+        <p className="text-gray-600 max-w-md">
+          Esta área é exclusiva para Super Administradores.
+          <br/>
+          O gerenciamento de temas globais afeta toda a plataforma.
+        </p>
+      </div>
+    );
+  }
 
   const [selectedTheme, setSelectedTheme] = useState<DesignTheme | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);

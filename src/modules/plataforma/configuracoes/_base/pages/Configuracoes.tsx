@@ -29,7 +29,8 @@ import {
   Edit,
   Trash2,
   Lock,
-  MoreHorizontal
+  MoreHorizontal,
+  Paintbrush
 } from "lucide-react";
 import { mapAnyRoleToCoreRole } from "@/core/modules/users/adapters/roleAdapter";
 import { OFFICIAL_ROLES_ARRAY, getRoleMetadata } from "@/core/modules/users/types/officialRoles";
@@ -43,6 +44,10 @@ import SecurityAuditDashboard from "@/core/modules/users/components/SecurityAudi
 import CompanyUserManager from "@/core/modules/users/components/CompanyUserManager";
 import { SystemSelectorModal } from "@/modules/plataforma/configuracoes/_base/components/SystemSelectorModal";
 import { BusinessTypeSelector } from "@/core/feature-flags/components/BusinessTypeSelector";
+import { ThemeBuilder } from "./ThemeBuilder";
+import ThemeCustomizer from "./ThemeCustomizer";
+import RoleManager from "./RoleManager";
+import SystemAssistant from "./SystemAssistant";
 
 interface CompanySettings {
   name: string;
@@ -86,6 +91,8 @@ const Configuracoes = () => {
   const { theme, setTheme } = useTheme();
   const { isSidebarVisible, setSidebarVisible } = useSidebarPreference();
   const isSuperAdmin = useIsSuperAdmin();
+  
+  console.log('[Configuracoes] Render. isSuperAdmin:', isSuperAdmin);
 
   const { register: registerUser, handleSubmit: handleSubmitUser, setValue: setUserValue } = useForm<UserSettings>();
   const { register: registerCompany, handleSubmit: handleSubmitCompany, setValue: setCompanyValue } = useForm<CompanySettings>();
@@ -788,7 +795,131 @@ const Configuracoes = () => {
               Aprovação
             </TabsTrigger>
           )}
+          {isSuperAdmin && (
+             <TabsTrigger value="visual-builder" className="flex items-center gap-2">
+                <Paintbrush className="w-4 h-4" />
+                Visual Builder Hub
+             </TabsTrigger>
+          )}
         </TabsList>
+
+        {/* Visual Builder Hub - Unified Admin Panel */}
+        {isSuperAdmin && (
+             <TabsContent value="visual-builder" className="space-y-6">
+                 <div className="flex flex-col space-y-4">
+                     <div>
+                         <h2 className="text-2xl font-bold tracking-tight">Visual Builder Hub</h2>
+                         <p className="text-muted-foreground">Manage your site's global design, templates, and permissions from one place.</p>
+                     </div>
+                     
+                     <Tabs defaultValue="theme-builder" className="w-full">
+                         <div className="border-b mb-6">
+                            <TabsList className="bg-transparent p-0 h-auto space-x-6">
+                                <TabsTrigger 
+                                    value="theme-builder" 
+                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                >
+                                    Theme Builder
+                                </TabsTrigger>
+                                <TabsTrigger 
+                                    value="theme-options" 
+                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                >
+                                    Theme Options
+                                </TabsTrigger>
+                                <TabsTrigger 
+                                    value="role-editor" 
+                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                >
+                                    Role Editor
+                                </TabsTrigger>
+                                <TabsTrigger 
+                                    value="system-status" 
+                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                >
+                                    System Status
+                                </TabsTrigger>
+                            </TabsList>
+                         </div>
+
+                         <TabsContent value="theme-builder" className="mt-0">
+                             <ThemeBuilder />
+                         </TabsContent>
+
+                         <TabsContent value="theme-options" className="mt-0">
+                             <ThemeCustomizer />
+                         </TabsContent>
+
+                         <TabsContent value="role-editor" className="mt-0">
+                             <RoleManager />
+                         </TabsContent>
+
+                          <TabsContent value="system-status" className="mt-0">
+                             <SystemAssistant />
+                         </TabsContent>
+                     </Tabs>
+                 </div>
+             </TabsContent>
+        )}
+
+        {/* Visual Builder Hub - Unified Admin Panel */}
+        {isSuperAdmin && (
+             <TabsContent value="visual-builder" className="space-y-6">
+                 <div className="flex flex-col space-y-4">
+                     <div>
+                         <h2 className="text-2xl font-bold tracking-tight">Visual Builder Hub</h2>
+                         <p className="text-muted-foreground">Manage your site's global design, templates, and permissions from one place.</p>
+                     </div>
+                     
+                     <Tabs defaultValue="theme-builder" className="w-full">
+                         <div className="border-b mb-6">
+                            <TabsList className="bg-transparent p-0 h-auto space-x-6">
+                                <TabsTrigger 
+                                    value="theme-builder" 
+                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                >
+                                    Theme Builder
+                                </TabsTrigger>
+                                <TabsTrigger 
+                                    value="theme-options" 
+                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                >
+                                    Theme Options
+                                </TabsTrigger>
+                                <TabsTrigger 
+                                    value="role-editor" 
+                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                >
+                                    Role Editor
+                                </TabsTrigger>
+                                <TabsTrigger 
+                                    value="system-status" 
+                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                >
+                                    System Status
+                                </TabsTrigger>
+                            </TabsList>
+                         </div>
+
+                         <TabsContent value="theme-builder" className="mt-0">
+                             <ThemeBuilder />
+                         </TabsContent>
+
+                         <TabsContent value="theme-options" className="mt-0">
+                             <ThemeCustomizer />
+                         </TabsContent>
+
+                         <TabsContent value="role-editor" className="mt-0">
+                             <RoleManager />
+                         </TabsContent>
+
+                          <TabsContent value="system-status" className="mt-0">
+                             <SystemAssistant />
+                         </TabsContent>
+                     </Tabs>
+                 </div>
+             </TabsContent>
+        )}
 
         <TabsContent value="perfil" className="space-y-6">
           <Card>

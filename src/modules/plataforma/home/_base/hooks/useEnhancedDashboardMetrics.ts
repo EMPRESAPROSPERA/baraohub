@@ -73,7 +73,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       // Buscar vendas/orçamentos (TABELA REAL: quotes)
       let quotesQuery = supabase
         .from('mod_comercial_orcamentos_propostas')
-        .select('id, total_value, status, created_at, hub_company_id, sale_date');
+        .select('id, total, status, created_at, hub_company_id, sale_date');
       
       if (companyId) {
         quotesQuery = quotesQuery.eq('hub_company_id', companyId);
@@ -90,7 +90,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       // Buscar funis (TABELA REAL: sales_funnels)
       let funnelsQuery = supabase
         .from('mod_comercial_crm_funnels')
-        .select('id, name, stages, is_active, company_id');
+        .select('id, name, is_active, hub_company_id');
       
       if (companyId) {
         funnelsQuery = funnelsQuery.eq('hub_company_id', companyId);
@@ -151,11 +151,11 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       );
 
       const valorPipeline = pipelineQuotes.reduce((sum, quote) => 
-        sum + (Number(quote.total_value) || 0), 0
+        sum + (Number(quote.total) || 0), 0
       );
       
       const ticketMedio = wonQuotes.length > 0 
-        ? wonQuotes.reduce((sum, quote) => sum + (Number(quote.total_value) || 0), 0) / wonQuotes.length
+        ? wonQuotes.reduce((sum, quote) => sum + (Number(quote.total) || 0), 0) / wonQuotes.length
         : 0;
 
       const totalClosed = wonQuotes.length + lostQuotes.length;

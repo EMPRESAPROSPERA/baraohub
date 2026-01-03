@@ -68,6 +68,8 @@ const IndicadoresPage = lazy(() => import("@/modules/gestao/indicadores").then(m
 const WikiHomePage = lazy(() => import("@/core/modules/documentation/pages/WikiHomePage"));
 const WikiDocumentPage = lazy(() => import("@/core/modules/documentation/pages/WikiDocumentPage"));
 const PDFTemplateDesignerCore = lazy(() => import("@/core/modules/pdf-designer/components/PDFTemplateDesigner").then(m => ({ default: m.PDFTemplateDesigner })));
+const VisualBuilderPOC = lazy(() => import("@/pages/lab/builder-poc"));
+const VisualBuilderV1 = lazy(() => import("@/pages/lab/builder-v1"));
 
 // Loading component
 const PageLoader = () => (
@@ -400,6 +402,10 @@ const App = () => {
                       </ProtectedRoute>
                     } />
                     
+                    {/* 🎯 Lab / POC Routes */}
+                    <Route path="/lab/builder-poc" element={<VisualBuilderPOC />} />
+                    <Route path="/lab/builder-v1" element={<VisualBuilderV1 />} />
+
                     {/* 🎯 Rotas Dinâmicas dos Módulos */}
                     {dynamicRoutes}
                     

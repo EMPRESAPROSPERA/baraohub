@@ -93,3 +93,13 @@ Documentação principal: docs/WORKFLOW_E_ESTRUTURA.md
 Contexto AI: docs/AI_CONTEXT.md
 Guia rápido: docs/GUIA_RAPIDO_AI.md
 
+# ═══════════════════════════════════════════════════════════════
+# IDIOMA E COMUNICAÇÃO
+# ═══════════════════════════════════════════════════════════════
+
+SEMPRE responda em PORTUGUÊS (PT-BR), independentemente do idioma da pergunta.
+Isso se aplica a:
+- Chats
+- Explicações de código
+- Comentários adicionados (se apropriado ao contexto do projeto)
+- Mensagens de commit

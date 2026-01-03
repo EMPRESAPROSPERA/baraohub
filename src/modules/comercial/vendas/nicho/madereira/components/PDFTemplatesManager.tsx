@@ -24,6 +24,8 @@ import {
     DialogFooter,
 } from "@/core/ui/library/dialog";
 
+import baraoMadeirasLogo from '@/assets/barao-madeiras-logo.jpg';
+
 export function PDFTemplatesManager() {
     const { templates, isLoading, deleteTemplate } = usePDFTemplates();
     const { toast } = useToast();
@@ -66,16 +68,10 @@ export function PDFTemplatesManager() {
     const handleNew = () => {
         window.open(`/comercial/pdf-designer/new`, '_blank');
     };
-
     const handlePreview = async (template: DBTemplate) => {
         const mockData = {
             customer: {
-                name: "Cliente Demonstração",
-                phone: "(11) 98888-7777",
-                email: "contato@exemplo.com",
-                address: "Rua das Madeiras, 123",
-                city: "São Paulo",
-                state: "SP"
+                // ...
             },
             quote: {
                 number: "2025-0001",
@@ -87,7 +83,9 @@ export function PDFTemplatesManager() {
                 { product_name: "Tábua de Pinus 3m", quantity: "10", price: "R$ 50,00", total_price: "R$ 500,00" },
                 { product_name: "Viga de Cambará 4m", quantity: "5", price: "R$ 200,00", total_price: "R$ 1.000,00" },
                 { product_name: "Ripa de Angelim 2m", quantity: "50", price: "R$ 20,00", total_price: "R$ 1.000,00" }
-            ]
+            ],
+            // Use imported local asset for reliable preview
+            logo_url: baraoMadeirasLogo
         };
 
         try {

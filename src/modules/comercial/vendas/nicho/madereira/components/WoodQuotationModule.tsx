@@ -34,8 +34,33 @@ import { Calendar } from "@/core/ui/library/calendar";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar as CalendarIcon } from "lucide-react";
-import { pdf } from '@react-pdf/renderer';
-import { MadereiraOrderPDF, MadereiraProposalPDF } from "./MadereiraPDFTemplates";
+import logoBaraoMadeiras from "@/assets/barao-madeiras-logo.jpg";
+import { DEFAULT_WOOD_ORDER_TEMPLATE, DEFAULT_WOOD_QUOTE_TEMPLATE } from "./WoodDefaultTemplates";
+
+// Helper to chunk items for pagination
+const chunkItems = (items: any[], itemsPerPage: number) => {
+  const chunks = [];
+  for (let i = 0; i < items.length; i += itemsPerPage) {
+    chunks.push(items.slice(i, i + itemsPerPage));
+  }
+  return chunks;
+};
+
+// Helper to convert image URL to Base64 (needed for PDF rendering)
+const getBase64FromUrl = async (url: string): Promise<string> => {
+    const data = await fetch(url);
+    const blob = await data.blob();
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(blob);
+        reader.onloadend = () => {
+            const base64data = reader.result as string;
+            resolve(base64data);
+        };
+    });
+};
+
+const PAGE_ITEM_LIMIT = 18; // Adjust based on table height available
 
 interface DofLote {
   id: string;
@@ -443,6 +468,133 @@ export function WoodQuotationModule() {
     return Object.keys(errors).length === 0;
   };
 
+
+
+  // Helper to create multi-page template dynamically
+  const createMultiPageTemplate = (baseTemplate: any, items: any[], logoBase64: string) => {
+    const pages = [];
+    const itemChunks = chunkItems(items, PAGE_ITEM_LIMIT);
+    const totalPages = itemChunks.length;
+
+    // Deep clone the base page definition from the template
+    // Assuming the template has at least one page defined in 'pages' array or we fallback
+    const basePageDef = baseTemplate.pages?.[0] || { elements: baseTemplate.elements || [], pageSize: 'a4' };
+
+    for (let i = 0; i < totalPages; i++) {
+        const isLastPage = i === totalPages - 1;
+        const currentItems = itemChunks[i];
+        
+        // Clone elements
+        let pageElements = JSON.parse(JSON.stringify(basePageDef.elements));
+
+        // 1. Inject Logo (if needed override)
+        // The engine handles {{logo_url}} replacement, but we can also force it here if we want to be sure
+        // or we rely on the data injection. Let's rely on data injection for simplicity, 
+        // BUT we need to make sure the "items_table" has the correct data for THIS page.
+        
+        // 2. Adjust Table for this page
+        const tableElement = pageElements.find((el: any) => el.id === 'items_table');
+        if (tableElement) {
+             // We need to create a unique dataKey for this page's items or Replace the table data directly?
+             // The engine looks for 'items' in the data object. 
+             // IF we use the SAME data object for all pages, it will print ALL items on ALL pages.
+             // AUTOMATIC PAGINATION support in the engine would be best, but here we are doing MANUAL pagination
+             // by creating multiple pages in the template.
+             // SO, we must point the table to a unique key, e.g., "items_page_0", "items_page_1"
+             // OR we hardcode the data into the element (not supported by engine interface easily)
+             
+             if (tableElement.tableData) {
+                 tableElement.tableData.dataKey = `items_page_${i}`;
+             }
+        }
+        
+        // 3. Hide Totals/Signature on non-last pages
+        if (!isLastPage) {
+            const elementsToHide = [
+                "total_products", "total_order", "total_paid", "payment_method",
+                "sig_line_seller", "sig_text_seller", "sig_line_client", "sig_text_client",
+                "footer_note", "obs_title", "obs_div", "obs_content", 
+                "total_lbl", "total_val", "cond_title", "cond_div", "cond_pay", "cond_valid",
+                "footer_at", "footer_seller", "footer_dept"
+            ];
+            pageElements = pageElements.filter((el: any) => !elementsToHide.includes(el.id));
+        }
+
+        pages.push({
+            ...basePageDef,
+            elements: pageElements
+        });
+    }
+
+    return {
+        ...baseTemplate,
+        pages: pages
+    };
+  };
+
+  const generateQuotePDFData = async (
+    quoteForm: typeof quotationForm, 
+    itemsList: WoodItem[], 
+    customerDoc: string, 
+    customerAddr: string, 
+    companyData: any,
+    paymentTermsDesc: string,
+    sellerName: string = 'Vendedor',
+    quoteId: string = 'PREVIEW',
+    quoteNumber: string
+  ) => {
+       // Convert Logo to Base64
+       const logoBase64 = await getBase64FromUrl(logoBaraoMadeiras);
+
+       // Prepare Base Data
+       const baseData = {
+        logo_url: logoBase64,
+        order_number: quoteNumber,
+        created_at: new Date().toISOString(), // Will be formatted by engine or use format here? Engine uses raw replace.
+        // Format date for display
+        created_at_formatted: format(new Date(), "dd/mm/yyyy HH:mm"), 
+        
+        customer: {
+          name: quoteForm.customer_name,
+          phone: quoteForm.customer_phone,
+          document: customerDoc, // Formatted CPF/CNPJ
+          address: customerAddr,
+          contact_name: quoteForm.customer_name, // Fallback if no specific contact
+          zip_code: "", // Need to extract if available
+          neighborhood: "", // Need to extract
+          city: "",
+          street: "",
+          number: ""
+        },
+        seller_name: sellerName,
+        payment_method: paymentTermsDesc,
+        notes: quoteForm.notes,
+        total_amount: itemsList.reduce((sum, item) => sum + item.total, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+       };
+
+       // Prepare Items with Category
+       const mappedItems = itemsList.map((item, index) => ({
+          index: index + 1,
+          product_code: item.code || '-',
+          product_name: item.productName || `${item.essence} - ${item.caliber}`,
+          category_name: item.categoryName || '', 
+          quantity: item.quantity,
+          price: item.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+          total_price: item.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+          unit: item.unit,
+          volume_m3: "0.00" // Calculate if needed
+        }));
+
+       // Create Paged Data Keys
+       const pagedData: any = {};
+       const chunks = chunkItems(mappedItems, PAGE_ITEM_LIMIT);
+       chunks.forEach((chunk, i) => {
+           pagedData[`items_page_${i}`] = chunk;
+       });
+
+       return { ...baseData, ...pagedData };
+  };
+
   const handleGeneratePreview = async () => {
     if (!validateForm()) {
       toast({
@@ -453,160 +605,128 @@ export function WoodQuotationModule() {
       return;
     }
 
-    // Abrir modal com loading
     setShowPreview(true);
     setPreviewPdfUrl(null);
 
     try {
-      // Buscar descrição das condições de pagamento se houver ID
+      // 1. Fetch auxiliary data (Payment Terms, Company CNPJ, Customer Details)
       let paymentTermsDescription = quotationForm.payment_terms;
-      
-      if (quotationForm.payment_terms) {
-        const { data: paymentTermData } = await supabase
-          .from('payment_terms')
-          .select('description, name')
-          .eq('id', quotationForm.payment_terms)
-          .single();
-        
-        if (paymentTermData) {
-          paymentTermsDescription = paymentTermData.description || paymentTermData.name;
-        }
-      }
 
-      // Buscar CNPJ da empresa (ou usar fixo da Barão)
-      let companyCnpj = '00.661.616/0001-03'; // CNPJ fixo da Barão das Madeiras
+      // Buscar CNPJ e Nome da empresa
+      let companyCnpj = '00.661.616/0001-03';
+      let companyName = 'Barão das Madeiras';
+
       if (userCompany) {
-        const { data: companyData } = await supabase
+        const { data: dbCompany } = await supabase
           .from('core_hub_companies')
-          .select('cnpj')
+          .select('cnpj, name')
           .eq('id', userCompany)
           .single();
-        if (companyData?.cnpj) {
-          companyCnpj = companyData.cnpj;
+        if (dbCompany) {
+          if (dbCompany.cnpj) companyCnpj = dbCompany.cnpj;
+          if (dbCompany.name) companyName = dbCompany.name;
         }
       }
+      if (quotationForm.payment_terms) {
+        const { data: pt } = await supabase.from('payment_terms').select('description, name').eq('id', quotationForm.payment_terms).single();
+        if (pt) paymentTermsDescription = pt.description || pt.name;
+      }
 
-      // Buscar dados completos do cliente (documento e endereço)
       let customerDocument = '';
       let customerAddress = '';
+      let customerFullData: any = {};
+
       if (selectedCustomerId) {
-        const { data: customerData } = await supabase
-          .from(TABLES.CLIENTES)
-          .select('document, street_type, street_name, number, block, lot, neighborhood, condominium, km, city')
-          .eq('id', selectedCustomerId)
-          .single();
-        
-        if (customerData) {
-          customerDocument = customerData.document || '';
-          
-          // Montar endereço completo
+        const { data: cd } = await supabase.from(TABLES.CLIENTES).select('*').eq('id', selectedCustomerId).single();
+        if (cd) {
+          customerFullData = cd;
+          customerDocument = cd.document || '';
           const addressParts = [];
-          if (customerData.street_type && customerData.street_name) {
-            addressParts.push(`${customerData.street_type} ${customerData.street_name}`);
-          }
-          if (customerData.number) addressParts.push(`nº ${customerData.number}`);
-          if (customerData.block) addressParts.push(`Quadra ${customerData.block}`);
-          if (customerData.lot) addressParts.push(`Lote ${customerData.lot}`);
-          if (customerData.km) addressParts.push(`KM ${customerData.km}`);
-          if (customerData.condominium) addressParts.push(`Cond. ${customerData.condominium}`);
-          if (customerData.neighborhood) addressParts.push(customerData.neighborhood);
-          if (customerData.city) addressParts.push(customerData.city);
+          if (cd.street_type && cd.street_name) addressParts.push(`${cd.street_type} ${cd.street_name}`);
+          if (cd.number) addressParts.push(`nº ${cd.number}`);
+          if (cd.neighborhood) addressParts.push(cd.neighborhood);
+          if (cd.city) addressParts.push(cd.city);
           customerAddress = addressParts.join(', ');
         }
       }
 
-      // Gerar número de proposta temporário para preview (apenas números)
-      const previewNumber = Date.now().toString().slice(-8); // Últimos 8 dígitos do timestamp
-
-      // Formatar CPF/CNPJ do cliente
+      // Format Document
       let formattedDocument = customerDocument;
       if (customerDocument) {
-        const cleaned = customerDocument.replace(/\D/g, '');
-        if (cleaned.length === 11) {
-          formattedDocument = formatCPF(customerDocument);
-        } else if (cleaned.length === 14) {
-          formattedDocument = formatCNPJ(customerDocument);
-        }
+         const cleaned = customerDocument.replace(/\D/g, '');
+         if (cleaned.length === 11) formattedDocument = formatCPF(customerDocument);
+         else if (cleaned.length === 14) formattedDocument = formatCNPJ(customerDocument);
       }
 
-      // Preparar dados do orçamento para o template
-      const quoteDataForTemplate = {
-        number: previewNumber, // Consistent with designer {{number}}
-        id: 'PREVIEW',
-        customer: {
-          name: quotationForm.customer_name,
-          phone: quotationForm.customer_phone,
-          document: formattedDocument,
-          address: customerAddress,
-        },
-        valid_until: quotationForm.valid_until,
-        payment_terms: paymentTermsDescription,
-        notes: quotationForm.notes,
-        seller_name: companyData?.name || 'Vendedor',
-        created_at: new Date().toISOString(),
-        total: items.reduce((sum, item) => sum + item.total, 0),
-        items: items.map(item => ({
-          product_name: item.productName || `${item.essence} - ${item.caliber}`,
+      const previewNumber = Date.now().toString().slice(-8);
+
+      // 2. Prepare Data
+      const logoBase64 = await getBase64FromUrl(logoBaraoMadeiras);
+
+      const mappedItems = items.map((item, index) => ({
+          index: index + 1,
           product_code: item.code || '-',
-          quantity: String(item.quantity),
-          price: String(item.price),
-          total_price: String(item.total),
-          unit: item.unit
-        }))
+          product_name: item.productName || `${item.essence} - ${item.caliber}`,
+          category_name: item.categoryName || '', 
+          quantity: item.quantity,
+          price: item.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+          total_price: item.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+          unit: item.unit,
+          volume_m3: "0.00" 
+      }));
+
+      const fullData = {
+          logo_url: logoBase64,
+          order_number: previewNumber,
+          created_at: format(new Date(), "dd/mm/yyyy"),
+          customer: {
+              name: quotationForm.customer_name,
+              phone: quotationForm.customer_phone,
+              document: formattedDocument,
+              address: customerAddress,
+              contact_name: quotationForm.customer_name,
+              zip_code: customerFullData.zip_code || '',
+              neighborhood: customerFullData.neighborhood || '',
+              city: customerFullData.city || '',
+          },
+          seller_name: companyName,
+          payment_method: paymentTermsDescription,
+          notes: quotationForm.notes,
+          total_amount: items.reduce((sum, item) => sum + item.total, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
       };
 
-      // Se houver um template customizado selecionado, usar o motor de renderização dinâmico
-      if (selectedTemplateId) {
-        const template = templates.find(t => t.id === selectedTemplateId);
-        if (template) {
-          console.log('[WoodQuotationModule] 🎨 Usando template dinâmico:', template.name);
-          const pdfBytes = await generatePDFFromTemplate(template.content, quoteDataForTemplate);
-          const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-          const url = URL.createObjectURL(blob);
-          setPreviewPdfUrl(url);
-          return;
-        }
+      // 3. Select Template & Build Multi-Page
+      // Use DEFAULT_WOOD_QUOTE_TEMPLATE by default for previews/quotes
+      // Unless we are editing an Order? Assuming Quote for now.
+      // If user selected a template in UI, fetch it.
+      let templateToUse = DEFAULT_WOOD_QUOTE_TEMPLATE;
+      
+      if (selectedTemplateId && selectedTemplateId !== 'default') {
+          const t = templates.find(t => t.id === selectedTemplateId);
+          if (t && t.content) templateToUse = t.content;
       }
 
-      // Fallback para o gerador legado (MadereiraProposalPDF) if no template selected
-      // mapping back to old keys briefly for compatibility
-      const oldFormatData = {
-        ...quoteDataForTemplate,
-        order_number: quoteDataForTemplate.number,
-        total_amount: quoteDataForTemplate.total,
-        payment_method: quoteDataForTemplate.payment_terms,
-        items: quoteDataForTemplate.items.map(i => ({
-            product: { name: i.product_name, code: i.product_code },
-            quantity: Number(i.quantity),
-            unit_price: Number(i.price),
-            total_price: Number(i.total_price)
-        }))
-      };
+      // Generate Multi-Page Template Structure
+      const multiPageTemplate = createMultiPageTemplate(templateToUse, mappedItems, logoBase64);
+      
+      // Add paged items to data
+      const itemChunks = chunkItems(mappedItems, PAGE_ITEM_LIMIT);
+      itemChunks.forEach((chunk, i) => {
+           (fullData as any)[`items_page_${i}`] = chunk;
+      });
 
-      const pdfElement = <MadereiraProposalPDF data={oldFormatData as any} logoUrl="/barao-madeiras-logo.jpg" />;
-      const pdfInstance = pdf(pdfElement);
-      const pdfBlob = await pdfInstance.toBlob();
-      
-      const reader = new FileReader();
-      await new Promise<void>((resolve, reject) => {
-        reader.onloadend = () => {
-          setPreviewPdfUrl(reader.result as string);
-          resolve();
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(pdfBlob);
-      });
-      
+      console.log('[WoodQuotationModule] 🚀 Generating Multi-Page PDF', { pages: itemChunks.length });
+
+      // 4. Render
+      const pdfBytes = await generatePDFFromTemplate(multiPageTemplate, fullData);
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      setPreviewPdfUrl(url);
+
     } catch (error) {
-      console.error('Erro ao gerar preview:', error);
-      setShowPreview(false);
-      setPreviewPdfUrl(null);
-      
-      toast({
-        title: "Erro ao gerar preview",
-        description: error instanceof Error ? error.message : "Não foi possível gerar o preview do PDF.",
-        variant: "destructive"
-      });
+       console.error('Erro ao gerar preview:', error);
+       setShowPreview(false);
+       toast({ title: "Erro", description: "Falha ao gerar PDF", variant: "destructive" });
     }
   };
 
@@ -751,146 +871,115 @@ export function WoodQuotationModule() {
     setPendingApprovalQuoteId(quoteId);
 
     try {
-      // Buscar CNPJ da empresa (ou usar fixo da Barão)
-      let companyCnpj = '00.661.616/0001-03'; // CNPJ fixo da Barão das Madeiras
+      // 1. Fetch auxiliary data
+      // Buscar CNPJ e Nome da empresa
+      let companyCnpj = '00.661.616/0001-03';
+      let companyName = 'Barão das Madeiras';
+
       if (userCompany) {
-        const { data: companyData } = await supabase
-          .from('core_hub_companies')
-          .select('cnpj')
-          .eq('id', userCompany)
-          .single();
-        if (companyData?.cnpj) {
-          companyCnpj = companyData.cnpj;
+        const { data: dbCompany } = await supabase.from('core_hub_companies').select('cnpj, name').eq('id', userCompany).single();
+         if (dbCompany) {
+          if (dbCompany.cnpj) companyCnpj = dbCompany.cnpj;
+          if (dbCompany.name) companyName = dbCompany.name;
         }
       }
 
-      // Buscar dados completos do cliente (documento e endereço)
       let customerDocument = '';
       let customerAddress = '';
+      let customerFullData: any = {};
+      
       if (quote.customer_id) {
-        const { data: customerData } = await supabase
-          .from(TABLES.CLIENTES)
-          .select('document, street_type, street_name, number, block, lot, neighborhood, condominium, km, city')
-          .eq('id', quote.customer_id)
-          .single();
-        
-        if (customerData) {
-          customerDocument = customerData.document || '';
-          
-          // Formatar CPF/CNPJ
-          if (customerDocument) {
-            const cleaned = customerDocument.replace(/\D/g, '');
-            if (cleaned.length === 11) {
-              customerDocument = formatCPF(customerDocument);
-            } else if (cleaned.length === 14) {
-              customerDocument = formatCNPJ(customerDocument);
-            }
-          }
-          
-          // Montar endereço completo
+        const { data: cd } = await supabase.from(TABLES.CLIENTES).select('*').eq('id', quote.customer_id).single();
+        if (cd) {
+          customerFullData = cd;
+          customerDocument = cd.document || '';
           const addressParts = [];
-          if (customerData.street_type && customerData.street_name) {
-            addressParts.push(`${customerData.street_type} ${customerData.street_name}`);
-          }
-          if (customerData.number) addressParts.push(`nº ${customerData.number}`);
-          if (customerData.block) addressParts.push(`Quadra ${customerData.block}`);
-          if (customerData.lot) addressParts.push(`Lote ${customerData.lot}`);
-          if (customerData.km) addressParts.push(`KM ${customerData.km}`);
-          if (customerData.condominium) addressParts.push(`Cond. ${customerData.condominium}`);
-          if (customerData.neighborhood) addressParts.push(customerData.neighborhood);
-          if (customerData.city) addressParts.push(customerData.city);
+          if (cd.street_type && cd.street_name) addressParts.push(`${cd.street_type} ${cd.street_name}`);
+          if (cd.number) addressParts.push(`nº ${cd.number}`);
+          if (cd.neighborhood) addressParts.push(cd.neighborhood);
+          if (cd.city) addressParts.push(cd.city);
           customerAddress = addressParts.join(', ');
         }
       }
 
-      // Gerar número da proposta (apenas números, primeiros 8 caracteres do ID)
-      const proposalNumber = quote.id ? quote.id.replace(/-/g, '').slice(0, 8) : 'N/A';
-
-      // ✅ BUSCAR ITENS ATUALIZADOS DO BANCO (importante para DOF após ganhar orçamento)
-      const { data: updatedItems, error: itemsError } = await supabase
-        .from(TABLES.ORCAMENTOS_ITENS)
-        .select('*')
-        .eq('quote_id', quote.id)
-        .order('created_at', { ascending: true });
-
-      if (itemsError) {
-        console.error('[WoodQuotationModule] Erro ao buscar itens atualizados no preview:', itemsError);
-        // Fallback para itens do estado local se houver erro
+      // Format Document
+      let formattedDocument = customerDocument;
+      if (customerDocument) {
+         const cleaned = customerDocument.replace(/\D/g, '');
+         if (cleaned.length === 11) formattedDocument = formatCPF(customerDocument);
+         else if (cleaned.length === 14) formattedDocument = formatCNPJ(customerDocument);
       }
 
-      // Mapear itens garantindo que dados DOF sejam incluídos
-      // Usar itens atualizados do banco se disponível, senão usar do estado local
-      const itemsToUse = updatedItems && updatedItems.length > 0 
-        ? updatedItems 
-        : (quote.quote_items || []);
+      // 2. Prepare Data using Helper
+      // Need to map quote items to WoodItem structure expected by helper? 
+      // Or just map them directly to template structure here. 
+      // The helper `generateQuotePDFData` expects WoodItem[].
+      // The `quote.quote_items` might have different keys.
       
-      const mappedItems = itemsToUse.map((item: any) => ({
-        ...item,
-        dof_number: item.dof_number || null,
-        dof_color_tag: item.dof_color_tag || null,
-        unit: item.unit || 'm³', // Unidade de medida (padrão m³ se não informado)
+      const logoBase64 = await getBase64FromUrl(logoBaraoMadeiras);
+      
+      const mappedItems = (quote.quote_items || []).map((item: any, index: number) => ({
+          index: index + 1,
+          product_code: item.product_code || '-',
+          product_name: item.product_name || item.name || `Item ${index + 1}`,
+          category_name: item.category_name || '', // Need to fetch or join if missing
+          quantity: item.quantity,
+          price: (item.unit_price || item.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+          total_price: (item.total_price || item.total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+          unit: item.unit || 'un',
+          volume_m3: item.volume_m3 || "0.00"
       }));
 
-      // Preparar dados do orçamento para preview
-      const quoteDataForTemplate = {
-        order_number: proposalNumber,
-        id: quote.id,
-        customer: {
-          name: quote.customer_name,
-          phone: quote.customer_phone,
-          document: customerDocument,
-          address: customerAddress || quote.customer_address,
-        },
-        valid_until: quote.valid_until,
-        payment_method: paymentTermsDescription,
-        notes: quote.notes,
-        seller_name: companyData?.name || 'Vendedor',
-        created_at: quote.created_at,
-        total_amount: quote.total || quote.total_value || 0,
-        items: mappedItems.map((item: any) => ({
-          product: {
-            code: item.product_code || item.product?.code || '-',
-            name: item.product_name || item.product?.name || '-',
+      const fullData = {
+          logo_url: logoBase64,
+          order_number: quote.order_number || quote.id.slice(0, 8),
+          created_at: format(new Date(quote.created_at), "dd/mm/yyyy HH:mm"),
+          customer: {
+              name: quote.customer_name || quote.customer?.name,
+              phone: quote.customer_phone || quote.customer?.phone,
+              document: formattedDocument,
+              address: customerAddress,
+              contact_name: quote.customer?.contact_name || quote.customer_name,
+              zip_code: customerFullData.zip_code || '',
+              neighborhood: customerFullData.neighborhood || '',
+              city: customerFullData.city || '',
           },
-          quantity: item.quantity,
-          unit_price: item.unit_price,
-          total_price: item.total_price,
-          volume_m3: item.unit === 'm³' ? item.quantity : undefined
-        }))
+          seller_name: companyName, // Or fetch specific seller
+          payment_method: paymentTermsDescription,
+          notes: quote.notes,
+          total_amount: (quote.total_price || quote.total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
       };
 
-      // Gerar PDF (usar Pedido se estiver ganho, senão Proposta)
-      const isOrder = quote.status === 'approved' || quote.status === 'won';
-      const pdfElement = isOrder 
-        ? <MadereiraOrderPDF data={quoteDataForTemplate} logoUrl="/barao-madeiras-logo.jpg" />
-        : <MadereiraProposalPDF data={quoteDataForTemplate} logoUrl="/barao-madeiras-logo.jpg" />;
-      
-      const pdfInstance = pdf(pdfElement);
-      const pdfBlob = await pdfInstance.toBlob();
-      
-      // Converter blob para base64 data URL
-      await new Promise<void>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setPreviewPdfUrlForApproval(reader.result as string);
-          resolve();
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(pdfBlob);
+      // 3. Select Template - Determine if Order (Approved) or Quote (Pending)
+      // If status is 'approved' or 'won', use Order Template
+      let templateToUse = DEFAULT_WOOD_QUOTE_TEMPLATE;
+      if (quote.status === 'approved' || quote.status === 'won') {
+          templateToUse = DEFAULT_WOOD_ORDER_TEMPLATE;
+      }
+
+      // Generate Multi-Page
+      const multiPageTemplate = createMultiPageTemplate(templateToUse, mappedItems, logoBase64);
+
+      // Add paged items
+      const itemChunks = chunkItems(mappedItems, PAGE_ITEM_LIMIT);
+      itemChunks.forEach((chunk, i) => {
+           (fullData as any)[`items_page_${i}`] = chunk;
       });
-      
+
+      // 4. Render
+      const pdfBytes = await generatePDFFromTemplate(multiPageTemplate, fullData);
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      setPreviewPdfUrlForApproval(url);
+
     } catch (error) {
-      console.error('Erro ao gerar preview do orçamento:', error);
+      console.error('Erro ao gerar preview:', error);
       setShowPreviewForApproval(false);
       setPreviewPdfUrlForApproval(null);
-      
-      toast({
-        title: "Erro ao gerar preview",
-        description: error instanceof Error ? error.message : "Não foi possível gerar o preview do PDF.",
-        variant: "destructive"
-      });
+      toast({ title: "Erro", description: "Falha ao gerar PDF" });
     }
   };
+
 
   const createQuoteMutation = useMutation({
     mutationFn: async () => {
@@ -1331,22 +1420,29 @@ export function WoodQuotationModule() {
 
   const handleExportPDF = async (quote: any) => {
     try {
-      // Buscar CNPJ da empresa (ou usar fixo da Barão)
+      const isOrder = quote.status === 'approved' || quote.status === 'won';
+      
+      // Buscar CNPJ e Nome da empresa
       let companyCnpj = '00.661.616/0001-03'; // CNPJ fixo da Barão das Madeiras
+      let companyName = 'Barão das Madeiras';
+
       if (userCompany) {
-        const { data: companyData } = await supabase
+        const { data: dbCompany } = await supabase
           .from('core_hub_companies')
-          .select('cnpj')
+          .select('cnpj, name')
           .eq('id', userCompany)
           .single();
-        if (companyData?.cnpj) {
-          companyCnpj = companyData.cnpj;
+        if (dbCompany) {
+          if (dbCompany.cnpj) companyCnpj = dbCompany.cnpj;
+          if (dbCompany.name) companyName = dbCompany.name;
         }
       }
 
       // Buscar dados completos do cliente
       let customerAddress = '';
       let customerDocument = '';
+      let customerFullData: any = {};
+
       if (quote.customer_id) {
         const { data: customer } = await supabase
           .from(TABLES.CLIENTES)
@@ -1355,6 +1451,7 @@ export function WoodQuotationModule() {
           .single();
 
         if (customer) {
+          customerFullData = customer;
           customerDocument = customer.document || '';
           
           // Formatar CPF/CNPJ
@@ -1409,7 +1506,6 @@ export function WoodQuotationModule() {
 
       if (itemsError) {
         console.error('[WoodQuotationModule] Erro ao buscar itens atualizados:', itemsError);
-        // Fallback para itens do estado local se houver erro
       }
 
       // Mapear itens garantindo que dados DOF e unit sejam incluídos
@@ -1418,77 +1514,74 @@ export function WoodQuotationModule() {
         ? updatedItems 
         : (quote.quote_items || quote.mod_comercial_orcamentos_itens || []);
       
-      const mappedItems = itemsToUse.map((item: any) => ({
-        ...item,
-        dof_number: item.dof_number || null,
-        dof_color_tag: item.dof_color_tag || null,
-        unit: item.unit || 'm³', // Unidade de medida (padrão m³ se não informado)
+      const mappedItems = itemsToUse.map((item: any, index: number) => ({
+        index: index + 1,
+        product_code: item.product_code || item.product?.code || '-',
+        product_name: item.product_name || item.product?.name || item.name || '-',
+        category_name: item.category_name || '', // Need to fetch category if possible, or leave empty
+        quantity: item.quantity,
+        price: (item.unit_price || item.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+        total_price: (item.total_price || item.total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+        unit: item.unit || 'm³',
+        volume_m3: item.volume_m3 || "0.00"
       }));
+
+      // Convert Logo
+      const logoBase64 = await getBase64FromUrl(logoBaraoMadeiras);
 
       // Preparar dados do orçamento para o template (Unificado)
       const quoteDataForTemplate = {
-        number: proposalNumber,
+        logo_url: logoBase64,
+        order_number: proposalNumber,
         id: quote.id,
         customer: {
           name: quote.customer_name,
           phone: quote.customer_phone,
           document: customerDocument,
-          address: customerAddress,
+          address: customerAddress || "",
+          contact_name: quote.customer?.contact_name || quote.customer_name,
+          zip_code: customerFullData.zip_code || '',
+          neighborhood: customerFullData.neighborhood || '',
+          city: customerFullData.city || '',
         },
         valid_until: quote.valid_until,
-        payment_terms: paymentTermsDescription,
+        payment_method: paymentTermsDescription,
         notes: quote.notes,
-        seller_name: companyData?.name || 'Vendedor',
-        created_at: quote.created_at,
-        total: quote.total || quote.total_value || 0,
-        items: mappedItems.map((item: any) => ({
-          product_name: item.product_name || item.product?.name || '-',
-          product_code: item.product_code || item.product?.code || '-',
-          quantity: String(item.quantity),
-          price: String(item.unit_price),
-          total_price: String(item.total_price),
-          unit: item.unit
-        }))
+        seller_name: companyName, // Use fetched name
+        created_at: format(new Date(quote.created_at), "dd/mm/yyyy HH:mm"),
+        total_amount: (quote.total || quote.total_value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
       };
 
-      // Se houver um template customizado selecionado, usar o motor de renderização dinâmico
-      if (selectedTemplateId) {
-        const template = templates.find(t => t.id === selectedTemplateId);
-        if (template) {
-          console.log('[WoodQuotationModule] 🖨️ Exportando com template:', template.name);
-          const doc = generatePDFFromTemplate(template.content, quoteDataForTemplate);
-          doc.save(`${isOrder ? 'Pedido' : 'Proposta'}-Madeiras-${proposalNumber}.pdf`);
-          
-          toast({
-            title: "PDF gerado com sucesso!",
-            description: "O documento foi baixado.",
-          });
-          return;
-        }
+      // Select Template
+      let templateToUse = DEFAULT_WOOD_QUOTE_TEMPLATE;
+      
+      if (selectedTemplateId && selectedTemplateId !== 'default') {
+          const t = templates.find(t => t.id === selectedTemplateId);
+          if (t && t.content) templateToUse = t.content;
+      }
+      
+      if (!templateToUse) {
+           // Direct fallback to local constants to avoid stale DB templates
+           templateToUse = isOrder ? DEFAULT_WOOD_ORDER_TEMPLATE : DEFAULT_WOOD_QUOTE_TEMPLATE;
       }
 
-      // Fallback para o gerador legado (MadereiraProposalPDF)
-      const oldFormatData = {
-        ...quoteDataForTemplate,
-        order_number: quoteDataForTemplate.number,
-        total_amount: quoteDataForTemplate.total,
-        payment_method: quoteDataForTemplate.payment_terms,
-        items: quoteDataForTemplate.items.map(i => ({
-            product: { name: i.product_name, code: i.product_code },
-            quantity: Number(i.quantity),
-            unit_price: Number(i.price),
-            total_price: Number(i.total_price)
-        }))
-      };
+      console.log('[WoodQuotationModule] 🖨️ Exportando com template:', templateToUse?.name || 'Unknown');
 
-      const pdfElement = isOrder 
-        ? <MadereiraOrderPDF data={oldFormatData as any} logoUrl="/barao-madeiras-logo.jpg" />
-        : <MadereiraProposalPDF data={oldFormatData as any} logoUrl="/barao-madeiras-logo.jpg" />;
-      
-      const pdfInstance = pdf(pdfElement);
-      const pdfBlob = await pdfInstance.toBlob();
+      // Generate Multi-Page
+      const multiPageTemplate = createMultiPageTemplate(templateToUse, mappedItems, logoBase64);
 
+      // Add paged items
+      const itemChunks = chunkItems(mappedItems, PAGE_ITEM_LIMIT);
+      itemChunks.forEach((chunk, i) => {
+           (quoteDataForTemplate as any)[`items_page_${i}`] = chunk;
+      });
+
+      // Generate PDF Bytes
+      const pdfBytes = await generatePDFFromTemplate(multiPageTemplate, quoteDataForTemplate);
+      const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
       const url = URL.createObjectURL(pdfBlob);
+      
+      // Download
       const link = document.createElement('a');
       link.href = url;
       link.download = `${isOrder ? 'Pedido' : 'Proposta'}-Madeiras-${proposalNumber}.pdf`;
@@ -1497,11 +1590,12 @@ export function WoodQuotationModule() {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     
-    toast({
+      toast({
         title: "PDF gerado com sucesso!",
-        description: "A proposta comercial foi baixada.",
+        description: "O documento foi baixado.",
       });
     } catch (error: any) {
+      console.error('Erro ao gerar PDF:', error);
       toast({
         title: "Erro ao gerar PDF",
         description: error.message,
@@ -2727,7 +2821,7 @@ export function WoodQuotationModule() {
               <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
                 <div>
                   <p className="text-sm text-muted-foreground">Cliente</p>
-                  <p className="font-medium">{quoteToApprove.mod_comercial_clientes?.name || 'N/A'}</p>
+                  <p className="font-medium">{quoteToApprove.customer_name || 'N/A'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Valor Total</p>

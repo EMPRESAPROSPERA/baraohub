@@ -6,12 +6,33 @@
  */
 
 import { supabase } from "@/core/lib/supabase";
+import { featureFlagService } from "@/core/feature-flags/FeatureFlagService";
+import { BusinessType } from "@/core/feature-flags/types";
 
 const STORAGE_KEYS = {
   COMPANY_ID: 'currentCompanyId',
   COMPANY_CODE: 'selected_company',
   LAST_SYNC: 'company_last_sync',
 } as const;
+
+/**
+ * Helper para converter companyCode em BusinessType
+ */
+function getBusinessTypeFromCode(code: string | null): BusinessType {
+  if (!code) return BusinessType.HYBRID; // Default safe
+  
+  const normalizedCode = code.toUpperCase();
+  
+  if (normalizedCode === 'MADEIRAS' || normalizedCode === 'LUMBER') {
+    return BusinessType.LUMBER;
+  }
+  
+  if (normalizedCode === 'CORRETORA' || normalizedCode === 'BROKERAGE') {
+    return BusinessType.BROKERAGE;
+  }
+  
+  return BusinessType.HYBRID;
+}
 
 /**
  * Limpa todos os dados de empresa do localStorage
@@ -80,11 +101,15 @@ export async function syncUserCompany(): Promise<{
     const validCompanyIds = (userCompanies || []).map(uc => uc.company_id);
     const storedCompanyIsValid = storedCompanyId && validCompanyIds.includes(storedCompanyId);
 
+    let finalCompanyId = companyId;
+    let finalCompanyCode = companyCode;
+
     // 6. LÓGICA CORRIGIDA: Respeitar seleção do Hub para TODOS os usuários
     // Se o storedCompanyId é válido (usuário tem acesso), NÃO sobrescrever
     if (storedCompanyIsValid) {
       console.log('[CompanySync] ✅ Empresa selecionada é válida, mantendo:', storedCompanyId);
-      // Não fazer nada - a empresa selecionada no Hub é respeitada
+      finalCompanyId = storedCompanyId;
+      finalCompanyCode = storedCompanyCode || companyCode; // Fallback se o code não estiver no storage
     } else if (storedCompanyId && !storedCompanyIsValid) {
       // storedCompanyId existe mas é inválido - corrigir para default
       console.warn('[CompanySync] ⚠️ Empresa selecionada inválida! Corrigindo para default.');
@@ -115,16 +140,22 @@ export async function syncUserCompany(): Promise<{
     // 6. Atualizar timestamp de última sincronização
     localStorage.setItem(STORAGE_KEYS.LAST_SYNC, Date.now().toString());
 
+    // 7. 🚀 Sincronizar FeatureFlags
+    const businessType = getBusinessTypeFromCode(finalCompanyCode);
+    console.log('[CompanySync] 🔄 Atualizando BusinessType:', businessType);
+    featureFlagService.setBusinessType(businessType);
+
     console.log('[CompanySync] ✅ Sincronização completa:', {
-      companyId,
-      companyCode,
+      companyId: finalCompanyId,
+      companyCode: finalCompanyCode,
       isAdmin,
-      wasInconsistent: storedCompanyId !== companyId
+      wasInconsistent: storedCompanyId !== finalCompanyId,
+      businessType
     });
 
     return {
-      companyId: companyId || null,
-      companyCode: companyCode || null,
+      companyId: finalCompanyId || null,
+      companyCode: finalCompanyCode || null,
       isValid: true
     };
 
@@ -161,6 +192,11 @@ export async function ensureCompanySync(): Promise<void> {
  * Evento customizado para notificar mudanças de empresa
  */
 export function notifyCompanyChange(companyId: string, companyCode: string | null): void {
+  // Atualizar FeatureFlags imediatamente
+  const businessType = getBusinessTypeFromCode(companyCode);
+  console.log('[CompanySync] 🔄 Notificando mudança de BusinessType:', businessType);
+  featureFlagService.setBusinessType(businessType);
+
   window.dispatchEvent(new CustomEvent('companyChanged', {
     detail: { companyId, companyCode }
   }));

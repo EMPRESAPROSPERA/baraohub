@@ -6,7 +6,7 @@
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
 import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
-import { Settings, Download, Paintbrush } from 'lucide-react';
+import { Settings, Download, Paintbrush, Shield, Wrench } from 'lucide-react';
 
 export const configuracoesMenuConfig: MenuItemConfig[] = [
   {
@@ -72,6 +72,26 @@ export const configuracoesMenuConfig: MenuItemConfig[] = [
         icon: Paintbrush,
         group: 'core',
         show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
+      },
+
+      // 4.6 Permissões (Role Manager - Divi Style)
+      {
+        id: 'config-roles',
+        label: 'Permissões',
+        path: '/configuracoes/permissoes',
+        icon: 'Shield',
+        group: 'core', 
+        show: (permissions) => permissions?.isSuperAdmin === true
+      },
+
+      // 4.7 System Assistant
+      {
+        id: 'config-system-assistant',
+        label: 'System Assistant',
+        path: '/configuracoes/system-assistant',
+        icon: 'Wrench',
+        group: 'core',
+        show: (permissions) => permissions?.isSuperAdmin === true
       },
       
       // 5. Visão Geral de Módulos

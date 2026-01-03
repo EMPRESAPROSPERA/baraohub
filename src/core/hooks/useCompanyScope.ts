@@ -133,14 +133,6 @@ export const useCompanyScope = () => {
 
   const isAdmin = useMemo(
     () => {
-      console.log('[useCompanyScope] 🔑 Calculando isAdmin:', {
-        isLoading: userRolesQuery.isLoading,
-        hasUserId: !!userQuery.data?.userId,
-        roles: userRolesQuery.data
-      });
-      
-      
-      // Se ainda está carregando, retornar false para evitar alternância
       // Se ainda está carregando, retornar false para evitar alternância
       if (userRolesQuery.isLoading || !userQuery.data?.userId) {
         return false;

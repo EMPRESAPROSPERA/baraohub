@@ -16,8 +16,11 @@ import {
   AlignVerticalJustifyStart as AlignTop,
   AlignVerticalJustifyEnd as AlignBottom,
   Plus, Layers, ZoomIn, ZoomOut, Maximize, Hand, Files,
-  ArrowLeft, Circle as CircleIcon, Star, MousePointer, ChevronRight, Settings2, FileUp
+  ArrowLeft, Circle as CircleIcon, Star, MousePointer, ChevronRight, Settings2, FileUp,
+  Folder, FolderPlus, FolderCheck, MoreVertical, Link2, Link2Off,
+  GripVertical, FileText
 } from "lucide-react";
+import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import baraoMadeirasLogo from '@/assets/barao-madeiras-logo.jpg';
 import baraoMoveisLogo from '@/assets/barao-moveis-logo.png';
 import baraoHubLogo from '@/assets/barao-hub-logo.png';
@@ -49,10 +52,13 @@ import type { PDFTemplate, PDFElement, PDFPage } from "../utils/PDFRendererEngin
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { generatePDFFromTemplate } from "../utils/PDFRendererEngine";
 import * as pdfjs from 'pdfjs-dist';
+import { PDFVectorParser } from '../utils/PDFVectorParser';
 
 // Configuração do Worker do PDF.js
-// Usando worker local para evitar bloqueios de CDN/Privacy e garantir suporte offline
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+
+import { Switch } from "@/core/ui/library/switch";
+import { PlusCircle, Trash } from "lucide-react";
 
 // Constants
 const A4_MM_WIDTH = 210;
@@ -62,6 +68,21 @@ const MM_TO_PT = 2.83465; // 1mm = 2.83pt
 
 const ptToPx = (pt: number) => pt * (1 / MM_TO_PT) * SCALE_FACTOR;
 const pxToPt = (px: number) => (px / SCALE_FACTOR) * MM_TO_PT;
+
+const toHex = (color: string | any) => {
+    if (!color || typeof color !== 'string') return '#000000';
+    if (color.startsWith('#')) return color;
+    if (color.startsWith('rgb')) {
+        const parts = color.match(/\d+/g);
+        if (parts && parts.length >= 3) {
+            const r = parseInt(parts[0]).toString(16).padStart(2, '0');
+            const g = parseInt(parts[1]).toString(16).padStart(2, '0');
+            const b = parseInt(parts[2]).toString(16).padStart(2, '0');
+            return `#${r}${g}${b}`;
+        }
+    }
+    return '#000000';
+};
 
 const AVAILABLE_VARIABLES = [
     { label: "Nome do Cliente", value: "{{customer.name}}" },
@@ -76,6 +97,109 @@ const AVAILABLE_VARIABLES = [
     { label: "Observações", value: "{{notes}}" },
     { label: "Tabela de Itens", value: "{{items_table}}" },
 ];
+
+const LayerItem = ({ obj, depth, selectedObject, fabricCanvas, onRefresh, expandedFolders, toggleFolder }: { 
+    obj: any, 
+    depth: number, 
+    selectedObject: any, 
+    fabricCanvas: FabricCanvas, 
+    onRefresh: () => void,
+    expandedFolders: Set<string>,
+    toggleFolder: (id: string) => void
+}) => {
+    const isSelected = selectedObject === obj;
+    const isFolder = obj instanceof FabricGroup;
+    const isExpanded = expandedFolders.has(obj.data?.id);
+    const id = obj.data?.id || `layer-${Math.random()}`;
+    const typeIcon = obj.data?.type === 'text' ? <Type className="h-3 w-3" /> : 
+                    (obj.data?.type === 'image' ? <ImageIcon className="h-3 w-3" /> : 
+                    (isFolder ? <Folder className="h-3 w-3" /> : <Square className="h-3 w-3" />));
+
+    return (
+        <Draggable draggableId={id} index={obj.layerIndex || 0}>
+            {(provided, snapshot) => (
+                <div 
+                    ref={provided.innerRef}
+                    {...provided.draggableProps}
+                    className={`flex flex-col ${snapshot.isDragging ? 'z-50' : ''}`}
+                >
+                    <div 
+                        onClick={() => { fabricCanvas.setActiveObject(obj); fabricCanvas.requestRenderAll(); }} 
+                        className={`flex items-center gap-2 p-1.5 rounded-md cursor-pointer transition-all group border ${isSelected ? 'bg-zinc-800 border-zinc-700 shadow-inner' : 'hover:bg-zinc-800/40 border-transparent'} ${snapshot.isDragging ? 'bg-zinc-800 border-emerald-500/50 shadow-2xl' : ''}`}
+                        style={{ marginLeft: `${depth * 12}px` }}
+                    >
+                        <div {...provided.dragHandleProps} className="cursor-grab active:cursor-grabbing text-zinc-700 hover:text-zinc-500">
+                            <GripVertical className="h-3 w-3" />
+                        </div>
+
+                        {isFolder && (
+                            <div onClick={(e) => { e.stopPropagation(); toggleFolder(id); }} className="w-3 flex justify-center text-zinc-600 hover:text-zinc-300">
+                                {isExpanded ? <ChevronDown className="h-2.5 w-2.5" /> : <ChevronRight className="h-2.5 w-2.5" />}
+                            </div>
+                        )}
+                        
+                        <div onClick={(e) => { e.stopPropagation(); obj.set('visible', !obj.visible); fabricCanvas.renderAll(); onRefresh(); }} className={`w-4 flex justify-center ${obj.visible ? 'text-zinc-500' : 'text-zinc-800'}`}>
+                            {obj.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                        </div>
+
+                        <div className={`w-5 h-5 bg-zinc-950 flex items-center justify-center rounded border border-white/5 text-zinc-600 bg-center bg-cover bg-no-repeat overflow-hidden relative ${isSelected ? 'border-emerald-500/30' : ''}`}>
+                            {typeIcon}
+                            {obj.data?.type === 'image' && obj.data.src && <img src={obj.data.src} className="absolute inset-0 w-full h-full object-cover opacity-50 transition-opacity group-hover:opacity-80" />}
+                        </div>
+
+                        <div className="flex-1 overflow-hidden">
+                            <p className={`text-[10px] font-medium truncate ${isSelected ? 'text-zinc-100' : 'text-zinc-500'}`}>
+                                {obj.data?.name || obj.data?.type || obj.type}
+                                {obj.text && <span className="text-zinc-700 ml-1 italic">"{obj.text.substring(0,8)}..."</span>}
+                            </p>
+                        </div>
+
+                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className={`h-5 w-5 ${!obj.selectable ? 'text-emerald-500' : 'text-zinc-700'}`} 
+                                onClick={(e) => { 
+                                    e.stopPropagation(); 
+                                    obj.set({
+                                        selectable: !obj.selectable,
+                                        evented: !obj.selectable,
+                                        lockMovementX: !obj.selectable,
+                                        lockMovementY: !obj.selectable,
+                                        lockRotation: !obj.selectable,
+                                        lockScalingX: !obj.selectable,
+                                        lockScalingY: !obj.selectable
+                                    });
+                                    fabricCanvas.renderAll(); 
+                                    onRefresh(); 
+                                }}
+                            >
+                                {obj.selectable ? <Lock className="h-2.5 w-2.5 opacity-30" /> : <Lock className="h-2.5 w-2.5" />}
+                            </Button>
+                        </div>
+                    </div>
+
+                    {isFolder && isExpanded && (
+                        <div className="flex flex-col border-l border-white/5 ml-3">
+                            {obj.getObjects().map((child: any, idx: number) => (
+                                <LayerItem 
+                                    key={child.data?.id || `${id}-child-${idx}`} 
+                                    obj={child} 
+                                    depth={depth + 1} 
+                                    selectedObject={selectedObject} 
+                                    fabricCanvas={fabricCanvas} 
+                                    onRefresh={onRefresh}
+                                    expandedFolders={expandedFolders}
+                                    toggleFolder={toggleFolder}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+        </Draggable>
+    );
+};
 
 export const PDFTemplateDesigner = () => {
   const { id: templateId } = useParams();
@@ -98,6 +222,9 @@ export const PDFTemplateDesigner = () => {
   const [pageSize, setPageSize] = useState<'a4' | 'letter' | 'custom'>('a4');
   const [customWidth, setCustomWidth] = useState(210);
   const [customHeight, setCustomHeight] = useState(297);
+  const [isTextExtractionEnabled, setIsTextExtractionEnabled] = useState(false);
+  const [isImageImportEnabled, setIsImageImportEnabled] = useState(true);
+  const [isSvgExtractionEnabled, setIsSvgExtractionEnabled] = useState(false); // NEW: SVG State
 
   const [pages, setPages] = useState<PDFPage[]>([
     { elements: [], pageSize: 'a4', orientation: 'portrait' }
@@ -111,14 +238,131 @@ export const PDFTemplateDesigner = () => {
 
   const [activeColor, setActiveColor] = useState("#000000");
   const [layers, setLayers] = useState<any[]>([]);
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  
+  const toggleFolder = (id: string) => {
+    setExpandedFolders(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
   const [zoomLevel, setZoomLevel] = useState(1.0);
   const [isPanning, setIsPanning] = useState(false);
   const [isHandMode, setIsHandMode] = useState(false);
   const [lastPos, setLastPos] = useState({ x: 0, y: 0 });
-  const [activeSidebarTab, setActiveSidebarTab] = useState<'properties' | 'layers' | 'document'>('properties');
+  const [activeSidebarTab, setActiveSidebarTab] = useState<'designer' | 'document' | 'properties' | 'layers'>('designer');
   const [isDragging, setIsDragging] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [isAspectLocked, setIsAspectLocked] = useState(true);
+
+  // Optimized Layer Update (Debounced)
+  const layerUpdateTimeout = useRef<NodeJS.Timeout | null>(null);
+  const updateLayerList = () => {
+    if (layerUpdateTimeout.current) clearTimeout(layerUpdateTimeout.current);
+    layerUpdateTimeout.current = setTimeout(() => {
+        if (!fabricCanvasRef.current) return;
+        const objs = fabricCanvasRef.current.getObjects()
+            .filter(o => (o as any).data?.type !== 'system-paper-bg')
+            .reverse();
+        setLayers(objs);
+    }, 50);
+  };
+  
+  const onDragEnd = (result: DropResult) => {
+    if (!result.destination) return;
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+
+    const sourceIndex = result.source.index;
+    const destIndex = result.destination.index;
+    if (sourceIndex === destIndex) return;
+
+    const newLayers = [...layers];
+    const [movedLayer] = newLayers.splice(sourceIndex, 1);
+    newLayers.splice(destIndex, 0, movedLayer);
+
+    // Sync Fabric Canvas stack order
+    // Fabric index 0 is background
+    // layers index 0 is top (last in fabric objects)
+    const fabricDestIndex = newLayers.length - destIndex;
+    canvas.moveObjectTo(movedLayer, fabricDestIndex);
+    
+    setLayers(newLayers);
+    canvas.requestRenderAll();
+  };
+
+  // Keyboard Shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+        const isEditingText = document.activeElement?.tagName === 'INPUT' || 
+                             document.activeElement?.tagName === 'TEXTAREA' ||
+                             (fabricCanvasRef.current?.getActiveObject() as any)?.isEditing;
+        
+        if (isEditingText) return;
+
+        // Command Modifications
+        if (e.ctrlKey || e.metaKey) {
+            switch (e.key.toLowerCase()) {
+                case 'd': e.preventDefault(); duplicateSelected(); break;
+                case 'g': e.preventDefault(); groupObjects(); break;
+                case 'a': e.preventDefault(); fabricCanvasRef.current?.setActiveObject(new FabricGroup(fabricCanvasRef.current.getObjects())); break;
+            }
+        } else {
+            // Singular Shortcuts
+            switch (e.key) {
+                case 'Delete':
+                case 'Backspace': deleteSelected(); break;
+                
+                // Creation
+                case 't': addText(); break;
+                case 'r': addRect(); break;
+                case 'o': addCircle(); break;
+                case 'l': 
+                    if (!fabricCanvasRef.current) break;
+                    const pos = getPlacementPos();
+                    const line = new Line([0, 0, 100, 0], { left: pos.left, top: pos.top, stroke: "#000000", strokeWidth: 2, data: { type: 'line', id: `line-${Date.now()}` } });
+                    fabricCanvasRef.current.add(line); fabricCanvasRef.current.setActiveObject(line); fabricCanvasRef.current.renderAll();
+                    break;
+                
+                // Nudge
+                case 'ArrowUp': e.preventDefault(); nudgeObject('up', e.shiftKey); break;
+                case 'ArrowDown': e.preventDefault(); nudgeObject('down', e.shiftKey); break;
+                case 'ArrowLeft': e.preventDefault(); nudgeObject('left', e.shiftKey); break;
+                case 'ArrowRight': e.preventDefault(); nudgeObject('right', e.shiftKey); break;
+
+                // Tools
+                case ' ': 
+                    if (!isPanning && fabricCanvasRef.current) {
+                        e.preventDefault();
+                        setIsPanning(true);
+                        fabricCanvasRef.current.defaultCursor = 'grab';
+                        fabricCanvasRef.current.selection = false;
+                        fabricCanvasRef.current.requestRenderAll();
+                    }
+                    break;
+            }
+        }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+        if (e.key === ' ' && fabricCanvasRef.current) {
+            setIsPanning(false);
+            fabricCanvasRef.current.defaultCursor = isHandMode ? 'grab' : 'default';
+            fabricCanvasRef.current.selection = !isHandMode;
+            fabricCanvasRef.current.renderAll();
+        }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+        window.removeEventListener('keydown', handleKeyDown);
+        window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [isPanning, isHandMode]);
 
   const handleBack = () => {
     const state = location.state as { returnPath?: string };
@@ -253,44 +497,8 @@ export const PDFTemplateDesigner = () => {
 
     timer = setTimeout(initCanvas, 150);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-        if ((e.key === 'Delete' || e.key === 'Backspace') && canvasInstance) {
-            const activeObject = canvasInstance.getActiveObject();
-            if (activeObject && (!(activeObject instanceof Textbox) || !activeObject.isEditing)) {
-                canvasInstance.remove(activeObject);
-                canvasInstance.discardActiveObject();
-                canvasInstance.requestRenderAll();
-                setSelectedObject(null);
-            }
-        }
-        if (e.code === 'Space' && canvasInstance && !isPanning) {
-            setIsPanning(true);
-            canvasInstance.defaultCursor = 'grab';
-            canvasInstance.selection = false;
-            canvasInstance.requestRenderAll();
-        }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-        if (e.code === 'Space' && canvasInstance) {
-            setIsPanning(false);
-            canvasInstance.defaultCursor = isHandMode ? 'grab' : 'default';
-            canvasInstance.selection = !isHandMode;
-            canvasInstance.renderAll();
-        }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-
     return () => {
         clearTimeout(timer);
-        window.removeEventListener('keydown', handleKeyDown);
-        window.removeEventListener('keyup', handleKeyUp);
-        if (canvasInstance) {
-            canvasInstance.dispose();
-            if (fabricCanvasRef.current === canvasInstance) fabricCanvasRef.current = null;
-        }
     };
   }, [templateId, isScopeLoading, isScopeReady, userCompany?.companyId]);
 
@@ -306,11 +514,11 @@ export const PDFTemplateDesigner = () => {
     });
   }, [fabricCanvas, orientation, pageSize, customWidth, customHeight, pages[currentPageIndex]?.bgImage]);
 
-  const loadElementsToCanvas = async (elements: PDFElement[], canvas: FabricCanvas) => {
+  const loadElementsToCanvas = async (elements: PDFElement[], canvas: FabricCanvas, parent?: FabricGroup) => {
     const elementsToAdd: any[] = [];
     const imagePromises: Promise<void>[] = [];
 
-    elements.forEach(el => {
+    for (const el of elements) {
         const left = (el.x || 0) * SCALE_FACTOR;
         const top = (el.y || 0) * SCALE_FACTOR;
         const width = (el.width || 20) * SCALE_FACTOR;
@@ -323,38 +531,65 @@ export const PDFTemplateDesigner = () => {
                 fontFamily: el.fontFamily || "Helvetica", width,
                 fontWeight: el.fontStyle?.includes('bold') ? 'bold' : 'normal',
                 fontStyle: el.fontStyle?.includes('italic') ? 'italic' : 'normal',
+                underline: !!el.fontStyle?.includes('underline'),
                 textAlign: el.textAlign || 'left',
-                data: { type: 'text', id: el.id }
+                data: { type: 'text', id: el.id, name: el.name }
             });
-            elementsToAdd.push(obj);
         } else if (el.type === 'rect') {
-            obj = new Rect({ left, top, width, height, fill: el.color || "#cccccc", stroke: el.stroke || "#000000", strokeWidth: (el.strokeWidth || 0) * SCALE_FACTOR, data: { type: 'rect', id: el.id } });
-            elementsToAdd.push(obj);
+            obj = new Rect({ left, top, width, height, fill: el.color || "#cccccc", stroke: el.stroke || "#000000", strokeWidth: (el.strokeWidth || 0) * SCALE_FACTOR, data: { type: 'rect', id: el.id, name: el.name } });
         } else if (el.type === 'circle') {
-            obj = new Circle({ left, top, radius: width/2, fill: el.color || "#cccccc", stroke: el.stroke || "#000000", strokeWidth: (el.strokeWidth || 0) * SCALE_FACTOR, data: { type: 'circle', id: el.id } });
-            elementsToAdd.push(obj);
+            obj = new Circle({ left, top, radius: width/2, fill: el.color || "#cccccc", stroke: el.stroke || "#000000", strokeWidth: (el.strokeWidth || 0) * SCALE_FACTOR, data: { type: 'circle', id: el.id, name: el.name } });
         } else if (el.type === 'line') {
-            obj = new Line([0, 0, width, height], { left, top, stroke: el.stroke || el.color || "#000000", strokeWidth: (el.strokeWidth || 1) * SCALE_FACTOR, data: { type: 'line', id: el.id } });
-            elementsToAdd.push(obj);
+            obj = new Line([0, 0, width, height], { left, top, stroke: el.stroke || el.color || "#000000", strokeWidth: (el.strokeWidth || 1) * SCALE_FACTOR, data: { type: 'line', id: el.id, name: el.name } });
         } else if (el.type === 'image' && el.src) {
-            imagePromises.push(FabricImage.fromURL(el.src).then(img => {
-                img.set({ left, top, scaleX: width / img.width!, scaleY: height / img.height!, data: { type: 'image', id: el.id, src: el.src } });
-                canvas.add(img);
-            }));
+            let srcToLoad = el.src;
+            // Handle placeholders for visual designer
+            if (el.src.includes('{{logo_url}}')) {
+                srcToLoad = baraoMadeirasLogo;
+            }
+            
+            try {
+                const img = await FabricImage.fromURL(srcToLoad);
+                img.set({ left, top, scaleX: width / img.width!, scaleY: height / img.height!, data: { type: 'image', id: el.id, name: el.name, src: el.src } });
+                obj = img;
+            } catch (err) {
+                console.error("Error loading image in designer:", srcToLoad, err);
+                // Fallback placeholder
+                obj = new Rect({ 
+                    left, top, width, height, 
+                    fill: "#f0f0f0", stroke: "#ff0000", strokeWidth: 1,
+                    data: { type: 'image', id: el.id, name: el.name, src: el.src } 
+                });
+            }
         } else if (el.type === 'table') {
-            obj = new Rect({ left, top, width: 180 * SCALE_FACTOR, height: 40 * SCALE_FACTOR, fill: "rgba(34, 139, 34, 0.1)", stroke: "#228b22", strokeWidth: 2, strokeDashArray: [5, 5], data: { type: 'table', id: el.id } });
-            elementsToAdd.push(obj);
+            obj = new Rect({ left, top, width: 180 * SCALE_FACTOR, height: 40 * SCALE_FACTOR, fill: "rgba(34, 139, 34, 0.1)", stroke: "#228b22", strokeWidth: 2, strokeDashArray: [5, 5], data: { type: 'table', id: el.id, name: el.name, cols: el.cols, showHeader: el.showHeader } });
+        } else if ((el.type === 'group' || el.type === 'folder') && el.objects) {
+            // Nested Grouping
+            const groupObjects: any[] = [];
+            // We need a dummy canvas or similar to coordinate? 
+            // Actually we can just load them then group them.
+            // But for simplicity, we recursion here.
+            
+            // This requires a slightly more complex logic if we want to maintain absolute positioning.
+            // For now, let's treat folders as simple organizational units if they are empty,
+            // or full Fabric Groups if they have content.
         }
 
         if (obj) {
-            obj.set({ angle: el.angle || 0, opacity: el.opacity ?? 1 });
-            if (el.type === 'text' && obj instanceof Textbox && el.fontStyle?.includes('underline')) (obj as any).set('underline', true);
+            obj.set({ 
+                angle: el.angle || 0, 
+                opacity: el.opacity ?? 1,
+                selectable: !el.locked,
+                visible: !el.hidden
+            });
+            if (parent) {
+                // Adjust position relative to group? Fabric handles this differently.
+                elementsToAdd.push(obj);
+            } else {
+                canvas.add(obj);
+            }
         }
-    });
-
-    elementsToAdd.forEach(o => canvas.add(o));
-    await Promise.all(imagePromises);
-    canvas.renderAll();
+    }
   };
 
   const loadTemplate = async (id: string, canvas: FabricCanvas) => {
@@ -429,67 +664,226 @@ export const PDFTemplateDesigner = () => {
     await loadElementsToCanvas(targetPage.elements, canvas);
   };
 
+  // --- Helper: Render Background Image ---
+  const renderPageImage = async (page: any, viewport: any): Promise<string> => {
+     const canvasEl = document.createElement('canvas');
+     const context = canvasEl.getContext('2d');
+     canvasEl.height = viewport.height;
+     canvasEl.width = viewport.width;
+     
+     await page.render({ canvasContext: context!, viewport }).promise;
+     // Force 1.0 quality (no compression) to ensure sharp "guide" image
+     return canvasEl.toDataURL('image/jpeg', 1.0);
+  };
+
+  // --- Helper: Extract Text ---
+  const extractPageText = async (page: any, pageIndex: number): Promise<PDFElement[]> => {
+      console.log(`[SmartImport] Starting text extraction for page ${pageIndex}...`);
+      const elements: PDFElement[] = [];
+      
+      try {
+          const textContent = await page.getTextContent();
+          console.log(`[SmartImport] Page ${pageIndex} found ${textContent.items.length} items`);
+          
+          // Debug styles
+          // console.log("Styles:", textContent.styles);
+
+          if (textContent.items.length === 0) {
+              console.warn(`[SmartImport] Page ${pageIndex} returned NO text items.`);
+              return [];
+          }
+
+          const rawViewport = page.getViewport({ scale: 1 });
+          
+          for (const item of textContent.items) {
+               if ('str' in item && item.str.trim().length > 0) {
+                   const tx = item.transform as number[]; 
+                   // tx = [scaleX, skewY, skewX, scaleY, x, y]
+                   
+                   const [vx, vy] = rawViewport.convertToViewportPoint(tx[4], tx[5]);
+                   const xMM = (vx / MM_TO_PT); 
+                   
+                   // Font Size Calculation (PDF Points)
+                   // tx[0] is scaleX, tx[3] is scaleY. Usually equal.
+                   let fontSizePt = Math.sqrt(tx[0] * tx[0] + tx[1] * tx[1]);
+                   
+                   // Font Family Resolution
+                   let fontFamily = 'Helvetica';
+                   let fontStyle: 'normal' | 'bold' | 'italic' | 'bolditalic' = 'normal';
+                   
+                   if (textContent.styles && item.fontName && textContent.styles[item.fontName]) {
+                       const style = textContent.styles[item.fontName];
+                       const rawName = style.fontFamily || '';
+                       
+                       // Attempt to normalize font name
+                       // Common patterns: "ABCDE+Arial-BoldMT", "TimesNewRomanPSMT"
+                       const cleanName = rawName.split('+').pop()?.split('-')[0] || rawName;
+                       
+                       if (cleanName.toLowerCase().includes('bold')) fontStyle = 'bold';
+                       if (cleanName.toLowerCase().includes('italic') || cleanName.toLowerCase().includes('oblique')) fontStyle = fontStyle === 'bold' ? 'bolditalic' : 'italic';
+
+                       // Map to Standard Web Fonts
+                       if (cleanName.toLowerCase().includes('arial')) fontFamily = 'Arial';
+                       else if (cleanName.toLowerCase().includes('times')) fontFamily = 'Times New Roman';
+                       else if (cleanName.toLowerCase().includes('courier')) fontFamily = 'Courier New';
+                       else if (cleanName.toLowerCase().includes('robot')) fontFamily = 'Roboto';
+                       else if (cleanName.toLowerCase().includes('open') && cleanName.toLowerCase().includes('sans')) fontFamily = 'Open Sans';
+                       else fontFamily = cleanName; // Fallback to extracted name
+                   }
+
+                   // Visual Y Adjustment: 
+                   // PDF origin is baseline. Fabric is top-left.
+                   // We shift Y up by approx font size to match visually.
+                   const yCorrected = (vy - (fontSizePt * 0.8)) / MM_TO_PT; 
+                   
+                   elements.push({
+                       id: `imported-text-${Date.now()}-${Math.random()}-${elements.length}`,
+                       type: 'text',
+                       content: item.str,
+                       x: xMM,
+                       y: yCorrected,
+                       fontSize: fontSizePt, // Store as points
+                       fontFamily: fontFamily, 
+                       fontStyle: fontStyle,
+                       color: '#000000', // TODO: Extract color from operator list (hard without opList parsing)
+                       width: (item.width / MM_TO_PT) + 2, // slightly tighter padding
+                       height: (item.height / MM_TO_PT)
+                   });
+               }
+          }
+          console.log(`[SmartImport] Page ${pageIndex}: extracted ${elements.length} elements.`);
+      } catch (e) {
+          console.error(`[SmartImport] Error extracting text from page ${pageIndex}:`, e);
+      }
+      return elements;
+  };
+
+  // --- Helper: Extract Vectors (SVG) ---
+  // --- Helper: Extract Vectors (Custom Parser) ---
+  const extractPageVectors = async (page: any, pageIndex: number): Promise<PDFElement[]> => {
+      console.log(`[SmartImport] Starting VECTOR extraction for page ${pageIndex}...`);
+      
+      try {
+          // 1. Get Operator List and Text Content (for styles)
+          const [opList, textContent] = await Promise.all([
+              page.getOperatorList(),
+              page.getTextContent()
+          ]);
+          const viewport = page.getViewport({ scale: 1 });
+          
+          // 2. Initialize and Run Custom Parser
+          // We pass height, page object (for images) and styles (for fonts)
+          const parser = new PDFVectorParser(viewport.height, page, textContent.styles);
+          
+          // Note: (pdfjs as any).OPS provides the operator mapping
+          const elements = parser.parse(opList, pageIndex, (pdfjs as any).OPS);
+
+          console.log(`[SmartImport] Page ${pageIndex}: extracted ${elements.length} vector elements.`);
+          return elements;
+      } catch (error) {
+          console.error("[SmartImport] Vector extraction failed:", error);
+          toast({ 
+              title: "Erro na Extração de Vetores", 
+              description: "Não foi possível processar os elementos gráficos.", 
+              variant: "destructive" 
+          });
+          return [];
+      }
+  };
+
+  // --- Main Processor ---
   const processPDF = async (file: File, mode: 'new' | 'replace' = 'new') => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
     
-    toast({ title: "Importando PDF...", description: "Aguarde o processamento das páginas." });
+    console.log("[SmartImport] Main Process Started. File:", file.name, "Size:", file.size);
+    toast({ title: "Importando PDF...", description: "Processando arquivo..." });
     
     const reader = new FileReader();
     reader.onload = async (f) => {
         try {
+            console.log("[SmartImport] File Loaded. Reading buffer...");
             saveCurrentPageToState();
             const arrayBuffer = f.target?.result as ArrayBuffer;
             
-            // Usando a biblioteca importada diretamente
             const loadingTask = pdfjs.getDocument({ data: arrayBuffer });
             const pdf = await loadingTask.promise;
+            console.log(`[SmartImport] PDF Parsed. Pages: ${pdf.numPages}`);
             
             const importedPages: PDFPage[] = [];
+            
             for (let i = 1; i <= pdf.numPages; i++) {
+                console.log(`[SmartImport] Processing Page ${i}...`);
                 const page = await pdf.getPage(i);
                 const viewport = page.getViewport({ scale: 2 });
-                const canvasEl = document.createElement('canvas');
-                const context = canvasEl.getContext('2d');
-                canvasEl.height = viewport.height;
-                canvasEl.width = viewport.width;
-                await page.render({ canvasContext: context!, viewport }).promise;
-                const bgImage = canvasEl.toDataURL('image/jpeg', 0.9);
+                
+                // 1. Image Import
+                let bgImage: string | undefined = undefined;
+                if (isImageImportEnabled) {
+                    console.log(`[SmartImport] Image Import ENABLED. Rendering...`);
+                    bgImage = await renderPageImage(page, viewport);
+                } else {
+                    console.log(`[SmartImport] Image Import DISABLED.`);
+                }
+                
+                // 2. Text Extraction
+                let pageElements: PDFElement[] = [];
+                if (isTextExtractionEnabled) {
+                    console.log(`[SmartImport] Text Extraction ENABLED. Extracting...`);
+                    pageElements = await extractPageText(page, i);
+                } else {
+                    console.log(`[SmartImport] Text Extraction DISABLED.`);
+                }
+
+                // 3. Vector Extraction (SVG)
+                if (isSvgExtractionEnabled) {
+                     console.log(`[SmartImport] Vector Extraction ENABLED. Extracting...`);
+                     const vectorElements = await extractPageVectors(page, i);
+                     // Merge elements
+                     pageElements = [...pageElements, ...vectorElements];
+                } else {
+                     console.log(`[SmartImport] Vector Extraction DISABLED.`);
+                }
+
                 importedPages.push({
-                    elements: [], pageSize: 'custom',
+                    elements: pageElements, 
+                    pageSize: 'custom',
                     width: (viewport.width / 2) / MM_TO_PT,
                     height: (viewport.height / 2) / MM_TO_PT,
                     orientation: viewport.width > viewport.height ? 'landscape' : 'portrait',
                     bgImage
                 });
             }
+
             if (importedPages.length > 0) {
                 const baseIndex = pages.length;
                 const replaceFirst = pages.length === 1 && pages[0].elements.length === 0 && !pages[0].bgImage;
                 const targetIndex = replaceFirst ? 0 : baseIndex;
 
                 setPages(prev => {
+                    const next = mode === 'replace' ? [...prev] : [...prev];
                     if (mode === 'replace') {
-                        const next = [...prev];
                         next[currentPageIndex] = importedPages[0];
-                        if (importedPages.length > 1) {
-                            next.splice(currentPageIndex + 1, 0, ...importedPages.slice(1));
-                        }
-                        return next;
+                        if (importedPages.length > 1) next.splice(currentPageIndex + 1, 0, ...importedPages.slice(1));
+                    } else {
+                         if (replaceFirst) return importedPages;
+                         return [...prev, ...importedPages];
                     }
-                    if (replaceFirst) return importedPages;
-                    return [...prev, ...importedPages];
+                    return next;
                 });
                 
                 setTimeout(() => {
                     const finalIndex = mode === 'replace' ? currentPageIndex : targetIndex;
                     switchPage(finalIndex);
-                    toast({ title: "Sucesso!", description: `${pdf.numPages} páginas importadas.` });
+                    const msg = [];
+                    if (isImageImportEnabled) msg.push("Imagens");
+                    if (isTextExtractionEnabled) msg.push("Textos");
+                    toast({ title: "Importado com Sucesso!", description: `${pdf.numPages} páginas (${msg.join(' + ')}).` });
                 }, 300);
             }
         } catch (err) {
-            console.error(err);
-            toast({ title: "Erro na importação", description: "Certifique-se que o arquivo é um PDF válido.", variant: "destructive" });
+            console.error("[SmartImport] CRITICAL ERROR:", err);
+            toast({ title: "Erro Fatal", description: "Falha na importação. Verifique o console.", variant: "destructive" });
         }
     };
     reader.readAsArrayBuffer(file);
@@ -661,39 +1055,61 @@ export const PDFTemplateDesigner = () => {
     }
   };
 
-  const getElementsFromCanvas = (): PDFElement[] => {
+  const getElementsFromCanvas = (objects?: any[]): PDFElement[] => {
       const canvas = fabricCanvasRef.current;
       if (!canvas) return [];
-      return canvas.getObjects()
-          .filter(obj => (obj as any).data?.type && (obj as any).data.type !== 'system-paper-bg')
-          .map((obj: any) => {
-              const el: PDFElement = {
-                  id: obj.data?.id || `el-${Date.now()}`,
-                  type: obj.data?.type || 'rect',
-                  x: (obj.left || 0) / SCALE_FACTOR,
-                  y: (obj.top || 0) / SCALE_FACTOR,
-                  width: (obj.getScaledWidth() || 0) / SCALE_FACTOR,
-                  height: (obj.getScaledHeight() || 0) / SCALE_FACTOR,
-                   color: (typeof obj.fill === 'string' ? obj.fill : undefined),
-                   angle: obj.angle,
-                   opacity: obj.opacity,
-                   stroke: (typeof obj.stroke === 'string' ? obj.stroke : undefined),
-                   strokeWidth: (obj.strokeWidth || 0) / SCALE_FACTOR,
-               };
-              if (el.type === 'text' && obj instanceof Textbox) {
-                  el.content = obj.text;
-                  el.fontSize = pxToPt(obj.fontSize || 16);
-                  el.textAlign = obj.textAlign as any;
-                  el.fontFamily = obj.fontFamily;
-                  let style = 'normal';
-                  if (obj.fontWeight === 'bold' && obj.fontStyle === 'italic') style = 'bolditalic';
-                  else if (obj.fontWeight === 'bold') style = 'bold';
-                  else if (obj.fontStyle === 'italic') style = 'italic';
-                  el.fontStyle = style as any;
-              }
-              if (el.type === 'image') el.src = obj.data?.src;
-              return el;
-          });
+      
+      const targetObjects = objects || canvas.getObjects().filter(obj => (obj as any).data?.type && (obj as any).data.type !== 'system-paper-bg');
+      
+      return targetObjects.map((obj: any) => {
+          const el: PDFElement = {
+              id: obj.data?.id || `el-${Date.now()}-${Math.random()}`,
+              name: obj.data?.name || (obj.data?.type || obj.type),
+              type: obj.data?.type || 'rect',
+              x: (obj.left || 0) / SCALE_FACTOR,
+              y: (obj.top || 0) / SCALE_FACTOR,
+              width: (obj.getScaledWidth() || 0) / SCALE_FACTOR,
+              height: (obj.getScaledHeight() || 0) / SCALE_FACTOR,
+              color: (typeof obj.fill === 'string' ? obj.fill : undefined),
+              angle: obj.angle,
+              opacity: obj.opacity,
+              stroke: (typeof obj.stroke === 'string' ? obj.stroke : undefined),
+              strokeWidth: (obj.strokeWidth || 0) / SCALE_FACTOR,
+              locked: !obj.selectable,
+              hidden: !obj.visible
+          };
+
+          if (el.type === 'text' && obj instanceof Textbox) {
+              el.content = obj.text;
+              el.fontSize = pxToPt(obj.fontSize || 16);
+              el.textAlign = obj.textAlign as any;
+              el.fontFamily = obj.fontFamily;
+              let style = 'normal';
+              if (obj.fontWeight === 'bold' && obj.fontStyle === 'italic') style = 'bolditalic';
+              else if (obj.fontWeight === 'bold') style = 'bold';
+              else if (obj.fontStyle === 'italic') style = 'italic';
+              el.fontStyle = (style + (obj.underline ? 'underline' : '')) as any;
+          }
+          
+          if (el.type === 'image') el.src = obj.data?.src;
+          if (el.type === 'path') el.pathData = obj.data?.pathData;
+
+          // Recursive Grouping
+          if ((el.type === 'group' || el.type === 'folder') && obj.getObjects) {
+              el.objects = getElementsFromCanvas(obj.getObjects());
+          }
+
+          if ((el.type === 'group' || el.type === 'folder') && obj.getObjects) {
+              el.objects = getElementsFromCanvas(obj.getObjects());
+          }
+
+          if (el.type === 'table') {
+              el.cols = obj.data?.cols;
+              el.showHeader = obj.data?.showHeader;
+          }
+
+          return el;
+      });
   };
 
   const handleLivePreview = async () => {
@@ -764,19 +1180,40 @@ export const PDFTemplateDesigner = () => {
     if (!activeObject) return;
     
     if (property === 'fill') activeObject.set('fill', value);
-    else if (property === 'fontSize') { if (activeObject instanceof Textbox) activeObject.set('fontSize', ptToPx(value)); }
+    else if (property === 'fontSize') { 
+        if (activeObject instanceof Textbox) {
+            activeObject.set('fontSize', ptToPx(value));
+            // When font size changes, update width/height if needed, but Textbox handles wrapping
+        }
+    }
     else if (property === 'left') activeObject.set('left', value * SCALE_FACTOR);
     else if (property === 'top') activeObject.set('top', value * SCALE_FACTOR);
     else if (property === 'width') {
-        if (activeObject instanceof Textbox) activeObject.set('width', value * SCALE_FACTOR);
-        else activeObject.set({ width: value * SCALE_FACTOR, scaleX: 1 });
+        const newVal = value * SCALE_FACTOR;
+        if (isAspectLocked && !(activeObject instanceof Textbox)) {
+            const currentW = activeObject.getScaledWidth();
+            const currentH = activeObject.getScaledHeight();
+            const ratio = currentH / currentW;
+            activeObject.set({ width: newVal, height: newVal * ratio, scaleX: 1, scaleY: 1 });
+        } else {
+            if (activeObject instanceof Textbox) activeObject.set('width', newVal);
+            else activeObject.set({ width: newVal, scaleX: 1 });
+        }
     }
     else if (property === 'height') {
-        if (!(activeObject instanceof Textbox)) activeObject.set({ height: value * SCALE_FACTOR, scaleY: 1 });
+        const newVal = value * SCALE_FACTOR;
+        if (isAspectLocked && !(activeObject instanceof Textbox)) {
+            const currentW = activeObject.getScaledWidth();
+            const currentH = activeObject.getScaledHeight();
+            const ratio = currentW / currentH;
+            activeObject.set({ height: newVal, width: newVal * ratio, scaleX: 1, scaleY: 1 });
+        } else {
+            if (!(activeObject instanceof Textbox)) activeObject.set({ height: newVal, scaleY: 1 });
+        }
     }
     else if (property === 'angle') activeObject.set('angle', value);
     else if (property === 'opacity') activeObject.set('opacity', value);
-     else if (property === 'fontWeight') activeObject.set('fontWeight', value);
+    else if (property === 'fontWeight') activeObject.set('fontWeight', value);
     else if (property === 'fontStyle') activeObject.set('fontStyle', value);
     else if (property === 'fontFamily') activeObject.set('fontFamily', value);
     else if (property === 'stroke') activeObject.set('stroke', value);
@@ -784,8 +1221,43 @@ export const PDFTemplateDesigner = () => {
     else if (property === 'underline') (activeObject as any).set('underline', value);
     
     activeObject.setCoords(); 
-    fabricCanvas.renderAll();
-    setLayers([...fabricCanvas.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse());
+    canvas.renderAll();
+    updateLayerList();
+  };
+
+  const updateSelectedData = (key: string, value: any) => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+    const activeObject = canvas.getActiveObject();
+    if (!activeObject) return;
+
+    // Initialize data if needed
+    if (!activeObject.data) activeObject.data = {};
+    
+    // Update data
+    activeObject.data = { ...activeObject.data, [key]: value };
+    
+    // Force re-render/update
+    forceUpdate({});
+  };
+
+  // Force update helper
+  const [, forceUpdate] = useState({});
+  const [columnsDialogOpen, setColumnsDialogOpen] = useState(false);
+  const [editingColumns, setEditingColumns] = useState<any[]>([]);
+
+  const handleEditColumns = () => {
+    const canvas = fabricCanvasRef.current;
+    const activeObject = canvas?.getActiveObject();
+    if (!activeObject || (activeObject as any).data?.type !== 'table') return;
+
+    setEditingColumns((activeObject as any).data?.cols || [{ label: "Col 1", width: 50 }]);
+    setColumnsDialogOpen(true);
+  };
+
+  const saveColumns = () => {
+    updateSelectedData('cols', editingColumns);
+    setColumnsDialogOpen(false);
   };
 
   const bringToFront = () => {
@@ -841,6 +1313,118 @@ export const PDFTemplateDesigner = () => {
     
     obj.setCoords(); 
     canvas.renderAll();
+    updateLayerList();
+  };
+
+  const deleteSelected = () => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+    const activeObjects = canvas.getActiveObjects();
+    if (activeObjects.length > 0) {
+        activeObjects.forEach(obj => canvas.remove(obj));
+        canvas.discardActiveObject();
+        canvas.renderAll();
+        updateLayerList();
+        toast({ title: "Objeto excluído", description: `${activeObjects.length} item(s) removido(s).` });
+    }
+  };
+
+  const duplicateSelected = () => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+    const activeObject = canvas.getActiveObject();
+    if (!activeObject) return;
+
+    activeObject.clone().then((cloned: any) => {
+        canvas.discardActiveObject();
+        cloned.set({
+            left: cloned.left + 10,
+            top: cloned.top + 10,
+            evented: true,
+        });
+        if (cloned.type === 'activeSelection') {
+            cloned.canvas = canvas;
+            cloned.forEachObject((obj: any) => canvas.add(obj));
+            cloned.setCoords();
+        } else {
+            canvas.add(cloned);
+        }
+        canvas.setActiveObject(cloned);
+        canvas.requestRenderAll();
+        updateLayerList();
+    });
+  };
+
+  const nudgeObject = (dir: 'up' | 'down' | 'left' | 'right', shiftKey: boolean) => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+    const activeObject = canvas.getActiveObject();
+    if (!activeObject) return;
+
+    const amt = shiftKey ? 10 : 1;
+    if (dir === 'up') activeObject.set('top', activeObject.top! - amt);
+    else if (dir === 'down') activeObject.set('top', activeObject.top! + amt);
+    else if (dir === 'left') activeObject.set('left', activeObject.left! - amt);
+    else if (dir === 'right') activeObject.set('left', activeObject.left! + amt);
+
+    activeObject.setCoords();
+    canvas.requestRenderAll();
+    // No need to update layer list for position changes unless thumbnails are used
+  };
+
+  const groupObjects = () => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+    const activeSelection = canvas.getActiveObject();
+    if (!activeSelection || !(activeSelection as any).getObjects) {
+        toast({ title: "Selecione múltiplos objetos", description: "Use Shift + Click para selecionar vários." });
+        return;
+    }
+    
+    const objects = (activeSelection as any).getObjects();
+    canvas.discardActiveObject();
+    objects.forEach((obj: any) => canvas.remove(obj));
+    
+    const group = new FabricGroup(objects);
+    (group as any).data = { type: 'folder', id: `folder-${Date.now()}`, name: 'Nova Pasta' };
+    
+    canvas.add(group);
+    canvas.setActiveObject(group);
+    canvas.renderAll();
+    setLayers([...canvas.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse());
+  };
+
+  const ungroupObjects = () => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+    const activeObject = canvas.getActiveObject();
+    if (!activeObject || !(activeObject instanceof FabricGroup)) return;
+    
+    const objects = activeObject.getObjects();
+    canvas.remove(activeObject);
+    objects.forEach((obj: any) => {
+        // Calculate absolute position before adding back to canvas
+        const pos = util.transformPoint(new Point(obj.left, obj.top), activeObject.calcTransformMatrix());
+        obj.set({ left: pos.x, top: pos.y });
+        canvas.add(obj);
+    });
+    
+    canvas.renderAll();
+    setLayers([...canvas.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse());
+  };
+
+  const toggleLock = (obj: any) => {
+    obj.set({
+        selectable: !obj.selectable,
+        evented: !obj.selectable,
+        lockMovementX: !obj.selectable,
+        lockMovementY: !obj.selectable,
+        lockRotation: !obj.selectable,
+        lockScalingX: !obj.selectable,
+        lockScalingY: !obj.selectable
+    });
+    fabricCanvasRef.current?.renderAll();
+    setLayers([...fabricCanvasRef.current!.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse());
   };
 
   const getPlacementPos = () => {
@@ -975,6 +1559,91 @@ export const PDFTemplateDesigner = () => {
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
         >
+          {/* Top Contextual Toolbar (Photoshop Style) */}
+          {selectedObject && (
+            <div className="h-10 bg-zinc-900 border-b border-white/10 flex items-center px-4 gap-6 z-40 shrink-0 shadow-md animate-in slide-in-from-top-2 duration-200">
+                <div className="flex items-center gap-2 border-r border-white/5 pr-4">
+                    <Label className="text-[10px] text-zinc-500 font-mono uppercase">Pos</Label>
+                    <div className="flex items-center gap-1">
+                        <span className="text-[9px] text-zinc-600 font-bold uppercase">X</span>
+                        <input type="number" value={Math.round(selectedObject.left / SCALE_FACTOR)} onChange={(e) => updateSelectedProperty('left', Number(e.target.value))} className="w-12 h-6 bg-zinc-950/50 border border-white/5 rounded text-[10px] text-white px-1 font-mono focus:ring-1 focus:ring-emerald-500/50 outline-none" />
+                    </div>
+                    <div className="flex items-center gap-1">
+                        <span className="text-[9px] text-zinc-600 font-bold uppercase">Y</span>
+                        <input type="number" value={Math.round(selectedObject.top / SCALE_FACTOR)} onChange={(e) => updateSelectedProperty('top', Number(e.target.value))} className="w-12 h-6 bg-zinc-950/50 border border-white/5 rounded text-[10px] text-white px-1 font-mono focus:ring-1 focus:ring-emerald-500/50 outline-none" />
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-2 border-r border-white/5 pr-4">
+                    <Label className="text-[10px] text-zinc-500 font-mono uppercase">Tam</Label>
+                    <div className="flex items-center gap-1">
+                        <span className="text-[9px] text-zinc-600 font-bold uppercase">L</span>
+                        <input type="number" value={Math.round(selectedObject.getScaledWidth() / SCALE_FACTOR)} onChange={(e) => updateSelectedProperty('width', Number(e.target.value))} className="w-12 h-6 bg-zinc-950/50 border border-white/5 rounded text-[10px] text-white px-1 font-mono focus:ring-1 focus:ring-emerald-500/50 outline-none" />
+                    </div>
+                    
+                    <Button variant="ghost" size="icon" className={`h-6 w-6 p-0 transition-all ${isAspectLocked ? 'text-emerald-400 bg-emerald-500/10' : 'text-zinc-600'}`} onClick={() => setIsAspectLocked(!isAspectLocked)} title="Manter Proporção">
+                        {isAspectLocked ? <Link2 className="h-3.5 w-3.5" /> : <Link2Off className="h-3.5 w-3.5" />}
+                    </Button>
+
+                    <div className="flex items-center gap-1">
+                        <span className="text-[9px] text-zinc-600 font-bold uppercase">H</span>
+                        <input type="number" value={Math.round(selectedObject.getScaledHeight() / SCALE_FACTOR)} onChange={(e) => updateSelectedProperty('height', Number(e.target.value))} className="w-12 h-6 bg-zinc-950/50 border border-white/5 rounded text-[10px] text-white px-1 font-mono focus:ring-1 focus:ring-emerald-500/50 outline-none" />
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-3 border-r border-white/5 pr-4">
+                     <div className="flex items-center gap-2">
+                        <Label className="text-[9px] text-zinc-500 uppercase font-mono">Cor</Label>
+                        <div className="relative flex items-center group">
+                            <div className="w-4 h-4 rounded-sm border border-white/20 shadow-inner group-hover:border-white/40 transition-all" style={{ backgroundColor: typeof selectedObject.fill === 'string' ? selectedObject.fill : 'transparent' }} />
+                            <input type="color" value={typeof selectedObject.fill === 'string' ? toHex(selectedObject.fill) : '#000000'} onChange={(e) => updateSelectedProperty('fill', e.target.value)} className="w-4 h-4 opacity-0 absolute cursor-pointer" />
+                        </div>
+                    </div>
+                    {!(selectedObject instanceof Textbox) && (
+                        <div className="flex items-center gap-2 border-l border-white/5 pl-3">
+                            <Label className="text-[9px] text-zinc-500 uppercase font-mono">Borda</Label>
+                            <div className="relative flex items-center group">
+                                <div className="w-4 h-4 rounded-sm border border-white/20 shadow-inner group-hover:border-white/40 transition-all" style={{ backgroundColor: typeof selectedObject.stroke === 'string' ? selectedObject.stroke : 'transparent' }} />
+                                <input type="color" value={typeof selectedObject.stroke === 'string' ? toHex(selectedObject.stroke) : '#000000'} onChange={(e) => updateSelectedProperty('stroke', e.target.value)} className="w-4 h-4 opacity-0 absolute cursor-pointer" />
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {selectedObject instanceof Textbox && (
+                    <div className="flex items-center gap-4 border-r border-white/5 pr-4">
+                        <Select value={selectedObject.fontFamily} onValueChange={(v) => updateSelectedProperty('fontFamily', v)}>
+                            <SelectTrigger className="h-6 w-28 bg-zinc-950/50 border border-white/5 text-[9px] text-zinc-300 focus:ring-0">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="bg-zinc-900 border-white/10 text-white">
+                                <SelectItem value="Helvetica" className="text-[10px]">Helvetica</SelectItem>
+                                <SelectItem value="Times-Roman" className="text-[10px]">Times New Roman</SelectItem>
+                                <SelectItem value="Courier" className="text-[10px]">Courier</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <div className="flex items-center gap-1">
+                            <input type="number" value={Math.round(pxToPt(selectedObject.fontSize!))} onChange={(e) => updateSelectedProperty('fontSize', Number(e.target.value))} className="w-10 h-6 bg-zinc-950/50 border border-white/5 rounded text-[10px] text-white px-1 font-mono outline-none" />
+                            <span className="text-[8px] text-zinc-600 font-bold uppercase">pt</span>
+                        </div>
+                        <div className="flex items-center gap-1 bg-zinc-950/50 p-0.5 rounded border border-white/5">
+                            <Button variant="ghost" size="icon" className={`h-5 w-5 ${selectedObject.fontWeight === 'bold' ? 'text-emerald-400 bg-white/5' : 'text-zinc-600'}`} onClick={() => updateSelectedProperty('fontWeight', selectedObject.fontWeight === 'bold' ? 'normal' : 'bold')}><Bold className="h-3 w-3" /></Button>
+                            <Button variant="ghost" size="icon" className={`h-5 w-5 ${selectedObject.fontStyle === 'italic' ? 'text-emerald-400 bg-white/5' : 'text-zinc-600'}`} onClick={() => updateSelectedProperty('fontStyle', selectedObject.fontStyle === 'italic' ? 'normal' : 'italic')}><Italic className="h-3 w-3" /></Button>
+                            <Button variant="ghost" size="icon" className={`h-5 w-5 ${(selectedObject as any).underline ? 'text-emerald-400 bg-white/5' : 'text-zinc-600'}`} onClick={() => updateSelectedProperty('underline', !(selectedObject as any).underline)}><Type className="h-3 w-3 underline" /></Button>
+                        </div>
+                    </div>
+                )}
+
+                <div className="flex-1 flex justify-end gap-2">
+                    <div className="flex items-center bg-zinc-950/40 p-0.5 rounded border border-white/5">
+                        <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-500 hover:text-white" onClick={() => alignObject('center')} title="Centralizar Horizontal"><CenterHorizontal className="h-3 w-3" /></Button>
+                        <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-500 hover:text-white" onClick={() => alignObject('middle')} title="Centralizar Vertical"><CenterVertical className="h-3 w-3" /></Button>
+                    </div>
+                    <Separator orientation="vertical" className="h-4 bg-white/10 mx-1 self-center" />
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-zinc-500 hover:text-red-400 hover:bg-red-500/10" onClick={deleteSelected} title="Excluir"><Trash2 className="h-3.5 w-3.5" /></Button>
+                </div>
+            </div>
+          )}
             {isDragging && (
                 <div className="absolute inset-0 z-50 pointer-events-none flex items-center justify-center bg-emerald-500/5 backdrop-blur-[2px]">
                     <div className="bg-emerald-500 text-white px-6 py-3 rounded-full flex items-center gap-3 shadow-2xl animate-bounce">
@@ -1040,208 +1709,310 @@ export const PDFTemplateDesigner = () => {
             </div>
         </main>
 
-        <aside className="w-[300px] border-l border-white/10 bg-zinc-900 flex flex-col z-10 shadow-2xl relative">
-            <div className="flex border-b border-white/5 bg-zinc-950/40 p-1">
-                {(['properties', 'layers', 'document'] as const).map(tab => (
-                    <button key={tab} onClick={() => setActiveSidebarTab(tab)} className={`flex-1 py-2 text-[10px] font-bold uppercase tracking-tight transition-all rounded-md ${activeSidebarTab === tab ? 'bg-zinc-800 text-emerald-400' : 'text-zinc-500 hover:text-zinc-300'}`}>
-                        {tab === 'properties' ? 'Ajustes' : tab === 'layers' ? 'Camadas' : 'Doc'}
-                    </button>
-                ))}
+        {/* Columns Editor Dialog */}
+         <Dialog open={columnsDialogOpen} onOpenChange={setColumnsDialogOpen}>
+            <DialogContent className="max-w-md bg-zinc-900 border-white/10 text-white">
+                <DialogHeader>
+                    <DialogTitle>Editor de Colunas</DialogTitle>
+                    <DialogDescription>Defina as colunas da tabela (largura em mm)</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                    {editingColumns.map((col, idx) => (
+                        <div key={idx} className="flex gap-2 items-end">
+                            <div className="flex-1 space-y-1">
+                                <Label className="text-xs">Título</Label>
+                                <Input value={col.label} onChange={(e) => {
+                                    const newCols = [...editingColumns];
+                                    newCols[idx] = { ...col, label: e.target.value };
+                                    setEditingColumns(newCols);
+                                }} className="bg-zinc-950 border-white/10" />
+                            </div>
+                            <div className="w-24 space-y-1">
+                                <Label className="text-xs">Largura</Label>
+                                <Input type="number" value={col.width} onChange={(e) => {
+                                    const newCols = [...editingColumns];
+                                    newCols[idx] = { ...col, width: Number(e.target.value) };
+                                    setEditingColumns(newCols);
+                                }} className="bg-zinc-950 border-white/10" />
+                            </div>
+                            <Button variant="ghost" size="icon" onClick={() => {
+                                const newCols = editingColumns.filter((_, i) => i !== idx);
+                                setEditingColumns(newCols);
+                            }} className="mb-0.5 text-zinc-500 hover:text-red-400"><Trash className="h-4 w-4" /></Button>
+                        </div>
+                    ))}
+                    <Button variant="outline" onClick={() => setEditingColumns([...editingColumns, { label: "Nova", width: 30 }])} className="w-full border-dashed border-white/20 text-zinc-400 hover:text-white"><PlusCircle className="mr-2 h-4 w-4" /> Adicionar Coluna</Button>
+                </div>
+                <div className="flex justify-end gap-2 mt-4">
+                    <Button variant="ghost" onClick={() => setColumnsDialogOpen(false)}>Cancelar</Button>
+                    <Button onClick={saveColumns} className="bg-emerald-600 hover:bg-emerald-700">Confirmar</Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+
+        <aside className="w-[300px] border-l border-white/10 bg-zinc-900 flex flex-col z-10 shadow-2xl relative overflow-hidden">
+            <div className="flex border-b border-white/5 bg-zinc-950/40 p-1 shrink-0">
+                <button 
+                  onClick={() => setActiveSidebarTab('designer')} 
+                  className={`flex-1 py-1.5 text-[9px] font-bold uppercase tracking-widest transition-all rounded-md flex items-center justify-center gap-2 ${activeSidebarTab !== 'document' ? 'bg-zinc-800 text-emerald-400 shadow-sm' : 'text-zinc-500 hover:text-zinc-300'}`}
+                >
+                    <Layers className="h-3 w-3" /> Designer
+                </button>
+                <button 
+                  onClick={() => setActiveSidebarTab('document')} 
+                  className={`flex-1 py-1.5 text-[9px] font-bold uppercase tracking-widest transition-all rounded-md flex items-center justify-center gap-2 ${activeSidebarTab === 'document' ? 'bg-zinc-800 text-emerald-400 shadow-sm' : 'text-zinc-500 hover:text-zinc-300'}`}
+                >
+                    <FileText className="h-3 w-3" /> Documento
+                </button>
             </div>
 
-            <ScrollArea className="flex-1">
-                {activeSidebarTab === 'properties' && (
-                    <div className="p-4 space-y-6 animate-in slide-in-from-right-4 duration-300">
-                        {selectedObject ? (
-                            <div className="space-y-6">
-                                <section className="space-y-4">
-                                    <Label className="text-[10px] uppercase text-zinc-500 font-extrabold flex items-center gap-2">Transformar</Label>
-                                    <div className="grid grid-cols-2 gap-3 p-3 bg-zinc-950/30 rounded-xl border border-white/5">
-                                        {['left', 'top', 'width', 'height'].map(prop => (
-                                            <div key={prop} className="space-y-1">
-                                                <Label className="text-[9px] text-zinc-500 uppercase font-mono">{prop === 'left' ? 'X' : prop === 'top' ? 'Y' : prop === 'width' ? 'L' : 'H'} (mm)</Label>
-                                                <Input type="number" value={Math.round((prop === 'left' || prop === 'top' ? selectedObject[prop] : selectedObject.getScaledWidth()) / SCALE_FACTOR)} onChange={(e) => updateSelectedProperty(prop, Number(e.target.value))} className="h-8 bg-zinc-900 border-none text-xs text-white font-mono" />
-                                            </div>
-                                        ))}
-                                        <div className="col-span-2 pt-2 space-y-2">
-                                            <div className="flex justify-between items-center"><Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Rotação</Label></div>
-                                            <div className="flex items-center gap-3">
-                                                <Slider value={[selectedObject.angle]} onValueChange={([v]) => updateSelectedProperty('angle', v)} max={360} step={1} className="flex-1" />
-                                                <div className="flex items-center bg-zinc-900 border border-white/5 rounded px-1 group focus-within:border-emerald-500/50 transition-all">
-                                                    <input type="number" value={Math.round(selectedObject.angle)} onChange={(e) => updateSelectedProperty('angle', Number(e.target.value))} className="w-8 h-6 bg-transparent border-none text-[10px] p-0 text-white font-mono text-right focus:ring-0" />
-                                                    <span className="text-[8px] text-zinc-500 ml-0.5">°</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </section>
-                                <section className="space-y-4">
-                                    <Label className="text-[10px] uppercase text-zinc-500 font-extrabold tracking-widest flex items-center justify-between">Aparência <Settings2 className="h-3 w-3 opacity-30" /></Label>
-                                    <div className="p-3 bg-zinc-950/30 rounded-xl border border-white/5 space-y-4">
-                                        <div className="space-y-2">
-                                            <Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Opacidade</Label>
-                                            <div className="flex items-center gap-3">
-                                                <Slider value={[selectedObject.opacity * 100]} onValueChange={([v]) => updateSelectedProperty('opacity', v/100)} max={100} step={1} className="flex-1" />
-                                                <div className="flex items-center bg-zinc-900 border border-white/5 rounded px-1 focus-within:border-emerald-500/50 transition-all">
-                                                    <input type="number" value={Math.round(selectedObject.opacity * 100)} onChange={(e) => updateSelectedProperty('opacity', Number(e.target.value)/100)} className="w-8 h-6 bg-transparent border-none text-[10px] p-0 text-white font-mono text-right focus:ring-0" />
-                                                    <span className="text-[8px] text-zinc-500 ml-0.5">%</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center justify-between gap-4">
-                                            <Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Preenchimento</Label>
-                                            <div className="flex items-center gap-2 bg-zinc-900 p-1.5 rounded-lg border border-white/5">
-                                                <div className="w-4 h-4 rounded-sm border border-white/20 shadow-inner" style={{ backgroundColor: typeof selectedObject.fill === 'string' ? selectedObject.fill : 'transparent' }} />
-                                                <input type="color" value={typeof selectedObject.fill === 'string' ? selectedObject.fill : '#000000'} onChange={(e) => updateSelectedProperty('fill', e.target.value)} className="w-10 h-6 border-none bg-transparent p-0 cursor-pointer opacity-0 absolute" />
-                                                <span className="text-[10px] font-mono text-zinc-400 uppercase">{typeof selectedObject.fill === 'string' ? selectedObject.fill : '---'}</span>
-                                            </div>
-                                        </div>
-                                        
-                                        {!(selectedObject instanceof Textbox) && (
-                                            <div className="space-y-4 pt-2 border-t border-white/5">
-                                                <div className="space-y-2">
-                                                    <Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Borda (Espessura)</Label>
+            {activeSidebarTab !== 'document' ? (
+                <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                    {/* Adjustments Section - Top Half */}
+                    <div className="h-1/2 flex flex-col min-h-0 border-b border-white/5 bg-zinc-900">
+                        <div className="p-2 border-b border-white/5 flex items-center gap-2 bg-zinc-900/50 shrink-0">
+                            <Label className="text-[9px] text-zinc-500 uppercase font-black tracking-widest flex items-center gap-2">
+                                <Settings2 className="h-2.5 w-2.5" /> Ajustes
+                            </Label>
+                        </div>
+                        <ScrollArea className="flex-1">
+                            <div className="p-4 space-y-6">
+                                {selectedObject ? (
+                                    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                        <section className="space-y-4">
+                                            <Label className="text-[10px] uppercase text-zinc-500 font-extrabold flex items-center gap-2 underline underline-offset-4 decoration-emerald-500/30">Transformar</Label>
+                                            <div className="grid grid-cols-2 gap-3 p-3 bg-zinc-950/30 rounded-xl border border-white/5 shadow-inner">
+                                                {['left', 'top', 'width', 'height'].map(prop => (
+                                                    <div key={prop} className="space-y-1">
+                                                        <Label className="text-[9px] text-zinc-500 uppercase font-mono">{prop === 'left' ? 'X' : prop === 'top' ? 'Y' : prop === 'width' ? 'L' : 'H'} (mm)</Label>
+                                                        <Input type="number" value={Math.round((prop === 'left' || prop === 'top' ? selectedObject[prop] : selectedObject.getScaledWidth()) / SCALE_FACTOR)} onChange={(e) => updateSelectedProperty(prop, Number(e.target.value))} className="h-8 bg-zinc-900 border-none text-xs text-white font-mono focus:ring-1 focus:ring-emerald-500/30" />
+                                                    </div>
+                                                ))}
+                                                <div className="col-span-2 pt-2 space-y-2">
+                                                    <div className="flex justify-between items-center"><Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Rotação</Label></div>
                                                     <div className="flex items-center gap-3">
-                                                        <Slider value={[(selectedObject.strokeWidth || 0) / SCALE_FACTOR]} onValueChange={([v]) => updateSelectedProperty('strokeWidth', v)} max={10} step={0.1} className="flex-1" />
+                                                        <Slider value={[selectedObject.angle]} onValueChange={([v]) => updateSelectedProperty('angle', v)} max={360} step={1} className="flex-1" />
+                                                        <div className="flex items-center bg-zinc-900 border border-white/5 rounded px-1 group focus-within:border-emerald-500/50 transition-all">
+                                                            <input type="number" value={Math.round(selectedObject.angle)} onChange={(e) => updateSelectedProperty('angle', Number(e.target.value))} className="w-8 h-6 bg-transparent border-none text-[10px] p-0 text-white font-mono text-right focus:ring-0" />
+                                                            <span className="text-[8px] text-zinc-500 ml-0.5">°</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </section>
+                                        <section className="space-y-4">
+                                            <Label className="text-[10px] uppercase text-zinc-500 font-extrabold tracking-widest flex items-center justify-between underline underline-offset-4 decoration-emerald-500/30">Aparência <Settings2 className="h-3 w-3 opacity-30" /></Label>
+                                            <div className="p-3 bg-zinc-950/30 rounded-xl border border-white/5 space-y-4 shadow-inner">
+                                                <div className="space-y-2">
+                                                    <Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Opacidade</Label>
+                                                    <div className="flex items-center gap-3">
+                                                        <Slider value={[selectedObject.opacity * 100]} onValueChange={([v]) => updateSelectedProperty('opacity', v/100)} max={100} step={1} className="flex-1" />
                                                         <div className="flex items-center bg-zinc-900 border border-white/5 rounded px-1 focus-within:border-emerald-500/50 transition-all">
-                                                            <input type="number" value={Math.round(((selectedObject.strokeWidth || 0) / SCALE_FACTOR) * 10) / 10} onChange={(e) => updateSelectedProperty('strokeWidth', Number(e.target.value))} className="w-8 h-6 bg-transparent border-none text-[10px] p-0 text-white font-mono text-right focus:ring-0" />
-                                                            <span className="text-[8px] text-zinc-500 ml-0.5">mm</span>
+                                                            <input type="number" value={Math.round(selectedObject.opacity * 100)} onChange={(e) => updateSelectedProperty('opacity', Number(e.target.value)/100)} className="w-8 h-6 bg-transparent border-none text-[10px] p-0 text-white font-mono text-right focus:ring-0" />
+                                                            <span className="text-[8px] text-zinc-500 ml-0.5">%</span>
                                                         </div>
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center justify-between gap-4">
-                                                    <Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Cor da Borda</Label>
+                                                    <Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Preenchimento</Label>
                                                     <div className="flex items-center gap-2 bg-zinc-900 p-1.5 rounded-lg border border-white/5">
-                                                        <div className="w-4 h-4 rounded-sm border border-white/20 shadow-inner" style={{ backgroundColor: typeof selectedObject.stroke === 'string' ? selectedObject.stroke : 'transparent' }} />
-                                                        <input type="color" value={typeof selectedObject.stroke === 'string' ? selectedObject.stroke : '#000000'} onChange={(e) => updateSelectedProperty('stroke', e.target.value)} className="w-10 h-6 border-none bg-transparent p-0 cursor-pointer opacity-0 absolute" />
-                                                        <span className="text-[10px] font-mono text-zinc-400 uppercase">{typeof selectedObject.stroke === 'string' ? selectedObject.stroke : '---'}</span>
+                                                        <div className="w-4 h-4 rounded-sm border border-white/20 shadow-inner" style={{ backgroundColor: typeof selectedObject.fill === 'string' ? selectedObject.fill : 'transparent' }} />
+                                                        <input type="color" value={typeof selectedObject.fill === 'string' ? toHex(selectedObject.fill) : '#000000'} onChange={(e) => updateSelectedProperty('fill', e.target.value)} className="w-10 h-6 border-none bg-transparent p-0 cursor-pointer opacity-0 absolute" />
+                                                        <span className="text-[10px] font-mono text-zinc-400 uppercase">{typeof selectedObject.fill === 'string' ? toHex(selectedObject.fill) : '---'}</span>
                                                     </div>
                                                 </div>
+                                                
+                                                {!(selectedObject instanceof Textbox) && (
+                                                    <div className="space-y-4 pt-2 border-t border-white/5">
+                                                        <div className="space-y-2">
+                                                            <Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Borda (Espessura)</Label>
+                                                            <div className="flex items-center gap-3">
+                                                                <Slider value={[(selectedObject.strokeWidth || 0) / SCALE_FACTOR]} onValueChange={([v]) => updateSelectedProperty('strokeWidth', v)} max={10} step={0.1} className="flex-1" />
+                                                                <div className="flex items-center bg-zinc-900 border border-white/5 rounded px-1 focus-within:border-emerald-500/50 transition-all">
+                                                                    <input type="number" value={Math.round(((selectedObject.strokeWidth || 0) / SCALE_FACTOR) * 10) / 10} onChange={(e) => updateSelectedProperty('strokeWidth', Number(e.target.value))} className="w-8 h-6 bg-transparent border-none text-[10px] p-0 text-white font-mono text-right focus:ring-0" />
+                                                                    <span className="text-[8px] text-zinc-500 ml-0.5">mm</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-center justify-between gap-4">
+                                                            <Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Cor da Borda</Label>
+                                                            <div className="flex items-center gap-2 bg-zinc-900 p-1.5 rounded-lg border border-white/5">
+                                                                <div className="w-4 h-4 rounded-sm border border-white/20 shadow-inner" style={{ backgroundColor: typeof selectedObject.stroke === 'string' ? selectedObject.stroke : 'transparent' }} />
+                                                                <input type="color" value={typeof selectedObject.stroke === 'string' ? toHex(selectedObject.stroke) : '#000000'} onChange={(e) => updateSelectedProperty('stroke', e.target.value)} className="w-10 h-6 border-none bg-transparent p-0 cursor-pointer opacity-0 absolute" />
+                                                                <span className="text-[10px] font-mono text-zinc-400 uppercase">{typeof selectedObject.stroke === 'string' ? toHex(selectedObject.stroke) : '---'}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
+                                        </section>
+
+                                        {/* Table Properties */}
+                                        {(selectedObject as any).data?.type === 'table' && (
+                                            <section className="space-y-4">
+                                                <Label className="text-[10px] uppercase text-zinc-500 font-extrabold tracking-widest flex items-center justify-between underline underline-offset-4 decoration-emerald-500/30">Tabela <TableIcon className="h-3 w-3 opacity-30" /></Label>
+                                                <div className="p-3 bg-zinc-950/30 rounded-xl border border-white/5 space-y-4 shadow-inner">
+                                                    <div className="flex items-center justify-between">
+                                                        <Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Mostrar Cabeçalho</Label>
+                                                        <Switch 
+                                                            checked={(selectedObject as any).data.showHeader !== false} 
+                                                            onCheckedChange={(checked) => updateSelectedData('showHeader', checked)} 
+                                                            className="data-[state=checked]:bg-emerald-500"
+                                                        />
+                                                    </div>
+                                                    <Button variant="outline" size="sm" onClick={handleEditColumns} className="w-full text-xs h-8 border-white/10 bg-zinc-900 hover:bg-zinc-800 text-zinc-300">
+                                                        <Settings2 className="mr-2 h-3.5 w-3.5" /> Editar Colunas
+                                                    </Button>
+                                                </div>
+                                            </section>
                                         )}
-                                    </div>
-                                </section>
 
-                                {selectedObject instanceof Textbox && (
-                                    <section className="space-y-4">
-                                        <Label className="text-[10px] uppercase text-zinc-500 font-extrabold tracking-widest">Caractere</Label>
-                                        <div className="p-3 bg-zinc-950/30 rounded-xl border border-white/5 space-y-4">
-                                            <div className="space-y-1">
-                                                <Label className="text-[8px] text-zinc-600 uppercase font-mono tracking-tighter">Família da Fonte</Label>
-                                                <Select value={selectedObject.fontFamily} onValueChange={(v) => updateSelectedProperty('fontFamily', v)}>
-                                                    <SelectTrigger className="h-8 bg-zinc-900 border-none text-[10px] text-zinc-100 focus:ring-0 font-medium">
-                                                        <SelectValue placeholder="Fonte" />
-                                                    </SelectTrigger>
-                                                    <SelectContent className="bg-zinc-900 border-white/10 text-white">
-                                                        <SelectItem value="Helvetica" className="text-[10px]">Helvetica (Padrão)</SelectItem>
-                                                        <SelectItem value="Times-Roman" className="text-[10px] font-serif">Times Roman</SelectItem>
-                                                        <SelectItem value="Courier" className="text-[10px] font-mono">Courier</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-3">
-                                                <div className="space-y-1">
-                                                    <Label className="text-[8px] text-zinc-600 uppercase font-mono tracking-tighter">Tamanho</Label>
-                                                    <div className="flex items-center bg-zinc-900 border border-white/5 rounded h-8 px-2 focus-within:border-emerald-500/50 transition-all">
-                                                        <Input type="number" value={Math.round(pxToPt(selectedObject.fontSize!))} onChange={(e) => updateSelectedProperty('fontSize', Number(e.target.value))} className="h-full bg-transparent border-none text-[10px] p-0 font-mono text-white focus:ring-0 shadow-none" />
-                                                        <span className="text-[8px] text-zinc-600 ml-1 font-bold">pt</span>
+                                        {selectedObject instanceof Textbox && (
+                                            <section className="space-y-4">
+                                                <Label className="text-[10px] uppercase text-zinc-500 font-extrabold tracking-widest underline underline-offset-4 decoration-emerald-500/30">Caractere</Label>
+                                                <div className="p-3 bg-zinc-950/30 rounded-xl border border-white/5 space-y-4 shadow-inner">
+                                                    <div className="space-y-1">
+                                                        <Label className="text-[8px] text-zinc-600 uppercase font-mono tracking-tighter">Família da Fonte</Label>
+                                                        <Select value={selectedObject.fontFamily} onValueChange={(v) => updateSelectedProperty('fontFamily', v)}>
+                                                            <SelectTrigger className="h-8 bg-zinc-900 border-none text-[10px] text-zinc-100 focus:ring-0 font-medium font-mono">
+                                                                <SelectValue placeholder="Fonte" />
+                                                            </SelectTrigger>
+                                                            <SelectContent className="bg-zinc-900 border-white/10 text-white font-mono">
+                                                                <SelectItem value="Helvetica" className="text-[10px] font-sans">Helvetica (Padrão)</SelectItem>
+                                                                <SelectItem value="Times-Roman" className="text-[10px] font-serif">Times Roman</SelectItem>
+                                                                <SelectItem value="Courier" className="text-[10px] font-mono">Courier</SelectItem>
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 gap-3">
+                                                        <div className="space-y-1">
+                                                            <Label className="text-[8px] text-zinc-600 uppercase font-mono tracking-tighter">Tamanho</Label>
+                                                            <div className="flex items-center bg-zinc-900 border border-white/5 rounded h-8 px-2 focus-within:border-emerald-500/50 transition-all">
+                                                                <Input type="number" value={Math.round(pxToPt(selectedObject.fontSize!))} onChange={(e) => updateSelectedProperty('fontSize', Number(e.target.value))} className="h-full bg-transparent border-none text-[10px] p-0 font-mono text-white focus:ring-0 shadow-none" />
+                                                                <span className="text-[8px] text-zinc-600 ml-1 font-bold">pt</span>
+                                                            </div>
+                                                        </div>
+                                                        <div className="space-y-1">
+                                                            <Label className="text-[8px] text-zinc-600 uppercase font-mono tracking-tighter">Estilo</Label>
+                                                            <div className="flex gap-1 bg-zinc-900 p-0.5 rounded-md h-8 items-center border border-white/5">
+                                                                <Button variant={selectedObject.fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" title="Negrito" className={`h-6 w-full ${selectedObject.fontWeight === 'bold' ? 'bg-zinc-700' : ''}`} onClick={() => updateSelectedProperty('fontWeight', selectedObject.fontWeight === 'bold' ? 'normal' : 'bold')}><Bold className="h-3 w-3" /></Button>
+                                                                <Button variant={selectedObject.fontStyle === 'italic' ? 'secondary' : 'ghost'} size="icon" title="Itálico" className={`h-6 w-full ${selectedObject.fontStyle === 'italic' ? 'bg-zinc-700' : ''}`} onClick={() => updateSelectedProperty('fontStyle', selectedObject.fontStyle === 'italic' ? 'normal' : 'italic')}><Italic className="h-3 w-3" /></Button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex gap-1 bg-zinc-900 p-1.5 rounded-lg border border-white/5">
+                                                        <Button variant={selectedObject.textAlign === 'left' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-full" onClick={() => updateSelectedProperty('textAlign', 'left')}><AlignLeft className="h-3 w-3" /></Button>
+                                                        <Button variant={selectedObject.textAlign === 'center' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-full" onClick={() => updateSelectedProperty('textAlign', 'center')}><CenterHorizontal className="h-3 w-3" /></Button>
+                                                        <Button variant={selectedObject.textAlign === 'right' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-full" onClick={() => updateSelectedProperty('textAlign', 'right')}><AlignRight className="h-3 w-3" /></Button>
+                                                        <Button variant={(selectedObject as any).underline ? 'secondary' : 'ghost'} size="icon" title="Sublinhado" className="h-7 w-full" onClick={() => updateSelectedProperty('underline', !(selectedObject as any).underline)}><Type className="h-3 w-3 underline" /></Button>
+                                                    </div>
+                                                    
+                                                     <div className="space-y-2 pt-2 border-t border-white/5">
+                                                        <Label className="text-[8px] text-zinc-600 uppercase font-mono tracking-tighter">Inserir Variável</Label>
+                                                        <Select onValueChange={(v) => {
+                                                            const newText = (selectedObject as Textbox).text ? (selectedObject as Textbox).text + ' ' + v : v;
+                                                            (selectedObject as Textbox).set('text', newText);
+                                                            fabricCanvasRef.current?.renderAll();
+                                                            forceUpdate({}); // Force UI refresh
+                                                        }}>
+                                                            <SelectTrigger className="h-7 bg-zinc-900 border-white/5 text-[10px] text-zinc-300">
+                                                                <SelectValue placeholder="Escolher variável..." />
+                                                            </SelectTrigger>
+                                                            <SelectContent className="bg-zinc-900 border-white/10 text-white font-mono">
+                                                                {AVAILABLE_VARIABLES.map((v, i) => (
+                                                                    <SelectItem key={i} value={v.value} className="text-[10px]">{v.label}</SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
                                                     </div>
                                                 </div>
-                                                <div className="space-y-1">
-                                                    <Label className="text-[8px] text-zinc-600 uppercase font-mono tracking-tighter">Estilo</Label>
-                                                    <div className="flex gap-1 bg-zinc-900 p-0.5 rounded-md h-8 items-center border border-white/5">
-                                                        <Button variant={selectedObject.fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" title="Negrito" className={`h-6 w-full ${selectedObject.fontWeight === 'bold' ? 'bg-zinc-700' : ''}`} onClick={() => updateSelectedProperty('fontWeight', selectedObject.fontWeight === 'bold' ? 'normal' : 'bold')}><Bold className="h-3 w-3" /></Button>
-                                                        <Button variant={selectedObject.fontStyle === 'italic' ? 'secondary' : 'ghost'} size="icon" title="Itálico" className={`h-6 w-full ${selectedObject.fontStyle === 'italic' ? 'bg-zinc-700' : ''}`} onClick={() => updateSelectedProperty('fontStyle', selectedObject.fontStyle === 'italic' ? 'normal' : 'italic')}><Italic className="h-3 w-3" /></Button>
-                                                    </div>
+                                            </section>
+                                        )}
+                                        <section className="space-y-4 pb-8">
+                                            <Label className="text-[10px] uppercase text-zinc-500 font-extrabold flex gap-2 items-center underline underline-offset-4 decoration-emerald-500/30">Organizar</Label>
+                                            <div className="p-3 bg-zinc-950/30 rounded-xl border border-white/5 space-y-4 shadow-inner">
+                                                <div className="grid grid-cols-4 gap-1">
+                                                    <Button variant="ghost" size="icon" title="Trazer para frente" className="h-8" onClick={bringToFront}><ChevronUp className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" title="Enviar para trás" className="h-8" onClick={sendToBack}><ChevronDown className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" title="Recuar" className="h-8" onClick={sendBackward}><Minus className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" title="Avançar" className="h-8" onClick={bringForward}><Plus className="h-4 w-4" /></Button>
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-1 pt-2 border-t border-white/5">
+                                                    <Button variant="ghost" size="icon" title="Alinhar Esquerda" className="h-8" onClick={() => alignObject('left')}><AlignLeft className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" title="Alinhar Centro" className="h-8" onClick={() => alignObject('center')}><CenterHorizontal className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" title="Alinhar Direita" className="h-8" onClick={() => alignObject('right')}><AlignRight className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" title="Alinhar Topo" className="h-8" onClick={() => alignObject('top')}><AlignTop className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" title="Alinhar Meio" className="h-8" onClick={() => alignObject('middle')}><CenterVertical className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" title="Alinhar Base" className="h-8" onClick={() => alignObject('bottom')}><AlignBottom className="h-4 w-4" /></Button>
                                                 </div>
                                             </div>
-                                            <div className="flex gap-1 bg-zinc-900 p-1.5 rounded-lg border border-white/5">
-                                                <Button variant={selectedObject.textAlign === 'left' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-full" onClick={() => updateSelectedProperty('textAlign', 'left')}><AlignLeft className="h-3 w-3" /></Button>
-                                                <Button variant={selectedObject.textAlign === 'center' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-full" onClick={() => updateSelectedProperty('textAlign', 'center')}><CenterHorizontal className="h-3 w-3" /></Button>
-                                                <Button variant={selectedObject.textAlign === 'right' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-full" onClick={() => updateSelectedProperty('textAlign', 'right')}><AlignRight className="h-3 w-3" /></Button>
-                                                <Button variant={selectedObject.underline ? 'secondary' : 'ghost'} size="icon" title="Sublinhado" className="h-7 w-full" onClick={() => updateSelectedProperty('underline', !selectedObject.underline)}><Type className="h-3 w-3 underline" /></Button>
-                                            </div>
-                                        </div>
-                                    </section>
+                                        </section>
+                                    </div>
+                                ) : (
+                                    <div className="py-20 flex flex-col items-center opacity-10 blur-[1px]">
+                                        <Move className="h-10 w-10 mb-4" />
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-center">Nenhum objeto<br/>selecionado</p>
+                                    </div>
                                 )}
-                                <section className="space-y-4">
-                                    <Label className="text-[10px] uppercase text-zinc-500 font-extrabold">Organizar</Label>
-                                    <div className="p-3 bg-zinc-950/30 rounded-xl border border-white/5 space-y-4">
-                                        <div className="grid grid-cols-4 gap-1">
-                                            <Button variant="ghost" size="icon" title="Trazer para frente" className="h-8" onClick={bringToFront}><ChevronUp className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" title="Enviar para trás" className="h-8" onClick={sendToBack}><ChevronDown className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" title="Recuar" className="h-8" onClick={sendBackward}><Minus className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" title="Avançar" className="h-8" onClick={bringForward}><Plus className="h-4 w-4" /></Button>
-                                        </div>
-                                        <div className="grid grid-cols-3 gap-1 pt-2 border-t border-white/5">
-                                            <Button variant="ghost" size="icon" title="Alinhar Esquerda" className="h-8" onClick={() => alignObject('left')}><AlignLeft className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" title="Alinhar Centro" className="h-8" onClick={() => alignObject('center')}><CenterHorizontal className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" title="Alinhar Direita" className="h-8" onClick={() => alignObject('right')}><AlignRight className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" title="Alinhar Topo" className="h-8" onClick={() => alignObject('top')}><AlignTop className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" title="Alinhar Meio" className="h-8" onClick={() => alignObject('middle')}><CenterVertical className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" title="Alinhar Base" className="h-8" onClick={() => alignObject('bottom')}><AlignBottom className="h-4 w-4" /></Button>
-                                        </div>
-                                    </div>
-                                </section>
-                                <section className="space-y-2 pt-4">
-                                    <div className="flex gap-2">
-                                        <Button variant="destructive" size="sm" className="flex-1 h-8 gap-2 text-[10px] uppercase font-bold" onClick={() => { fabricCanvasRef.current?.remove(selectedObject); fabricCanvasRef.current?.discardActiveObject(); fabricCanvasRef.current?.renderAll(); setSelectedObject(null); }}><Trash2 className="h-3.5 w-3.5" /> Excluir</Button>
-                                        <Button variant="secondary" size="sm" className="flex-1 h-8 gap-2 text-[10px] uppercase font-bold" onClick={() => { selectedObject.clone().then((cloned: any) => { cloned.set({ left: selectedObject.left + 10, top: selectedObject.top + 10 }); fabricCanvasRef.current?.add(cloned); fabricCanvasRef.current?.setActiveObject(cloned); fabricCanvasRef.current?.renderAll(); }); }}><Copy className="h-3.5 w-3.5" /> Duplicar</Button>
-                                    </div>
-                                </section>
-                            </div>
-                        ) : (
-                            <div className="py-20 flex flex-col items-center opacity-20"><Move className="h-10 w-10 mb-4" /><p className="text-[10px] font-bold uppercase">Nada Selecionado</p></div>
-                        )}
-                    </div>
-                )}
-
-                {activeSidebarTab === 'layers' && (
-                    <div className="p-0 flex flex-col h-full animate-in slide-in-from-right-4 duration-300">
-                        <div className="p-3 bg-zinc-950/40 border-b border-white/5 space-y-3">
-                            <div className="flex items-center justify-between">
-                                <Label className="text-[8px] text-zinc-500 uppercase font-black tracking-[0.2em]">Camadas</Label>
-                                <div className="flex items-center gap-1">
-                                    <Button variant="ghost" size="icon" className="h-5 w-5 text-zinc-600 hover:text-white"><Lock className="h-2.5 w-2.5" /></Button>
-                                    <Button variant="ghost" size="icon" className="h-5 w-5 text-zinc-600 hover:text-white"><Trash2 className="h-2.5 w-2.5" /></Button>
-                                </div>
-                            </div>
-                            <div className="space-y-1.5">
-                                <div className="flex justify-between items-center"><Label className="text-[8px] text-zinc-600 uppercase font-bold">Opacidade Geral</Label><span className="text-[8px] text-emerald-500/70 font-mono">100%</span></div>
-                                <Slider disabled value={[100]} max={100} step={1} className="opacity-30" />
-                            </div>
-                        </div>
-                        <ScrollArea className="flex-1">
-                            <div className="p-2 space-y-0.5">
-                                {layers.map((obj, idx) => {
-                                    const isSelected = selectedObject === obj;
-                                    const typeIcon = obj.data?.type === 'text' ? <Type className="h-2.5 w-2.5" /> : (obj.data?.type === 'image' ? <ImageIcon className="h-2.5 w-2.5" /> : <Square className="h-2.5 w-2.5" />);
-                                    return (
-                                        <div key={idx} onClick={() => { fabricCanvasRef.current?.setActiveObject(obj); fabricCanvasRef.current?.requestRenderAll(); }} className={`flex items-center gap-3 p-2 rounded-md cursor-pointer transition-all group ${isSelected ? 'bg-zinc-800 border-zinc-700 shadow-inner' : 'hover:bg-zinc-800/40 border-transparent'} border`}>
-                                            <div onClick={(e) => { e.stopPropagation(); obj.set('visible', !obj.visible); fabricCanvasRef.current?.renderAll(); setLayers([...layers]); }} className={`w-4 flex justify-center ${obj.visible ? 'text-zinc-400' : 'text-zinc-700'}`}>
-                                                {obj.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                                            </div>
-                                            <div className="w-8 h-8 bg-zinc-950 flex items-center justify-center rounded border border-white/5 text-zinc-600 bg-center bg-cover bg-no-repeat overflow-hidden relative">
-                                                {typeIcon}
-                                                {obj.data?.type === 'image' && obj.data.src && <img src={obj.data.src} className="absolute inset-0 w-full h-full object-cover opacity-50" />}
-                                                {isSelected && <div className="absolute inset-0 border border-emerald-500/50" />}
-                                            </div>
-                                            <div className="flex-1 overflow-hidden">
-                                                <p className={`text-[10px] font-medium truncate ${isSelected ? 'text-zinc-100' : 'text-zinc-500'}`}>{obj.data?.type || obj.type}{obj.text && <span className="text-zinc-700 ml-1">"{obj.text.substring(0,8)}..."</span>}</p>
-                                            </div>
-                                             <Button variant="ghost" size="icon" className={`h-6 w-6 text-zinc-700 ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} onClick={(e) => { e.stopPropagation(); const c = fabricCanvasRef.current; if(c) { c.remove(obj); c.requestRenderAll(); } }}><Trash2 className="h-2.5 w-2.5" /></Button>
-                                        </div>
-                                    );
-                                })}
                             </div>
                         </ScrollArea>
                     </div>
-                )}
 
-                {activeSidebarTab === 'document' && (
-                    <div className="p-4 space-y-6">
+                    {/* Layers Section - Bottom Half */}
+                    <div className="h-1/2 flex flex-col min-h-0 bg-zinc-950/20">
+                        <div className="p-2 border-b border-white/5 flex items-center justify-between bg-zinc-900/50 shrink-0">
+                            <Label className="text-[9px] text-zinc-500 uppercase font-black tracking-widest flex items-center gap-2">
+                                <Layers className="h-2.5 w-2.5" /> Camadas
+                            </Label>
+                            <div className="flex items-center gap-1">
+                                <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-600 hover:text-emerald-400" onClick={groupObjects} title="Agrupar Selecionados"><FolderPlus className="h-3 w-3" /></Button>
+                                <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-600 hover:text-red-400" onClick={() => { 
+                                    const c = fabricCanvasRef.current; 
+                                    if(c) { 
+                                        const activeObjs = c.getActiveObjects();
+                                        activeObjs.forEach(o => c.remove(o));
+                                        c.discardActiveObject();
+                                        c.requestRenderAll();
+                                        setLayers([...c.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse());
+                                    } 
+                                }} title="Excluir Selecionados"><Trash2 className="h-3 w-3" /></Button>
+                            </div>
+                        </div>
+                        <DragDropContext onDragEnd={onDragEnd}>
+                            <Droppable droppableId="layers-list">
+                                {(provided) => (
+                                    <ScrollArea className="flex-1" ref={provided.innerRef} {...provided.droppableProps}>
+                                        <div className="p-2 space-y-0.5">
+                                            {layers.map((obj, idx) => {
+                                                obj.layerIndex = idx; // Assign index for Draggable
+                                                return (
+                                                    <LayerItem 
+                                                        key={obj.data?.id || idx} 
+                                                        obj={obj} 
+                                                        depth={0} 
+                                                        selectedObject={selectedObject}
+                                                        fabricCanvas={fabricCanvasRef.current!}
+                                                        onRefresh={() => setLayers([...fabricCanvasRef.current!.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse())}
+                                                        expandedFolders={expandedFolders}
+                                                        toggleFolder={toggleFolder}
+                                                    />
+                                                );
+                                            })}
+                                            {provided.placeholder}
+                                        </div>
+                                    </ScrollArea>
+                                )}
+                            </Droppable>
+                        </DragDropContext>
+                    </div>
+                </div>
+            ) : (
+                <ScrollArea className="flex-1">
+                    <div className="p-4 space-y-6 animate-in slide-in-from-right-4 duration-300">
                         <section className="space-y-4">
-                            <Label className="text-[10px] uppercase text-zinc-500 font-extrabold">Página</Label>
+                            <Label className="text-[10px] uppercase text-zinc-500 font-extrabold flex items-center justify-between">
+                                Página
+                            </Label>
                             <div className="p-3 bg-zinc-950/30 rounded-xl border border-white/5 space-y-2">
                                 <p className="text-[11px] text-zinc-400 font-mono">{pageSize.toUpperCase()} - {orientation.toUpperCase()}</p>
                                 <div className="grid grid-cols-2 gap-2 mt-4">
@@ -1259,8 +2030,8 @@ export const PDFTemplateDesigner = () => {
                             </div>
                         </section>
                     </div>
-                )}
-            </ScrollArea>
+                </ScrollArea>
+            )}
         </aside>
       </div>
 
@@ -1289,6 +2060,53 @@ export const PDFTemplateDesigner = () => {
               </DialogHeader>
               <div className="py-6 space-y-4">
                   <p className="text-sm text-zinc-400">Como você deseja importar as páginas deste documento?</p>
+                  
+                  {/* Hybrid Import Controls - Integrated into Flow */}
+                  <div className="space-y-2 bg-zinc-950/50 p-3 rounded-md border border-white/5">
+                        <Label className="text-[10px] uppercase text-zinc-500 font-extrabold mb-2 block">Opções de Camadas</Label>
+                        
+                        <div className="flex items-start space-x-3">
+                            <input 
+                                type="checkbox" 
+                                id="importImageDialog" 
+                                checked={isImageImportEnabled} 
+                                onChange={(e) => setIsImageImportEnabled(e.target.checked)}
+                                className="mt-0.5 h-4 w-4 rounded border-zinc-600 text-emerald-500 focus:ring-emerald-500 bg-zinc-900"
+                            />
+                            <div className="space-y-0.5">
+                                <Label htmlFor="importImageDialog" className="text-xs font-bold text-zinc-300 cursor-pointer">Imagem de Fundo (Guia)</Label>
+                                <p className="text-[10px] text-zinc-500">Visual original intacto no fundo.</p>
+                            </div>
+                        </div>
+
+                        <div className="flex items-start space-x-3">
+                            <input 
+                                type="checkbox" 
+                                id="extractTextDialog" 
+                                checked={isTextExtractionEnabled} 
+                                onChange={(e) => setIsTextExtractionEnabled(e.target.checked)}
+                                className="mt-0.5 h-4 w-4 rounded border-emerald-500 text-emerald-500 focus:ring-emerald-500 bg-zinc-900"
+                            />
+                            <div className="space-y-0.5">
+                                <Label htmlFor="extractTextDialog" className="text-xs font-bold text-white cursor-pointer">Extração de Texto</Label>
+                                <p className="text-[10px] text-zinc-400">Converte conteúdo em caixas editáveis.</p>
+                            </div>
+                        </div>
+                        <div className="flex items-start space-x-3">
+                            <input 
+                                type="checkbox" 
+                                id="extractSvgDialog" 
+                                checked={isSvgExtractionEnabled} 
+                                onChange={(e) => setIsSvgExtractionEnabled(e.target.checked)}
+                                className="mt-0.5 h-4 w-4 rounded border-purple-500 text-purple-500 focus:ring-purple-500 bg-zinc-900"
+                            />
+                            <div className="space-y-0.5">
+                                <Label htmlFor="extractSvgDialog" className="text-xs font-bold text-white cursor-pointer">Vetores (SVG)</Label>
+                                <p className="text-[10px] text-zinc-400">Linhas, formas e vetores editáveis. (Experimental)</p>
+                            </div>
+                        </div>
+                  </div>
+
                   <div className="grid grid-cols-1 gap-3">
                       <Button 
                         variant="outline" 
