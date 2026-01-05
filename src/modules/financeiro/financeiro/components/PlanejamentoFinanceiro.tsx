@@ -14,11 +14,14 @@ import { TABLES } from "@/core/utils/supabase-tables";
 interface PlanejamentoFinanceiroProps {
   companyId: string;
   companyName?: string;
+  sisterCompanyIds?: string[];
 }
 
-export const PlanejamentoFinanceiro = ({ companyId, companyName }: PlanejamentoFinanceiroProps) => {
+export const PlanejamentoFinanceiro = ({ companyId, companyName, sisterCompanyIds }: PlanejamentoFinanceiroProps) => {
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
   const [selectedMonth, setSelectedMonth] = useState((new Date().getMonth() + 1).toString());
+
+  const targetIds = sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [companyId];
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -34,16 +37,12 @@ export const PlanejamentoFinanceiro = ({ companyId, companyName }: PlanejamentoF
 
   // Query para dados reais
   const { data: cashEntries = [] } = useQuery({
-    queryKey: ['planning-cash-entries', companyId, selectedYear],
+    queryKey: ['planning-cash-entries', companyId, selectedYear, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
-        .select(`
-          *,
-          chart_of_accounts:chart_account_id(name, category),
-          cost_centers:cost_center_id(name)
-        `)
-        .eq('hub_company_id', companyId)
+        .from('transactions')
+        .select('*')
+        .in('hub_company_id', targetIds)
         .gte('date', `${selectedYear}-01-01`)
         .lte('date', `${selectedYear}-12-31`)
         .order('date');
@@ -55,12 +54,12 @@ export const PlanejamentoFinanceiro = ({ companyId, companyName }: PlanejamentoF
 
   // Query para metas
   const { data: monthlyTargets = [] } = useQuery({
-    queryKey: ['planning-targets', companyId, selectedYear],
+    queryKey: ['planning-targets', companyId, selectedYear, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('monthly_targets')
+        .from('monthly_targets') // Usa nova view pública
         .select('*')
-        .eq('hub_company_id', companyId)
+        .in('hub_company_id', targetIds)
         .eq('year', parseInt(selectedYear))
         .order('month');
       if (error) throw error;

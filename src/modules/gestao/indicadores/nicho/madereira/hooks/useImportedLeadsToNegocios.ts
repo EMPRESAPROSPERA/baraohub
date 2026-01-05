@@ -56,7 +56,8 @@ export const useConvertLeadsToNegocios = () => {
 
       // Inserir negócios
       const { data: negocios, error: negociosError } = await supabase
-        .from('mod_comercial_crm_negocios')
+        .schema('mod_crm')
+        .from('deals')
         .insert(negociosToInsert)
         .select();
 
@@ -67,38 +68,36 @@ export const useConvertLeadsToNegocios = () => {
 
       console.log('✅ Negócios criados:', negocios?.length);
 
-      // Criar companies para os leads (se tiverem informações)
-      const companiesToCreate = leads
+      // Criar clientes para os leads (se tiverem informações)
+      const clientsToCreate = leads
         .filter(lead => lead.nome && lead.telefone)
         .map(lead => ({
           name: lead.nome,
           phone: lead.telefone,
-          type: 'individual' as const,
-          status: 'prospect' as const,
-          tags: [lead.produto, lead.estado, lead.cidade].filter(Boolean)
+          customer_type: 'individual' as const,
+          // Removed status and tags as they don't exist in mod_crm.clientes
         }));
 
-      if (companiesToCreate.length > 0) {
-        const companiesWithUserId = companiesToCreate.map(company => ({
-          ...company,
-          user_id: user.id
-        }));
+      if (clientsToCreate.length > 0) {
+        // user_id removed as it doesn't exist in mod_crm.clientes
 
         const { data: companies, error: companiesError } = await supabase
-          .from('mod_comercial_crm_companies')
-          .insert(companiesWithUserId)
+          .schema('mod_crm')
+          .from('clientes')
+          .insert(clientsToCreate)
           .select();
 
         if (companiesError) {
-          console.warn('⚠️ Erro ao criar empresas (não crítico):', companiesError);
+          console.warn('⚠️ Erro ao criar clientes (não crítico):', companiesError);
         } else {
-          console.log('✅ Empresas criadas:', companies?.length);
+          console.log('✅ Clientes criados:', companies?.length);
           
           // Atualizar negócios com company_id
           if (companies && negocios) {
             for (let i = 0; i < Math.min(companies.length, negocios.length); i++) {
               await supabase
-                .from('mod_comercial_crm_negocios')
+                .schema('mod_crm')
+                .from('deals')
                 .update({ company_id: companies[i].id })
                 .eq('id', negocios[i].id);
             }
@@ -114,7 +113,7 @@ export const useConvertLeadsToNegocios = () => {
 
       return { 
         convertedCount: negocios?.length || 0,
-        createdCompanies: companiesToCreate.length 
+        createdCompanies: clientsToCreate.length 
       };
     },
     onSuccess: (result) => {

@@ -10,81 +10,86 @@ import { TrendingUp, TrendingDown, DollarSign, Percent, FileText, Download } fro
 import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-export const DREGerencial = () => {
+interface DREGerencialProps {
+  sisterCompanyIds?: string[];
+}
+
+export const DREGerencial = ({ sisterCompanyIds }: DREGerencialProps) => {
   const { data: companyData } = useCompanyScope();
   const effectiveCompanyId = companyData.companyId;
   const [selectedMonth, setSelectedMonth] = useState(new Date());
 
   const { data: dreData, isLoading } = useQuery({
-    queryKey: ['dre-gerencial', effectiveCompanyId, selectedMonth],
+    queryKey: ['dre-gerencial', effectiveCompanyId, selectedMonth, sisterCompanyIds],
     queryFn: async () => {
       console.log('[DREGerencial] 🔍 Buscando DRE para company:', effectiveCompanyId, 'mês:', selectedMonth);
       
       if (!effectiveCompanyId) return null;
 
-      const monthStart = startOfMonth(selectedMonth).toISOString().split('T')[0];
-      const monthEnd = endOfMonth(selectedMonth).toISOString().split('T')[0];
+      const targetIds = sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId];
+      const monthStart = startOfMonth(selectedMonth);
+      const monthEnd = endOfMonth(selectedMonth);
 
-      // ✅ CORRIGIDO: View v_dre_consolidada usa company_id (não hub_company_id)
-      const { data: entries, error } = await supabase
-        .from('v_dre_consolidada')
+      // Fetch transactions with embedded relations (public view has JSON relations)
+      const { data: transactions, error } = await supabase
+        .from('transactions')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
-        .gte('date', monthStart)
-        .lte('date', monthEnd);
+        .in('hub_company_id', targetIds)
+        .gte('date', monthStart.toISOString())
+        .lte('date', monthEnd.toISOString())
+        .eq('status', 'pago');
 
       if (error) {
-        console.error('[DREGerencial] ❌ Erro ao buscar DRE:', error);
+        console.error('[DREGerencial] ❌ Erro ao buscar dados:', error);
         throw error;
       }
       
-      console.log('[DREGerencial] 📊 Entries da view:', entries?.length || 0);
-      console.log('[DREGerencial] 🔍 Primeira entry:', entries?.[0]);
+      console.log('[DREGerencial] 📊 Transações encontradas:', transactions?.length || 0);
 
-      // Agrupar por classificação DRE
-      const receitaBruta = entries
-        ?.filter(e => e.dre_classification === 'RECEITA_BRUTA')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
+      // Initialize DRE buckets
+      let receitaBruta = 0;
+      let deducoesReceita = 0;
+      let custosMercadoria = 0; // CMV
+      let custosMOD = 0;
+      let despesasAdministrativas = 0;
+      let despesasPessoalAdm = 0;
+      let despesasVendas = 0;
+      let receitasFinanceiras = 0;
+      let despesasFinanceiras = 0;
+      let impostos = 0;
+      let outrasDespesas = 0;
+      const porCentroCusto: Record<string, number> = {};
 
-      const deducoesReceita = entries
-        ?.filter(e => e.dre_classification === 'DEDUCOES_RECEITA')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
+      transactions?.forEach((t: any) => {
+        const amount = parseFloat(t.amount || 0);
+        // Access nested JSON relation. Note: PostgREST View embedding might return array or object depending on relation type.
+        // In our view, we used lateral join returning a single JSON object per relation column.
+        const category = t.chart_of_accounts?.category || 'Sem Categoria';
+        const accountType = t.chart_of_accounts?.account_type || t.type; // Fallback to transaction type
+        const costCenter = t.cost_centers?.name || 'Geral';
 
-      const custosMercadoria = entries
-        ?.filter(e => e.dre_classification === 'CUSTOS_MERCADORIA')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
+        // Update Center of Cost Map
+        if (t.type === 'out' || t.type === 'despesa') {
+             porCentroCusto[costCenter] = (porCentroCusto[costCenter] || 0) + amount;
+        }
 
-      const custosMOD = entries
-        ?.filter(e => e.dre_classification === 'CUSTOS_MOD')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
+        // Logic to categorize into DRE lines based on Category or Type
+        const catUpper = category.toUpperCase();
 
-      const despesasAdministrativas = entries
-        ?.filter(e => e.dre_classification === 'DESPESAS_ADMINISTRATIVAS')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
-
-      const despesasPessoalAdm = entries
-        ?.filter(e => e.dre_classification === 'DESPESAS_PESSOAL_ADM')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
-
-      const despesasVendas = entries
-        ?.filter(e => e.dre_classification === 'DESPESAS_VENDAS')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
-
-      const receitasFinanceiras = entries
-        ?.filter(e => e.dre_classification === 'RECEITAS_FINANCEIRAS')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
-
-      const despesasFinanceiras = entries
-        ?.filter(e => e.dre_classification === 'DESPESAS_FINANCEIRAS')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
-
-      const impostos = entries
-        ?.filter(e => e.dre_classification === 'IMPOSTOS')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
-
-      const outrasDespesas = entries
-        ?.filter(e => e.dre_classification === 'OUTRAS_DESPESAS')
-        .reduce((sum, e) => sum + parseFloat(e.valor_total.toString()), 0) || 0;
+        if (accountType === 'receita' || t.type === 'in' || t.type === 'receita') {
+            if (catUpper.includes('FINANCEIRA')) receitasFinanceiras += amount;
+            else receitaBruta += amount;
+        } else if (accountType === 'despesa' || t.type === 'out' || t.type === 'despesa') {
+            if (catUpper.includes('IMPOSTO') || catUpper.includes('TRIBUTO')) impostos += amount;
+            else if (catUpper.includes('CUSTO') || catUpper.includes('MERCADORIA') || catUpper.includes('CMV')) custosMercadoria += amount;
+            else if (catUpper.includes('MOD') || catUpper.includes('MAO DE OBRA')) custosMOD += amount;
+            else if (catUpper.includes('VENDA') || catUpper.includes('COMISS')) despesasVendas += amount;
+            else if (catUpper.includes('PESSOAL') || catUpper.includes('FOLHA') || catUpper.includes('SALARIO')) despesasPessoalAdm += amount;
+            else if (catUpper.includes('FINANCEIRA') || catUpper.includes('JUROS') || catUpper.includes('MULTA')) despesasFinanceiras += amount;
+            else if (catUpper.includes('ADMINISTRATIVA')) despesasAdministrativas += amount;
+            else despesasAdministrativas += amount; // Default bucket for expenses
+        }
+      });
 
       const receitaLiquida = receitaBruta - deducoesReceita;
       const custosTotais = custosMercadoria + custosMOD;
@@ -94,14 +99,6 @@ export const DREGerencial = () => {
       const resultadoFinanceiro = receitasFinanceiras - despesasFinanceiras;
       const lucroAntesImpostos = lucroOperacional + resultadoFinanceiro;
       const lucroLiquido = lucroAntesImpostos - impostos - outrasDespesas;
-
-      // Análise por centro de custo (usar category como substituto temporário)
-      const porCentroCusto = entries?.reduce((acc: any, e) => {
-        const centro = e.category || 'Sem Centro';
-        if (!acc[centro]) acc[centro] = 0;
-        acc[centro] += parseFloat(e.valor_total.toString());
-        return acc;
-      }, {});
 
       return {
         receitaBruta,

@@ -105,7 +105,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
       console.log('📝 Atualizando entrega:', delivery.id);
       
       const { data, error } = await supabase
-        .from('mod_logistica_entregas')
+        .from('mod_logistics_deliveries')
         .update({
           status: editStatus,
           scheduled_date: editScheduledDate || null,
@@ -148,7 +148,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
   const scheduleDeliveryMutation = useMutation({
     mutationFn: async () => {
       const { error } = await supabase
-        .from('mod_logistica_entregas')
+        .from('mod_logistics_deliveries')
         .update({
           status: 'separacao',
           scheduled_date: scheduledDate,
@@ -182,7 +182,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
       const trackingCode = `BR${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
       
       const { error } = await supabase
-        .from('mod_logistica_entregas')
+        .from('mod_logistics_deliveries')
         .update({
           status: 'carregado',
           tracking_code: trackingCode,
@@ -234,7 +234,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
       }
 
       const { error } = await supabase
-        .from('mod_logistica_entregas')
+        .from('mod_logistics_deliveries')
         .update({
           status: 'delivered',
           delivery_date: new Date().toISOString().split('T')[0],

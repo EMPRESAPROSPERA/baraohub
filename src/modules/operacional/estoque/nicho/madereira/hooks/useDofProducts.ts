@@ -48,7 +48,8 @@ export function useDofProducts(dofId: string) {
 
       // Buscar produtos diretamente vinculados (dof_lote_id)
       const { data: directProducts, error: directError } = await supabase
-        .from('mod_estoque_produto')
+        .schema('mod_stock')
+        .from('produtos')
         .select(`
           id,
           name,
@@ -79,7 +80,7 @@ export function useDofProducts(dofId: string) {
           unit_price,
           total_price,
           product_id,
-          product:mod_estoque_produto!product_id(
+          product:mod_stock_produtos!product_id(
             id,
             name,
             sku,

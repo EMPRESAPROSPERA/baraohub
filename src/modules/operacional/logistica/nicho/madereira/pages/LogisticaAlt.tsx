@@ -23,12 +23,12 @@ const Logistica = () => {
 
   // Buscar entregas e enriquecer com dados completos
   const { data: deliveries, isLoading } = useQuery({
-    queryKey: ['mod_logistica_entregas', companyId],
+    queryKey: ['mod_logistics_deliveries', companyId],
     queryFn: async () => {
       console.log('🚚 Buscando entregas para company:', companyId, companyData?.companyCode);
       
       const { data: deliveriesData, error } = await supabase
-        .from('mod_logistica_entregas')
+        .from('mod_logistics_deliveries')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -58,7 +58,7 @@ const Logistica = () => {
           const match = delivery.notes?.match(/ID OP: ([a-f0-9-]+)/);
           if (match) {
             const { data: productionOrder } = await supabase
-              .from('mod_producao_ordens')
+              .from('mod_production_orders')
               .select('*')
               .eq('id', match[1])
               .single();

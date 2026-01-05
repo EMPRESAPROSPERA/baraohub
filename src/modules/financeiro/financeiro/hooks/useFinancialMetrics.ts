@@ -28,67 +28,91 @@ export interface FinancialMetrics {
 
 export const useFinancialMetrics = (
   startDate?: Date,
-  endDate?: Date
+  endDate?: Date,
+  companyId?: string | null
 ) => {
   const { user } = useAuth();
 
   return useQuery({
-    queryKey: ['financial-metrics', user?.id, startDate, endDate],
+    queryKey: ['financial-metrics', user?.id, companyId, startDate, endDate],
     queryFn: async (): Promise<FinancialMetrics> => {
       if (!user) throw new Error('User not authenticated');
 
       const start = startDate || startOfMonth(new Date());
       const end = endDate || endOfMonth(new Date());
 
-      // Buscar transações no período
-      const { data: transactions, error: transactionsError } = await supabase
-        .from('financial_transactions')
+      // Use companyId if provided, otherwise try to get from user metadata/context if available
+      // For now, if no companyId, we might query nothing or error unless we assume single tenant context?
+      // Since this is a refactor, best to rely on passed companyId.
+      
+      let transactionsQuery = supabase
+        .schema('mod_finance')
+        .from('transactions')
         .select(`
           *,
-          financial_categories (name, type)
+          chart_of_accounts (name, type)
         `)
-        .eq('user_id', user.id)
         .gte('date', format(start, 'yyyy-MM-dd'))
-        .lte('date', format(end, 'yyyy-MM-dd'))
-        .range(0, 9999); // Garantir que puxe até 10.000 registros
+        .lte('date', format(end, 'yyyy-MM-dd'));
+
+      if (companyId) {
+        transactionsQuery = transactionsQuery.eq('hub_company_id', companyId);
+      } else {
+        // Fallback for user view if companyId not provided
+        transactionsQuery = transactionsQuery.eq('user_id', user.id);
+      }
+
+      const { data: transactions, error: transactionsError } = await transactionsQuery.range(0, 9999);
 
       if (transactionsError) throw transactionsError;
       
       console.log(`📊 Financial Metrics - Transações: ${transactions?.length || 0} registros`);
 
 
-      // Buscar negócios ganhos no período
-      const { data: negociosGanhos, error: negociosError } = await supabase
-        .from('mod_comercial_crm_negocios')
-        .select('id, value, actual_close_date')
-        .or(`created_by.eq.${user.id},assigned_to.eq.${user.id}`)
-        .eq('stage', 'won')
-        .gte('actual_close_date', format(start, 'yyyy-MM-dd'))
-        .lte('actual_close_date', format(end, 'yyyy-MM-dd'))
-        .range(0, 9999); // Garantir que puxe até 10.000 registros
+      // Buscar negócios ganhos no período (mod_crm.quotes)
+      let quotesQuery = supabase
+        .schema('mod_crm')
+        .from('quotes')
+        .select('id, amount_total, sale_date, status')
+        .eq('status', 'won') // Or applicable won status
+        .gte('sale_date', format(start, 'yyyy-MM-dd'))
+        .lte('sale_date', format(end, 'yyyy-MM-dd'));
+
+      if (companyId) {
+        quotesQuery = quotesQuery.eq('hub_company_id', companyId);
+      } else {
+        quotesQuery = quotesQuery.or(`created_by.eq.${user.id},assigned_to.eq.${user.id}`);
+      }
+
+      const { data: negociosGanhos, error: negociosError } = await quotesQuery.range(0, 9999);
 
       if (negociosError) throw negociosError;
       
       console.log(`📊 Financial Metrics - Negócios Ganhos: ${negociosGanhos?.length || 0} registros`);
 
       // Calcular métricas básicas
-      const transacoesReceita = transactions?.filter(t => t.type === 'receita') || [];
-      const transacoesDespesa = transactions?.filter(t => t.type === 'despesa') || [];
+      const transacoesReceita = transactions?.filter(t => t.type === 'receita' || t.type === 'in') || [];
+      const transacoesDespesa = transactions?.filter(t => t.type === 'despesa' || t.type === 'out') || [];
 
-      const totalReceita = transacoesReceita.reduce((sum, t) => sum + (Number(t.value) || 0), 0);
-      const totalDespesa = transacoesDespesa.reduce((sum, t) => sum + (Number(t.value) || 0), 0);
+      // Mapeando value -> amount
+      const totalReceita = transacoesReceita.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+      const totalDespesa = transacoesDespesa.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
       // Calcular por categoria
       const categorias = new Map<string, { receita: number; despesa: number }>();
       
       transactions?.forEach(transaction => {
-        const categoriaNome = transaction.financial_categories?.name || 'Sem categoria';
+        // Mapeando financial_categories -> chart_of_accounts
+        // @ts-ignore - TS might not know join structure yet
+        const categoriaNome = transaction.chart_of_accounts?.name || 'Sem categoria';
         const current = categorias.get(categoriaNome) || { receita: 0, despesa: 0 };
         
-        if (transaction.type === 'receita') {
-          current.receita += Number(transaction.value) || 0;
+        const valor = Number(transaction.amount) || 0;
+
+        if (transaction.type === 'receita' || transaction.type === 'in') {
+          current.receita += valor;
         } else {
-          current.despesa += Number(transaction.value) || 0;
+          current.despesa += valor;
         }
         
         categorias.set(categoriaNome, current);
@@ -111,12 +135,12 @@ export const useFinancialMetrics = (
         const mesStr = format(date, 'yyyy-MM');
         
         const receitaMes = transacoesReceita
-          .filter(t => t.date.startsWith(mesStr))
-          .reduce((sum, t) => sum + (Number(t.value) || 0), 0);
+          .filter(t => t.date && t.date.startsWith(mesStr))
+          .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
         
         const despesaMes = transacoesDespesa
-          .filter(t => t.date.startsWith(mesStr))
-          .reduce((sum, t) => sum + (Number(t.value) || 0), 0);
+          .filter(t => t.date && t.date.startsWith(mesStr))
+          .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
         receitaPorMes.push({
           mes: format(date, 'MMM yyyy'),
@@ -130,7 +154,8 @@ export const useFinancialMetrics = (
       }
 
       // Métricas de negócios
-      const valorTotalNegociosGanhos = negociosGanhos?.reduce((sum, n) => sum + (Number(n.value) || 0), 0) || 0;
+      // value -> amount_total
+      const valorTotalNegociosGanhos = negociosGanhos?.reduce((sum, n) => sum + (Number(n.amount_total) || 0), 0) || 0;
 
       return {
         totalReceita,

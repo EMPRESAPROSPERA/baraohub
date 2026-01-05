@@ -1,7 +1,7 @@
 /**
- * UPDATED: 2025-10-27 - Sistema NOVO (core_hub_companies)
+ * UPDATED: 2025-10-27 - Sistema NOVO (core_companies)
  * 
- * ✅ USA: core_hub_companies (sistema novo multi-tenant)
+ * ✅ USA: core_companies (sistema novo multi-tenant)
  * ✅ USA: core_profiles.role (enum direto)
  * ⚠️ ANTIGO: companies (tabela legado - DEPRECATED)
  * 
@@ -155,7 +155,7 @@ export const useCompanyScope = () => {
     queryFn: async () => {
       
       const { data, error } = await supabase
-        .from("core_hub_companies")
+        .from("core_hub_companies") // Utilizando tabela legado para manter compatibilidade de ID com dados existentes
         .select("id, trade_name, legal_name, code")
         .order("trade_name");
       

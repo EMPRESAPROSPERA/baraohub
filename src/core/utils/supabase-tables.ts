@@ -30,61 +30,86 @@
 
 export const TABLES = {
   // ============================================================================
-  // MÓDULO COMERCIAL - USANDO TABELAS LEGADAS ATÉ MIGRAÇÃO COMPLETA
+  // CORE & SISTEMA
   // ============================================================================
-  
-  /**
-   * Cadastro de clientes
-   * ✅ ATUALIZADO: Usando tabela modular mod_comercial_clientes
-   */
-  CLIENTES: 'mod_comercial_clientes',
-  
-  /**
-   * Orçamentos/Propostas comerciais
-   * CORRIGIDO: Usando tabela base para suportar INSERT/UPDATE
-   */
-  ORCAMENTOS_PROPOSTAS: 'mod_comercial_orcamentos_propostas',
-  
-  /**
-   * Itens/produtos dos orçamentos
-   * CORRIGIDO: Usando tabela base para suportar INSERT/UPDATE
-   */
-  ORCAMENTOS_ITENS: 'mod_comercial_orcamentos_itens',
-  
-  /**
-   * Condições de pagamento para orçamentos
-   * TEMPORÁRIO: Usando tabela legada payment_terms até criar mod_comercial_orcamentos_condicoes_pagamento
-   */
-  ORCAMENTOS_CONDICOES_PAGAMENTO: 'payment_terms',
-  
+  SETTINGS: 'core_settings',
+  UNITS: 'core_units',
+  PROFILES: 'core_profiles',
+  AUDIT_LOGS: 'core_audit_logs',
+  SYSTEM_MODULES: 'core_modules',
+  SYSTEM_PERMISSIONS: 'core_module_permissions',
+
   // ============================================================================
-  // MÓDULO FINANCEIRO
+  // COMERCIAL & CRM
   // ============================================================================
-  
-  /**
-   * Lançamentos de caixa (receitas e despesas)
-   * Usando tabela modular do sistema financeiro
-   */
-  FINANCEIRO_LANCAMENTOS_CAIXA: 'mod_financeiro_lancamentos_caixa',
-  
+  CLIENTES: 'mod_crm_customers',
+  LEADS: 'mod_crm_leads',
+  PROPOSALS: 'mod_crm_proposals',
+  ORCAMENTOS_PROPOSTAS: 'mod_crm_proposals', // Alias para compatibilidade com WoodQuotationModule
+  PROPOSAL_ITEMS: 'mod_crm_quote_items',
+  SALES: 'mod_finance_sales',
+  DEALS: 'mod_comercial_crm_deals',
+  COMPANIES: 'core_companies',
+
   // ============================================================================
-  // TABELAS DEPRECATED (Views de compatibilidade - READ-ONLY)
+  // PRODUÇÃO
   // ============================================================================
-  
-  /** @deprecated Use CLIENTES - View READ-ONLY para compatibilidade */
-  CUSTOMERS_DEPRECATED: 'customers',
-  
-  /** @deprecated Use ORCAMENTOS_PROPOSTAS - View READ-ONLY para compatibilidade */
-  QUOTES_DEPRECATED: 'quotes',
-  
-  /** @deprecated Use ORCAMENTOS_ITENS - View READ-ONLY para compatibilidade */
-  QUOTE_ITEMS_DEPRECATED: 'quote_items',
-  
-  /** @deprecated Use ORCAMENTOS_CONDICOES_PAGAMENTO - View READ-ONLY */
-  PAYMENT_TERMS_DEPRECATED: 'payment_terms',
-  
-  /** @deprecated Use FINANCEIRO_LANCAMENTOS_CAIXA - View READ-ONLY */
-  CASH_ENTRIES_DEPRECATED: 'cash_entries',
+  PRODUCTION_ORDER_ITEMS: 'mod_production_order_items',
+  WORK_CENTERS: 'mod_production_work_centers',
+  PRODUCTION_MODELS: 'mod_production_models',
+
+  // ============================================================================
+  // LOGÍSTICA
+  // ============================================================================
+  VEHICLES: 'mod_logistics_vehicles',
+  DRIVERS: 'mod_logistics_drivers',
+  DELIVERIES: 'mod_logistics_deliveries',
+
+  // ============================================================================
+  // ESTOQUE
+  // ============================================================================
+  PRODUCTS: 'mod_estoque_produto',
+  STOCK_MOVEMENTS: 'mod_estoque_produto_movimentacoes',
+  CATEGORIES: 'mod_estoque_produto_categoria',
+  MADEIRAS: 'mod_estoque_produto_madeira',
+  SPECIES_CATALOG: 'mod_estoque_especies_catalogo',
+  COMPRIMENTOS: 'mod_estoque_produto_comprimentos',
+
+  // ============================================================================
+  // FINANCEIRO
+  // ============================================================================
+  FINANCIAL_TRANSACTIONS: 'transactions',
+  ACCOUNTS_PAYABLE: 'mod_finance_accounts_payable',
+  PAYMENT_CONDITIONS: 'mod_finance_payment_conditions',
+  FINANCEIRO_LANCAMENTOS_CAIXA: 'transactions',
+
+  // ============================================================================
+  // MÓDULO ATENDIMENTO (WhatsApp)
+  // ============================================================================
+  ATTENDANCE_CONTACTS: 'mod_comercial_contacts',
+  ATTENDANCE_MESSAGES: 'mod_attendance_messages',
+  CHAT_CONVERSATIONS: 'mod_comercial_atendimento_chat_conversations',
+  PDF_TEMPLATES: 'mod_comercial_pdf_templates',
+
+  // ============================================================================
+  // RECURSOS HUMANOS (RH)
+  // ============================================================================
+  RH_EMPLOYEES: 'mod_rh_funcionarios',
+  RH_CANDIDATES: 'mod_rh_candidatos',
+  RH_INTERVIEWS: 'mod_rh_entrevistas',
+  RH_TIME_TRACKING: 'mod_rh_controle_ponto',
+  RH_EMPLOYEE_HISTORY: 'mod_rh_historico_funcionario',
+
+  // ============================================================================
+  // PRODUÇÃO (PRODUCTION)
+  // ============================================================================
+  PRODUCTION_ORDERS: 'mod_production_orders',
+  PRODUCTION_ORDER_STEPS: 'mod_production_order_steps',
+  PRODUCTION_STEP_TEMPLATES: 'mod_production_step_templates',
+  PRODUCTION_PAUSES: 'mod_production_pauses',
+  PRODUCTION_PAUSE_REASONS: 'mod_production_pause_reasons',
+  PRODUCTION_QUALITY_CONTROL: 'mod_production_quality_control',
+  PRODUCTION_ORDER_HISTORY: 'mod_production_order_history',
 } as const;
 
 /**
@@ -97,26 +122,46 @@ export type TableName = typeof TABLES[keyof typeof TABLES];
  */
 export function isDeprecatedTable(tableName: string): boolean {
   const deprecatedTables = [
-    TABLES.CUSTOMERS_DEPRECATED,
-    TABLES.QUOTES_DEPRECATED,
-    TABLES.QUOTE_ITEMS_DEPRECATED,
-    TABLES.PAYMENT_TERMS_DEPRECATED,
-    TABLES.CASH_ENTRIES_DEPRECATED,
+    'customers',
+    'leads',
+    'sales',
+    'orders',
+    'order_items',
+    'settings',
+    'units',
+    'profiles',
+    'vehicles',
+    'payment_terms',
+    'cash_entries',
+    'modules',
+    'module_permissions',
+    'models',
   ];
   
-  return deprecatedTables.includes(tableName as any);
+  return deprecatedTables.includes(tableName);
 }
 
-  /**
-   * Retorna nome da tabela modular correspondente
-   */
+/**
+ * Retorna nome da tabela modular correspondente
+ */
 export function getModularTableName(deprecatedName: string): string | null {
   const mapping: Record<string, string> = {
-    'customers': TABLES.CLIENTES, // Agora aponta para mod_comercial_clientes
-    'quotes': TABLES.ORCAMENTOS_PROPOSTAS,
-    'quote_items': TABLES.ORCAMENTOS_ITENS,
-    'payment_terms': TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO,
-    'cash_entries': TABLES.FINANCEIRO_LANCAMENTOS_CAIXA,
+    'customers': TABLES.CLIENTES,
+    'leads': TABLES.LEADS,
+    'sales': TABLES.SALES,
+    'orders': TABLES.PRODUCTION_ORDERS, // Prioridade para Produção
+    'order_items': TABLES.PRODUCTION_ORDER_ITEMS,
+    'settings': TABLES.SETTINGS,
+    'units': TABLES.UNITS,
+    'profiles': TABLES.PROFILES,
+    'vehicles': TABLES.VEHICLES,
+    'payment_conditions': TABLES.PAYMENT_CONDITIONS,
+    'transactions': TABLES.FINANCIAL_TRANSACTIONS,
+    'mod_financeiro_vendas': TABLES.SALES,
+    'mod_comercial_orcamentos_condicoes_pagamento': TABLES.PAYMENT_CONDITIONS,
+    'modules': TABLES.SYSTEM_MODULES,
+    'module_permissions': TABLES.SYSTEM_PERMISSIONS,
+    'models': TABLES.PRODUCTION_MODELS
   };
   
   return mapping[deprecatedName] || null;

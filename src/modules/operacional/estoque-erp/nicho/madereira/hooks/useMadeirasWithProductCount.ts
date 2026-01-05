@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 /**
@@ -16,8 +17,9 @@ export function useMadeirasWithProductCount() {
       if (!companyId) return new Map();
 
       // Buscar todos os produtos ativos com madeira_id
+      // Buscar todos os produtos ativos com madeira_id
       const { data: products, error } = await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .select('madeira_id')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)

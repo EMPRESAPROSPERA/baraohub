@@ -49,9 +49,11 @@ export function ProductSearch({ hubCompanyId, onSelect, placeholder = "Buscar pr
       setLoading(true);
       try {
         const { data, error } = await supabase
-          .from('mod_estoque_produto')
-          .select('id, name, sku, cost, unit_of_measure, wood_essence, wood_caliber')
+          .schema('mod_stock')
+          .from('produtos')
+          .select('*')
           .eq('hub_company_id', hubCompanyId)
+          .eq('is_active', true)
           .or(`name.ilike.%${searchTerm}%,sku.ilike.%${searchTerm}%`)
           .limit(10);
 

@@ -68,7 +68,8 @@ export const useUpdateClientTags = () => {
   return useMutation({
     mutationFn: async ({ conversationId, tags }: { conversationId: string; tags: string[] }) => {
       const { data, error } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .schema('mod_attendance')
+        .from('conversations')
         .update({ tags })
         .eq('id', conversationId)
         .select()

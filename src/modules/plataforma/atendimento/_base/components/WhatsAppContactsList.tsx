@@ -22,21 +22,21 @@ import { ScrollArea } from '@/core/ui/library/scroll-area';
 
 interface WhatsAppContact {
   id: string;
-  ev_id?: string;
+  ev_id: string;
   ev_push_name: string;
   ev_remote_jid: string;
-  ev_profile_pic_url?: string | null;
-  ev_is_group?: boolean | null;
-  ev_instance_id?: string | null;
-  ev_is_saved?: boolean | null;
-  ev_type?: string | null;
+  ev_profile_pic_url: string | null;
+  ev_is_group: boolean | null;
+  ev_instance_id: string | null;
+  ev_is_saved: boolean | null;
+  ev_type: string | null;
   instance_id: string;
-  instance_name?: string | null;
-  last_seen_at?: string | null;
-  tags?: string[] | null;
+  instance_name: string | null;
+  last_seen_at: string | null;
+  tags: string[] | null;
   ev_created_at: string;
   ev_updated_at: string;
-  is_active?: boolean | null;
+  is_active: boolean | null;
 }
 
 interface WhatsAppInstance {
@@ -91,9 +91,12 @@ export const WhatsAppContactsList = () => {
       let hasMore = true;
 
       while (hasMore) {
+        if (!companyScope?.companyId) return [];
+
         let batchQuery = supabase
-          .from('vw_whatsapp_contacts_with_scope')
+          .from('mod_comercial_atendimento_whatsapp_contacts')
           .select('*')
+          .eq('hub_company_id', companyScope.companyId)
           .order('last_seen_at', { ascending: false, nullsFirst: false })
           .order('ev_created_at', { ascending: false })
           .range(from, from + batchSize - 1);

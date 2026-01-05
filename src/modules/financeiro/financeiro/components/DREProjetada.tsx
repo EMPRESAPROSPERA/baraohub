@@ -20,7 +20,11 @@ interface ProjecaoMensal {
   despesasProjetadas: number;
 }
 
-export const DREProjetada = () => {
+interface DREProjetadaProps {
+  sisterCompanyIds?: string[];
+}
+
+export const DREProjetada = ({ sisterCompanyIds }: DREProjetadaProps) => {
   const { data: companyData } = useCompanyScope();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -43,18 +47,20 @@ export const DREProjetada = () => {
       const threeMonthsAgo = new Date();
       threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
 
+      const targetIds = sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId];
+
       const { data: receitas } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
+        .from('transactions')
         .select('amount, date')
-        .eq('hub_company_id', effectiveCompanyId)
+        .in('hub_company_id', targetIds)
         .in('type', ['in', 'receita'])
         .eq('status', 'pago')
         .gte('date', threeMonthsAgo.toISOString());
 
       const { data: despesas } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
+        .from('transactions')
         .select('amount, date')
-        .eq('hub_company_id', effectiveCompanyId)
+        .in('hub_company_id', targetIds)
         .in('type', ['out', 'despesa'])
         .eq('status', 'pago')
         .gte('date', threeMonthsAgo.toISOString());

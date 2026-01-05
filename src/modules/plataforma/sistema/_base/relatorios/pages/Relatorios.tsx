@@ -42,7 +42,8 @@ const Relatorios = () => {
 
       // Sales data
       const { data: sales } = await supabase
-        .from('mod_financeiro_vendas')
+        .schema('mod_finance')
+        .from('vendas')
         .select('*')
         .gte('sale_date', startDate)
         .lte('sale_date', endDate);
@@ -56,35 +57,40 @@ const Relatorios = () => {
 
       // Leads data
       const { data: leads } = await supabase
-        .from('mod_marketing_leads')
+        .schema('mod_crm')
+        .from('mod_crm_leads')
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);
 
       // Marketing campaigns
       const { data: campaigns } = await supabase
-        .from('mod_marketing_campanhas')
+        .schema('mod_marketing')
+        .from('campaigns')
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);
 
       // Cash entries
       const { data: cashEntries } = await supabase
-        .from('cash_entries')
+        .schema('mod_finance')
+        .from('transactions')
         .select('*')
         .gte('date', startDate)
         .lte('date', endDate);
 
       // Deliveries
       const { data: deliveries } = await supabase
-        .from('mod_logistica_entregas')
+        .schema('mod_logistics')
+        .from('deliveries')
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);
 
       // Production orders
       const { data: production } = await supabase
-        .from('mod_producao_ordens')
+        .schema('mod_production')
+        .from('orders')
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);
@@ -108,7 +114,7 @@ const Relatorios = () => {
     const totalRevenue = analytics.sales.reduce((acc, sale) => acc + Number(sale.amount), 0);
     const totalOrders = analytics.orders.length;
     const totalLeads = analytics.leads.length;
-    const convertedLeads = analytics.leads.filter(lead => lead.status === 'converted').length;
+    const convertedLeads = analytics.leads.filter(lead => lead.status === 'won').length;
     const conversionRate = totalLeads > 0 ? (convertedLeads / totalLeads) * 100 : 0;
     
     const totalSpent = analytics.campaigns.reduce((acc, campaign) => acc + Number(campaign.spent), 0);

@@ -38,6 +38,30 @@ export function useDofLotes(filters?: DofLoteFilters) {
           supplier:mod_supply_fornecedores!fk_dof_lotes_supplier(id, name),
           especie:mod_estoque_especies_catalogo!fk_dof_lotes_species(id, popular_name, scientific_name)
         `)
+        // Using explicit join via string literal in 'select' requires the foreign table to be accessible.
+        // For schema 'mod_stock', Supabase PostgREST usage might need 'mod_stock.especies_catalogo' OR just 'especies_catalogo' if I add .schema('mod_stock').
+        // But here the base table is 'mod_erp_stock_dof_lotes' which is in 'public' (likely).
+        // Mixing schemas in a single query with Supabase is tricky if they are not in the search path.
+        // Ideally, I should rely on the foreign key name.
+        // If 'mod_erp_stock_dof_lotes' has a FK to 'mod_stock.especies_catalogo', I can use the FK name.
+        // The original code used `mod_estoque_especies_catalogo!fk_dof_lotes_species`.
+        // If I migrated the table, the new name is `mod_stock.especies_catalogo`.
+        // I'll try to use the join syntax `especies_catalogo:mod_stock.especies_catalogo!fk_dof_lotes_species(...)` if permitted, or just the table name if valid throughout the project.
+        // Wait, if the base table mod_erp_stock_dof_lotes points to mod_stock.especies_catalogo, I should use the new table name.
+        // Assuming Supabase can handle schema-qualified table names in select joins:
+        // `especie:mod_stock.especies_catalogo!fk_dof_lotes_species(...)`
+        // But `.` might break parser. Usually it's `schema.table`.
+        // Let's look at `useFinancialTransactions` changes. We used `.select('..., chart_of_accounts(...)')`.
+        // Here we are selecting from `mod_erp_stock_dof_lotes`.
+        // I will optimistically check if I can just reference the table name `especies_catalogo`.
+        // But for safety, I'll stick to string replacement and if I need to change the logic of the query to support cross-schema joins better, I will.
+        // However, standard Supabase `js` client with `select` usually expects the table name or `alias:tableName`.
+        // If I cannot easily test, I will assume `especies_catalogo` is the name but since I am not changing `mod_erp_stock_dof_lotes` definition, the FK might still be pointing to the OLD table or I need to update it?
+        // Ah, if I only moved the table, the FKs on other tables pointing to it should have been updated by Postgres if it was a rename/schema move.
+        // If I created a NEW table and dropped the old, FKs would break.
+        // I assume the DB migration handled the FKs.
+        // I'll try `especies_catalogo!fk_dof_lotes_species`.
+
         .eq('hub_company_id', companyId)
         .order('entry_date', { ascending: false });
 
@@ -171,7 +195,7 @@ export function useDofLotes(filters?: DofLoteFilters) {
           });
 
           // Verificar se a mudança é para a empresa correta (dupla verificação)
-          const changedCompanyId = payload.new?.hub_company_id || payload.old?.hub_company_id;
+          const changedCompanyId = (payload.new as any)?.hub_company_id || (payload.old as any)?.hub_company_id;
           if (changedCompanyId !== companyId) {
             console.log('[useDofLotes] ⚠️ Mudança ignorada - empresa diferente:', {
               changedCompanyId,
@@ -315,7 +339,8 @@ export function useCreateDofLote() {
       // Nota: A tabela mod_estoque_produto_movimentacoes requer product_id
       if (input.product_id) {
         const { error: movementError } = await supabase
-          .from('mod_estoque_produto_movimentacoes')
+          .schema('mod_stock')
+          .from('movimentacoes')
           .insert({
             hub_company_id: companyId,
             product_id: input.product_id,

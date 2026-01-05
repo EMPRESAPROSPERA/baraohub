@@ -35,7 +35,7 @@ const Producao = () => {
       }
       
       const { data, error } = await supabase
-        .from('mod_producao_ordens')
+        .from('mod_production_orders')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -62,7 +62,7 @@ const Producao = () => {
       
       // ✅ CORRIGIDO: quality_control usa company_id (sem join com production_orders)
       const { data, error } = await supabase
-        .from('quality_control')
+        .from('mod_production_quality_control')
         .select('*')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false });
@@ -88,7 +88,7 @@ const Producao = () => {
       
       // ✅ CORRIGIDO: production_history sem join com production_orders (tabela não existe)
       const { data, error } = await supabase
-        .from('production_history')
+        .from('mod_production_order_history')
         .select('*')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false })
@@ -120,7 +120,7 @@ const Producao = () => {
       console.log('🔄 Atualizando ordem:', orderId, 'para status:', status);
       
       const { data, error } = await supabase
-        .from('mod_producao_ordens')
+        .from('mod_production_orders')
         .update(updateData)
         .eq('id', orderId)
         .select();
@@ -154,7 +154,8 @@ const Producao = () => {
   const deleteOrderMutation = useMutation({
     mutationFn: async (orderId: string) => {
       const { error } = await supabase
-        .from('mod_producao_ordens')
+        .schema('mod_production')
+        .from('mod_production_orders')
         .delete()
         .eq('id', orderId);
 
@@ -193,7 +194,7 @@ const Producao = () => {
 
       // Criar/atualizar registro de controle de qualidade
       const { error: qcError } = await supabase
-        .from('quality_control')
+        .from('mod_production_quality_control')
         .upsert({
           production_order_id: orderId,
           company_id: companyId,
@@ -210,7 +211,8 @@ const Producao = () => {
       if (action === 'approve') {
         // Buscar dados da ordem de produção
         const { data: productionOrder, error: orderError } = await supabase
-          .from('mod_producao_ordens')
+          .schema('mod_production')
+          .from('orders')
           .select('*')
           .eq('id', orderId)
           .single();
@@ -226,7 +228,8 @@ const Producao = () => {
 
         // Criar registro em deliveries (logística)
         const { error: deliveryError } = await supabase
-          .from('mod_logistica_entregas')
+          .schema('mod_logistics')
+          .from('deliveries')
           .insert({
             company_id: companyId!,
             hub_company_id: companyId!,
@@ -253,7 +256,8 @@ const Producao = () => {
 
         // Atualizar status da ordem de produção para finalizado
         const { error: finalizeError } = await supabase
-          .from('mod_producao_ordens')
+          .schema('mod_production')
+          .from('orders')
           .update({ 
             status: 'finalizado',
           })
@@ -268,7 +272,8 @@ const Producao = () => {
       // Se reprovado ou em revisão, retornar para produção
       if (action === 'reject') {
         const { error: updateError } = await supabase
-          .from('mod_producao_ordens')
+          .schema('mod_production')
+          .from('orders')
           .update({
             status: 'produzindo',
             issue_notes: `❌ Reprovado no controle de qualidade: ${issuesFound}`
@@ -278,7 +283,8 @@ const Producao = () => {
         if (updateError) throw updateError;
       } else if (action === 'revision') {
         const { error: updateError } = await supabase
-          .from('mod_producao_ordens')
+          .schema('mod_production')
+          .from('orders')
           .update({ 
             status: 'produzindo',
             issue_notes: `⚠️ Em revisão - Ajustes solicitados: ${issuesFound}`

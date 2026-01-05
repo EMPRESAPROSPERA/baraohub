@@ -103,7 +103,8 @@ const Configuracoes = () => {
       }
       
       const { data: profile, error } = await supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .select(`
           *,
           companies:company_id (id, name, code)
@@ -142,7 +143,8 @@ const Configuracoes = () => {
     queryKey: ['all-users', userProfile?.company_id, userProfile?.role],
     queryFn: async () => {
       let query = supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .select(`
           *,
           companies:company_id (id, name, code)
@@ -171,7 +173,7 @@ const Configuracoes = () => {
   const { data: companies } = useQuery({
     queryKey: ['companies', userProfile?.company_id, userProfile?.role],
     queryFn: async () => {
-      let query = supabase.from('companies').select('*');
+      let query = supabase.schema('core').from('hub_companies').select('*');
       
       // Se for admin do grupo (não superadmin), mostrar apenas a empresa do usuário
       if (isGroupAdmin && !isSuperAdmin && userProfile?.company_id) {
@@ -196,7 +198,8 @@ const Configuracoes = () => {
     mutationFn: async (data: UserSettings) => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .update({
           name: data.name,
           email: data.email
@@ -230,7 +233,8 @@ const Configuracoes = () => {
       }
       
       const { error } = await supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .update(updateData)
         .eq('user_id', userId);
 
@@ -288,7 +292,8 @@ const Configuracoes = () => {
   const toggleUserStatusMutation = useMutation({
     mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
       const { error } = await supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .update({ status })
         .eq('user_id', userId);
 
@@ -352,7 +357,8 @@ const Configuracoes = () => {
     mutationFn: async ({ userId, companyId }: { userId: string; companyId: string }) => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .update({
           status: 'approved',
           approved_at: new Date().toISOString(),
@@ -388,7 +394,8 @@ const Configuracoes = () => {
     mutationFn: async (userId: string) => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .update({
           status: 'approved',
           approved_at: new Date().toISOString(),
@@ -454,7 +461,8 @@ const Configuracoes = () => {
     try {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -489,7 +497,8 @@ const Configuracoes = () => {
     try {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -520,7 +529,8 @@ const Configuracoes = () => {
     try {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -556,7 +566,8 @@ const Configuracoes = () => {
     try {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('core_profiles')
+        .schema('core')
+        .from('profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();

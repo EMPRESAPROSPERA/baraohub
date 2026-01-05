@@ -39,7 +39,7 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       
       // ✅ CORRIGIDO: candidates usa company_id
       const { data, error } = await supabase
-        .from('candidates')
+        .from('mod_rh_candidatos')
         .select('id, name, position_applied, classification')
         .eq('company_id', companyId)
         .in('status', ['novo', 'em_processo'])
@@ -59,13 +59,14 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       
       const { data, error } = await supabase
         .from('core_profiles')
-        .select('id, first_name, last_name, role')
+        .select('id, first_name, last_name, role, email')
         .in('role', ['admin', 'manager', 'superadmin']);
       
       if (error) throw error;
       
       return data?.map(p => ({
-        name: `${p.first_name} ${p.last_name}`.trim() || p.email,
+        user_id: p.id,
+        name: `${p.first_name || ''} ${p.last_name || ''}`.trim() || p.email,
         role: p.role
       })) || [];
     },
@@ -94,7 +95,7 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       
       // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
-        .from('interviews')
+        .from('mod_rh_entrevistas')
         .insert({
           candidate_id: formData.candidate_id,
           interviewer_id: formData.interviewer_id,

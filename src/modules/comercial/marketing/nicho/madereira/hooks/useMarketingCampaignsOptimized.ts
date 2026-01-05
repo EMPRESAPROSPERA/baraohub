@@ -52,7 +52,7 @@ export const useMarketingCampaigns = (filters?: CampaignFilters) => {
     queryKey: ['marketing-campaigns', filters],
     queryFn: async () => {
       let query = supabase
-        .from('mod_marketing_campanhas')
+        .from('mod_marketing_campaigns')
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -84,7 +84,7 @@ export const useCampaignInsights = (campaignId?: string, dateRange?: { start: st
     queryKey: ['campaign-insights', campaignId, dateRange],
     queryFn: async () => {
       let query = supabase
-        .from('ad_insights')
+        .from('mod_marketing_ad_metrics')
         .select('*')
         .order('date', { ascending: false });
 
@@ -144,7 +144,7 @@ export const useCreateMarketingCampaign = () => {
 
       // Mapear campos do formulário para a estrutura real da tabela
       const { data, error } = await supabase
-        .from('mod_marketing_campanhas')
+        .from('mod_marketing_campaigns')
         .insert([{ 
           company_id: companyId,
           hub_company_id: companyId, // ✅ Adicionar hub_company_id (padrão multi-tenant)
@@ -203,7 +203,7 @@ export const useSyncCampaignData = () => {
 
       // Update sync status to 'syncing'
       await supabase
-        .from('mod_marketing_campanhas')
+        .from('mod_marketing_campaigns')
         .update({ sync_status: 'syncing' })
         .eq('id', campaignId);
 

@@ -50,14 +50,14 @@ export const PipelineStats = () => {
 
       // ✅ CORRIGIDO: candidates e interviews usam company_id
       const { data: candidates, error: candidatesError } = await supabase
-        .from('candidates')
+        .from('mod_rh_candidatos')
         .select('id')
         .eq('company_id', companyId);
 
       if (candidatesError) throw candidatesError;
 
       const { data: interviews, error: interviewsError } = await supabase
-        .from('interviews')
+        .from('mod_rh_entrevistas')
         .select(`
           id,
           interview_type,

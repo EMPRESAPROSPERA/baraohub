@@ -35,7 +35,8 @@ export const useSellerAssignments = () => {
     queryKey: ['seller-assignments'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_seller_assignments')
+        .schema('mod_attendance')
+        .from('seller_assignments')
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -71,7 +72,8 @@ export const useSellerAssignments = () => {
       if (!user?.id) return null;
       
       const { data, error } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_seller_assignments')
+        .schema('mod_attendance')
+        .from('seller_assignments')
         .select('*')
         .eq('user_id', user.id)
         .eq('is_active', true)
@@ -130,7 +132,8 @@ export const useSellerAssignments = () => {
       console.log('💾 [useSellerAssignments] Salvando atribuição:', assignmentData);
       
       const { data, error } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_seller_assignments')
+        .schema('mod_attendance')
+        .from('seller_assignments')
         .upsert(assignmentData, {
           onConflict: 'user_id,instance_name',
           ignoreDuplicates: false
@@ -166,7 +169,8 @@ export const useSellerAssignments = () => {
       console.log('🗑️ [useSellerAssignments] Removendo atribuição:', assignmentId);
       
       const { error } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_seller_assignments')
+        .schema('mod_attendance')
+        .from('seller_assignments')
         .delete()
         .eq('id', assignmentId);
 

@@ -87,17 +87,17 @@ export const InterviewPipeline = () => {
 
       // ✅ CORRIGIDO: candidates usa company_id
       const { data, error } = await supabase
-        .from('candidates')
+        .from('mod_rh_candidatos')
         .select(`
           *,
-          interviews(
+          interviews:mod_rh_entrevistas(
             id,
             interview_type,
             status,
             score,
             approved,
             scheduled_date,
-            interviewer:profiles(name)
+            interviewer:core_profiles(name)
           )
         `)
         .eq('company_id', companyId)
@@ -147,7 +147,7 @@ export const InterviewPipeline = () => {
 
       // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
-        .from('interviews')
+        .from('mod_rh_entrevistas')
         .insert({
           candidate_id: selectedCandidate.id,
           company_id: companyId,

@@ -32,14 +32,14 @@ export const SelectionProcess = () => {
 
       // ✅ CORRIGIDO: candidates usa company_id
       const { data, error } = await supabase
-        .from('candidates')
+        .from('mod_rh_candidatos')
         .select(`
           id,
           name,
           position_applied,
           classification,
           status,
-          interviews:interviews(interview_type, status, score, approved)
+          interviews:mod_rh_entrevistas(interview_type, status, score, approved)
         `)
         .eq('company_id', companyId)
         .eq('status', 'em_processo');
@@ -84,12 +84,12 @@ export const SelectionProcess = () => {
 
       // ✅ CORRIGIDO: candidates e interviews usam company_id
       const { data: candidates } = await supabase
-        .from('candidates')
+        .from('mod_rh_candidatos')
         .select('status, classification')
         .eq('company_id', companyId);
 
       const { data: interviews } = await supabase
-        .from('interviews')
+        .from('mod_rh_entrevistas')
         .select('status, approved')
         .eq('company_id', companyId);
 

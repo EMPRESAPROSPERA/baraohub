@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Card } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -44,8 +45,8 @@ export const StockEntryPage = ({ companyId }: StockEntryPageProps) => {
     queryKey: ['products-for-movements-filter', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_estoque_produto')
-        .select('id, name, sku')
+        .from(TABLES.PRODUCTS)
+        .select('*')
         .eq('hub_company_id', companyId)
         .order('name');
 

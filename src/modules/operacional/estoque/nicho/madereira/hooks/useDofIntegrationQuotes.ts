@@ -36,7 +36,8 @@ export async function validateQuoteDofRequirements(
     if (requiresDof && !item.dof_lote_id) {
       // Buscar nome do produto para mensagem de erro
       const { data: product } = await supabase
-        .from('mod_estoque_produto')
+        .schema('mod_stock')
+        .from('produtos')
         .select('name')
         .eq('id', item.product_id)
         .single();
@@ -68,8 +69,20 @@ export function useProcessQuoteConversionWithDof() {
 
       // 1. Buscar itens do orçamento
       const { data: quoteItems, error: itemsError } = await supabase
-        .from('mod_comercial_orcamentos_itens')
-        .select('*, product:mod_estoque_produto(id, name, unit_of_measure)')
+        .schema('mod_crm')
+        .from('quote_items')
+        .select(`
+          *, 
+          product_data:product_id (
+            id, 
+            name, 
+            unit_of_measure
+          )
+        `)
+        // Note: The original query used `product:mod_estoque_produto`. 
+        // We need to confirm if the relation works. 
+        // For now trusting the standard syntax using column name or foreign table.
+        // If my FK is product_id -> mod_stock.produtos, then 'product:product_id(...)' or 'product:mod_stock_produtos(...)'
         .eq('quote_id', quoteId);
 
       if (itemsError) throw itemsError;
@@ -80,7 +93,7 @@ export function useProcessQuoteConversionWithDof() {
       for (const item of quoteItems || []) {
         if (!item.dof_lote_id) continue;
 
-        const product = (item as any).product;
+        const product = (item as any).product_data;
         if (!product) continue;
 
         // Verificar saldo do lote
@@ -153,12 +166,13 @@ export function useProcessQuoteConversionWithDof() {
  */
 export async function checkProductRequiresDof(productId: string): Promise<boolean> {
   const { data, error } = await supabase
-    .from('mod_estoque_produto')
+    .schema('mod_stock')
+    .from('produtos')
     .select(`
       id,
       dof_lote_id,
       madeira_id,
-      madeira:mod_estoque_produto_madeira(
+      madeira:madeiras(
         id,
         tipo_origem
       )

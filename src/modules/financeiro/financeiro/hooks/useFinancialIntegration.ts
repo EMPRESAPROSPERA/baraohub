@@ -25,7 +25,8 @@ export const useFinancialIntegration = () => {
     }) => {
       // Create revenue entry
       const { data: cashEntry, error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('transactions')
         .insert([{
           hub_company_id: companyId, // ✅ CORRIGIDO: Campo obrigatório para RLS
           company_id: companyId, // ✅ Mantido para compatibilidade
@@ -45,7 +46,8 @@ export const useFinancialIntegration = () => {
 
       // Link financial entry to quote
       const { error: updateError } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .schema('mod_crm')
+        .from('quotes')
         .update({ financial_entry_id: cashEntry.id })
         .eq('id', quoteId);
 
@@ -86,7 +88,8 @@ export const useFinancialIntegration = () => {
       supplierId?: string;
     }) => {
       const { data: cashEntry, error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('transactions')
         .insert([{
           hub_company_id: companyId, // ✅ CORRIGIDO: Campo obrigatório para RLS
           company_id: companyId, // ✅ Mantido para compatibilidade

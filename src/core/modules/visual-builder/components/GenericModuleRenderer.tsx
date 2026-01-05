@@ -33,6 +33,7 @@ const MenuModuleRenderer = React.lazy(() => import('./modules/MenuModuleRenderer
 const LoginModuleRenderer = React.lazy(() => import('./modules/LoginModuleRenderer').then(m => ({ default: m.LoginModuleRenderer })));
 const SearchModuleRenderer = React.lazy(() => import('./modules/SearchModuleRenderer').then(m => ({ default: m.SearchModuleRenderer })));
 const QueryLoopModule = React.lazy(() => import('./modules/QueryLoopModule').then(m => ({ default: m.QueryLoopModule })));
+const ActionButton = React.lazy(() => import('./modules/ActionButton').then(m => ({ default: m.ActionButton })));
 
 interface GenericModuleRendererProps {
   node: BuilderNode;
@@ -84,6 +85,7 @@ export const GenericModuleRenderer: React.FC<GenericModuleRendererProps> = ({ no
       case 'divi/menu': return <MenuModuleRenderer node={node} isActive={isActive} />;
       case 'divi/login': return <LoginModuleRenderer node={node} isActive={isActive} />;
       case 'divi/search': return <SearchModuleRenderer node={node} isActive={isActive} />;
+      case 'action-button': return <ActionButton label={node.settings.label} workflowId={node.settings.workflowId} settings={node.settings} />;
       case 'QueryLoop': return <QueryLoopModule node={node} activeViewport={activeViewport} />;
       default: return null;
     }

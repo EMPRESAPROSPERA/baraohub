@@ -13,13 +13,14 @@ export function useStockMovements(dofLoteId?: string) {
     queryFn: async () => {
       if (!companyId) throw new Error('Company ID não encontrado');
 
-      // Tabela correta: mod_estoque_produto_movimentacoes (não mod_erp_stock_movements)
+      // Tabela correta: mod_stock.movimentacoes
       // A relação com DOF é através de mod_erp_stock_dof_cargas (dof_carga_id)
       let query = supabase
-        .from('mod_estoque_produto_movimentacoes')
+        .schema('mod_stock')
+        .from('movimentacoes')
         .select(`
           *,
-          product:mod_estoque_produto(id, name, sku),
+          product:product_id(id, name, sku),
           carga:mod_erp_stock_dof_cargas!dof_carga_id(
             id,
             dof_lote_id,
@@ -172,9 +173,10 @@ export function useCreateStockMovement() {
         .maybeSingle();
 
       // 1. Criar movimento
-      // Tabela correta: mod_estoque_produto_movimentacoes
+      // Tabela correta: mod_stock.movimentacoes
       const { data: movement, error: movementError } = await supabase
-        .from('mod_estoque_produto_movimentacoes')
+        .schema('mod_stock')
+        .from('movimentacoes')
         .insert({
           hub_company_id: companyId,
           product_id: input.product_id,

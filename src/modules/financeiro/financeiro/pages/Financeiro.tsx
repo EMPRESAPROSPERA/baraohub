@@ -220,7 +220,7 @@ interface BankAccountForm {
       const { data, error } = await supabase
         .from('mod_supply_fornecedores')
         .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
+        .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
         .order('name');
       if (error) throw error;
       return data;
@@ -231,8 +231,37 @@ interface BankAccountForm {
     refetchOnWindowFocus: true
   });
 
+  // Buscar empresas do mesmo grupo (Sister Companies)
+  const { data: sisterCompanyIds = [] } = useQuery({
+    queryKey: ['sister-companies', effectiveCompanyId],
+    queryFn: async () => {
+      if (!effectiveCompanyId) return [];
+      
+      const { data: currentCompany } = await supabase
+        .from('core_companies')
+        .select('org_group_id')
+        .eq('id', effectiveCompanyId)
+        .maybeSingle();
+        
+      if (!currentCompany?.org_group_id) return [effectiveCompanyId];
+      
+      const { data: sisters } = await supabase
+        .from('core_companies')
+        .select('id')
+        .eq('org_group_id', currentCompany.org_group_id)
+        .eq('status', 'active');
+        
+      const ids = sisters?.map(c => c.id) || [];
+      return ids.length > 0 ? ids : [effectiveCompanyId];
+    },
+    enabled: !!effectiveCompanyId,
+    staleTime: 5 * 60 * 1000 
+  });
+
+
+
   const { data: cashEntries = [], isLoading: isLoadingCashEntries, error: cashEntriesError } = useQuery({
-    queryKey: ['cash-entries', effectiveCompanyId],
+    queryKey: ['cash-entries', effectiveCompanyId, sisterCompanyIds],
     queryFn: async () => {
       console.log('[Financeiro] 💰 Buscando lançamentos de caixa para company:', effectiveCompanyId);
       console.log('[Financeiro] 📋 Tabela:', TABLES.FINANCEIRO_LANCAMENTOS_CAIXA);
@@ -245,7 +274,7 @@ interface BankAccountForm {
       // Diagnóstico: Verificar se há dados na tabela antiga (deprecated)
       try {
         const { data: oldData, count: oldCount } = await supabase
-          .from('cash_entries')
+          .from('transactions')
           .select('*', { count: 'exact', head: true })
           .eq('company_id', effectiveCompanyId);
         
@@ -260,7 +289,7 @@ interface BankAccountForm {
       // Diagnóstico: Verificar quantos registros existem no total (sem filtro de RLS)
       try {
         const { count: totalCount } = await supabase
-          .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+          .from('lancamentos_caixa')
           .select('*', { count: 'exact', head: true });
         
         console.log('[Financeiro] 🔍 Diagnóstico - Total na tabela nova:', totalCount || 0);
@@ -270,15 +299,9 @@ interface BankAccountForm {
 
       // Query principal com todas as relações
       const { data, error, count } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
-        .select(`
-          *,
-          chart_of_accounts:chart_account_id(name, code),
-          cost_centers:cost_center_id(name),
-          bank_accounts:bank_account_id(bank_name, account_number),
-          payment_methods:payment_method_id(name)
-        `, { count: 'exact' })
-        .eq('hub_company_id', effectiveCompanyId)
+        .from('transactions')
+        .select('*', { count: 'exact' })
+        .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
         .order('date', { ascending: false });
       
       if (error) {
@@ -353,12 +376,12 @@ interface BankAccountForm {
         'postgres_changes',
         {
           event: '*',
-          schema: 'public',
-          table: TABLES.FINANCEIRO_LANCAMENTOS_CAIXA,
+          schema: 'mod_finance',
+          table: 'cash_entries',
           filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         (payload) => {
-          console.log('[Financeiro] 🔔 Realtime: Mudança detectada em cash_entries:', payload.eventType);
+          console.log('[Financeiro] 🔔 Realtime: Mudança detectada em transactions:', payload.eventType);
           queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
         }
       )
@@ -366,7 +389,7 @@ interface BankAccountForm {
         'postgres_changes',
         {
           event: '*',
-          schema: 'public',
+          schema: 'mod_finance',
           table: 'bank_accounts',
           filter: `company_id=eq.${effectiveCompanyId}`
         },
@@ -378,9 +401,9 @@ interface BankAccountForm {
         'postgres_changes',
         {
           event: '*',
-          schema: 'public',
+          schema: 'mod_finance',
           table: 'chart_of_accounts',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['chart-of-accounts', effectiveCompanyId] });
@@ -390,9 +413,9 @@ interface BankAccountForm {
         'postgres_changes',
         {
           event: '*',
-          schema: 'public',
+          schema: 'mod_finance',
           table: 'cost_centers',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['cost-centers', effectiveCompanyId] });
@@ -402,9 +425,9 @@ interface BankAccountForm {
         'postgres_changes',
         {
           event: '*',
-          schema: 'public',
+          schema: 'mod_finance',
           table: 'payment_methods',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['payment-methods', effectiveCompanyId] });
@@ -479,7 +502,8 @@ interface BankAccountForm {
       }
 
       const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('transactions')
         .insert(entries);
 
       if (error) throw error;
@@ -549,7 +573,8 @@ interface BankAccountForm {
       const { installments, installment_interval_days, ...validData } = data;
 
       const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('transactions')
         .update({
           ...validData,
           type: validData.type === 'in' ? 'receita' : 'despesa',
@@ -581,7 +606,8 @@ interface BankAccountForm {
   const deleteCashEntryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('transactions')
         .delete()
         .eq('id', id);
 
@@ -608,7 +634,8 @@ interface BankAccountForm {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
       const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('transactions')
         .update({
           status: 'pago',
           payment_date: getTodayDate()
@@ -745,7 +772,8 @@ interface BankAccountForm {
       console.log('[Financeiro] 🗑️ ZERANDO FINANCEIRO PARA:', effectiveCompanyId);
       
       const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('transactions')
         .delete()
         .eq('hub_company_id', effectiveCompanyId);
 
@@ -1248,25 +1276,27 @@ interface BankAccountForm {
           <DashboardGerencial 
             companyId={effectiveCompanyId || ''} 
             companyName={currentCompany?.name}
+            sisterCompanyIds={sisterCompanyIds}
           />
         </TabsContent>
 
         <TabsContent value="dre-gerencial" className="space-y-4">
-          <DREGerencial />
+          <DREGerencial sisterCompanyIds={sisterCompanyIds} />
         </TabsContent>
 
         <TabsContent value="dre-projetada" className="space-y-4">
-          <DREProjetada />
+          <DREProjetada sisterCompanyIds={sisterCompanyIds} />
         </TabsContent>
 
         <TabsContent value="fluxo-visualizado" className="space-y-4">
-          <FluxoCaixaVisualizado />
+          <FluxoCaixaVisualizado sisterCompanyIds={sisterCompanyIds} />
         </TabsContent>
 
         <TabsContent value="planejamento" className="space-y-4">
           <PlanejamentoFinanceiro 
             companyId={effectiveCompanyId || ''} 
             companyName={currentCompany?.name}
+            sisterCompanyIds={sisterCompanyIds}
           />
         </TabsContent>
 
@@ -1758,6 +1788,7 @@ interface BankAccountForm {
           <ConfiguracoesFinanceiras 
             companyId={effectiveCompanyId || ''} 
             companyName={currentCompany?.name}
+            sisterCompanyIds={sisterCompanyIds}
           />
         </TabsContent>
       </Tabs>

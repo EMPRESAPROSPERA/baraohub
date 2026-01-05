@@ -175,6 +175,7 @@ const Financeiro = () => {
       
       // ? NOTA: bank_accounts usa company_id (tabela de configura��o)
       const { data, error } = await supabase
+        .schema('mod_finance')
         .from('bank_accounts')
         .select('*')
         .eq('company_id', effectiveCompanyId)
@@ -225,7 +226,8 @@ const Financeiro = () => {
       }
       
       const { data, error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('lancamentos_caixa')
         .select(`
           *,
           chart_of_accounts:chart_account_id(name, code),
@@ -268,9 +270,9 @@ const Financeiro = () => {
         'postgres_changes',
         {
           event: '*',
-          schema: 'public',
-          table: 'cash_entries',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          schema: 'mod_finance',
+          table: 'lancamentos_caixa',
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
@@ -280,7 +282,7 @@ const Financeiro = () => {
         'postgres_changes',
         {
           event: '*',
-          schema: 'public',
+          schema: 'mod_finance',
           table: 'bank_accounts',
           filter: `company_id=eq.${effectiveCompanyId}`
         },
@@ -385,7 +387,8 @@ const Financeiro = () => {
       }
 
       const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('lancamentos_caixa')
         .insert(entries);
 
       if (error) throw error;
@@ -421,6 +424,7 @@ const Financeiro = () => {
       if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
 
       const { error } = await supabase
+        .schema('mod_finance')
         .from('bank_accounts')
         .insert([{
           ...data,
@@ -452,7 +456,8 @@ const Financeiro = () => {
       if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
 
       const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('lancamentos_caixa')
         .update({
           ...data,
           type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
@@ -483,7 +488,8 @@ const Financeiro = () => {
   const deleteCashEntryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('lancamentos_caixa')
         .delete()
         .eq('id', id);
 
@@ -510,7 +516,8 @@ const Financeiro = () => {
       if (!effectiveCompanyId) throw new Error("Empresa n�o selecionada");
 
       const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('lancamentos_caixa')
         .update({
           status: 'pago',
           payment_date: getTodayDate()
@@ -542,7 +549,8 @@ const Financeiro = () => {
 
       // Deletar lan�amentos financeiros
       const { error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('lancamentos_caixa')
         .delete()
         .eq('hub_company_id', effectiveCompanyId);
 

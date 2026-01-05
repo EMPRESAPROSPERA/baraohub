@@ -213,7 +213,7 @@ const RH = () => {
       
       // ✅ CORRIGIDO: Filtrar por company_id também!
       const { data, error } = await supabase
-        .from('employee_time_tracking')
+        .from('mod_rh_controle_ponto')
         .select('*')
         .eq('company_id', companyScope.data.companyId)
         .eq('date', selectedDate)
@@ -271,14 +271,14 @@ const RH = () => {
         overtimeHours = Math.max(0, totalHours - 8); // Assuming 8h is standard workday
       }
 
-      if (!companyId) throw new Error('Company ID não encontrado');
+      if (!companyScope.data.companyId) throw new Error('Company ID não encontrado');
 
       // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
-        .from('employee_time_tracking')
+        .from('mod_rh_controle_ponto')
         .insert([{
           ...data,
-          company_id: companyId,
+          company_id: companyScope.data.companyId,
           user_id: data.user_id, // Use the selected user_id from form
           total_hours: totalHours,
           overtime_hours: overtimeHours
@@ -307,7 +307,7 @@ const RH = () => {
   const updateTimeTrackingMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<TimeTrackingForm> }) => {
       const { error } = await supabase
-        .from('employee_time_tracking')
+        .from('mod_rh_controle_ponto')
         .update(data)
         .eq('id', id);
 

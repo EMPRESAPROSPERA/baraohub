@@ -35,7 +35,7 @@ export function ProductionPauseDialog({
 
   const loadPauseReasons = async () => {
     const { data, error } = await supabase
-      .from('production_pause_reasons')
+      .from('mod_production_pause_reasons')
       .select('*')
       .eq('hub_company_id', companyId)
       .order('is_default', { ascending: false })
@@ -60,7 +60,7 @@ export function ProductionPauseDialog({
     }
 
     const { data, error } = await supabase
-      .from('production_pause_reasons')
+      .from('mod_production_pause_reasons')
       .insert({
         company_id: companyId,
         reason_text: newReason.trim(),
@@ -103,7 +103,7 @@ export function ProductionPauseDialog({
     const reason = pauseReasons.find(r => r.reason_text === selectedReason);
     if (reason) {
       await supabase
-        .from('production_pause_reasons')
+        .from('mod_production_pause_reasons')
         .update({ usage_count: (reason.usage_count || 0) + 1 })
         .eq('id', reason.id);
     }

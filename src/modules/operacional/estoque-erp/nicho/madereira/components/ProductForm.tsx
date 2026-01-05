@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { WOOD_ESSENCES } from "../constants/wood";
 import { UNITS_OF_MEASURE, UNIT_LABELS, type UnitOfMeasure } from "../constants/units";
 import { useMadeirasAll } from "../hooks/useMadeirasAll";
@@ -110,7 +111,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       
       // Buscar categorias apenas por hub_company_id (sistema novo)
       const { data, error } = await supabase
-        .from('mod_estoque_produto_categoria')
+        .from(TABLES.CATEGORIES)
         .select('*')
         .eq('hub_company_id', currentCompanyId)
         .eq('is_active', true)
@@ -154,7 +155,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         {
           event: '*', // Escutar todos os eventos (INSERT, UPDATE, DELETE)
           schema: 'public',
-          table: 'mod_estoque_produto_categoria',
+          table: TABLES.CATEGORIES,
           filter: `hub_company_id=eq.${currentCompanyId}`, // Apenas categorias da empresa atual
         },
         (payload) => {
@@ -219,7 +220,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         finish: editingProduct.finish || "",
         doors: editingProduct.doors?.toString() || "",
         accessories: editingProduct.accessories || "",
-        processing_type: editingProduct.processing_type || ""
+        processing_type: editingProduct.processing_type || "",
+        dof_number: editingProduct.dof_number || "",
+        dof_color_tag: editingProduct.dof_color_tag || ""
       });
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
@@ -258,7 +261,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       if (!currentCompanyId) throw new Error('Empresa não selecionada');
 
       const { data, error } = await supabase
-        .from('mod_estoque_produto_categoria')
+        .from(TABLES.CATEGORIES)
         .insert([{
           name: newCategoryName,
           description: newCategoryDescription,
@@ -317,7 +320,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       }
 
       const { data, error } = await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .update({
           name: productData.name,
           sku: productData.sku,
@@ -384,7 +387,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         finish: "",
         doors: "",
         accessories: "",
-        processing_type: ""
+        processing_type: "",
+        dof_number: "",
+        dof_color_tag: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -408,7 +413,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       // ✅ VALIDAÇÃO: Verificar se já existe produto com mesma categoria + madeira
       if (productData.categoryId && productData.madeiraId) {
         const { data: existingProducts, error: checkError } = await supabase
-          .from('mod_estoque_produto')
+          .from(TABLES.PRODUCTS)
           .select('id, name')
           .eq('hub_company_id', currentCompanyId)
           .eq('category_id', productData.categoryId)
@@ -456,7 +461,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       }
 
       const { data, error } = await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .insert([{
           name: productData.name,
           sku: productData.sku,
@@ -542,7 +547,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         finish: "",
         doors: "",
         accessories: "",
-        processing_type: ""
+        processing_type: "",
+        dof_number: "",
+        dof_color_tag: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -562,7 +569,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const deleteProductMutation = useMutation({
     mutationFn: async (productId: string) => {
       const { error } = await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .delete()
         .eq('id', productId);
 

@@ -17,7 +17,7 @@ export function useDeleteDofLote(companyId: string) {
           product_id,
           quantity,
           volume_m3,
-          product:mod_estoque_produto!product_id(
+          product:product_id(
             id,
             stock_quantity,
             name
@@ -46,7 +46,8 @@ export function useDeleteDofLote(companyId: string) {
           const newStockQuantity = Math.max(0, (product.stock_quantity || 0) - (carga.quantity || 0));
           
           const { error: productUpdateError } = await supabase
-            .from('mod_estoque_produto')
+            .schema('mod_stock')
+            .from('produtos')
             .update({
               stock_quantity: newStockQuantity,
               dof_lote_id: null,
@@ -73,11 +74,12 @@ export function useDeleteDofLote(companyId: string) {
             });
           }
 
-          // 2.2. Buscar e reverter mod_estoque_produto_comprimento
+          // 2.2. Buscar e reverter mod_stock.comprimentos
           // Como não temos o comprimento armazenado na carga, vamos buscar todas as entradas
           // e reverter da entrada que tem quantidade suficiente (ou proporcionalmente)
           const { data: allLengths } = await supabase
-            .from('mod_estoque_produto_comprimento')
+            .schema('mod_stock')
+            .from('comprimentos')
             .select('length, quantity')
             .eq('product_id', product.id)
             .eq('hub_company_id', companyId)
@@ -96,7 +98,8 @@ export function useDeleteDofLote(companyId: string) {
                 
                 if (newLengthQuantity > 0) {
                   await supabase
-                    .from('mod_estoque_produto_comprimento')
+                    .schema('mod_stock')
+                    .from('comprimentos')
                     .update({ quantity: newLengthQuantity })
                     .eq('product_id', product.id)
                     .eq('hub_company_id', companyId)
@@ -104,7 +107,8 @@ export function useDeleteDofLote(companyId: string) {
                 } else {
                   // Se a quantidade ficar zero ou negativa, deletar o registro
                   await supabase
-                    .from('mod_estoque_produto_comprimento')
+                    .schema('mod_stock')
+                    .from('comprimentos')
                     .delete()
                     .eq('product_id', product.id)
                     .eq('hub_company_id', companyId)
@@ -119,7 +123,8 @@ export function useDeleteDofLote(companyId: string) {
                 
                 // Deletar esta entrada (quantidade toda revertida)
                 await supabase
-                  .from('mod_estoque_produto_comprimento')
+                  .schema('mod_stock')
+                  .from('comprimentos')
                   .delete()
                   .eq('product_id', product.id)
                   .eq('hub_company_id', companyId)
@@ -140,7 +145,8 @@ export function useDeleteDofLote(companyId: string) {
 
           // 2.3. Deletar movimentações de entrada vinculadas à carga
           const { error: movementDeleteError } = await supabase
-            .from('mod_estoque_produto_movimentacoes')
+            .schema('mod_stock')
+            .from('movimentacoes')
             .delete()
             .eq('dof_carga_id', carga.id)
             .eq('movement_type', 'entrada')
@@ -163,11 +169,11 @@ export function useDeleteDofLote(companyId: string) {
       //    - mod_erp_stock_dof_files (CASCADE)
       //    - mod_erp_stock_dof_saidas (CASCADE através de cargas)
       //    E vai limpar (SET NULL):
-      //    - mod_estoque_produto.dof_lote_id (já limpo acima, mas SET NULL garante)
-      //    - mod_estoque_produto_movimentacoes.dof_carga_id (SET NULL)
+      //    - mod_stock.produtos.dof_lote_id (já limpo acima, mas SET NULL garante)
+      //    - mod_stock.movimentacoes.dof_carga_id (SET NULL)
       //    - mod_comercial_orcamentos_itens.dof_lote_id (SET NULL)
-      //    - mod_logistica_entregas.dof_lote_id (SET NULL)
-      //    - mod_producao_ordens.dof_lote_id (SET NULL)
+      //    - mod_logistics.deliveries.dof_lote_id (SET NULL)
+      //    - mod_production.orders.dof_lote_id (SET NULL)
       const { error } = await supabase
         .from('mod_erp_stock_dof_lotes')
         .delete()

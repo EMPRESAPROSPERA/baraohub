@@ -48,6 +48,7 @@ import { ThemeBuilder } from "./ThemeBuilder";
 import ThemeCustomizer from "./ThemeCustomizer";
 import RoleManager from "./RoleManager";
 import SystemAssistant from "./SystemAssistant";
+import { LogicBuilderPage } from "./LogicBuilderPage";
 
 interface CompanySettings {
   name: string;
@@ -115,6 +116,7 @@ const Configuracoes = () => {
       }
       
       const { data: profile, error } = await supabase
+        .schema('core')
         .from('core_profiles')
         .select('*')
         .eq('user_id', user.user.id)
@@ -146,6 +148,7 @@ const Configuracoes = () => {
     queryKey: ['all-users', userProfile?.company_id, userProfile?.role],
     queryFn: async () => {
       let query = supabase
+        .schema('core')
         .from('core_profiles')
         .select('*');
 
@@ -175,7 +178,7 @@ const Configuracoes = () => {
   const { data: companies } = useQuery({
     queryKey: ['companies', userProfile?.company_id, userProfile?.role],
     queryFn: async () => {
-      let query = supabase.from('companies').select('*');
+      let query = supabase.schema('core').from('core_companies').select('*, name:trade_name');
       
       // Se for admin do grupo (não superadmin), mostrar apenas a empresa do usuário
       if (isGroupAdmin && !isSuperAdmin && userProfile?.company_id) {
@@ -200,6 +203,7 @@ const Configuracoes = () => {
     mutationFn: async (data: UserSettings) => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
+        .schema('core')
         .from('core_profiles')
         .update({
           name: data.name,
@@ -235,6 +239,7 @@ const Configuracoes = () => {
       
       // Atualizar role na tabela core_profiles
       const { error: roleError } = await supabase
+        .schema('core')
         .from('core_profiles')
         .update({ role: mappedRole })
         .eq('user_id', userId);
@@ -250,6 +255,7 @@ const Configuracoes = () => {
       if (companyId) {
         // Verificar se já existe associação
         const { data: existingAssoc } = await supabase
+          .schema('core')
           .from('core_user_companies')
           .select('*')
           .eq('user_id', userId)
@@ -259,12 +265,14 @@ const Configuracoes = () => {
         if (!existingAssoc) {
           // Remover outras associações como padrão
           await supabase
+            .schema('core')
             .from('core_user_companies')
             .update({ is_default: false })
             .eq('user_id', userId);
 
           // Criar nova associação padrão
           const { error: companyError } = await supabase
+            .schema('core')
             .from('core_user_companies')
             .insert({
               user_id: userId,
@@ -276,11 +284,13 @@ const Configuracoes = () => {
         } else {
           // Atualizar para ser a padrão
           await supabase
+            .schema('core')
             .from('core_user_companies')
             .update({ is_default: false })
             .eq('user_id', userId);
 
           const { error: companyError } = await supabase
+            .schema('core')
             .from('core_user_companies')
             .update({ is_default: true })
             .eq('user_id', userId)
@@ -352,6 +362,7 @@ const Configuracoes = () => {
   const toggleUserStatusMutation = useMutation({
     mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
       const { error } = await supabase
+        .schema('core')
         .from('core_profiles')
         .update({ status })
         .eq('user_id', userId);
@@ -418,6 +429,7 @@ const Configuracoes = () => {
       
       // Atualizar status do perfil
       const { error: profileError } = await supabase
+        .schema('core')
         .from('core_profiles')
         .update({
           status: 'approved',
@@ -464,6 +476,7 @@ const Configuracoes = () => {
     mutationFn: async (userId: string) => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
+        .schema('core')
         .from('core_profiles')
         .update({
           status: 'approved',
@@ -530,6 +543,7 @@ const Configuracoes = () => {
     try {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
+        .schema('core')
         .from('core_profiles')
         .select('hub_company_id')
         .eq('user_id', user.user?.id)
@@ -565,6 +579,7 @@ const Configuracoes = () => {
     try {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
+        .schema('core')
         .from('core_profiles')
         .select('hub_company_id')
         .eq('user_id', user.user?.id)
@@ -596,6 +611,7 @@ const Configuracoes = () => {
     try {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
+        .schema('core')
         .from('core_profiles')
         .select('hub_company_id')
         .eq('user_id', user.user?.id)
@@ -632,6 +648,7 @@ const Configuracoes = () => {
     try {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
+        .schema('core')
         .from('core_profiles')
         .select('hub_company_id')
         .eq('user_id', user.user?.id)
@@ -798,9 +815,16 @@ const Configuracoes = () => {
           {isSuperAdmin && (
              <TabsTrigger value="visual-builder" className="flex items-center gap-2">
                 <Paintbrush className="w-4 h-4" />
-                Visual Builder Hub
+                Visual Builder
              </TabsTrigger>
           )}
+          {isSuperAdmin && (
+             <TabsTrigger value="fluxos" className="flex items-center gap-2">
+                <Zap className="w-4 h-4" />
+                Fluxos (LogicFlow)
+             </TabsTrigger>
+          )}
+
         </TabsList>
 
         {/* Visual Builder Hub - Unified Admin Panel */}
@@ -1586,6 +1610,9 @@ const Configuracoes = () => {
 
         <TabsContent value="empresa" className="space-y-6">
           <CompanyUserManager />
+        </TabsContent>
+        <TabsContent value="fluxos" className="space-y-6">
+           <LogicBuilderPage />
         </TabsContent>
       </Tabs>
 

@@ -16,7 +16,7 @@ interface PricingCalculationInput {
   availableLength?: number; // Tamanho disponível em estoque
 }
 
-interface PricingResult {
+export interface PricingResult {
   price: number;
   directCost: number;
   varCosts: number;
@@ -70,7 +70,8 @@ export const usePricingCalculation = (companyId: string) => {
   const calculatePrice = async (input: PricingCalculationInput): Promise<PricingResult> => {
     // Buscar produto
     let query = supabase
-      .from('mod_estoque_produto')
+      .schema('mod_stock')
+      .from('produtos')
       .select('*')
       .eq('hub_company_id', companyId);
 

@@ -48,11 +48,11 @@ export const InterviewManager = () => {
 
       // ✅ CORRIGIDO: interviews usa company_id
       const { data, error } = await supabase
-        .from('interviews')
+        .from('mod_rh_entrevistas')
         .select(`
           *,
-          candidate:candidates(id, name, position_applied, classification, resume_file_url),
-          interviewer:profiles(name)
+          candidate:mod_rh_candidatos(id, name, position_applied, classification, resume_file_url),
+          interviewer:core_profiles(name)
         `)
         .eq('company_id', companyId)
         .order('scheduled_date', { ascending: true });

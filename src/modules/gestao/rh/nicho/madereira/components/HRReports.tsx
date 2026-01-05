@@ -25,17 +25,17 @@ export const HRReports = () => {
 
       // ✅ CORRIGIDO: Todas as tabelas de RH usam company_id
       const { data: candidates } = await supabase
-        .from('candidates')
+        .from('mod_rh_candidatos')
         .select('*')
         .eq('company_id', companyId);
 
       const { data: interviews } = await supabase
-        .from('interviews')
+        .from('mod_rh_entrevistas')
         .select('*')
         .eq('company_id', companyId);
 
       const { data: timeTracking } = await supabase
-        .from('employee_time_tracking')
+        .from('mod_rh_controle_ponto')
         .select('*')
         .eq('company_id', companyId);
 

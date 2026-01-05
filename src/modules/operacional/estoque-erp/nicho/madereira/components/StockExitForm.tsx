@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -39,9 +40,10 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
     queryKey: ['products-for-exit', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .select('id, name, sku, stock_quantity, unit_of_measure')
         .eq('hub_company_id', companyId)
+        .gt('stock_quantity', 0)
         .order('name');
 
       if (error) throw error;
@@ -91,7 +93,7 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
       }
 
       const { error } = await supabase
-        .from('mod_estoque_produto_movimentacoes')
+        .from(TABLES.STOCK_MOVEMENTS)
         .insert([movementData]);
 
       if (error) throw error;

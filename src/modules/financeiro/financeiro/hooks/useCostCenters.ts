@@ -17,6 +17,7 @@ export const useCostCenters = () => {
     queryKey: ['cost-centers'],
     queryFn: async () => {
       const { data, error } = await supabase
+        .schema('mod_finance')
         .from('cost_centers')
         .select('*')
         .order('name', { ascending: true })
@@ -40,6 +41,7 @@ export const useCreateCostCenter = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
+        .schema('mod_finance')
         .from('cost_centers')
         .insert([{ ...costCenter, created_by: user.id }])
         .select()
@@ -74,6 +76,7 @@ export const useUpdateCostCenter = () => {
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<CostCenter> & { id: string }) => {
       const { data, error } = await supabase
+        .schema('mod_finance')
         .from('cost_centers')
         .update(updates)
         .eq('id', id)
@@ -108,6 +111,7 @@ export const useDeleteCostCenter = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('cost_centers')
         .delete()
         .eq('id', id);

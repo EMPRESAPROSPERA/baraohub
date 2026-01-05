@@ -12,6 +12,7 @@ import { Plus, Pencil, Trash2, TreePine, Search, Save, X } from 'lucide-react';
 import { useMadeirasNacionais } from '../hooks/useMadeirasNacionais';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { toast } from 'sonner';
 import { useDebounce } from '@/core/hooks/useDebounce';
@@ -59,7 +60,7 @@ export const MadeirasManager = () => {
       if (!companyId) return [];
 
       let query = supabase
-        .from('mod_estoque_produto_madeira')
+        .from(TABLES.MADEIRAS)
         .select('*')
         .eq('hub_company_id', companyId);
 
@@ -99,7 +100,7 @@ export const MadeirasManager = () => {
         {
           event: '*',
           schema: 'public',
-          table: 'mod_estoque_produto_madeira',
+          table: TABLES.MADEIRAS,
           filter: `hub_company_id=eq.${companyId}`
         },
         (payload) => {
@@ -228,7 +229,7 @@ export const MadeirasManager = () => {
       if (editingMadeira) {
         // Atualizar
         const { data: updated, error } = await supabase
-          .from('mod_estoque_produto_madeira')
+          .from(TABLES.MADEIRAS)
           .update({
             nome_popular: data.nome_popular,
             nome_cientifico: data.nome_cientifico,
@@ -250,7 +251,7 @@ export const MadeirasManager = () => {
         // Sincronizar com mod_estoque_especies_catalogo se mostrar_no_dof = true
         if (data.mostrar_no_dof && updated) {
           const { data: existingSpecies } = await supabase
-            .from('mod_estoque_especies_catalogo')
+            .from(TABLES.SPECIES_CATALOG)
             .select('id')
             .eq('hub_company_id', companyId)
             .eq('popular_name', data.nome_popular)
@@ -260,7 +261,7 @@ export const MadeirasManager = () => {
           if (!existingSpecies) {
             // Criar ou atualizar em mod_estoque_especies_catalogo
             await supabase
-              .from('mod_estoque_especies_catalogo')
+              .from(TABLES.SPECIES_CATALOG)
               .upsert({
                 hub_company_id: companyId,
                 popular_name: data.nome_popular,
@@ -273,7 +274,7 @@ export const MadeirasManager = () => {
           } else if (existingSpecies) {
             // Atualizar existente se necessário
             await supabase
-              .from('mod_estoque_especies_catalogo')
+              .from(TABLES.SPECIES_CATALOG)
               .update({
                 popular_name: data.nome_popular,
                 scientific_name: data.nome_cientifico,
@@ -284,7 +285,7 @@ export const MadeirasManager = () => {
       } else {
         // Criar
         const { data: created, error } = await supabase
-          .from('mod_estoque_produto_madeira')
+          .from(TABLES.MADEIRAS)
           .insert({
             nome_popular: data.nome_popular,
             nome_cientifico: data.nome_cientifico,
@@ -304,7 +305,7 @@ export const MadeirasManager = () => {
         // Sincronizar com mod_estoque_especies_catalogo se mostrar_no_dof = true
         if (data.mostrar_no_dof && created) {
           await supabase
-            .from('mod_estoque_especies_catalogo')
+            .from(TABLES.SPECIES_CATALOG)
             .upsert({
               hub_company_id: companyId,
               popular_name: data.nome_popular,
@@ -367,7 +368,7 @@ export const MadeirasManager = () => {
       );
 
       const { data: updated, error } = await supabase
-        .from('mod_estoque_produto_madeira')
+        .from(TABLES.MADEIRAS)
         .update({
           ...data,
           updated_at: new Date().toISOString(),
@@ -441,7 +442,7 @@ export const MadeirasManager = () => {
       if (!companyId) throw new Error('Company ID não encontrado');
 
       const { error } = await supabase
-        .from('mod_estoque_produto_madeira')
+        .from(TABLES.MADEIRAS)
         .delete()
         .eq('id', id)
         .eq('hub_company_id', companyId);

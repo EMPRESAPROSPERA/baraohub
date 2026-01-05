@@ -35,7 +35,7 @@ const Producao = () => {
       }
       
       const { data, error } = await supabase
-        .from('mod_producao_ordens')
+        .from('mod_production_orders')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -60,10 +60,9 @@ const Producao = () => {
       
       console.log('[Producao] 🔍 Buscando quality_control para company:', companyId);
       
-      // ✅ CORRIGIDO: quality_control usa company_id (não migrada)
       const { data, error } = await supabase
-        .from('quality_control')
-        .select('*, mod_producao_ordens(*)')
+        .from('mod_production_quality_control')
+        .select('*, orders:mod_production_orders(*)')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false });
 
@@ -86,10 +85,9 @@ const Producao = () => {
       
       console.log('[Producao] 📜 Buscando histórico para company:', companyId);
       
-      // ✅ CORRIGIDO: production_history usa company_id (não migrada)
       const { data, error } = await supabase
-        .from('production_history')
-        .select('*, production_orders(product_name)')
+        .from('mod_production_order_history')
+        .select('*, production_orders:mod_production_orders(product_name)')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false })
         .limit(50);
@@ -120,7 +118,7 @@ const Producao = () => {
       console.log('🔄 Atualizando ordem:', orderId, 'para status:', status);
       
       const { data, error } = await supabase
-        .from('mod_producao_ordens')
+        .from('mod_production_orders')
         .update(updateData)
         .eq('id', orderId)
         .select();
@@ -154,7 +152,7 @@ const Producao = () => {
   const deleteOrderMutation = useMutation({
     mutationFn: async (orderId: string) => {
       const { error } = await supabase
-        .from('mod_producao_ordens')
+        .from('mod_production_orders')
         .delete()
         .eq('id', orderId);
 
@@ -193,7 +191,7 @@ const Producao = () => {
 
       // Criar/atualizar registro de controle de qualidade
       const { error: qcError } = await supabase
-        .from('quality_control')
+        .from('mod_production_quality_control')
         .upsert({
           production_order_id: orderId,
           company_id: companyId,
@@ -209,7 +207,7 @@ const Producao = () => {
       // Se reprovado ou em revisão, retornar para produção
       if (action === 'reject') {
         const { error: updateError } = await supabase
-          .from('mod_producao_ordens')
+          .from('mod_production_orders')
           .update({
             status: 'produzindo',
             issue_notes: `❌ Reprovado no controle de qualidade: ${issuesFound}`
@@ -219,7 +217,7 @@ const Producao = () => {
         if (updateError) throw updateError;
       } else if (action === 'revision') {
         const { error: updateError } = await supabase
-          .from('mod_producao_ordens')
+          .from('mod_production_orders')
           .update({ 
             status: 'produzindo',
             issue_notes: `⚠️ Em revisão - Ajustes solicitados: ${issuesFound}`
@@ -253,12 +251,12 @@ const Producao = () => {
     },
   });
 
-  const filteredOrders = productionOrders?.filter(order => 
+  const filteredOrders = productionOrders?.filter((order: any) => 
     selectedStatus === "all" || order.status === selectedStatus
   );
 
   // Ordens aguardando qualidade
-  const ordersInQualityCheck = productionOrders?.filter(o => o.status === 'quality_check') || [];
+  const ordersInQualityCheck = productionOrders?.filter((o: any) => o.status === 'quality_check') || [];
 
   return (
     <div className="min-h-screen bg-background p-6">
@@ -332,7 +330,7 @@ const Producao = () => {
                 </CardContent>
               </Card>
             ) : (
-              filteredOrders?.map((order) => (
+              filteredOrders?.map((order: any) => (
                 <ProductionOrderCard
                   key={order.id}
                   order={order}
@@ -377,8 +375,8 @@ const Producao = () => {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {ordersInQualityCheck.map((order) => {
-                    const qc = qualityChecks.find(q => q.production_order_id === order.id);
+                  {ordersInQualityCheck.map((order: any) => {
+                    const qc = qualityChecks.find((q: any) => q.production_order_id === order.id);
                     return (
                       <QualityControlCard
                         key={order.id}
@@ -437,7 +435,7 @@ const Producao = () => {
                     <div key={entry.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
                       <div className="flex-1">
                         <p className="font-medium">
-                          {entry.mod_producao_ordens?.product_name || 'Produto removido'}
+                          {entry.mod_production_orders?.product_name || 'Produto removido'}
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {entry.previous_status || 'Início'} → {entry.new_status}

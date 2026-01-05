@@ -38,7 +38,7 @@ export const usePriceLists = (companyId: string | null) => {
       
       // ✅ CORRIGIDO: price_lists ainda usa company_id (não migrada para multi-tenant)
       const { data, error } = await supabase
-        .from('price_lists')
+        .from('mod_crm_price_lists')
         .select('*')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false });
@@ -52,7 +52,7 @@ export const usePriceLists = (companyId: string | null) => {
   const createPriceList = useMutation({
     mutationFn: async (priceList: Omit<PriceList, 'id' | 'created_at' | 'updated_at'>) => {
       const { data, error } = await supabase
-        .from('price_lists')
+        .from('mod_crm_price_lists')
         .insert([priceList])
         .select()
         .single();
@@ -72,7 +72,7 @@ export const usePriceLists = (companyId: string | null) => {
   const updatePriceList = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<PriceList> & { id: string }) => {
       const { data, error } = await supabase
-        .from('price_lists')
+        .from('mod_crm_price_lists')
         .update(updates)
         .eq('id', id)
         .select()
@@ -93,7 +93,7 @@ export const usePriceLists = (companyId: string | null) => {
   const deletePriceList = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('price_lists')
+        .from('mod_crm_price_lists')
         .delete()
         .eq('id', id);
       
@@ -126,7 +126,7 @@ export const usePriceListItems = (priceListId: string | null) => {
       if (!priceListId) return [];
       
       const { data, error } = await supabase
-        .from('price_list_items')
+        .from('mod_crm_price_list_items')
         .select('*, products:mod_estoque_produto(name, sku, cost, unit_of_measure)')
         .eq('price_list_id', priceListId)
         .order('created_at', { ascending: false });
@@ -171,7 +171,7 @@ export const usePriceListItems = (priceListId: string | null) => {
   const deleteItem = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('price_list_items')
+        .from('mod_crm_price_list_items')
         .delete()
         .eq('id', id);
       

@@ -3,6 +3,7 @@ import { Download, Upload, MoreVertical } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import * as XLSX from 'xlsx';
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useState } from "react";
 import { WOOD_ESSENCES } from "@/modules/operacional/estoque-erp/nicho/madereira/constants/wood";
 import {
@@ -111,7 +112,7 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
 
       // Buscar TODOS os produtos da empresa sem paginação
       const { data: allProducts, error } = await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
@@ -121,7 +122,7 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
 
       // Buscar categorias separadamente
       const { data: categories } = await supabase
-        .from('mod_estoque_produto_categoria')
+        .from(TABLES.CATEGORIES)
         .select('id, name');
 
       const categoriesMap = new Map(
@@ -216,6 +217,23 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
       let successCount = 0;
       let errorCount = 0;
 
+      // 1. Verificar categorias existentes
+      const { data: existingCategories } = await supabase
+        .from(TABLES.CATEGORIES)
+        .select('id, name')
+        .eq('hub_company_id', companyId);
+
+      const categoryMap = new Map(existingCategories?.map(cat => [cat.name.toUpperCase(), cat.id]) || []);
+
+      // 2. Verificar produtos existentes (apenas SKUs para otimização)
+      const { data: existingProducts } = await supabase
+        .from(TABLES.PRODUCTS)
+        .select('id, sku')
+        .eq('hub_company_id', companyId);
+
+      const existingProductMap = new Map(existingProducts?.map(prod => [prod.sku, prod.id]) || []);
+
+
       for (const row of jsonData) {
         try {
           // Gerar SKU automaticamente baseado no nome e timestamp
@@ -275,6 +293,29 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
           const costPriceStr = String(row['Preço de Custo'] || '0');
           const salePriceStr = String(row['Preço de Venda'] || '0');
           const rawEssence = String(row['Essência'] || '');
+          const categoryName = String(row['Categoria'] || '').trim();
+          let categoryId: string | null = null;
+
+          if (categoryName) {
+            const normalizedCategoryName = categoryName.toUpperCase();
+            if (categoryMap.has(normalizedCategoryName)) {
+              categoryId = categoryMap.get(normalizedCategoryName)!;
+            } else {
+              // Inserir nova categoria se não existir
+              const { data: newCategory, error: categoryError } = await supabase
+                .from(TABLES.CATEGORIES)
+                .insert({
+                  name: categoryName,
+                  hub_company_id: companyId
+                })
+                .select()
+                .single();
+
+              if (categoryError) throw categoryError;
+              categoryId = newCategory.id;
+              categoryMap.set(normalizedCategoryName, newCategory.id); // Adicionar ao mapa para evitar duplicatas na mesma importação
+            }
+          }
           
           // Preparar dados base
           const productData: any = {
@@ -282,7 +323,8 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
             sku: row['SKU'] ? String(row['SKU']).trim() : generateSKU(productName),
             name: productName.trim(),
             unit_of_measure: String(row['Unidade'] || 'un'),
-            category: String(row['Categoria'] || ''),
+            category_id: categoryId, // Usar category_id
+            category: categoryName, // Manter category para compatibilidade ou migração
             cost: parseNumber(costPriceStr),
             price: parseNumber(salePriceStr),
             min_stock_quantity: parseNumber(row['Estoque Mínimo']),
@@ -305,28 +347,23 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
           }
 
           // Usar SKU como chave única para evitar duplicatas
-          const { data: existing } = await supabase
-            .from('mod_estoque_produto')
-            .select('id')
-            .eq('hub_company_id', companyId)
-            .eq('sku', productData.sku)
-            .maybeSingle();
+          const existingProductId = existingProductMap.get(productData.sku);
 
-          if (existing) {
+          if (existingProductId) {
             // Atualizar produto existente
             const { error } = await supabase
-              .from('mod_estoque_produto')
+              .from(TABLES.PRODUCTS)
               .update(productData)
-              .eq('id', existing.id);
+              .eq('id', existingProductId);
 
             if (error) throw error;
           } else {
             // Inserir novo produto
-            const { error } = await supabase
-              .from('mod_estoque_produto')
+            const { error: insertError } = await supabase
+              .from(TABLES.PRODUCTS)
               .insert(productData);
 
-            if (error) throw error;
+            if (insertError) throw insertError;
           }
 
           successCount++;

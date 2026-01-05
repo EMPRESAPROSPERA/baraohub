@@ -86,7 +86,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
   const rejectMutation = useMutation({
     mutationFn: async () => {
       await supabase
-        .from('interviews')
+        .from('mod_rh_entrevistas')
         .update({
           status: 'realizada',
           score: 0,
@@ -150,7 +150,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
       
       // Update current interview
       await supabase
-        .from('interviews')
+        .from('mod_rh_entrevistas')
         .update({
           status: 'realizada',
           score: Math.max(finalScore, 7),
@@ -169,7 +169,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
         const scheduledDate = new Date(`${nextInterviewData.date}T${nextInterviewData.time}`);
 
         const { error: insertError } = await supabase
-          .from('interviews')
+          .from('mod_rh_entrevistas')
           .insert({
             candidate_id: interview!.candidate_id,
             interviewer_id: user.id,
@@ -216,7 +216,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
       const finalScore = maxScore > 0 ? Math.round((totalScore / maxScore) * 10) : 7;
       
       await supabase
-        .from('interviews')
+        .from('mod_rh_entrevistas')
         .update({
           status: 'realizada',
           score: Math.max(finalScore, 7),
@@ -320,7 +320,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
 
       // Update interview status
       await supabase
-        .from('interviews')
+        .from('mod_rh_entrevistas')
         .update({ status: 'realizada' })
         .eq('id', interview.id);
     },

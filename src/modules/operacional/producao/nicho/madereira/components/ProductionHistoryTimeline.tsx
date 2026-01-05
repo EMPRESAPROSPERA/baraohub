@@ -37,7 +37,7 @@ export function ProductionHistoryTimeline({ productionOrderId, compact = false }
 
     // Subscription para atualizações em tempo real
     const channel = supabase
-      .channel(`production_history_${productionOrderId}`)
+      .channel(`mod_production_order_history_${productionOrderId}`)
       .on(
         'postgres_changes',
         {

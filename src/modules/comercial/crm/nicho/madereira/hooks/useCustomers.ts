@@ -69,7 +69,8 @@ export const useCustomers = () => {
       // Como a política RLS usa current_setting que pode não estar definido,
       // fazemos o filtro explícito para garantir que funcione
       const { data, error } = await supabase
-        .from(TABLES.CLIENTES)
+        .schema('mod_crm')
+        .from('clientes')
         .select('*')
         .eq('hub_company_id', companyScope.companyId) // ✅ Filtro explícito por empresa
         .eq('is_active', true)

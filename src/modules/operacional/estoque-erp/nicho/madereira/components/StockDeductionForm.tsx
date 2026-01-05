@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -31,11 +32,12 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDedu
     queryKey: ['product-by-qr', qrCode, companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_estoque_produto')
-        .select('*')
-        .eq('qr_code', qrCode)
+        .from(TABLES.PRODUCTS)
+        .select('id, name, sku, stock_quantity, unit_of_measure')
         .eq('hub_company_id', companyId)
-        .single();
+        .eq('qr_code', qrCode)
+        .gt('stock_quantity', 0)
+        .maybeSingle();
 
       if (error) throw error;
       return data;
@@ -55,9 +57,7 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDedu
       // Registrar movimentação
       // O trigger update_stock_on_movement irá atualizar automaticamente o estoque
       // Usar quantity positiva (o trigger sabe que qr_code_deduction é uma saída)
-      const { error: movementError } = await supabase
-        .from('mod_estoque_produto_movimentacoes')
-        .insert({
+      const movementData = {
           product_id: product.id,
           user_id: user.user?.id,
           quantity: realized, // Valor positivo (o trigger trata como saída pelo movement_type)
@@ -69,7 +69,11 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDedu
           reason: formData.reason,
           scanned_at: new Date().toISOString(),
           hub_company_id: companyId // Sistema novo multi-tenant
-        });
+      };
+
+      const { error: movementError } = await supabase
+        .from(TABLES.STOCK_MOVEMENTS)
+        .insert([movementData]);
 
       if (movementError) throw movementError;
       

@@ -83,6 +83,7 @@ export interface CreateDofLoteInput {
   dof_file_url: string;
   nota_fiscal_url: string;
   romaneio_url: string;
+  product_id?: string;
 }
 
 export interface DofFile {

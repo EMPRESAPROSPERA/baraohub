@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useToast } from '@/core/ui/hooks/useToast';
 import type { Contact, CreateContactData, UpdateContactData, ContactFilters } from '../types/Contact';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 export const useContacts = (filters?: ContactFilters) => {
   const { data: companyScope, isCompanyScopeReady } = useCompanyScope();
@@ -19,7 +20,7 @@ export const useContacts = (filters?: ContactFilters) => {
       }
 
       let query = supabase
-        .from('mod_comercial_contacts')
+        .from(TABLES.ATTENDANCE_CONTACTS)
         .select('*')
         .eq('hub_company_id', companyScope.companyId)
         .eq('is_active', true);
@@ -112,7 +113,7 @@ export const useContact = (contactId: string) => {
       }
 
       const { data, error } = await supabase
-        .from('mod_comercial_contacts')
+        .from(TABLES.ATTENDANCE_CONTACTS)
         .select('*')
         .eq('id', contactId)
         .eq('hub_company_id', companyScope.companyId)
@@ -145,7 +146,7 @@ export const useCreateContact = () => {
       }
 
       const { data, error } = await supabase
-        .from('mod_comercial_contacts')
+        .from(TABLES.ATTENDANCE_CONTACTS)
         .insert([{
           name: contactData.name.trim(),
           email: contactData.email?.trim() || null,
@@ -250,7 +251,7 @@ export const useUpdateContact = () => {
       });
 
       const { data, error } = await supabase
-        .from('mod_comercial_contacts')
+        .from(TABLES.ATTENDANCE_CONTACTS)
         .update(cleanData)
         .eq('id', id)
         .eq('hub_company_id', companyScope.companyId)
@@ -295,7 +296,7 @@ export const useDeleteContact = () => {
 
       // Soft delete (marcar como inativo)
       const { error } = await supabase
-        .from('mod_comercial_contacts')
+        .from(TABLES.ATTENDANCE_CONTACTS)
         .update({ is_active: false })
         .eq('id', contactId)
         .eq('hub_company_id', companyScope.companyId);

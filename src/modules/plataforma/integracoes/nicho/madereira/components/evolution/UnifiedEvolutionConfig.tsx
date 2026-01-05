@@ -178,7 +178,7 @@ export function UnifiedEvolutionConfig() {
 
   // Validação de variáveis de ambiente removida
   // Agora as credenciais são gerenciadas via banco de dados (core_settings)
-  // e cada instância tem sua própria instance_key na tabela mod_comercial_atendimento_whatsapp_instances
+  // e cada instância tem sua própria instance_key na tabela mod_attendance.instances
 
   // ===== FUNçõeS PARA CREDENCIAIS =====
   const loadConfig = async () => {
@@ -347,7 +347,8 @@ export function UnifiedEvolutionConfig() {
       // As policies RLS permitem ver instâncias globais ou da empresa atual
       // Não precisamos validar companyId porque o RLS cuida da segurança
       const { data, error } = await (supabase as any)
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .schema('mod_attendance')
+        .from('instances')
         .select('id, instance_name, instance_key, is_active, hub_company_id, is_global, status, webhook_url, phone_number')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
@@ -553,7 +554,8 @@ export function UnifiedEvolutionConfig() {
       if (!integration) throw new Error('Integração Não encontrada');
 
       const { error } = await (supabase as any)
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .schema('mod_attendance')
+        .from('instances')
         .update({
           evolution_settings: settings,
           webhook_config: webhookConfig
@@ -573,7 +575,8 @@ export function UnifiedEvolutionConfig() {
     try {
       setLoading(true);
       const { data, error } = await (supabase as any)
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .schema('mod_attendance')
+        .from('instances')
         .select('*')
         .eq('id', selectedIntegration)
         .single();
@@ -640,7 +643,8 @@ export function UnifiedEvolutionConfig() {
       };
 
       const { data, error } = await (supabase as any)
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .schema('mod_attendance')
+        .from('instances')
         .insert([testIntegration])
         .select()
         .single();
@@ -2509,7 +2513,7 @@ export function UnifiedEvolutionConfig() {
         <Info className="h-4 w-4" />
         <AlertDescription>
           <strong>ℹ️ Informação:</strong> As instâncias WhatsApp são gerenciadas na tabela{' '}
-          <code className="ml-1 px-2 py-1 bg-muted rounded">mod_comercial_atendimento_whatsapp_instances</code>.
+          <code className="ml-1 px-2 py-1 bg-muted rounded">mod_attendance.instances</code>.
           <br />
           <span className="text-sm text-muted-foreground mt-1 block">
             A tabela já está configurada com todos os campos necessários no padrão do sistema.

@@ -174,7 +174,7 @@ const getBaseEnvelopeStructure = (): EnvelopeTemplate => ({
         { key: 'ev_server_url', valueType: 'variable', variableName: 'server_url', enabled: true },
         { key: 'ev_api_key_global', valueType: 'variable', variableName: 'api_key_global', enabled: true },
         { key: 'ev_instance_name', valueType: 'variable', variableName: 'instance_name', enabled: true },
-        { key: 'ev_instance_id', valueType: 'database', databaseTable: 'mod_comercial_atendimento_whatsapp_instances', databaseColumn: 'instance_id', enabled: false },
+        { key: 'ev_instance_id', valueType: 'database', databaseTable: 'mod_attendance.instances', databaseColumn: 'instance_id', enabled: false },
       ],
     },
     {
@@ -230,6 +230,7 @@ const getBaseEnvelopeStructure = (): EnvelopeTemplate => ({
     },
   ],
   is_base_template: true,
+  is_active: true,
 });
 
 export const N8nWebhookPayloadConfig: React.FC = () => {

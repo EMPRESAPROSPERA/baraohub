@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { pdf } from '@react-pdf/renderer';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -46,6 +47,7 @@ import { FurnitureInventoryModal } from '@/modules/comercial/crm/nicho/madereira
 import { ProductSourceModal } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/components/ProductSourceModal';
 import { StockProductSearch } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/components/StockProductSearch';
 import { CustomProductForm } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/components/CustomProductForm';
+import { MadereiraOrderPDF, MadereiraProposalPDF } from '@/modules/gestao/comercial/nicho/madereira/components/MadereiraPDFTemplates';
 
 interface FurnitureItem {
   id: string;
@@ -206,7 +208,7 @@ const QuotationModule: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [inventoryModalOpen, setInventoryModalOpen] = useState(false);
 
-  const { data: companyData, isAdmin } = useCompanyScope();
+  const { data: companyData, isAdmin, companies } = useCompanyScope();
   const userCompany = companyData?.companyId;
   const userRole = companyData?.role;
   const { toast } = useToast();
@@ -259,7 +261,7 @@ const QuotationModule: React.FC = () => {
       if (!companyData?.companyId) return [];
       
       const { data, error } = await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .select('id, name, sku, price, cost, stock_quantity, furniture_type, dimensions, finish, doors, accessories, image_url, category_id, unit_of_measure')
         .eq('hub_company_id', companyData.companyId)
         .eq('is_active', true)
@@ -289,8 +291,8 @@ const QuotationModule: React.FC = () => {
         {
           event: '*',
           schema: 'public',
-          table: TABLES.ORCAMENTOS_PROPOSTAS,
-          filter: isAdmin ? undefined : `hub_company_id=eq.${userCompany}`
+          table: TABLES.PROPOSALS,
+          filter: isAdmin ? undefined : `company_id=eq.${userCompany}`
         },
         (payload) => {
           console.log('[QuotationModule] 🔔 Mudança detectada em orçamentos:', payload);
@@ -302,7 +304,7 @@ const QuotationModule: React.FC = () => {
         {
           event: '*',
           schema: 'public',
-          table: TABLES.ORCAMENTOS_ITENS
+          table: TABLES.PROPOSAL_ITEMS
         },
         (payload) => {
           console.log('[QuotationModule] 🔔 Mudança detectada em itens de orçamento:', payload);
@@ -325,26 +327,25 @@ const QuotationModule: React.FC = () => {
       console.warn('[QuotationModule] 👤 Usuário é superadmin?', isAdmin);
       console.warn('[QuotationModule] 📋 Dados completos:', { userCompany, userRole, isAdmin });
 
-      // Construir query base - buscar SEM join primeiro para evitar ambiguidade
-      let query = supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+      // Query simplificada e direta
+      const query = supabase
+        .from(TABLES.PROPOSALS)
         .select('*')
-        .eq('quote_type', 'furniture');
+        .eq('quote_type', 'furniture'); // Apenas móveis
 
-      // Aplicar filtro de empresa apenas se NÃO for superadmin
       if (!isAdmin && userCompany) {
-        console.warn('[QuotationModule] 🔒 Aplicando filtro de empresa:', userCompany);
-        query = query.eq('hub_company_id', userCompany);
-      } else {
-        console.warn('[QuotationModule] 🔓 Superadmin ou sem empresa - sem filtro de empresa');
+        // Filtro padrão por empresa
+        query.eq('hub_company_id', userCompany);
       }
 
       const { data: quotes, error } = await query.order('created_at', { ascending: false });
 
       if (error) {
-        console.error('[QuotationModule] ❌ Erro na query:', error);
+        console.error('[QuotationModule] ❌ Erro ao buscar orçamentos:', error);
         throw error;
       }
+      
+      console.log(`[QuotationModule] 📋 ${quotes?.length || 0} orçamentos encontrados.`);
       
       console.warn('[QuotationModule] 📊 Resultado da query (sem join):', { 
         dataLength: quotes?.length || 0
@@ -360,7 +361,7 @@ const QuotationModule: React.FC = () => {
       // Buscar itens separadamente para evitar ambiguidade de relações
       const quoteIds = quotes.map(q => q.id);
       const { data: items, error: itemsError } = await supabase
-        .from(TABLES.ORCAMENTOS_ITENS)
+        .from(TABLES.PROPOSAL_ITEMS)
         .select('*')
         .in('quote_id', quoteIds);
 
@@ -528,10 +529,10 @@ const QuotationModule: React.FC = () => {
       
       // Usar tabela base para INSERT (não a view)
       const { data: quote, error: quoteError } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .from(TABLES.PROPOSALS)
         .insert([{
-          hub_company_id: companyData.companyId, // ✅ Corrigido: usar hub_company_id
-          company_id: companyData.companyId,
+          company_id: companyData.companyId, // ✅ Corrigido: usar company_id
+          hub_company_id: companyData.companyId, // Manter compatibilidade se necessario
           customer_id: quotationData.customer_id,
           customer_name: quotationData.customer_name,
           customer_phone: quotationData.customer_phone,
@@ -561,7 +562,7 @@ const QuotationModule: React.FC = () => {
       }));
 
       const { error: itemsError } = await supabase
-        .from(TABLES.ORCAMENTOS_ITENS)
+        .from(TABLES.PRODUCTION_ORDER_ITEMS)
         .insert(itemsData);
 
       if (itemsError) throw itemsError;
@@ -600,7 +601,7 @@ const QuotationModule: React.FC = () => {
 
       // Deletar itens antigos
       const { error: deleteError } = await supabase
-        .from(TABLES.ORCAMENTOS_ITENS)
+        .from(TABLES.PROPOSAL_ITEMS)
         .delete()
         .eq('quote_id', selectedQuotation.id);
 
@@ -608,7 +609,7 @@ const QuotationModule: React.FC = () => {
 
       // Atualizar orçamento
       const { error: updateError } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .from(TABLES.PROPOSALS)
         .update({
           customer_id: quotationData.customer_id,
           customer_name: quotationData.customer_name,
@@ -637,7 +638,7 @@ const QuotationModule: React.FC = () => {
       }));
 
       const { error: insertError } = await supabase
-        .from(TABLES.ORCAMENTOS_ITENS)
+        .from(TABLES.PROPOSAL_ITEMS)
         .insert(itemsData);
 
       if (insertError) throw insertError;
@@ -673,7 +674,7 @@ const QuotationModule: React.FC = () => {
   const updateQuotationStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
       const { error } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .from(TABLES.PROPOSALS)
         .update({ status })
         .eq('id', quoteId);
       
@@ -738,8 +739,8 @@ const QuotationModule: React.FC = () => {
       console.warn('📦 Itens do orçamento:', quote.quote_items.length);
 
       const productionItems = quote.quote_items.map((item: QuoteItem) => ({
-        hub_company_id: companyData.companyId, // ✅ Campo obrigatório para RLS e filtros
         company_id: companyData.companyId,
+        hub_company_id: companyData.companyId, // Manter compatibilidade
         mod_quote_id: quoteId, // ✅ CORREÇÃO: Usar mod_quote_id para consistência com WoodQuotationModule
         mod_customer_id: quote.customer_id, // ✅ CORRIGIDO: Usar campo correto (FK para mod_comercial_clientes)
         customer_id: null, // ✅ Limpar campo antigo (FK para customers_deprecated)
@@ -753,7 +754,7 @@ const QuotationModule: React.FC = () => {
       console.warn('✅ Criando', productionItems.length, 'ordem(ns) de serviço');
 
       const { error } = await supabase
-        .from('mod_producao_ordens')
+        .from(TABLES.PRODUCTION_ORDERS)
         .insert(productionItems);
 
       if (error) throw error;
@@ -781,7 +782,7 @@ const QuotationModule: React.FC = () => {
     mutationFn: async (quoteId: string) => {
       // Primeiro deleta os itens do orçamento
       const { error: itemsError } = await supabase
-        .from(TABLES.ORCAMENTOS_ITENS)
+        .from(TABLES.PROPOSAL_ITEMS)
         .delete()
         .eq("quote_id", quoteId);
       
@@ -789,7 +790,7 @@ const QuotationModule: React.FC = () => {
 
       // Depois deleta o orçamento
       const { error } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .from(TABLES.PROPOSALS)
         .delete()
         .eq("id", quoteId);
       
@@ -1048,6 +1049,7 @@ const QuotationModule: React.FC = () => {
     updateQuotationMutation.mutate(quotationData);
   };
 
+
   const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
     if (!quotation.quote_items || quotation.quote_items.length === 0) {
       toast({
@@ -1082,6 +1084,7 @@ const QuotationModule: React.FC = () => {
       }
     }
 
+    // Dados para o PDF
     const pdfDataForTemplate = {
       order_number: quotation.number || 'N/A',
       id: quotation.id,
@@ -1094,7 +1097,7 @@ const QuotationModule: React.FC = () => {
       valid_until: (quotation as any).valid_until,
       payment_method: (quotation as any).payment_terms_description || quotation.payment_terms,
       notes: quotation.notes || (quotation as any).observations,
-      seller_name: companyData?.name || 'Vendedor',
+      seller_name: companies?.find(c => c.id === companyData?.companyId)?.name || 'Vendedor',
       created_at: quotation.created_at,
       total_amount: quotation.total || 0,
       items: (quotation.quote_items || []).map(item => ({
@@ -1136,12 +1139,15 @@ const QuotationModule: React.FC = () => {
     return;
   };
 
+  // Função auxiliar para status badge
   const getStatusBadge = (status: string) => {
     const statusMap = {
       draft: { label: 'Rascunho', variant: 'secondary' as const },
       sent: { label: 'Enviado', variant: 'default' as const },
       approved: { label: 'Aprovado', variant: 'default' as const },
-      rejected: { label: 'Rejeitado', variant: 'destructive' as const }
+      rejected: { label: 'Rejeitado', variant: 'destructive' as const },
+      won: { label: 'Ganho', variant: 'default' as const },
+      lost: { label: 'Perdido', variant: 'destructive' as const }
     };
     return statusMap[status as keyof typeof statusMap] || statusMap.draft;
   };
@@ -1712,10 +1718,11 @@ const QuotationModule: React.FC = () => {
                             dimensions: item.product_name?.split(' - ')[1] || '',
                             finish: acabamento,
                             doors: portas,
-                            accessories: acessorios,
-                            unit_price: item.unit_price,
-                            quantity: item.quantity,
-                            total: item.total_price
+                            accessories: item.accessories || '',
+                            unit_price: item.unit_price || 0,
+                            quantity: item.quantity || 1,
+                            total: item.total_price || 0,
+                            unit: 'un'
                           };
                         });
 

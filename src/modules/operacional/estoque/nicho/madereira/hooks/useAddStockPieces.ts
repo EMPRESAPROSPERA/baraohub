@@ -45,7 +45,7 @@ export function useAddStockPieces() {
         throw new Error(`Volume total (${totalVolume.toFixed(3)}m³) excede o disponível no lote (${dofLote.current_quantity.toFixed(3)}m³)`);
       }
 
-      // 4. Agrupar peças por comprimento para mod_estoque_produto_comprimento
+      // 4. Agrupar peças por comprimento para mod_stock.comprimentos
       const piecesByLength = input.pieces.reduce((acc, piece) => {
         const key = piece.length.toString();
         if (!acc[key]) {
@@ -55,11 +55,12 @@ export function useAddStockPieces() {
         return acc;
       }, {} as Record<string, { length: number; quantity: number }>);
 
-      // 5. Inserir/atualizar mod_estoque_produto_comprimento
+      // 5. Inserir/atualizar mod_stock.comprimentos
       for (const lengthData of Object.values(piecesByLength)) {
         // Verificar se já existe registro para este produto/comprimento
         const { data: existing } = await supabase
-          .from('mod_estoque_produto_comprimento')
+          .schema('mod_stock')
+          .from('comprimentos')
           .select('quantity')
           .eq('product_id', input.product_id)
           .eq('hub_company_id', dofLote.hub_company_id)
@@ -69,7 +70,8 @@ export function useAddStockPieces() {
         if (existing) {
           // Atualizar quantidade existente
           const { error: updateError } = await supabase
-            .from('mod_estoque_produto_comprimento')
+            .schema('mod_stock')
+            .from('comprimentos')
             .update({ quantity: existing.quantity + lengthData.quantity })
             .eq('product_id', input.product_id)
             .eq('hub_company_id', dofLote.hub_company_id)
@@ -79,7 +81,8 @@ export function useAddStockPieces() {
         } else {
           // Inserir novo registro
           const { error: insertError } = await supabase
-            .from('mod_estoque_produto_comprimento')
+            .schema('mod_stock')
+            .from('comprimentos')
             .insert({
               product_id: input.product_id,
               hub_company_id: dofLote.hub_company_id,
@@ -95,7 +98,8 @@ export function useAddStockPieces() {
       const totalPieces = input.pieces.reduce((sum, p) => sum + p.quantity, 0);
       
       const { data: product, error: productError } = await supabase
-        .from('mod_estoque_produto')
+        .schema('mod_stock')
+        .from('produtos')
         .select('stock_quantity')
         .eq('id', input.product_id)
         .single();
@@ -103,17 +107,14 @@ export function useAddStockPieces() {
       if (productError) throw productError;
 
       const { error: updateProductError } = await supabase
-        .from('mod_estoque_produto')
+        .schema('mod_stock')
+        .from('produtos')
         .update({ stock_quantity: product.stock_quantity + totalPieces })
         .eq('id', input.product_id);
 
       if (updateProductError) throw updateProductError;
 
-      // 7. Recalcular saldo do lote DOF usando a função (não deduzir manualmente)
-      // A lógica correta é: saldo = soma das cargas - soma das saídas
-      // Como estamos adicionando peças ao estoque (não criando cargas), não precisamos atualizar o saldo
-      // O saldo só muda quando criamos/deletamos cargas ou saídas
-      // Mas vamos recalcular para garantir consistência
+      // 7. Recalcular saldo do lote DOF usando a função
       const { error: recalcError } = await supabase.rpc('fn_recalculate_dof_lote_current_quantity', {
         p_dof_lote_id: input.dof_lote_id
       });
@@ -123,9 +124,10 @@ export function useAddStockPieces() {
       }
 
       // 8. Registrar movimentação de saída do lote DOF
-      // Tabela correta: mod_estoque_produto_movimentacoes
+      // Tabela correta: mod_stock.movimentacoes
       const { error: movementError } = await supabase
-        .from('mod_estoque_produto_movimentacoes')
+        .schema('mod_stock')
+        .from('movimentacoes')
         .insert({
           hub_company_id: dofLote.hub_company_id,
           product_id: input.product_id,
@@ -141,7 +143,7 @@ export function useAddStockPieces() {
         // Não lançar erro, pois as peças já foram lançadas
       }
 
-      return { totalVolume, totalPieces, newStatus };
+      return { totalVolume, totalPieces };
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });

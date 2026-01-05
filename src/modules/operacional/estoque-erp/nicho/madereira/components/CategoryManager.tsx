@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/core/ui/hooks/useToast";
 import {
@@ -62,7 +63,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
 
       // Buscar categorias apenas por hub_company_id (sistema novo)
       const { data, error } = await supabase
-        .from('mod_estoque_produto_categoria')
+        .from(TABLES.CATEGORIES)
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
@@ -115,7 +116,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
         {
           event: '*', // Escutar todos os eventos (INSERT, UPDATE, DELETE)
           schema: 'public',
-          table: 'mod_estoque_produto_categoria',
+          table: TABLES.CATEGORIES,
           filter: `hub_company_id=eq.${companyId}`, // Apenas categorias da empresa atual
         },
         (payload) => {
@@ -147,7 +148,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       }
 
       const { error } = await supabase
-        .from('mod_estoque_produto_categoria')
+        .from(TABLES.CATEGORIES)
         .insert([{
           name: data.name,
           description: data.description,
@@ -179,7 +180,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   const updateMutation = useMutation({
     mutationFn: async (data: { id: string; name: string; description: string }) => {
       const { error } = await supabase
-        .from('mod_estoque_produto_categoria')
+        .from(TABLES.CATEGORIES)
         .update({
           name: data.name,
           description: data.description
@@ -212,7 +213,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   const deleteMutation = useMutation({
     mutationFn: async (categoryId: string) => {
       const { error } = await supabase
-        .from('mod_estoque_produto_categoria')
+        .from(TABLES.CATEGORIES)
         .delete()
         .eq('id', categoryId);
 

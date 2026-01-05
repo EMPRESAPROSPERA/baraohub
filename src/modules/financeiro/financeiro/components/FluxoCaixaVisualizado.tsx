@@ -11,34 +11,39 @@ import { TrendingUp, TrendingDown, Calendar, Download, Droplet } from "lucide-re
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, subMonths, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-export const FluxoCaixaVisualizado = () => {
+interface FluxoCaixaVisualizadoProps {
+  sisterCompanyIds?: string[];
+}
+
+export const FluxoCaixaVisualizado = ({ sisterCompanyIds }: FluxoCaixaVisualizadoProps) => {
   const { data: companyData } = useCompanyScope();
   const effectiveCompanyId = companyData.companyId;
   const [selectedMonth, setSelectedMonth] = useState(new Date());
   const [viewType, setViewType] = useState<'diario' | 'semanal' | 'mensal'>('diario');
 
   const { data: fluxoData, isLoading } = useQuery({
-    queryKey: ['fluxo-caixa', effectiveCompanyId, selectedMonth, viewType],
+    queryKey: ['fluxo-caixa', effectiveCompanyId, selectedMonth, viewType, sisterCompanyIds],
     queryFn: async () => {
       if (!effectiveCompanyId) return null;
 
+      const targetIds = sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId];
       const monthStart = startOfMonth(selectedMonth);
       const monthEnd = endOfMonth(selectedMonth);
 
-      // Buscar saldo inicial (saldo das contas bancárias) - ✅ CORRIGIDO: usa company_id
+      // Buscar saldo inicial (saldo das contas bancárias)
       const { data: bankAccounts } = await supabase
         .from('bank_accounts')
         .select('current_balance')
-        .eq('company_id', effectiveCompanyId)
+        .in('company_id', targetIds) // bank_accounts usa company_id nas views públicas compatíveis
         .eq('is_active', true);
 
       const saldoInicial = bankAccounts?.reduce((sum, acc) => sum + parseFloat(acc.current_balance.toString()), 0) || 0;
 
-      // Buscar todas as entradas do mês - ✅ CORRIGIDO: usa tabela modular
+      // Buscar todas as entradas do mês
       const { data: entries, error: entriesError } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .from('transactions')
         .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
+        .in('hub_company_id', targetIds)
         .gte('date', monthStart.toISOString())
         .lte('date', monthEnd.toISOString())
         .order('date', { ascending: true });

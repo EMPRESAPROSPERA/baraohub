@@ -22,7 +22,7 @@ export interface StockPieceDistribution {
 interface StockDistributionSectionProps {
   companyId: string;
   maxVolume: number;
-  madeiraId?: string; // ID da madeira (mod_estoque_produto_madeira) - MAIS DIRETO E EFICIENTE!
+  madeiraId?: string; // ID da madeira (mod_stock.madeiras) - MAIS DIRETO E EFICIENTE!
   onDistributionChange: (distribution: StockPieceDistribution[]) => void;
   onValidationChange?: (isValid: boolean) => void; // Callback para informar se a distribuição está válida
 }
@@ -52,7 +52,8 @@ export function StockDistributionSection({
 
       // Buscar produtos diretamente por madeira_id - SIMPLES E DIRETO!
       const { data, error } = await supabase
-        .from('mod_estoque_produto')
+        .schema('mod_stock')
+        .from('produtos')
         .select(`
           id, 
           name, 

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 export const useCompanyProducts = (companyId: string | null) => {
   return useQuery({
@@ -8,7 +9,7 @@ export const useCompanyProducts = (companyId: string | null) => {
       if (!companyId) return [];
 
       const { data, error } = await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)

@@ -26,7 +26,8 @@ export const useFinancialExpenses = (companyId: string): FinancialExpensesResult
 
       // Buscar despesas do mês atual (aceita 'despesa' ou 'out')
       const { data: entries, error: entriesError } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA)
+        .schema('mod_finance')
+        .from('transactions')
         .select(`
           *,
           chart_of_accounts:chart_account_id (

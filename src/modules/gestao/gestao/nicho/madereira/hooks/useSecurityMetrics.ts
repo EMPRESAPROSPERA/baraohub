@@ -18,36 +18,44 @@ export const useSecurityMetrics = () => {
 
       // Buscar métricas de segurança usando queries diretas
       const tables = [
-        'profiles', 'funnels', 'deals', 'companies', 
-        'financial_transactions', 'financial_categories', 
-        'campaigns', 'cost_centers', 'audit_logs', 'alerts'
-      ] as const;
+        { schema: 'public', name: 'profiles' },
+        { schema: 'public', name: 'companies' }, // Verify if this should be 'core.hub_companies' or 'companies' view
+        { schema: 'mod_crm', name: 'deals' }, // Assumindo mod_crm.deals ou similar, ajustar conforme real
+        { schema: 'mod_crm', name: 'funnels' }, // mod_crm.funnels ??
+        { schema: 'mod_finance', name: 'transactions' },
+        { schema: 'mod_finance', name: 'chart_of_accounts' },
+        { schema: 'mod_finance', name: 'cost_centers' },
+        { schema: 'public', name: 'audit_logs' }, // core_audit_logs?
+        { schema: 'public', name: 'alerts' }
+      ];
 
       const results = await Promise.all(
-        tables.map(async (tableName) => {
+        tables.map(async (table) => {
           try {
             // Para audit_logs e alerts, verificar apenas se existe
-            if (tableName === 'audit_logs' || tableName === 'alerts') {
-              const { count, error } = await supabase
-                .from(tableName as any)
+            if (table.name === 'audit_logs' || table.name === 'alerts') {
+               const { count } = await supabase
+                .schema(table.schema)
+                .from(table.name)
                 .select('*', { count: 'exact', head: true });
 
               return {
-                table_name: tableName,
+                table_name: table.name,
                 record_count: count || 0,
                 has_rls: true,
-                policy_count: tableName === 'audit_logs' ? 2 : 3
+                policy_count: table.name === 'audit_logs' ? 2 : 3
               };
             }
 
             const { count, error } = await supabase
-              .from(tableName as any)
+              .schema(table.schema)
+              .from(table.name)
               .select('*', { count: 'exact', head: true });
 
             if (error) {
-              console.warn(`Erro ao buscar ${tableName}:`, error);
+              // console.warn(`Erro ao buscar ${table.schema}.${table.name}:`, error.message);
               return {
-                table_name: tableName,
+                table_name: table.name,
                 record_count: 0,
                 has_rls: true,
                 policy_count: 1
@@ -55,15 +63,15 @@ export const useSecurityMetrics = () => {
             }
 
             return {
-              table_name: tableName,
+              table_name: table.name,
               record_count: count || 0,
               has_rls: true,
               policy_count: 1
             };
           } catch (error) {
-            console.warn(`Erro ao processar ${tableName}:`, error);
+            console.warn(`Erro ao processar ${table.name}:`, error);
             return {
-              table_name: tableName,
+              table_name: table.name,
               record_count: 0,
               has_rls: true,
               policy_count: 1

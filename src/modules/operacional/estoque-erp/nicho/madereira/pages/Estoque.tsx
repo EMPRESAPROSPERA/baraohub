@@ -22,6 +22,7 @@ import { MadeirasManager } from "@/modules/operacional/estoque-erp/nicho/maderei
 import { CategoryManager } from "@/modules/operacional/estoque-erp/nicho/madereira/components/CategoryManager";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { Input } from "@/core/ui/library/input";
@@ -87,7 +88,7 @@ const Estoque = () => {
 
       // Buscar produtos com joins (usando apenas sistema novo)
       let query = supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .select(`
           *,
           madeira:madeira_id(id, nome_popular, nome_cientifico, tipo_origem, trabalhamos_com, mostrar_no_dof)
@@ -129,7 +130,7 @@ const Estoque = () => {
       
       if (categoryIds.length > 0) {
         const { data: categoriesData } = await supabase
-          .from('mod_estoque_produto_categoria')
+          .from(TABLES.CATEGORIES)
           .select('id, name')
           .in('id', categoryIds);
         
@@ -233,7 +234,7 @@ const Estoque = () => {
 
       // Buscar categorias apenas por hub_company_id (sistema novo)
       const { data, error } = await supabase
-        .from('mod_estoque_produto_categoria')
+        .from(TABLES.CATEGORIES)
         .select('*')
         .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
@@ -389,7 +390,7 @@ const Estoque = () => {
         {
           event: '*',
           schema: 'public',
-          table: 'mod_estoque_produto',
+          table: TABLES.PRODUCTS,
           filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         (payload) => {

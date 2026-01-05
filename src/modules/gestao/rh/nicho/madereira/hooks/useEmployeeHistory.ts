@@ -34,7 +34,7 @@ export const useEmployeeHistory = (employeeId: string, companyId: string) => {
     queryKey: ['employee-history', employeeId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('hr_employee_history')
+        .from('mod_rh_historico_funcionario')
         .select('*')
         .eq('employee_id', employeeId)
         .eq('company_id', companyId)
@@ -86,7 +86,7 @@ export const useAddEmployeeHistory = (employeeId: string, companyId: string) => 
   return useMutation({
     mutationFn: async (data: EmployeeHistoryFormData) => {
       const { error } = await supabase
-        .from('hr_employee_history')
+        .from('mod_rh_historico_funcionario')
         .insert({
           employee_id: employeeId,
           company_id: companyId,
@@ -111,7 +111,7 @@ export const useUpdateEmployeeHistory = (employeeId: string) => {
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<EmployeeHistoryFormData> }) => {
       const { error } = await supabase
-        .from('hr_employee_history')
+        .from('mod_rh_historico_funcionario')
         .update(data)
         .eq('id', id);
 
@@ -133,7 +133,7 @@ export const useDeleteEmployeeHistory = (employeeId: string) => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('hr_employee_history')
+        .from('mod_rh_historico_funcionario')
         .delete()
         .eq('id', id);
 

@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useEffect } from "react";
 import type { PDFTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 export interface DBTemplate {
     id: string;
@@ -22,7 +23,7 @@ export function usePDFTemplates() {
         queryFn: async () => {
             if (!companyData?.companyId) return [];
             const { data, error } = await supabase
-                .from('mod_comercial_pdf_templates')
+                .from(TABLES.PDF_TEMPLATES)
                 .select('*')
                 .eq('hub_company_id', companyData.companyId)
                 .order('created_at', { ascending: false });
@@ -44,7 +45,7 @@ export function usePDFTemplates() {
                 {
                     event: '*',
                     schema: 'public',
-                    table: 'mod_comercial_pdf_templates',
+                    table: TABLES.PDF_TEMPLATES,
                     filter: `hub_company_id=eq.${companyData.companyId}`
                 },
                 () => {
@@ -62,7 +63,7 @@ export function usePDFTemplates() {
         mutationFn: async (id: string) => {
             if (!companyData?.companyId) throw new Error("Empresa não identificada");
             const { error } = await supabase
-                .from('mod_comercial_pdf_templates')
+                .from(TABLES.PDF_TEMPLATES)
                 .delete()
                 .eq('id', id)
                 .eq('hub_company_id', companyData.companyId);

@@ -4,6 +4,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 export interface Negocio {
@@ -84,7 +85,7 @@ export class NegociosService {
 
     try {
       let query = supabase
-        .from('negocios')
+        .from(TABLES.DEALS)
         .select('*')
         .eq('funnel_id', funnelId);
 
@@ -130,7 +131,7 @@ export class NegociosService {
     console.log('🚀 NegociosService: Criando negócio:', data);
     
     const { data: negocioResult, error: negocioError } = await supabase
-      .from('negocios')
+      .from(TABLES.DEALS)
       .insert([{
         title: data.title,
         description: data.description,
@@ -138,7 +139,7 @@ export class NegociosService {
         stage: data.stage,
         priority: data.priority,
         funnel_id: data.funnel_id,
-        hub_company_id: data.hub_company_id,
+        hub_company_id: data.hub_company_id, // Usar hub_company_id para compatibilidade
         assigned_to: data.assigned_to,
         created_by: data.created_by,
         estimated_close_date: data.estimated_close_date
@@ -168,14 +169,14 @@ export class NegociosService {
     console.log('🔄 NegociosService: Atualizando negócio:', id, updates);
     
     const { data: negocioResult, error: negocioError } = await supabase
-      .from('negocios')
+      .from(TABLES.DEALS)
       .update({
         title: updates.title,
         description: updates.description,
         value: updates.value,
         stage: updates.stage,
         priority: updates.priority,
-        hub_company_id: updates.hub_company_id,
+        hub_company_id: updates.hub_company_id, // Usar hub_company_id para compatibilidade
         assigned_to: updates.assigned_to,
         estimated_close_date: updates.estimated_close_date,
         actual_close_date: updates.actual_close_date
@@ -204,7 +205,7 @@ export class NegociosService {
     console.log('🗑️ NegociosService: Deletando negócio:', id);
     
     const { error: negocioError } = await supabase
-      .from('negocios')
+      .from(TABLES.DEALS)
       .delete()
       .eq('id', id);
 
@@ -223,7 +224,7 @@ export class NegociosService {
     console.log('🗑️ NegociosService: Deletando negócios em lote:', ids);
     
     const { error: negocioError } = await supabase
-      .from('negocios')
+      .from(TABLES.DEALS)
       .delete()
       .in('id', ids);
 
@@ -243,10 +244,10 @@ export class NegociosService {
 
     try {
       const { data: negocioData, error: negocioError } = await supabase
-        .from('negocios')
+        .from(TABLES.DEALS)
         .select(`
           *,
-          companies:core_hub_companies!negocios_hub_company_id_fkey (
+          companies:${TABLES.COMPANIES}!negocios_hub_company_id_fkey (
             id,
             trade_name,
             legal_name,

@@ -6,7 +6,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 export interface FinancialTransaction {
   id: string;
   type: 'entrada' | 'saida';
-  value: number;
+  amount: number;
   date: string;
   description?: string;
   category_id?: string;
@@ -34,11 +34,12 @@ export const useFinancialTransactions = (startDate?: string, endDate?: string) =
     queryKey: ['financial-transactions', startDate, endDate],
     queryFn: async () => {
       let query = supabase
-        .from('financial_transactions')
+        .schema('mod_finance')
+        .from('transactions')
         .select(`
           *,
-          financial_categories (id, name, type),
-          cost_centers (id, name, description)
+          financial_categories:chart_of_accounts (id, name, type),
+          cost_centers (id, name)
         `)
         .order('date', { ascending: false })
         .range(0, 9999); // Garantir que puxe até 10.000 registros
@@ -69,7 +70,8 @@ export const useCreateFinancialTransaction = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .from('financial_transactions')
+        .schema('mod_finance')
+        .from('transactions')
         .insert([{ ...transaction, user_id: user.id }])
         .select()
         .single();
@@ -102,7 +104,8 @@ export const useUpdateFinancialTransaction = () => {
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<FinancialTransaction> & { id: string }) => {
       const { data, error } = await supabase
-        .from('financial_transactions')
+        .schema('mod_finance')
+        .from('transactions')
         .update(updates)
         .eq('id', id)
         .select()
@@ -132,7 +135,8 @@ export const useDeleteFinancialTransaction = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('financial_transactions')
+        .schema('mod_finance')
+        .from('transactions')
         .delete()
         .eq('id', id);
 

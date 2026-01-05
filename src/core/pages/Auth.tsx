@@ -168,7 +168,7 @@ const Auth = () => {
         .select(`
           company_id,
           is_default,
-          core_hub_companies!inner(id, trade_name, code)
+          core_companies!inner(id, trade_name, code)
         `)
         .eq('user_id', data.user?.id);
 
@@ -189,7 +189,7 @@ const Auth = () => {
       if (selectedCompanyCode) {
         // Usuário selecionou uma empresa específica - validar se tem acesso
         const targetCompany = userCompanies.find(
-          uc => (uc as any).core_hub_companies?.code === selectedCompanyCode
+          uc => (uc as any).core_companies?.code === selectedCompanyCode
         );
         
         if (!targetCompany) {
@@ -207,8 +207,8 @@ const Auth = () => {
         }
         
         // ✅ Usuário tem acesso - usar sincronização centralizada
-        const companyName = (targetCompany as any).core_hub_companies?.trade_name || 'Barão Hub';
-        const companyCode = (targetCompany as any).core_hub_companies?.code;
+        const companyName = (targetCompany as any).core_companies?.trade_name || 'Barão Hub';
+        const companyCode = (targetCompany as any).core_companies?.code;
         welcomeMessage = `Bem-vindo ao ${companyName}`;
         
         // Notificar mudança usando sistema centralizado
@@ -222,7 +222,7 @@ const Auth = () => {
         if (defaultCompanyId) {
           const userCompany = userCompanies.find(uc => uc.company_id === defaultCompanyId);
           if (userCompany) {
-            const companyName = (userCompany as any).core_hub_companies?.trade_name || 'Barão Hub';
+            const companyName = (userCompany as any).core_companies?.trade_name || 'Barão Hub';
             welcomeMessage = `Bem-vindo ao ${companyName}`;
           }
         }
@@ -264,9 +264,9 @@ const Auth = () => {
     setIsLoading(true);
 
     try {
-      // Buscar empresa no NOVO modelo (core_hub_companies)
+      // Buscar empresa no NOVO modelo (core_companies)
       const { data: companyData, error: companyError } = await supabase
-        .from('core_hub_companies')
+        .from('core_companies')
         .select('id')
         .eq('code', selectedCompany)
         .eq('status', 'active')

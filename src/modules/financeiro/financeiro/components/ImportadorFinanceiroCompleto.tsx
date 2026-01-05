@@ -212,11 +212,11 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
     setImporting(true);
 
     try {
-      // Buscar plano de contas - ✅ CORRIGIDO: usa company_id
+      // Buscar plano de contas - ✅ CORRIGIDO: usa hub_company_id
       const { data: accounts } = await supabase
         .from('chart_of_accounts')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('is_active', true);
 
       if (!accounts || accounts.length === 0) {
@@ -232,21 +232,21 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
 
       console.log('💡 Conta fallback definida:', fallbackAccount?.name);
 
-      // Buscar conta padrão do centro de custo - ✅ CORRIGIDO: usa company_id
+      // Buscar conta padrão do centro de custo - ✅ CORRIGIDO: usa hub_company_id
       const { data: costCenters } = await supabase
         .from('cost_centers')
         .select('id')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('is_active', true)
         .limit(1);
 
       const costCenterId = costCenters?.[0]?.id;
 
-      // Buscar forma de pagamento padrão - ✅ CORRIGIDO: usa company_id
+      // Buscar forma de pagamento padrão - ✅ CORRIGIDO: usa hub_company_id
       const { data: paymentMethods } = await supabase
         .from('payment_methods')
         .select('id')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .limit(1);
 
       const paymentMethodId = paymentMethods?.[0]?.id;
@@ -326,7 +326,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
 
           // Inserir lançamento com type padronizado para "despesa"
           const { error } = await supabase
-            .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
+        .from('transactions') // ✅ CORRIGIDO: Tabela modular
             .insert({
               hub_company_id: companyId, // ✅ CORRIGIDO: Campo obrigatório para RLS
               company_id: companyId,

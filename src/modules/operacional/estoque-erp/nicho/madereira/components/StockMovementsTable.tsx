@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Card } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -112,7 +113,7 @@ export const StockMovementsTable = ({
     queryKey: ['products-for-movements-filter', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .select('id, name, sku')
         .eq('hub_company_id', companyId)
         .order('name');
@@ -136,14 +137,14 @@ export const StockMovementsTable = ({
 
       // Query básica primeiro - garantir que as movimentações apareçam
       // Join com DOF será adicionado depois se necessário
-      let query = supabase
-        .from('mod_estoque_produto_movimentacoes')
-        .select(`
-          *,
-          product:mod_estoque_produto(id, name, sku, unit_of_measure)
-        `, { count: 'exact' })
-        .eq('hub_company_id', companyId)
-        .order('created_at', { ascending: false });
+        let query = supabase
+          .from(TABLES.STOCK_MOVEMENTS)
+          .select(`
+            *,
+            product:product_id(id, name, sku, unit_of_measure)
+          `)
+          .eq('hub_company_id', companyId)
+          .order('created_at', { ascending: false });
 
       // Filtros
       if (debouncedProductFilter && debouncedProductFilter !== 'all') {
@@ -208,7 +209,7 @@ export const StockMovementsTable = ({
         
         // Query simples para verificar se há movimentações (sem filtros)
         const { data: allMovements, error: checkError } = await supabase
-          .from('mod_estoque_produto_movimentacoes')
+          .from(TABLES.STOCK_MOVEMENTS)
           .select('id, hub_company_id, movement_type, created_at', { count: 'exact' })
           .limit(5);
         

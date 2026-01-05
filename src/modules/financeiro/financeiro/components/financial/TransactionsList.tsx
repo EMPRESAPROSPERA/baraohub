@@ -141,7 +141,7 @@ export const TransactionsList = () => {
                     transaction.type === 'entrada' ? 'text-green-600' : 'text-red-600'
                   }`}>
                     {transaction.type === 'entrada' ? '+' : '-'}
-                    {formatCurrency(Number(transaction.value))}
+                    {formatCurrency(Number(transaction.amount))}
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

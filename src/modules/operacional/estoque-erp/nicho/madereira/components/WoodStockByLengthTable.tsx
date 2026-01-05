@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/l
 import { Save, ChevronDown } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 // Tamanhos de 1,0 a 9,0 metros (de 0,5 em 0,5)
 const WOOD_LENGTHS = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
@@ -41,9 +42,8 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('mod_estoque_produto_comprimento')
+        .from(TABLES.COMPRIMENTOS)
         .select('*')
-        .eq('product_id', productId)
         .eq('hub_company_id', companyId);
 
       if (error) throw error;
@@ -92,7 +92,7 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
       }));
 
       const { error } = await supabase
-        .from('mod_estoque_produto_comprimento')
+        .from(TABLES.COMPRIMENTOS)
         .upsert(upsertData, {
           onConflict: 'product_id,length'
         });
@@ -103,7 +103,7 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
       const totalStock = stockData.reduce((sum, item) => sum + item.quantity, 0);
       
       await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .update({ stock_quantity: totalStock })
         .eq('id', productId);
 

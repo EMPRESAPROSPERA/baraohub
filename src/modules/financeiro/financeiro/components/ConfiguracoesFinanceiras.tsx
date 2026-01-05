@@ -31,7 +31,14 @@ import { useHasRole } from "@/modules/financeiro/financeiro/lib/users/useUserRol
 interface ConfiguracoesFinanceirasProps {
   companyId: string;
   companyName?: string;
+  sisterCompanyIds?: string[];
 }
+// Interfaces ... (ChartAccountForm, CostCenterForm, etc. - Keep unchanged or use ...rest if possible, but replace needs full block usually)
+// To avoid strict repetition, I will focus on the Props and Component Start query logic.
+// I will start replacing from "interface ConfiguracoesFinanceirasProps" down to "const { data: bankAccounts = [] } = useQuery({ ... })".
+
+// Actually, replace_file_content works best on contiguous blocks.
+// I'll replace the Props definition and the component function start up to the queries.
 
 interface ChartAccountForm {
   code: string;
@@ -74,25 +81,29 @@ interface BankAccountForm {
   initial_balance?: number;
 }
 
-export const ConfiguracoesFinanceiras = ({ companyId, companyName }: ConfiguracoesFinanceirasProps) => {
+export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompanyIds }: ConfiguracoesFinanceirasProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedTab, setSelectedTab] = useState("plano-contas");
   const [editingItem, setEditingItem] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
+  const targetIds = sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [companyId];
+
   // Debug global
   if (typeof window !== 'undefined') {
     (window as any).__DEBUG_FINANCEIRO__ = {
       companyId,
       companyName,
+      sisterCompanyIds,
       timestamp: new Date().toISOString()
     };
   }
 
   console.log('🚀 [ConfigFinanceiras] MOUNTED', {
     companyId,
-    companyName
+    companyName,
+    sisterCompanyIds
   });
 
   // Forms
@@ -107,60 +118,46 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     }
   });
 
-  // Queries - ✅ CORRIGIDO: Tabelas de configuração usam company_id (não hub_company_id)
+  // Queries - ✅ ATUALIZADO: Buscar configurações do grupo (sisterCompanyIds)
   const { data: chartOfAccounts = [], isLoading: loadingAccounts, error: errorAccounts } = useQuery({
-    queryKey: ['chart-of-accounts', companyId],
+    queryKey: ['chart-of-accounts', companyId, sisterCompanyIds],
     queryFn: async () => {
-      console.log('[ConfigFinanceiras] 🔍 Buscando plano de contas para:', companyId);
+      console.log('[ConfigFinanceiras] 🔍 Buscando plano de contas para:', targetIds);
       const { data, error } = await supabase
         .from('chart_of_accounts')
         .select('*')
-        .eq('company_id', companyId)
+        .in('hub_company_id', targetIds)
         .order('code');
       if (error) {
         console.error('[ConfigFinanceiras] ❌ Erro plano de contas:', error);
         throw error;
       }
-      console.log('[ConfigFinanceiras] ✅ Plano de contas retornado:', data?.length || 0, 'contas');
-      console.log('[ConfigFinanceiras] 📋 Primeiras 3 contas:', data?.slice(0, 3));
       return data;
     },
     enabled: !!companyId
   });
 
-  console.log('[ConfigFinanceiras] 📊 Estado da query chartOfAccounts:', {
-    isLoading: loadingAccounts,
-    hasError: !!errorAccounts,
-    dataLength: chartOfAccounts?.length || 0,
-    enabled: !!companyId
-  });
-
   const { data: costCenters = [] } = useQuery({
-    queryKey: ['cost-centers', companyId],
+    queryKey: ['cost-centers', companyId, sisterCompanyIds],
     queryFn: async () => {
-      console.log('[ConfigFinanceiras] 🔍 Buscando centros de custo para:', companyId);
       const { data, error } = await supabase
         .from('cost_centers')
         .select('*')
-        .eq('company_id', companyId)
+        .in('hub_company_id', targetIds)
         .order('code');
-      if (error) {
-        console.error('[ConfigFinanceiras] ❌ Erro centros de custo:', error);
-        throw error;
-      }
-      console.log('[ConfigFinanceiras] ✅ Centros de custo:', data?.length || 0);
+      if (error) throw error;
       return data;
     },
     enabled: !!companyId
   });
 
   const { data: monthlyTargets = [] } = useQuery({
-    queryKey: ['monthly-targets', companyId],
+    queryKey: ['monthly-targets', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('monthly_targets')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .in('hub_company_id', targetIds)
         .order('year', { ascending: false })
         .order('month');
       if (error) throw error;
@@ -170,38 +167,28 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
   });
 
   const { data: paymentMethods = [] } = useQuery({
-    queryKey: ['payment-methods', companyId],
+    queryKey: ['payment-methods', companyId, sisterCompanyIds],
     queryFn: async () => {
-      console.log('[ConfigFinanceiras] 🔍 Buscando formas de pagamento para:', companyId);
       const { data, error } = await supabase
         .from('payment_methods')
         .select('*')
-        .eq('company_id', companyId)
+        .in('hub_company_id', targetIds)
         .order('name');
-      if (error) {
-        console.error('[ConfigFinanceiras] ❌ Erro formas de pagamento:', error);
-        throw error;
-      }
-      console.log('[ConfigFinanceiras] ✅ Formas de pagamento:', data?.length || 0);
+      if (error) throw error;
       return data;
     },
     enabled: !!companyId
   });
 
   const { data: bankAccounts = [] } = useQuery({
-    queryKey: ['bank-accounts', companyId],
+    queryKey: ['bank-accounts', companyId, sisterCompanyIds],
     queryFn: async () => {
-      console.log('[ConfigFinanceiras] 🔍 Buscando contas bancárias para:', companyId);
       const { data, error } = await supabase
         .from('bank_accounts')
         .select('*')
-        .eq('company_id', companyId)
+        .in('hub_company_id', targetIds)
         .order('bank_name');
-      if (error) {
-        console.error('[ConfigFinanceiras] ❌ Erro contas bancárias:', error);
-        throw error;
-      }
-      console.log('[ConfigFinanceiras] ✅ Contas bancárias:', data?.length || 0);
+      if (error) throw error;
       return data;
     },
     enabled: !!companyId
@@ -212,7 +199,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     mutationFn: async (data: ChartAccountForm) => {
       const { error } = await supabase
         .from('chart_of_accounts')
-        .insert([{ ...data, company_id: companyId }]);
+        .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -229,7 +216,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     mutationFn: async (data: CostCenterForm) => {
       const { error } = await supabase
         .from('cost_centers')
-        .insert([{ ...data, company_id: companyId }]);
+        .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -246,7 +233,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     mutationFn: async (data: MonthlyTargetForm) => {
       const { error } = await supabase
         .from('monthly_targets')
-        .insert([{ ...data, company_id: companyId }]);
+        .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -263,7 +250,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     mutationFn: async (data: PaymentMethodForm) => {
       const { error } = await supabase
         .from('payment_methods')
-        .insert([{ ...data, company_id: companyId }]);
+        .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -280,7 +267,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     mutationFn: async (data: BankAccountForm) => {
       const { error } = await supabase
         .from('bank_accounts')
-        .insert([{ ...data, company_id: companyId, current_balance: data.initial_balance || 0 }]);
+        .insert([{ ...data, hub_company_id: companyId, current_balance: data.initial_balance || 0 }]);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -426,7 +413,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName }: Configuraco
     mutationFn: async (id: string) => {
       // Primeiro, remover referências da conta nos lançamentos
       const { error: updateError } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
+        .from('transactions')
         .update({ bank_account_id: null })
         .eq('bank_account_id', id);
       

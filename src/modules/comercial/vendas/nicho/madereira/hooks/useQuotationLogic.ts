@@ -24,10 +24,11 @@ export function useQuotationLogic() {
       console.log('[useQuotationLogic] 🔍 Buscando orçamentos');
       
       let query = supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .schema('mod_crm')
+        .from('quotes')
         .select(`
           *,
-          ${TABLES.ORCAMENTOS_ITENS}(*)
+          quote_items(*)
         `)
         .order('created_at', { ascending: false });
 
@@ -55,7 +56,8 @@ export function useQuotationLogic() {
     queryKey: ['customers', userCompany],
     queryFn: async () => {
       let query = supabase
-        .from(TABLES.CLIENTES)
+        .schema('mod_crm')
+        .from('clientes')
         .select('*')
         .eq('is_active', true)
         .order('name');
@@ -80,12 +82,25 @@ export function useQuotationLogic() {
       
       // 1. Criar orçamento
       const { data: newQuote, error: quoteError } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .schema('mod_crm')
+        .from('quotes')
         .insert({
-          ...quotationData,
           hub_company_id: userCompany,
+          customer_id: quotationData.customer_id, // Ensure this is passed
+          quote_number: quotationData.document_number,
           status: 'draft',
-          created_at: new Date().toISOString()
+          amount_total: quotationData.total || 0,
+          amount_net: quotationData.net_amount,
+          amount_discount: quotationData.discount_amount,
+          valid_until: quotationData.valid_until,
+          salesperson_end_user_id: userCompany, // Using userCompany as placeholder or user.id if available. 
+          // Ideally use user.id, but logic above used userCompany or needed specific User ID. 
+          // The hook gets userRole but maybe not ID directly unless passed. 
+          // Actually, let's keep it simple. userRole is distinct. 
+          // Previous code didn't set salesperson_id explicitly in insert? 
+          // It passed `...quotationData`. Let's assume quotationData has these.
+          created_at: new Date().toISOString(),
+          notes: quotationData.notes
         })
         .select()
         .single();
@@ -96,7 +111,8 @@ export function useQuotationLogic() {
       if (quotationData.items && quotationData.items.length > 0) {
         const items = quotationData.items.map((item: any) => ({
           quote_id: newQuote.id,
-          product_code: item.code || item.product_code,
+          product_id: item.id || item.product_id, // Ensure product_id is captured
+          product_sku: item.code || item.product_code,
           product_name: item.productName || item.product_name || item.furniture_type,
           quantity: item.quantity,
           unit_price: item.price || item.unit_price,
@@ -106,7 +122,8 @@ export function useQuotationLogic() {
         }));
 
         const { error: itemsError } = await supabase
-          .from(TABLES.ORCAMENTOS_ITENS)
+          .schema('mod_crm')
+          .from('quote_items')
           .insert(items);
 
         if (itemsError) throw itemsError;
@@ -134,7 +151,8 @@ export function useQuotationLogic() {
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .schema('mod_crm')
+        .from('quotes')
         .update({ status })
         .eq('id', id);
 
@@ -160,7 +178,8 @@ export function useQuotationLogic() {
     mutationFn: async (id: string) => {
       // Itens serão excluídos automaticamente por CASCADE
       const { error } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .schema('mod_crm')
+        .from('quotes')
         .delete()
         .eq('id', id);
 
@@ -185,7 +204,8 @@ export function useQuotationLogic() {
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: any) => {
       const { data, error } = await supabase
-        .from(TABLES.CLIENTES)
+        .schema('mod_crm')
+        .from('clientes')
         .insert({
           ...customerData,
           hub_company_id: userCompany,

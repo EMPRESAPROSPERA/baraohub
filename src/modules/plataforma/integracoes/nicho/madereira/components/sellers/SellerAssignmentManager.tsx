@@ -43,7 +43,8 @@ export const SellerAssignmentManager = () => {
     queryKey: ['whatsapp-instances'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_integrations')
+        .schema('mod_attendance')
+        .from('integrations')
         .select('instance_name')
         .eq('is_active', true)
         .eq('is_connected', true);

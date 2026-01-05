@@ -234,7 +234,7 @@ export function WoodQuotationModule() {
         {
           event: '*',
           schema: 'public',
-          table: TABLES.ORCAMENTOS_PROPOSTAS,
+          table: TABLES.PROPOSALS,
           filter: undefined
         },
         (payload) => {
@@ -247,7 +247,7 @@ export function WoodQuotationModule() {
         {
           event: '*',
           schema: 'public',
-          table: TABLES.ORCAMENTOS_ITENS
+          table: TABLES.PROPOSAL_ITEMS
         },
         (payload) => {
           console.log('[WoodQuotationModule] 🔔 Mudança detectada em itens de orçamento:', payload);
@@ -272,8 +272,8 @@ export function WoodQuotationModule() {
       
       // Construir query base - buscar TODOS os status
       let query = supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
-        .select('*, mod_comercial_clientes(*), payment_term:mod_comercial_orcamentos_condicoes_pagamento(name, description)')
+        .from(TABLES.PROPOSALS)
+        .select('*') // Removendo embeddings de clientes/payment_terms para evitar erros de relação em Views. Usaremos colunas planas.
         .eq('quote_type', 'wood');
       
       // Superadmin pode ver TODOS os orçamentos (sem filtro de empresa)
@@ -307,7 +307,7 @@ export function WoodQuotationModule() {
       if (data && data.length > 0) {
         const quoteIds = data.map((q: any) => q.id);
         const { data: itemsData, error: itemsError } = await supabase
-          .from(TABLES.ORCAMENTOS_ITENS)
+          .from(TABLES.PROPOSAL_ITEMS)
           .select('*')
           .in('quote_id', quoteIds);
         
@@ -325,8 +325,13 @@ export function WoodQuotationModule() {
         // Adicionar itens aos orçamentos
         const dataWithItems = (data || []).map((quote: any) => ({
           ...quote,
+          clientes: quote.clientes || {
+            name: quote.customer_name || 'Cliente (Recuperado)',
+            phone: quote.customer_phone,
+            email: quote.customer_email
+          },
           total_price: quote.total || 0, // Normalizar campo de total para o modal
-          payment_condition: quote.payment_term?.description || quote.payment_term?.name || quote.payment_terms || 'N/A', // Mapear nome da condição
+          payment_condition: quote.payment_terms?.description || quote.payment_terms?.name || quote.payment_terms || 'N/A', // Mapear nome da condição
           quote_items: itemsByQuoteId.get(quote.id) || [],
           mod_comercial_orcamentos_itens: (itemsByQuoteId.get(quote.id) || []).map((item: any) => ({
             ...item,
@@ -356,7 +361,7 @@ export function WoodQuotationModule() {
     queryKey: ["all-wood-products", userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("mod_estoque_produto")
+        .from(TABLES.PRODUCTS)
         .select("*, unit_of_measure")
         .eq('hub_company_id', userCompany)
         .or("wood_essence.not.is.null,wood_caliber.not.is.null");
@@ -383,7 +388,7 @@ export function WoodQuotationModule() {
     queryKey: ["wood-products-stock", userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("mod_estoque_produto")
+        .from(TABLES.PRODUCTS)
         .select("*")
         .eq('hub_company_id', userCompany)
         .or("wood_essence.not.is.null,wood_caliber.not.is.null")
@@ -1124,7 +1129,8 @@ export function WoodQuotationModule() {
 
           // ✅ VERIFICAR SE JÁ EXISTE ORDEM DE PRODUÇÃO PARA ESTE ORÇAMENTO
           const { data: existingOrders, error: checkError } = await supabase
-            .from("mod_producao_ordens")
+            .schema("mod_production")
+            .from("orders")
             .select('id')
             .eq('mod_quote_id', quoteId)
             .limit(1);
@@ -1162,7 +1168,8 @@ export function WoodQuotationModule() {
           }));
           
           const { data: prodData, error: prodError } = await supabase
-            .from("mod_producao_ordens")
+            .schema("mod_production")
+            .from("orders")
             .insert(productionItems)
             .select();
           
@@ -1198,7 +1205,8 @@ export function WoodQuotationModule() {
           
           // Verificar se já existe entrada financeira para este orçamento
           const { data: existingFinancialEntry } = await supabase
-            .from('mod_financeiro_lancamentos_caixa')
+            .schema('mod_finance')
+            .from('transactions')
             .select('id')
             .eq('source_ref', `ORÇ-${quoteId}`)
             .limit(1);
@@ -1229,7 +1237,8 @@ export function WoodQuotationModule() {
 
             // Criar entrada financeira
             const { data: financialEntry, error: financialError } = await supabase
-              .from('mod_financeiro_lancamentos_caixa')
+              .schema('mod_finance')
+              .from('transactions')
               .insert({
                 hub_company_id: userCompany,
                 company_id: userCompany,

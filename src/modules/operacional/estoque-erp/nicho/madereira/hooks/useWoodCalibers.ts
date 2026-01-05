@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 /**
  * Hook para buscar bitolas (calibers) distintas já cadastradas no banco
@@ -12,7 +13,7 @@ export const useWoodCalibers = (companyId: string | null | undefined) => {
       if (!companyId) return [];
 
       const { data, error } = await supabase
-        .from('mod_estoque_produto')
+        .from(TABLES.PRODUCTS)
         .select('wood_caliber')
         .eq('hub_company_id', companyId)
         .not('wood_caliber', 'is', null)

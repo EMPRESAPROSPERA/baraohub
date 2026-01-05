@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { ConversationService, ChatConversation } from '../services/conversationService';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 /**
  * Mapeia os dados da tabela do banco para a interface ChatConversation
@@ -72,7 +73,7 @@ export const useConversations = () => {
       const limit = 50; // Carregar apenas 50 conversas inicialmente
 
       let query = supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('*')
         .order('last_message_at', { ascending: false })
         .limit(limit);
@@ -132,7 +133,7 @@ export const useConversations = () => {
     console.log(`📥 [useConversations] Carregando mais conversas: offset=${offset}, limit=${limit}`);
 
     let query = supabase
-      .from('mod_comercial_atendimento_chat_conversations')
+      .from(TABLES.CHAT_CONVERSATIONS)
       .select('*')
       .order('last_message_at', { ascending: false })
       .range(offset, offset + limit - 1);
@@ -197,13 +198,13 @@ export const useConversations = () => {
     const offset = currentConversations.length;
 
     let query = supabase
-      .from('mod_comercial_atendimento_chat_conversations')
+      .from(TABLES.CHAT_CONVERSATIONS)
       .select('id', { count: 'exact', head: false })
       .order('last_message_at', { ascending: false })
       .range(offset, offset);
 
     if (companyId) {
-      query = query.eq('hub_company_id', companyId);
+      query = query.eq('company_id', companyId);
     }
 
     const { data, error } = await query;
@@ -257,7 +258,7 @@ export const useConversations = () => {
         {
           event: 'INSERT',
           schema: 'public',
-          table: 'mod_comercial_atendimento_chat_conversations',
+          table: TABLES.CHAT_CONVERSATIONS,
           filter: `hub_company_id=eq.${companyId}`
         },
         (payload) => {
@@ -293,7 +294,7 @@ export const useConversations = () => {
         {
           event: 'UPDATE',
           schema: 'public',
-          table: 'mod_comercial_atendimento_chat_conversations',
+          table: TABLES.CHAT_CONVERSATIONS,
           filter: `hub_company_id=eq.${companyId}`
         },
         (payload) => {
@@ -340,7 +341,7 @@ export const useConversations = () => {
         {
           event: 'DELETE',
           schema: 'public',
-          table: 'mod_comercial_atendimento_chat_conversations',
+          table: TABLES.CHAT_CONVERSATIONS,
           filter: `hub_company_id=eq.${companyId}`
         },
         (payload) => {

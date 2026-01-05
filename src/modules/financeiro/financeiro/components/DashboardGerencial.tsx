@@ -8,11 +8,12 @@ import { TABLES } from "@/core/utils/supabase-tables";
 interface DashboardGerencialProps {
   companyId: string;
   companyName?: string;
+  sisterCompanyIds?: string[];
 }
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
-export const DashboardGerencial = ({ companyId, companyName }: DashboardGerencialProps) => {
+export const DashboardGerencial = ({ companyId, companyName, sisterCompanyIds }: DashboardGerencialProps) => {
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
@@ -22,16 +23,12 @@ export const DashboardGerencial = ({ companyId, companyName }: DashboardGerencia
 
   // Query para dados do dashboard
   const { data: cashEntries = [] } = useQuery({
-    queryKey: ['dashboard-cash-entries', companyId],
+    queryKey: ['dashboard-cash-entries', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(TABLES.FINANCEIRO_LANCAMENTOS_CAIXA) // ✅ CORRIGIDO: Tabela modular
-        .select(`
-          *,
-          chart_of_accounts:chart_account_id(name, category),
-          cost_centers:cost_center_id(name)
-        `)
-        .eq('hub_company_id', companyId)
+        .from('transactions')
+        .select('*')
+        .in('hub_company_id', sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [companyId])
         .order('date', { ascending: false });
       if (error) throw error;
       return data;
@@ -103,9 +100,9 @@ export const DashboardGerencial = ({ companyId, companyName }: DashboardGerencia
 
   // Dados por categoria
   const categoryData = cashEntries
-    .filter(entry => entry.chart_of_accounts?.category)
+    .filter(entry => entry.chart_of_accounts?.name) // Fallback to name if type is null
     .reduce((acc, entry) => {
-      const category = entry.chart_of_accounts.category;
+      const category = entry.chart_of_accounts.type || entry.chart_of_accounts.name; // Use type or name as category
       const amount = parseFloat(entry.amount.toString());
       
       if (!acc[category]) {

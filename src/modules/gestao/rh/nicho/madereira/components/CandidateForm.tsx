@@ -59,7 +59,7 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
       
       // ✅ CORRIGIDO: Usar companyId do hook e o ID do perfil correto para created_by
       const { error } = await supabase
-        .from('candidates')
+        .from('mod_rh_candidatos')
         .insert({
           ...formData,
           skills: skillsArray,

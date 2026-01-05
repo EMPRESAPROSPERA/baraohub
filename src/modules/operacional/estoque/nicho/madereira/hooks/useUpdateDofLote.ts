@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { toast } from 'sonner';
 import type { CreateDofLoteInput } from '../types/dof.types';
 
@@ -17,7 +18,7 @@ export function useUpdateDofLote(companyId: string) {
         // Não filtramos por hub_company_id aqui porque o ID é único e a madeira
         // pode ter sido criada em uma empresa diferente mas estar disponível para uso
         const { data: madeira } = await supabase
-          .from('mod_estoque_produto_madeira')
+          .from(TABLES.MADEIRAS)
           .select('id, nome_popular, nome_cientifico')
           .eq('id', data.species_id)
           .maybeSingle();
@@ -25,7 +26,7 @@ export function useUpdateDofLote(companyId: string) {
         if (madeira) {
           // Buscar ou criar espécie correspondente em mod_estoque_especies_catalogo
           const { data: existingSpecies } = await supabase
-            .from('mod_estoque_especies_catalogo')
+            .from(TABLES.SPECIES_CATALOG)
             .select('id, scientific_name')
             .eq('hub_company_id', companyId)
             .eq('popular_name', madeira.nome_popular)
@@ -37,7 +38,7 @@ export function useUpdateDofLote(companyId: string) {
           } else {
             // Criar nova espécie no mod_estoque_especies_catalogo
             const { data: newSpecies, error: speciesError } = await supabase
-              .from('mod_estoque_especies_catalogo')
+              .from(TABLES.SPECIES_CATALOG)
               .insert({
                 hub_company_id: companyId,
                 popular_name: madeira.nome_popular,
