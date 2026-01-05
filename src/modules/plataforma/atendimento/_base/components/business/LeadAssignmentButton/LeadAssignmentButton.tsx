@@ -34,6 +34,31 @@ export const LeadAssignmentButton: React.FC<LeadAssignmentButtonProps> = ({
   const leadAssignmentMutation = useLeadAssignment();
   const isAssigning = leadAssignmentMutation.isPending;
 
+  const assignLeadToSelf = async (targetLeadId: string) => {
+    if (!user?.id) return;
+    
+    console.log('[LeadAssignmentButton] Atribuindo lead ao usuário:', {
+      leadId: targetLeadId,
+      userId: user.id
+    });
+
+    const { error } = await supabase
+      .from('mod_comercial_vendas_imported_leads')
+      .update({ 
+        assigned_to: user.id,
+        status: 'em_atendimento',
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', targetLeadId);
+
+    if (error) {
+      console.error('[LeadAssignmentButton] Erro ao atribuir lead:', error);
+      throw error;
+    }
+    
+    console.log('[LeadAssignmentButton] Lead atribuído com sucesso!');
+  };
+
   const handleAssignLead = async () => {
     try {
       console.log('🎯 [LeadAssignmentButton] Iniciando atribuição...');
