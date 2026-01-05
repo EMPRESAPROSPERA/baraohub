@@ -1129,8 +1129,7 @@ export function WoodQuotationModule() {
 
           // ✅ VERIFICAR SE JÁ EXISTE ORDEM DE PRODUÇÃO PARA ESTE ORÇAMENTO
           const { data: existingOrders, error: checkError } = await supabase
-            .schema("mod_production")
-            .from("orders")
+            .from(TABLES.PRODUCTION_ORDERS)
             .select('id')
             .eq('mod_quote_id', quoteId)
             .limit(1);
@@ -1168,8 +1167,7 @@ export function WoodQuotationModule() {
           }));
           
           const { data: prodData, error: prodError } = await supabase
-            .schema("mod_production")
-            .from("orders")
+            .from(TABLES.PRODUCTION_ORDERS)
             .insert(productionItems)
             .select();
           
@@ -1205,8 +1203,7 @@ export function WoodQuotationModule() {
           
           // Verificar se já existe entrada financeira para este orçamento
           const { data: existingFinancialEntry } = await supabase
-            .schema('mod_finance')
-            .from('transactions')
+            .from(TABLES.FINANCIAL_TRANSACTIONS)
             .select('id')
             .eq('source_ref', `ORÇ-${quoteId}`)
             .limit(1);
@@ -1237,8 +1234,7 @@ export function WoodQuotationModule() {
 
             // Criar entrada financeira
             const { data: financialEntry, error: financialError } = await supabase
-              .schema('mod_finance')
-              .from('transactions')
+              .from(TABLES.FINANCIAL_TRANSACTIONS)
               .insert({
                 hub_company_id: userCompany,
                 company_id: userCompany,
