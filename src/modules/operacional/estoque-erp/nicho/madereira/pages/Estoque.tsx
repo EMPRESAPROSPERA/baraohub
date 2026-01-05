@@ -1,34 +1,44 @@
 import { useState, useEffect, useMemo } from "react";
-import { COMPANY_CODES } from "@/core/constants/companies";
-import { useMadeirasParaDof } from "@/modules/operacional/estoque-erp/nicho/madereira/hooks/useMadeirasParaDof";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { Button } from "@/core/ui/library/button";
-import { Badge } from "@/core/ui/library/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
-import { useSidebar } from "@/core/ui/library/sidebar";
 import { useNavigate } from "react-router-dom";
-import { Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, Minus, Eye, Edit2, Filter, Download, Upload, ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { 
+  Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, 
+  Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, 
+  Minus, Eye, Edit2, Filter, Download, Upload, ChevronLeft, ChevronRight, ArrowUpDown, 
+  ArrowUp, ArrowDown 
+} from "lucide-react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
+import { COMPANY_CODES } from "@/core/constants/companies";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { useDebounce } from "@/core/hooks/useDebounce";
+import { calculateWoodVolume } from "@/core/utils/wood-calculations";
+
+import { useMadeirasParaDof } from "@/modules/operacional/estoque-erp/nicho/madereira/hooks/useMadeirasParaDof";
 import ProductForm from "@/modules/operacional/estoque-erp/nicho/madereira/components/ProductForm";
 import { StockImportExport } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockImportExport";
 import { StockEntryPage } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockEntryPage";
 import { StockExitPage } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockExitPage";
 import { StockMovementsTable } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockMovementsTable";
 import { WoodStockByLengthTable } from "@/modules/operacional/estoque-erp/nicho/madereira/components/WoodStockByLengthTable";
-import { DofLotesPage } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofLotesPage";
-import { CreateDofLoteDialogRefactored } from "@/modules/operacional/estoque/nicho/madereira/components/dof/CreateDofLoteDialogRefactored";
 import { MadeirasManager } from "@/modules/operacional/estoque-erp/nicho/madereira/components/MadeirasManager";
 import { CategoryManager } from "@/modules/operacional/estoque-erp/nicho/madereira/components/CategoryManager";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { TABLES } from "@/core/utils/supabase-tables";
-import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { useDebounce } from "@/core/hooks/useDebounce";
+
+import { DofLotesPage } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofLotesPage";
+import { CreateDofLoteDialogRefactored } from "@/modules/operacional/estoque/nicho/madereira/components/dof/CreateDofLoteDialogRefactored";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Switch } from "@/core/ui/library/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
+import { useSidebar } from "@/core/ui/library/sidebar";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/core/ui/library/alert-dialog";
 import { toast } from "sonner";
 
@@ -453,35 +463,16 @@ const Estoque = () => {
         return; // ID não encontrado (não deveria acontecer)
       }
       
-      const quantity = product.currentStock || 0;
-      
-      // Para produtos vendidos por m² (Deck, Forro) - já são metros quadrados
-      if (product.unit_of_measure === 'm2') {
-        // Converter m² para m³ assumindo espessura padrão de 2.5cm (0.025m)
-        const volume = quantity * 0.025;
-        groupedByEssence[essenceId].totalCubicMeters += volume;
-        groupedByEssence[essenceId].totalPieces += Math.floor(quantity);
-        return;
-      }
-      
-      // Para produtos tradicionais com bitola e comprimento
-      const caliberRaw = (product.woodCaliber || '').toString();
-      // Extrair números (aceita "5 X 5 X 6.50", vírgula/ ponto, espaços e maiúsculas)
-      const nums = caliberRaw.replace(/,/g, '.').match(/\d+(?:[.,]\d+)?/g) || [];
+      const volume = calculateWoodVolume({
+        unitOfMeasure: product.unit_of_measure,
+        woodCaliber: product.woodCaliber,
+        woodLength: product.wood_length,
+        quantity: product.currentStock
+      });
 
-      // width/height em cm, length em m (se 3º número vier na bitola e wood_length estiver vazio)
-      const widthCm = nums[0] ? parseFloat(nums[0]) : undefined;
-      const heightCm = nums[1] ? parseFloat(nums[1]) : undefined;
-      let lengthM = typeof product.wood_length === 'number' ? product.wood_length : undefined;
-      if (!lengthM && nums[2]) lengthM = parseFloat(nums[2]);
-
-      if (widthCm && heightCm && lengthM) {
-        const width = widthCm / 100;   // cm -> m
-        const height = heightCm / 100; // cm -> m
-        const length = lengthM;        // já em metros
-        const volume = width * height * length * quantity;
+      if (volume > 0) {
         groupedByEssence[essenceId].totalCubicMeters += volume;
-        groupedByEssence[essenceId].totalPieces += quantity;
+        groupedByEssence[essenceId].totalPieces += Math.floor(product.currentStock);
       }
     });
     
@@ -1074,6 +1065,9 @@ const Estoque = () => {
                             <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[80px]">
                               <span className="text-xs">Unid.</span>
                             </TableHead>
+                            <TableHead className="font-semibold text-gray-700 dark:text-gray-200 py-3 px-2 w-[80px]">
+                              <span className="text-xs">Vol (m³)</span>
+                            </TableHead>
                           </>
                         )}
                         <TableHead 
@@ -1230,6 +1224,21 @@ const Estoque = () => {
                                   <Badge variant="secondary" className="text-[10px] font-medium px-1.5 py-0.5">
                                     {product.unit_of_measure || 'un'}
                                   </Badge>
+                                </TableCell>
+                                <TableCell className="py-2.5 px-2">
+                                  {(() => {
+                                    const vol = calculateWoodVolume({
+                                      unitOfMeasure: product.unit_of_measure,
+                                      woodCaliber: product.woodCaliber,
+                                      woodLength: product.wood_length,
+                                      quantity: product.currentStock
+                                    });
+                                    return (
+                                      <span className="text-xs text-gray-700 dark:text-gray-300 font-mono">
+                                        {vol > 0 ? vol.toFixed(3) : '-'}
+                                      </span>
+                                    );
+                                  })()}
                                 </TableCell>
                               </>
                             )}

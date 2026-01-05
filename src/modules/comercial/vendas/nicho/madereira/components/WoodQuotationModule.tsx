@@ -20,6 +20,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert"; // Restore
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
+import { calculateWoodVolume } from "@/core/utils/wood-calculations";
 import { generatePDFFromTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
 import { PDFTemplateSelector } from "./PDFTemplateSelector";
 import { usePDFTemplates } from "../hooks/usePDFTemplates";
@@ -308,7 +309,7 @@ export function WoodQuotationModule() {
         const quoteIds = data.map((q: any) => q.id);
         const { data: itemsData, error: itemsError } = await supabase
           .from(TABLES.PROPOSAL_ITEMS)
-          .select('*')
+          .select('*, product:mod_estoque_produto(*)')
           .in('quote_id', quoteIds);
         
         console.log('[WoodQuotationModule] 📦 Itens encontrados:', itemsData?.length || 0);
@@ -587,7 +588,12 @@ export function WoodQuotationModule() {
           price: item.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
           total_price: item.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
           unit: item.unit,
-          volume_m3: "0.00" // Calculate if needed
+          volume_m3: calculateWoodVolume({
+            unitOfMeasure: item.unit,
+            woodCaliber: item.caliber,
+            woodLength: item.selectedLength || item.requestedLength,
+            quantity: item.quantity
+          }).toFixed(3)
         }));
 
        // Create Paged Data Keys
@@ -677,7 +683,12 @@ export function WoodQuotationModule() {
           price: item.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
           total_price: item.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
           unit: item.unit,
-          volume_m3: "0.00" 
+          volume_m3: calculateWoodVolume({
+            unitOfMeasure: item.unit,
+            woodCaliber: item.caliber,
+            woodLength: item.selectedLength || item.requestedLength,
+            quantity: item.quantity
+          }).toFixed(3)
       }));
 
       const fullData = {
@@ -932,7 +943,22 @@ export function WoodQuotationModule() {
           price: (item.unit_price || item.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
           total_price: (item.total_price || item.total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
           unit: item.unit || 'un',
-          volume_m3: item.volume_m3 || "0.00"
+          volume_m3: (() => {
+            let woodLength = undefined;
+            try {
+              if (item.description) {
+                const desc = JSON.parse(item.description);
+                woodLength = desc.selectedLength || desc.requestedLength;
+              }
+            } catch (e) {}
+            
+            return calculateWoodVolume({
+              unitOfMeasure: item.unit || item.product?.unit_of_measure,
+              woodCaliber: item.product?.wood_caliber || item.product_name,
+              woodLength: woodLength,
+              quantity: item.quantity
+            }).toFixed(3);
+          })()
       }));
 
       const fullData = {
@@ -1513,7 +1539,7 @@ export function WoodQuotationModule() {
       // ✅ BUSCAR ITENS ATUALIZADOS DO BANCO (importante para DOF após ganhar orçamento)
       const { data: updatedItems, error: itemsError } = await supabase
         .from(TABLES.ORCAMENTOS_ITENS)
-        .select('*')
+        .select('*, product:mod_estoque_produto(*)')
         .eq('quote_id', quote.id)
         .order('created_at', { ascending: true });
 
@@ -1527,17 +1553,34 @@ export function WoodQuotationModule() {
         ? updatedItems 
         : (quote.quote_items || quote.mod_comercial_orcamentos_itens || []);
       
-      const mappedItems = itemsToUse.map((item: any, index: number) => ({
-        index: index + 1,
-        product_code: item.product_code || item.product?.code || '-',
-        product_name: item.product_name || item.product?.name || item.name || '-',
-        category_name: item.category_name || '', // Need to fetch category if possible, or leave empty
-        quantity: item.quantity,
-        price: (item.unit_price || item.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
-        total_price: (item.total_price || item.total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
-        unit: item.unit || 'm³',
-        volume_m3: item.volume_m3 || "0.00"
-      }));
+      const mappedItems = itemsToUse.map((item: any, index: number) => {
+        let woodLength = undefined;
+        try {
+          if (item.description) {
+            const desc = JSON.parse(item.description);
+            woodLength = desc.selectedLength || desc.requestedLength;
+          }
+        } catch (e) {}
+
+        const calculatedVol = calculateWoodVolume({
+          unitOfMeasure: item.unit || item.product?.unit_of_measure,
+          woodCaliber: item.product?.wood_caliber || item.product_name,
+          woodLength: woodLength,
+          quantity: item.quantity
+        });
+
+        return {
+          index: index + 1,
+          product_code: item.product_code || item.product?.code || '-',
+          product_name: item.product_name || item.product?.name || item.name || '-',
+          category_name: item.category_name || '',
+          quantity: item.quantity,
+          price: (item.unit_price || item.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+          total_price: (item.total_price || item.total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+          unit: item.unit || 'm³',
+          volume_m3: calculatedVol > 0 ? calculatedVol.toFixed(3) : (item.volume_m3 || "0.00")
+        };
+      });
 
       // Convert Logo
       const logoBase64 = await getBase64FromUrl(logoBaraoMadeiras);
@@ -2713,6 +2756,7 @@ export function WoodQuotationModule() {
                           <TableHead>Essência</TableHead>
                           <TableHead>Bitola</TableHead>
                           <TableHead>Tamanho</TableHead>
+                          <TableHead>Vol (m³)</TableHead>
                           <TableHead>DOF</TableHead>
                           <TableHead>Qtd</TableHead>
                           <TableHead>Preço Unit.</TableHead>
@@ -2737,7 +2781,18 @@ export function WoodQuotationModule() {
                                     </div>
                                   )}
                                 </div>
-                              ) : '-'}
+                                ) : '-'}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs">
+                              {(() => {
+                                const vol = calculateWoodVolume({
+                                  unitOfMeasure: item.unit,
+                                  woodCaliber: item.caliber,
+                                  woodLength: item.selectedLength || item.requestedLength,
+                                  quantity: item.quantity
+                                });
+                                return vol > 0 ? vol.toFixed(3) : '-';
+                              })()}
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-2">
@@ -2868,6 +2923,7 @@ export function WoodQuotationModule() {
                     <thead className="bg-muted">
                       <tr>
                         <th className="text-left p-2">Produto</th>
+                        <th className="text-right p-2">Vol (m³)</th>
                         <th className="text-right p-2">Qtd</th>
                         <th className="text-right p-2">Valor Unit.</th>
                         <th className="text-right p-2">Total</th>
@@ -2877,6 +2933,25 @@ export function WoodQuotationModule() {
                       {quoteToApprove.mod_comercial_orcamentos_itens?.map((item, idx) => (
                         <tr key={idx} className="border-t">
                           <td className="p-2">{item.product_name || 'N/A'}</td>
+                          <td className="text-right p-2 font-mono text-xs">
+                            {(() => {
+                                let woodLength = undefined;
+                                try {
+                                  if (item.description) {
+                                    const desc = JSON.parse(item.description);
+                                    woodLength = desc.selectedLength || desc.requestedLength;
+                                  }
+                                } catch (e) {}
+                                
+                                const vol = calculateWoodVolume({
+                                  unitOfMeasure: item.unit || item.product?.unit_of_measure,
+                                  woodCaliber: item.product?.wood_caliber || item.product_name,
+                                  woodLength: woodLength,
+                                  quantity: item.quantity
+                                });
+                                return vol > 0 ? vol.toFixed(3) : '-';
+                            })()}
+                          </td>
                           <td className="text-right p-2">{item.quantity || 0}</td>
                           <td className="text-right p-2">
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.unit_price || 0)}

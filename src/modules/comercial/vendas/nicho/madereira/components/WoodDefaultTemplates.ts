@@ -495,16 +495,17 @@ export const DEFAULT_WOOD_QUOTE_TEMPLATE: PDFTemplate = {
                 y: MARGIN_Y + 85,
                 width: CONTENT_WIDTH,
                 cols: [
-                    { label: "ITEM", width: CONTENT_WIDTH * 0.10 },
+                    { label: "ITEM", width: CONTENT_WIDTH * 0.05 },
                     { label: "CÓDIGO", width: CONTENT_WIDTH * 0.15 },
-                    { label: "DESCRIÇÃO DO PRODUTO", width: CONTENT_WIDTH * 0.45 },
+                    { label: "DESCRIÇÃO DO PRODUTO", width: CONTENT_WIDTH * 0.40 },
+                    { label: "VOL. M3", width: CONTENT_WIDTH * 0.10 },
                     { label: "QUANT.", width: CONTENT_WIDTH * 0.10 },
                     { label: "VALOR", width: CONTENT_WIDTH * 0.10 },
                     { label: "TOTAL", width: CONTENT_WIDTH * 0.10 }
                 ],
                 tableData: {
                     dataKey: "items",
-                    columns: ["index", "product_code", "product_name", "quantity", "price", "total_price"]
+                    columns: ["index", "product_code", "product_name", "volume_m3", "quantity", "price", "total_price"]
                 }
             },
 
